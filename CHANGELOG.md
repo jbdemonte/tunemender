@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- MP3s are produced at a constant bitrate of 128 (compact), 192 (high, the default), 256 (very high) or 320 kbit/s (maximum), instead of "high, standard, compact" variable levels; saved players move to the nearest one. An MP3 is never encoded again at or below the bitrate produced.
+- MP3s are produced at a constant bitrate of 128 (compact), 192 (high, the default), 256 (very high) or 320 kbit/s (excellent), instead of "high, standard, compact" variable levels; saved players move to the nearest one. An MP3 is never encoded again at or below the bitrate produced.
 - Settings: the advanced options of a player are a section like the others, no longer folded and cramped; "Re-encode large MP3s" says what it gains and what it costs, and its threshold is one of the bitrates MP3s are made at (128, 192, 256, 320 kbit/s), MP3s at that bitrate included.
 - The collection is read behind the window as the app starts: the first click on it no longer freezes the window.
 - A genre opens on a page of its own, as an artist does: its name with a way back to the genres, "Play all", "Send to drive", its styles as tabs, and the album pages come back to it.

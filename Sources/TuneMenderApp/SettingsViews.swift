@@ -134,7 +134,7 @@ extension Compressor.Quality {
         case .k128: return L("Compact")
         case .k192: return L("High")
         case .k256: return L("Very high")
-        case .k320: return L("Maximum")
+        case .k320: return L("Excellent")
         }
     }
 }
