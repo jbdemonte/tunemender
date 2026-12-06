@@ -617,7 +617,7 @@ struct TagSearchView: View {
 struct CompressView: View {
     @EnvironmentObject var model: AppModel
     @State private var wholeCard = true
-    @State private var quality = Compressor.Quality.high
+    @State private var quality = Compressor.Quality.k192
     @State private var convertLossless = true
     @State private var shrinkMP3 = true
     @State private var convertM4A = true
@@ -633,17 +633,9 @@ struct CompressView: View {
     }
 
     /// The profile's own threshold at the profile's quality, else the one that suits the chosen quality.
-    private var threshold: Int {
+    private var threshold: Int? {
         let profile = model.activeProfile
         return profile.shrinkMP3 && quality == profile.audioQuality ? profile.mp3ThresholdKbps : quality.mp3ThresholdKbps
-    }
-
-    private func label(_ quality: Compressor.Quality) -> String {
-        switch quality {
-        case .high: return L("High")
-        case .standard: return L("Standard")
-        case .compact: return L("Compact")
-        }
     }
 
     private func row<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
@@ -671,11 +663,11 @@ struct CompressView: View {
                     }
                     Divider()
                 }
-                row(L("Quality")) {
+                row(L("Bitrate")) {
                     VStack(alignment: .trailing, spacing: 4) {
-                        SegmentSwitch(items: Compressor.Quality.allCases.map { (label($0), "waveform") },
+                        SegmentSwitch(items: Compressor.Quality.allCases.map { ("\($0.kbps)", "waveform") },
                                       selected: Compressor.Quality.allCases.firstIndex(of: quality)) { quality = Compressor.Quality.allCases[$0] }
-                        Text(L("about %@ kbit/s", "\(quality.averageKbps)")).font(.caption).foregroundStyle(.secondary)
+                        Text(L("%@ kbit/s", "\(quality.kbps)")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Divider()
@@ -683,7 +675,9 @@ struct CompressView: View {
                 Divider()
                 row(L("Convert M4A to MP3")) { Toggle("", isOn: $convertM4A).labelsHidden().toggleStyle(.switch) }
                 Divider()
-                row(L("Re-encode MP3s of %@ kbit/s and more", "\(threshold)")) { Toggle("", isOn: $shrinkMP3).labelsHidden().toggleStyle(.switch) }
+                if let threshold {
+                    row(L("Re-encode MP3s of %@ kbit/s and more", "\(threshold)")) { Toggle("", isOn: $shrinkMP3).labelsHidden().toggleStyle(.switch) }
+                }
             }
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .tint(Color.brand)

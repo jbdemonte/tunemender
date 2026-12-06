@@ -101,12 +101,12 @@ public struct Converter: Sendable {
     /// Converts `source` to an MP3 at `destination` (which must be on the Mac, not on the card),
     /// carrying over the text tags and one normalized cover.
     /// `cover` is the canonical picture to embed; nil reuses the source's own picture.
-    /// `quality` is LAME's variable-bitrate level: 2 is about 190 kbit/s, 4 about 165, 5 about 130.
-    public func convertToMP3(source: URL, destination: URL, cover: Data?, quality: Int = Profile.current.audioQuality.lameLevel) throws {
+    /// `bitrate` is constant, in kbit/s.
+    public func convertToMP3(source: URL, destination: URL, cover: Data?, bitrate: Int = Profile.current.audioQuality.kbps) throws {
         let (status, output) = try Converter.run(ffmpeg, [
             "-nostdin", "-v", "error", "-y", "-i", source.path, "-vn",
             "-map_metadata", "0", "-map_metadata", "0:s:a:0",
-            "-c:a", "libmp3lame", "-q:a", String(quality), "-id3v2_version", "3", destination.path,
+            "-c:a", "libmp3lame", "-b:a", "\(bitrate)k", "-id3v2_version", "3", destination.path,
         ])
         guard status == 0 else {
             throw ConversionError.ffmpegFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))

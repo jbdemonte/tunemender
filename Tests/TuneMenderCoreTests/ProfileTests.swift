@@ -12,7 +12,7 @@ final class ProfileTests: XCTestCase {
     func testDefaultsAreTheTestCarLimits() {
         XCTAssertEqual(Profile.current.coverMaxSide, 800)
         XCTAssertNil(Profile.current.coverMaxBytes)
-        XCTAssertEqual(Profile.current.audioQuality, .high)
+        XCTAssertEqual(Profile.current.audioQuality, .k192)
         XCTAssertEqual(Profile.current.reads, [.mp3])
         XCTAssertFalse(Profile.current.id3v23)
         XCTAssertFalse(Profile.current.shrinkMP3)
@@ -42,7 +42,7 @@ final class ProfileTests: XCTestCase {
     func testSurvivesSaving() throws {
         var profile = Profile(name: "Autre voiture")
         profile.coverMaxSide = 500
-        profile.audioQuality = .compact
+        profile.audioQuality = .k128
         let copy = try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(profile))
         XCTAssertEqual(copy, profile)
     }
@@ -102,6 +102,14 @@ final class ProfileTests: XCTestCase {
         let profile = try JSONDecoder().decode(Profile.self, from: old)
         XCTAssertEqual(profile.coverMaxSide, 600)
         XCTAssertEqual(profile.reads, [.mp3])
+        // The quality was a LAME level: 2 and 4 become 192 kbit/s, 5 becomes 128.
+        func quality(_ raw: Int) throws -> Compressor.Quality {
+            try JSONDecoder().decode(Profile.self, from: Data(#"{"name":"Q","audioQuality":\#(raw)}"#.utf8)).audioQuality
+        }
+        XCTAssertEqual(try [2, 4, 5, 256].map(quality), [.k192, .k192, .k128, .k256])
+        // An MP3 is encoded again from the threshold, and never at or below the bitrate produced.
+        var shrinking = Profile(name: "Petit"); shrinking.shrinkMP3 = true; shrinking.mp3ThresholdKbps = 192
+        XCTAssertEqual([128, 192, 256, 320].map(shrinking.shrinks), [false, false, true, true])
         let kept = Data(#"{"name":"Garde","convertLossless":false,"convertM4A":false}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(Profile.self, from: kept).reads, [.mp3, .flac, .m4a])
         let again = try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(Profile.Preset.recent.profile))

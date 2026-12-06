@@ -29,10 +29,12 @@ final class CompressTests: XCTestCase {
         XCTAssertEqual(names(.init()), ["a.flac", "b.mp3", "e.ogg"])
         XCTAssertEqual(names(.init(convertLossless: false)), ["b.mp3"])
         XCTAssertEqual(names(.init(shrinkMP3: false)), ["a.flac", "e.ogg"])
-        // At the compact level a 192 kbit/s MP3 is worth encoding again.
-        XCTAssertEqual(names(.init(quality: .compact)), ["a.flac", "b.mp3", "c.mp3", "e.ogg"])
-        // 240 s at 190 kbit/s, plus room for tags.
-        XCTAssertEqual(Compressor.estimatedSize(flac, quality: .high), 5_850_000)
+        // At 128 kbit/s a 192 kbit/s MP3 is worth encoding again.
+        XCTAssertEqual(names(.init(quality: .k128)), ["a.flac", "b.mp3", "c.mp3", "e.ogg"])
+        // Nothing is above 320 kbit/s: MP3s are left alone.
+        XCTAssertEqual(names(.init(quality: .k320)), ["a.flac", "e.ogg"])
+        // 240 s at 192 kbit/s, plus room for tags.
+        XCTAssertEqual(Compressor.estimatedSize(flac, quality: .k192), 5_910_000)
     }
 
     /// Twenty seconds of noise: unlike the silent fixtures, it does not shrink to nothing.
@@ -55,7 +57,7 @@ final class CompressTests: XCTestCase {
         XCTAssertEqual(before.tracks.map(\.kind), [.flac, .mp3])
         XCTAssertGreaterThan(before.tracks[1].bitrate, 300)
 
-        let options = Compressor.Options(quality: .standard)
+        let options = Compressor.Options(quality: .k192)
         let items = Compressor.candidates(in: [before], options: options)
         XCTAssertEqual(items.count, 2)
         let result = Compressor.run(items, converter: converter, quality: options.quality)
@@ -83,9 +85,9 @@ final class CompressTests: XCTestCase {
         scratch.add("cd.flac", to: folder)      // Silence: the FLAC is already smaller than any MP3.
         let album = Scanner.scanAlbum(folder)!
         let item = Compressor.Item(track: album.tracks[0], albumFolder: folder, estimatedSize: 0)
-        let result = Compressor.run([item], converter: converter, quality: .high)
+        let result = Compressor.run([item], converter: converter, quality: .k192)
         if result.report.converted.isEmpty {
-            XCTAssertEqual(result.report.skipped.map(\.reason), ["le MP3 ne serait pas plus petit"])
+            XCTAssertEqual(result.report.skipped.map(\.reason), [L("the MP3 would not be smaller")])
             XCTAssertEqual(Cleaner.entryNames(of: folder), ["cd.flac"])
         }
     }

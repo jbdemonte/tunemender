@@ -3,26 +3,26 @@ import Foundation
 /// Frees space on the card: FLAC and OGG become MP3, and heavy MP3 are encoded again, lighter.
 /// The originals are deleted once the new file has been read back from the card; they are not saved.
 public enum Compressor {
+    /// The constant bitrate of the MP3s produced, one of those MP3 files are usually made at.
     public enum Quality: Int, CaseIterable, Codable, Sendable {
-        case high = 2, standard = 4, compact = 5
+        case k128 = 128, k192 = 192, k256 = 256, k320 = 320
 
-        /// LAME variable-bitrate level.
-        public var lameLevel: Int { rawValue }
-        /// Usual average bitrate, in kbit/s.
-        public var averageKbps: Int {
-            switch self {
-            case .high: return 190
-            case .standard: return 165
-            case .compact: return 130
-            }
+        /// Profiles saved before held a LAME variable-bitrate level: 2 (about 190 kbit/s), 4 (165) or 5 (130).
+        public init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(Int.self)
+            self = Quality(rawValue: raw) ?? (raw == 5 ? .k128 : .k192)
         }
+
+        /// In kbit/s.
+        public var kbps: Int { rawValue }
         /// MP3 below this bitrate are left alone: encoding them again would gain little and cost quality.
-        /// Bitrates MP3 files are made at: a threshold between two of them would read oddly.
-        public var mp3ThresholdKbps: Int {
+        /// It is the next usual bitrate; nothing is above the highest.
+        public var mp3ThresholdKbps: Int? {
             switch self {
-            case .high: return 256
-            case .standard: return 224
-            case .compact: return 192
+            case .k128: return 192
+            case .k192: return 256
+            case .k256: return 320
+            case .k320: return nil
             }
         }
     }
@@ -35,7 +35,7 @@ public enum Compressor {
         public var mp3ThresholdKbps: Int?
         public var convertM4A = false
 
-        public init(quality: Quality = .high, convertLossless: Bool = true, shrinkMP3: Bool = true, mp3ThresholdKbps: Int? = nil,
+        public init(quality: Quality = .k192, convertLossless: Bool = true, shrinkMP3: Bool = true, mp3ThresholdKbps: Int? = nil,
                     convertM4A: Bool = false) {
             self.convertM4A = convertM4A
             self.quality = quality; self.convertLossless = convertLossless
@@ -59,7 +59,7 @@ public enum Compressor {
 
     /// Size the MP3 of a track should have: its duration at the average bitrate, plus room for tags and cover.
     public static func estimatedSize(_ track: Track, quality: Quality) -> Int64 {
-        Int64(track.lengthMilliseconds) * Int64(quality.averageKbps) / 8 + 150_000
+        Int64(track.lengthMilliseconds) * Int64(quality.kbps) / 8 + 150_000
     }
 
     /// The tracks worth converting. A track whose MP3 would not be at least a tenth smaller is left alone.
@@ -70,7 +70,9 @@ public enum Compressor {
                 let wanted: Bool
                 switch track.kind {
                 case .flac, .ogg: wanted = options.convertLossless
-                case .mp3: wanted = options.shrinkMP3 && track.bitrate >= (options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps)
+                case .mp3:
+                    let threshold = options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps
+                    wanted = options.shrinkMP3 && threshold.map { track.bitrate >= $0 && track.bitrate > options.quality.kbps } ?? false
                 case .m4a: wanted = options.convertM4A
                 }
                 let estimate = estimatedSize(track, quality: options.quality)
@@ -102,7 +104,7 @@ public enum Compressor {
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temporary) }
         let converted = temporary.appendingPathComponent(destination.lastPathComponent)
-        try converter.convertToMP3(source: source, destination: converted, cover: nil, quality: quality.lameLevel)
+        try converter.convertToMP3(source: source, destination: converted, cover: nil, bitrate: quality.kbps)
 
         let newSize = Int64((try? converted.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         guard newSize > 0, newSize < item.track.fileSize else { return L("the MP3 would not be smaller") }

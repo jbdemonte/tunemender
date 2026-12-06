@@ -10,7 +10,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     /// Largest weight of an embedded cover, in kilobytes; 0 means no limit.
     public var coverMaxKilobytes = 0
     /// MP3 quality used whenever something is converted.
-    public var audioQuality = Compressor.Quality.high
+    public var audioQuality = Compressor.Quality.k192
     /// The formats the player reads besides MP3. Anything else is converted to MP3 on its way to the drive,
     /// and pointed out when it is already there.
     public var reads: Set<AudioKind> = [.mp3]
@@ -33,7 +33,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         name = try values.decodeIfPresent(String.self, forKey: .name) ?? L("Profile")
         coverMaxSide = try values.decodeIfPresent(Int.self, forKey: .coverMaxSide) ?? 800
         coverMaxKilobytes = try values.decodeIfPresent(Int.self, forKey: .coverMaxKilobytes) ?? 0
-        audioQuality = try values.decodeIfPresent(Compressor.Quality.self, forKey: .audioQuality) ?? .high
+        audioQuality = try values.decodeIfPresent(Compressor.Quality.self, forKey: .audioQuality) ?? .k192
         if let known = try values.decodeIfPresent(Set<AudioKind>.self, forKey: .reads) {
             reads = known.union([.mp3])
         } else {
@@ -85,6 +85,9 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
             return profile
         }
     }
+
+    /// Whether an MP3 of this bitrate is encoded again, lighter. Never at or below the bitrate produced: nothing would be gained.
+    public func shrinks(_ bitrate: Int) -> Bool { shrinkMP3 && bitrate >= mp3ThresholdKbps && bitrate > audioQuality.kbps }
 
     public var coverMaxBytes: Int? { coverMaxKilobytes > 0 ? coverMaxKilobytes * 1000 : nil }
 

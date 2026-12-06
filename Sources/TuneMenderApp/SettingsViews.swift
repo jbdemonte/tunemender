@@ -200,10 +200,8 @@ struct CarSettings: View {
                 note(L("Some cars play two albums of the same title as one, tracks mixed. With this on, such albums are pointed out on the drive and “Fix” gives each a name of its own, such as “Greatest Hits (Queen)”. Your collection is not changed."))
             }
             Section {
-                Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
-                    Text(L("High · about 190 kbit/s")).tag(Compressor.Quality.high)
-                    Text(L("Standard · about 165 kbit/s")).tag(Compressor.Quality.standard)
-                    Text(L("Compact · about 130 kbit/s")).tag(Compressor.Quality.compact)
+                Picker(L("Bitrate of the MP3s produced"), selection: profile.audioQuality) {
+                    ForEach(Compressor.Quality.allCases, id: \.self) { Text(L("%@ kbit/s", "\($0.kbps)")).tag($0) }
                 }
                 Toggle(L("Write the tags of MP3s in ID3v2.3"), isOn: profile.id3v23)
             } header: { Text(L("Conversion to MP3")) } footer: {
@@ -216,10 +214,12 @@ struct CarSettings: View {
                         Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
                     }
                 }
-                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
-                if profile.wrappedValue.shrinkMP3 {
+                // Only from a bitrate above the one produced: at or below it, encoding again gains nothing.
+                let above = [128, 192, 256, 320].filter { $0 > profile.wrappedValue.audioQuality.kbps }
+                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3).disabled(above.isEmpty)
+                if profile.wrappedValue.shrinkMP3, !above.isEmpty {
                     Picker(L("From"), selection: profile.mp3ThresholdKbps) {
-                        ForEach(choices([128, 192, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
+                        ForEach(choices(above, with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
                             Text(L("%@ kbit/s", "\($0)")).tag($0)
                         }
                     }
