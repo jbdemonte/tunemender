@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The rows of a drive shown as a list play and delete under the pointer, as its tiles do.
+- An album cut short on the drive is marked "partly on the drive" in the collection, not "on the drive", and its page offers to send it again.
+- Fixed: a file given a cover, then an album name or a number, was counted twice in "files changed" and "files written".
 - Albums can be dragged to a drive from every view: the grid, the page of an artist, the results of a search, the page of an album (its cover, its tracks); an artist or a genre dragged carries all its albums. The menu of an album is the same everywhere. On a drive, the cover of the album page can be dragged to another drive.
 - **Albums of the same title.** Some cars play two albums that bear the same title ("Greatest Hits") as one, tracks mixed. They are now pointed out on a drive; "Fix" gives each an album name of its own ("Greatest Hits (Queen)"), which can be changed on the page of the album first. When an album is sent where its title is taken, a dialog offers such a name, or to keep the title. A setting of the player turns it off. Nothing changes in the collection, which still knows these albums on the drive.
 - "Refresh" on a drive (its "…" menu, and a right-click on its tile) reads it again: what was changed from the Finder shows.

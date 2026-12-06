@@ -68,6 +68,9 @@ final class SameTitleTests: XCTestCase {
         XCTAssertEqual(plan.tracksToName.count, 2)
         let report = Fixer.apply([plan], backupRoot: backups)
         XCTAssertTrue(report.failures.isEmpty)
+        // Cover and album name on the same two files: two files changed, not four.
+        XCTAssertEqual(plan.changedFiles, 2)
+        XCTAssertEqual(report.written.count, 2)
         XCTAssertEqual(tags(of: one.appendingPathComponent("01.mp3"))["ALBUM"], "Best Of (One)")
         XCTAssertEqual(tags(of: one.appendingPathComponent("02.mp3"))["ALBUMARTIST"], "One")
         // Told apart: neither album is pointed out any more, and nothing more is proposed.

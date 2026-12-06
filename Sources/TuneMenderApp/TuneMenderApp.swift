@@ -1363,6 +1363,15 @@ struct AlbumRow: View {
     var body: some View {
         HStack(spacing: 12) {
             CoverThumbnail(image: model.thumbnails[album.folder], side: 44)
+                // As on a tile: the album plays from where the pointer is.
+                .overlay {
+                    let playing = player.albumFolder == album.folder
+                    if hovered, album.tracks.contains(where: Player.canPlay) {
+                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: Color.brand, side: 30) {
+                            if playing { player.toggle() } else { player.play(in: album) }
+                        }
+                    }
+                }
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.displayName).fontWeight(.medium).lineLimit(1)
                 Text(album.displayArtist.isEmpty ? L("Unknown artist") : album.displayArtist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -1386,6 +1395,10 @@ struct AlbumRow: View {
                 }
             }
             .frame(width: 24)
+            // Always there, shown under the pointer: the row does not move.
+            CoverButton(symbol: "trash.fill", side: 26) { model.delete(album) }
+                .help(L("Delete from the drive… (a confirmation is asked)"))
+                .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
@@ -1500,7 +1513,7 @@ struct AlbumDetailView: View {
 
     private var coverCaption: String {
         if let chosen {
-            let info = ImageInspector.inspect(chosen)
+            let info = model.chosenPreview(chosen, for: album.folder).info
             return L("New picture %1$@×%2$@, not saved yet", "\(info.width)", "\(info.height)")
         }
         guard let picture = album.mainPicture else { return L("No cover") }
@@ -1515,7 +1528,7 @@ struct AlbumDetailView: View {
 
     private var cover: some View {
         VStack(spacing: 6) {
-            CoverThumbnail(image: chosen.flatMap { Thumbnails.make($0, maxSide: 600) } ?? model.thumbnails[album.folder], side: 230)
+            CoverThumbnail(image: chosen.flatMap { model.chosenPreview($0, for: album.folder).image } ?? model.thumbnails[album.folder], side: 230)
                 .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
                 .overlay {
                     if coverTargeted || album.mainPicture == nil && chosen == nil {
@@ -1601,7 +1614,7 @@ struct AlbumDetailView: View {
     /// Blurred cover behind the top of the page, fading into the window.
     private var backdrop: some View {
         ZStack {
-            if let image = chosen.flatMap({ Thumbnails.make($0, maxSide: 200) }) ?? model.thumbnails[album.folder] {
+            if let image = chosen.flatMap({ model.chosenPreview($0, for: album.folder).image }) ?? model.thumbnails[album.folder] {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
                     .frame(maxWidth: .infinity).frame(height: 420).blur(radius: 70).opacity(0.55).clipped()
                     .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))

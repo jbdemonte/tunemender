@@ -909,6 +909,17 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    /// How many tracks the open drive holds of each album, by match key.
+    var cardCounts: [String: Int] {
+        remembered("cardCounts-\(model?.albumsStamp ?? 0)") { AppModel.held(model?.albums ?? []).counts }
+    }
+
+    /// On the open drive, but with fewer tracks than the collection has: cut short, to be sent again.
+    func isPartlyOnCard(_ album: LibraryAlbum) -> Bool {
+        guard let held = cardCounts[album.matchKey] else { return false }
+        return held < album.tracks.count
+    }
+
     /// What the lists depend on besides the albums: the filters and the drive.
     private var narrowingKey: String {
         "\(genreFilter ?? "")\u{1}\(detailFilter ?? "")\u{1}\(sourceFilter?.uuidString ?? "")\u{1}\(model?.albumsStamp ?? 0)"
@@ -1156,6 +1167,8 @@ struct LibraryTile: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.brand : .black.opacity(0.35))
                             .shadow(radius: 2).padding(7)
+                    } else if onCard, store.isPartlyOnCard(album) {
+                        CoverMark(symbol: "circle.lefthalf.filled", tint: .orange, help: L("Partly on the drive"))
                     } else if onCard {
                         CoverMark(symbol: "checkmark", tint: .green, help: L("On the drive"))
                     } else if transfer.ids.contains(album.id) {
@@ -1474,7 +1487,7 @@ struct LibraryAlbumPage: View {
 
     private var actions: some View {
         let playing = player.libraryAlbumID == album.id
-        let onCard = store.onCard.contains(album.matchKey)
+        let onCard = store.onCard.contains(album.matchKey) && !store.isPartlyOnCard(album)
         return HStack(spacing: 10) {
             Button {
                 if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }

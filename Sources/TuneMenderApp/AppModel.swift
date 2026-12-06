@@ -263,6 +263,17 @@ final class AppModel: ObservableObject {
     }
     /// Pictures picked by the user, not written yet, by album folder.
     @Published var chosenCovers: [URL: Data] = [:]
+    private var previewMemo: [URL: (data: Data, image: CGImage?, info: ImageInfo)] = [:]
+
+    /// The picture chosen for an album, ready to be drawn, and what it is: worked out once per picture,
+    /// not at each redraw of the page.
+    func chosenPreview(_ data: Data, for folder: URL) -> (image: CGImage?, info: ImageInfo) {
+        if let known = previewMemo[folder], known.data == data { return (known.image, known.info) }
+        let made = (data: data, image: Thumbnails.make(data, maxSide: 600), info: ImageInspector.inspect(data))
+        previewMemo = [folder: made]
+        return (made.image, made.info)
+    }
+
     /// Album names typed by the user for albums that share their title with another, not written yet, by album folder.
     @Published var chosenTitles: [URL: String] = [:]
     private var titlesMemo: (stamp: Int, value: [URL: String])?
@@ -1017,7 +1028,7 @@ final class AppModel: ObservableObject {
             report = ReportSheet(title: title, message: lines.isEmpty ? nothingToFix(candidates) : L("Nothing could be fixed automatically."), lines: lines)
             return
         }
-        let files = plans.reduce(0) { $0 + $1.fileCount }
+        let files = plans.reduce(0) { $0 + $1.changedFiles }
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
             warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,

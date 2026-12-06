@@ -14,7 +14,12 @@ public struct CoverPlan: Sendable {
     public var tracksToName: [Track] = []
 
     public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty && renumbering.isEmpty && tracksToName.isEmpty }
+    /// The steps of the work: a file that gets a cover, then a name, is two of them.
     public var fileCount: Int { tracksToWrite.count + tracksToConvert.count + renumbering.count + tracksToName.count }
+    /// The files changed, each counted once whatever is done to it.
+    public var changedFiles: Int {
+        Set((tracksToWrite + tracksToConvert + renumbering.map(\.track) + tracksToName).map(\.url)).count
+    }
     /// No picture anywhere: the user has to supply one.
     public var needsManualCover: Bool { target == nil && album.has(.coverMissing) }
     public var targetInfo: ImageInfo? { target.map(ImageInspector.inspect) }
@@ -112,6 +117,10 @@ public enum Fixer {
         }
         report.backupDirectory = backup.directory
         var done = 0
+        // A file is reported once, whatever was done to it: its cover, then its album name, then its number.
+        // By its path without extension: a converted file keeps its name and becomes an MP3.
+        var reported = Set<String>()
+        func key(_ url: URL) -> String { url.deletingPathExtension().path }
 
         for plan in plans {
             for track in plan.tracksToWrite {
@@ -120,6 +129,7 @@ public enum Fixer {
                 do {
                     try writeCover(plan.target!, to: track, album: plan.album, backup: backup)
                     report.written.append(track.url)
+                    reported.insert(key(track.url))
                 } catch {
                     report.failures.append((track.url, error.localizedDescription))
                 }
@@ -135,6 +145,7 @@ public enum Fixer {
                             report.skipped.append((track.url, reason))
                         } else {
                             report.converted.append(track.url)
+                            reported.insert(key(track.url))
                         }
                     } catch {
                         report.failures.append((track.url, error.localizedDescription))
@@ -150,7 +161,8 @@ public enum Fixer {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 do {
-                    report.written.append(try name(track, album: plan.albumName, backup: backup))
+                    let url = try name(track, album: plan.albumName, backup: backup)
+                    if reported.insert(key(track.url)).inserted { report.written.append(url) }
                 } catch {
                     report.failures.append((track.url, error.localizedDescription))
                 }
@@ -162,7 +174,14 @@ public enum Fixer {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 do {
-                    report.written.append(try renumber(fix, backup: backup))
+                    let url = try renumber(fix, backup: backup)
+                    // Renamed: reported where it is now.
+                    if !reported.contains(key(fix.track.url)) {
+                        report.written.append(url)
+                    } else if let index = report.written.firstIndex(where: { key($0) == key(fix.track.url) }) {
+                        report.written[index] = url
+                    }
+                    reported.insert(key(url))
                 } catch {
                     report.failures.append((fix.track.url, error.localizedDescription))
                 }
