@@ -572,6 +572,8 @@ struct SheetsModifier: ViewModifier {
                     }
                 }
                 .buttonStyle(.pill)
+                // No blue ring in the sheets either.
+                .focusEffectDisabled()
             }
             .alert("TuneMender", isPresented: alert) {
                 Button(L("OK")) { model.message = nil }
@@ -744,17 +746,17 @@ struct SidebarView: View {
                         .font(.caption).foregroundStyle(connected ? Color.secondary : .orange).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                // Room for the pencil shown under the pointer: the text is cut before it, not under it.
+                // Room for the gear shown under the pointer: the text is cut before it, not under it.
                 if hoveredLibrary == item.id { Color.clear.frame(width: 24, height: 1) }
             }
             .modifier(SideTile(active: active, tint: .purple))
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
-        // Under the pointer: its locations, its name, adding and removing.
+        // Under the pointer: a gear for its locations, its name, adding and removing.
         .overlay(alignment: .trailing) {
             if hoveredLibrary == item.id {
-                RoundIconButton(icon: "pencil", help: L("Edit the collection")) { model.editedCollection = item.id }
+                RoundIconButton(icon: "gearshape.fill", help: L("Edit the collection")) { model.editedCollection = item.id }
                     .padding(.trailing, 10)
             }
         }

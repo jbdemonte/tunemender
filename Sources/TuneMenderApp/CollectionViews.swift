@@ -396,6 +396,9 @@ struct CollectionPlacesView: View {
     @EnvironmentObject var store: LibraryStore
     let libraryID: UUID
     @State private var name = ""
+    /// The name is shown; it becomes a field only when asked, so that opening the window edits nothing.
+    @State private var renaming = false
+    @FocusState private var nameFocused: Bool
     @State private var removing: MusicSource?
 
     private func symbol(_ place: MusicSource) -> String {
@@ -443,9 +446,21 @@ struct CollectionPlacesView: View {
                          message: L("Your music collection, on the Mac or on a network volume. It is only read."))
             HStack(spacing: 10) {
                 Text(L("Name")).foregroundStyle(.secondary)
-                TextField(L("Name"), text: $name).textFieldStyle(.roundedBorder)
-                    .onSubmit { store.rename(libraryID, to: name) }
+                if renaming {
+                    TextField(L("Name"), text: $name).textFieldStyle(.plain)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        .focused($nameFocused)
+                        .onSubmit { store.rename(libraryID, to: name); renaming = false }
+                    RoundIconButton(icon: "checkmark", help: L("Rename")) { store.rename(libraryID, to: name); renaming = false }
+                } else {
+                    Text(library?.name ?? name).font(.headline).lineLimit(1)
+                    Spacer(minLength: 8)
+                    RoundIconButton(icon: "pencil", help: L("Rename…")) { renaming = true; nameFocused = true }
+                }
             }
+            .padding(.horizontal, 14).padding(.vertical, 9)
+            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
             VStack(spacing: 0) {
                 ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
                     if index > 0 { Divider().padding(.leading, 54) }
@@ -460,7 +475,7 @@ struct CollectionPlacesView: View {
                     Label(L("Add a location…"), systemImage: "plus")
                 }
                 Spacer()
-                Button(L("Done")) { store.rename(libraryID, to: name); model.editedCollection = nil }
+                Button(L("Done")) { if renaming { store.rename(libraryID, to: name) }; model.editedCollection = nil }
                     .buttonStyle(.pill(.primary)).keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
