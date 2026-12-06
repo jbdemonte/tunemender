@@ -936,6 +936,7 @@ struct SidebarView: View {
                     }
                     .help(volume.technical)
                     .contextMenu {
+                        if isOpen(volume.url) { Button(L("Refresh")) { library.activeID = nil; model.refreshDrive() } }
                         Button(L("Choose the music folder…")) { model.chooseMusicFolder(on: volume) }
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([volume.url]) }
                     }
@@ -1109,7 +1110,7 @@ struct LibraryView: View {
 
     /// What is done less often to the whole drive, behind one button.
     private var moreItems: [PopItem] {
-        var items: [PopItem] = []
+        var items: [PopItem] = [PopItem(title: L("Refresh"), icon: "arrow.clockwise") { model.refreshDrive() }]
         if !model.albums.isEmpty {
             items.append(PopItem(title: L("Free up space"), icon: "arrow.down.right.and.arrow.up.left") { model.showCompress = true })
         }

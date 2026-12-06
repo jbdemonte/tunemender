@@ -825,6 +825,14 @@ final class AppModel: ObservableObject {
         })
     }
 
+    /// Reads the open drive again: what was changed from the Finder shows. The album shown stays shown.
+    func refreshDrive() {
+        guard source != nil, !isBusy else { return }
+        guard !transfer.isActive else { message = driveLockedMessage; return }
+        let shown = selection
+        rescan(select: { albums in albums.contains { $0.id == shown } ? shown : nil })
+    }
+
     /// Re-reads the given album folders after a write.
     func refresh(_ folders: [URL]) { install(AppModel.read(folders)) }
 
