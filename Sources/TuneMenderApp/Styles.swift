@@ -133,13 +133,6 @@ struct PopItem: Identifiable {
     let action: () -> Void
 }
 
-/// A label style chosen at run time.
-struct AnyLabelStyle: LabelStyle {
-    private let make: (Configuration) -> AnyView
-    init<S: LabelStyle>(_ style: S) { make = { AnyView(Label($0).labelStyle(style)) } }
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
-}
-
 /// The search of a page, in its head: a magnifier, the text, a cross to empty it.
 struct SearchField: View {
     @Binding var text: String
@@ -257,10 +250,33 @@ struct MenuChip: View {
     }
 }
 
+/// The head of a page of the collection: its name in large, what it holds, and under it a row of tabs.
+struct PageHead<Tabs: View>: View {
+    let title: String
+    let detail: String
+    @ViewBuilder var tabs: Tabs
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                Text(detail).font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 26) {
+                tabs
+                Spacer(minLength: 0)
+            }
+            .overlay(alignment: .bottom) { Divider() }
+        }
+        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+    }
+}
+
 /// One tab of a row of states: its name, its count, and a line under the one shown.
 struct FilterTab: View {
     let title: String
-    let count: Int
+    var count: Int?
     var tint = Color.brand
     let selected: Bool
     let action: () -> Void
@@ -272,8 +288,10 @@ struct FilterTab: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(title).font(.title3.weight(selected ? .semibold : .regular))
                         .foregroundStyle(selected || hovered ? Color.primary : .secondary)
-                    Text("\(count)").font(.callout.weight(.medium)).monospacedDigit()
-                        .foregroundStyle(selected ? tint : Color.secondary.opacity(0.7))
+                    if let count {
+                        Text("\(count)").font(.callout.weight(.medium)).monospacedDigit()
+                            .foregroundStyle(selected ? tint : Color.secondary.opacity(0.7))
+                    }
                 }
                 Capsule().fill(selected ? tint : .clear).frame(height: 3)
             }

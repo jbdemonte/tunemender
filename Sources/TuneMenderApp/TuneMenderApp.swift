@@ -1077,57 +1077,52 @@ struct LibraryView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
 
-    /// What is done to the whole drive. `compact` keeps the names of the first two only.
-    private func actions(compact: Bool) -> some View {
-        HStack(spacing: 8) {
-            Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus") }
-                .help(L("Add music folders or files to the drive (or drop them on the window)"))
-            Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars") }
-                .buttonStyle(.pill(model.toFixCount > 0 ? .primary : .secondary))
-                .disabled(model.toFixCount == 0)
-            Group {
-                Button { model.showCompress = true } label: { Label(L("Free up space"), systemImage: "arrow.down.right.and.arrow.up.left") }
-                    .disabled(model.albums.isEmpty)
-                    .help((compact ? L("Free up space") + " — " : "") + L("Convert FLAC and large MP3s into lighter MP3s"))
-                Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles") }
-                    .help((compact ? L("Clean up") + " — " : "") + L("Delete what is not music in the music folders: .nfo, pictures, hidden macOS files…"))
-            }
-            .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
-            if model.sourceIsVolume {
-                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject.fill").labelStyle(.iconOnly) }
-                    .help(L("Eject"))
-            }
+    /// What is done less often to the whole drive, behind one button.
+    private var moreItems: [PopItem] {
+        var items: [PopItem] = []
+        if !model.albums.isEmpty {
+            items.append(PopItem(title: L("Free up space"), icon: "arrow.down.right.and.arrow.up.left") { model.showCompress = true })
         }
-        .buttonStyle(.pill)
+        items.append(PopItem(title: L("Clean up"), icon: "sparkles") { model.clean() })
+        if model.sourceIsVolume {
+            items.append(PopItem(title: L("Eject"), icon: "eject", dividerBefore: true) { model.eject() })
+        }
+        return items
     }
 
-    /// The head of the drive: its name in large and what is done to it; under it, the states as tabs,
-    /// the search, how it is sorted and shown.
+    /// The head of the drive, on two lines. What it is and what is done to it: its name, then fixing
+    /// (only when there is something to fix), adding, and the rest in a menu. Then what is looked at:
+    /// the states as tabs, the search, the order and the view.
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(model.source?.lastPathComponent ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
                     Text(counted(model.visibleAlbums.count, "album", "albums") + " · " + AppModel.size(model.musicBytes))
                         .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                 }
-                .layoutPriority(1)
                 Spacer(minLength: 12)
-                ViewThatFits(in: .horizontal) {
-                    actions(compact: false)
-                    actions(compact: true)
+                if model.toFixCount > 0 {
+                    Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars") }
+                        .buttonStyle(.pill(.primary))
                 }
+                Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus") }
+                    .buttonStyle(.pill)
+                    .help(L("Add music folders or files to the drive (or drop them on the window)"))
+                PopMenu(items: moreItems) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+                    .buttonStyle(.pill)
+                    .help(L("Free up space") + ", " + L("Clean up") + (model.sourceIsVolume ? ", " + L("Eject") : ""))
             }
             HStack(alignment: .center, spacing: 26) {
                 FilterTab(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
                 FilterTab(title: L("To fix"), count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
                 Spacer(minLength: 0)
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     SearchField(text: $model.searchText, prompt: L("Filter by album, artist or folder"))
                         .frame(maxWidth: 280)
                     PopMenu(items: AlbumSort.allCases.map { sort in
                         PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
-                    }) { MenuChip(title: model.sort.label, icon: "arrow.up.arrow.down") }
+                    }) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
                     .buttonStyle(.plain)
                     .help(L("Sort: %@", "\(model.sort.label)"))
                     Button { model.gridView.toggle() } label: { MenuChip(title: "", icon: model.gridView ? "list.bullet" : "square.grid.2x2", bare: true) }

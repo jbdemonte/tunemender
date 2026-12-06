@@ -97,6 +97,8 @@ struct MosaicTile: View {
 }
 
 private let tileColumns = [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20)]
+/// Genres are few: larger tiles, further apart.
+private let genreColumns = [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: 34, alignment: .top)]
 
 /// Told while genres are not in the index yet.
 struct GenresNotice: View {
@@ -126,13 +128,10 @@ struct LibraryArtistsGrid: View {
     var body: some View {
         let artists = byCount ? store.artists.sorted { ($0.albums.count, $1.name) > ($1.albums.count, $0.name) } : store.artists
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(counted(artists.count, "artist", "artists")).font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                Chip(title: L("By name"), count: nil, tint: Color.brand, selected: !byCount) { byCount = false }
-                Chip(title: L("By number of albums"), count: nil, tint: Color.brand, selected: byCount) { byCount = true }
+            PageHead(title: L("Artists"), detail: counted(artists.count, "artist", "artists")) {
+                FilterTab(title: L("By name"), selected: !byCount) { byCount = false }
+                FilterTab(title: L("By number of albums"), selected: byCount) { byCount = true }
             }
-            .padding(.horizontal, 24).padding(.bottom, 10)
             ScrollView {
                 LazyVGrid(columns: tileColumns, spacing: 22) {
                     ForEach(artists) { artist in
@@ -156,9 +155,15 @@ struct LibraryGenresGrid: View {
         let groups = Dictionary(grouping: store.albums, by: \.genre)
         let names = (Genres.families + [Genres.none]).filter { groups[$0] != nil }
         VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(L("Genres")).font(.system(size: 28, weight: .bold))
+                Text(counted(store.albums.count, "album", "albums")).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 16)
             GenresNotice()
             ScrollView {
-                LazyVGrid(columns: tileColumns, spacing: 22) {
+                LazyVGrid(columns: genreColumns, alignment: .leading, spacing: 38) {
                     ForEach(names, id: \.self) { name in
                         let albums = groups[name] ?? []
                         let artists = Set(albums.filter { !LibraryBrowse.isVarious($0) }.map { LibraryBrowse.artistKey($0.artist) }).count
@@ -171,7 +176,7 @@ struct LibraryGenresGrid: View {
                             }
                     }
                 }
-                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+                .padding(.horizontal, 24).padding(.bottom, 28).padding(.top, 10)
             }
         }
     }

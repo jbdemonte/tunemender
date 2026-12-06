@@ -693,6 +693,7 @@ final class LibraryStore: ObservableObject {
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
         case "genre": mode = .albums; genreFilter = parts[1]
+        case "mode": mode = parts[1] == "artists" ? .artists : .genres
         case "places": model?.editedCollection = active?.id
         case "point":
             Task { [weak self] in
