@@ -394,7 +394,8 @@ struct ReportView: View {
                     Text(L("The original covers are backed up on this Mac.")).font(.callout).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([backup]) }
-                        .buttonStyle(.link)
+                        // Not the stock link style: it draws the blue keyboard ring when the sheet opens.
+                        .buttonStyle(.plain).foregroundStyle(Color.brand).focusable(false)
                 }
             }
             Button { model.report = nil } label: { Text(L("OK")).frame(maxWidth: .infinity) }
