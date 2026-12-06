@@ -822,12 +822,15 @@ struct SidebarView: View {
                         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
                 }
                 ForEach(model.volumes) { volume in
-                    sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? "Déposez pour envoyer" : "Carte SD", icon: "sdcard.fill",
+                    sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? "Déposez pour envoyer"
+                                   : (volume.format.isEmpty ? "Carte SD" : "Carte SD · \(volume.format)") + (volume.isUsualForCars ? "" : " ⚠︎"),
+                               icon: "sdcard.fill",
                                url: volume.url, active: isOpen(volume.url) && library.activeID == nil) {
                         let shown = isOpen(volume.url) && library.activeID == nil
                         library.activeID = nil
                         if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume.url) }
                     }
+                    .help(volume.technical)
                     .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
                     .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { _ in isOpen(volume.url) ? receive() : false }
                 }

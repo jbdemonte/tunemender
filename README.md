@@ -38,14 +38,17 @@ Car stereos are picky. They drop covers that are too large or oddly encoded, sor
 ## Build
 
 ```sh
-./scripts/build-app.sh      # builds build/TuneMender.app
+make build                  # builds build/TuneMender.app for this Mac
 open build/TuneMender.app
+make release                # output/TuneMender-<version>.zip and .dmg (needs: brew install create-dmg)
 ```
+
+A release embeds TagLib, so it runs on a Mac without Homebrew. It is signed ad hoc and not notarized: on another Mac, macOS asks to confirm the first opening.
 
 ## Test
 
 ```sh
-swift test
+make test
 ```
 
 The tests never touch a real card or collection: everything runs in temporary folders, and online services are simulated.

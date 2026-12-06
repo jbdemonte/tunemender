@@ -1,0 +1,51 @@
+APP_NAME = TuneMender
+VERSION = 0.1
+OUTPUT_DIR = output
+VOLUME_NAME = TuneMender
+
+.PHONY: build test release dmg clean
+
+# The application for this Mac, in build/, tied to Homebrew's TagLib.
+build:
+	@./scripts/build-app.sh
+
+test:
+	swift test
+
+# One build, two files named after the version: a zip (ditto keeps the bundle and its signature intact)
+# and a DMG to install by hand. TagLib is embedded, so the application runs on a Mac without Homebrew;
+# ffmpeg, only needed for conversions, is still installed by the user.
+# The build number is the commit count of the checkout.
+# The application is signed ad hoc, not notarized: on another Mac, macOS asks to confirm the first opening.
+release:
+	@command -v create-dmg >/dev/null || { echo "❌ create-dmg missing: brew install create-dmg" >&2; exit 1; }
+	@set -eu; \
+	if [ "$$(git rev-parse --is-shallow-repository)" != false ]; then \
+		echo "❌ Use a full Git checkout: the build number is the commit count." >&2; exit 1; \
+	fi; \
+	number=$$(git rev-list --count HEAD); \
+	id=$$(git describe --always --abbrev=9) || id=unknown; \
+	echo "Build $$number ($$id)"; \
+	rm -rf "$(OUTPUT_DIR)"; mkdir -p "$(OUTPUT_DIR)"; \
+	OUT="$(OUTPUT_DIR)" VERSION="$(VERSION)" BUILD="$$number" STANDALONE=1 ./scripts/build-app.sh >/dev/null; \
+	ditto -c -k --keepParent "$(OUTPUT_DIR)/$(APP_NAME).app" "$(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).zip"; \
+	stage=$$(mktemp -d); trap 'rm -rf "$$stage"' EXIT; \
+	cp -a "$(OUTPUT_DIR)/$(APP_NAME).app" "$$stage/"; \
+	create-dmg \
+		--volname "$(VOLUME_NAME)" \
+		--volicon assets/AppIcon.icns \
+		--window-pos 200 120 \
+		--window-size 660 400 \
+		--icon-size 100 \
+		--icon "$(APP_NAME).app" 170 190 \
+		--app-drop-link 490 190 \
+		--hide-extension "$(APP_NAME).app" \
+		--no-internet-enable \
+		"$(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).dmg" "$$stage"; \
+	echo "Release: $(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).zip and .dmg"
+
+# The DMG is built by make release, next to the zip, from the same build.
+dmg: release
+
+clean:
+	rm -rf .build build "$(OUTPUT_DIR)"

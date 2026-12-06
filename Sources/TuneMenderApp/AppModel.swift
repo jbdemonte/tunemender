@@ -15,6 +15,41 @@ struct VolumeInfo: Identifiable, Hashable {
     var id: URL { url }
     let url: URL
     let name: String
+    /// How the card is formatted, in short: "FAT32", "exFAT", "APFS".
+    var format = ""
+    /// Size of an allocation block, in bytes; 0 when unknown.
+    var blockSize = 0
+    var capacity: Int64 = 0
+
+    /// Car stereos read FAT32, and many read exFAT; the formats of the Mac or of Windows are rarely read.
+    var isUsualForCars: Bool { format.isEmpty || format.hasPrefix("FAT") || format == "exFAT" }
+
+    /// Everything known about the card, for the tooltip.
+    var technical: String {
+        var lines = ["Format : \(format.isEmpty ? "inconnu" : format)"]
+        if capacity > 0 { lines.append("Capacité : \(AppModel.size(capacity))") }
+        if blockSize > 0 { lines.append("Taille de bloc : \(blockSize / 1024) Ko") }
+        lines.append("Monté sur \(url.path)")
+        if !isUsualForCars { lines.append("Peu d'autoradios lisent ce format : préférez FAT32 ou exFAT.") }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The file system as the kernel names it, turned into the name people know.
+    static func format(of url: URL, described: String?) -> (name: String, blockSize: Int) {
+        var info = statfs()
+        guard statfs(url.path, &info) == 0 else { return ("", 0) }
+        let kind = withUnsafeBytes(of: &info.f_fstypename) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+        let name: String
+        switch kind {
+        case "msdos": name = ["FAT32", "FAT16", "FAT12"].first { described?.contains($0) == true } ?? "FAT"
+        case "exfat": name = "exFAT"
+        case "apfs": name = "APFS"
+        case "hfs": name = "Mac OS étendu (HFS+)"
+        case "ntfs": name = "NTFS"
+        default: name = described ?? kind
+        }
+        return (name, Int(info.f_bsize))
+    }
 }
 
 struct Progress {
@@ -396,14 +431,17 @@ final class AppModel: ObservableObject {
     // MARK: Sources
 
     func refreshVolumes() {
-        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey]
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey,
+                                      .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
         volumes = urls.compactMap { url in
             guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
             let external = values.volumeIsRemovable == true || values.volumeIsEjectable == true || values.volumeIsInternal == false
             // Network shares are not cards.
             guard external, values.volumeIsLocal != false, url.path != "/" else { return nil }
-            return VolumeInfo(url: url, name: values.volumeName ?? url.lastPathComponent)
+            let format = VolumeInfo.format(of: url, described: values.volumeLocalizedFormatDescription)
+            return VolumeInfo(url: url, name: values.volumeName ?? url.lastPathComponent, format: format.name, blockSize: format.blockSize,
+                              capacity: Int64(values.volumeTotalCapacity ?? 0))
         }
     }
 
@@ -751,7 +789,7 @@ final class AppModel: ObservableObject {
 
     // MARK: Freeing space
 
-    static func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+    nonisolated static func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 
     /// Asks for confirmation, then converts the given tracks to lighter MP3 files.
     func compress(_ items: [Compressor.Item], quality: Compressor.Quality) {
