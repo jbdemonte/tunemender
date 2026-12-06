@@ -217,39 +217,3 @@ final class GenresTests: XCTestCase {
         XCTAssertEqual(index.find("t", limit: 3).tracks.count, 3)
     }
 }
-
-final class LegacyTests: XCTestCase {
-    let scratch = Scratch()
-
-    func testTheFormerFolderIsTakenOverOnce() throws {
-        let parent = scratch.folder("support")
-        // Nothing there: nothing happens.
-        XCTAssertFalse(Legacy.adoptFolder(in: parent))
-        let old = parent.appendingPathComponent("FormerApp/backups")
-        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
-        try Data("index".utf8).write(to: parent.appendingPathComponent("FormerApp/source-1.json"))
-        XCTAssertTrue(Legacy.adoptFolder(in: parent))
-        XCTAssertEqual(try Data(contentsOf: parent.appendingPathComponent("TuneMender/source-1.json")), Data("index".utf8))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: parent.appendingPathComponent("TuneMender/backups").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: parent.appendingPathComponent("FormerApp").path))
-        // Both there: neither is touched.
-        try FileManager.default.createDirectory(at: parent.appendingPathComponent("FormerApp"), withIntermediateDirectories: true)
-        XCTAssertFalse(Legacy.adoptFolder(in: parent))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: parent.appendingPathComponent("FormerApp").path))
-    }
-
-    func testSettingsAreCopiedIntoAnEmptyDomainOnly() throws {
-        let former = "tunemender-tests-old-\(UUID().uuidString)", current = "tunemender-tests-new-\(UUID().uuidString)"
-        let defaults = UserDefaults.standard
-        defer { defaults.removePersistentDomain(forName: former); defaults.removePersistentDomain(forName: current) }
-        XCTAssertFalse(Legacy.adoptSettings(from: former, into: defaults, domain: current))
-        defaults.setPersistentDomain(["sendNameSeparator": " - ", "collectionUnified": true], forName: former)
-        XCTAssertTrue(Legacy.adoptSettings(from: former, into: defaults, domain: current))
-        XCTAssertEqual(defaults.persistentDomain(forName: current)?["sendNameSeparator"] as? String, " - ")
-        XCTAssertNotNil(defaults.persistentDomain(forName: former))
-        // Already filled: left as it is.
-        defaults.setPersistentDomain(["sendNameSeparator": "_"], forName: current)
-        XCTAssertFalse(Legacy.adoptSettings(from: former, into: defaults, domain: current))
-        XCTAssertEqual(defaults.persistentDomain(forName: current)?["sendNameSeparator"] as? String, "_")
-    }
-}

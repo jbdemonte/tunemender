@@ -33,8 +33,6 @@ struct TuneMenderApp: App {
     @StateObject private var model = AppModel()
 
     init() {
-        // Before the model reads anything: what was kept under the former name becomes ours.
-        Legacy.adopt()
         // Lets the window come to the front when the binary is run outside its bundle.
         NSApplication.shared.setActivationPolicy(.regular)
     }
@@ -304,6 +302,9 @@ struct ContentView: View {
 
     var body: some View {
         content
+        // No blue ring around the button that has the keyboard.
+        .focusEffectDisabled()
+        #if DEBUG
         // For screen captures while developing: TUNEMENDER_SHOW=settings:car opens that section,
         // TUNEMENDER_OPEN=<folder> opens that folder.
         .task {
@@ -313,7 +314,17 @@ struct ContentView: View {
                 UserDefaults.standard.set(String(wanted.dropFirst(9)), forKey: SettingsPane.key)
                 openSettings()
             }
+            if environment["TUNEMENDER_SHOW"] == "play" {
+                // Starts the first album with a cover once the folder is read.
+                for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
+                if let album = model.visibleAlbums.first(where: { model.thumbnails[$0.folder] != nil }) {
+                    model.player.play(album.tracks.dropFirst().first, in: album)
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    model.player.seek(to: 47)
+                }
+            }
         }
+        #endif
     }
 
     private var content: some View {
@@ -395,7 +406,7 @@ struct ContentView: View {
             }
             ToolbarItem {
                 Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles").labelStyle(.titleAndIcon) }
-                    .help(L("Delete what is not music: .nfo, playlists, hidden macOS files…"))
+                    .help(L("Delete what is not music in the music folders: .nfo, pictures, hidden macOS files…"))
             }
             ToolbarItem {
                 Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject").labelStyle(.titleAndIcon) }
@@ -465,6 +476,7 @@ enum ActiveSheet: Identifiable {
     case confirmation(Confirmation)
     case report(ReportSheet)
     case search(Album)
+    case librarySearch(LibraryAlbum)
     case tagSearch(Album)
     case compress
 
@@ -473,6 +485,7 @@ enum ActiveSheet: Identifiable {
         case .confirmation(let confirmation): return "confirmation-\(confirmation.id)"
         case .report(let report): return "report-\(report.id)"
         case .search(let album): return "search-\(album.folder.path)"
+        case .librarySearch(let album): return "library-search-\(album.id)"
         case .tagSearch(let album): return "tags-\(album.folder.path)"
         case .compress: return "compress"
         }
@@ -489,6 +502,7 @@ struct SheetsModifier: ViewModifier {
         if let confirmation = model.confirmation { return .confirmation(confirmation) }
         if let report = model.report { return .report(report) }
         if let album = model.searchAlbum { return .search(album) }
+        if let album = model.librarySearchAlbum { return .librarySearch(album) }
         if let album = model.tagSearchAlbum { return .tagSearch(album) }
         if model.showCompress { return .compress }
         return nil
@@ -499,6 +513,7 @@ struct SheetsModifier: ViewModifier {
         if model.confirmation != nil { model.confirmation = nil }
         else if model.report != nil { model.report = nil }
         else if model.searchAlbum != nil { model.searchAlbum = nil }
+        else if model.librarySearchAlbum != nil { model.librarySearchAlbum = nil }
         else if model.tagSearchAlbum != nil { model.tagSearchAlbum = nil }
         else { model.showCompress = false }
     }
@@ -515,7 +530,13 @@ struct SheetsModifier: ViewModifier {
                     switch item {
                     case .confirmation(let confirmation): ConfirmationView(confirmation: confirmation)
                     case .report(let report): ReportView(report: report)
-                    case .search(let album): CoverSearchView(album: album)
+                    case .search(let album):
+                        CoverSearchView(title: album.displayName, artistName: album.displayArtist,
+                                        pick: { model.setChosenCover($0, for: album) }, close: { model.searchAlbum = nil })
+                    case .librarySearch(let album):
+                        // Typed by hand when the automatic search found nothing: the words can be changed.
+                        CoverSearchView(title: album.title, artistName: album.artist, searchesAtOnce: true,
+                                        pick: { model.library.setOnlineCover($0, for: album) }, close: { model.librarySearchAlbum = nil })
                     case .tagSearch(let album): TagSearchView(album: album)
                     case .compress: CompressView()
                     }
@@ -550,57 +571,107 @@ struct SpaceGauge: View {
     }
 }
 
-/// Shown while nothing is open: pick a card, a folder, or drop one.
+/// Shown while nothing is open. Three steps say what the application works with: the drive it changes,
+/// the player that will read it, and the collection it only reads.
 struct WelcomeView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var library: LibraryStore
+    @Environment(\.openSettings) private var openSettings
+
+    private func step<Content: View>(_ number: Int, _ title: String, _ text: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text("\(number)").font(.headline).foregroundStyle(.white)
+                .frame(width: 28, height: 28).background(Color.brand.gradient, in: Circle())
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                content()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
 
     var body: some View {
-        VStack(spacing: 22) {
-            // The application's own icon; the bare binary run while developing has none.
-            if let logo = Bundle.main.image(forResource: "icon-512") {
-                Image(nsImage: logo).resizable().interpolation(.high).frame(width: 148, height: 148)
-                    .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
-            } else {
-                Image(systemName: "sdcard.fill")
-                    .font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.brand)
-                    .frame(width: 96, height: 96).background(Color.brand.opacity(0.14), in: Circle())
-            }
-            VStack(spacing: 6) {
-                Text("TuneMender").font(.largeTitle).bold()
-                Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
-                Text(L("Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions."))
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-            VStack(spacing: 10) {
-                if model.volumes.isEmpty {
-                    Label(L("Insert an SD card or a USB drive: it opens by itself."), systemImage: "arrow.down.to.line")
-                        .foregroundStyle(.secondary).padding(.vertical, 14)
+        ScrollView {
+            VStack(spacing: 18) {
+                // The application's own icon; the bare binary run while developing has none.
+                if let logo = Bundle.main.image(forResource: "icon-512") {
+                    Image(nsImage: logo).resizable().interpolation(.high).frame(width: 112, height: 112)
+                        .shadow(color: .black.opacity(0.3), radius: 12, y: 5)
+                } else {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 40, weight: .semibold)).foregroundStyle(Color.brand)
+                        .frame(width: 88, height: 88).background(Color.brand.opacity(0.14), in: Circle())
                 }
-                ForEach(model.volumes) { volume in
-                    Button { model.open(volume.url) } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "sdcard").font(.title).foregroundStyle(Color.brand).frame(width: 36)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(volume.name).font(.headline)
-                                SpaceGauge(url: volume.url)
-                            }
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                VStack(spacing: 6) {
+                    Text("TuneMender").font(.largeTitle).bold()
+                    Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
+                    Text(L("Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions."))
+                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                VStack(spacing: 10) {
+                    step(1, L("The drive"), L("The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.")) {
+                        if model.volumes.isEmpty {
+                            Label(L("Insert an SD card or a USB drive: it opens by itself."), systemImage: "arrow.down.to.line")
+                                .font(.callout).foregroundStyle(.secondary)
                         }
-                        .padding(14)
-                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                        ForEach(model.volumes) { volume in
+                            Button { model.open(volume: volume) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: volume.kind.icon).font(.title2).foregroundStyle(Color.brand).frame(width: 30)
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(volume.name).font(.headline) + Text("  " + volume.kind.label).font(.caption).foregroundColor(.secondary)
+                                        SpaceGauge(url: volume.url)
+                                    }
+                                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                                }
+                                .padding(10)
+                                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Button { model.chooseFolder() } label: { Label(L("Open Folder…"), systemImage: "folder") }
                     }
-                    .buttonStyle(.plain)
+                    step(2, L("The player"), L("What will read the drive. It decides which formats are converted to MP3 and how large covers may be.")) {
+                        HStack(spacing: 8) {
+                            Menu {
+                                ForEach(model.profiles) { profile in
+                                    Button(profile.name) { model.activeProfileID = profile.id }
+                                }
+                                Divider()
+                                ForEach(Profile.Preset.allCases) { preset in
+                                    Button(L("New: %1$@ — %2$@", preset.title, preset.summary)) {
+                                        model.addProfile(preset: preset)
+                                        model.activeProfileID = model.profiles.last!.id
+                                    }
+                                }
+                            } label: { Label(model.activeProfile.name, systemImage: "hifispeaker.fill") }
+                            .fixedSize()
+                            Button(L("Player settings…")) {
+                                UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
+                                openSettings()
+                            }
+                        }
+                        if model.missesConverter {
+                            Label(L("ffmpeg not found: nothing can be converted to MP3.") + " " + Converter.installHint, systemImage: "exclamationmark.triangle.fill")
+                                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    step(3, L("The collection — optional"), L("Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.")) {
+                        Button { library.chooseNew() } label: { Label(L("Add music…"), systemImage: "music.note.house") }
+                    }
                 }
-            }
-            .frame(width: 420)
-            VStack(spacing: 8) {
-                Button { model.chooseFolder() } label: { Label(L("Open Folder…"), systemImage: "folder").frame(width: 200) }
-                    .controlSize(.large)
+                .frame(width: 560)
                 Text(L("or drop a music folder on this window")).font(.callout).foregroundStyle(.tertiary)
             }
+            .padding(32)
+            .frame(maxWidth: .infinity)
         }
-        .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -613,7 +684,13 @@ struct SidebarView: View {
     @State private var newName = ""
     @State private var cardTargeted = false
 
-    private func isOpen(_ url: URL) -> Bool { model.source?.standardizedFileURL.path == url.standardizedFileURL.path }
+    private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
+
+    /// What the tile of a drive says under its name: what it is, and the music folder when it is not the whole drive.
+    private func detail(_ volume: VolumeInfo) -> String {
+        if isOpen(volume.url), !model.musicFolderOfOpenDrive.isEmpty { return volume.kind.label + " · " + model.musicFolderOfOpenDrive }
+        return (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎")
+    }
 
     /// Library albums dropped on the card are sent to it.
     private func receive() -> Bool {
@@ -747,6 +824,20 @@ struct SidebarView: View {
                     RoundIconButton(icon: "gearshape.fill", help: L("Settings")) { openSettings() }
                 }
                 .padding(.horizontal, 2).padding(.bottom, 6)
+                if model.missesConverter {
+                    Button {
+                        UserDefaults.standard.set(SettingsPane.general.rawValue, forKey: SettingsPane.key)
+                        openSettings()
+                    } label: {
+                        Label(L("ffmpeg not found: nothing can be converted to MP3."), systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption).foregroundStyle(.orange).multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                            .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(Converter.installHint)
+                }
                 title(L("Drive"))
                 if model.volumes.isEmpty {
                     Label(L("No drive connected"), systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
@@ -755,15 +846,19 @@ struct SidebarView: View {
                 }
                 ForEach(model.volumes) { volume in
                     sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? L("Drop to send")
-                                   : (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎"),
+                                   : detail(volume),
                                icon: volume.kind.icon,
                                url: volume.url, active: isOpen(volume.url) && library.activeID == nil,
                                eject: { model.eject(volume.url) }) {
                         let shown = isOpen(volume.url) && library.activeID == nil
                         library.activeID = nil
-                        if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume.url) }
+                        if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume: volume) }
                     }
                     .help(volume.technical)
+                    .contextMenu {
+                        Button(L("Choose the music folder…")) { model.chooseMusicFolder(on: volume) }
+                        Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([volume.url]) }
+                    }
                     .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
                     .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { _ in isOpen(volume.url) ? receive() : false }
                 }
@@ -831,15 +926,15 @@ struct SidebarView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                title(L("Car"))
+                title(L("Player"))
                 PopMenu(items: model.profiles.map { profile in
-                    PopItem(title: profile.name, icon: "car", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
-                } + [PopItem(title: L("Car settings…"), icon: "gearshape", dividerBefore: true) {
+                    PopItem(title: profile.name, icon: "hifispeaker", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
+                } + [PopItem(title: L("Player settings…"), icon: "gearshape", dividerBefore: true) {
                     UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
                     openSettings()
                 }]) {
                     HStack(spacing: 10) {
-                        SideIcon(name: "car.fill", active: false, tint: .brand)
+                        SideIcon(name: "hifispeaker.fill", active: false, tint: .brand)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(model.activeProfile.name).font(.headline).lineLimit(1)
                             Text(profileSummary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -850,7 +945,7 @@ struct SidebarView: View {
                     .modifier(SideTile(active: false, tint: .brand))
                 }
                 .buttonStyle(.plain)
-                .help(L("The car's profile: cover size and converted formats. It applies to everything the application does."))
+                .help(L("The player's profile: the formats it reads and the size of covers. It is remembered for each drive."))
             }
             .padding(12)
             .background(.bar)
@@ -860,7 +955,8 @@ struct SidebarView: View {
     /// The profile in a few words: what it does to covers and to formats.
     private var profileSummary: String {
         let profile = model.activeProfile
-        let formats = profile.convertLossless && profile.convertM4A ? L("everything to MP3") : profile.convertLossless || profile.convertM4A ? L("partial conversion") : L("formats kept")
+        let read = AudioKind.allCases.filter { profile.reads($0) }
+        let formats = read.count == 1 ? L("everything to MP3") : read.count == AudioKind.allCases.count ? L("formats kept") : read.map { $0.rawValue.uppercased() }.joined(separator: " + ")
         return "\(profile.coverMaxSide) px · \(formats)"
     }
 }

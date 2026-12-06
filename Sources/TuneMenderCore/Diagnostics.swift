@@ -25,7 +25,8 @@ public enum Diagnostics {
         if let heaviest = tooHeavy.map(\.byteCount).max(), let limit = Profile.current.coverMaxBytes {
             add(.coverTooHeavy, .warning, L("Cover too heavy (%1$@ KB, limit %2$@ KB)", "\(heaviest / 1000)", "\(limit / 1000)"))
         }
-        let toConvert = tracks.filter { $0.kind == .ogg }.count
+        let profile = Profile.current
+        let toConvert = tracks.filter { !profile.reads($0.kind) }.count
         if toConvert > 0 {
             add(.needsConversion, .blocking, L("%@ in a format the car cannot read", "\(counted(toConvert, "track", "tracks"))"))
         }

@@ -70,6 +70,8 @@ public enum TagEditor {
     static func write(_ changes: [String: String], to track: Track, backup: BackupSession) throws {
         guard let file = TagFile(url: track.url, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
+        // Going down to ID3v2.3 drops the frames that version lacks: only the usual tags are then compared.
+        let downgraded = Profile.current.id3v23 && file.id3v2Version > 3
         let pictureHashes = file.pictures().map { ImageInspector.sha256($0.data) }
         let length = file.lengthMilliseconds
         try backup.record(file: track.url, action: "tags", oldTags: before, oldPictureHashes: pictureHashes)
@@ -83,7 +85,12 @@ public enum TagEditor {
 
         guard let check = TagFile(url: track.url, readOnly: true) else { throw Fixer.WriteError(L("File unreadable after writing")) }
         defer { check.close() }
-        guard check.allProperties() == expected else { throw Fixer.WriteError(L("The tags read back do not match")) }
+        let after = check.allProperties()
+        let matches = downgraded
+            ? Set(TagFile.textKeys).union(changes.keys).allSatisfy { key in
+                key == "DATE" && changes[key] == nil ? (after[key] ?? "").prefix(4) == (expected[key] ?? "").prefix(4) : after[key] == expected[key] }
+            : after == expected
+        guard matches else { throw Fixer.WriteError(L("The tags read back do not match")) }
         guard check.pictures().map({ ImageInspector.sha256($0.data) }) == pictureHashes, check.lengthMilliseconds == length else {
             throw Fixer.WriteError(L("The cover or the duration changed"))
         }

@@ -98,5 +98,9 @@ public final class TagFile {
                                       infos.map { Int32($0.width) }, infos.map { Int32($0.height) }) != 0
     }
 
-    public func save() -> Bool { sd_save(handle) != 0 }
+    /// Version of the ID3v2 tag of an MP3 (3 or 4); 0 when there is none or for another format.
+    public var id3v2Version: Int { Int(sd_id3v2_version(handle)) }
+
+    /// An MP3 keeps its ID3v2.3 tag; a 2.4 one is written in 2.3 when the profile asks for it.
+    public func save() -> Bool { sd_save(handle, Profile.current.id3v23 ? 1 : 0) != 0 }
 }

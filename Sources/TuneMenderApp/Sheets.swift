@@ -410,7 +410,12 @@ struct ReportView: View {
 /// Looks an album up on MusicBrainz and lets the user pick a cover from Cover Art Archive.
 struct CoverSearchView: View {
     @EnvironmentObject var model: AppModel
-    let album: Album
+    let title: String
+    let artistName: String
+    /// Searches as soon as it opens, with the album's own words.
+    var searchesAtOnce = false
+    let pick: (Data) -> Void
+    let close: () -> Void
     @State private var albumName = ""
     @State private var artist = ""
     @State private var candidates: [CoverCandidate] = []
@@ -452,7 +457,7 @@ struct CoverSearchView: View {
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
                             ForEach(candidates) { candidate in
-                                Button { pick(candidate) } label: {
+                                Button { choose(candidate) } label: {
                                     VStack(spacing: 4) {
                                         CoverThumbnail(image: Thumbnails.make(candidate.thumbnail, maxSide: 300), side: 150)
                                         Text(candidate.title).lineLimit(1)
@@ -473,16 +478,16 @@ struct CoverSearchView: View {
 
             HStack {
                 Spacer()
-                Button(L("Close"), role: .cancel) { model.searchAlbum = nil }.keyboardShortcut(.cancelAction)
+                Button(L("Close"), role: .cancel) { close() }.keyboardShortcut(.cancelAction)
             }
         }
         .padding(20)
         .frame(width: 700)
         .onAppear {
-            albumName = album.displayName
-            let albumArtist = album.displayArtist
-            artist = albumArtist == LibraryGrouper.variousArtists ? "" : albumArtist
+            albumName = title
+            artist = artistName == LibraryGrouper.variousArtists ? "" : artistName
             search = model.onlineSearch
+            if searchesAtOnce, !albumName.trimmingCharacters(in: .whitespaces).isEmpty { runSearch() }
         }
     }
 
@@ -501,14 +506,14 @@ struct CoverSearchView: View {
         }
     }
 
-    private func pick(_ candidate: CoverCandidate) {
+    private func choose(_ candidate: CoverCandidate) {
         guard let search else { return }
         state = .downloading
         Task {
             do {
                 let data = try await search.download(candidate)
-                model.setChosenCover(data, for: album)
-                model.searchAlbum = nil
+                pick(data)
+                close()
             } catch {
                 state = .failed(Self.describe(error))
             }
@@ -719,9 +724,9 @@ struct CompressView: View {
             // Start from the profile; a profile that converts nothing still offers both here.
             let profile = model.activeProfile
             quality = profile.audioQuality
-            convertM4A = profile.convertM4A
-            if profile.convertLossless || profile.shrinkMP3 {
-                convertLossless = profile.convertLossless
+            convertM4A = !profile.reads(.m4a)
+            if !profile.reads(.flac) || profile.shrinkMP3 {
+                convertLossless = !profile.reads(.flac)
                 shrinkMP3 = profile.shrinkMP3
             }
         }

@@ -121,18 +121,23 @@ final class UselessFilesTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("useless-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let album = root.appendingPathComponent("Album"), scans = album.appendingPathComponent("Scans")
-        let bare = root.appendingPathComponent("SansPochette")
-        for folder in [scans, bare] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let bare = root.appendingPathComponent("SansPochette"), papers = root.appendingPathComponent("Documents/Impots")
+        for folder in [scans, bare, papers] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         for path in ["Album/01.mp3", "Album/02.FLAC", "Album/a.ogg", "Album/info.nfo", "Album/list.m3u", "Album/cover.jpg",
-                     "Album/Scans/back.png", "SansPochette/01.mp3", "SansPochette/cover.jpg", "SansPochette/x.txt", ".hidden"] {
+                     "Album/Scans/back.png", "SansPochette/01.mp3", "SansPochette/cover.jpg", "SansPochette/x.txt", ".hidden",
+                     "Album/paroles.lrc", "Album/disque.cue", "Documents/lettre.pdf", "Documents/Impots/2025.pdf", "racine.txt"] {
             try Data("x".utf8).write(to: root.appendingPathComponent(path))
         }
         let found = Cleaner.uselessFiles(under: root, keepImagesIn: [bare])
         XCTAssertEqual(found.map { String($0.path.dropFirst(root.path.count + 1)) },
-                       ["Album/Scans/back.png", "Album/cover.jpg", "Album/info.nfo", "Album/list.m3u", "SansPochette/x.txt"])
+                       ["Album/Scans/back.png", "Album/cover.jpg", "Album/info.nfo", "SansPochette/x.txt"])
         XCTAssertEqual(Cleaner.delete(found), [])
         XCTAssertEqual(Cleaner.pruneEmptyFolders(parentsOf: found, root: root), 1)
-        XCTAssertEqual(Cleaner.entryNames(of: album), ["01.mp3", "02.FLAC", "a.ogg"])
+        XCTAssertEqual(Cleaner.entryNames(of: album), ["01.mp3", "02.FLAC", "a.ogg", "disque.cue", "list.m3u", "paroles.lrc"])
+        XCTAssertEqual(Cleaner.entryNames(of: papers), ["2025.pdf"])
+        // Music right at the root: the files next to it are looked at too, never the folders without music.
+        try Data("x".utf8).write(to: root.appendingPathComponent("vrac.mp3"))
+        XCTAssertEqual(Cleaner.uselessFiles(under: root).map(\.lastPathComponent), ["cover.jpg", "racine.txt"])
         XCTAssertEqual(Cleaner.entryNames(of: bare), ["01.mp3", "cover.jpg"])
     }
 }

@@ -26,8 +26,11 @@ public struct Converter: Sendable {
     public init(ffmpeg: URL) { self.ffmpeg = ffmpeg }
 
     /// Finds an ffmpeg that can encode MP3, or nil.
-    public static func locate() -> Converter? {
-        var candidates = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+    /// `preferred` is the path set by the user, tried first; then Homebrew, MacPorts and the PATH.
+    public static func locate(preferred: String = "") -> Converter? {
+        var candidates = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
+        let chosen = (preferred.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath
+        if !chosen.isEmpty { candidates.insert(chosen, at: 0) }
         for directory in (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":") {
             candidates.append("\(directory)/ffmpeg")
         }

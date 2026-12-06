@@ -1,13 +1,5 @@
 {
  "plurals": {
-  "%lld OGG files refused": {
-   "one": "%lld OGG file refused",
-   "other": "%lld OGG files refused"
-  },
-  "%lld OGG tracks left as is": {
-   "one": "%lld OGG track left as is",
-   "other": "%lld OGG tracks left as is"
-  },
   "%lld albums": {
    "one": "%lld album",
    "other": "%lld albums"
@@ -80,6 +72,10 @@
    "one": "%lld file ignored",
    "other": "%lld files ignored"
   },
+  "%lld files to convert refused": {
+   "one": "%lld file to convert refused",
+   "other": "%lld files to convert refused"
+  },
   "%lld files useless to the car will be deleted": {
    "one": "%lld file useless to the car will be deleted",
    "other": "%lld files useless to the car will be deleted"
@@ -131,6 +127,10 @@
   "%lld tracks converted to MP3": {
    "one": "%lld track converted to MP3",
    "other": "%lld tracks converted to MP3"
+  },
+  "%lld tracks left as is": {
+   "one": "%lld track left as is",
+   "other": "%lld tracks left as is"
   }
  },
  "strings": {}

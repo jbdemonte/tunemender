@@ -60,7 +60,17 @@ public enum FATName {
             if character.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) { return "_" }
             return character
         })
-        result = String(result.prefix(200))
+        if result.count > 200 {
+            // The cut keeps the extension: without it the file is no longer music for anyone.
+            let ext = (result as NSString).pathExtension
+            if !ext.isEmpty, ext.count <= 10, !ext.contains(" ") {
+                var stem = String((result as NSString).deletingPathExtension.prefix(199 - ext.count))
+                while let last = stem.last, last == "." || last == " " { stem.removeLast() }
+                result = (stem.isEmpty ? "_" : stem) + "." + ext
+            } else {
+                result = String(result.prefix(200))
+            }
+        }
         while let last = result.last, last == "." || last == " " { result.removeLast() }
         result = result.trimmingCharacters(in: .whitespaces)
         return result.isEmpty ? "_" : result

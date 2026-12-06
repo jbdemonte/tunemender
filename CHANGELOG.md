@@ -1,0 +1,19 @@
+# Changelog
+
+## Unreleased
+
+- **Players, not only cars.** A profile lists the formats the player reads; anything else is converted to MP3 on its way to the drive and pointed out when it is already there. Ready-made profiles: "Plays everywhere", "Recent car stereo", "Portable player". Each drive gets back the profile it was last prepared with.
+- **Music folder per drive.** An external disk asks which folder holds the music; nothing is read, cleaned or deleted outside it. Any drive can be given one from its menu.
+- **Safer cleanup**: only folders that hold music are cleaned; playlists, lyrics and cue sheets are kept.
+- ID3v2.3 tags on request; the "compilation" flag is written in albums by various artists.
+- ffmpeg: its path can be set, MacPorts is searched, it is found again without restarting, and the app says when it is missing. A file that needs converting is refused, and listed, rather than copied as it is.
+- A very long file name keeps its extension.
+- Welcome screen in three steps; larger player with a draggable line; no more blue focus ring around buttons.
+- The cover of a collection album can be searched with your own words and picked among the results.
+- Interface in 27 languages, chosen in Settings › General.
+- Any removable drive: SD card, USB stick or external disk, each shown as what it is, with its format.
+- New settings window and sidebar; closing the window quits.
+
+## 0.1
+
+- First version: checks and fixes the music of a drive, manages a collection over several places, sends albums to the drive.

@@ -22,7 +22,7 @@ public struct ImportPlan: Sendable {
     /// Files that already exist at their destination; never overwritten.
     public var conflicts: [URL] = []
     public var ignoredCount = 0
-    /// OGG files refused because ffmpeg is missing.
+    /// Files in a format the player does not read, refused because ffmpeg is missing.
     public var unconvertible: [URL] = []
     public var totalBytes: Int64 = 0
     public var freeBytes: Int64 = 0
@@ -56,12 +56,11 @@ public enum Importer {
         func add(_ source: URL, folderName: String) {
             let ext = source.pathExtension.lowercased()
             let kind = AudioKind.from(extension: ext)
-            var needsConversion = kind == .ogg
-            if needsConversion && !converterAvailable { plan.unconvertible.append(source); return }
-            // The profile may also ask for lighter files; without ffmpeg they are copied as they are.
             let profile = Profile.current
-            if converterAvailable, kind == .flac, profile.convertLossless { needsConversion = true }
-            if converterAvailable, kind == .m4a, profile.convertM4A { needsConversion = true }
+            // What the player does not read is converted; without ffmpeg it is refused, and said.
+            var needsConversion = kind.map { !profile.reads($0) } ?? false
+            if needsConversion && !converterAvailable { plan.unconvertible.append(source); return }
+            // The profile may also ask for lighter MP3; without ffmpeg they are copied as they are.
             if converterAvailable, kind == .mp3, profile.shrinkMP3,
                let bitrate = Scanner.readTrack(source)?.track.bitrate, bitrate > profile.mp3ThresholdKbps {
                 needsConversion = true

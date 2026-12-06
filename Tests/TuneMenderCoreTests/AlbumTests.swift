@@ -8,8 +8,10 @@ final class AlbumTests: XCTestCase {
     override func setUp() {
         scratch = Scratch()
         backups = scratch.folder("backups")
+        // These tests are about covers and tags, on a player that reads FLAC and M4A.
+        Profile.current = .readingLossless
     }
-    override func tearDown() { scratch = nil }
+    override func tearDown() { scratch = nil; Profile.current = .standard }
 
     /// An album of two MP3s carrying `cover` (nil: no picture).
     func makeAlbum(_ name: String = "Album", cover: Data? = TestImage.canonical()) -> URL {

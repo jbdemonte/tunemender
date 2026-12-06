@@ -75,12 +75,13 @@ public enum Fixer {
     public static func plan(for album: Album, chosen: Data? = nil) throws -> CoverPlan {
         let target = try coverSource(for: album, chosen: chosen).map(CoverNormalizer.normalize)
         let targetHash = target.map(ImageInspector.sha256)
+        let profile = Profile.current
         let toWrite = target == nil ? [] : album.tracks.filter { track in
-            track.kind.isWritable
+            track.kind.isWritable && profile.reads(track.kind)
                 && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
         }
         return CoverPlan(album: album, target: target, tracksToWrite: toWrite,
-                         tracksToConvert: album.tracks.filter { $0.kind == .ogg })
+                         tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
     }
 
     /// Applies plans one file at a time. Cancellation is honoured between files only.
@@ -146,6 +147,8 @@ public enum Fixer {
         let coverHash = ImageInspector.sha256(cover)
         guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
+        // Going down to ID3v2.3 drops the frames that version lacks: only the usual tags are then compared.
+        let downgraded = Profile.current.id3v23 && file.id3v2Version > 3
         let length = file.lengthMilliseconds, rate = file.sampleRate
         let oldPictures = file.pictures()
         for (raw, ref) in zip(oldPictures, track.pictures) where ImageInspector.sha256(raw.data) == ref.hash {
@@ -165,13 +168,17 @@ public enum Fixer {
         guard pictures.count == 1, ImageInspector.sha256(pictures[0].data) == coverHash else {
             throw WriteError(L("The cover read back does not match"))
         }
-        guard check.allProperties() == before else { throw WriteError(L("Tags changed during writing")) }
+        let after = check.allProperties()
+        let unchanged = downgraded
+            ? TagFile.textKeys.allSatisfy { $0 == "DATE" ? (after[$0] ?? "").prefix(4) == (before[$0] ?? "").prefix(4) : after[$0] == before[$0] }
+            : after == before
+        guard unchanged else { throw WriteError(L("Tags changed during writing")) }
         guard check.lengthMilliseconds == length, check.sampleRate == rate else {
             throw WriteError(L("The duration or the sample rate changed"))
         }
     }
 
-    /// Converts an OGG already on the card. Returns a skip reason, or nil on success.
+    /// Converts a file already on the drive, in a format the player does not read. Returns a skip reason, or nil on success.
     /// The original is deleted only once the MP3 next to it has been read back.
     static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession) throws -> String? {
         let destination = track.url.deletingPathExtension().appendingPathExtension("mp3")

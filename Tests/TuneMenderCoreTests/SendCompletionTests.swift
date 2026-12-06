@@ -4,6 +4,9 @@ import XCTest
 final class SendCompletionTests: XCTestCase {
     let scratch = Scratch()
 
+    override func setUp() { Profile.current = .readingLossless }
+    override func tearDown() { Profile.current = .standard }
+
     private func track(_ path: String, _ number: Int?, title: String = "", artist: String = "Guns", year: String = "", disc: String = "",
                        duration: Int = 0) -> LibraryTrack {
         LibraryTrack(path: path, size: 100, title: title, artist: artist, album: "Hits", trackNumber: number.map(String.init) ?? "",
@@ -153,6 +156,7 @@ final class SendCompletionTests: XCTestCase {
 
     func testM4AIsConvertedToMP3WithItsCover() throws {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        Profile.current = .standard      // MP3 only: the rest is converted.
         let library = scratch.folder("library"), card = scratch.folder("card")
         let folder = library.appendingPathComponent("Surrender")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -179,6 +183,7 @@ final class SendCompletionTests: XCTestCase {
     /// and the card finds nothing to say about the album.
     func testAnUntitledFlacAlbumArrivesClean() throws {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        Profile.current = .standard      // MP3 only: the rest is converted.
         let library = scratch.folder("library"), card = scratch.folder("card"), pictures = scratch.folder("pictures")
         let folder = library.appendingPathComponent("Hits")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -1,9 +1,19 @@
 import Foundation
 
-public enum AudioKind: String, Sendable {
+public enum AudioKind: String, Sendable, Codable, CaseIterable {
     case mp3, flac, m4a
-    /// Readable but not playable by the car: must be converted to MP3.
+    /// Ogg Vorbis and Opus: tags are read, never written; few players read them.
     case ogg
+
+    /// The name people know the format by.
+    public var label: String {
+        switch self {
+        case .mp3: return "MP3"
+        case .flac: return "FLAC"
+        case .m4a: return "M4A (AAC, Apple Lossless)"
+        case .ogg: return "OGG, Opus"
+        }
+    }
 
     public static func from(extension ext: String) -> AudioKind? {
         switch ext.lowercased() {

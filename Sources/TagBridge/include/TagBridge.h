@@ -42,7 +42,10 @@ int sd_picture_replace_all(SDTagFile *file, int count, const uint8_t *const *dat
                            const int *widths, const int *heights);
 
 /// Saves in place. MP3 files keep their ID3v2 major version (2.3 stays 2.3).
-int sd_save(SDTagFile *file);
+/// Version of the ID3v2 tag of an MP3 (3 or 4), 0 otherwise.
+int sd_id3v2_version(const SDTagFile *file);
+/// `force_v23` writes the ID3v2 tag of an MP3 in version 2.3 whatever it was.
+int sd_save(SDTagFile *file, int force_v23);
 
 void sd_free(void *pointer);
 

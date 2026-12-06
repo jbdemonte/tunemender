@@ -148,11 +148,17 @@ int sd_picture_replace_all(SDTagFile *file, int count, const uint8_t *const *dat
     return 1;
 }
 
-int sd_save(SDTagFile *file) {
+int sd_id3v2_version(const SDTagFile *file) {
+    return file->id3v2Major;
+}
+
+int sd_save(SDTagFile *file, int force_v23) {
     if (auto mpeg = dynamic_cast<MPEG::File *>(file->ref->file())) {
-        // Keep ID3v2.3 files in 2.3; never add an ID3v1 tag that was not there.
-        ID3v2::Version version = (file->id3v2Major != 0 && file->id3v2Major <= 3) ? ID3v2::v3 : ID3v2::v4;
-        return mpeg->save(MPEG::File::AllTags, File::StripNone, version, File::DoNotDuplicate) ? 1 : 0;
+        // Keep ID3v2.3 files in 2.3, or write 2.3 when asked; never add an ID3v1 tag that was not there.
+        ID3v2::Version version = (force_v23 || (file->id3v2Major != 0 && file->id3v2Major <= 3)) ? ID3v2::v3 : ID3v2::v4;
+        if (!mpeg->save(MPEG::File::AllTags, File::StripNone, version, File::DoNotDuplicate)) return 0;
+        file->id3v2Major = version == ID3v2::v3 ? 3 : 4;
+        return 1;
     }
     return file->ref->save() ? 1 : 0;
 }

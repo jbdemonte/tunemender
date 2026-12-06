@@ -712,10 +712,8 @@ public enum LibrarySender {
             var taken: Set<String> = []
             for track in album.tracks {
                 guard let kind = track.kind else { plan.ignoredCount += 1; continue }
-                var needsConversion = kind == .ogg
+                var needsConversion = !profile.reads(kind)
                 if needsConversion && !converterAvailable { plan.unconvertible.append(track.url); continue }
-                if converterAvailable, kind == .flac, profile.convertLossless { needsConversion = true }
-                if converterAvailable, kind == .m4a, profile.convertM4A { needsConversion = true }
                 if converterAvailable, kind == .mp3, profile.shrinkMP3, track.bitrate > profile.mp3ThresholdKbps { needsConversion = true }
 
                 let position = positions[track.path] ?? (track.disc, track.number ?? 1)
@@ -750,7 +748,8 @@ public enum LibrarySender {
                 if !album.artist.isEmpty, !various { item.fill["ARTIST"] = album.artist }
                 if !album.genre.isEmpty, album.genre != Genres.none { item.fill["GENRE"] = album.genre }
                 if !album.title.isEmpty { item.set["ALBUM"] = album.title }
-                if various { item.fill["ALBUMARTIST"] = "Various Artists" }
+                // The flag players use to keep a compilation as one album.
+                if various { item.fill["ALBUMARTIST"] = "Various Artists"; item.set["COMPILATION"] = "1" }
                 else if !album.artist.isEmpty { item.set["ALBUMARTIST"] = album.artist }
                 // A full date that starts with the right year is left as it is.
                 if year.count == 4, !track.year.hasPrefix(year) { item.set["DATE"] = year }

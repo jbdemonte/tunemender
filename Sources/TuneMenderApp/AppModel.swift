@@ -242,6 +242,8 @@ final class AppModel: ObservableObject {
     @Published var confirmation: Confirmation?
     @Published var report: ReportSheet?
     @Published var searchAlbum: Album?
+    /// Album of the collection whose cover is being chosen among what is found online.
+    @Published var librarySearchAlbum: LibraryAlbum?
     /// True while the "free up space" sheet is open.
     @Published var showCompress = false
     /// Album whose text tags are being looked up online.
@@ -292,7 +294,15 @@ final class AppModel: ObservableObject {
     /// Between the number and the title in the names of the files sent to the card.
     @AppStorage("sendNameSeparator") var sendNameSeparator = LibrarySender.defaultSeparator
 
-    let converter = Converter.locate()
+    /// The path to ffmpeg set by the user; empty, it is looked for in the usual places.
+    @AppStorage("ffmpegPath") var ffmpegPath = ""
+    @Published private(set) var converter = Converter.locate(preferred: UserDefaults.standard.string(forKey: "ffmpegPath") ?? "")
+
+    /// Looks for ffmpeg again: after the path was changed, or when it was just installed.
+    func detectConverter() { converter = Converter.locate(preferred: ffmpegPath) }
+
+    /// The profile asks for conversions that cannot be made.
+    var missesConverter: Bool { converter == nil && AudioKind.allCases.contains { !activeProfile.reads($0) } }
     var cancelFlag = CancelFlag()
     /// True while a search the user is waiting for runs (an album being sent): background searches stand aside.
     var urgentSearch = false
@@ -310,7 +320,7 @@ final class AppModel: ObservableObject {
     // MARK: Profiles
 
     @Published var profiles: [Profile] = [.standard] { didSet { profilesChanged() } }
-    @Published var activeProfileID = Profile.standard.id { didSet { profilesChanged() } }
+    @Published var activeProfileID = Profile.standard.id { didSet { profilesChanged(); rememberProfileOfDrive() } }
     private var loadingProfiles = false
     private var afterFirstScan: (() -> Void)?
 
@@ -345,8 +355,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func addProfile(copying source: Profile? = nil) {
-        var profile = source ?? Profile(name: L("New profile"))
+    func addProfile(copying source: Profile? = nil, preset: Profile.Preset? = nil) {
+        var profile = source ?? preset?.profile ?? Profile(name: L("New profile"))
         profile.id = UUID()
         if source != nil { profile.name += L(" (copy)") }
         profiles.append(profile)
@@ -356,6 +366,73 @@ final class AppModel: ObservableObject {
         guard profiles.count > 1 else { return }
         profiles.removeAll { $0.id == id }
         if activeProfileID == id { activeProfileID = profiles[0].id }
+    }
+
+    // MARK: What is remembered about each drive
+
+    /// What tells a drive from another: its volume identifier, else its name.
+    static func driveKey(_ volume: URL) -> String {
+        (try? volume.resourceValues(forKeys: [.volumeUUIDStringKey]))?.volumeUUIDString ?? volume.lastPathComponent
+    }
+
+    private static func remembered(_ key: String) -> [String: String] { UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:] }
+    private static func remember(_ value: String?, for drive: String, in key: String) {
+        var all = remembered(key)
+        all[drive] = value
+        UserDefaults.standard.set(all, forKey: key)
+    }
+
+    /// The drive that holds the open folder, when it is on one.
+    var openVolume: VolumeInfo? {
+        guard let path = source?.standardizedFileURL.path else { return nil }
+        return volumes.first { volume in
+            let base = volume.url.standardizedFileURL.path
+            return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+        }
+    }
+
+    /// The music folder of the open drive, relative to it; empty when it is the whole drive.
+    var musicFolderOfOpenDrive: String {
+        guard let volume = openVolume, let source else { return "" }
+        return String(source.standardizedFileURL.path.dropFirst(volume.url.standardizedFileURL.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    }
+
+    /// The profile chosen while a drive is open is the one that drive gets back next time.
+    private func rememberProfileOfDrive() {
+        guard !loadingProfiles, let volume = openVolume else { return }
+        AppModel.remember(activeProfileID.uuidString, for: AppModel.driveKey(volume.url), in: "driveProfiles")
+    }
+
+    /// Opens a drive on its music folder: the one remembered, the whole drive for a card or a stick,
+    /// and a folder to choose for a disk, which holds other things than music.
+    func open(volume: VolumeInfo) {
+        guard !isBusy else { return }
+        if let relative = AppModel.remembered("driveFolders")[AppModel.driveKey(volume.url)] {
+            let folder = relative.isEmpty ? volume.url : volume.url.appendingPathComponent(relative, isDirectory: true)
+            if FileManager.default.fileExists(atPath: folder.path) { open(folder); return }
+        }
+        if volume.kind == .external { chooseMusicFolder(on: volume) } else { open(volume.url) }
+    }
+
+    /// Asks which folder of the drive holds the music. Nothing is read, cleaned or deleted outside it.
+    func chooseMusicFolder(on volume: VolumeInfo) {
+        guard !isBusy else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = volume.url
+        panel.message = L("Choose the folder of “%@” that holds the music. TuneMender reads, cleans and deletes nothing outside it.", "\(volume.name)")
+        panel.prompt = L("Choose")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let base = volume.url.standardizedFileURL.path, path = url.standardizedFileURL.path
+        guard path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/") else {
+            message = L("This folder is not on “%@”.", "\(volume.name)")
+            return
+        }
+        let relative = String(path.dropFirst(base.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        AppModel.remember(relative, for: AppModel.driveKey(volume.url), in: "driveFolders")
+        open(url)
     }
 
     /// The model of the running application, for the application delegate.
@@ -372,6 +449,13 @@ final class AppModel: ObservableObject {
                 Task { @MainActor in self?.volumesChanged() }
             })
         }
+        // ffmpeg may have been installed while the application was in the background.
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.isBusy else { return }
+                if self.converter.map({ !FileManager.default.isExecutableFile(atPath: $0.ffmpeg.path) }) ?? true { self.detectConverter() }
+            }
+        })
         // `TuneMender <folder>` opens that folder straight away.
         // `TuneMender --library <folder>` registers that folder as a library and shows it.
         var arguments = Array(CommandLine.arguments.dropFirst())
@@ -391,7 +475,7 @@ final class AppModel: ObservableObject {
                 open(URL(fileURLWithPath: path))
             }
         } else if volumes.count == 1, volumes[0].opensByItself, !CommandLine.arguments.contains("--no-auto-open") {
-            open(volumes[0].url)      // One card or stick inserted: no need to ask which one.
+            open(volume: volumes[0])      // One card or stick inserted: no need to ask which one.
         }
         if source == nil { afterFirstScan?(); afterFirstScan = nil }
     }
@@ -407,7 +491,7 @@ final class AppModel: ObservableObject {
     var trackCount: Int { albums.reduce(0) { $0 + $1.tracks.count } }
 
     var isBusy: Bool { progress != nil }
-    var sourceIsVolume: Bool { source.map { url in volumes.contains { $0.url.standardizedFileURL.path == url.standardizedFileURL.path } } ?? false }
+    var sourceIsVolume: Bool { openVolume != nil }
     var selectedAlbum: Album? { albums.first { $0.id == selection } }
 
     /// Words typed in the search field of the album list.
@@ -500,7 +584,7 @@ final class AppModel: ObservableObject {
         refreshVolumes()
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
-        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself { open(inserted[0].url); return }
+        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself { open(volume: inserted[0]); return }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
             player.stop()
             self.source = nil
@@ -526,6 +610,11 @@ final class AppModel: ObservableObject {
         library.activeID = nil
         source = url
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+        // A drive gets back the profile it was last prepared with.
+        if let volume = openVolume, let text = AppModel.remembered("driveProfiles")[AppModel.driveKey(volume.url)],
+           let id = UUID(uuidString: text), profiles.contains(where: { $0.id == id }) {
+            activeProfileID = id
+        }
         rescan()
     }
 
@@ -712,7 +801,7 @@ final class AppModel: ObservableObject {
                 }
                 if !plan.tracksToConvert.isEmpty {
                     if converter == nil {
-                        parts.append(counted(plan.tracksToConvert.count, "OGG track left as is", "OGG tracks left as is") + " : \(Converter.installHint)")
+                        parts.append(counted(plan.tracksToConvert.count, "track left as is", "tracks left as is") + " : \(Converter.installHint)")
                     } else {
                         parts.append(counted(plan.tracksToConvert.count, "track converted to MP3", "tracks converted to MP3"))
                         deletesOriginals = true
@@ -732,7 +821,7 @@ final class AppModel: ObservableObject {
         let files = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
-            warning: deletesOriginals ? L("The original OGG files will be deleted from the drive after conversion. They are not backed up.") : nil,
+            warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,
             confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }) { [weak self] in self?.apply(plans) }
     }
 
@@ -801,7 +890,7 @@ final class AppModel: ObservableObject {
             }
             if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
             if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "file ignored", "files ignored") + L(" (not MP3, FLAC, M4A or OGG)")) }
-            if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "OGG file refused", "OGG files refused") + ". \(Converter.installHint)") }
+            if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "file to convert refused", "files to convert refused") + ". \(Converter.installHint)") }
             let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
             guard !plan.items.isEmpty else {
                 self.report = ReportSheet(title: L("Import"), message: lines.isEmpty ? L("No audio files to import.") : nil, lines: lines)
@@ -930,7 +1019,7 @@ final class AppModel: ObservableObject {
             self.confirmation = Confirmation(
                 title: L("Clean up"), summary: counted(files.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + " (\(AppModel.size(bytes))).",
                 lines: lines,
-                warning: useless.isEmpty ? nil : L("Everything that is not music is erased from the drive: folders and audio files stay in place. This cannot be undone."),
+                warning: useless.isEmpty ? nil : L("What is not music is erased from the folders that hold music. Playlists, lyrics and cue sheets stay, and so does any folder without music. This cannot be undone."),
                 confirmLabel: L("Delete")) { [weak self] in
                     let failed = Cleaner.delete(files)
                     Cleaner.pruneEmptyFolders(parentsOf: files, root: source)
@@ -943,13 +1032,13 @@ final class AppModel: ObservableObject {
     }
 
     func eject() {
-        guard let source, sourceIsVolume else { return }
-        eject(source)
+        guard let volume = openVolume else { return }
+        eject(volume.url)
     }
 
     /// Ejects a card, open or not. Refused while a job runs on it.
     func eject(_ url: URL) {
-        let isOpen = source?.standardizedFileURL.path == url.standardizedFileURL.path
+        let isOpen = openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path
         if isOpen {
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
             player.stop()

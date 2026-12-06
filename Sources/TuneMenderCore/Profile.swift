@@ -11,15 +11,14 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var coverMaxKilobytes = 0
     /// MP3 quality used whenever something is converted.
     public var audioQuality = Compressor.Quality.high
-    /// Convert FLAC to MP3 when importing, and offer it when freeing space.
-    /// On by default, like M4A: it is not known for sure that the car reads them.
-    public var convertLossless = true
+    /// The formats the player reads besides MP3. Anything else is converted to MP3 on its way to the drive,
+    /// and pointed out when it is already there.
+    public var reads: Set<AudioKind> = [.mp3]
+    /// Write the tags of MP3 files in ID3v2.3, the version the most players read.
+    public var id3v23 = false
     /// Encode again the MP3 above `mp3ThresholdKbps` when importing, and offer it when freeing space.
     public var shrinkMP3 = false
     public var mp3ThresholdKbps = 250
-    /// Convert M4A (AAC or Apple Lossless) to MP3 when importing, and offer it when freeing space.
-    /// On by default: it is not known whether the car reads them.
-    public var convertM4A = true
     /// "Fix everything" also writes again the covers that are already displayed, in the safest format.
     public var normalizeAllCovers = false
 
@@ -33,11 +32,55 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         coverMaxSide = try values.decodeIfPresent(Int.self, forKey: .coverMaxSide) ?? 800
         coverMaxKilobytes = try values.decodeIfPresent(Int.self, forKey: .coverMaxKilobytes) ?? 0
         audioQuality = try values.decodeIfPresent(Compressor.Quality.self, forKey: .audioQuality) ?? .high
-        convertLossless = try values.decodeIfPresent(Bool.self, forKey: .convertLossless) ?? false
+        if let known = try values.decodeIfPresent(Set<AudioKind>.self, forKey: .reads) {
+            reads = known.union([.mp3])
+        } else {
+            // Saved before the profile listed formats: it said which ones to convert.
+            let old = try decoder.container(keyedBy: OldKeys.self)
+            if try old.decodeIfPresent(Bool.self, forKey: .convertLossless) == false { reads.insert(.flac) }
+            if try old.decodeIfPresent(Bool.self, forKey: .convertM4A) == false { reads.insert(.m4a) }
+        }
+        id3v23 = try values.decodeIfPresent(Bool.self, forKey: .id3v23) ?? false
         shrinkMP3 = try values.decodeIfPresent(Bool.self, forKey: .shrinkMP3) ?? false
         mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 250
-        convertM4A = try values.decodeIfPresent(Bool.self, forKey: .convertM4A) ?? true
         normalizeAllCovers = try values.decodeIfPresent(Bool.self, forKey: .normalizeAllCovers) ?? false
+    }
+
+    private enum OldKeys: String, CodingKey { case convertLossless, convertM4A }
+
+    /// MP3 is read by everything.
+    public func reads(_ kind: AudioKind) -> Bool { kind == .mp3 || reads.contains(kind) }
+
+    /// Ready-made profiles offered when one is created.
+    public enum Preset: String, CaseIterable, Identifiable, Sendable {
+        case everywhere, recent, portable
+        public var id: String { rawValue }
+
+        public var title: String {
+            switch self {
+            case .everywhere: return L("Plays everywhere")
+            case .recent: return L("Recent car stereo")
+            case .portable: return L("Portable player")
+            }
+        }
+
+        public var summary: String {
+            switch self {
+            case .everywhere: return L("MP3 only, covers of 500 px, ID3v2.3 tags.")
+            case .recent: return L("FLAC and M4A kept, covers of 800 px.")
+            case .portable: return L("Nothing converted, large covers.")
+            }
+        }
+
+        public var profile: Profile {
+            var profile = Profile(name: title)
+            switch self {
+            case .everywhere: profile.coverMaxSide = 500; profile.id3v23 = true
+            case .recent: profile.reads = [.mp3, .flac, .m4a]
+            case .portable: profile.reads = Set(AudioKind.allCases); profile.coverMaxSide = 1200
+            }
+            return profile
+        }
     }
 
     public var coverMaxBytes: Int? { coverMaxKilobytes > 0 ? coverMaxKilobytes * 1000 : nil }
@@ -51,6 +94,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         copy.coverMaxSide = min(max(coverMaxSide, 100), 4000)
         copy.coverMaxKilobytes = max(coverMaxKilobytes, 0)
         copy.mp3ThresholdKbps = min(max(mp3ThresholdKbps, 96), 320)
+        copy.reads.insert(.mp3)
         if copy.name.trimmingCharacters(in: .whitespaces).isEmpty { copy.name = L("Profile") }
         return copy
     }

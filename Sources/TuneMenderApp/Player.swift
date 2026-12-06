@@ -120,6 +120,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
             else { player = try AVAudioPlayer(contentsOf: url) }
             player.delegate = self
+            #if DEBUG
+            // Screen captures of the player make no sound.
+            if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] == "play" { player.volume = 0 }
+            #endif
             guard player.play() else { throw CocoaError(.fileReadCorruptFile) }
             audio = player
             duration = player.duration
@@ -229,7 +233,6 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 }
 
-/// The bar at the bottom of the window while something is loaded in the player.
 /// The list being played, opened from the player bar: a click jumps to a track.
 struct QueueList: View {
     @EnvironmentObject var player: Player
@@ -286,6 +289,70 @@ struct QueueList: View {
     }
 }
 
+/// The line of the track being played: a thin bar that thickens under the pointer, dragged to move in the track.
+struct Scrubber: View {
+    @EnvironmentObject var player: Player
+    @State private var hovered = false
+    @State private var dragging = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = max(geometry.size.width, 1)
+            let fraction = player.duration > 0 ? min(max(player.position / player.duration, 0), 1) : 0
+            let lively = hovered || dragging
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.14))
+                Capsule().fill(Color.brand.gradient).frame(width: width * fraction)
+            }
+            .frame(height: lively ? 7 : 4)
+            .overlay(alignment: .leading) {
+                Circle().fill(.white).frame(width: 13, height: 13).shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                    .offset(x: width * fraction - 6.5).opacity(lively ? 1 : 0)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    dragging = true
+                    player.isScrubbing = true
+                    player.position = min(max(value.location.x / width, 0), 1) * player.duration
+                }
+                .onEnded { _ in
+                    player.seek(to: player.position)
+                    player.isScrubbing = false
+                    dragging = false
+                })
+            .onHover { hovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: lively)
+        }
+        .frame(height: 16)
+    }
+}
+
+/// A round button of the player: an icon that lights up under the pointer.
+private struct PlayerButton: View {
+    let icon: String
+    var size: CGFloat = 15
+    var tint: Color = .primary
+    let help: String
+    let action: () -> Void
+    @State private var hovered = false
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: size, weight: .semibold)).foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
+                .frame(width: 36, height: 36)
+                .background(Color.primary.opacity(hovered && enabled ? 0.12 : 0), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .help(help)
+    }
+}
+
+/// The player, floating at the bottom of the window while something is loaded: cover, track, controls and the line of the track.
 struct PlayerBar: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
@@ -293,65 +360,87 @@ struct PlayerBar: View {
 
     var body: some View {
         if let track = player.current {
-            HStack(spacing: 12) {
+            let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            HStack(spacing: 18) {
                 Button {
                     // First click: the grid, on the album being played. Second click: its page, on the track.
                     if let folder = player.albumFolder { model.showPlaying(folder) }
                     else { model.library.showPlaying(track.url) }
                 } label: {
-                    HStack(spacing: 10) {
-                        CoverThumbnail(image: player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }, side: 38)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(track.title.isEmpty ? track.url.lastPathComponent : track.title).lineLimit(1)
+                    HStack(spacing: 12) {
+                        CoverThumbnail(image: cover, side: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(track.title.isEmpty ? track.url.lastPathComponent : track.title).font(.headline).lineLimit(1)
                             Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
-                    .frame(width: 250, alignment: .leading)
+                    .frame(width: 290, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isBusy)
                 .help(L("Show the album in the grid; a second click opens its page"))
 
-                HStack(spacing: 14) {
-                    Button { player.previous() } label: { Image(systemName: "backward.fill") }
-                        .help(L("Previous track"))
+                HStack(spacing: 4) {
+                    PlayerButton(icon: "backward.fill", help: L("Previous track")) { player.previous() }
                     Button { player.toggle() } label: {
-                        if player.isLoading { ProgressView().controlSize(.small).frame(width: 24) }
-                        else { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.title2).frame(width: 24) }
+                        ZStack {
+                            Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
+                            if player.isLoading { ProgressView().controlSize(.small).tint(.white) }
+                            else {
+                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
+                                    .offset(x: player.isPlaying ? 0 : 1.5)
+                            }
+                        }
+                        .frame(width: 46, height: 46)
+                        .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
                     .keyboardShortcut("p")
                     .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
-                    Button { player.next() } label: { Image(systemName: "forward.fill") }
+                    .padding(.horizontal, 4)
+                    PlayerButton(icon: "forward.fill", help: L("Next track")) { player.next() }
                         .disabled(!player.hasNext)
-                        .help(L("Next track"))
                 }
-                .buttonStyle(.plain)
 
-                Text(Player.clock(player.position)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                Slider(value: $player.position, in: 0...max(player.duration, 1)) { editing in
-                    player.isScrubbing = editing
-                    if !editing { player.seek(to: player.position) }
-                }
-                .controlSize(.small)
-                Text(Player.clock(player.duration)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-
-                Button { showsQueue.toggle() } label: { Image(systemName: "list.bullet").font(.body.weight(.medium)).frame(width: 26, height: 22) }
-                    .buttonStyle(.plain).foregroundStyle(showsQueue ? Color.brand : .secondary)
-                    .keyboardShortcut("l")
-                    .help(L("List of the tracks being played (⌘L)"))
-                    .popover(isPresented: $showsQueue, arrowEdge: .top) {
-                        QueueList(shown: $showsQueue).environmentObject(player)
+                VStack(spacing: 2) {
+                    Scrubber()
+                    HStack {
+                        Text(Player.clock(player.position))
+                        Spacer()
+                        Text(Player.clock(player.duration))
                     }
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
 
-                Button { player.stop() } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help(L("Stop playback"))
+                HStack(spacing: 2) {
+                    PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
+                        .keyboardShortcut("l")
+                        .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                            QueueList(shown: $showsQueue).environmentObject(player)
+                        }
+                    PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                }
             }
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(.bar)
-            .overlay(alignment: .top) { Divider() }
+            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
+            .background {
+                // The colours of the cover, washed out, behind the controls: laid over the shape so that it keeps its size.
+                shape.fill(.regularMaterial)
+                    .overlay {
+                        if let cover {
+                            Image(decorative: cover, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                                .blur(radius: 50).opacity(0.3).allowsHitTesting(false)
+                        }
+                    }
+                    .clipShape(shape)
+            }
+            .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
+            .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 10)
         }
     }
 }

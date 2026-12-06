@@ -3,19 +3,20 @@
 #   OUT=<folder>      where the application goes (default: build)
 #   VERSION=<x.y>     marketing version (default: 0.1)
 #   BUILD=<n>         build number (default: 1)
+#   CONFIG=debug      a debug build, which keeps the screen-capture switches (default: release)
 #   STANDALONE=1      embeds TagLib, so that the application runs on a Mac without Homebrew
 set -eu
 cd "$(dirname "$0")/.."
 out=${OUT:-build}
 version=${VERSION:-0.1}
 number=${BUILD:-1}
-swift build -c release --product TuneMenderApp
+config=${CONFIG:-release}
+swift build -c "$config" --product TuneMenderApp
 app=$out/TuneMender.app
-# The application under its former name is no longer built.
-rm -rf "$app" build/FormerApp.app
+rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
-cp .build/release/TuneMenderApp "$app/Contents/MacOS/TuneMender"
+cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
 # The interface in every language of scripts/l10n.
 python3 scripts/l10n/build.py "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<PLIST

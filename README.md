@@ -13,13 +13,21 @@ Car stereos are picky. They drop covers that are too large or oddly encoded, sor
 
 > Status: early; expect rough edges.
 
+<p align="center"><img src="assets/screenshots/drive.png" alt="The albums of a drive, two of them to fix, and the player" width="820"></p>
+
 ## What it does
 
 - **Checks the drive** — an SD card, a USB stick, or any folder. Album by album, it reports what the car will display badly: a missing cover, one that is too large or differs from track to track, missing tags, formats the car does not play.
 - **Fixes in one click.** Covers are normalized and embedded, tags completed, files converted to MP3, junk files removed, space freed.
 - **Manages a music collection** spread over several places — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes. Browse by album, artist or genre, search everything, and listen with the built-in player.
 - **Sends albums from the collection to the drive**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
-- **Profiles per car**: largest cover size, MP3 quality, which formats to convert.
+- **A profile per player** — a car stereo, a portable player: the formats it reads (anything else is converted to MP3), the largest cover, the MP3 quality, ID3v2.3 tags. Ready-made profiles are offered, and each drive gets back the one it was last prepared with.
+- **Stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it. Cleaning up only touches folders that hold music, and keeps playlists, lyrics and cue sheets.
+
+<p align="center">
+  <img src="assets/screenshots/welcome.png" alt="The welcome screen: the drive, the player, the collection" width="405">
+  <img src="assets/screenshots/player-settings.png" alt="The settings of a player profile" width="405">
+</p>
 
 ## Principles
 
@@ -82,7 +90,11 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 | `Sources/TagBridge` | Thin C++ bridge to TagLib |
 | `Tests/TuneMenderCoreTests` | Tests of the core |
 | `scripts/l10n` | Translations: one catalogue per language, and the script that builds them into the app |
-| `assets/` | Icon, logos and README banners; the originals are in `assets/source` |
+| `assets/` | Icon, logos, README banners and screenshots; the originals are in `assets/source` |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the next is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

@@ -12,8 +12,9 @@ final class ImportTests: XCTestCase {
         inbox = scratch.folder("inbox")
         // The app itself may be sending to a card while the tests run: its work folder is not ours.
         alreadyThere = Set(allTemporary())
+        Profile.current = .readingLossless
     }
-    override func tearDown() { scratch = nil }
+    override func tearDown() { scratch = nil; Profile.current = .standard }
 
     func converter() throws -> Converter {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg with libmp3lame not installed") }

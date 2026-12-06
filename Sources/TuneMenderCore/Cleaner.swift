@@ -27,28 +27,42 @@ public enum Cleaner {
     static let audioExtensions: Set<String> = ["mp3", "flac", "m4a", "m4b", "mp4", "ogg", "oga", "opus", "wma", "wav", "aac", "aif", "aiff", "ape", "wv"]
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff"]
 
-    /// Visible files that are not music (`.nfo`, playlists, logs, scans…). The car only reads the audio
-    /// files and the cover embedded in them. Images stay in `keepImagesIn`: folders of albums whose
-    /// tracks still lack a cover, where a `cover.jpg` can serve to fix them.
+    /// Playlists, lyrics and cue sheets: some players use them, they are never treated as useless.
+    static let keptExtensions: Set<String> = ["m3u", "m3u8", "pls", "lrc", "cue"]
+
+    /// Visible files that are not music (`.nfo`, logs, scans…), in the folders that hold music only:
+    /// a folder with no audio file in it or below it is somebody's documents, and is left alone. At the root
+    /// itself, files are looked at only when music sits right there. Images stay in `keepImagesIn`: folders of
+    /// albums whose tracks still lack a cover, where a `cover.jpg` can serve to fix them.
     public static func uselessFiles(under root: URL, keepImagesIn: Set<URL> = []) -> [URL] {
         let keep = Set(keepImagesIn.map { $0.standardizedFileURL.path })
         var result: [URL] = []
-        var folders = [root]
-        while let folder = folders.popLast() {
+
+        /// Returns true when `folder` holds audio, itself or below. `inMusic`: a parent already does.
+        func visit(_ folder: URL, isRoot: Bool, inMusic: Bool) -> Bool {
+            var files: [URL] = [], hasAudio = false, audioBelow = false
+            var children: [URL] = []
             for name in entryNames(of: folder) where !name.hasPrefix(".") {
                 let url = folder.appendingPathComponent(name)
                 var isDirectory: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
                 if isDirectory.boolValue {
-                    if name != "System Volume Information" { folders.append(url) }
+                    if name != "System Volume Information" { children.append(url) }
                     continue
                 }
                 let kind = url.pathExtension.lowercased()
-                if audioExtensions.contains(kind) { continue }
+                if audioExtensions.contains(kind) { hasAudio = true; continue }
+                if keptExtensions.contains(kind) { continue }
                 if imageExtensions.contains(kind), keep.contains(folder.standardizedFileURL.path) { continue }
-                result.append(url)
+                files.append(url)
             }
+            // Children first: a folder is a music folder as soon as one of them is.
+            for child in children where visit(child, isRoot: false, inMusic: !isRoot && (inMusic || hasAudio)) { audioBelow = true }
+            let concerned = isRoot ? hasAudio : (inMusic || hasAudio || audioBelow)
+            if concerned { result += files }
+            return hasAudio || audioBelow
         }
+        _ = visit(root, isRoot: true, inMusic: false)
         return result.sorted { $0.path < $1.path }
     }
 

@@ -601,6 +601,16 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    /// Keeps a cover the user picked among what was found online, as if the search had found it.
+    func setOnlineCover(_ data: Data, for album: LibraryAlbum) {
+        guard let hash = LibraryOnlineCovers.keep(data), !hash.isEmpty else { model?.message = L("This image cannot be read."); return }
+        SendCompletion.keepPicture(data)
+        onlineCovers[album.matchKey] = hash
+        LibraryOnlineCovers.save(onlineCovers)
+        applyOnlineCovers()
+        model?.toast(L("Cover found"), L("“%@”", album.title))
+    }
+
     func removeOnlineCover(for album: LibraryAlbum) {
         if completions[album.matchKey] != nil {
             completions[album.matchKey]?.pictureHash = ""
@@ -968,7 +978,7 @@ extension AppModel {
         }
         lines += result.alreadyThere.map { ReportMark.skipped + L("%@: already on the drive", "\($0.title)") }
         if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
-        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "OGG file refused", "OGG files refused") + ". \(Converter.installHint)") }
+        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "file to convert refused", "files to convert refused") + ". \(Converter.installHint)") }
         guard !plan.items.isEmpty else {
             report = ReportSheet(title: L("Nothing to send"), message: result.alreadyThere.isEmpty ? L("No files to copy.") : L("These albums are already on the drive."), lines: lines)
             return
@@ -1338,7 +1348,7 @@ struct LibraryAlbumPage: View {
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
             ] + (album.ownCoverHash.isEmpty ? [
                 album.onlineCoverHash.isEmpty
-                    ? PopItem(title: L("Search for a cover online"), icon: "globe") { store.searchCover(for: album) }
+                    ? PopItem(title: L("Search for a cover online"), icon: "globe") { store.model?.librarySearchAlbum = album }
                     : PopItem(title: L("Remove the cover found online"), icon: "photo.badge.minus") { store.removeOnlineCover(for: album) },
             ] : []) + [
                 PopItem(title: L("Gather the whole folder into one album"), icon: "arrow.triangle.merge", dividerBefore: true) { store.mergeFolder(of: album) },

@@ -82,6 +82,15 @@ enum TestImage {
     }
 }
 
+extension Profile {
+    /// A player that reads FLAC and M4A: for the tests that are not about conversion.
+    static var readingLossless: Profile {
+        var profile = Profile(name: "Test")
+        profile.reads = [.mp3, .flac, .m4a]
+        return profile
+    }
+}
+
 extension XCTestCase {
     /// Embeds pictures in a file, as given.
     func embed(_ pictures: [RawPicture], in url: URL, file: StaticString = #filePath, line: UInt = #line) {

@@ -12,7 +12,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .car: return L("Car")
+        case .car: return L("Player")
         case .send: return L("Sending to the drive")
         case .online: return L("Online search")
         case .collection: return L("Collection")
@@ -22,7 +22,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .car: return L("What your car stereo accepts: the size of covers and the formats to convert.")
+        case .car: return L("What will read the drive: the formats it plays and the size of covers it shows.")
         case .send: return L("How the albums of your collection reach the drive.")
         case .online: return L("What TuneMender looks up on the Internet, and what it sends there.")
         case .collection: return L("How your music is gathered.")
@@ -32,7 +32,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .car: return "car.fill"
+        case .car: return "hifispeaker.fill"
         case .send: return "sdcard.fill"
         case .online: return "globe"
         case .collection: return "music.note.house.fill"
@@ -94,6 +94,7 @@ struct SettingsView: View {
         }
         .frame(width: 820, height: 620)
         .tint(Color.brand)
+        .focusEffectDisabled()
     }
 }
 
@@ -136,6 +137,12 @@ struct CarSettings: View {
     /// The usual values, plus the current one when it is not among them.
     private func choices(_ usual: [Int], with current: Int) -> [Int] { Array(Set(usual + [current])).sorted() }
 
+    /// Whether the player reads a format: off, it is converted to MP3.
+    private func reads(_ kind: AudioKind) -> Binding<Bool> {
+        Binding(get: { model.profiles[index].reads(kind) },
+                set: { on in if on { model.profiles[index].reads.insert(kind) } else { model.profiles[index].reads.remove(kind) } })
+    }
+
     var body: some View {
         let profile = $model.profiles[index]
         Form {
@@ -145,7 +152,17 @@ struct CarSettings: View {
                 }
                 TextField(L("Name"), text: profile.name)
                 HStack {
-                    Button { model.addProfile(); model.activeProfileID = model.profiles.last!.id } label: { Label(L("New"), systemImage: "plus") }
+                    Menu {
+                        ForEach(Profile.Preset.allCases) { preset in
+                            Button(L("%1$@ — %2$@", preset.title, preset.summary)) {
+                                model.addProfile(preset: preset)
+                                model.activeProfileID = model.profiles.last!.id
+                            }
+                        }
+                        Divider()
+                        Button(L("Custom")) { model.addProfile(); model.activeProfileID = model.profiles.last!.id }
+                    } label: { Label(L("New"), systemImage: "plus") }
+                    .fixedSize()
                     Button { model.addProfile(copying: model.profiles[index]); model.activeProfileID = model.profiles.last!.id } label: {
                         Label(L("Duplicate"), systemImage: "plus.square.on.square")
                     }
@@ -154,17 +171,18 @@ struct CarSettings: View {
                         .disabled(model.profiles.count < 2)
                 }
             } header: { Text(L("Profile")) } footer: {
-                note(L("A profile gathers the settings of one car. One is enough; add more if you prepare drives for several cars. The profile chosen here is the one the whole application applies."))
+                note(L("A profile describes one player: a car stereo, a portable player. The one chosen here applies to the whole application, and each drive gets back the profile it was last prepared with."))
+            }
+            Section {
+                Toggle("MP3", isOn: .constant(true)).disabled(true)
+                ForEach([AudioKind.flac, .m4a, .ogg], id: \.self) { kind in Toggle(kind.label, isOn: reads(kind)) }
+            } header: { Text(L("Formats the player reads")) } footer: {
+                note(L("What the player does not read is converted to MP3 on its way to the drive, and pointed out when it is already there. If you do not know, keep MP3 alone: it plays everywhere."))
             }
             Section {
                 Picker(L("Maximum size"), selection: profile.coverMaxSide) {
                     ForEach(choices([500, 600, 800, 1000, 1200, 1500], with: profile.wrappedValue.coverMaxSide), id: \.self) {
                         Text(L("%1$@ × %2$@ px", "\($0)", "\($0)")).tag($0)
-                    }
-                }
-                Picker(L("Maximum weight"), selection: profile.coverMaxKilobytes) {
-                    ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
-                        Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
                     }
                 }
                 Toggle(L("Also normalize covers that are already displayed"), isOn: profile.normalizeAllCovers)
@@ -177,18 +195,26 @@ struct CarSettings: View {
                     Text(L("Standard · about 165 kbit/s")).tag(Compressor.Quality.standard)
                     Text(L("Compact · about 130 kbit/s")).tag(Compressor.Quality.compact)
                 }
-                Toggle(L("Convert FLAC"), isOn: profile.convertLossless)
-                Toggle(L("Convert M4A (AAC, Apple Lossless)"), isOn: profile.convertM4A)
-                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
-                if profile.wrappedValue.shrinkMP3 {
-                    Picker(L("From"), selection: profile.mp3ThresholdKbps) {
-                        ForEach(choices([192, 224, 250, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
-                            Text(L("%@ kbit/s", "\($0)")).tag($0)
+                Toggle(L("Write the tags of MP3s in ID3v2.3"), isOn: profile.id3v23)
+            } header: { Text(L("Conversion to MP3")) } footer: {
+                note(L("ID3v2.3 is the version of tags the most players read: turn it on if titles or covers do not show on yours."))
+            }
+            Section {
+                DisclosureGroup(L("Advanced options")) {
+                    Picker(L("Maximum weight of a cover"), selection: profile.coverMaxKilobytes) {
+                        ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
+                            Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
+                        }
+                    }
+                    Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
+                    if profile.wrappedValue.shrinkMP3 {
+                        Picker(L("From"), selection: profile.mp3ThresholdKbps) {
+                            ForEach(choices([192, 224, 250, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
+                                Text(L("%@ kbit/s", "\($0)")).tag($0)
+                            }
                         }
                     }
                 }
-            } header: { Text(L("Conversion to MP3")) } footer: {
-                note(L("Applies to music added to the drive, and “Free up space” offers it for what is already there. OGG files are always converted. If you do not know what your car reads, leave FLAC and M4A on: MP3 plays everywhere."))
             }
         }
         .confirmationDialog(L("Delete the profile “%@”?", "\(model.profiles[index].name)"), isPresented: $confirmRemoval) {
@@ -298,6 +324,27 @@ struct GeneralSettings: View {
                 }
             } header: { Text(L("Language")) } footer: {
                 note(L("The translations were not all checked by native speakers: corrections are welcome on the project's page."))
+            }
+            Section {
+                LabeledContent("ffmpeg") {
+                    Text(model.converter?.ffmpeg.path ?? L("not found")).foregroundStyle(model.converter == nil ? Color.orange : .secondary)
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                }
+                HStack {
+                    TextField(L("Path"), text: model.$ffmpegPath, prompt: Text(L("found by itself; otherwise its path")))
+                        .onSubmit { model.detectConverter() }
+                    Button(L("Choose…")) {
+                        let panel = NSOpenPanel()
+                        panel.canChooseFiles = true
+                        panel.canChooseDirectories = false
+                        panel.showsHiddenFiles = true
+                        panel.directoryURL = URL(fileURLWithPath: "/opt/homebrew/bin")
+                        if panel.runModal() == .OK, let url = panel.url { model.ffmpegPath = url.path; model.detectConverter() }
+                    }
+                    Button(L("Look again")) { model.detectConverter() }
+                }
+            } header: { Text(L("Conversion")) } footer: {
+                note(L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
             }
             Section {
                 Picker(L("Display time"), selection: model.$toastSeconds) {
