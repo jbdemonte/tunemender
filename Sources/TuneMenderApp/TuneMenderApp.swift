@@ -748,22 +748,21 @@ struct SidebarView: View {
                             .font(.caption).foregroundStyle(connected ? Color.secondary : .orange).lineLimit(1)
                     }
                     Spacer(minLength: 0)
+                    // Room for the gear laid over the tile, on the line of the name.
+                    Color.clear.frame(width: 26, height: 1)
                 }
-                // Its own line: the weight of the music and where it is, then room for the gear laid over the tile.
-                HStack(spacing: 6) {
-                    Text(facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
-                    Spacer(minLength: 0)
-                    Color.clear.frame(width: 26, height: 26)
-                }
+                // Its own line, as wide as the tile: the weight of the music and where it is.
+                Text(facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .modifier(SideTile(active: active, tint: .purple))
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
         // Its locations, its name, adding and removing: as the eject button of a drive.
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: .topTrailing) {
             RoundIconButton(icon: "gearshape.fill", help: L("Edit the collection")) { model.editedCollection = item.id }
-                .padding(.bottom, 12).padding(.trailing, 12)
+                .padding(.top, 17).padding(.trailing, 12)
         }
         .contextMenu {
             Button(L("Refresh")) { library.activeID = item.id; library.refresh() }
