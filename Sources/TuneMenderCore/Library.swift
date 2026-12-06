@@ -773,7 +773,7 @@ public enum LibrarySender {
                 guard let kind = track.kind else { plan.ignoredCount += 1; continue }
                 var needsConversion = !profile.reads(kind)
                 if needsConversion && !converterAvailable { plan.unconvertible.append(track.url); continue }
-                if converterAvailable, kind == .mp3, profile.shrinkMP3, track.bitrate > profile.mp3ThresholdKbps { needsConversion = true }
+                if converterAvailable, kind == .mp3, profile.shrinkMP3, track.bitrate >= profile.mp3ThresholdKbps { needsConversion = true }
 
                 let position = positions[track.path] ?? (track.disc, track.number ?? 1)
                 var title = track.title.trimmingCharacters(in: .whitespaces)

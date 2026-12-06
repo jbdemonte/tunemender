@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "คุณภาพของ MP3 ที่สร้างขึ้น",
   "Quit anyway": "ยังคงออก",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "การออกตอนนี้จะขัดจังหวะงาน สิ่งที่ทำไปแล้วจะถูกเก็บไว้ ส่วนที่เหลือต้องเริ่มใหม่",
-  "Re-encode MP3s above %@ kbit/s": "เข้ารหัส MP3 ที่เกิน %@ kbit/s ใหม่",
+  "Re-encode MP3s of %@ kbit/s and more": "เข้ารหัส MP3 ตั้งแต่ %@ kbit/s ขึ้นไปใหม่",
   "Re-encode large MP3s": "เข้ารหัส MP3 ขนาดใหญ่ใหม่",
   "Read only: nothing is modified in the collection": "อ่านอย่างเดียว: ไม่มีการแก้ไขสิ่งใดในคอลเลกชัน",
   "Read the collection": "อ่านคอลเลกชัน",

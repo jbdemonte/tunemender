@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Tuotettujen MP3-tiedostojen laatu",
   "Quit anyway": "Lopeta silti",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Lopettaminen nyt keskeyttää sen. Jo tehty säilyy; loput on ajettava uudelleen.",
-  "Re-encode MP3s above %@ kbit/s": "Koodaa uudelleen MP3-tiedostot, joiden bittinopeus on yli %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Koodaa uudelleen MP3:t, joiden nopeus on vähintään %@ kbit/s",
   "Re-encode large MP3s": "Koodaa uudelleen suuret MP3-tiedostot",
   "Read only: nothing is modified in the collection": "Vain luku: kokoelmaan ei muuteta mitään",
   "Read the collection": "Lue kokoelma",

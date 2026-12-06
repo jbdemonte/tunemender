@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Qualidade dos MP3 produzidos",
   "Quit anyway": "Sair mesmo assim",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Sair agora interrompe-a. O que já foi feito é mantido; o resto terá de ser executado de novo.",
-  "Re-encode MP3s above %@ kbit/s": "Recodificar os MP3 acima de %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Recodificar os MP3 de %@ kbit/s ou mais",
   "Re-encode large MP3s": "Recodificar os MP3 grandes",
   "Read only: nothing is modified in the collection": "Só de leitura: nada é modificado na coleção",
   "Read the collection": "Ler a coleção",

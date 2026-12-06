@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Ποιότητα των MP3 που δημιουργούνται",
   "Quit anyway": "Έξοδος παρ' όλα αυτά",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Αν κάνετε έξοδο τώρα, διακόπτεται. Ό,τι έχει ήδη γίνει διατηρείται· τα υπόλοιπα θα πρέπει να εκτελεστούν ξανά.",
-  "Re-encode MP3s above %@ kbit/s": "Επανακωδικοποίηση MP3 άνω των %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Επανακωδικοποίηση MP3 από %@ kbit/s και πάνω",
   "Re-encode large MP3s": "Επανακωδικοποίηση μεγάλων MP3",
   "Read only: nothing is modified in the collection": "Μόνο ανάγνωση: τίποτα δεν τροποποιείται στη συλλογή",
   "Read the collection": "Ανάγνωση της συλλογής",

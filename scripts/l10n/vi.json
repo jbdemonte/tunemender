@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "Chất lượng của các MP3 được tạo ra",
   "Quit anyway": "Vẫn thoát",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Thoát ngay bây giờ sẽ làm gián đoạn tác vụ. Những gì đã làm xong được giữ lại; phần còn lại sẽ phải chạy lại.",
-  "Re-encode MP3s above %@ kbit/s": "Mã hóa lại các MP3 trên %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Mã hóa lại MP3 từ %@ kbit/s trở lên",
   "Re-encode large MP3s": "Mã hóa lại các MP3 dung lượng lớn",
   "Read only: nothing is modified in the collection": "Chỉ đọc: không có gì bị thay đổi trong bộ sưu tập",
   "Read the collection": "Đọc bộ sưu tập",

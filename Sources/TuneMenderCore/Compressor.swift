@@ -17,11 +17,12 @@ public enum Compressor {
             }
         }
         /// MP3 below this bitrate are left alone: encoding them again would gain little and cost quality.
+        /// Bitrates MP3 files are made at: a threshold between two of them would read oddly.
         public var mp3ThresholdKbps: Int {
             switch self {
-            case .high: return 250
-            case .standard: return 215
-            case .compact: return 170
+            case .high: return 256
+            case .standard: return 224
+            case .compact: return 192
             }
         }
     }
@@ -69,7 +70,7 @@ public enum Compressor {
                 let wanted: Bool
                 switch track.kind {
                 case .flac, .ogg: wanted = options.convertLossless
-                case .mp3: wanted = options.shrinkMP3 && track.bitrate > (options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps)
+                case .mp3: wanted = options.shrinkMP3 && track.bitrate >= (options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps)
                 case .m4a: wanted = options.convertM4A
                 }
                 let estimate = estimatedSize(track, quality: options.quality)

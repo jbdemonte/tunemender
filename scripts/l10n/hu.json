@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "A létrehozott MP3-ak minősége",
   "Quit anyway": "Kilépés mégis",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Ha most kilép, megszakítja. Ami már kész, megmarad; a többit újra kell futtatni.",
-  "Re-encode MP3s above %@ kbit/s": "A(z) %@ kbit/s feletti MP3-ak újrakódolása",
+  "Re-encode MP3s of %@ kbit/s and more": "A legalább %@ kbit/s-os MP3-ak újrakódolása",
   "Re-encode large MP3s": "Nagy MP3-ak újrakódolása",
   "Read only: nothing is modified in the collection": "Csak olvasható: a gyűjteményben semmi sem módosul",
   "Read the collection": "A gyűjtemény beolvasása",

@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Kvaliteten på de skapade MP3-filerna",
   "Quit anyway": "Avsluta ändå",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Om du avslutar nu avbryts det. Det som redan är gjort sparas; resten måste köras igen.",
-  "Re-encode MP3s above %@ kbit/s": "Koda om MP3-filer över %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Koda om MP3-filer på %@ kbit/s och mer",
   "Re-encode large MP3s": "Koda om stora MP3-filer",
   "Read only: nothing is modified in the collection": "Skrivskyddat: inget ändras i samlingen",
   "Read the collection": "Läs samlingen",

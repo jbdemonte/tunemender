@@ -683,7 +683,7 @@ struct CompressView: View {
                 Divider()
                 row(L("Convert M4A to MP3")) { Toggle("", isOn: $convertM4A).labelsHidden().toggleStyle(.switch) }
                 Divider()
-                row(L("Re-encode MP3s above %@ kbit/s", "\(threshold)")) { Toggle("", isOn: $shrinkMP3).labelsHidden().toggleStyle(.switch) }
+                row(L("Re-encode MP3s of %@ kbit/s and more", "\(threshold)")) { Toggle("", isOn: $shrinkMP3).labelsHidden().toggleStyle(.switch) }
             }
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .tint(Color.brand)

@@ -618,7 +618,7 @@
   "Quality of the MP3s produced": "Якість створених MP3",
   "Quit anyway": "Усе одно вийти",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Вихід зараз перерве це. Зроблене вже збережено; решту доведеться запустити знову.",
-  "Re-encode MP3s above %@ kbit/s": "Перекодувати MP3 вище %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Перекодувати MP3 від %@ кбіт/с і вище",
   "Re-encode large MP3s": "Перекодувати великі MP3",
   "Read only: nothing is modified in the collection": "Лише читання: нічого в колекції не змінюється",
   "Read the collection": "Прочитати колекцію",

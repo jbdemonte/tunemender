@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "Kualitas MP3 yang dihasilkan",
   "Quit anyway": "Tetap keluar",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Keluar sekarang akan menghentikannya. Yang sudah selesai disimpan; sisanya harus dijalankan lagi.",
-  "Re-encode MP3s above %@ kbit/s": "Enkode ulang MP3 di atas %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Enkode ulang MP3 %@ kbit/s ke atas",
   "Re-encode large MP3s": "Enkode ulang MP3 besar",
   "Read only: nothing is modified in the collection": "Hanya baca: tidak ada yang diubah di koleksi",
   "Read the collection": "Baca koleksi",

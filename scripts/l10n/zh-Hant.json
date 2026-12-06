@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "所產生 MP3 的品質",
   "Quit anyway": "仍要退出",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "現在退出會中斷此作業。已完成的內容會保留；其餘需重新執行。",
-  "Re-encode MP3s above %@ kbit/s": "重新編碼超過 %@ kbit/s 的 MP3",
+  "Re-encode MP3s of %@ kbit/s and more": "重新編碼 %@ kbit/s 及以上的 MP3",
   "Re-encode large MP3s": "重新編碼大型 MP3",
   "Read only: nothing is modified in the collection": "唯讀：不會修改收藏中的任何內容",
   "Read the collection": "讀取收藏",

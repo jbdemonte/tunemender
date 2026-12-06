@@ -209,23 +209,23 @@ struct CarSettings: View {
             } header: { Text(L("Conversion to MP3")) } footer: {
                 note(L("ID3v2.3 is the version of tags the most players read: turn it on if titles or covers do not show on yours."))
             }
+            // A section like the others: folded away under a disclosure triangle, its rows were cramped.
             Section {
-                DisclosureGroup(L("Advanced options")) {
-                    Picker(L("Maximum weight of a cover"), selection: profile.coverMaxKilobytes) {
-                        ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
-                            Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
-                        }
+                Picker(L("Maximum weight of a cover"), selection: profile.coverMaxKilobytes) {
+                    ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
+                        Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
                     }
-                    Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
-                    note(L("Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only."))
-                    if profile.wrappedValue.shrinkMP3 {
-                        Picker(L("From"), selection: profile.mp3ThresholdKbps) {
-                            ForEach(choices([192, 224, 250, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
-                                Text(L("%@ kbit/s", "\($0)")).tag($0)
-                            }
+                }
+                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
+                if profile.wrappedValue.shrinkMP3 {
+                    Picker(L("From"), selection: profile.mp3ThresholdKbps) {
+                        ForEach(choices([128, 192, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
+                            Text(L("%@ kbit/s", "\($0)")).tag($0)
                         }
                     }
                 }
+            } header: { Text(L("Advanced options")) } footer: {
+                note(L("Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only."))
             }
         }
         .confirmationDialog(L("Delete the profile “%@”?", "\(model.profiles[index].name)"), isPresented: $confirmRemoval) {

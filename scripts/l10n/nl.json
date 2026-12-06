@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Kwaliteit van de geproduceerde MP3’s",
   "Quit anyway": "Toch stoppen",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Als u nu stopt, wordt het onderbroken. Wat al klaar is, blijft behouden; de rest moet u opnieuw uitvoeren.",
-  "Re-encode MP3s above %@ kbit/s": "Codeer MP3’s boven %@ kbit/s opnieuw",
+  "Re-encode MP3s of %@ kbit/s and more": "Mp3's van %@ kbit/s en meer opnieuw coderen",
   "Re-encode large MP3s": "Codeer grote MP3’s opnieuw",
   "Read only: nothing is modified in the collection": "Alleen lezen: er wordt niets in de collectie gewijzigd",
   "Read the collection": "Lees de collectie",

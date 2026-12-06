@@ -587,7 +587,7 @@
   "Quality of the MP3s produced": "Calitatea MP3-urilor produse",
   "Quit anyway": "Ieși oricum",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Ieșirea acum o întrerupe. Ce este deja făcut se păstrează; restul va trebui relansat.",
-  "Re-encode MP3s above %@ kbit/s": "Recodifică MP3-urile peste %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Recodifică MP3-urile de %@ kbit/s și peste",
   "Re-encode large MP3s": "Recodifică MP3-urile mari",
   "Read only: nothing is modified in the collection": "Doar citire: nimic nu este modificat în colecție",
   "Read the collection": "Citește colecția",

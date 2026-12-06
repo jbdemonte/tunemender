@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "作成されるMP3の品質",
   "Quit anyway": "このまま終了",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "今終了すると中断されます。完了済みの分は保持されますが、残りは再度実行する必要があります。",
-  "Re-encode MP3s above %@ kbit/s": "%@ kbit/sを超えるMP3を再エンコード",
+  "Re-encode MP3s of %@ kbit/s and more": "%@ kbit/s以上のMP3を再エンコード",
   "Re-encode large MP3s": "大きなMP3を再エンコード",
   "Read only: nothing is modified in the collection": "読み取り専用: コレクション内は何も変更されません",
   "Read the collection": "コレクションを読み込む",

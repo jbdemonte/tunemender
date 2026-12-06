@@ -556,7 +556,7 @@
   "Quality of the MP3s produced": "Üretilen MP3’lerin kalitesi",
   "Quit anyway": "Yine de çık",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Şimdi çıkmak işlemi keser. Tamamlananlar saklanır; kalanın yeniden çalıştırılması gerekir.",
-  "Re-encode MP3s above %@ kbit/s": "%@ kbit/s üzerindeki MP3’leri yeniden kodla",
+  "Re-encode MP3s of %@ kbit/s and more": "%@ kbit/s ve üzeri MP3'leri yeniden kodla",
   "Re-encode large MP3s": "Büyük MP3’leri yeniden kodla",
   "Read only: nothing is modified in the collection": "Salt okunur: koleksiyonda hiçbir şey değiştirilmez",
   "Read the collection": "Koleksiyonu oku",

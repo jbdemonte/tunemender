@@ -62,7 +62,7 @@ public enum Importer {
             if needsConversion && !converterAvailable { plan.unconvertible.append(source); return }
             // The profile may also ask for lighter MP3; without ffmpeg they are copied as they are.
             if converterAvailable, kind == .mp3, profile.shrinkMP3,
-               let bitrate = Scanner.readTrack(source)?.track.bitrate, bitrate > profile.mp3ThresholdKbps {
+               let bitrate = Scanner.readTrack(source)?.track.bitrate, bitrate >= profile.mp3ThresholdKbps {
                 needsConversion = true
             }
             let folder = root.appendingPathComponent(FATName.sanitize(folderName), isDirectory: true)

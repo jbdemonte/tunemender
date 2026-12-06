@@ -525,7 +525,7 @@
   "Quality of the MP3s produced": "생성되는 MP3의 품질",
   "Quit anyway": "그래도 종료",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "지금 종료하면 작업이 중단됩니다. 이미 끝난 부분은 유지되며, 나머지는 다시 실행해야 합니다.",
-  "Re-encode MP3s above %@ kbit/s": "%@ kbit/s를 넘는 MP3 다시 인코딩",
+  "Re-encode MP3s of %@ kbit/s and more": "%@ kbit/s 이상의 MP3 다시 인코딩",
   "Re-encode large MP3s": "용량이 큰 MP3 다시 인코딩",
   "Read only: nothing is modified in the collection": "읽기 전용: 컬렉션은 수정되지 않습니다",
   "Read the collection": "컬렉션 읽기",

@@ -618,7 +618,7 @@
   "Quality of the MP3s produced": "Kvalita vytvářených MP3",
   "Quit anyway": "Přesto ukončit",
   "Quitting now interrupts it. What is already done is kept; the rest will have to be run again.": "Ukončením se přeruší. Co je hotové, zůstane; zbytek bude třeba spustit znovu.",
-  "Re-encode MP3s above %@ kbit/s": "Překódovat MP3 nad %@ kbit/s",
+  "Re-encode MP3s of %@ kbit/s and more": "Znovu zakódovat MP3 od %@ kbit/s výše",
   "Re-encode large MP3s": "Překódovat velké MP3",
   "Read only: nothing is modified in the collection": "Pouze pro čtení: ve sbírce se nic nemění",
   "Read the collection": "Načíst sbírku",

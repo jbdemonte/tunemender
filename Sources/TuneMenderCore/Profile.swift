@@ -18,7 +18,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var id3v23 = false
     /// Encode again the MP3 above `mp3ThresholdKbps` when importing, and offer it when freeing space.
     public var shrinkMP3 = false
-    public var mp3ThresholdKbps = 250
+    public var mp3ThresholdKbps = 256
     /// "Fix everything" also writes again the covers that are already displayed, in the safest format.
     public var normalizeAllCovers = false
     /// The player merges the albums that bear the same title: they are pointed out, and told apart by "Fix".
@@ -44,7 +44,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         }
         id3v23 = try values.decodeIfPresent(Bool.self, forKey: .id3v23) ?? false
         shrinkMP3 = try values.decodeIfPresent(Bool.self, forKey: .shrinkMP3) ?? false
-        mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 250
+        mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 256
         normalizeAllCovers = try values.decodeIfPresent(Bool.self, forKey: .normalizeAllCovers) ?? false
         distinctTitles = try values.decodeIfPresent(Bool.self, forKey: .distinctTitles) ?? true
     }
