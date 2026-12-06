@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: after a drive or the collection had been read, nothing in the window answered a click any more (the panel of the reading, gone from sight, still took them).
 - **Several drives.** With more than one drive plugged in, "Send to drive" asks which one, and albums can be dropped on any drive of the left column, open or not. Albums of the open drive can be copied to another drive ("Copy to…", or a drop on its tile): sorted out by album tag, converted for the player of the destination, nothing changed on the drive they come from.
 - **One look everywhere.** Same page heads, corner radii, card backgrounds, fields, empty pages, notices and floating cards on every screen; the online searches for covers and tags use the common dialog; refusals show as notices in the corner instead of stock alerts; deleting is red and never one Return key away.
 - The search of a page no longer takes the keyboard when the page opens.

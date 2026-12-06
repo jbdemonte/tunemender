@@ -104,6 +104,17 @@ struct BusyOverlay: View {
     }
 }
 
+/// The panel of a job, over what it freezes. Once the job is over nothing of it may take a click: a panel
+/// taken away while its cover was fading stayed over the window, unseen, and every click went to it.
+struct BusyLayer: View {
+    let shown: Bool
+
+    var body: some View {
+        ZStack { if shown { BusyOverlay().transition(.identity) } }
+            .allowsHitTesting(shown)
+    }
+}
+
 /// Notices stacked in the bottom right corner, the newest at the bottom.
 struct ToastStack: View {
     @EnvironmentObject var model: AppModel
@@ -397,7 +408,7 @@ struct ContentView: View {
                     // What lies under the panel is frozen; the panel itself and the player bar are not.
                     splitView
                         .disabled(model.isBusy)
-                        .overlay { if model.progress?.keepsPlaying == true { BusyOverlay() } }
+                        .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
                     PlayerBar()
                         .disabled(model.progress?.keepsPlaying == false)
                 }
@@ -548,7 +559,7 @@ struct SheetsModifier: ViewModifier {
         return content
             .overlay(alignment: .bottomTrailing) { ToastStack() }
             // A job that writes or deletes covers the whole window, player included.
-            .overlay { if model.progress?.keepsPlaying == false { BusyOverlay() } }
+            .overlay { BusyLayer(shown: model.progress?.keepsPlaying == false) }
             .sheet(item: sheet) { item in
                 Group {
                     switch item {
