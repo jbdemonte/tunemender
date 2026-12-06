@@ -5,6 +5,20 @@ import UniformTypeIdentifiers
 import TuneMenderCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var clicks: Any?
+
+    /// A click outside the text being typed ends the typing: a search field kept the keyboard
+    /// after a click on an album, and the keys of the player went to it.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        clicks = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            if let window = event.window, let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+               !editor.bounds.contains(editor.convert(event.locationInWindow, from: nil)) {
+                window.makeFirstResponder(nil)
+            }
+            return event
+        }
+    }
+
     /// One window: closing it quits.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 

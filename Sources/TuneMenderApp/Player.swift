@@ -54,16 +54,20 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
-    /// True when the key moved the playback: an arrow alone moves within the track, with Command it
-    /// goes to the previous or next track, as in the music players of the Mac. Arrows are left alone
+    /// True when the key moved the playback: the space bar pauses and resumes, an arrow alone moves
+    /// within the track, with Command it goes to the previous or next track, as in the music players
+    /// of the Mac. Keys are left alone
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
     private func arrow(_ code: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
-        guard code == 123 || code == 124, audio != nil,
+        guard code == 123 || code == 124 || code == 49, audio != nil,
               flags.intersection([.option, .control, .shift]).isEmpty,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil,
               !(window.firstResponder is NSText) else { return false }
-        if flags.contains(.command) {
+        if code == 49 {
+            guard !flags.contains(.command) else { return false }
+            toggle()
+        } else if flags.contains(.command) {
             if code == 123 { previous() } else if hasNext { next() }
         } else {
             seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
