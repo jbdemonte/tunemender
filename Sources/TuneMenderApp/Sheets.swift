@@ -663,9 +663,9 @@ struct CompressView: View {
                     }
                     Divider()
                 }
-                row(L("Bitrate")) {
+                row(L("Quality")) {
                     VStack(alignment: .trailing, spacing: 4) {
-                        SegmentSwitch(items: Compressor.Quality.allCases.map { ("\($0.kbps)", "waveform") },
+                        SegmentSwitch(items: Compressor.Quality.allCases.map { ($0.label, "waveform") },
                                       selected: Compressor.Quality.allCases.firstIndex(of: quality)) { quality = Compressor.Quality.allCases[$0] }
                         Text(L("%@ kbit/s", "\(quality.kbps)")).font(.caption).foregroundStyle(.secondary)
                     }

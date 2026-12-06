@@ -127,6 +127,18 @@ private struct PaneRow: View {
 }
 
 /// The explanation under a group of settings.
+extension Compressor.Quality {
+    /// The word that goes with the bitrate.
+    var label: String {
+        switch self {
+        case .k128: return L("Compact")
+        case .k192: return L("High")
+        case .k256: return L("Very high")
+        case .k320: return L("Maximum")
+        }
+    }
+}
+
 func note(_ text: String) -> some View {
     // From the left, over the whole width: a footer is set to the right by the form, which broke lines oddly.
     Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
@@ -200,8 +212,8 @@ struct CarSettings: View {
                 note(L("Some cars play two albums of the same title as one, tracks mixed. With this on, such albums are pointed out on the drive and “Fix” gives each a name of its own, such as “Greatest Hits (Queen)”. Your collection is not changed."))
             }
             Section {
-                Picker(L("Bitrate of the MP3s produced"), selection: profile.audioQuality) {
-                    ForEach(Compressor.Quality.allCases, id: \.self) { Text(L("%@ kbit/s", "\($0.kbps)")).tag($0) }
+                Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
+                    ForEach(Compressor.Quality.allCases, id: \.self) { Text($0.label + " · " + L("%@ kbit/s", "\($0.kbps)")).tag($0) }
                 }
                 Toggle(L("Write the tags of MP3s in ID3v2.3"), isOn: profile.id3v23)
             } header: { Text(L("Conversion to MP3")) } footer: {
