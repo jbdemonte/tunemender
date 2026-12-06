@@ -133,6 +133,35 @@ struct PopItem: Identifiable {
     let action: () -> Void
 }
 
+/// A label style chosen at run time.
+struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: LabelStyle>(_ style: S) { make = { AnyView(Label($0).labelStyle(style)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
+/// The search of a page, in its head: a magnifier, the text, a cross to empty it.
+struct SearchField: View {
+    @Binding var text: String
+    let prompt: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("", text: $text, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 11).padding(.vertical, 7)
+        .background(Color.primary.opacity(focused ? 0.13 : 0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 1.5))
+    }
+}
+
 /// The way back at the top of a page: a round arrow and where it leads, large enough to be found at once.
 struct BackLink: View {
     let title: String

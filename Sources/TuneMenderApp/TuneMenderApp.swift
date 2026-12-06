@@ -427,35 +427,6 @@ struct ContentView: View {
                 }
                 .buttonStyle(.bar)
             }
-        } else if model.source != nil {
-            // Adding stands alone; fixing is the one coloured button; the rest shares one shape.
-            ToolbarItem(placement: .primaryAction) {
-                Group {
-                Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus").labelStyle(.titleAndIcon) }
-                    .help(L("Add music folders or files to the drive (or drop them on the window)"))
-                }
-                .buttonStyle(.bar)
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Group {
-                Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars").labelStyle(.titleAndIcon) }
-                    .buttonStyle(.bar(prominent: model.toFixCount > 0))
-                }
-                .buttonStyle(.bar)
-            }
-            ToolbarItemGroup(placement: .primaryAction) {
-                Group {
-                Button { model.showCompress = true } label: { Label(L("Free up space"), systemImage: "arrow.down.right.and.arrow.up.left").labelStyle(.titleAndIcon) }
-                    .disabled(model.albums.isEmpty)
-                    .help(L("Convert FLAC and large MP3s into lighter MP3s"))
-                Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles").labelStyle(.titleAndIcon) }
-                    .help(L("Delete what is not music in the music folders: .nfo, pictures, hidden macOS files…"))
-                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject").labelStyle(.iconOnly) }
-                    .disabled(!model.sourceIsVolume)
-                    .help(L("Eject"))
-                }
-                .buttonStyle(.bar)
-            }
         }
     }
 
@@ -1106,27 +1077,64 @@ struct LibraryView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
 
-    /// The head of the drive: its name in large, how it is sorted and shown; under it, the states as tabs.
+    /// What is done to the whole drive. `compact` keeps the names of the first two only.
+    private func actions(compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus") }
+                .help(L("Add music folders or files to the drive (or drop them on the window)"))
+            Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars") }
+                .buttonStyle(.pill(model.toFixCount > 0 ? .primary : .secondary))
+                .disabled(model.toFixCount == 0)
+            Group {
+                Button { model.showCompress = true } label: { Label(L("Free up space"), systemImage: "arrow.down.right.and.arrow.up.left") }
+                    .disabled(model.albums.isEmpty)
+                    .help((compact ? L("Free up space") + " — " : "") + L("Convert FLAC and large MP3s into lighter MP3s"))
+                Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles") }
+                    .help((compact ? L("Clean up") + " — " : "") + L("Delete what is not music in the music folders: .nfo, pictures, hidden macOS files…"))
+            }
+            .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
+            if model.sourceIsVolume {
+                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject.fill").labelStyle(.iconOnly) }
+                    .help(L("Eject"))
+            }
+        }
+        .buttonStyle(.pill)
+    }
+
+    /// The head of the drive: its name in large and what is done to it; under it, the states as tabs,
+    /// the search, how it is sorted and shown.
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(model.source?.lastPathComponent ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
-                Text(counted(model.visibleAlbums.count, "album", "albums") + " · " + AppModel.size(model.musicBytes))
-                    .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+            HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(model.source?.lastPathComponent ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
+                    Text(counted(model.visibleAlbums.count, "album", "albums") + " · " + AppModel.size(model.musicBytes))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                }
+                .layoutPriority(1)
                 Spacer(minLength: 12)
-                PopMenu(items: AlbumSort.allCases.map { sort in
-                    PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
-                }) { MenuChip(title: model.sort.label, icon: "arrow.up.arrow.down") }
-                .buttonStyle(.plain)
-                .help(L("Sort: %@", "\(model.sort.label)"))
-                Button { model.gridView.toggle() } label: { MenuChip(title: "", icon: model.gridView ? "list.bullet" : "square.grid.2x2", bare: true) }
-                    .buttonStyle(.plain)
-                    .help(model.gridView ? L("Show as list") : L("Show as grid"))
+                ViewThatFits(in: .horizontal) {
+                    actions(compact: false)
+                    actions(compact: true)
+                }
             }
-            HStack(spacing: 26) {
+            HStack(alignment: .center, spacing: 26) {
                 FilterTab(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
                 FilterTab(title: L("To fix"), count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
                 Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    SearchField(text: $model.searchText, prompt: L("Filter by album, artist or folder"))
+                        .frame(maxWidth: 280)
+                    PopMenu(items: AlbumSort.allCases.map { sort in
+                        PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
+                    }) { MenuChip(title: model.sort.label, icon: "arrow.up.arrow.down") }
+                    .buttonStyle(.plain)
+                    .help(L("Sort: %@", "\(model.sort.label)"))
+                    Button { model.gridView.toggle() } label: { MenuChip(title: "", icon: model.gridView ? "list.bullet" : "square.grid.2x2", bare: true) }
+                        .buttonStyle(.plain)
+                        .help(model.gridView ? L("Show as list") : L("Show as grid"))
+                }
+                .padding(.bottom, 8)
             }
             .overlay(alignment: .bottom) { Divider() }
         }
@@ -1238,8 +1246,6 @@ struct LibraryView: View {
                 }
         }
         .navigationTitle(model.source?.lastPathComponent ?? "TuneMender")
-        .navigationSubtitle(counted(model.albums.count, "album", "albums") + " · " + counted(model.trackCount, "track", "tracks"))
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: L("Filter by album, artist or folder"))
     }
 }
 
