@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player: Command with the left or right arrow goes to the previous or next track.
 - Collection: a cover under the pointer shows a button to delete the album, as on a drive.
 - Deleting, fixing or shrinking an album no longer stops the music when another album is playing.
 - MP3s are produced at a constant bitrate of 128 (compact), 192 (high, the default), 256 (very high) or 320 kbit/s (excellent), instead of "high, standard, compact" variable levels; saved players move to the nearest one. An MP3 is never encoded again at or below the bitrate produced.

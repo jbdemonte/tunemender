@@ -54,15 +54,20 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
-    /// True when the key moved the playback. Arrows are left alone while text is being typed,
-    /// under a sheet, in a menu, or with a modifier key.
+    /// True when the key moved the playback: an arrow alone moves within the track, with Command it
+    /// goes to the previous or next track, as in the music players of the Mac. Arrows are left alone
+    /// while text is being typed, under a sheet, in a menu, or with another modifier key.
     private func arrow(_ code: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         guard code == 123 || code == 124, audio != nil,
-              flags.intersection([.command, .option, .control, .shift]).isEmpty,
+              flags.intersection([.option, .control, .shift]).isEmpty,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil,
               !(window.firstResponder is NSText) else { return false }
-        seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
+        if flags.contains(.command) {
+            if code == 123 { previous() } else if hasNext { next() }
+        } else {
+            seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
+        }
         return true
     }
 
@@ -458,7 +463,7 @@ struct PlayerBar: View {
                 .help(L("Show the album in the grid; a second click opens its page"))
 
                 HStack(spacing: 4) {
-                    PlayerButton(icon: "backward.fill", help: L("Previous track")) { player.previous() }
+                    PlayerButton(icon: "backward.fill", help: L("Previous track") + " (⌘←)") { player.previous() }
                     Button { player.toggle() } label: {
                         ZStack {
                             Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
@@ -475,7 +480,7 @@ struct PlayerBar: View {
                     .keyboardShortcut("p")
                     .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
                     .padding(.horizontal, 4)
-                    PlayerButton(icon: "forward.fill", help: L("Next track")) { player.next() }
+                    PlayerButton(icon: "forward.fill", help: L("Next track") + " (⌘→)") { player.next() }
                         .disabled(!player.hasNext)
                 }
 
