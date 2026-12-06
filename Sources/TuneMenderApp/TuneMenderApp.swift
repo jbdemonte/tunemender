@@ -744,6 +744,8 @@ struct SidebarView: View {
                         .font(.caption).foregroundStyle(connected ? Color.secondary : .orange).lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                // Room for the pencil shown under the pointer: the text is cut before it, not under it.
+                if hoveredLibrary == item.id { Color.clear.frame(width: 24, height: 1) }
             }
             .modifier(SideTile(active: active, tint: .purple))
         }
