@@ -190,7 +190,6 @@ final class AppModel: ObservableObject {
     @Published var gridView = UserDefaults.standard.object(forKey: "gridView") as? Bool ?? true {
         didSet { UserDefaults.standard.set(gridView, forKey: "gridView") }
     }
-    @Published var normalizeAll = false
     /// Pictures picked by the user, not written yet, by album folder.
     @Published var chosenCovers: [URL: Data] = [:]
     @Published var progress: Progress?
@@ -313,7 +312,11 @@ final class AppModel: ObservableObject {
         if activeProfileID == id { activeProfileID = profiles[0].id }
     }
 
+    /// The model of the running application, for the application delegate.
+    static weak var current: AppModel?
+
     init() {
+        AppModel.current = self
         library.model = self
         loadProfiles()
         refreshVolumes()
@@ -641,7 +644,7 @@ final class AppModel: ObservableObject {
 
     func fixAll() {
         let wanted = albums.filter {
-            $0.severity >= .warning || chosenCovers[$0.folder] != nil || (normalizeAll && $0.has(.coverNotCanonical))
+            $0.severity >= .warning || chosenCovers[$0.folder] != nil || (activeProfile.normalizeAllCovers && $0.has(.coverNotCanonical))
         }
         confirmFix(wanted, title: "Tout corriger")
     }
@@ -893,10 +896,19 @@ final class AppModel: ObservableObject {
     }
 
     func eject() {
-        guard let source, sourceIsVolume, !isBusy else { return }
-        player.stop()
+        guard let source, sourceIsVolume else { return }
+        eject(source)
+    }
+
+    /// Ejects a card, open or not. Refused while a job runs on it.
+    func eject(_ url: URL) {
+        let isOpen = source?.standardizedFileURL.path == url.standardizedFileURL.path
+        if isOpen {
+            guard !isBusy else { message = "Un travail est en cours sur cette carte : attendez sa fin avant de l'éjecter."; return }
+            player.stop()
+        }
         do {
-            try NSWorkspace.shared.unmountAndEjectDevice(at: source)
+            try NSWorkspace.shared.unmountAndEjectDevice(at: url)
             volumesChanged()
         } catch {
             message = "Éjection impossible : \(error.localizedDescription)"

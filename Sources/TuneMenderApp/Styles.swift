@@ -18,7 +18,7 @@ struct PillButtonStyle: ButtonStyle {
 
         private var fill: Color {
             switch kind {
-            case .primary: return .accentColor
+            case .primary: return Color.brand
             case .secondary: return .primary.opacity(hovered ? 0.16 : 0.09)
             case .destructive: return .red.opacity(hovered ? 0.24 : 0.15)
             }
@@ -60,7 +60,7 @@ extension View {
 struct Chip: View {
     let title: String
     var count: Int?
-    var tint = Color.accentColor
+    var tint = Color.brand
     let selected: Bool
     let action: () -> Void
 
@@ -124,15 +124,15 @@ private struct PopRow: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: item.icon).font(.body.weight(.medium)).frame(width: 22)
-                    .foregroundStyle(hovered ? Color.white : item.destructive ? .red : .accentColor)
+                    .foregroundStyle(hovered ? Color.white : item.destructive ? .red : Color.brand)
                 Text(item.title).foregroundStyle(hovered ? Color.white : item.destructive ? .red : .primary)
                 Spacer(minLength: 16)
                 if item.checked {
-                    Image(systemName: "checkmark").font(.callout.weight(.semibold)).foregroundStyle(hovered ? Color.white : .accentColor)
+                    Image(systemName: "checkmark").font(.callout.weight(.semibold)).foregroundStyle(hovered ? Color.white : Color.brand)
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(hovered ? (item.destructive ? Color.red : .accentColor) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .background(hovered ? (item.destructive ? Color.red : Color.brand) : .clear, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -143,7 +143,7 @@ private struct PopRow: View {
 /// A rounded bar filled up to `value` (0…1).
 struct Bar: View {
     let value: Double
-    var tint = Color.accentColor
+    var tint = Color.brand
     var height: CGFloat = 6
 
     var body: some View {
@@ -179,4 +179,11 @@ struct CoverButton: View {
         .onHover { over = $0 }
         .animation(.easeOut(duration: 0.12), value: over)
     }
+}
+
+extension Color {
+    /// The teal of the logo, deep enough to carry white text.
+    static let brand = Color(red: 0.03, green: 0.60, blue: 0.66)
+    /// The orange of the logo's gauge.
+    static let brandWarm = Color(red: 0.98, green: 0.55, blue: 0.12)
 }

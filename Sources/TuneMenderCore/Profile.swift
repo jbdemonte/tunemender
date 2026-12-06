@@ -20,6 +20,8 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     /// Convert M4A (AAC or Apple Lossless) to MP3 when importing, and offer it when freeing space.
     /// On by default: it is not known whether the car reads them.
     public var convertM4A = true
+    /// "Fix everything" also writes again the covers that are already displayed, in the safest format.
+    public var normalizeAllCovers = false
 
     public init(name: String) { self.name = name }
 
@@ -35,6 +37,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         shrinkMP3 = try values.decodeIfPresent(Bool.self, forKey: .shrinkMP3) ?? false
         mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 250
         convertM4A = try values.decodeIfPresent(Bool.self, forKey: .convertM4A) ?? true
+        normalizeAllCovers = try values.decodeIfPresent(Bool.self, forKey: .normalizeAllCovers) ?? false
     }
 
     public var coverMaxBytes: Int? { coverMaxKilobytes > 0 ? coverMaxKilobytes * 1000 : nil }

@@ -16,7 +16,7 @@ struct ProgressCard: View {
     private var card: some View {
         VStack(spacing: 14) {
             DialogIcon(symbol: model.progress?.place == .online ? "globe" : model.progress?.place == .collection ? "music.note.house.fill" : "sdcard.fill",
-                       tint: .accentColor)
+                       tint: Color.brand)
             Text(model.progress?.title ?? "").font(.title3).bold()
             if let progress = model.progress, !progress.albumTitle.isEmpty {
                 HStack(spacing: 14) {
@@ -286,7 +286,7 @@ struct ConfirmationView: View {
     var body: some View {
         VStack(spacing: 18) {
             DialogHeader(symbol: confirmation.warning == nil ? "square.and.arrow.down.fill" : "exclamationmark.triangle.fill",
-                         tint: confirmation.warning == nil ? .accentColor : .orange,
+                         tint: confirmation.warning == nil ? Color.brand : .orange,
                          title: confirmation.title, message: confirmation.summary)
             SubjectList(subjects: confirmation.subjects)
             LinesList(lines: confirmation.lines)
@@ -382,7 +382,7 @@ struct ReportView: View {
         switch report.kind {
         case .success: return ("checkmark.circle.fill", .green)
         case .warning: return ("exclamationmark.triangle.fill", .orange)
-        case .info: return ("info.circle.fill", .accentColor)
+        case .info: return ("info.circle.fill", Color.brand)
         }
     }
 
@@ -672,7 +672,7 @@ struct CompressView: View {
         let before = items.reduce(Int64(0)) { $0 + $1.track.fileSize }
         let after = items.reduce(Int64(0)) { $0 + $1.estimatedSize }
         VStack(spacing: 18) {
-            DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: .accentColor, title: "Gagner de la place",
+            DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: Color.brand, title: "Gagner de la place",
                          message: "Convertit la musique déjà sur la carte en MP3 plus légers, pour libérer de l'espace.")
             Form {
                 Picker("Albums", selection: $wholeCard) {

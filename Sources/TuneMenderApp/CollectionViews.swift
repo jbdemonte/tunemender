@@ -105,14 +105,14 @@ struct GenresNotice: View {
     var body: some View {
         if store.needsGenres {
             HStack(spacing: 10) {
-                Image(systemName: "info.circle.fill").foregroundStyle(Color.accentColor)
+                Image(systemName: "info.circle.fill").foregroundStyle(Color.brand)
                 Text("Les genres ne sont pas encore lus dans vos fichiers. « Actualiser » les relit tous une fois (une dizaine de minutes pour 12 000 fichiers sur un partage).")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Button("Actualiser") { store.refresh() }
             }
             .padding(12)
-            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
             .padding(.horizontal, 24).padding(.bottom, 10)
         }
     }
@@ -128,8 +128,8 @@ struct LibraryArtistsGrid: View {
             HStack(spacing: 8) {
                 Text(counted(artists.count, "artiste", "artistes")).font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Chip(title: "Par nom", count: nil, tint: .accentColor, selected: !byCount) { byCount = false }
-                Chip(title: "Par nombre d'albums", count: nil, tint: .accentColor, selected: byCount) { byCount = true }
+                Chip(title: "Par nom", count: nil, tint: Color.brand, selected: !byCount) { byCount = false }
+                Chip(title: "Par nombre d'albums", count: nil, tint: Color.brand, selected: byCount) { byCount = true }
             }
             .padding(.horizontal, 24).padding(.bottom, 10)
             ScrollView {
@@ -375,14 +375,16 @@ struct CollectionSettings: View {
 
     var body: some View {
         Form {
-            Picker("Organisation", selection: Binding(get: { library.unified }, set: { library.setUnified($0) })) {
-                Text("Une seule collection").tag(true)
-                Text("Collections séparées").tag(false)
+            Section {
+                Picker("Organisation", selection: Binding(get: { library.unified }, set: { library.setUnified($0) })) {
+                    Text("Une seule collection").tag(true)
+                    Text("Collections séparées").tag(false)
+                }
+                .pickerStyle(.inline).labelsHidden()
+            } header: { Text("Organisation") } footer: {
+                Text("Une seule collection : toute votre musique est réunie, où que soient les fichiers ; vous y ajoutez autant d'emplacements que vous voulez. Collections séparées : une collection par emplacement. Changer d'avis ne relit aucun fichier.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .pickerStyle(.radioGroup)
-            Text("Une seule collection : toute votre musique est réunie, où que soient les fichiers ; vous y ajoutez autant d'emplacements que vous voulez. Collections séparées : une collection par emplacement. Changer d'avis ne relit aucun fichier.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
     }
 }

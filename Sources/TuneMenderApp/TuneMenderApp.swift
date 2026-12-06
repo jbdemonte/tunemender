@@ -4,8 +4,32 @@ import AppKit
 import UniformTypeIdentifiers
 import TuneMenderCore
 
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// One window: closing it quits.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// Quitting stops the job at hand: asked first, since files are being written.
+    @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model = AppModel.current, model.isBusy else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Un travail est en cours"
+        alert.informativeText = "Quitter maintenant l'interrompt. Ce qui est déjà fait est gardé ; le reste sera à relancer."
+        alert.addButton(withTitle: "Continuer le travail")
+        alert.addButton(withTitle: "Quitter quand même")
+        alert.alertStyle = .warning
+        guard alert.runModal() == .alertSecondButtonReturn else {
+            // The window may have been closed to quit: bring it back.
+            for window in sender.windows where window.identifier?.rawValue.hasPrefix("main") == true { window.makeKeyAndOrderFront(nil) }
+            return .terminateCancel
+        }
+        model.cancel()
+        return .terminateNow
+    }
+}
+
 @main
 struct TuneMenderApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel()
 
     init() {
@@ -22,8 +46,16 @@ struct TuneMenderApp: App {
                 .environmentObject(model.player)
                 .environmentObject(model.library)
                 .frame(minWidth: 1000, minHeight: 640)
+                .tint(Color.brand)
         }
         .commands {
+            // One window, no documents: nothing to create, save or print.
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .saveItem) {}
+            CommandGroup(replacing: .printItem) {}
+            CommandGroup(replacing: .importExport) {}
+            CommandGroup(replacing: .systemServices) {}
+            CommandGroup(replacing: .help) {}
             CommandGroup(replacing: .appInfo) {
                 Button("À propos de TuneMender") {
                     NSApplication.shared.orderFrontStandardAboutPanel(options: [
@@ -59,7 +91,7 @@ struct ToastStack: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: toast.kind == .warning ? "exclamationmark.triangle.fill" : toast.kind == .info ? "info.circle.fill" : "checkmark.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(toast.kind == .warning ? Color.orange : toast.kind == .info ? Color.accentColor : Color.green)
+                        .foregroundStyle(toast.kind == .warning ? Color.orange : toast.kind == .info ? Color.brand : Color.green)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(toast.title).font(.callout.weight(.semibold)).lineLimit(2)
                         if !toast.message.isEmpty { Text(toast.message).font(.callout).foregroundStyle(.secondary).lineLimit(3) }
@@ -83,126 +115,6 @@ struct ToastStack: View {
         // Above the player bar when it is shown.
         .padding(.bottom, player.current == nil ? 18 : 74)
         .animation(.spring(duration: 0.3), value: model.toasts)
-    }
-}
-
-struct SettingsView: View {
-    @EnvironmentObject var model: AppModel
-
-    var body: some View {
-        TabView {
-            ProfilesSettings().tabItem { Label("Profils", systemImage: "slider.horizontal.3") }
-            Form {
-                TextField("Contact MusicBrainz", text: model.$contact, prompt: Text("adresse ou site, facultatif"))
-                Text("MusicBrainz demande aux applications de s'identifier. Ce contact est joint aux recherches ; laissé vide, seul le nom de l'application est envoyé.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Picker("Noms des fichiers envoyés", selection: model.$sendNameSeparator) {
-                    ForEach(LibrarySender.separators, id: \.value) { choice in Text(choice.example).tag(choice.value) }
-                }
-                Text("Les fichiers envoyés depuis la collection sont renommés ainsi sur la carte, numéro en tête pour garder l'ordre de l'album.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Toggle("Compléter en ligne à l'envoi sur la carte", isOn: model.$completeOnline)
-                Text("Un album envoyé auquel il manque des titres, l'année ou la pochette est cherché sur MusicBrainz : seuls son titre et son artiste sont envoyés. Ce qui est trouvé va dans la copie sur la carte ; la collection n'est pas modifiée.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(20)
-            .tabItem { Label("Envoi et recherche", systemImage: "globe") }
-            Form {
-                Stepper(value: model.$toastSeconds, in: 1...60, step: 1) {
-                    Text("Durée des notifications : \(Int(model.toastSeconds)) s")
-                }
-                Text("Les notifications apparaissent en bas à droite de la fenêtre, par exemple après la suppression d'un album, puis disparaissent toutes seules. Un clic les ferme tout de suite.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(20)
-            .tabItem { Label("Notifications", systemImage: "bell") }
-            CollectionSettings(library: model.library)
-                .tabItem { Label("Collection", systemImage: "music.note.house") }
-        }
-        .frame(width: 640, height: 600)
-    }
-}
-
-/// The list of profiles and the editor of the selected one. The profile in use is chosen in the main window.
-struct ProfilesSettings: View {
-    @EnvironmentObject var model: AppModel
-    @State private var selected: UUID?
-
-    private var index: Int? { model.profiles.firstIndex { $0.id == (selected ?? model.activeProfileID) } }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                List(model.profiles, selection: Binding(get: { selected ?? model.activeProfileID }, set: { selected = $0 })) { profile in
-                    HStack {
-                        Text(profile.name)
-                        Spacer()
-                        if profile.id == model.activeProfileID {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("Profil utilisé")
-                        }
-                    }
-                    .tag(profile.id)
-                }
-                Divider()
-                HStack(spacing: 4) {
-                    Button { model.addProfile(); selected = model.profiles.last?.id } label: { Image(systemName: "plus") }
-                        .help("Nouveau profil")
-                    Button { if let index { model.removeProfile(model.profiles[index].id); selected = nil } } label: { Image(systemName: "minus") }
-                        .disabled(model.profiles.count < 2).help("Supprimer ce profil")
-                    Button { if let index { model.addProfile(copying: model.profiles[index]); selected = model.profiles.last?.id } } label: { Image(systemName: "plus.square.on.square") }
-                        .help("Dupliquer ce profil")
-                    Spacer()
-                }
-                .buttonStyle(.borderless).padding(8)
-            }
-            .frame(width: 190)
-            Divider()
-            if let index {
-                ProfileEditor(profile: $model.profiles[index], isActive: model.profiles[index].id == model.activeProfileID) {
-                    model.activeProfileID = model.profiles[index].id
-                }
-            }
-        }
-    }
-}
-
-struct ProfileEditor: View {
-    @Binding var profile: Profile
-    let isActive: Bool
-    let activate: () -> Void
-
-    var body: some View {
-        Form {
-            Section {
-                TextField("Nom", text: $profile.name)
-                if isActive {
-                    Label("Profil utilisé", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                } else {
-                    Button("Utiliser ce profil", action: activate)
-                }
-            }
-            Section("Pochettes") {
-                TextField("Côté maximal (pixels)", value: $profile.coverMaxSide, format: .number.grouping(.never))
-                TextField("Poids maximal (Ko, 0 = sans limite)", value: $profile.coverMaxKilobytes, format: .number.grouping(.never))
-                Text("Les pochettes au-delà sont signalées, puis réduites par « Corriger ».")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            Section("Encodage") {
-                Picker("Qualité des MP3 produits", selection: $profile.audioQuality) {
-                    Text("Haute · environ 190 kbit/s").tag(Compressor.Quality.high)
-                    Text("Standard · environ 165 kbit/s").tag(Compressor.Quality.standard)
-                    Text("Compacte · environ 130 kbit/s").tag(Compressor.Quality.compact)
-                }
-                Toggle("Convertir les FLAC en MP3", isOn: $profile.convertLossless)
-                Toggle("Convertir les M4A (AAC, Apple Lossless) en MP3", isOn: $profile.convertM4A)
-                Toggle("Réencoder les gros MP3", isOn: $profile.shrinkMP3)
-                TextField("Seuil des gros MP3 (kbit/s)", value: $profile.mp3ThresholdKbps, format: .number.grouping(.never))
-                    .disabled(!profile.shrinkMP3)
-                Text("Ces choix s'appliquent aux musiques ajoutées à la carte et sont proposés par « Gagner de la place ». Les OGG sont toujours convertis.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .formStyle(.grouped)
     }
 }
 
@@ -387,9 +299,24 @@ extension Severity {
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
+    @Environment(\.openSettings) private var openSettings
     @State private var dropTargeted = false
 
     var body: some View {
+        content
+        // For screen captures while developing: TUNEMENDER_SHOW=settings:car opens that section,
+        // TUNEMENDER_OPEN=<folder> opens that folder.
+        .task {
+            let environment = ProcessInfo.processInfo.environment
+            if let folder = environment["TUNEMENDER_OPEN"] { model.open(URL(fileURLWithPath: folder)) }
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("settings:") {
+                UserDefaults.standard.set(String(wanted.dropFirst(9)), forKey: SettingsPane.key)
+                openSettings()
+            }
+        }
+    }
+
+    private var content: some View {
         Group {
             if model.source == nil, library.connected.isEmpty { WelcomeView() } else {
                 VStack(spacing: 0) {
@@ -480,8 +407,8 @@ struct ContentView: View {
     @ViewBuilder
     private var dropHighlight: some View {
         if dropTargeted {
-            RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 4)
-                .background(Color.accentColor.opacity(0.08)).padding(6).allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: 12).strokeBorder(Color.brand, lineWidth: 4)
+                .background(Color.brand.opacity(0.08)).padding(6).allowsHitTesting(false)
         }
     }
 
@@ -615,7 +542,7 @@ struct SpaceGauge: View {
         if let space = AppModel.space(at: url) {
             let used = Double(space.total - space.free) / Double(space.total)
             VStack(alignment: .leading, spacing: 4) {
-                Bar(value: used, tint: used > 0.9 ? .red : used > 0.75 ? .orange : .accentColor, height: compact ? 5 : 6)
+                Bar(value: used, tint: used > 0.9 ? .red : used > 0.75 ? .orange : Color.brand, height: compact ? 5 : 6)
                 Text("\(AppModel.size(space.free)) libres sur \(AppModel.size(space.total))")
                     .font(compact ? .caption2 : .caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -635,12 +562,12 @@ struct WelcomeView: View {
                     .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
             } else {
                 Image(systemName: "sdcard.fill")
-                    .font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.accentColor)
-                    .frame(width: 96, height: 96).background(Color.accentColor.opacity(0.14), in: Circle())
+                    .font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.brand)
+                    .frame(width: 96, height: 96).background(Color.brand.opacity(0.14), in: Circle())
             }
             VStack(spacing: 6) {
                 Text("TuneMender").font(.largeTitle).bold()
-                Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.accentColor)
+                Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
                 Text("Prépare la musique de la carte SD pour la voiture : pochettes, tags, conversions.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
@@ -652,7 +579,7 @@ struct WelcomeView: View {
                 ForEach(model.volumes) { volume in
                     Button { model.open(volume.url) } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "sdcard").font(.title).foregroundStyle(Color.accentColor).frame(width: 36)
+                            Image(systemName: "sdcard").font(.title).foregroundStyle(Color.brand).frame(width: 36)
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(volume.name).font(.headline)
                                 SpaceGauge(url: volume.url)
@@ -702,9 +629,7 @@ struct SidebarView: View {
         let connected = library.isConnected(item)
         return Button { library.activeID = item.id; library.openAlbum = nil } label: {
             HStack(spacing: 10) {
-                Image(systemName: connected ? "music.note.house.fill" : "wifi.slash").font(.title3.weight(.semibold)).foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background((active ? Color.purple : Color.gray).gradient, in: RoundedRectangle(cornerRadius: 9))
+                SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? .purple : .gray)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name).font(.headline).lineLimit(1)
                     Text(cardCaption(item, connected: connected))
@@ -712,10 +637,7 @@ struct SidebarView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .background(Color.primary.opacity(active ? 0.09 : 0.04), in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.purple.opacity(active ? 0.6 : 0), lineWidth: 1.5) }
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .modifier(SideTile(active: active, tint: .purple))
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? " — non connecté" : "") }.joined(separator: "\n"))
@@ -777,31 +699,32 @@ struct SidebarView: View {
             .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
     }
 
-    /// A card or the open folder: icon in a coloured square, name, and how full it is.
-    private func sourceCard(name: String, detail: String, icon: String, url: URL, active: Bool, action: @escaping () -> Void) -> some View {
+    /// A card or the open folder: icon in a coloured square, name, how full it is, and a button to eject a card.
+    private func sourceCard(name: String, detail: String, icon: String, url: URL, active: Bool,
+                            eject: (() -> Void)? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Image(systemName: icon).font(.title3.weight(.semibold)).foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background((active ? Color.accentColor : Color.gray).gradient, in: RoundedRectangle(cornerRadius: 9))
+                    SideIcon(name: icon, active: active, tint: .brand)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name).font(.headline).lineLimit(1)
                         Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
+                    // Room for the eject button laid over the tile.
+                    if eject != nil { Color.clear.frame(width: 26, height: 1) }
                 }
                 SpaceGauge(url: url, compact: true)
             }
-            .padding(12)
-            .background(Color.primary.opacity(active ? 0.09 : 0.04), in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.accentColor.opacity(active ? 0.55 : 0), lineWidth: 1.5) }
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .modifier(SideTile(active: active, tint: .brand))
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            if let eject { RoundIconButton(icon: "eject.fill", help: "Éjecter « \(name) »", action: eject).padding(.top, 17).padding(.trailing, 12) }
+        }
     }
 
-    private func stat(_ value: String, _ label: String, _ icon: String, tint: Color = .accentColor) -> some View {
+    private func stat(_ value: String, _ label: String, _ icon: String, tint: Color = Color.brand) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: icon).font(.callout.weight(.semibold)).foregroundStyle(tint)
             Text(value).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
@@ -815,6 +738,15 @@ struct SidebarView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    if let logo = Bundle.main.image(forResource: "icon-512") {
+                        Image(nsImage: logo).resizable().interpolation(.high).frame(width: 30, height: 30)
+                    }
+                    Text("Tune").font(.title3.weight(.heavy)) + Text("Mender").font(.title3.weight(.heavy)).foregroundColor(.brand)
+                    Spacer(minLength: 0)
+                    RoundIconButton(icon: "gearshape.fill", help: "Réglages") { openSettings() }
+                }
+                .padding(.horizontal, 2).padding(.bottom, 6)
                 title("Carte")
                 if model.volumes.isEmpty {
                     Label("Aucune carte insérée", systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
@@ -825,7 +757,8 @@ struct SidebarView: View {
                     sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? "Déposez pour envoyer"
                                    : (volume.format.isEmpty ? "Carte SD" : "Carte SD · \(volume.format)") + (volume.isUsualForCars ? "" : " ⚠︎"),
                                icon: "sdcard.fill",
-                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil) {
+                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil,
+                               eject: { model.eject(volume.url) }) {
                         let shown = isOpen(volume.url) && library.activeID == nil
                         library.activeID = nil
                         if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume.url) }
@@ -898,30 +831,96 @@ struct SidebarView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                title("Profil")
+                title("Voiture")
                 PopMenu(items: model.profiles.map { profile in
-                    PopItem(title: profile.name, icon: "slider.horizontal.3", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
-                } + [PopItem(title: "Modifier les profils…", icon: "gearshape", dividerBefore: true) { openSettings() }]) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "slider.horizontal.3").foregroundStyle(Color.accentColor)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(model.activeProfile.name).fontWeight(.medium).lineLimit(1)
-                            Text("pochettes \(model.activeProfile.coverMaxSide) px").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    PopItem(title: profile.name, icon: "car", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
+                } + [PopItem(title: "Réglages de la voiture…", icon: "gearshape", dividerBefore: true) {
+                    UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
+                    openSettings()
+                }]) {
+                    HStack(spacing: 10) {
+                        SideIcon(name: "car.fill", active: false, tint: .brand)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(model.activeProfile.name).font(.headline).lineLimit(1)
+                            Text(profileSummary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                     }
-                    .padding(10)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .modifier(SideTile(active: false, tint: .brand))
                 }
                 .buttonStyle(.plain)
-                Toggle(isOn: $model.normalizeAll) { Text("Normaliser toutes les pochettes").font(.caption) }
-                    .toggleStyle(.switch).controlSize(.mini).padding(.leading, 4)
-                    .help("« Tout corriger » réécrit aussi les pochettes qui s'affichent déjà, au format le plus sûr")
+                .help("Le profil de la voiture : taille des pochettes et formats convertis. Il s'applique à tout ce que fait l'application.")
             }
             .padding(12)
+            .background(.bar)
         }
+    }
+
+    /// The profile in a few words: what it does to covers and to formats.
+    private var profileSummary: String {
+        let profile = model.activeProfile
+        let formats = profile.convertLossless && profile.convertM4A ? "tout en MP3" : profile.convertLossless || profile.convertM4A ? "conversion partielle" : "formats gardés"
+        return "\(profile.coverMaxSide) px · \(formats)"
+    }
+}
+
+/// The rounded tile of the sidebar: lights up under the pointer, tinted and outlined when it is the one shown.
+struct SideTile: ViewModifier {
+    let active: Bool
+    let tint: Color
+    @State private var hovered = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        content
+            .padding(12)
+            .background {
+                if active {
+                    shape.fill(LinearGradient(colors: [tint.opacity(0.24), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                } else {
+                    shape.fill(Color.primary.opacity(hovered ? 0.09 : 0.045))
+                }
+            }
+            .overlay { shape.strokeBorder(tint.opacity(active ? 0.5 : 0), lineWidth: 1) }
+            .contentShape(shape)
+            .onHover { hovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: hovered)
+    }
+}
+
+/// The icon of a sidebar tile: filled and glowing when shown, a tinted outline of itself otherwise.
+struct SideIcon: View {
+    let name: String
+    let active: Bool
+    let tint: Color
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        Image(systemName: name).font(.system(size: 16, weight: .semibold)).foregroundStyle(active ? Color.white : tint)
+            .frame(width: 36, height: 36)
+            .background { if active { shape.fill(tint.gradient) } else { shape.fill(tint.opacity(0.16)) } }
+            .shadow(color: active ? tint.opacity(0.5) : .clear, radius: 6, y: 2)
+    }
+}
+
+/// A small round button holding one icon.
+struct RoundIconButton: View {
+    let icon: String
+    let help: String
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(hovered ? Color.primary : .secondary)
+                .frame(width: 26, height: 26)
+                .background(Color.primary.opacity(hovered ? 0.16 : 0.08), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .help(help)
     }
 }
 
@@ -1021,7 +1020,7 @@ struct LibraryView: View {
                     AlbumTile(album: album)
                         .overlay(alignment: .top) {
                             Color.clear.aspectRatio(1, contentMode: .fit)
-                                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: model.pointedAlbum == album.id ? 3 : 0) }
+                                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.brand, lineWidth: model.pointedAlbum == album.id ? 3 : 0) }
                                 .allowsHitTesting(false)
                         }
                         .onTapGesture { model.selection = album.id }
@@ -1126,7 +1125,7 @@ struct AlbumTile: View {
                 .overlay(alignment: .bottomTrailing) {
                     let playing = player.albumFolder == album.folder
                     if hovered || playing {
-                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor, side: 38) {
+                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: Color.brand, side: 38) {
                             if playing { player.toggle() } else { player.play(in: album) }
                         }
                         .padding(8)
@@ -1165,7 +1164,7 @@ struct AlbumRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if player.albumFolder == album.folder {
-                Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill").foregroundStyle(Color.accentColor)
+                Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill").foregroundStyle(Color.brand)
             }
             Group {
                 Text(album.year).frame(width: 50, alignment: .trailing)
@@ -1316,7 +1315,7 @@ struct AlbumDetailView: View {
                 .overlay {
                     if coverTargeted || album.mainPicture == nil && chosen == nil {
                         RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(coverTargeted ? Color.accentColor : Color.secondary.opacity(0.4),
+                            .strokeBorder(coverTargeted ? Color.brand : Color.secondary.opacity(0.4),
                                           style: StrokeStyle(lineWidth: coverTargeted ? 3 : 1, dash: coverTargeted ? [] : [5]))
                     }
                 }
@@ -1524,7 +1523,7 @@ struct AlbumDetailView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasUnsavedTags {
                 HStack(spacing: 10) {
-                    Image(systemName: "pencil.circle.fill").foregroundStyle(Color.accentColor)
+                    Image(systemName: "pencil.circle.fill").foregroundStyle(Color.brand)
                     Text("Modifications non enregistrées").font(.callout.weight(.medium))
                     Spacer()
                     Button("Rétablir") { draft = TagDraft(album) }
@@ -1565,10 +1564,10 @@ struct TrackRow: View {
             } label: {
                 Group {
                     if current && player.isPlaying && !hovered {
-                        Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.accentColor)
+                        Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.brand)
                     } else {
                         Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill")
-                            .foregroundStyle(current ? Color.accentColor : hovered ? Color.primary : Color.primary.opacity(0.25))
+                            .foregroundStyle(current ? Color.brand : hovered ? Color.primary : Color.primary.opacity(0.25))
                     }
                 }
                 .frame(width: 30, height: 30)
@@ -1581,7 +1580,7 @@ struct TrackRow: View {
             Group {
                 TextField("N°", text: $row.number).frame(width: 36).foregroundStyle(.secondary).monospacedDigit()
                 TextField(row.url.lastPathComponent, text: $row.title).font(.body.weight(.medium))
-                    .foregroundStyle(current ? Color.accentColor : .primary)
+                    .foregroundStyle(current ? Color.brand : .primary)
                 TextField("Artiste", text: $row.artist).foregroundStyle(.secondary)
             }
             .textFieldStyle(.plain)
@@ -1590,7 +1589,7 @@ struct TrackRow: View {
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary).frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(current ? Color.accentColor.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
         .onHover { hovered = $0 }
         .help(row.url.lastPathComponent)
     }

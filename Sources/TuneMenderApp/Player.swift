@@ -253,21 +253,21 @@ struct QueueList: View {
                             let playable = Player.canPlay(track)
                             HStack(spacing: 10) {
                                 Group {
-                                    if current { Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill").foregroundStyle(Color.accentColor) }
+                                    if current { Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill").foregroundStyle(Color.brand) }
                                     else if hovered == offset, playable { Image(systemName: "play.fill") }
                                     else { Text("\(offset + 1)").monospacedDigit().foregroundStyle(.secondary) }
                                 }
                                 .font(.caption).frame(width: 26, alignment: .center)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title)
-                                        .fontWeight(current ? .semibold : .regular).foregroundStyle(current ? Color.accentColor : Color.primary).lineLimit(1)
+                                        .fontWeight(current ? .semibold : .regular).foregroundStyle(current ? Color.brand : Color.primary).lineLimit(1)
                                     if !track.artist.isEmpty { Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                                 }
                                 Spacer(minLength: 8)
                                 Text(playable ? Player.clock(Double(track.lengthMilliseconds) / 1000) : "OGG").font(.caption).monospacedDigit().foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(current ? Color.accentColor.opacity(0.14) : hovered == offset ? Color.primary.opacity(0.07) : .clear,
+                            .background(current ? Color.brand.opacity(0.14) : hovered == offset ? Color.primary.opacity(0.07) : .clear,
                                         in: RoundedRectangle(cornerRadius: 6))
                             .contentShape(Rectangle())
                             .opacity(playable ? 1 : 0.45)
@@ -338,7 +338,7 @@ struct PlayerBar: View {
                 Text(Player.clock(player.duration)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
 
                 Button { showsQueue.toggle() } label: { Image(systemName: "list.bullet").font(.body.weight(.medium)).frame(width: 26, height: 22) }
-                    .buttonStyle(.plain).foregroundStyle(showsQueue ? Color.accentColor : .secondary)
+                    .buttonStyle(.plain).foregroundStyle(showsQueue ? Color.brand : .secondary)
                     .keyboardShortcut("l")
                     .help("Liste des pistes en cours de lecture (⌘L)")
                     .popover(isPresented: $showsQueue, arrowEdge: .top) {

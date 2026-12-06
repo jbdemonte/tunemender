@@ -1058,7 +1058,7 @@ struct LibraryTile: View {
                 .overlay(alignment: .topLeading) {
                     if store.selecting {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.accentColor : .black.opacity(0.35))
+                            .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.brand : .black.opacity(0.35))
                             .shadow(radius: 2).padding(7)
                     } else if onCard {
                         Label("Sur la carte", systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
@@ -1079,13 +1079,13 @@ struct LibraryTile: View {
                 .overlay(alignment: .bottomTrailing) {
                     let playing = player.libraryAlbumID == album.id
                     if (hovered && !store.selecting) || playing {
-                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor, side: 38) {
+                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: Color.brand, side: 38) {
                             if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }
                         }
                         .padding(8)
                     }
                 }
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: isSelected || store.pointedAlbum == album.id ? 3 : 0) }
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.brand, lineWidth: isSelected || store.pointedAlbum == album.id ? 3 : 0) }
                 .animation(.easeOut(duration: 0.25), value: store.pointedAlbum)
                 .shadow(color: .black.opacity(hovered ? 0.5 : 0.3), radius: hovered ? 12 : 5, y: hovered ? 6 : 2)
                 .scaleEffect(hovered ? 1.025 : 1)
@@ -1120,7 +1120,7 @@ struct LibraryBrowser: View {
             HStack(spacing: 8) {
                 ForEach(LibraryFilter.allCases) { filter in
                     Chip(title: filter.label, count: store.count(filter, onCard: onCard),
-                         tint: filter == .toCheck ? .orange : .accentColor, selected: store.filter == filter) { store.filter = filter }
+                         tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
                 }
                 Divider().frame(height: 18)
                 PopMenu(items: [PopItem(title: "Tous les genres", icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
@@ -1133,7 +1133,7 @@ struct LibraryBrowser: View {
                         .buttonStyle(.plain).foregroundStyle(.secondary).help("Tous les genres")
                 }
                 ForEach(details, id: \.self) { detail in
-                    Chip(title: detail, count: nil, tint: .accentColor, selected: store.detailFilter == detail) {
+                    Chip(title: detail, count: nil, tint: Color.brand, selected: store.detailFilter == detail) {
                         store.detailFilter = store.detailFilter == detail ? nil : detail
                     }
                 }
@@ -1198,7 +1198,7 @@ struct LibraryBrowser: View {
     private var selectionBar: some View {
         let chosen = store.albums.filter { store.selected.contains($0.id) }
         return HStack(spacing: 10) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
             Text(chosen.isEmpty ? "Cliquez sur les albums à envoyer"
                  : counted(chosen.count, "album", "albums") + " · " + AppModel.size(chosen.reduce(Int64(0)) { $0 + $1.bytes }))
                 .font(.callout.weight(.medium))
@@ -1479,10 +1479,10 @@ struct LibraryTrackRow: View {
             } label: {
                 Group {
                     if current && player.isPlaying && !hovered {
-                        Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.accentColor)
+                        Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.brand)
                     } else {
                         Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill")
-                            .foregroundStyle(current ? Color.accentColor : hovered ? Color.primary : Color.primary.opacity(0.25))
+                            .foregroundStyle(current ? Color.brand : hovered ? Color.primary : Color.primary.opacity(0.25))
                     }
                 }
                 .frame(width: 30, height: 30)
@@ -1493,7 +1493,7 @@ struct LibraryTrackRow: View {
             Text(track.number.map(String.init) ?? "–").frame(width: 36, alignment: .leading).foregroundStyle(.secondary).monospacedDigit()
             Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.body.weight(.medium))
                 .italic(track.title.isEmpty)
-                .foregroundStyle(current ? Color.accentColor : .primary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(current ? Color.brand : .primary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             Text(showsAlbum ? [track.artist, album.title].filter { !$0.isEmpty }.joined(separator: " — ") : track.artist)
                 .foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             Text(Quality.text(track)).font(.caption).monospacedDigit().foregroundStyle(Quality.tint(track))
@@ -1502,7 +1502,7 @@ struct LibraryTrackRow: View {
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(current ? Color.accentColor.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
         .onHover { hovered = $0 }
         .help(track.path)
     }
