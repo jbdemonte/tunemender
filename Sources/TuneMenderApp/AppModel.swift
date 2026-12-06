@@ -32,6 +32,8 @@ struct Progress {
     var albumTitle = ""
     var albumArtist = ""
     var coverHash = ""
+    /// The cover itself, for an album of the card.
+    var coverImage: CGImage?
     var stage = ""
     /// Set when the file at hand changes format: "FLAC → MP3".
     var conversion = ""
@@ -472,6 +474,35 @@ final class AppModel: ObservableObject {
 
     func cancel() { cancelFlag.cancel() }
 
+    /// One step of a job on the card: the file handled, and what is done to it.
+    struct Step: Sendable {
+        var folder: URL
+        var file: String
+        var stage: String
+        var conversion = ""
+    }
+
+    /// A progress callback that also shows, in the panel, the album and file of the step about to run.
+    nonisolated func following(_ steps: [Step], _ progress: @escaping @Sendable (Int, Int) -> Void) -> @Sendable (Int, Int) -> Void {
+        let model = self
+        let report: @Sendable (Int, Int) -> Void = { done, total in
+            progress(done, total)
+            guard steps.indices.contains(done) else { return }
+            let step = steps[done]
+            Task { @MainActor in
+                let album = model.albums.first { $0.folder == step.folder }
+                model.progress?.albumTitle = album?.displayName ?? step.folder.lastPathComponent
+                model.progress?.albumArtist = album?.displayArtist ?? ""
+                model.progress?.coverImage = model.thumbnails[step.folder]
+                model.progress?.stage = step.stage
+                model.progress?.conversion = step.conversion
+                model.progress?.detail = step.file
+            }
+        }
+        report(0, steps.count)
+        return report
+    }
+
     nonisolated private static func thumbnail(for album: Album) -> CGImage? {
         album.mainPictureData.flatMap { Thumbnails.make($0, maxSide: 600) }
     }
@@ -533,7 +564,7 @@ final class AppModel: ObservableObject {
             parts.append(parts.isEmpty ? counted(report.converted.count, "fichier converti en MP3", "fichiers convertis en MP3")
                                        : counted(report.converted.count, "converti en MP3", "convertis en MP3"))
         }
-        var message = parts.joined(separator: ", ") + "."
+        let message = parts.joined(separator: ", ") + "."
         var lines: [String] = []
         if report.cancelled { lines.append("Opération annulée avant la fin.") }
         if report.volumeLost { lines.append("Le volume a disparu pendant l'opération.") }
@@ -619,8 +650,14 @@ final class AppModel: ObservableObject {
 
     private func apply(_ plans: [CoverPlan]) {
         let converter = converter
-        run("Correction…", work: { progress, flag in
-            Fixer.apply(plans, converter: converter, progress: progress, shouldContinue: { !flag.isCancelled })
+        // Same order as the fixer: per album, the covers to write, then the files to convert.
+        let steps = plans.flatMap { plan in
+            plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: "Pochette normalisée et incrustée") }
+                + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: "Pochette et tags repris",
+                                                  conversion: $0.url.pathExtension.uppercased() + " → MP3") }
+        }
+        run("Correction…", work: { [self] progress, flag in
+            Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
             guard let self else { return }
             for plan in plans { self.chosenCovers[plan.album.folder] = nil }
@@ -695,8 +732,13 @@ final class AppModel: ObservableObject {
 
     private func runImport(_ plan: ImportPlan) {
         let converter = converter
-        run("Import…", keepsPlaying: true, work: { progress, flag in
-            Importer.run(plan, converter: converter, progress: progress, shouldContinue: { !flag.isCancelled })
+        // The importer goes folder by folder.
+        let steps = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value).map { item in
+            Step(folder: item.destinationFolder, file: item.destinationName, stage: item.needsConversion ? "Tags et pochette repris" : "Copie et pochette",
+                 conversion: item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : "")
+        }
+        run("Import…", keepsPlaying: true, work: { [self] progress, flag in
+            Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
             guard let self else { return }
             let folders = Set(plan.items.map(\.destinationFolder))
@@ -730,10 +772,15 @@ final class AppModel: ObservableObject {
             lines: lines,
             warning: "Les fichiers d'origine sont supprimés de la carte après conversion et ne sont pas sauvegardés. C'est irréversible.",
             confirmLabel: "Convertir", subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }) { [weak self] in
-            self?.run("Conversion en MP3…", work: { progress, flag in
-                Compressor.run(items, converter: converter, quality: quality, progress: progress, shouldContinue: { !flag.isCancelled })
+            guard let self else { return }
+            let steps = items.map { item in
+                Step(folder: item.albumFolder, file: item.track.url.lastPathComponent,
+                     stage: "\(AppModel.size(item.track.fileSize)) → environ \(AppModel.size(item.estimatedSize))",
+                     conversion: item.track.url.pathExtension.uppercased() + " → MP3")
+            }
+            self.run("Gain de place…", work: { progress, flag in
+                Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
             }, completion: { result in
-                guard let self else { return }
                 self.refresh(Array(Set(items.map(\.albumFolder))))
                 let touched = Set(items.map(\.albumFolder))
                 var sheet = self.reportSheet("Conversion terminée", result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })

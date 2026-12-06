@@ -21,7 +21,7 @@ struct ProgressCard: View {
             if let progress = model.progress, !progress.albumTitle.isEmpty {
                 HStack(spacing: 14) {
                     Group {
-                        if let image = model.library.image(progress.coverHash) {
+                        if let image = progress.coverImage ?? model.library.image(progress.coverHash) {
                             Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
                         } else {
                             ZStack { Rectangle().fill(.quaternary); Image(systemName: "music.note").font(.title).foregroundStyle(.secondary) }
@@ -690,7 +690,8 @@ struct CompressView: View {
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
-            .fixedSize(horizontal: false, vertical: true)
+            // Five rows of 37 points and the margins of the grouped form: one more row needs 37 more.
+            .frame(height: 5 * 37 + 46)
 
             VStack(spacing: 4) {
                 if items.isEmpty {

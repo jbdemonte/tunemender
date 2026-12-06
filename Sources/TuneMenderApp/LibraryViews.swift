@@ -818,7 +818,12 @@ final class LibraryStore: ObservableObject {
                 var total = LibraryRemover.Outcome()
                 for (index, album) in wanted.enumerated() {
                     if flag.isCancelled { break }
-                    Task { @MainActor in model.progress?.detail = album.title }
+                    Task { @MainActor in
+                        model.progress?.albumTitle = album.title
+                        model.progress?.albumArtist = album.artist
+                        model.progress?.coverHash = album.coverHash
+                        model.progress?.stage = counted(album.tracks.count, "fichier effacé", "fichiers effacés") + " · " + AppModel.size(album.bytes)
+                    }
                     progress(index, wanted.count)
                     guard let root = places.values.first(where: { (album.root + "/").hasPrefix($0.path + "/") }) else {
                         total.failures.append("\(album.title) : emplacement introuvable")
