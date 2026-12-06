@@ -138,13 +138,13 @@ final class GenresTests: XCTestCase {
         let expected: [(String, String)] = [
             ("Rock", "Rock"), ("pop", "Pop"), ("Hard Rock", "Rock"), ("Alternative Rock", "Rock"), ("Grunge", "Rock"), ("Rock / Metal", "Metal"),
             ("Pop/Rock", "Rock"), ("Pop, Rock, Soul", "Pop"), ("Pop, Folk", "Pop"), ("Pop/R'n'b", "Pop"),
-            ("Dance", "Électro"), ("Electronic", "Électro"), ("Melodic House & Techno", "Électro"), ("Eurodance, Disco, Dance", "Électro"),
+            ("Dance", "Electronic"), ("Electronic", "Electronic"), ("Melodic House & Techno", "Electronic"), ("Eurodance, Disco, Dance", "Electronic"),
             ("R&B", "Soul / Funk / R&B"), ("R&B/Soul", "Soul / Funk / R&B"), ("Funk", "Soul / Funk / R&B"),
             ("Rap Français", "Hip-hop / Rap"), ("Hip-Hop / Rap", "Hip-hop / Rap"), ("Hip-Hop/Rap", "Hip-hop / Rap"),
-            ("Kids", "Enfants"), ("Jeunesse", "Enfants"), ("French Chanson", "Chanson française"), ("Soundtrack", "Musiques de film"),
-            ("Latin Music", "Latino"), ("World", "Musiques du monde"), ("Celtic, Folk", "Musiques du monde"), ("Folk", "Country / Folk"),
+            ("Kids", "Children"), ("Jeunesse", "Children"), ("French Chanson", "French chanson"), ("Soundtrack", "Soundtracks"),
+            ("Latin Music", "Latin"), ("World", "World music"), ("Celtic, Folk", "World music"), ("Folk", "Country / Folk"),
             ("POP;CONTEMPORARY SOUL;SOUL & FUNK;FILMS/GAMES;FILM SCORES;SOUL", "Soul / Funk / R&B"),
-            ("Bossa Nova", "Jazz"), ("Dubstep", "Électro"), ("Dub", "Reggae"), ("Trap", "Hip-hop / Rap"), ("Polka", "Autres"),
+            ("Bossa Nova", "Jazz"), ("Dubstep", "Electronic"), ("Dub", "Reggae"), ("Trap", "Hip-hop / Rap"), ("Polka", "Other"),
             ("(17)", "Rock"), ("17", "Rock"), ("(9)Metal", "Metal"),
         ]
         for (tag, family) in expected {

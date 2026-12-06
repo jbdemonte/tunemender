@@ -46,7 +46,7 @@ final class LibraryGrouperTests: XCTestCase {
         let albums = LibraryGrouper.albums(from: full("A/Best", album: "Best Of") + full("B/Best", album: "Best Of", artist: "B")
                                            + full("A/Best again", album: "Best Of"))
         XCTAssertEqual(albums.count, 3)
-        XCTAssertEqual(albums.filter { $0.reasons.contains { $0.hasPrefix("Doublon") } }.map(\.artist), ["A", "A"])
+        XCTAssertEqual(albums.filter { $0.reasons.contains { $0.hasPrefix("Possible duplicate") } }.map(\.artist), ["A", "A"])
     }
 
     func testCompilationWithCommonAlbumTag() {
@@ -148,10 +148,10 @@ final class LibraryGrouperTests: XCTestCase {
         // Next to complete albums, it is.
         let others = full("A/Un", album: "Deux") + full("A/Un", album: "Trois")
         func reasons(_ list: [LibraryTrack]) -> [String] { LibraryGrouper.albums(from: list + others).first { $0.title == "Un" }!.reasons }
-        XCTAssertTrue(reasons(tracks).contains { $0.contains("incomplets") })
+        XCTAssertTrue(reasons(tracks).contains { $0.contains("Incomplete track numbers") })
         tracks[3].trackNumber = "1"
-        XCTAssertTrue(reasons(tracks).contains { $0.contains("double") })
-        XCTAssertTrue(reasons([track("A/Un/solo.mp3", album: "Un", number: 1)]).contains("Une seule piste"))
+        XCTAssertTrue(reasons(tracks).contains { $0.contains("Duplicate track numbers") })
+        XCTAssertTrue(reasons([track("A/Un/solo.mp3", album: "Un", number: 1)]).contains("Only one track"))
         XCTAssertTrue(LibraryGrouper.albums(from: [track("s/one.mp3", album: "Solo", number: 1)])[0].isSure)
     }
 

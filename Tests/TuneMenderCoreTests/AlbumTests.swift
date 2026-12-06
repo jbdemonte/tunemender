@@ -85,7 +85,7 @@ final class AlbumTests: XCTestCase {
     func testCoverTooLarge() {
         let album = scan(makeAlbum(cover: TestImage.jpeg(953, 953)))
         XCTAssertEqual(codes(album), [.coverTooLarge])
-        XCTAssertEqual(album.diagnostics[0].message, "Pochette trop grande (953×953)")
+        XCTAssertEqual(album.diagnostics[0].message, "Cover too large (953×953)")
     }
 
     func testCoverPartial() {
@@ -93,7 +93,7 @@ final class AlbumTests: XCTestCase {
         scratch.add("cd.flac", to: folder, as: "03.flac")
         let album = scan(folder)
         XCTAssertEqual(codes(album), [.coverPartial])
-        XCTAssertEqual(album.diagnostics[0].message, "Pochette absente sur 1 piste")
+        XCTAssertEqual(album.diagnostics[0].message, "Cover missing on 1 track")
     }
 
     func testNeedsConversion() {
@@ -140,7 +140,7 @@ final class AlbumTests: XCTestCase {
         setTags(["TITLE": ""], in: folder.appendingPathComponent("02.mp3"))
         let album = scan(folder)
         XCTAssertEqual(codes(album), [.missingTags])
-        XCTAssertEqual(album.diagnostics[0].message, "Titre ou artiste manquant sur 1 piste")
+        XCTAssertEqual(album.diagnostics[0].message, "Title or artist missing on 1 track")
     }
 
     func testCoverNotCanonical() {

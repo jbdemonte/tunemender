@@ -24,7 +24,7 @@ final class ProfileTests: XCTestCase {
         profile.coverMaxKilobytes = -3
         profile.mp3ThresholdKbps = 900
         Profile.current = profile
-        XCTAssertEqual(Profile.current.name, "Profil")
+        XCTAssertEqual(Profile.current.name, "Profile")
         XCTAssertEqual(Profile.current.coverMaxSide, 100)
         XCTAssertEqual(Profile.current.coverMaxKilobytes, 0)
         XCTAssertEqual(Profile.current.mp3ThresholdKbps, 320)

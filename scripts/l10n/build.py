@@ -55,6 +55,8 @@ def check():
                 value = strings[key]
                 if not value.strip() and key.strip():
                     problems.append(f'{language}: empty "{key}"')
+                if '\\' in value and '\\' not in key:
+                    problems.append(f'{language}: a backslash is written out in "{key}" → "{value}"')
                 if placeholders(key) != placeholders(value):
                     problems.append(f'{language}: placeholders differ in "{key}" → "{value}"')
         for key in sorted(set(plurals) - set(forms)):

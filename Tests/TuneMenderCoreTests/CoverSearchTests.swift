@@ -151,11 +151,11 @@ final class CoverSearchTests: XCTestCase {
         let url = CoverSearch.searchURL(album: "X", artist: "").absoluteString
         http.responses[url] = (Data(), 503)
         do { _ = try await makeSearch(http).search(album: "X", artist: ""); XCTFail("expected an error") } catch {
-            XCTAssertEqual(error.localizedDescription, "MusicBrainz est momentanément indisponible")
+            XCTAssertEqual(error.localizedDescription, "MusicBrainz is temporarily unavailable")
         }
         http.responses[url] = (Data("not json".utf8), 200)
         do { _ = try await makeSearch(http).search(album: "X", artist: ""); XCTFail("expected an error") } catch {
-            XCTAssertEqual(error.localizedDescription, "Réponse illisible")
+            XCTAssertEqual(error.localizedDescription, "Unreadable answer")
         }
     }
 

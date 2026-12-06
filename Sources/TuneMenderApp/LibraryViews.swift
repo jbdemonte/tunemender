@@ -552,7 +552,7 @@ final class LibraryStore: ObservableObject {
             if list.count == 1, failure == nil {
                 if skipped > 0 { model.toast(L("Service busy"), L("MusicBrainz did not answer for “%@”. Try again in a moment.", "\(list[0].title)"), kind: .info) }
                 else if job.found == 0 { model.toast(L("No cover found"), L("“%@”: nothing reliable enough online.", "\(list[0].title)"), kind: .info) }
-                else { model.toast(L("Cover found"), "« \(list[0].title) »") }
+                else { model.toast(L("Cover found"), L("“%@”", list[0].title)) }
                 return
             }
             model.report = ReportSheet(
@@ -811,7 +811,7 @@ final class LibraryStore: ObservableObject {
         let names = Set(wanted.compactMap { album in sources(of: library).first { place in places[place.id].map { (album.root + "/").hasPrefix($0.path + "/") } ?? false }?.label })
         model.confirmation = Confirmation(
             title: wanted.count == 1 ? L("Delete this album from the collection") : L("Delete %@ albums from the collection", "\(wanted.count)"),
-            summary: counted(count, "file", "files") + " · " + AppModel.size(bytes) + L(" on “") + names.sorted().joined(separator: ", ") + " ».",
+            summary: counted(count, "file", "files") + " · " + AppModel.size(bytes) + L(" on “%@”.", names.sorted().joined(separator: ", ")),
             lines: [],
             warning: L("The music files are erased from their location, along with the covers and notes of the folders thus emptied. On a network share there is no Trash: it is final."),
             confirmLabel: L("Delete"), subjects: wanted.map { model.subject($0) }) { [weak self] in

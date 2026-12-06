@@ -11,21 +11,29 @@ TuneMender is a macOS app that gets your own music ready for a car stereo that p
 
 Car stereos are picky. They drop covers that are too large or oddly encoded, sort tracks by file name, refuse some formats, and trip over the hidden files macOS leaves behind. TuneMender finds what your car will get wrong and fixes it.
 
-> Status: early. It works on the author's setup; expect rough edges. The interface is in French for now — translations are planned.
+> Status: early; expect rough edges.
 
 ## What it does
 
-- **Checks the card.** Album by album, it reports what the car will display badly: a missing cover, one that is too large or differs from track to track, missing tags, formats the car does not play.
+- **Checks the drive** — an SD card, a USB stick, or any folder. Album by album, it reports what the car will display badly: a missing cover, one that is too large or differs from track to track, missing tags, formats the car does not play.
 - **Fixes in one click.** Covers are normalized and embedded, tags completed, files converted to MP3, junk files removed, space freed.
 - **Manages a music collection** spread over several places — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes. Browse by album, artist or genre, search everything, and listen with the built-in player.
-- **Sends albums from the collection to the card**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
+- **Sends albums from the collection to the drive**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
 - **Profiles per car**: largest cover size, MP3 quality, which formats to convert.
 
 ## Principles
 
-- **Your collection is never modified.** Everything is done on the copy sent to the card. The only exception is deleting albums, on explicit request and after confirmation.
+- **Your collection is never modified.** Everything is done on the copy sent to the drive. The only exception is deleting albums, on explicit request and after confirmation.
 - **Nothing is removed without asking.**
 - **Online lookups send only an album's title and artist**, to musicbrainz.org, and only after you agreed once. The option can be turned off.
+
+## Languages
+
+The interface follows the language of macOS, and can be set in Settings → General:
+
+English, Français, Español, Português, Português (Brasil), Deutsch, Italiano, Polski, Nederlands, Türkçe, Bahasa Indonesia, Čeština, Română, Magyar, Svenska, Dansk, Norsk bokmål, Suomi, 日本語, 한국어, 简体中文, 繁體中文, Русский, ไทย, Українська, Ελληνικά, Tiếng Việt.
+
+English and French are written by the author. The other translations were machine-written and not yet reviewed by native speakers: corrections are welcome, see [`scripts/l10n`](scripts/l10n/README.md).
 
 ## Requirements
 
@@ -51,7 +59,7 @@ A release embeds TagLib, so it runs on a Mac without Homebrew. It is signed ad h
 make test
 ```
 
-The tests never touch a real card or collection: everything runs in temporary folders, and online services are simulated.
+The tests never touch a real drive or collection: everything runs in temporary folders, and online services are simulated.
 
 ## Command line
 
@@ -60,7 +68,7 @@ A small `tunemender` tool exposes the core without the interface:
 ```sh
 swift run tunemender scan <path> [--json]
 swift run tunemender fix <path> [--all] [--dry-run]
-swift run tunemender import <card> <files or folders…> [--dry-run]
+swift run tunemender import <destination> <files or folders…> [--dry-run]
 swift run tunemender library <folder> [index file] [--check] [--quick]
 ```
 
@@ -73,6 +81,7 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 | `Sources/tunemender` | The command line tool |
 | `Sources/TagBridge` | Thin C++ bridge to TagLib |
 | `Tests/TuneMenderCoreTests` | Tests of the core |
+| `scripts/l10n` | Translations: one catalogue per language, and the script that builds them into the app |
 | `assets/` | Icon, logos and README banners; the originals are in `assets/source` |
 
 ## Credits

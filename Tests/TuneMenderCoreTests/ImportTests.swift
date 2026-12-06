@@ -134,14 +134,14 @@ final class ImportTests: XCTestCase {
         setTags(["ALBUM": ""], in: d)
         let plan = Importer.plan(inputs: [a, b, c, d], root: card, converterAvailable: false)
         XCTAssertEqual(plan.items.map(\.destinationFolder.lastPathComponent),
-                       ["Groupe - Album", "Groupe - Album", "Artiste - AC_DC_ Live_", "Sans album"])
+                       ["Groupe - Album", "Groupe - Album", "Artiste - AC_DC_ Live_", "Unknown Album"])
         let report = Importer.run(plan, converter: nil)
         XCTAssertEqual(report.written.count, 4)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: card.appendingPathComponent("Sans album/d.m4a").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: card.appendingPathComponent("Unknown Album/d.m4a").path))
     }
 
     func testExistingFileIsNeverOverwritten() throws {
-        let existingFolder = scratch.folder("card/Sans album")
+        let existingFolder = scratch.folder("card/Unknown Album")
         let existing = existingFolder.appendingPathComponent("a.mp3")
         try Data("keep me".utf8).write(to: existing)
         let a = scratch.add("v23.mp3", to: inbox, as: "a.mp3"), b = scratch.add("v24.mp3", to: inbox, as: "b.mp3")

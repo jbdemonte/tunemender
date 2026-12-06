@@ -5,3 +5,4 @@ output/
 .swiftpm/
 .claude/
 *.xcuserstate
+__pycache__/

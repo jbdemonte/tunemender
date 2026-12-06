@@ -96,9 +96,9 @@ final class SendCompletionTests: XCTestCase {
         XCTAssertEqual(file.pictures().count, 1)
         file.close()
         XCTAssertEqual(try Data(contentsOf: source), before)
-        XCTAssertEqual(SendCompletion.summary(album, known: known).gains, ["1 titre trouvé en ligne", "année 1999 trouvée en ligne", "pochette trouvée en ligne"])
-        XCTAssertEqual(SendCompletion.summary(album, known: nil).lacks, ["année", "pochette"])
-        XCTAssertEqual(SendCompletion.summary(album, known: nil).gains, ["1 titre tiré du nom du fichier"])
+        XCTAssertEqual(SendCompletion.summary(album, known: known).gains, ["1 title found online", "year 1999 found online", "cover found online"])
+        XCTAssertEqual(SendCompletion.summary(album, known: nil).lacks, ["year", "cover"])
+        XCTAssertEqual(SendCompletion.summary(album, known: nil).gains, ["1 title taken from the file name"])
     }
 
     func testOnlineSearchTrustsCloseReleasesWithTheSameTrackCount() async throws {
