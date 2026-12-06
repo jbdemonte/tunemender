@@ -124,7 +124,9 @@ private struct PaneRow: View {
 
 /// The explanation under a group of settings.
 private func note(_ text: String) -> some View {
-    Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    // From the left, over the whole width: a footer is set to the right by the form, which broke lines oddly.
+    Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8)
 }
 
 /// The profile in use and its settings. Choosing a profile here is choosing the one used everywhere.
@@ -353,7 +355,7 @@ struct GeneralSettings: View {
                     }
                 }
                 HStack {
-                    TextField(L("Path"), text: model.$ffmpegPath, prompt: Text(L("found by itself; otherwise its path")))
+                    TextField(L("Another ffmpeg"), text: model.$ffmpegPath, prompt: Text(L("optional") + " — /opt/homebrew/bin/ffmpeg"))
                         .onSubmit { model.detectConverter() }
                     Button(L("Choose…")) {
                         let panel = NSOpenPanel()
