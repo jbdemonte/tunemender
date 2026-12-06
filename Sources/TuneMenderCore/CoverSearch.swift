@@ -36,10 +36,10 @@ public enum CoverSearchError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .http(503): return "MusicBrainz est momentanément indisponible"
-        case .http(let code): return "Le service a répondu \(code)"
-        case .badResponse: return "Réponse illisible"
-        case .noPicture: return "Image introuvable"
+        case .http(503): return L("MusicBrainz is temporarily unavailable")
+        case .http(let code): return L("The service answered %@", "\(code)")
+        case .badResponse: return L("Unreadable answer")
+        case .noPicture: return L("Image not found")
         }
     }
 }

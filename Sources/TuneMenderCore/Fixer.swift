@@ -93,7 +93,7 @@ public enum Fixer {
         guard total > 0 else { return report }
         let backup: BackupSession
         do { backup = try BackupSession(root: backupRoot) } catch {
-            report.failures.append((backupRoot, "Sauvegarde impossible : \(error.localizedDescription)"))
+            report.failures.append((backupRoot, L("Backup failed: %@", "\(error.localizedDescription)")))
             return report
         }
         report.backupDirectory = backup.directory
@@ -144,7 +144,7 @@ public enum Fixer {
     static func writeCover(_ cover: Data, to track: Track, album: Album, backup: BackupSession) throws {
         let info = ImageInspector.inspect(cover)
         let coverHash = ImageInspector.sha256(cover)
-        guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError("Fichier illisible, laissé intact") }
+        guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
         let length = file.lengthMilliseconds, rate = file.sampleRate
         let oldPictures = file.pictures()
@@ -155,19 +155,19 @@ public enum Fixer {
                           oldPictureHashes: oldPictures.map { ImageInspector.sha256($0.data) })
         guard file.setSinglePicture(cover, width: info.width, height: info.height), file.save() else {
             file.close()
-            throw WriteError("Écriture impossible")
+            throw WriteError(L("Cannot write"))
         }
         file.close()
 
-        guard let check = TagFile(url: track.url, readOnly: true) else { throw WriteError("Fichier illisible après écriture") }
+        guard let check = TagFile(url: track.url, readOnly: true) else { throw WriteError(L("File unreadable after writing")) }
         defer { check.close() }
         let pictures = check.pictures()
         guard pictures.count == 1, ImageInspector.sha256(pictures[0].data) == coverHash else {
-            throw WriteError("La pochette relue ne correspond pas")
+            throw WriteError(L("The cover read back does not match"))
         }
-        guard check.allProperties() == before else { throw WriteError("Des tags ont changé pendant l'écriture") }
+        guard check.allProperties() == before else { throw WriteError(L("Tags changed during writing")) }
         guard check.lengthMilliseconds == length, check.sampleRate == rate else {
-            throw WriteError("La durée ou la fréquence a changé")
+            throw WriteError(L("The duration or the sample rate changed"))
         }
     }
 
@@ -176,7 +176,7 @@ public enum Fixer {
     static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession) throws -> String? {
         let destination = track.url.deletingPathExtension().appendingPathExtension("mp3")
         guard !FileManager.default.fileExists(atPath: destination.path) else {
-            return "\(destination.lastPathComponent) existe déjà"
+            return L("%@ already exists", "\(destination.lastPathComponent)")
         }
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
@@ -187,10 +187,10 @@ public enum Fixer {
         try backup.record(file: track.url, action: "convert", oldTags: [:], oldPictureHashes: track.pictures.map(\.hash))
         do {
             try FileManager.default.copyItem(at: converted, to: destination)
-            guard let check = TagFile(url: destination, readOnly: true) else { throw WriteError("MP3 illisible sur la carte") }
+            guard let check = TagFile(url: destination, readOnly: true) else { throw WriteError(L("MP3 unreadable on the drive")) }
             let length = check.lengthMilliseconds
             check.close()
-            guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError("MP3 incomplet sur la carte") }
+            guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError(L("MP3 incomplete on the drive")) }
         } catch {
             try? FileManager.default.removeItem(at: destination)
             throw error

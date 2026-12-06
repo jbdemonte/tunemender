@@ -9,11 +9,11 @@ public enum ConversionError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .ffmpegFailed(let message): return "ffmpeg a échoué : \(message)"
-        case .unreadableSource: return "Fichier source illisible"
-        case .unreadableOutput: return "MP3 produit illisible"
-        case .durationMismatch: return "La durée du MP3 ne correspond pas à l'original"
-        case .saveFailed: return "Impossible d'enregistrer les tags du MP3"
+        case .ffmpegFailed(let message): return L("ffmpeg failed: %@", "\(message)")
+        case .unreadableSource: return L("Source file unreadable")
+        case .unreadableOutput: return L("MP3 produced is unreadable")
+        case .durationMismatch: return L("The MP3's duration does not match the original")
+        case .saveFailed: return L("Cannot save the MP3's tags")
         }
     }
 }
@@ -21,7 +21,7 @@ public enum ConversionError: Error, LocalizedError {
 /// OGG, FLAC or MP3 to MP3, through an external ffmpeg.
 public struct Converter: Sendable {
     public let ffmpeg: URL
-    public static let installHint = "Installez ffmpeg : brew install ffmpeg"
+    public static let installHint = L("Install ffmpeg: brew install ffmpeg")
 
     public init(ffmpeg: URL) { self.ffmpeg = ffmpeg }
 

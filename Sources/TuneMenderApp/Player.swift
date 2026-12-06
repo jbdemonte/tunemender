@@ -44,7 +44,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let tracks = album.tracks
         let first = track.flatMap { wanted in tracks.firstIndex { $0.url == wanted.url } }
             ?? tracks.firstIndex(where: Player.canPlay)
-        guard let first else { error = "Aucune piste lisible dans cet album."; return }
+        guard let first else { error = L("No playable track in this album."); return }
         queue = tracks
         albumFolder = album.folder
         libraryAlbumID = nil
@@ -62,7 +62,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func play(_ url: URL? = nil, tracks list: [LibraryTrack], id: String, name: String, cover: CGImage?) {
         let tracks = list.compactMap(\.asTrack)
         let first = url.flatMap { wanted in tracks.firstIndex { $0.url == wanted } } ?? tracks.firstIndex(where: Player.canPlay)
-        guard let first else { error = "Aucune piste lisible."; return }
+        guard let first else { error = L("No playable track."); return }
         queue = tracks
         albumFolder = nil
         libraryAlbumID = id
@@ -130,7 +130,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         } catch {
             let name = url.lastPathComponent
             stop()
-            self.error = "Lecture impossible : \(name)."
+            self.error = L("Cannot play: %@.", "\(name)")
         }
     }
 
@@ -239,9 +239,9 @@ struct QueueList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(player.albumName.isEmpty ? "Lecture en cours" : player.albumName).font(.headline).lineLimit(1)
+                Text(player.albumName.isEmpty ? L("Now playing") : player.albumName).font(.headline).lineLimit(1)
                 Spacer()
-                Text("\(player.index + 1) sur \(player.queue.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                Text(L("%1$@ of %2$@", "\(player.index + 1)", "\(player.queue.count)")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
             Divider()
@@ -312,20 +312,20 @@ struct PlayerBar: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isBusy)
-                .help("Montrer l'album dans la grille ; un second clic ouvre sa fiche")
+                .help(L("Show the album in the grid; a second click opens its page"))
 
                 HStack(spacing: 14) {
                     Button { player.previous() } label: { Image(systemName: "backward.fill") }
-                        .help("Piste précédente")
+                        .help(L("Previous track"))
                     Button { player.toggle() } label: {
                         if player.isLoading { ProgressView().controlSize(.small).frame(width: 24) }
                         else { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.title2).frame(width: 24) }
                     }
                     .keyboardShortcut("p")
-                    .help(player.isPlaying ? "Pause (⌘P)" : "Lecture (⌘P)")
+                    .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
                     Button { player.next() } label: { Image(systemName: "forward.fill") }
                         .disabled(!player.hasNext)
-                        .help("Piste suivante")
+                        .help(L("Next track"))
                 }
                 .buttonStyle(.plain)
 
@@ -340,14 +340,14 @@ struct PlayerBar: View {
                 Button { showsQueue.toggle() } label: { Image(systemName: "list.bullet").font(.body.weight(.medium)).frame(width: 26, height: 22) }
                     .buttonStyle(.plain).foregroundStyle(showsQueue ? Color.brand : .secondary)
                     .keyboardShortcut("l")
-                    .help("Liste des pistes en cours de lecture (⌘L)")
+                    .help(L("List of the tracks being played (⌘L)"))
                     .popover(isPresented: $showsQueue, arrowEdge: .top) {
                         QueueList(shown: $showsQueue).environmentObject(player)
                     }
 
                 Button { player.stop() } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Arrêter la lecture")
+                    .help(L("Stop playback"))
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(.bar)

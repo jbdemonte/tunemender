@@ -12,21 +12,21 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .car: return "Voiture"
-        case .send: return "Envoi sur la carte"
-        case .online: return "Recherche en ligne"
-        case .collection: return "Collection"
-        case .general: return "Général"
+        case .car: return L("Car")
+        case .send: return L("Sending to the drive")
+        case .online: return L("Online search")
+        case .collection: return L("Collection")
+        case .general: return L("General")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .car: return "Ce que votre autoradio accepte : la taille des pochettes et les formats à convertir."
-        case .send: return "Comment les albums de votre collection arrivent sur la carte."
-        case .online: return "Ce que TuneMender cherche sur Internet, et ce qu'il y envoie."
-        case .collection: return "Comment votre musique est réunie."
-        case .general: return "Le comportement de l'application."
+        case .car: return L("What your car stereo accepts: the size of covers and the formats to convert.")
+        case .send: return L("How the albums of your collection reach the drive.")
+        case .online: return L("What TuneMender looks up on the Internet, and what it sends there.")
+        case .collection: return L("How your music is gathered.")
+        case .general: return L("The language and how the application behaves.")
         }
     }
 
@@ -140,61 +140,61 @@ struct CarSettings: View {
         let profile = $model.profiles[index]
         Form {
             Section {
-                Picker("Profil utilisé", selection: $model.activeProfileID) {
+                Picker(L("Profile in use"), selection: $model.activeProfileID) {
                     ForEach(model.profiles) { Text($0.name).tag($0.id) }
                 }
-                TextField("Nom", text: profile.name)
+                TextField(L("Name"), text: profile.name)
                 HStack {
-                    Button { model.addProfile(); model.activeProfileID = model.profiles.last!.id } label: { Label("Nouveau", systemImage: "plus") }
+                    Button { model.addProfile(); model.activeProfileID = model.profiles.last!.id } label: { Label(L("New"), systemImage: "plus") }
                     Button { model.addProfile(copying: model.profiles[index]); model.activeProfileID = model.profiles.last!.id } label: {
-                        Label("Dupliquer", systemImage: "plus.square.on.square")
+                        Label(L("Duplicate"), systemImage: "plus.square.on.square")
                     }
                     Spacer()
-                    Button(role: .destructive) { confirmRemoval = true } label: { Label("Supprimer", systemImage: "trash") }
+                    Button(role: .destructive) { confirmRemoval = true } label: { Label(L("Delete"), systemImage: "trash") }
                         .disabled(model.profiles.count < 2)
                 }
-            } header: { Text("Profil") } footer: {
-                note("Un profil réunit les réglages d'une voiture. Un seul suffit ; ajoutez-en si vous préparez des cartes pour plusieurs voitures. Le profil choisi ici est celui que toute l'application applique.")
+            } header: { Text(L("Profile")) } footer: {
+                note(L("A profile gathers the settings of one car. One is enough; add more if you prepare drives for several cars. The profile chosen here is the one the whole application applies."))
             }
             Section {
-                Picker("Taille maximale", selection: profile.coverMaxSide) {
+                Picker(L("Maximum size"), selection: profile.coverMaxSide) {
                     ForEach(choices([500, 600, 800, 1000, 1200, 1500], with: profile.wrappedValue.coverMaxSide), id: \.self) {
-                        Text("\($0) × \($0) px").tag($0)
+                        Text(L("%1$@ × %2$@ px", "\($0)", "\($0)")).tag($0)
                     }
                 }
-                Picker("Poids maximal", selection: profile.coverMaxKilobytes) {
+                Picker(L("Maximum weight"), selection: profile.coverMaxKilobytes) {
                     ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
-                        Text($0 == 0 ? "Sans limite" : "\($0) Ko").tag($0)
+                        Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
                     }
                 }
-                Toggle("Normaliser aussi les pochettes qui s'affichent déjà", isOn: profile.normalizeAllCovers)
-            } header: { Text("Pochettes") } footer: {
-                note("« Corriger » réduit les pochettes plus grandes ou plus lourdes. Avec la normalisation, « Tout corriger » réécrit en plus celles qui s'affichent déjà, au format le plus sûr.")
+                Toggle(L("Also normalize covers that are already displayed"), isOn: profile.normalizeAllCovers)
+            } header: { Text(L("Covers")) } footer: {
+                note(L("“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format."))
             }
             Section {
-                Picker("Qualité des MP3 produits", selection: profile.audioQuality) {
-                    Text("Haute · environ 190 kbit/s").tag(Compressor.Quality.high)
-                    Text("Standard · environ 165 kbit/s").tag(Compressor.Quality.standard)
-                    Text("Compacte · environ 130 kbit/s").tag(Compressor.Quality.compact)
+                Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
+                    Text(L("High · about 190 kbit/s")).tag(Compressor.Quality.high)
+                    Text(L("Standard · about 165 kbit/s")).tag(Compressor.Quality.standard)
+                    Text(L("Compact · about 130 kbit/s")).tag(Compressor.Quality.compact)
                 }
-                Toggle("Convertir les FLAC", isOn: profile.convertLossless)
-                Toggle("Convertir les M4A (AAC, Apple Lossless)", isOn: profile.convertM4A)
-                Toggle("Réencoder les gros MP3", isOn: profile.shrinkMP3)
+                Toggle(L("Convert FLAC"), isOn: profile.convertLossless)
+                Toggle(L("Convert M4A (AAC, Apple Lossless)"), isOn: profile.convertM4A)
+                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
                 if profile.wrappedValue.shrinkMP3 {
-                    Picker("À partir de", selection: profile.mp3ThresholdKbps) {
+                    Picker(L("From"), selection: profile.mp3ThresholdKbps) {
                         ForEach(choices([192, 224, 250, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
-                            Text("\($0) kbit/s").tag($0)
+                            Text(L("%@ kbit/s", "\($0)")).tag($0)
                         }
                     }
                 }
-            } header: { Text("Conversion en MP3") } footer: {
-                note("S'applique à la musique ajoutée à la carte, et « Gagner de la place » le propose pour celle qui y est déjà. Les OGG sont toujours convertis. Si vous ne savez pas ce que lit votre voiture, laissez FLAC et M4A activés : le MP3 est lu partout.")
+            } header: { Text(L("Conversion to MP3")) } footer: {
+                note(L("Applies to music added to the drive, and “Free up space” offers it for what is already there. OGG files are always converted. If you do not know what your car reads, leave FLAC and M4A on: MP3 plays everywhere."))
             }
         }
-        .confirmationDialog("Supprimer le profil « \(model.profiles[index].name) » ?", isPresented: $confirmRemoval) {
-            Button("Supprimer", role: .destructive) { model.removeProfile(model.activeProfileID) }
-            Button("Annuler", role: .cancel) {}
-        } message: { Text("Un autre profil devient celui utilisé.") }
+        .confirmationDialog(L("Delete the profile “%@”?", "\(model.profiles[index].name)"), isPresented: $confirmRemoval) {
+            Button(L("Delete"), role: .destructive) { model.removeProfile(model.activeProfileID) }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { Text(L("Another profile becomes the one in use.")) }
     }
 }
 
@@ -204,16 +204,16 @@ struct SendSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Format", selection: model.$sendNameSeparator) {
+                Picker(L("Format"), selection: model.$sendNameSeparator) {
                     ForEach(LibrarySender.separators, id: \.value) { choice in Text(choice.example).tag(choice.value) }
                 }
-            } header: { Text("Noms des fichiers") } footer: {
-                note("Les fichiers envoyés depuis la collection sont renommés ainsi sur la carte, numéro en tête pour que la voiture garde l'ordre de l'album.")
+            } header: { Text(L("File names")) } footer: {
+                note(L("Files sent from the collection are renamed this way on the drive, number first so that the car keeps the album's order."))
             }
             Section {
-                Toggle("Compléter en ligne ce qui manque", isOn: model.$completeOnline)
-            } header: { Text("Albums incomplets") } footer: {
-                note("Un album envoyé auquel il manque des titres, l'année ou la pochette est cherché sur MusicBrainz. Ce qui est trouvé va dans la copie sur la carte ; votre collection n'est pas modifiée.")
+                Toggle(L("Complete online what is missing"), isOn: model.$completeOnline)
+            } header: { Text(L("Incomplete albums")) } footer: {
+                note(L("An album sent without some titles, its year or its cover is looked up on MusicBrainz. What is found goes into the copy on the drive; your collection is not modified."))
             }
         }
     }
@@ -225,33 +225,88 @@ struct OnlineSettings: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Service", value: "MusicBrainz")
-                LabeledContent("Ce qui est envoyé", value: "Titre et artiste de l'album")
-            } header: { Text("Pochettes et informations") } footer: {
-                note("Rien d'autre ne quitte votre Mac. Le service est gratuit et limité à une demande par seconde : une recherche sur beaucoup d'albums prend du temps, et un envoi sur la carte passe devant.")
+                LabeledContent(L("Service"), value: "MusicBrainz")
+                LabeledContent(L("What is sent"), value: L("Album title and artist"))
+            } header: { Text(L("Covers and information")) } footer: {
+                note(L("Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first."))
             }
             Section {
-                TextField("Contact", text: model.$contact, prompt: Text("adresse ou site, facultatif"))
-            } header: { Text("Identification") } footer: {
-                note("MusicBrainz demande aux applications de s'identifier. Ce contact est joint aux recherches ; laissé vide, seul le nom de l'application est envoyé.")
+                TextField(L("Contact"), text: model.$contact, prompt: Text(L("address or website, optional")))
+            } header: { Text(L("Identification")) } footer: {
+                note(L("MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent."))
             }
+        }
+    }
+}
+
+/// The languages the interface is translated into, under the name each one gives itself.
+enum AppLanguage {
+    /// Setting that holds the language chosen; absent or empty, the application follows the system.
+    static let key = "appLanguage"
+
+    static let all: [(code: String, flag: String, name: String)] = [
+        ("en", "🇬🇧", "English"), ("fr", "🇫🇷", "Français"), ("es", "🇪🇸", "Español"), ("pt-PT", "🇵🇹", "Português"),
+        ("pt-BR", "🇧🇷", "Português (Brasil)"), ("de", "🇩🇪", "Deutsch"), ("it", "🇮🇹", "Italiano"), ("pl", "🇵🇱", "Polski"),
+        ("nl", "🇳🇱", "Nederlands"), ("tr", "🇹🇷", "Türkçe"), ("id", "🇮🇩", "Bahasa Indonesia"), ("cs", "🇨🇿", "Čeština"),
+        ("ro", "🇷🇴", "Română"), ("hu", "🇭🇺", "Magyar"), ("sv", "🇸🇪", "Svenska"), ("da", "🇩🇰", "Dansk"), ("nb", "🇳🇴", "Norsk bokmål"),
+        ("fi", "🇫🇮", "Suomi"), ("ja", "🇯🇵", "日本語"), ("ko", "🇰🇷", "한국어"), ("zh-Hans", "🇨🇳", "简体中文"), ("zh-Hant", "🇹🇼", "繁體中文"),
+        ("ru", "🇷🇺", "Русский"), ("th", "🇹🇭", "ไทย"), ("uk", "🇺🇦", "Українська"), ("el", "🇬🇷", "Ελληνικά"), ("vi", "🇻🇳", "Tiếng Việt"),
+    ]
+
+    /// The language the running application was started in: the choice only applies at the next launch.
+    static let atLaunch = UserDefaults.standard.string(forKey: key) ?? ""
+
+    /// Records the choice the way macOS expects it: the application's own list of preferred languages.
+    static func choose(_ code: String) {
+        if code.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.set(code, forKey: key)
+            UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        }
+    }
+
+    /// Starts a new copy of the application, then quits this one.
+    @MainActor static func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }
 }
 
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage(AppLanguage.key) private var language = ""
 
     var body: some View {
         Form {
             Section {
-                Picker("Durée d'affichage", selection: model.$toastSeconds) {
-                    ForEach([3.0, 5.0, 8.0, 15.0, 30.0, 60.0] + ([3, 5, 8, 15, 30, 60].contains(model.toastSeconds) ? [] : [model.toastSeconds]), id: \.self) {
-                        Text("\(Int($0)) secondes").tag($0)
+                Picker(L("Language"), selection: Binding(get: { language }, set: { AppLanguage.choose($0); language = $0 })) {
+                    Text(L("System language")).tag("")
+                    Divider()
+                    ForEach(AppLanguage.all, id: \.code) { item in Text(item.flag + "  " + item.name).tag(item.code) }
+                }
+                if language != AppLanguage.atLaunch {
+                    HStack {
+                        Label(L("The language changes when TuneMender starts again."), systemImage: "arrow.clockwise")
+                        Spacer()
+                        Button(L("Relaunch now")) { AppLanguage.relaunch() }.disabled(model.isBusy)
                     }
                 }
-            } header: { Text("Notifications") } footer: {
-                note("Les notifications apparaissent en bas à droite de la fenêtre, par exemple après la suppression d'un album, puis disparaissent toutes seules. Un clic les ferme tout de suite.")
+            } header: { Text(L("Language")) } footer: {
+                note(L("The translations were not all checked by native speakers: corrections are welcome on the project's page."))
+            }
+            Section {
+                Picker(L("Display time"), selection: model.$toastSeconds) {
+                    ForEach([3.0, 5.0, 8.0, 15.0, 30.0, 60.0] + ([3, 5, 8, 15, 30, 60].contains(model.toastSeconds) ? [] : [model.toastSeconds]), id: \.self) {
+                        Text(L("%@ seconds", "\(Int($0))")).tag($0)
+                    }
+                }
+            } header: { Text(L("Notifications")) } footer: {
+                note(L("Notifications appear at the bottom right of the window, for instance after an album is deleted, then go away by themselves. A click closes them right away."))
             }
         }
     }

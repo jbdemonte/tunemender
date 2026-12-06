@@ -93,7 +93,7 @@ public enum Compressor {
         let destination = source.deletingPathExtension().appendingPathExtension("mp3")
         let replacesItself = destination.standardizedFileURL.path == source.standardizedFileURL.path
         if !replacesItself, FileManager.default.fileExists(atPath: destination.path) {
-            return "\(destination.lastPathComponent) existe déjà"
+            return L("%@ already exists", "\(destination.lastPathComponent)")
         }
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
@@ -102,17 +102,17 @@ public enum Compressor {
         try converter.convertToMP3(source: source, destination: converted, cover: nil, quality: quality.lameLevel)
 
         let newSize = Int64((try? converted.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-        guard newSize > 0, newSize < item.track.fileSize else { return "le MP3 ne serait pas plus petit" }
+        guard newSize > 0, newSize < item.track.fileSize else { return L("the MP3 would not be smaller") }
         if let free = freeBytes(at: source.deletingLastPathComponent()), free < newSize + 1_000_000 {
-            return "plus assez de place sur la carte pour la copie temporaire"
+            return L("not enough room left on the drive for the temporary copy")
         }
         let staging = source.deletingLastPathComponent().appendingPathComponent("tunemender-\(UUID().uuidString.prefix(8)).mp3")
         do {
             try FileManager.default.copyItem(at: converted, to: staging)
-            guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError("MP3 illisible sur la carte") }
+            guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError(L("MP3 unreadable on the drive")) }
             let length = check.lengthMilliseconds
             check.close()
-            guard abs(length - item.track.lengthMilliseconds) <= 500 else { throw Fixer.WriteError("MP3 incomplet sur la carte") }
+            guard abs(length - item.track.lengthMilliseconds) <= 500 else { throw Fixer.WriteError(L("MP3 incomplete on the drive")) }
         } catch {
             try? FileManager.default.removeItem(at: staging)
             throw error
@@ -167,7 +167,7 @@ public enum Remover {
             for track in album.tracks { try remove(track.url) }
             return freed
         }
-        guard folder.path.hasPrefix(top.path + "/") else { throw Fixer.WriteError("Dossier hors de la carte") }
+        guard folder.path.hasPrefix(top.path + "/") else { throw Fixer.WriteError(L("Folder outside the drive")) }
         for name in Cleaner.entryNames(of: folder) {
             let url = folder.appendingPathComponent(name)
             var isDirectory: ObjCBool = false

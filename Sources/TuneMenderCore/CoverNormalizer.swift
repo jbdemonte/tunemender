@@ -10,9 +10,9 @@ public enum CoverError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .undecodable: return "Image illisible"
-        case .encodingFailed: return "Impossible d'encoder l'image"
-        case .notCanonical: return "L'image produite n'est pas conforme"
+        case .undecodable: return L("Unreadable image")
+        case .encodingFailed: return L("Cannot encode the image")
+        case .notCanonical: return L("The image produced is not compliant")
         }
     }
 }

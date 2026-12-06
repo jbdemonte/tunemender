@@ -105,9 +105,9 @@ public enum Importer {
         return plan
     }
 
-    /// "<album artist or artist> - <album>" from the tags, or "Sans album".
+    /// "<album artist or artist> - <album>" from the tags, or "Unknown Album".
     static func looseFolderName(for file: URL) -> String {
-        guard let (track, _) = Scanner.readTrack(file), !track.album.isEmpty else { return "Sans album" }
+        guard let (track, _) = Scanner.readTrack(file), !track.album.isEmpty else { return "Unknown Album" }
         let artist = track.albumArtist.isEmpty ? track.artist : track.albumArtist
         return artist.isEmpty ? track.album : "\(artist) - \(track.album)"
     }
@@ -137,10 +137,10 @@ public enum Importer {
                            progress: ((Int, Int) -> Void)? = nil,
                            shouldContinue: () -> Bool = { true }) -> FixReport {
         var report = FixReport()
-        for conflict in plan.conflicts { report.skipped.append((conflict, "Un fichier du même nom existe déjà")) }
+        for conflict in plan.conflicts { report.skipped.append((conflict, L("A file with the same name already exists"))) }
         for file in plan.unconvertible { report.skipped.append((file, Converter.installHint)) }
         guard plan.hasEnoughSpace else {
-            report.failures.append((plan.root, "Espace insuffisant sur la destination"))
+            report.failures.append((plan.root, L("Not enough space on the destination")))
             return report
         }
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-import-\(UUID().uuidString)", isDirectory: true)
@@ -181,7 +181,7 @@ public enum Importer {
             try FileManager.default.copyItem(at: item.source, to: staged)
             if let cover {
                 let coverHash = ImageInspector.sha256(cover)
-                guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError("Fichier illisible") }
+                guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file")) }
                 let pictures = file.pictures()
                 let alreadyThere = pictures.count == 1 && ImageInspector.sha256(pictures[0].data) == coverHash
                     && (pictures[0].type.isEmpty || pictures[0].type == "Front Cover")
@@ -189,14 +189,14 @@ public enum Importer {
                     let info = ImageInspector.inspect(cover)
                     guard file.setSinglePicture(cover, width: info.width, height: info.height), file.save() else {
                         file.close()
-                        throw Fixer.WriteError("Impossible d'intégrer la pochette")
+                        throw Fixer.WriteError(L("Cannot embed the cover"))
                     }
                 }
                 file.close()
             }
         }
         if !item.fill.isEmpty || !item.set.isEmpty {
-            guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError("Fichier illisible") }
+            guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file")) }
             var changed = false
             for (key, value) in item.fill where file.property(key).trimmingCharacters(in: .whitespaces).isEmpty {
                 file.setProperty(key, value); changed = true
@@ -206,24 +206,24 @@ public enum Importer {
             }
             let saved = !changed || file.save()
             file.close()
-            guard saved else { throw Fixer.WriteError("Impossible d'écrire les tags") }
+            guard saved else { throw Fixer.WriteError(L("Cannot write the tags")) }
         }
-        guard let prepared = TagFile(url: staged, readOnly: true) else { throw Fixer.WriteError("Fichier préparé illisible") }
+        guard let prepared = TagFile(url: staged, readOnly: true) else { throw Fixer.WriteError(L("Prepared file unreadable")) }
         let length = prepared.lengthMilliseconds
         prepared.close()
 
         guard !FileManager.default.fileExists(atPath: item.destination.path) else {
-            throw Fixer.WriteError("Un fichier du même nom existe déjà")
+            throw Fixer.WriteError(L("A file with the same name already exists"))
         }
         try FileManager.default.createDirectory(at: item.destinationFolder, withIntermediateDirectories: true)
         do {
             try FileManager.default.copyItem(at: staged, to: item.destination)
-            guard let check = TagFile(url: item.destination, readOnly: true) else { throw Fixer.WriteError("Copie illisible") }
+            guard let check = TagFile(url: item.destination, readOnly: true) else { throw Fixer.WriteError(L("Unreadable copy")) }
             let copiedLength = check.lengthMilliseconds
             check.close()
             let stagedSize = try staged.resourceValues(forKeys: [.fileSizeKey]).fileSize
             let copiedSize = try item.destination.resourceValues(forKeys: [.fileSizeKey]).fileSize
-            guard copiedLength == length, stagedSize == copiedSize else { throw Fixer.WriteError("Copie incomplète") }
+            guard copiedLength == length, stagedSize == copiedSize else { throw Fixer.WriteError(L("Incomplete copy")) }
         } catch {
             try? FileManager.default.removeItem(at: item.destination)
             throw error

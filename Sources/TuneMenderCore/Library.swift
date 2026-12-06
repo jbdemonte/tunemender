@@ -124,7 +124,8 @@ public struct LibraryOverrides: Codable, Sendable, Equatable {
 }
 
 public enum LibraryGrouper {
-    public static let variousArtists = "Divers interprètes"
+    /// Shown and compared in the language of the application; what is written in files is "Various Artists".
+    public static let variousArtists = L("Various artists")
     static let variousNames: Set<String> = ["various artists", "various", "va", "v a", "divers", "divers interpretes",
                                             "compilation", "compilations", "varios artistas", "artistes divers", "multi interpretes"]
 
@@ -268,7 +269,7 @@ public enum LibraryGrouper {
             if !overrides.split.contains(root), titled.count > 1, titledCount >= 6, completeCount * 2 < titledCount {
                 // 3. A best-of or a compilation whose tracks kept the tag of their own album: mostly pieces of albums.
                 drafts.append(Draft(id: "dir:" + root, root: root, tracks: list, folderNamed: true,
-                                    reasons: ["Dossier regroupé en un album : ses pistes ont des tags album différents"]))
+                                    reasons: [L("Folder gathered into one album: its tracks have different album tags")]))
                 continue
             }
             for (title, group) in titled {
@@ -276,7 +277,7 @@ public enum LibraryGrouper {
             }
             if let untitled = byTitle[""] {
                 drafts.append(Draft(id: "dir:" + root, root: root, tracks: untitled, folderNamed: true,
-                                    reasons: ["Pas de tag album : le nom vient du dossier"]))
+                                    reasons: [L("No album tag: the name comes from the folder")]))
             }
         }
 
@@ -296,7 +297,7 @@ public enum LibraryGrouper {
         // Same title and artist twice in the library.
         let counts = Dictionary(grouping: albums.indices, by: { albums[$0].matchKey })
         for (_, indices) in counts where indices.count > 1 {
-            for index in indices where !albums[index].manual { albums[index].reasons.append("Doublon possible : un autre album a ce titre et cet artiste") }
+            for index in indices where !albums[index].manual { albums[index].reasons.append(L("Possible duplicate: another album has this title and this artist")) }
         }
         return albums.sorted { ($0.title.lowercased(), $0.id) < ($1.title.lowercased(), $1.id) }
     }
@@ -337,12 +338,12 @@ public enum LibraryGrouper {
         }
 
         var reasons = draft.reasons
-        if tracks.count == 1, !alone { reasons.append("Une seule piste") }
+        if tracks.count == 1, !alone { reasons.append(L("Only one track")) }
         for disc in Set(tracks.map(\.disc)) where !alone {
             let numbers = tracks.filter { $0.disc == disc }.compactMap(\.number)
             guard numbers.count == tracks.filter({ $0.disc == disc }).count, numbers.count > 1 else { continue }
-            if Set(numbers).count != numbers.count { reasons.append("Numéros de piste en double"); break }
-            if (numbers.max() ?? 0) != numbers.count { reasons.append("Numéros de piste incomplets : album partiel ?"); break }
+            if Set(numbers).count != numbers.count { reasons.append(L("Duplicate track numbers")); break }
+            if (numbers.max() ?? 0) != numbers.count { reasons.append(L("Incomplete track numbers: partial album?")); break }
         }
         if draft.manual { reasons = [] }
         return LibraryAlbum(id: draft.id, title: title, artist: artist, year: year, isCompilation: compilation,
@@ -680,7 +681,7 @@ public enum LibrarySender {
     public static let defaultSeparator = " - "
     /// The choices offered in the settings, with an example each.
     public static let separators: [(value: String, example: String)] = [
-        (" - ", "01 - Titre.mp3"), (" ", "01 Titre.mp3"), (". ", "01. Titre.mp3"), ("_", "01_Titre.mp3"), ("-", "01-Titre.mp3"),
+        (" - ", L("01 - Title.mp3")), (" ", L("01 Title.mp3")), (". ", L("01. Title.mp3")), ("_", L("01_Title.mp3")), ("-", L("01-Title.mp3")),
     ]
 
     public struct Result: Sendable {

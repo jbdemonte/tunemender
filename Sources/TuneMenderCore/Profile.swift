@@ -29,7 +29,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
-        name = try values.decodeIfPresent(String.self, forKey: .name) ?? "Profil"
+        name = try values.decodeIfPresent(String.self, forKey: .name) ?? L("Profile")
         coverMaxSide = try values.decodeIfPresent(Int.self, forKey: .coverMaxSide) ?? 800
         coverMaxKilobytes = try values.decodeIfPresent(Int.self, forKey: .coverMaxKilobytes) ?? 0
         audioQuality = try values.decodeIfPresent(Compressor.Quality.self, forKey: .audioQuality) ?? .high
@@ -43,7 +43,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var coverMaxBytes: Int? { coverMaxKilobytes > 0 ? coverMaxKilobytes * 1000 : nil }
 
     /// Limits measured on the test car: covers up to 800 px are displayed. Everything but MP3 is converted.
-    public static let standard = Profile(name: "Standard")
+    public static let standard = Profile(name: L("Standard"))
 
     /// Keeps the values inside what the rest of the code can work with.
     public var sanitized: Profile {
@@ -51,7 +51,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         copy.coverMaxSide = min(max(coverMaxSide, 100), 4000)
         copy.coverMaxKilobytes = max(coverMaxKilobytes, 0)
         copy.mp3ThresholdKbps = min(max(mp3ThresholdKbps, 96), 320)
-        if copy.name.trimmingCharacters(in: .whitespaces).isEmpty { copy.name = "Profil" }
+        if copy.name.trimmingCharacters(in: .whitespaces).isEmpty { copy.name = L("Profile") }
         return copy
     }
 

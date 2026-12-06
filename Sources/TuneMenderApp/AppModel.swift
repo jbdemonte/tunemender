@@ -1,4 +1,5 @@
 import SwiftUI
+import DiskArbitration
 import AppKit
 import ImageIO
 import TuneMenderCore
@@ -20,17 +21,57 @@ struct VolumeInfo: Identifiable, Hashable {
     /// Size of an allocation block, in bytes; 0 when unknown.
     var blockSize = 0
     var capacity: Int64 = 0
+    var kind = Kind.external
+
+    /// What the medium is, as far as the system tells.
+    enum Kind {
+        case card, stick, external
+
+        var label: String {
+            switch self {
+            case .card: return L("SD card")
+            case .stick: return L("USB drive")
+            case .external: return L("External disk")
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .card: return "sdcard.fill"
+            case .stick: return "mediastick"
+            case .external: return "externaldrive.fill"
+            }
+        }
+    }
+
+    /// A card or a stick is there for music: opened by itself. A large disk holds other things: opened on request.
+    var opensByItself: Bool { kind != .external && capacity <= 600_000_000_000 }
+
+    /// Asks the system what holds the volume. Nil for a disk image, which is not a medium to prepare.
+    static func kind(of url: URL) -> Kind? {
+        guard let session = DASessionCreate(kCFAllocatorDefault),
+              let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL),
+              let description = DADiskCopyDescription(disk) as? [CFString: Any] else { return .external }
+        let bus = (description[kDADiskDescriptionDeviceProtocolKey] as? String ?? "").lowercased()
+        let model = ((description[kDADiskDescriptionDeviceModelKey] as? String ?? "") + " "
+                     + (description[kDADiskDescriptionMediaNameKey] as? String ?? "")).lowercased()
+        if bus.contains("virtual") || bus.contains("disk image") { return nil }
+        if bus.contains("secure digital") || model.contains("card") || model.contains("sd/") || model.contains("sdxc") || model.contains("sdhc")
+            || model.contains("reader") { return .card }
+        let removable = description[kDADiskDescriptionMediaRemovableKey] as? Bool ?? false
+        return removable ? .stick : .external
+    }
 
     /// Car stereos read FAT32, and many read exFAT; the formats of the Mac or of Windows are rarely read.
     var isUsualForCars: Bool { format.isEmpty || format.hasPrefix("FAT") || format == "exFAT" }
 
     /// Everything known about the card, for the tooltip.
     var technical: String {
-        var lines = ["Format : \(format.isEmpty ? "inconnu" : format)"]
-        if capacity > 0 { lines.append("Capacité : \(AppModel.size(capacity))") }
-        if blockSize > 0 { lines.append("Taille de bloc : \(blockSize / 1024) Ko") }
-        lines.append("Monté sur \(url.path)")
-        if !isUsualForCars { lines.append("Peu d'autoradios lisent ce format : préférez FAT32 ou exFAT.") }
+        var lines = [L("Format: %@", "\(format.isEmpty ? L("unknown") : format)")]
+        if capacity > 0 { lines.append(L("Capacity: %@", "\(AppModel.size(capacity))")) }
+        if blockSize > 0 { lines.append(L("Block size: %@ KB", "\(blockSize / 1024)")) }
+        lines.append(L("Mounted at %@", "\(url.path)"))
+        if !isUsualForCars { lines.append(L("Few car stereos read this format: prefer FAT32 or exFAT.")) }
         return lines.joined(separator: "\n")
     }
 
@@ -44,7 +85,7 @@ struct VolumeInfo: Identifiable, Hashable {
         case "msdos": name = ["FAT32", "FAT16", "FAT12"].first { described?.contains($0) == true } ?? "FAT"
         case "exfat": name = "exFAT"
         case "apfs": name = "APFS"
-        case "hfs": name = "Mac OS étendu (HFS+)"
+        case "hfs": name = L("Mac OS Extended (HFS+)")
         case "ntfs": name = "NTFS"
         default: name = described ?? kind
         }
@@ -134,7 +175,12 @@ struct Toast: Identifiable, Equatable {
     var kind: ReportSheet.Kind = .success
 }
 
-func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count > 1 ? many : one)" }
+/// Put in front of a report line to say how it went, whatever the language of the line.
+enum ReportMark {
+    static let failed = "\u{2717} "
+    static let skipped = "\u{21B7} "
+    static let manual = "\u{261E} "
+}
 
 enum Thumbnails {
     static func make(_ data: Data, maxSide: Int) -> CGImage? {
@@ -163,11 +209,11 @@ enum AlbumSort: String, CaseIterable, Identifiable {
     }
     var label: String {
         switch self {
-        case .name: return "Nom de l'album"
-        case .artist: return "Artiste"
-        case .year: return "Année, les plus récents d'abord"
-        case .size: return "Taille, les plus gros d'abord"
-        case .state: return "Problèmes d'abord"
+        case .name: return L("Album name")
+        case .artist: return L("Artist")
+        case .year: return L("Year, newest first")
+        case .size: return L("Size, largest first")
+        case .state: return L("Problems first")
         }
     }
 }
@@ -300,9 +346,9 @@ final class AppModel: ObservableObject {
     }
 
     func addProfile(copying source: Profile? = nil) {
-        var profile = source ?? Profile(name: "Nouveau profil")
+        var profile = source ?? Profile(name: L("New profile"))
         profile.id = UUID()
-        if source != nil { profile.name += " (copie)" }
+        if source != nil { profile.name += L(" (copy)") }
         profiles.append(profile)
     }
 
@@ -344,8 +390,8 @@ final class AppModel: ObservableObject {
             if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
                 open(URL(fileURLWithPath: path))
             }
-        } else if volumes.count == 1, !CommandLine.arguments.contains("--no-auto-open") {
-            open(volumes[0].url)      // One card inserted: no need to ask which one.
+        } else if volumes.count == 1, volumes[0].opensByItself, !CommandLine.arguments.contains("--no-auto-open") {
+            open(volumes[0].url)      // One card or stick inserted: no need to ask which one.
         }
         if source == nil { afterFirstScan?(); afterFirstScan = nil }
     }
@@ -442,9 +488,10 @@ final class AppModel: ObservableObject {
             let external = values.volumeIsRemovable == true || values.volumeIsEjectable == true || values.volumeIsInternal == false
             // Network shares are not cards.
             guard external, values.volumeIsLocal != false, url.path != "/" else { return nil }
+            guard let kind = VolumeInfo.kind(of: url) else { return nil }
             let format = VolumeInfo.format(of: url, described: values.volumeLocalizedFormatDescription)
             return VolumeInfo(url: url, name: values.volumeName ?? url.lastPathComponent, format: format.name, blockSize: format.blockSize,
-                              capacity: Int64(values.volumeTotalCapacity ?? 0))
+                              capacity: Int64(values.volumeTotalCapacity ?? 0), kind: kind)
         }
     }
 
@@ -453,7 +500,7 @@ final class AppModel: ObservableObject {
         refreshVolumes()
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
-        if source == nil, !isBusy, inserted.count == 1 { open(inserted[0].url); return }
+        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself { open(inserted[0].url); return }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
             player.stop()
             self.source = nil
@@ -465,14 +512,14 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Ouvrir"
+        panel.prompt = L("Open")
         if panel.runModal() == .OK, let url = panel.url { open(url) }
     }
 
     func open(_ url: URL) {
         guard !isBusy else { return }
         guard (try? FileManager.default.contentsOfDirectory(atPath: url.path)) != nil else {
-            message = "Impossible de lire « \(url.lastPathComponent) ». Si macOS a refusé l'accès, autorise TuneMender dans Réglages Système › Confidentialité et sécurité › Fichiers et dossiers, ou passe par « Ouvrir un dossier… »."
+            message = L("Cannot read “%@”. If macOS denied access, allow TuneMender in System Settings › Privacy & Security › Files and Folders, or use “Open Folder…”.", "\(url.lastPathComponent)")
             return
         }
         player.stop()
@@ -550,7 +597,7 @@ final class AppModel: ObservableObject {
 
     func rescan(select: (([Album]) -> URL?)? = nil) {
         guard let source else { return }
-        run("Analyse…", keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage]) in
+        run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage]) in
             let albums = Scanner.scan(source, progress: progress, shouldContinue: { !flag.isCancelled }).albums
             var thumbnails: [URL: CGImage] = [:]
             for album in albums { thumbnails[album.folder] = AppModel.thumbnail(for: album) }
@@ -587,7 +634,7 @@ final class AppModel: ObservableObject {
         let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
         let formats = Set(album.tracks.map { $0.url.pathExtension.uppercased() }).sorted().joined(separator: " + ")
         return DialogSubject(id: album.folder.path, title: album.displayName, subtitle: album.displayArtist,
-                             facts: [counted(album.tracks.count, "piste", "pistes"), formats, AppModel.size(bytes)].filter { !$0.isEmpty }.joined(separator: " · "),
+                             facts: [counted(album.tracks.count, "track", "tracks"), formats, AppModel.size(bytes)].filter { !$0.isEmpty }.joined(separator: " · "),
                              image: thumbnails[album.folder])
     }
 
@@ -600,19 +647,19 @@ final class AppModel: ObservableObject {
     func reportSheet(_ title: String, _ report: FixReport, subjects: [DialogSubject] = []) -> ReportSheet {
         // Only what happened: "17 fichiers convertis en MP3", not "0 fichier écrit, 17 convertis".
         var parts: [String] = []
-        if !report.written.isEmpty || report.converted.isEmpty { parts.append(counted(report.written.count, "fichier écrit", "fichiers écrits")) }
+        if !report.written.isEmpty || report.converted.isEmpty { parts.append(counted(report.written.count, "file written", "files written")) }
         if !report.converted.isEmpty {
-            parts.append(parts.isEmpty ? counted(report.converted.count, "fichier converti en MP3", "fichiers convertis en MP3")
-                                       : counted(report.converted.count, "converti en MP3", "convertis en MP3"))
+            parts.append(parts.isEmpty ? counted(report.converted.count, "file converted to MP3", "files converted to MP3")
+                                       : counted(report.converted.count, "converted to MP3", "converted to MP3"))
         }
         let message = parts.joined(separator: ", ") + "."
         var lines: [String] = []
-        if report.cancelled { lines.append("Opération annulée avant la fin.") }
-        if report.volumeLost { lines.append("Le volume a disparu pendant l'opération.") }
-        lines += report.failures.map { "Échec — \($0.url.lastPathComponent) : \($0.reason)" }
-        lines += report.skipped.map { "Sauté — \($0.url.lastPathComponent) : \($0.reason)" }
+        if report.cancelled { lines.append(L("Operation cancelled before the end.")) }
+        if report.volumeLost { lines.append(L("The volume disappeared during the operation.")) }
+        lines += report.failures.map { ReportMark.failed + L("%1$@: %2$@", "\($0.url.lastPathComponent)", "\($0.reason)") }
+        lines += report.skipped.map { ReportMark.skipped + L("%1$@: %2$@", "\($0.url.lastPathComponent)", "\($0.reason)") }
         let clean = report.failures.isEmpty && !report.cancelled && !report.volumeLost
-        return ReportSheet(title: clean ? title : "\(title) avec des erreurs", message: message, lines: lines,
+        return ReportSheet(title: clean ? title : L("%@ with errors", "\(title)"), message: message, lines: lines,
                            kind: clean ? .success : .warning, backup: report.backupDirectory, subjects: subjects)
     }
 
@@ -621,32 +668,32 @@ final class AppModel: ObservableObject {
     func chooseCover(for album: Album) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.jpeg, .png, .image]
-        panel.prompt = "Choisir"
+        panel.prompt = L("Choose")
         if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) {
             setChosenCover(data, for: album)
         }
     }
 
     func setChosenCover(_ data: Data, for album: Album) {
-        guard Thumbnails.make(data, maxSide: 64) != nil else { message = "Cette image est illisible."; return }
+        guard Thumbnails.make(data, maxSide: 64) != nil else { message = L("This image cannot be read."); return }
         chosenCovers[album.folder] = data
     }
 
     private func nothingToFix(_ albums: [Album]) -> String {
-        var text = "Rien à corriger automatiquement."
+        var text = L("Nothing to fix automatically.")
         if albums.contains(where: { $0.has(.missingTags) }) {
-            text += " Les titres ou artistes manquants se complètent dans le tableau de l'album, puis « Enregistrer »."
+            text += L(" Fill in missing titles or artists in the album's table, then “Save”.")
         }
         return text
     }
 
-    func fix(_ album: Album) { confirmFix([album], title: "Corriger « \(album.displayName) »") }
+    func fix(_ album: Album) { confirmFix([album], title: L("Fix “%@”", "\(album.displayName)")) }
 
     func fixAll() {
         let wanted = albums.filter {
             $0.severity >= .warning || chosenCovers[$0.folder] != nil || (activeProfile.normalizeAllCovers && $0.has(.coverNotCanonical))
         }
-        confirmFix(wanted, title: "Tout corriger")
+        confirmFix(wanted, title: L("Fix all"))
     }
 
     private func confirmFix(_ candidates: [Album], title: String) {
@@ -661,43 +708,43 @@ final class AppModel: ObservableObject {
                 guard !plan.isEmpty else { continue }
                 var parts: [String] = []
                 if !plan.tracksToWrite.isEmpty, let info = plan.targetInfo {
-                    parts.append("pochette \(info.width)×\(info.height) sur " + counted(plan.tracksToWrite.count, "fichier", "fichiers"))
+                    parts.append(L("cover %1$@×%2$@ on ", "\(info.width)", "\(info.height)") + counted(plan.tracksToWrite.count, "file", "files"))
                 }
                 if !plan.tracksToConvert.isEmpty {
                     if converter == nil {
-                        parts.append(counted(plan.tracksToConvert.count, "piste OGG laissée", "pistes OGG laissées") + " : \(Converter.installHint)")
+                        parts.append(counted(plan.tracksToConvert.count, "OGG track left as is", "OGG tracks left as is") + " : \(Converter.installHint)")
                     } else {
-                        parts.append(counted(plan.tracksToConvert.count, "piste convertie en MP3", "pistes converties en MP3"))
+                        parts.append(counted(plan.tracksToConvert.count, "track converted to MP3", "tracks converted to MP3"))
                         deletesOriginals = true
                     }
                 }
                 lines.append("\(album.displayName) — \(parts.joined(separator: ", "))")
                 plans.append(plan)
             } catch {
-                lines.append("\(album.displayName) — impossible : \(error.localizedDescription)")
+                lines.append(ReportMark.failed + L("%1$@: %2$@", "\(album.displayName)", "\(error.localizedDescription)"))
             }
         }
-        lines += manual.map { "\($0) — à compléter à la main (aucune pochette disponible)" }
+        lines += manual.map { ReportMark.manual + L("%@ — to complete by hand (no cover available)", "\($0)") }
         guard !plans.isEmpty else {
-            report = ReportSheet(title: title, message: lines.isEmpty ? nothingToFix(candidates) : "Rien n'a pu être corrigé automatiquement.", lines: lines)
+            report = ReportSheet(title: title, message: lines.isEmpty ? nothingToFix(candidates) : L("Nothing could be fixed automatically."), lines: lines)
             return
         }
         let files = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
         confirmation = Confirmation(
-            title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "fichier modifié", "fichiers modifiés") + " sur la carte.", lines: lines,
-            warning: deletesOriginals ? "Les fichiers OGG d'origine seront supprimés de la carte après conversion. Ils ne sont pas sauvegardés." : nil,
-            confirmLabel: "Corriger", subjects: plans.map { subject($0.album) }) { [weak self] in self?.apply(plans) }
+            title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
+            warning: deletesOriginals ? L("The original OGG files will be deleted from the drive after conversion. They are not backed up.") : nil,
+            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }) { [weak self] in self?.apply(plans) }
     }
 
     private func apply(_ plans: [CoverPlan]) {
         let converter = converter
         // Same order as the fixer: per album, the covers to write, then the files to convert.
         let steps = plans.flatMap { plan in
-            plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: "Pochette normalisée et incrustée") }
-                + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: "Pochette et tags repris",
+            plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover normalized and embedded")) }
+                + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover and tags carried over"),
                                                   conversion: $0.url.pathExtension.uppercased() + " → MP3") }
         }
-        run("Correction…", work: { [self] progress, flag in
+        run(L("Fixing…"), work: { [self] progress, flag in
             Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
             guard let self else { return }
@@ -705,7 +752,7 @@ final class AppModel: ObservableObject {
             self.refresh(plans.map(\.album.folder))
             // After the refresh: the covers shown are the corrected ones.
             let folders = Set(plans.map(\.album.folder))
-            self.report = self.reportSheet("Correction terminée", result, subjects: self.albums.filter { folders.contains($0.folder) }.map { self.subject($0) })
+            self.report = self.reportSheet(L("Fix finished"), result, subjects: self.albums.filter { folders.contains($0.folder) }.map { self.subject($0) })
         })
     }
 
@@ -713,16 +760,16 @@ final class AppModel: ObservableObject {
 
     func saveTags(_ edit: AlbumEdit, for album: Album) {
         let count = TagEditor.affectedTracks(in: album, edit: edit).count
-        guard count > 0 else { message = "Aucun changement à enregistrer."; return }
-        confirmation = Confirmation(title: "Enregistrer les tags", summary: counted(count, "fichier modifié", "fichiers modifiés") + " dans « \(album.displayName) ».",
-                                    lines: [], warning: nil, confirmLabel: "Enregistrer", subjects: [subject(album)]) { [weak self] in
-            self?.run("Enregistrement…", work: { _, flag in
+        guard count > 0 else { message = L("No changes to save."); return }
+        confirmation = Confirmation(title: L("Save tags"), summary: counted(count, "file changed", "files changed") + L(" in “%@”.", "\(album.displayName)"),
+                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)]) { [weak self] in
+            self?.run(L("Saving…"), work: { _, flag in
                 TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled })
             }, completion: { result in
                 guard let self else { return }
                 self.refresh([album.folder])
                 if !result.failures.isEmpty || result.cancelled || result.volumeLost {
-                    self.report = self.reportSheet("Enregistrement terminé", result, subjects: [self.subject(album)])
+                    self.report = self.reportSheet(L("Save finished"), result, subjects: [self.subject(album)])
                 }
             })
         }
@@ -736,38 +783,38 @@ final class AppModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
-        panel.message = "Choisissez les dossiers ou les fichiers de musique à ajouter à la carte."
-        panel.prompt = "Ajouter"
+        panel.message = L("Choose the music folders or files to add to the drive.")
+        panel.prompt = L("Add")
         if panel.runModal() == .OK, !panel.urls.isEmpty { importFiles(panel.urls) }
     }
 
     func importFiles(_ urls: [URL]) {
-        guard let source else { message = "Ouvrez d'abord une carte ou un dossier."; return }
+        guard let source else { message = L("Open a drive or a folder first."); return }
         guard !isBusy else { return }
         let converter = converter
-        run("Préparation de l'import…", keepsPlaying: true, work: { _, _ in
+        run(L("Preparing the import…"), keepsPlaying: true, work: { _, _ in
             Importer.plan(inputs: urls, root: source, converterAvailable: converter != nil)
         }, completion: { [weak self] plan in
             guard let self else { return }
             var lines = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.map { folder, items in
-                "\(folder.lastPathComponent) — \(counted(items.count, "fichier", "fichiers"))\(FileManager.default.fileExists(atPath: folder.path) ? "" : " (nouveau dossier)")"
+                "\(folder.lastPathComponent) — \(counted(items.count, "file", "files"))\(FileManager.default.fileExists(atPath: folder.path) ? "" : L(" (new folder)"))"
             }
-            if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "fichier déjà présent, sauté", "fichiers déjà présents, sautés")) }
-            if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "fichier ignoré", "fichiers ignorés") + " (ni MP3, FLAC, M4A, OGG)") }
-            if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "fichier OGG refusé", "fichiers OGG refusés") + ". \(Converter.installHint)") }
+            if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
+            if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "file ignored", "files ignored") + L(" (not MP3, FLAC, M4A or OGG)")) }
+            if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "OGG file refused", "OGG files refused") + ". \(Converter.installHint)") }
             let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
             guard !plan.items.isEmpty else {
-                self.report = ReportSheet(title: "Import", message: lines.isEmpty ? "Aucun fichier audio à importer." : nil, lines: lines)
+                self.report = ReportSheet(title: L("Import"), message: lines.isEmpty ? L("No audio files to import.") : nil, lines: lines)
                 return
             }
             guard plan.hasEnoughSpace else {
                 let free = ByteCountFormatter.string(fromByteCount: plan.freeBytes, countStyle: .file)
-                self.report = ReportSheet(title: "Import impossible", message: "Il faut \(size), il reste \(free) sur la destination.", lines: [], kind: .warning)
+                self.report = ReportSheet(title: L("Import failed"), message: L("%1$@ needed, %2$@ left on the destination.", "\(size)", "\(free)"), lines: [], kind: .warning)
                 return
             }
             self.confirmation = Confirmation(
-                title: "Importer", summary: counted(plan.items.count, "fichier", "fichiers") + (plan.conversionCount > 0 ? ", dont " + counted(plan.conversionCount, "converti en MP3", "convertis en MP3") : "") + " · \(size).",
-                lines: lines, warning: nil, confirmLabel: "Importer") { [weak self] in self?.runImport(plan) }
+                title: L("Import"), summary: counted(plan.items.count, "file", "files") + (plan.conversionCount > 0 ? L(", including ") + counted(plan.conversionCount, "converted to MP3", "converted to MP3") : "") + " · \(size).",
+                lines: lines, warning: nil, confirmLabel: L("Import")) { [weak self] in self?.runImport(plan) }
         })
     }
 
@@ -775,10 +822,10 @@ final class AppModel: ObservableObject {
         let converter = converter
         // The importer goes folder by folder.
         let steps = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value).map { item in
-            Step(folder: item.destinationFolder, file: item.destinationName, stage: item.needsConversion ? "Tags et pochette repris" : "Copie et pochette",
+            Step(folder: item.destinationFolder, file: item.destinationName, stage: item.needsConversion ? L("Tags and cover carried over") : L("Copy and cover"),
                  conversion: item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : "")
         }
-        run("Import…", keepsPlaying: true, work: { [self] progress, flag in
+        run(L("Importing…"), keepsPlaying: true, work: { [self] progress, flag in
             Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
             guard let self else { return }
@@ -786,7 +833,7 @@ final class AppModel: ObservableObject {
             self.refresh(folders.sorted { $0.path < $1.path })
             let imported = self.albums.filter { folders.contains($0.folder) }
             self.selection = (imported.first { $0.has(.coverMissing) } ?? imported.first)?.id ?? self.selection
-            self.report = self.reportSheet("Import terminé", result, subjects: imported.map { self.subject($0) })
+            self.report = self.reportSheet(L("Import finished"), result, subjects: imported.map { self.subject($0) })
         })
     }
 
@@ -804,29 +851,29 @@ final class AppModel: ObservableObject {
         let lines = albums.filter { folders[$0.folder] != nil }.map { album -> String in
             let list = folders[album.folder] ?? []
             let gain = list.reduce(Int64(0)) { $0 + $1.track.fileSize - $1.estimatedSize }
-            return "\(album.displayName) — \(counted(list.count, "fichier", "fichiers")), environ \(AppModel.size(gain)) gagnés"
+            return L("%1$@ — %2$@, about %3$@ saved", "\(album.displayName)", "\(counted(list.count, "file", "files"))", "\(AppModel.size(gain))")
         }
         showCompress = false
         confirmation = Confirmation(
-            title: "Gagner de la place",
-            summary: counted(items.count, "fichier sera converti", "fichiers seront convertis") + " en MP3 : \(AppModel.size(before)) → environ \(AppModel.size(after)).",
+            title: L("Free up space"),
+            summary: counted(items.count, "file will be converted", "files will be converted") + L(" to MP3: %1$@ → about %2$@.", "\(AppModel.size(before))", "\(AppModel.size(after))"),
             lines: lines,
-            warning: "Les fichiers d'origine sont supprimés de la carte après conversion et ne sont pas sauvegardés. C'est irréversible.",
-            confirmLabel: "Convertir", subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }) { [weak self] in
+            warning: L("The original files are deleted from the drive after conversion and are not backed up. This cannot be undone."),
+            confirmLabel: L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }) { [weak self] in
             guard let self else { return }
             let steps = items.map { item in
                 Step(folder: item.albumFolder, file: item.track.url.lastPathComponent,
-                     stage: "\(AppModel.size(item.track.fileSize)) → environ \(AppModel.size(item.estimatedSize))",
+                     stage: L("%1$@ → about %2$@", "\(AppModel.size(item.track.fileSize))", "\(AppModel.size(item.estimatedSize))"),
                      conversion: item.track.url.pathExtension.uppercased() + " → MP3")
             }
-            self.run("Gain de place…", work: { progress, flag in
+            self.run(L("Freeing up space…"), work: { progress, flag in
                 Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
             }, completion: { result in
                 self.refresh(Array(Set(items.map(\.albumFolder))))
                 let touched = Set(items.map(\.albumFolder))
-                var sheet = self.reportSheet("Conversion terminée", result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })
-                sheet.message = counted(result.report.converted.count, "fichier converti", "fichiers convertis")
-                    + ", \(AppModel.size(result.bytesFreed)) libérés sur la carte."
+                var sheet = self.reportSheet(L("Conversion finished"), result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })
+                sheet.message = counted(result.report.converted.count, "file converted", "files converted")
+                    + L(", %@ freed on the drive.", "\(AppModel.size(result.bytesFreed))")
                 self.report = sheet
             })
         }
@@ -838,11 +885,11 @@ final class AppModel: ObservableObject {
         guard let source, !isBusy else { return }
         let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
         confirmation = Confirmation(
-            title: "Supprimer « \(album.displayName) »",
-            summary: "\(AppModel.size(bytes)) seront libérés · dossier « \(relativePath(album)) ».",
+            title: L("Delete “%@”", "\(album.displayName)"),
+            summary: L("%1$@ will be freed · folder “%2$@”.", "\(AppModel.size(bytes))", "\(relativePath(album))"),
             lines: [],
-            warning: "L'album est effacé de la carte, avec les autres fichiers de son dossier. C'est irréversible.",
-            confirmLabel: "Supprimer", subjects: [subject(album)]) { [weak self] in
+            warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
+            confirmLabel: L("Delete"), subjects: [subject(album)]) { [weak self] in
             guard let self else { return }
             self.player.stop()
             do {
@@ -850,10 +897,10 @@ final class AppModel: ObservableObject {
                 self.chosenCovers[album.folder] = nil
                 self.refresh([album.folder])
                 if self.selection == album.id { self.selection = nil }
-                self.toast("« \(album.displayName) » supprimé", "\(AppModel.size(freed)) libérés sur la carte.")
+                self.toast(L("“%@” deleted", "\(album.displayName)"), L("%@ freed on the drive.", "\(AppModel.size(freed))"))
             } catch {
                 self.refresh([album.folder])
-                self.report = ReportSheet(title: "Suppression incomplète", message: error.localizedDescription, lines: [], kind: .warning, subjects: [self.subject(album)])
+                self.report = ReportSheet(title: L("Deletion incomplete"), message: error.localizedDescription, lines: [], kind: .warning, subjects: [self.subject(album)])
             }
         }
     }
@@ -864,32 +911,32 @@ final class AppModel: ObservableObject {
         guard let source else { return }
         // A cover.jpg is still needed where tracks lack their embedded cover.
         let keepImages = Set(albums.filter { $0.has(.coverMissing) || $0.has(.coverPartial) }.map(\.folder))
-        run("Recherche des fichiers inutiles…", keepsPlaying: true, work: { _, _ in
+        run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
             (Cleaner.junkFiles(under: source), Cleaner.uselessFiles(under: source, keepImagesIn: keepImages))
         }, completion: { [weak self] hidden, useless in
             guard let self else { return }
             let files = hidden + useless
             guard !files.isEmpty else {
-                self.report = ReportSheet(title: "Rien à nettoyer", message: "La carte ne contient que de la musique.", lines: [], kind: .success)
+                self.report = ReportSheet(title: L("Nothing to clean up"), message: L("The drive holds nothing but music."), lines: [], kind: .success)
                 return
             }
             var lines: [String] = []
-            if !hidden.isEmpty { lines.append("Fichiers cachés de macOS (._*, .DS_Store) — \(hidden.count)") }
-            let kinds = Dictionary(grouping: useless) { $0.pathExtension.isEmpty ? "sans extension" : "." + $0.pathExtension.lowercased() }
+            if !hidden.isEmpty { lines.append(L("Hidden macOS files (._*, .DS_Store) — %@", "\(hidden.count)")) }
+            let kinds = Dictionary(grouping: useless) { $0.pathExtension.isEmpty ? L("no extension") : "." + $0.pathExtension.lowercased() }
             lines += kinds.sorted { $0.value.count > $1.value.count }.map { kind, list in
-                "Fichiers \(kind) — \(list.count)\(list.count <= 2 ? " : " + list.map(\.lastPathComponent).joined(separator: ", ") : "")"
+                L("%1$@ files — %2$@%3$@", "\(kind)", "\(list.count)", "\(list.count <= 2 ? " : " + list.map(\.lastPathComponent).joined(separator: ", ") : "")")
             }
             let bytes = files.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
             self.confirmation = Confirmation(
-                title: "Nettoyer", summary: counted(files.count, "fichier inutile à la voiture sera supprimé", "fichiers inutiles à la voiture seront supprimés") + " (\(AppModel.size(bytes))).",
+                title: L("Clean up"), summary: counted(files.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + " (\(AppModel.size(bytes))).",
                 lines: lines,
-                warning: useless.isEmpty ? nil : "Tout ce qui n'est pas de la musique est effacé de la carte : dossiers et fichiers audio restent en place. C'est irréversible.",
-                confirmLabel: "Supprimer") { [weak self] in
+                warning: useless.isEmpty ? nil : L("Everything that is not music is erased from the drive: folders and audio files stay in place. This cannot be undone."),
+                confirmLabel: L("Delete")) { [weak self] in
                     let failed = Cleaner.delete(files)
                     Cleaner.pruneEmptyFolders(parentsOf: files, root: source)
-                    self?.report = ReportSheet(title: "Nettoyage terminé",
-                                               message: counted(files.count - failed.count, "fichier supprimé", "fichiers supprimés") + ", \(AppModel.size(bytes)) libérés.",
-                                               lines: failed.map { "Échec — \($0.lastPathComponent)" },
+                    self?.report = ReportSheet(title: L("Cleanup finished"),
+                                               message: counted(files.count - failed.count, "file deleted", "files deleted") + L(", %@ freed.", "\(AppModel.size(bytes))"),
+                                               lines: failed.map { ReportMark.failed + $0.lastPathComponent },
                                                kind: failed.isEmpty ? .success : .warning)
                 }
         })
@@ -904,14 +951,14 @@ final class AppModel: ObservableObject {
     func eject(_ url: URL) {
         let isOpen = source?.standardizedFileURL.path == url.standardizedFileURL.path
         if isOpen {
-            guard !isBusy else { message = "Un travail est en cours sur cette carte : attendez sa fin avant de l'éjecter."; return }
+            guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
             player.stop()
         }
         do {
             try NSWorkspace.shared.unmountAndEjectDevice(at: url)
             volumesChanged()
         } catch {
-            message = "Éjection impossible : \(error.localizedDescription)"
+            message = L("Cannot eject: %@", "\(error.localizedDescription)")
         }
     }
 }

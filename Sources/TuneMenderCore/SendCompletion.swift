@@ -134,15 +134,15 @@ public enum SendCompletion {
                 guard track.title.trimmingCharacters(in: .whitespaces).isEmpty, let position = positions[track.path] else { return false }
                 return known?.titles[key(disc: position.disc, number: position.number)] != nil
             }.count
-            if online > 0 { gains.append(online == 1 ? "1 titre trouvé en ligne" : "\(online) titres trouvés en ligne") }
+            if online > 0 { gains.append(online == 1 ? L("1 title found online") : L("%@ titles found online", "\(online)")) }
             let named = needs.titles - online
-            if named > 0 { gains.append(named == 1 ? "1 titre tiré du nom du fichier" : "\(named) titres tirés du nom des fichiers") }
+            if named > 0 { gains.append(named == 1 ? L("1 title taken from the file name") : L("%@ titles taken from the file names", "\(named)")) }
         }
         if needs.year {
-            if let year = known?.year, year.count == 4 { gains.append("année \(year) trouvée en ligne") } else { lacks.append("année") }
+            if let year = known?.year, year.count == 4 { gains.append(L("year %@ found online", "\(year)")) } else { lacks.append(L("year")) }
         }
         if needs.cover {
-            if let hash = known?.pictureHash, !hash.isEmpty { gains.append("pochette trouvée en ligne") } else { lacks.append("pochette") }
+            if let hash = known?.pictureHash, !hash.isEmpty { gains.append(L("cover found online")) } else { lacks.append(L("cover")) }
         }
         return (gains, lacks)
     }

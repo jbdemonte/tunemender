@@ -46,10 +46,10 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .all: return "Tous"
-        case .toCheck: return "À vérifier"
-        case .compilations: return "Compilations"
-        case .notOnCard: return "Pas sur la carte"
+        case .all: return L("All")
+        case .toCheck: return L("To check")
+        case .compilations: return L("Compilations")
+        case .notOnCard: return L("Not on the drive")
         }
     }
 }
@@ -60,9 +60,9 @@ enum LibraryMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .albums: return "Albums"
-        case .artists: return "Artistes"
-        case .genres: return "Genres"
+        case .albums: return L("Albums")
+        case .artists: return L("Artists")
+        case .genres: return L("Genres")
         }
     }
     var icon: String {
@@ -79,12 +79,12 @@ enum LibrarySort: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .name: return "Nom de l'album"
-        case .artist: return "Artiste"
-        case .year: return "Année, les plus récents d'abord"
-        case .size: return "Taille, les plus gros d'abord"
-        case .recent: return "Ajout récent"
-        case .genre: return "Genre"
+        case .name: return L("Album name")
+        case .artist: return L("Artist")
+        case .year: return L("Year, newest first")
+        case .size: return L("Size, largest first")
+        case .recent: return L("Recently added")
+        case .genre: return L("Genre")
         }
     }
     var icon: String {
@@ -133,7 +133,8 @@ final class LibraryStore: ObservableObject {
     @Published var genreFilter: String? { didSet { if genreFilter != oldValue { detailFilter = nil } } }
     @Published var detailFilter: String?
     /// Genres chosen by hand, by album.
-    @Published private(set) var manualGenres = UserDefaults.standard.dictionary(forKey: "libraryGenres") as? [String: String] ?? [:]
+    @Published private(set) var manualGenres = (UserDefaults.standard.dictionary(forKey: "libraryGenres") as? [String: String] ?? [:])
+        .mapValues { $0.isEmpty ? $0 : Genres.shown($0) }
     /// Files indexed before genres were read: the next refresh reads them again.
     private(set) var needsGenres = false
     /// Album the grid must scroll to and point out for a moment.
@@ -143,7 +144,8 @@ final class LibraryStore: ObservableObject {
 
     func setGenre(_ family: String?, for album: LibraryAlbum) {
         manualGenres[album.matchKey] = family
-        UserDefaults.standard.set(manualGenres, forKey: "libraryGenres")
+        // Saved by their English name, so that changing the language keeps them.
+        UserDefaults.standard.set(manualGenres.mapValues { $0.isEmpty ? $0 : Genres.saved($0) }, forKey: "libraryGenres")
         regroup()
     }
 
@@ -172,7 +174,7 @@ final class LibraryStore: ObservableObject {
 
     private var images: [String: CGImage] = [:]
 
-    static let defaultName = "Ma musique"
+    static let defaultName = L("My music")
 
     /// The places that hold music, all collections together.
     @Published private(set) var sources: [MusicSource] = [] { didSet { saveSources() } }
@@ -301,7 +303,7 @@ final class LibraryStore: ObservableObject {
         } else {
             let pending = libraries.flatMap(\.pending)
             var split = sources.map { LibraryInfo(name: $0.label, sources: [$0.id]) }
-            if !pending.isEmpty { split.append(LibraryInfo(name: "En attente", pending: pending)) }
+            if !pending.isEmpty { split.append(LibraryInfo(name: L("Waiting"), pending: pending)) }
             libraries = split
         }
         if shown { activeID = connected.first?.id }
@@ -318,12 +320,12 @@ final class LibraryStore: ObservableObject {
             stopCoverSearch()
             activeID = nil
             loadedID = nil
-            model?.toast("« \(shown.name) » déconnectée", "Elle reviendra telle quelle quand son média sera là.", kind: .info)
+            model?.toast(L("“%@” disconnected", "\(shown.name)"), L("It will come back as it was when its medium is there."), kind: .info)
         } else if signature(shown) != loadedSignature {
             let before = albums.count
             reload()
-            model?.toast(albums.count >= before ? "Emplacement connecté" : "Emplacement déconnecté",
-                         counted(abs(albums.count - before), "album", "albums") + (albums.count >= before ? " en plus." : " en moins, gardés pour son retour."), kind: .info)
+            model?.toast(albums.count >= before ? L("Location connected") : L("Location disconnected"),
+                         counted(abs(albums.count - before), "album", "albums") + (albums.count >= before ? L(" more.") : L(" fewer, kept for its return.")), kind: .info)
         }
     }
 
@@ -347,8 +349,8 @@ final class LibraryStore: ObservableObject {
         panel.resolvesAliases = true
         // Mounted shares are real folders here, unlike in the "Network" view.
         panel.directoryURL = URL(fileURLWithPath: "/Volumes")
-        panel.message = "Choisissez le ou les dossiers de votre musique."
-        panel.prompt = "Ajouter"
+        panel.message = L("Choose the folder or folders of your music.")
+        panel.prompt = L("Add")
         return panel.runModal() == .OK ? panel.urls : []
     }
 
@@ -482,16 +484,16 @@ final class LibraryStore: ObservableObject {
         var missing = albumsWithoutCover()
         let retrying = missing.isEmpty
         if retrying { missing = albumsWithoutCover(retry: true) }
-        guard !missing.isEmpty else { model.message = "Tous les albums de cette bibliothèque ont une pochette."; return }
+        guard !missing.isEmpty else { model.message = L("All the albums of this library have a cover."); return }
         let minutes = max(1, missing.count * 2 / 60)
         model.confirmation = Confirmation(
-            title: "Chercher les pochettes manquantes",
-            summary: counted(missing.count, "album sans pochette", "albums sans pochette")
-                + (retrying ? " (déjà cherchés sans succès : nouvel essai)" : "") + " · environ \(minutes) min, en arrière-plan.",
-            lines: ["Le titre et l'artiste de ces albums sont envoyés à musicbrainz.org pour trouver l'album ; l'image vient de coverartarchive.org.",
-                    "Les images sont gardées sur ce Mac. Rien n'est écrit dans la bibliothèque.",
-                    "Seules les correspondances nettes sont retenues ; une mauvaise pochette se retire depuis le menu « … » de l'album."],
-            warning: nil, confirmLabel: "Chercher", subjects: missing.map { model.subject($0) }) { [weak self] in self?.startCoverSearch(missing) }
+            title: L("Search for missing covers"),
+            summary: counted(missing.count, "album without a cover", "albums without a cover")
+                + (retrying ? L(" (already searched without success: trying again)") : "") + L(" · about %@ min, in the background.", "\(minutes)"),
+            lines: [L("The title and artist of these albums are sent to musicbrainz.org to find the album; the picture comes from coverartarchive.org."),
+                    L("The pictures are kept on this Mac. Nothing is written to the library."),
+                    L("Only clear matches are kept; a wrong cover can be removed from the album's “…” menu.")],
+            warning: nil, confirmLabel: L("Search"), subjects: missing.map { model.subject($0) }) { [weak self] in self?.startCoverSearch(missing) }
     }
 
     func searchCover(for album: LibraryAlbum) {
@@ -509,7 +511,7 @@ final class LibraryStore: ObservableObject {
             for album in list {
                 // An album being sent goes first: wait until its search is over.
                 while self?.model?.urgentSearch == true, !Task.isCancelled {
-                    self?.coverJob?.current = "En pause : priorité à l'envoi"
+                    self?.coverJob?.current = L("Paused: sending comes first")
                     try? await Task.sleep(nanoseconds: 300_000_000)
                 }
                 if Task.isCancelled { break }
@@ -548,17 +550,17 @@ final class LibraryStore: ObservableObject {
             self.coverTask = nil
             guard let job, let model = self.model else { return }
             if list.count == 1, failure == nil {
-                if skipped > 0 { model.toast("Service occupé", "MusicBrainz n'a pas répondu pour « \(list[0].title) ». Réessayez dans un instant.", kind: .info) }
-                else if job.found == 0 { model.toast("Aucune pochette trouvée", "« \(list[0].title) » : rien d'assez sûr en ligne.", kind: .info) }
-                else { model.toast("Pochette trouvée", "« \(list[0].title) »") }
+                if skipped > 0 { model.toast(L("Service busy"), L("MusicBrainz did not answer for “%@”. Try again in a moment.", "\(list[0].title)"), kind: .info) }
+                else if job.found == 0 { model.toast(L("No cover found"), L("“%@”: nothing reliable enough online.", "\(list[0].title)"), kind: .info) }
+                else { model.toast(L("Cover found"), "« \(list[0].title) »") }
                 return
             }
             model.report = ReportSheet(
-                title: failure == nil ? "Pochettes cherchées" : "Recherche interrompue",
-                message: counted(job.found, "pochette trouvée", "pochettes trouvées") + " pour " + counted(job.done, "album cherché", "albums cherchés")
-                    + (job.done < job.total ? " sur \(job.total)." : "."),
-                lines: (failure.map { ["Erreur : \($0)", "Relancez la recherche plus tard : elle reprendra où elle s'est arrêtée."] } ?? [])
-                    + (failure == nil && skipped > 0 ? [counted(skipped, "album sans réponse du service", "albums sans réponse du service") + " : relancez la recherche pour les reprendre."] : []),
+                title: failure == nil ? L("Covers searched") : L("Search interrupted"),
+                message: counted(job.found, "cover found", "covers found") + L(" for ") + counted(job.done, "album searched", "albums searched")
+                    + (job.done < job.total ? L(" of %@.", "\(job.total)") : "."),
+                lines: (failure.map { [L("Error: %@", "\($0)"), L("Run the search again later: it will resume where it stopped.")] } ?? [])
+                    + (failure == nil && skipped > 0 ? [counted(skipped, "album with no answer from the service", "albums with no answer from the service") + L(": run the search again to retry them.")] : []),
                 kind: failure == nil ? .success : .warning)
         }
     }
@@ -650,7 +652,7 @@ final class LibraryStore: ObservableObject {
     func refresh() {
         guard let model, let library = active else { return }
         guard isConnected(library) else {
-            model.message = "« \(library.name) » n'est pas connectée : montez le volume, puis actualisez."
+            model.message = L("“%@” is not connected: mount the volume, then refresh.", "\(library.name)")
             return
         }
         let known = tracks
@@ -658,7 +660,7 @@ final class LibraryStore: ObservableObject {
         let folders = places.values.sorted { $0.path < $1.path }
         let first = known.isEmpty
         defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = library.name }
-        model.run(first ? "Lecture de « \(library.name) »…" : "Actualisation de « \(library.name) »…", keepsPlaying: true, work: { _, flag in
+        model.run(first ? L("Reading “%@”…", "\(library.name)") : L("Refreshing “%@”…", "\(library.name)"), keepsPlaying: true, work: { _, flag in
             LibraryIndex.refresh(folders: folders, known: known, status: { status in
                 Task { @MainActor in
                     // A late message must not bring back an earlier stage.
@@ -675,15 +677,15 @@ final class LibraryStore: ObservableObject {
             self.regroup()
             var lines: [String] = []
             if !result.unreachable.isEmpty {
-                lines.append("Dossier inaccessible : " + result.unreachable.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
-                             + ". Ce qui en était connu est gardé tel quel.")
-            } else if result.cancelled { lines.append("Lecture interrompue : « Actualiser » la reprendra où elle s'est arrêtée.") }
+                lines.append(L("Folder not accessible: ") + result.unreachable.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
+                             + L(". What was known of it is kept as is."))
+            } else if result.cancelled { lines.append(L("Reading interrupted: “Refresh” will resume where it stopped.")) }
             let toCheck = self.albums.filter { !$0.isSure }.count
-            if toCheck > 0 { lines.append(counted(toCheck, "album à vérifier", "albums à vérifier") + " : voir la pastille « À vérifier ».") }
-            let title = first ? "Collection lue" : "Collection à jour"
-            let message = counted(self.albums.count, "album", "albums") + ", " + counted(result.tracks.count, "piste", "pistes")
-                + (first ? "." : " · " + counted(after.subtracting(before).count, "nouveau fichier", "nouveaux fichiers")
-                   + ", " + counted(before.subtracting(after).count, "disparu", "disparus") + ".")
+            if toCheck > 0 { lines.append(counted(toCheck, "album to check", "albums to check") + L(": see the “To check” filter.")) }
+            let title = first ? L("Collection read") : L("Collection up to date")
+            let message = counted(self.albums.count, "album", "albums") + ", " + counted(result.tracks.count, "track", "tracks")
+                + (first ? "." : " · " + counted(after.subtracting(before).count, "new file", "new files")
+                   + ", " + counted(before.subtracting(after).count, "gone", "gone") + ".")
             // Nothing to read into: a notice is enough.
             if result.cancelled || !result.unreachable.isEmpty { model.report = ReportSheet(title: title, message: message, lines: lines, kind: .warning) }
             else { model.toast(title, message + (lines.isEmpty ? "" : " " + lines.joined(separator: " "))) }
@@ -808,13 +810,13 @@ final class LibraryStore: ObservableObject {
         let count = wanted.reduce(0) { $0 + $1.tracks.count }, bytes = wanted.reduce(Int64(0)) { $0 + $1.bytes }
         let names = Set(wanted.compactMap { album in sources(of: library).first { place in places[place.id].map { (album.root + "/").hasPrefix($0.path + "/") } ?? false }?.label })
         model.confirmation = Confirmation(
-            title: wanted.count == 1 ? "Supprimer cet album de la collection" : "Supprimer \(wanted.count) albums de la collection",
-            summary: counted(count, "fichier", "fichiers") + " · " + AppModel.size(bytes) + " sur « " + names.sorted().joined(separator: ", ") + " ».",
+            title: wanted.count == 1 ? L("Delete this album from the collection") : L("Delete %@ albums from the collection", "\(wanted.count)"),
+            summary: counted(count, "file", "files") + " · " + AppModel.size(bytes) + L(" on “") + names.sorted().joined(separator: ", ") + " ».",
             lines: [],
-            warning: "Les fichiers de musique sont effacés de leur emplacement, avec les pochettes et notes des dossiers ainsi vidés. Sur un partage réseau il n'y a pas de corbeille : c'est définitif.",
-            confirmLabel: "Supprimer", subjects: wanted.map { model.subject($0) }) { [weak self] in
+            warning: L("The music files are erased from their location, along with the covers and notes of the folders thus emptied. On a network share there is no Trash: it is final."),
+            confirmLabel: L("Delete"), subjects: wanted.map { model.subject($0) }) { [weak self] in
             guard let self else { return }
-            model.run("Suppression dans la collection…", place: .collection, work: { progress, flag -> LibraryRemover.Outcome in
+            model.run(L("Deleting from the collection…"), place: .collection, work: { progress, flag -> LibraryRemover.Outcome in
                 var total = LibraryRemover.Outcome()
                 for (index, album) in wanted.enumerated() {
                     if flag.isCancelled { break }
@@ -822,11 +824,11 @@ final class LibraryStore: ObservableObject {
                         model.progress?.albumTitle = album.title
                         model.progress?.albumArtist = album.artist
                         model.progress?.coverHash = album.coverHash
-                        model.progress?.stage = counted(album.tracks.count, "fichier effacé", "fichiers effacés") + " · " + AppModel.size(album.bytes)
+                        model.progress?.stage = counted(album.tracks.count, "file erased", "files erased") + " · " + AppModel.size(album.bytes)
                     }
                     progress(index, wanted.count)
                     guard let root = places.values.first(where: { (album.root + "/").hasPrefix($0.path + "/") }) else {
-                        total.failures.append("\(album.title) : emplacement introuvable")
+                        total.failures.append(L("%@: location not found", "\(album.title)"))
                         continue
                     }
                     let one = LibraryRemover.delete(album, root: root)
@@ -844,12 +846,12 @@ final class LibraryStore: ObservableObject {
                 self.selected = []
                 self.regroup()
                 if outcome.failures.isEmpty {
-                    model.toast(wanted.count == 1 ? "« \(wanted[0].title) » supprimé" : counted(wanted.count, "album supprimé", "albums supprimés"),
-                                AppModel.size(outcome.freed) + " libérés" + (outcome.trashed > 0 ? ", fichiers mis à la corbeille." : "."))
+                    model.toast(wanted.count == 1 ? L("“%@” deleted", "\(wanted[0].title)") : counted(wanted.count, "album deleted", "albums deleted"),
+                                AppModel.size(outcome.freed) + L(" freed") + (outcome.trashed > 0 ? L(", files moved to the Trash.") : "."))
                 } else {
-                    model.report = ReportSheet(title: "Suppression incomplète",
-                                               message: counted(outcome.removed.count, "fichier supprimé", "fichiers supprimés") + ".",
-                                               lines: outcome.failures.map { "Échec — \($0)" }, kind: .warning,
+                    model.report = ReportSheet(title: L("Deletion incomplete"),
+                                               message: counted(outcome.removed.count, "file deleted", "files deleted") + ".",
+                                               lines: outcome.failures.map { ReportMark.failed + $0 }, kind: .warning,
                                                subjects: wanted.map { model.subject($0) })
                 }
             })
@@ -868,7 +870,7 @@ extension AppModel {
     /// Copies library albums onto the open card, one folder each, completed and after confirmation.
     func sendFromLibrary(_ albums: [LibraryAlbum]) {
         guard !albums.isEmpty, !isBusy else { return }
-        guard source != nil else { message = "Ouvrez d'abord une carte SD (ou un dossier) : c'est là que les albums seront copiés."; return }
+        guard source != nil else { message = L("Open a drive (or a folder) first: that is where the albums will be copied."); return }
         let existing = library.onCard
         let incomplete = completeOnline ? albums.filter { !existing.contains($0.matchKey) && !library.onlineNeeds($0).isEmpty } : []
         guard !incomplete.isEmpty else { confirmSend(albums); return }
@@ -878,19 +880,19 @@ extension AppModel {
         }
         if UserDefaults.standard.bool(forKey: "completeOnlineAccepted") { start(); return }
         confirmation = Confirmation(
-            title: "Compléter en ligne avant l'envoi",
-            summary: (incomplete.count == 1 ? "Il manque des titres, l'année ou la pochette à cet album." : "Il manque des titres, l'année ou la pochette à " + counted(incomplete.count, "album", "albums") + "."),
-            lines: ["Le titre et l'artiste de ces albums sont envoyés à musicbrainz.org ; la pochette vient de coverartarchive.org.",
-                    "Ce qui est trouvé va dans la copie sur la carte. Les fichiers de la collection ne sont pas modifiés.",
-                    "Cette question n'est posée qu'une fois ; l'option se coupe dans Réglages → Recherche en ligne."],
-            warning: nil, confirmLabel: "Chercher et continuer", subjects: incomplete.map { subject($0) }, action: start)
+            title: L("Complete online before sending"),
+            summary: (incomplete.count == 1 ? L("Titles, the year or the cover are missing on this album.") : L("Titles, the year or the cover are missing on ") + counted(incomplete.count, "album", "albums") + "."),
+            lines: [L("The title and artist of these albums are sent to musicbrainz.org; the cover comes from coverartarchive.org."),
+                    L("What is found goes into the copy on the drive. The collection's files are not modified."),
+                    L("This is only asked once; the option is turned off in Settings → Online search.")],
+            warning: nil, confirmLabel: L("Search and continue"), subjects: incomplete.map { subject($0) }, action: start)
     }
 
     /// Asks MusicBrainz for what the albums lack, one after the other, showing what comes back.
     private func searchOnline(_ albums: [LibraryAlbum], then: @escaping @MainActor () -> Void) {
         let flag = CancelFlag()
         cancelFlag = flag
-        var panel = Progress(title: "Recherche en ligne…", keepsPlaying: true)
+        var panel = Progress(title: L("Searching online…"), keepsPlaying: true)
         panel.total = albums.count
         panel.place = .online
         progress = panel
@@ -904,23 +906,23 @@ extension AppModel {
                 guard let self, !flag.isCancelled else { break }
                 let needs = self.library.onlineNeeds(album)
                 var wanted: [String] = []
-                if needs.titles > 0 { wanted.append(counted(needs.titles, "titre", "titres")) }
-                if needs.year { wanted.append("année") }
-                if needs.cover { wanted.append("pochette") }
+                if needs.titles > 0 { wanted.append(counted(needs.titles, "title", "titles")) }
+                if needs.year { wanted.append(L("year")) }
+                if needs.cover { wanted.append(L("cover")) }
                 self.progress?.albumTitle = album.title
                 self.progress?.albumArtist = album.artist
                 self.progress?.coverHash = album.coverHash
-                self.progress?.stage = "Cherche : " + wanted.joined(separator: ", ")
+                self.progress?.stage = L("Looking for: ") + wanted.joined(separator: ", ")
                 self.progress?.note = ""
                 do {
                     let found = try await SendCompletion.fetch(album, needs: needs, search: search)
                     self.library.remember(found, for: album)
                     var news: [String] = []
-                    if !found.titles.isEmpty { news.append(counted(found.titles.count, "titre trouvé", "titres trouvés")) }
-                    if found.year.count == 4 { news.append("année \(found.year)") }
-                    if !found.pictureHash.isEmpty { news.append("pochette trouvée") }
+                    if !found.titles.isEmpty { news.append(counted(found.titles.count, "title found", "titles found")) }
+                    if found.year.count == 4 { news.append(L("year %@", "\(found.year)")) }
+                    if !found.pictureHash.isEmpty { news.append(L("cover found")) }
                     self.progress?.coverHash = self.library.album(album.id)?.coverHash ?? album.coverHash
-                    self.progress?.stage = news.isEmpty ? "Rien d'assez sûr en ligne" : ""
+                    self.progress?.stage = news.isEmpty ? L("Nothing reliable enough online") : ""
                     self.progress?.note = news.joined(separator: " · ")
                     misses = 0
                 } catch {
@@ -928,7 +930,7 @@ extension AppModel {
                     // no network or the service is down, the rest is sent with what the files hold.
                     failure = error.localizedDescription
                     misses += 1
-                    self.progress?.stage = "Service indisponible : envoyé tel quel"
+                    self.progress?.stage = L("Service unavailable: sent as is")
                     if misses >= 2 { break }
                 }
                 if self.progress?.firstDone == nil { self.progress?.firstDone = Date() }
@@ -939,7 +941,7 @@ extension AppModel {
             guard let self else { return }
             self.progress = nil
             if flag.isCancelled { return }
-            if let failure { self.toast("Recherche en ligne interrompue", failure + " — l'envoi continue avec ce que les fichiers contiennent.", kind: .info) }
+            if let failure { self.toast(L("Online search interrupted"), failure + L(" — sending continues with what the files hold."), kind: .info) }
             then()
         }
     }
@@ -961,18 +963,18 @@ extension AppModel {
         for album in sent {
             let summary = SendCompletion.summary(album, known: completions[album.matchKey])
             let prefix = sent.count == 1 ? "" : "\(album.title) — "
-            if !summary.gains.isEmpty { lines.append(prefix + "Complété : " + summary.gains.joined(separator: ", ")) }
-            if !summary.lacks.isEmpty { lines.append(prefix + "Restera sans " + summary.lacks.joined(separator: " ni ")) }
+            if !summary.gains.isEmpty { lines.append(prefix + L("Completed: ") + summary.gains.joined(separator: ", ")) }
+            if !summary.lacks.isEmpty { lines.append(prefix + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
         }
-        lines += result.alreadyThere.map { "Sauté — \($0.title) : déjà sur la carte" }
-        if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "fichier déjà présent, sauté", "fichiers déjà présents, sautés")) }
-        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "fichier OGG refusé", "fichiers OGG refusés") + ". \(Converter.installHint)") }
+        lines += result.alreadyThere.map { ReportMark.skipped + L("%@: already on the drive", "\($0.title)") }
+        if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
+        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "OGG file refused", "OGG files refused") + ". \(Converter.installHint)") }
         guard !plan.items.isEmpty else {
-            report = ReportSheet(title: "Rien à envoyer", message: result.alreadyThere.isEmpty ? "Aucun fichier à copier." : "Ces albums sont déjà sur la carte.", lines: lines)
+            report = ReportSheet(title: L("Nothing to send"), message: result.alreadyThere.isEmpty ? L("No files to copy.") : L("These albums are already on the drive."), lines: lines)
             return
         }
         guard plan.hasEnoughSpace else {
-            report = ReportSheet(title: "Pas assez de place", message: "Il faut \(AppModel.size(plan.totalBytes)), il reste \(AppModel.size(plan.freeBytes)) sur « \(source.lastPathComponent) ».", lines: [], kind: .warning)
+            report = ReportSheet(title: L("Not enough room"), message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(plan.totalBytes))", "\(AppModel.size(plan.freeBytes))", "\(source.lastPathComponent)"), lines: [], kind: .warning)
             return
         }
         // The importer goes folder by folder: the panel follows the same order.
@@ -983,8 +985,8 @@ extension AppModel {
         let albumCount = Set(plan.items.map(\.destinationFolder)).count
         // Sending was asked for: it starts right away, and "Annuler" in the panel stops it.
         let model = self
-        let gains = lines.filter { $0.contains("Complété : ") || $0.contains("Restera sans ") }
-        self.run("Envoi sur « \(source.lastPathComponent) »…", keepsPlaying: true, work: { progress, flag in
+        let gains = lines.filter { $0.contains(L("Completed: ")) || $0.contains(L("Will stay without ")) }
+        self.run(L("Sending to “%@”…", "\(source.lastPathComponent)"), keepsPlaying: true, work: { progress, flag in
             // Says which file is on its way: a FLAC to convert takes a while.
             let report: @Sendable (Int, Int) -> Void = { done, total in
                 progress(done, total)
@@ -995,7 +997,7 @@ extension AppModel {
                     model.progress?.albumTitle = album?.title ?? item.destinationFolder.lastPathComponent
                     model.progress?.albumArtist = album?.artist ?? ""
                     model.progress?.coverHash = album?.coverHash ?? ""
-                    model.progress?.stage = item.needsConversion ? "Tags et pochette ajoutés" : "Copie, tags et pochette"
+                    model.progress?.stage = item.needsConversion ? L("Tags and cover added") : L("Copy, tags and cover")
                     model.progress?.conversion = item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : ""
                     model.progress?.detail = item.destinationName
                 }
@@ -1007,10 +1009,10 @@ extension AppModel {
             self.library.selecting = false
             // All went well: a notice is enough. Anything to read (failures, skipped files) keeps its window.
             // After the refresh, with the covers as they are now.
-            let sheet = self.reportSheet("Envoi terminé", report, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })
+            let sheet = self.reportSheet(L("Sending finished"), report, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })
             if sheet.kind == .success, sheet.lines.isEmpty {
-                let what = sent.count == 1 ? "« \(sent[0].title) » envoyé" : counted(albumCount, "album envoyé", "albums envoyés")
-                self.toast(what + " sur « \(source.lastPathComponent) »", ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
+                let what = sent.count == 1 ? L("“%@” sent", "\(sent[0].title)") : counted(albumCount, "album sent", "albums sent")
+                self.toast(what + L(" on “%@”", "\(source.lastPathComponent)"), ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
             } else {
                 var sheet = sheet
                 sheet.lines = gains + sheet.lines
@@ -1061,7 +1063,7 @@ struct LibraryTile: View {
                             .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.brand : .black.opacity(0.35))
                             .shadow(radius: 2).padding(7)
                     } else if onCard {
-                        Label("Sur la carte", systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
+                        Label(L("On the drive"), systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
                             .padding(.horizontal, 7).padding(.vertical, 3).background(.green, in: Capsule()).padding(7)
                     }
                 }
@@ -1069,7 +1071,7 @@ struct LibraryTile: View {
                     if hovered, !store.selecting {
                         CoverButton(symbol: "trash.fill") { store.delete([album.id]) }
                             .padding(8)
-                            .help("Supprimer de la collection… (une confirmation est demandée)")
+                            .help(L("Delete from the collection… (a confirmation is asked)"))
                     } else if !album.isSure {
                         Image(systemName: "questionmark").font(.caption.weight(.bold)).foregroundStyle(.white)
                             .frame(width: 22, height: 22).background(.orange, in: Circle()).padding(7)
@@ -1123,14 +1125,14 @@ struct LibraryBrowser: View {
                          tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
                 }
                 Divider().frame(height: 18)
-                PopMenu(items: [PopItem(title: "Tous les genres", icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
+                PopMenu(items: [PopItem(title: L("All genres"), icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
                         + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
                             PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
-                        }) { Label(store.genreFilter ?? "Genre", systemImage: "guitars") }
+                        }) { Label(store.genreFilter ?? L("Genre"), systemImage: "guitars") }
                     .controlSize(.regular)
                 if store.genreFilter != nil {
                     Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Tous les genres")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
                 }
                 ForEach(details, id: \.self) { detail in
                     Chip(title: detail, count: nil, tint: Color.brand, selected: store.detailFilter == detail) {
@@ -1138,10 +1140,10 @@ struct LibraryBrowser: View {
                     }
                 }
                 if places.count > 1 {
-                    PopMenu(items: [PopItem(title: "Tous les emplacements", icon: "square.stack.3d.up", checked: store.sourceFilter == nil) { store.sourceFilter = nil }]
+                    PopMenu(items: [PopItem(title: L("All locations"), icon: "square.stack.3d.up", checked: store.sourceFilter == nil) { store.sourceFilter = nil }]
                             + places.map { place in
                                 PopItem(title: place.label, icon: "externaldrive", checked: store.sourceFilter == place.id) { store.sourceFilter = place.id }
-                            }) { Label(places.first { $0.id == store.sourceFilter }?.label ?? "Emplacement", systemImage: "externaldrive") }
+                            }) { Label(places.first { $0.id == store.sourceFilter }?.label ?? L("Location"), systemImage: "externaldrive") }
                         .controlSize(.regular)
                 }
             }
@@ -1159,7 +1161,7 @@ struct LibraryBrowser: View {
             Spacer(minLength: 12)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Artiste, album, titre ou genre", text: $store.search).textFieldStyle(.plain)
+                TextField(L("Artist, album, track or genre"), text: $store.search).textFieldStyle(.plain)
                 if !store.search.isEmpty {
                     Button { store.search = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -1170,13 +1172,13 @@ struct LibraryBrowser: View {
             .frame(maxWidth: 300)
             PopMenu(items: LibrarySort.allCases.map { sort in
                 PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
-            }) { Label("Trier", systemImage: "arrow.up.arrow.down") }
+            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down") }
             .controlSize(.regular)
             Button { store.selecting.toggle() } label: {
-                Label(store.selecting ? "Terminer" : "Sélectionner", systemImage: store.selecting ? "xmark" : "checkmark.circle")
+                Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "xmark" : "checkmark.circle")
             }
             .controlSize(.regular)
-            .help("Choisir plusieurs albums à envoyer sur la carte (ou ⌘-clic sur les pochettes)")
+            .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
         }
         .padding(.horizontal, 24).padding(.vertical, 12)
     }
@@ -1199,20 +1201,20 @@ struct LibraryBrowser: View {
         let chosen = store.albums.filter { store.selected.contains($0.id) }
         return HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
-            Text(chosen.isEmpty ? "Cliquez sur les albums à envoyer"
+            Text(chosen.isEmpty ? L("Click the albums to send")
                  : counted(chosen.count, "album", "albums") + " · " + AppModel.size(chosen.reduce(Int64(0)) { $0 + $1.bytes }))
                 .font(.callout.weight(.medium))
             Spacer()
             if chosen.count > 1 {
-                Button("Fusionner en un album") { store.join(chosen.map(\.id)) }
-                    .help("Ces albums n'en font qu'un : le choix est mémorisé, les fichiers ne sont pas modifiés")
+                Button(L("Merge into one album")) { store.join(chosen.map(\.id)) }
+                    .help(L("These albums are one: the choice is remembered, the files are not modified"))
             }
-            Button("Supprimer…") { store.delete(chosen.map(\.id)) }.disabled(chosen.isEmpty)
-                .help("Effacer ces albums de la collection, après confirmation")
-            Button("Tout désélectionner") { store.selected = [] }.disabled(chosen.isEmpty)
-            Button { store.send(chosen.map(\.id)) } label: { Label("Envoyer sur la carte", systemImage: "sdcard") }
+            Button(L("Delete…")) { store.delete(chosen.map(\.id)) }.disabled(chosen.isEmpty)
+                .help(L("Erase these albums from the collection, after confirmation"))
+            Button(L("Deselect all")) { store.selected = [] }.disabled(chosen.isEmpty)
+            Button { store.send(chosen.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
                 .buttonStyle(.pill(.primary)).disabled(chosen.isEmpty || model.source == nil)
-                .help(model.source == nil ? "Insérez une carte SD, ou ouvrez un dossier de destination" : "Copier ces albums sur la carte")
+                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy these albums to the drive"))
         }
         .controlSize(.regular)
         .padding(.horizontal, 20).padding(.vertical, 10)
@@ -1232,13 +1234,13 @@ struct LibraryBrowser: View {
                                 return NSItemProvider(object: store.dragging.joined(separator: "\n") as NSString)
                             }
                             .contextMenu {
-                                Button("Ouvrir") { store.openAlbum = album.id }
-                                Button("Lire") { player.play(in: album, cover: store.image(album.coverHash)) }
-                                Button("Envoyer sur la carte") { store.send(dragged(album)) }.disabled(model.source == nil)
+                                Button(L("Open")) { store.openAlbum = album.id }
+                                Button(L("Play")) { player.play(in: album, cover: store.image(album.coverHash)) }
+                                Button(L("Send to drive")) { store.send(dragged(album)) }.disabled(model.source == nil)
                                 Divider()
-                                Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
+                                Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
                                 Divider()
-                                Button("Supprimer de la collection…", role: .destructive) { store.delete(dragged(album)) }
+                                Button(L("Delete from the collection…"), role: .destructive) { store.delete(dragged(album)) }
                             }
                     }
                 }
@@ -1251,9 +1253,9 @@ struct LibraryBrowser: View {
                 if albums.isEmpty, !model.isBusy {
                     VStack(spacing: 10) {
                         Image(systemName: store.albums.isEmpty ? "music.note.house" : "magnifyingglass").font(.system(size: 40)).foregroundStyle(.secondary)
-                        Text(store.albums.isEmpty ? "Cette bibliothèque n'a pas encore été lue." : "Aucun album ne correspond.")
+                        Text(store.albums.isEmpty ? L("This library has not been read yet.") : L("No album matches."))
                             .font(.title3).foregroundStyle(.secondary)
-                        if store.albums.isEmpty { Button("Lire la bibliothèque") { store.refresh() } }
+                        if store.albums.isEmpty { Button(L("Read the library")) { store.refresh() } }
                     }
                 }
             }
@@ -1273,7 +1275,7 @@ struct LibraryBrowser: View {
         VStack(spacing: 0) {
             header
             if !store.isConnected(library) {
-                Label("« \(library.name) » n'est pas connectée : vous voyez son dernier état connu. Montez le volume pour écouter ou envoyer.", systemImage: "wifi.slash")
+                Label(L("“%@” is not connected: you see its last known state. Mount the volume to listen or send.", "\(library.name)"), systemImage: "wifi.slash")
                     .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24).padding(.bottom, 8)
             }
@@ -1302,9 +1304,9 @@ struct LibraryAlbumPage: View {
     private var facts: String {
         let minutes = album.duration / 60_000
         let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))"
-            : minutes >= 1 ? "\(minutes) min" : "\(album.duration / 1000) s"
-        var parts = [counted(album.tracks.count, "piste", "pistes"), duration, Quality.text(album.tracks), AppModel.size(album.bytes)]
-        if album.discs.count > 1 { parts.insert("\(album.discs.count) disques", at: 1) }
+            : minutes >= 1 ? L("%@ min", "\(minutes)") : "\(album.duration / 1000) s"
+        var parts = [counted(album.tracks.count, "track", "tracks"), duration, Quality.text(album.tracks), AppModel.size(album.bytes)]
+        if album.discs.count > 1 { parts.insert(L("%@ discs", "\(album.discs.count)"), at: 1) }
         return parts.joined(separator: " · ")
     }
 
@@ -1326,24 +1328,24 @@ struct LibraryAlbumPage: View {
             Button {
                 if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }
             } label: {
-                if playing { Label(player.isPlaying ? "Pause" : "Reprendre", systemImage: player.isPlaying ? "pause.fill" : "play.fill") }
-                else { Label("Lire", systemImage: "play.fill") }
+                if playing { Label(player.isPlaying ? L("Pause") : L("Resume"), systemImage: player.isPlaying ? "pause.fill" : "play.fill") }
+                else { Label(L("Play"), systemImage: "play.fill") }
             }
-            Button { store.send([album.id]) } label: { Label(onCard ? "Déjà sur la carte" : "Envoyer sur la carte", systemImage: onCard ? "checkmark" : "sdcard") }
+            Button { store.send([album.id]) } label: { Label(onCard ? L("Already on the drive") : L("Send to drive"), systemImage: onCard ? "checkmark" : "sdcard") }
                 .buttonStyle(.pill(.primary)).disabled(model.source == nil || onCard)
-                .help(model.source == nil ? "Insérez une carte SD, ou ouvrez un dossier de destination" : "Copier cet album sur la carte, converti et corrigé selon le profil")
+                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy this album to the drive, converted and fixed according to the profile"))
             PopMenu(items: [
-                PopItem(title: "Afficher dans le Finder", icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
+                PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
             ] + (album.ownCoverHash.isEmpty ? [
                 album.onlineCoverHash.isEmpty
-                    ? PopItem(title: "Chercher une pochette en ligne", icon: "globe") { store.searchCover(for: album) }
-                    : PopItem(title: "Retirer la pochette trouvée en ligne", icon: "photo.badge.minus") { store.removeOnlineCover(for: album) },
+                    ? PopItem(title: L("Search for a cover online"), icon: "globe") { store.searchCover(for: album) }
+                    : PopItem(title: L("Remove the cover found online"), icon: "photo.badge.minus") { store.removeOnlineCover(for: album) },
             ] : []) + [
-                PopItem(title: "Regrouper tout le dossier en un album", icon: "arrow.triangle.merge", dividerBefore: true) { store.mergeFolder(of: album) },
-                PopItem(title: "Séparer le dossier par tag album", icon: "arrow.triangle.branch") { store.splitFolder(of: album); store.openAlbum = nil },
-                PopItem(title: "Oublier mes corrections", icon: "arrow.uturn.backward") { store.forgetCorrections(for: album) },
-                PopItem(title: "Supprimer de la collection…", icon: "trash", destructive: true, dividerBefore: true) { store.delete([album.id]) },
-            ]) { Label("Plus", systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+                PopItem(title: L("Gather the whole folder into one album"), icon: "arrow.triangle.merge", dividerBefore: true) { store.mergeFolder(of: album) },
+                PopItem(title: L("Split the folder by album tag"), icon: "arrow.triangle.branch") { store.splitFolder(of: album); store.openAlbum = nil },
+                PopItem(title: L("Forget my corrections"), icon: "arrow.uturn.backward") { store.forgetCorrections(for: album) },
+                PopItem(title: L("Delete from the collection…"), icon: "trash", destructive: true, dividerBefore: true) { store.delete([album.id]) },
+            ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
         }
         .controlSize(.large)
     }
@@ -1355,7 +1357,7 @@ struct LibraryAlbumPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 5) {
                     if album.isSure {
-                        Label(album.manual ? "Regroupé par vos soins" : "Album reconnu", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Label(album.manual ? L("Gathered by you") : L("Album recognized"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     }
                     ForEach(album.reasons, id: \.self) { reason in
                         Label { Text(reason) } icon: { Image(systemName: "questionmark.circle.fill").foregroundStyle(.orange) }
@@ -1369,21 +1371,21 @@ struct LibraryAlbumPage: View {
                         Text(album.artist + (album.year.isEmpty ? "" : " · " + album.year)).font(.title2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .buttonStyle(.plain).disabled(artist == nil)
-                    .help(artist == nil ? "" : "Voir tous les albums de \(album.artist)")
+                    .help(artist == nil ? "" : L("See all albums by %@", "\(album.artist)"))
                 }
                 HStack(spacing: 8) {
                     PopMenu(items: (Genres.families + [Genres.none]).map { family in
                         PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: album.genre == family) {
                             store.setGenre(family == Genres.none ? "" : family, for: album)
                         }
-                    } + [PopItem(title: "Revenir au genre des fichiers", icon: "arrow.uturn.backward", dividerBefore: true) { store.setGenre(nil, for: album) }]) {
-                        Label(album.genre + (album.genreDetail.isEmpty ? "" : " · " + album.genreDetail) + (album.genreDeduced ? " (déduit)" : ""), systemImage: "guitars")
+                    } + [PopItem(title: L("Go back to the files' genre"), icon: "arrow.uturn.backward", dividerBefore: true) { store.setGenre(nil, for: album) }]) {
+                        Label(album.genre + (album.genreDetail.isEmpty ? "" : " · " + album.genreDetail) + (album.genreDeduced ? L(" (inferred)") : ""), systemImage: "guitars")
                     }
                     .controlSize(.small)
-                    .help(album.genreDeduced ? "Genre déduit des autres albums de l'artiste ; cliquez pour le changer" : "Changer le genre : gardé dans l'application, les fichiers ne sont pas modifiés")
+                    .help(album.genreDeduced ? L("Genre inferred from the artist's other albums; click to change it") : L("Change the genre: kept in the application, the files are not modified"))
                     Text(facts).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Text(album.folders.count == 1 ? album.folders[0] : "\(album.folders.count) dossiers sous \(album.root)")
+                Text(album.folders.count == 1 ? album.folders[0] : L("%1$@ folders under %2$@", "\(album.folders.count)", "\(album.root)"))
                     .font(.caption).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(1).truncationMode(.head)
                 actions.padding(.top, 12)
             }
@@ -1397,22 +1399,22 @@ struct LibraryAlbumPage: View {
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
             Button { store.openAlbum = nil } label: {
-                HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(store.openArtist == nil ? "Retour aux albums" : "Retour à l'artiste") }
+                HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(store.openArtist == nil ? L("Back to albums") : L("Back to the artist")) }
             }
             .keyboardShortcut(.cancelAction)
-            .help("Revenir à la grille de « \(store.active?.name ?? "la bibliothèque") » (Échap)")
+            .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the library"))"))
             Spacer()
             if let index {
-                Text("\(store.filter == .all ? "Album" : store.filter.label) \(index + 1) sur \(list.count)")
+                Text(L("%1$@ %2$@ of %3$@", "\(store.filter == .all ? L("Album") : store.filter.label)", "\(index + 1)", "\(list.count)"))
                     .font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
-                Button { store.openAlbum = list[index - 1].id } label: { Label("Précédent", systemImage: "chevron.left") }
+                Button { store.openAlbum = list[index - 1].id } label: { Label(L("Previous"), systemImage: "chevron.left") }
                     .disabled(index == 0)
-                    .help(index > 0 ? "Album précédent : \(list[index - 1].title)" : "Premier album")
+                    .help(index > 0 ? L("Previous album: %@", "\(list[index - 1].title)") : L("First album"))
                 Button { store.openAlbum = list[index + 1].id } label: {
-                    HStack(spacing: 5) { Text("Suivant"); Image(systemName: "chevron.right") }
+                    HStack(spacing: 5) { Text(L("Next")); Image(systemName: "chevron.right") }
                 }
                 .disabled(index + 1 >= list.count)
-                .help(index + 1 < list.count ? "Album suivant : \(list[index + 1].title)" : "Dernier album")
+                .help(index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].title)") : L("Last album"))
             }
         }
     }
@@ -1431,9 +1433,9 @@ struct LibraryAlbumPage: View {
                     HStack(spacing: 10) {
                         Text("").frame(width: 30)
                         Text("N°").frame(width: 36, alignment: .leading)
-                        Text("Titre").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Artiste").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Qualité").frame(width: 110, alignment: .trailing)
+                        Text(L("Title")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L("Artist")).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L("Quality")).frame(width: 110, alignment: .trailing)
                         Image(systemName: "clock").frame(width: 50, alignment: .trailing)
                     }
                     .font(.caption.weight(.semibold)).textCase(.uppercase).kerning(0.5).foregroundStyle(.tertiary)
@@ -1441,7 +1443,7 @@ struct LibraryAlbumPage: View {
                     Divider().padding(.bottom, 4)
                     ForEach(album.discs, id: \.self) { disc in
                         if album.discs.count > 1 {
-                            Label("Disque \(disc)", systemImage: "opticaldisc").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                            Label(L("Disc %@", "\(disc)"), systemImage: "opticaldisc").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 2)
                         }
                         ForEach(album.tracks.filter { $0.disc == disc }) { track in row(track).id(track.path) }

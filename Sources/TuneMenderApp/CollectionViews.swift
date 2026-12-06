@@ -106,10 +106,10 @@ struct GenresNotice: View {
         if store.needsGenres {
             HStack(spacing: 10) {
                 Image(systemName: "info.circle.fill").foregroundStyle(Color.brand)
-                Text("Les genres ne sont pas encore lus dans vos fichiers. « Actualiser » les relit tous une fois (une dizaine de minutes pour 12 000 fichiers sur un partage).")
+                Text(L("Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share)."))
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Button("Actualiser") { store.refresh() }
+                Button(L("Refresh")) { store.refresh() }
             }
             .padding(12)
             .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
@@ -126,10 +126,10 @@ struct LibraryArtistsGrid: View {
         let artists = byCount ? store.artists.sorted { ($0.albums.count, $1.name) > ($1.albums.count, $0.name) } : store.artists
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(counted(artists.count, "artiste", "artistes")).font(.callout).foregroundStyle(.secondary)
+                Text(counted(artists.count, "artist", "artists")).font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Chip(title: "Par nom", count: nil, tint: Color.brand, selected: !byCount) { byCount = false }
-                Chip(title: "Par nombre d'albums", count: nil, tint: Color.brand, selected: byCount) { byCount = true }
+                Chip(title: L("By name"), count: nil, tint: Color.brand, selected: !byCount) { byCount = false }
+                Chip(title: L("By number of albums"), count: nil, tint: Color.brand, selected: byCount) { byCount = true }
             }
             .padding(.horizontal, 24).padding(.bottom, 10)
             ScrollView {
@@ -139,7 +139,7 @@ struct LibraryArtistsGrid: View {
                                    caption: counted(artist.albums.count, "album", "albums")
                                        + (artist.appearsOn.isEmpty ? "" : " · +\(artist.appearsOn.count)"), round: true)
                             .onTapGesture { store.openArtist = artist.id }
-                            .help(artist.appearsOn.isEmpty ? artist.name : "\(artist.name) apparaît aussi sur \(counted(artist.appearsOn.count, "autre album", "autres albums"))")
+                            .help(artist.appearsOn.isEmpty ? artist.name : L("%1$@ also appears on %2$@", "\(artist.name)", "\(counted(artist.appearsOn.count, "other album", "other albums"))"))
                     }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
@@ -162,7 +162,7 @@ struct LibraryGenresGrid: View {
                         let albums = groups[name] ?? []
                         let artists = Set(albums.filter { !LibraryBrowse.isVarious($0) }.map { LibraryBrowse.artistKey($0.artist) }).count
                         MosaicTile(hashes: covers(albums), symbol: name == Genres.none ? "questionmark" : "guitars", title: name,
-                                   caption: counted(albums.count, "album", "albums") + (artists > 0 ? " · " + counted(artists, "artiste", "artistes") : ""))
+                                   caption: counted(albums.count, "album", "albums") + (artists > 0 ? " · " + counted(artists, "artist", "artists") : ""))
                             .onTapGesture {
                                 store.genreFilter = name
                                 store.filter = .all
@@ -207,7 +207,7 @@ struct LibrarySearchResults: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if !found.artists.isEmpty {
-                    title("Artistes", found.artists.count)
+                    title(L("Artists"), found.artists.count)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 110, maximum: 140), spacing: 18)], spacing: 16) {
                         ForEach(found.artists.prefix(24)) { artist in
                             MosaicTile(hashes: artist.covers, symbol: "music.mic", title: artist.name,
@@ -217,7 +217,7 @@ struct LibrarySearchResults: View {
                     }
                 }
                 if !albums.isEmpty {
-                    title("Albums", albums.count)
+                    title(L("Albums"), albums.count)
                     LazyVGrid(columns: tileColumns, spacing: 22) {
                         ForEach(albums) { album in
                             LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
@@ -226,7 +226,7 @@ struct LibrarySearchResults: View {
                     }
                 }
                 if !found.tracks.isEmpty {
-                    title("Titres", found.tracks.count)
+                    title(L("Tracks"), found.tracks.count)
                     VStack(spacing: 2) {
                         ForEach(found.tracks) { hit in
                             if let album = store.album(hit.albumID) {
@@ -234,19 +234,19 @@ struct LibrarySearchResults: View {
                                     LibraryTrackRow(track: hit.track, album: album, showsAlbum: true)
                                     Button { store.openAlbum = album.id } label: { Image(systemName: "chevron.right") }
                                         .buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8)
-                                        .help("Ouvrir « \(album.title) »")
+                                        .help(L("Open “%@”", "\(album.title)"))
                                 }
                             }
                         }
                     }
                     if found.tracks.count >= 60 {
-                        Text("Seuls les 60 premiers titres sont affichés : précisez la recherche.").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Only the first 60 tracks are shown: narrow the search.")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if found.isEmpty {
                     VStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").font(.system(size: 40)).foregroundStyle(.secondary)
-                        Text("Rien ne correspond à « \(store.search) ».").font(.title3).foregroundStyle(.secondary)
+                        Text(L("Nothing matches “%@”.", "\(store.search)")).font(.title3).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity).padding(.top, 80)
                 }
@@ -271,7 +271,7 @@ struct LibraryArtistPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 HStack {
-                    Button { store.openArtist = nil } label: { HStack(spacing: 5) { Image(systemName: "chevron.left"); Text("Retour") } }
+                    Button { store.openArtist = nil } label: { HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(L("Back")) } }
                         .keyboardShortcut(.cancelAction)
                     Spacer()
                 }
@@ -279,9 +279,9 @@ struct LibraryArtistPage: View {
                     CoverMosaic(hashes: artist.covers, symbol: "music.mic", radius: 400).frame(width: 190, height: 190)
                         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Artiste").font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                        Text(L("Artist")).font(.callout.weight(.medium)).foregroundStyle(.secondary)
                         Text(artist.name).font(.system(size: 38, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
-                        Text([counted(own.count, "album", "albums"), counted(own.reduce(0) { $0 + $1.tracks.count }, "piste", "pistes"),
+                        Text([counted(own.count, "album", "albums"), counted(own.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
                               AppModel.size(own.reduce(Int64(0)) { $0 + $1.bytes }),
                               Array(Set(own.map(\.genre).filter { $0 != Genres.none })).sorted().joined(separator: ", ")]
                             .filter { !$0.isEmpty }.joined(separator: " · "))
@@ -294,18 +294,18 @@ struct LibraryArtistPage: View {
                                     player.play(tracks: tracks, id: "artist:" + artist.id, name: artist.name, cover: artist.covers.first.flatMap { store.image($0) })
                                 }
                             } label: {
-                                Label(playing ? (player.isPlaying ? "Pause" : "Reprendre") : "Tout lire", systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
+                                Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
                             }
-                            Button { store.send(own.map(\.id)) } label: { Label("Envoyer sur la carte", systemImage: "sdcard") }
+                            Button { store.send(own.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
                                 .buttonStyle(.pill(.primary)).disabled(model.source == nil)
-                                .help(model.source == nil ? "Insérez une carte SD, ou ouvrez un dossier de destination" : "Copier tous ses albums sur la carte ; ceux qui y sont déjà sont sautés")
+                                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy all their albums to the drive; those already there are skipped"))
                         }
                         .controlSize(.large).padding(.top, 12)
                     }
                     Spacer(minLength: 0)
                 }
-                section("Albums", own, onCard: onCard)
-                if !guest.isEmpty { section("Apparaît aussi sur", guest, onCard: onCard) }
+                section(L("Albums"), own, onCard: onCard)
+                if !guest.isEmpty { section(L("Also appears on"), guest, onCard: onCard) }
             }
             .frame(maxWidth: 1080, alignment: .leading)
             .padding(.horizontal, 32).padding(.top, 16).padding(.bottom, 28)
@@ -346,17 +346,17 @@ struct CoverSearchCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
-                        Text("Recherche de pochettes").font(.callout.weight(.semibold))
+                        Text(L("Cover search")).font(.callout.weight(.semibold))
                     }
                     Text(job.current.isEmpty ? " " : job.current).font(.caption).lineLimit(1).truncationMode(.middle)
                     ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
                     HStack {
-                        Text("\(job.done) sur \(job.total) · \(counted(job.found, "trouvée", "trouvées"))").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        Text(L("%1$@ of %2$@ · %3$@", "\(job.done)", "\(job.total)", "\(counted(job.found, "found", "found"))")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                         Spacer()
-                        Button("Arrêter") { store.stopCoverSearch() }.controlSize(.small)
+                        Button(L("Stop")) { store.stopCoverSearch() }.controlSize(.small)
                     }
                     if !job.lastTitle.isEmpty {
-                        Text("Dernière : \(job.lastTitle)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(L("Last: %@", "\(job.lastTitle)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
@@ -376,13 +376,13 @@ struct CollectionSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Organisation", selection: Binding(get: { library.unified }, set: { library.setUnified($0) })) {
-                    Text("Une seule collection").tag(true)
-                    Text("Collections séparées").tag(false)
+                Picker(L("Organization"), selection: Binding(get: { library.unified }, set: { library.setUnified($0) })) {
+                    Text(L("One collection")).tag(true)
+                    Text(L("Separate collections")).tag(false)
                 }
                 .pickerStyle(.inline).labelsHidden()
-            } header: { Text("Organisation") } footer: {
-                Text("Une seule collection : toute votre musique est réunie, où que soient les fichiers ; vous y ajoutez autant d'emplacements que vous voulez. Collections séparées : une collection par emplacement. Changer d'avis ne relit aucun fichier.")
+            } header: { Text(L("Organization")) } footer: {
+                Text(L("One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }

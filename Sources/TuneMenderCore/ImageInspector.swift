@@ -29,9 +29,9 @@ public struct ImageInfo: Equatable, Sendable {
 
     public var formatLabel: String {
         switch format {
-        case .jpeg: return isProgressive ? "JPEG progressif" : "JPEG"
+        case .jpeg: return isProgressive ? L("Progressive JPEG") : "JPEG"
         case .png: return "PNG"
-        case .other: return "format inconnu"
+        case .other: return L("unknown format")
         }
     }
 }

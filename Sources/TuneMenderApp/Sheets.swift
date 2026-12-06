@@ -34,12 +34,12 @@ struct ProgressCard: View {
                         Text(progress.albumTitle).font(.headline).lineLimit(1)
                         if !progress.albumArtist.isEmpty { Text(progress.albumArtist).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
                         if !progress.conversion.isEmpty {
-                            Label("Conversion " + progress.conversion, systemImage: "arrow.triangle.2.circlepath")
+                            Label(L("Conversion ") + progress.conversion, systemImage: "arrow.triangle.2.circlepath")
                                 .font(.caption.weight(.semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(Color.orange, in: Capsule())
                                 .padding(.top, 2)
-                                .help("Le profil demande des fichiers plus légers : la copie sur la carte est un MP3, l'original n'est pas touché")
+                                .help(L("The profile asks for lighter files: the copy on the drive is an MP3, the original is not touched"))
                         }
                         if !progress.stage.isEmpty { Text(progress.stage).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                         if !progress.note.isEmpty {
@@ -55,10 +55,10 @@ struct ProgressCard: View {
             if let progress = model.progress, progress.total > 0 {
                 ProgressView(value: Double(progress.done), total: Double(progress.total))
                 HStack {
-                    Text("\(progress.done) sur \(progress.total)")
+                    Text(L("%1$@ of %2$@", "\(progress.done)", "\(progress.total)"))
                     Spacer()
-                    if let remaining = progress.remaining { Text("reste \(LibraryProgressCard.left(remaining))") }
-                    else if progress.done < progress.total { Text("en cours…") }
+                    if let remaining = progress.remaining { Text(L("%@ left", "\(LibraryProgressCard.left(remaining))")) }
+                    else if progress.done < progress.total { Text(L("in progress…")) }
                 }
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
             } else {
@@ -69,16 +69,16 @@ struct ProgressCard: View {
                     .truncationMode(.middle).frame(maxWidth: .infinity)
             }
             if model.progress?.place == .collection {
-                Label("Ne débranchez pas le disque ou le partage de la collection", systemImage: "exclamationmark.triangle")
+                Label(L("Do not unplug the collection's disk or share"), systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.secondary)
             } else if model.progress?.place != .online {
-                Label(model.sourceIsVolume ? "Ne retirez pas la carte" : "N'enlevez pas le dossier de destination", systemImage: "exclamationmark.triangle")
+                Label(model.sourceIsVolume ? L("Do not remove the drive") : L("Do not remove the destination folder"), systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.secondary)
             } else {
-                Label("Seuls le titre et l'artiste des albums sont envoyés à musicbrainz.org", systemImage: "globe")
+                Label(L("Only the title and artist of the albums are sent to musicbrainz.org"), systemImage: "globe")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Button("Annuler") { model.cancel() }.controlSize(.large)
+            Button(L("Cancel")) { model.cancel() }.controlSize(.large)
         }
         .padding(28)
         .frame(width: 420)
@@ -109,12 +109,12 @@ struct LibraryProgressCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.title3).bold().lineLimit(1)
                     if status.coverFoldersTotal > 0 {
-                        Text("Dernière étape : pochettes rangées dans les dossiers").foregroundStyle(.secondary).lineLimit(2)
+                        Text(L("Last step: covers stored in the folders")).foregroundStyle(.secondary).lineLimit(2)
                     } else if status.reading {
                         Text(status.album.isEmpty ? " " : status.album).lineLimit(1)
                         Text(status.artist.isEmpty ? " " : status.artist).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     } else {
-                        Text("Recherche des fichiers de musique…").foregroundStyle(.secondary)
+                        Text(L("Looking for music files…")).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
@@ -123,17 +123,17 @@ struct LibraryProgressCard: View {
             if status.coverFoldersTotal > 0 {
                 VStack(spacing: 6) {
                     ProgressView(value: Double(status.coverFoldersDone), total: Double(status.coverFoldersTotal))
-                    Text("\(status.coverFoldersDone.formatted()) sur \(status.coverFoldersTotal.formatted()) dossiers")
+                    Text(L("%1$@ of %2$@ folders", "\(status.coverFoldersDone.formatted())", "\(status.coverFoldersTotal.formatted())"))
                         .font(.callout).monospacedDigit().foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else if status.reading, status.total > 0 {
                 VStack(spacing: 6) {
                     ProgressView(value: Double(status.done), total: Double(status.total))
                     HStack {
-                        Text("\(status.done.formatted()) sur \(status.total.formatted()) fichiers")
+                        Text(L("%1$@ of %2$@ files", "\(status.done.formatted())", "\(status.total.formatted())"))
                         Spacer()
                         if let rate = status.rate, let remaining = status.remaining, status.done < status.total {
-                            Text("\(Int(rate.rounded())) fichiers/s · reste \(Self.left(remaining))")
+                            Text(L("%1$@ files/s · %2$@ left", "\(Int(rate.rounded()))", "\(Self.left(remaining))"))
                         }
                     }
                     .font(.callout).monospacedDigit().foregroundStyle(.secondary)
@@ -144,13 +144,13 @@ struct LibraryProgressCard: View {
 
             HStack(spacing: 8) {
                 if status.reading {
-                    stat(status.albums.formatted(), "Albums")
-                    stat(status.artists.formatted(), "Artistes")
-                    stat(AppModel.size(status.bytes), "Taille")
-                    stat(Self.length(status.seconds), "Durée")
+                    stat(status.albums.formatted(), L("Albums"))
+                    stat(status.artists.formatted(), L("Artists"))
+                    stat(AppModel.size(status.bytes), L("Size"))
+                    stat(Self.length(status.seconds), L("Duration"))
                 } else {
-                    stat(status.done.formatted(), "Fichiers trouvés")
-                    stat(AppModel.size(status.bytes), "Taille")
+                    stat(status.done.formatted(), L("Files found"))
+                    stat(AppModel.size(status.bytes), L("Size"))
                 }
             }
 
@@ -159,11 +159,11 @@ struct LibraryProgressCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack {
-                Label("Lecture seule : rien n'est modifié dans la bibliothèque", systemImage: "lock")
+                Label(L("Read only: nothing is modified in the library"), systemImage: "lock")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Arrêter") { model.cancel() }
-                    .help("Ce qui est déjà lu est gardé : « Actualiser » reprendra la suite.")
+                Button(L("Stop")) { model.cancel() }
+                    .help(L("What has been read is kept: “Refresh” will pick up the rest."))
             }
         }
         .padding(24)
@@ -182,17 +182,17 @@ struct LibraryProgressCard: View {
     }
 
     static func left(_ seconds: Double) -> String {
-        seconds < 50 ? "moins d'une minute" : "environ \(Int((seconds / 60).rounded(.up))) min"
+        seconds < 50 ? L("less than a minute") : L("about %@ min", "\(Int((seconds / 60).rounded(.up)))")
     }
 
     /// "2 ans 40 j", "3 j 4 h", "12 h 30", "45 min".
     static func length(_ seconds: Int) -> String {
         let minutes = seconds / 60, hours = minutes / 60
         let days = hours / 24
-        if days >= 365 { return "\(days / 365) an\(days >= 730 ? "s" : "") \(days % 365) j" }
+        if days >= 365 { return L("%1$@ y %2$@ d", "\(days / 365)", "\(days % 365)") }
         if hours >= 48 { return "\(hours / 24) j \(hours % 24) h" }
         if hours >= 1 { return "\(hours) h \(String(format: "%02d", minutes % 60))" }
-        return "\(minutes) min"
+        return L("%@ min", "\(minutes)")
     }
 }
 
@@ -234,18 +234,15 @@ struct DialogHeader: View {
 struct LinesList: View {
     let lines: [String]
 
-    /// "Échec — x" and "Sauté — x" rows get their own symbol; "Album — détail" rows are split in two.
+    /// Rows that start with a mark get its symbol; "Album — detail" rows are split in two.
     private func parts(_ line: String) -> (symbol: String, tint: Color, title: String, detail: String?) {
+        for (mark, symbol, tint) in [(ReportMark.failed, "xmark.circle.fill", Color.red), (ReportMark.skipped, "arrow.uturn.right.circle.fill", .orange),
+                                     (ReportMark.manual, "hand.point.right.fill", .orange)] where line.hasPrefix(mark) {
+            return (symbol, tint, String(line.dropFirst(mark.count)), nil)
+        }
         let pieces = line.components(separatedBy: " — ")
         let head = pieces[0], rest = pieces.count > 1 ? pieces.dropFirst().joined(separator: " — ") : nil
-        switch head {
-        case "Échec": return ("xmark.circle.fill", .red, rest ?? head, nil)
-        case "Sauté": return ("arrow.uturn.right.circle.fill", .orange, rest ?? head, nil)
-        default:
-            if let rest, rest.hasPrefix("impossible") { return ("xmark.circle.fill", .red, head, rest) }
-            if let rest, rest.hasPrefix("à compléter") { return ("hand.point.right.fill", .orange, head, rest) }
-            return (rest == nil ? "circle.fill" : "music.note", .secondary, head, rest)
-        }
+        return (rest == nil ? "circle.fill" : "music.note", .secondary, head, rest)
     }
 
     var body: some View {
@@ -298,7 +295,7 @@ struct ConfirmationView: View {
                     .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             }
             HStack(spacing: 12) {
-                Button { model.confirmation = nil } label: { Text("Annuler").frame(maxWidth: .infinity) }
+                Button { model.confirmation = nil } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
                 Button {
                     model.confirmation = nil
@@ -317,10 +314,10 @@ struct ConfirmationView: View {
 extension ConfirmationView {
     static func facts(_ album: LibraryAlbum) -> String {
         let minutes = album.duration / 60_000
-        let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : "\(minutes) min"
+        let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : L("%@ min", "\(minutes)")
         let formats = Set(album.tracks.map { ($0.path as NSString).pathExtension.uppercased() }).sorted().joined(separator: " + ")
-        var parts = [counted(album.tracks.count, "piste", "pistes"), duration, formats, AppModel.size(album.bytes)]
-        if album.discs.count > 1 { parts.insert("\(album.discs.count) disques", at: 1) }
+        var parts = [counted(album.tracks.count, "track", "tracks"), duration, formats, AppModel.size(album.bytes)]
+        if album.discs.count > 1 { parts.insert(L("%@ discs", "\(album.discs.count)"), at: 1) }
         return parts.joined(separator: " · ")
     }
 }
@@ -394,13 +391,13 @@ struct ReportView: View {
             if let backup = report.backup {
                 HStack(spacing: 10) {
                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
-                    Text("Les pochettes d'origine sont sauvegardées sur ce Mac.").font(.callout).foregroundStyle(.secondary)
+                    Text(L("The original covers are backed up on this Mac.")).font(.callout).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([backup]) }
+                    Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([backup]) }
                         .buttonStyle(.link)
                 }
             }
-            Button { model.report = nil } label: { Text("OK").frame(maxWidth: .infinity) }
+            Button { model.report = nil } label: { Text(L("OK")).frame(maxWidth: .infinity) }
                 .buttonStyle(.pill(.primary))
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
@@ -427,28 +424,28 @@ struct CoverSearchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Chercher une pochette").font(.headline)
+            Text(L("Search for a cover")).font(.headline)
             HStack {
-                TextField("Album", text: $albumName)
-                TextField("Artiste (vide pour une compilation)", text: $artist)
-                Button("Chercher") { runSearch() }
+                TextField(L("Album"), text: $albumName)
+                TextField(L("Artist (empty for a compilation)"), text: $artist)
+                Button(L("Search")) { runSearch() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(albumName.trimmingCharacters(in: .whitespaces).isEmpty || state == .searching || state == .downloading)
             }
             .textFieldStyle(.roundedBorder)
-            Text("Le nom de l'album et de l'artiste sont envoyés à musicbrainz.org.")
+            Text(L("The album's name and artist are sent to musicbrainz.org."))
                 .font(.caption).foregroundStyle(.secondary)
 
             Group {
                 switch state {
-                case .searching: ProgressView("Recherche…").frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .downloading: ProgressView("Téléchargement…").frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .empty: Text("Aucune pochette trouvée. Essayez d'autres mots.").foregroundStyle(.secondary)
+                case .searching: ProgressView(L("Searching…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .downloading: ProgressView(L("Downloading…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .empty: Text(L("No cover found. Try other words.")).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .failed(let reason):
                     VStack(spacing: 8) {
                         Text(reason).foregroundStyle(.secondary)
-                        Button("Réessayer") { runSearch() }
+                        Button(L("Try again")) { runSearch() }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .idle:
@@ -460,7 +457,7 @@ struct CoverSearchView: View {
                                         CoverThumbnail(image: Thumbnails.make(candidate.thumbnail, maxSide: 300), side: 150)
                                         Text(candidate.title).lineLimit(1)
                                         Text([candidate.artist, candidate.year, candidate.country,
-                                              candidate.trackCount > 0 ? "\(candidate.trackCount) pistes" : ""]
+                                              candidate.trackCount > 0 ? L("%@ tracks", "\(candidate.trackCount)") : ""]
                                             .filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
                                     }
@@ -476,7 +473,7 @@ struct CoverSearchView: View {
 
             HStack {
                 Spacer()
-                Button("Fermer", role: .cancel) { model.searchAlbum = nil }.keyboardShortcut(.cancelAction)
+                Button(L("Close"), role: .cancel) { model.searchAlbum = nil }.keyboardShortcut(.cancelAction)
             }
         }
         .padding(20)
@@ -484,7 +481,7 @@ struct CoverSearchView: View {
         .onAppear {
             albumName = album.displayName
             let albumArtist = album.displayArtist
-            artist = albumArtist == "Divers interprètes" ? "" : albumArtist
+            artist = albumArtist == LibraryGrouper.variousArtists ? "" : albumArtist
             search = model.onlineSearch
         }
     }
@@ -520,7 +517,7 @@ struct CoverSearchView: View {
 
     private static func describe(_ error: Error) -> String {
         if error is CoverSearchError { return error.localizedDescription }
-        return "Connexion impossible. Vérifiez l'accès à Internet."
+        return L("Cannot connect. Check your Internet access.")
     }
 }
 
@@ -536,28 +533,28 @@ struct TagSearchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Compléter les tags depuis MusicBrainz").font(.headline)
+            Text(L("Complete the tags from MusicBrainz")).font(.headline)
             HStack {
-                TextField("Album", text: $albumName)
-                TextField("Artiste (vide pour une compilation)", text: $artist)
-                Button("Chercher") { runSearch() }
+                TextField(L("Album"), text: $albumName)
+                TextField(L("Artist (empty for a compilation)"), text: $artist)
+                Button(L("Search")) { runSearch() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(albumName.trimmingCharacters(in: .whitespaces).isEmpty || state == .searching || state == .downloading)
             }
             .textFieldStyle(.roundedBorder)
-            Text("Le nom de l'album et de l'artiste sont envoyés à musicbrainz.org. Choisissez l'édition qui correspond : ses titres remplissent le tableau, et rien n'est écrit avant « Enregistrer ».")
+            Text(L("The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
             Group {
                 switch state {
-                case .searching: ProgressView("Recherche…").frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .downloading: ProgressView("Lecture des titres…").frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .empty: Text("Aucun album trouvé. Essayez d'autres mots.").foregroundStyle(.secondary)
+                case .searching: ProgressView(L("Searching…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .downloading: ProgressView(L("Reading titles…")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .empty: Text(L("No album found. Try other words.")).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .failed(let reason):
                     VStack(spacing: 8) {
                         Text(reason).foregroundStyle(.secondary)
-                        Button("Réessayer") { runSearch() }
+                        Button(L("Try again")) { runSearch() }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .idle:
@@ -570,7 +567,7 @@ struct TagSearchView: View {
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text("\(release.trackCount) pistes")
+                                Text(L("%@ tracks", "\(release.trackCount)"))
                                     .foregroundStyle(release.trackCount == album.tracks.count ? .primary : .secondary)
                                     .fontWeight(release.trackCount == album.tracks.count ? .semibold : .regular)
                             }
@@ -583,9 +580,9 @@ struct TagSearchView: View {
             .frame(height: 320)
 
             HStack {
-                Text("Cet album a \(album.tracks.count) pistes.").font(.callout).foregroundStyle(.secondary)
+                Text(L("This album has %@ tracks.", "\(album.tracks.count)")).font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Button("Fermer", role: .cancel) { model.tagSearchAlbum = nil }.keyboardShortcut(.cancelAction)
+                Button(L("Close"), role: .cancel) { model.tagSearchAlbum = nil }.keyboardShortcut(.cancelAction)
             }
         }
         .padding(20)
@@ -593,14 +590,14 @@ struct TagSearchView: View {
         .onAppear {
             albumName = album.displayName
             let albumArtist = album.displayArtist
-            artist = albumArtist == "Divers interprètes" ? "" : albumArtist
+            artist = albumArtist == LibraryGrouper.variousArtists ? "" : albumArtist
             search = model.onlineSearch
             runSearch()
         }
     }
 
     private func describe(_ error: Error) -> String {
-        error is CoverSearchError ? error.localizedDescription : "Connexion impossible. Vérifiez l'accès à Internet."
+        error is CoverSearchError ? error.localizedDescription : L("Cannot connect. Check your Internet access.")
     }
 
     private func runSearch() {
@@ -661,9 +658,9 @@ struct CompressView: View {
 
     private func label(_ quality: Compressor.Quality) -> String {
         switch quality {
-        case .high: return "Haute"
-        case .standard: return "Standard"
-        case .compact: return "Compacte"
+        case .high: return L("High")
+        case .standard: return L("Standard")
+        case .compact: return L("Compact")
         }
     }
 
@@ -672,21 +669,21 @@ struct CompressView: View {
         let before = items.reduce(Int64(0)) { $0 + $1.track.fileSize }
         let after = items.reduce(Int64(0)) { $0 + $1.estimatedSize }
         VStack(spacing: 18) {
-            DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: Color.brand, title: "Gagner de la place",
-                         message: "Convertit la musique déjà sur la carte en MP3 plus légers, pour libérer de l'espace.")
+            DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: Color.brand, title: L("Free up space"),
+                         message: L("Converts the music already on the drive into lighter MP3s, to free up space."))
             Form {
-                Picker("Albums", selection: $wholeCard) {
-                    Text("Toute la carte").tag(true)
-                    if let album = model.selectedAlbum { Text("« \(album.displayName) » seulement").tag(false) }
+                Picker(L("Albums"), selection: $wholeCard) {
+                    Text(L("The whole drive")).tag(true)
+                    if let album = model.selectedAlbum { Text(L("“%@” only", "\(album.displayName)")).tag(false) }
                 }
-                Picker("Qualité", selection: $quality) {
+                Picker(L("Quality"), selection: $quality) {
                     ForEach(Compressor.Quality.allCases, id: \.self) { quality in
-                        Text("\(label(quality)) · environ \(quality.averageKbps) kbit/s").tag(quality)
+                        Text(L("%1$@ · about %2$@ kbit/s", "\(label(quality))", "\(quality.averageKbps)")).tag(quality)
                     }
                 }
-                Toggle("Convertir les FLAC et les OGG en MP3", isOn: $convertLossless)
-                Toggle("Convertir les M4A en MP3", isOn: $convertM4A)
-                Toggle("Réencoder les MP3 de plus de \(threshold) kbit/s", isOn: $shrinkMP3)
+                Toggle(L("Convert FLAC and OGG to MP3"), isOn: $convertLossless)
+                Toggle(L("Convert M4A to MP3"), isOn: $convertM4A)
+                Toggle(L("Re-encode MP3s above %@ kbit/s", "\(threshold)"), isOn: $shrinkMP3)
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
@@ -695,10 +692,10 @@ struct CompressView: View {
 
             VStack(spacing: 4) {
                 if items.isEmpty {
-                    Text("Rien à convertir avec ces réglages.").foregroundStyle(.secondary)
+                    Text(L("Nothing to convert with these settings.")).foregroundStyle(.secondary)
                 } else {
-                    Text("\(counted(items.count, "fichier", "fichiers")) : \(AppModel.size(before)) → environ \(AppModel.size(after))")
-                    Text("Environ \(AppModel.size(before - after)) libérés").font(.title3).bold().foregroundStyle(.green)
+                    Text(L("%1$@: %2$@ → about %3$@", "\(counted(items.count, "file", "files"))", "\(AppModel.size(before))", "\(AppModel.size(after))"))
+                    Text(L("About %@ freed", "\(AppModel.size(before - after))")).font(.title3).bold().foregroundStyle(.green)
                 }
                 if model.converter == nil {
                     Text(Converter.installHint).font(.callout).foregroundStyle(.orange)
@@ -707,9 +704,9 @@ struct CompressView: View {
             .frame(maxWidth: .infinity)
 
             HStack(spacing: 12) {
-                Button { model.showCompress = false } label: { Text("Annuler").frame(maxWidth: .infinity) }
+                Button { model.showCompress = false } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
-                Button { model.compress(items, quality: quality) } label: { Text("Continuer…").frame(maxWidth: .infinity) }
+                Button { model.compress(items, quality: quality) } label: { Text(L("Continue…")).frame(maxWidth: .infinity) }
                     .buttonStyle(.pill(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(items.isEmpty || model.converter == nil)

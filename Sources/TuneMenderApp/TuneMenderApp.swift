@@ -12,10 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model = AppModel.current, model.isBusy else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Un travail est en cours"
-        alert.informativeText = "Quitter maintenant l'interrompt. Ce qui est déjà fait est gardé ; le reste sera à relancer."
-        alert.addButton(withTitle: "Continuer le travail")
-        alert.addButton(withTitle: "Quitter quand même")
+        alert.messageText = L("A job is running")
+        alert.informativeText = L("Quitting now interrupts it. What is already done is kept; the rest will have to be run again.")
+        alert.addButton(withTitle: L("Keep working"))
+        alert.addButton(withTitle: L("Quit anyway"))
         alert.alertStyle = .warning
         guard alert.runModal() == .alertSecondButtonReturn else {
             // The window may have been closed to quit: bring it back.
@@ -57,7 +57,7 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
             CommandGroup(replacing: .appInfo) {
-                Button("À propos de TuneMender") {
+                Button(L("About TuneMender")) {
                     NSApplication.shared.orderFrontStandardAboutPanel(options: [
                         .applicationName: "TuneMender",
                         .credits: NSAttributedString(string: "Fix your music. Enjoy the ride.",
@@ -105,7 +105,7 @@ struct ToastStack: View {
                 .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
                 .contentShape(Rectangle())
                 .onTapGesture { model.dismiss(toast) }
-                .help("Cliquer pour fermer")
+                .help(L("Click to close"))
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
             // Running tasks stay at the bottom; notices pile up above them.
@@ -364,41 +364,41 @@ struct ContentView: View {
             ToolbarItem {
                 if let job = library.coverJob {
                     Button { library.stopCoverSearch() } label: {
-                        Label("Pochettes \(job.done) sur \(job.total) · Arrêter", systemImage: "stop.circle").labelStyle(.titleAndIcon).monospacedDigit()
+                        Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").labelStyle(.titleAndIcon).monospacedDigit()
                     }
-                    .help("\(job.found) trouvées jusqu'ici. Arrêter garde celles déjà trouvées.")
+                    .help(L("%@ found so far. Stopping keeps those already found.", "\(job.found)"))
                 } else {
                     let missing = library.albumsWithoutCover(retry: true).count
                     Button { library.fetchMissingCovers() } label: {
-                        Label(missing > 0 ? "Pochettes manquantes (\(missing))" : "Pochettes", systemImage: "photo.on.rectangle.angled").labelStyle(.titleAndIcon)
+                        Label(missing > 0 ? L("Missing covers (%@)", "\(missing)") : L("Covers"), systemImage: "photo.on.rectangle.angled").labelStyle(.titleAndIcon)
                     }
                     .disabled(missing == 0)
-                    .help("Chercher en ligne une pochette pour les albums qui n'en ont pas ; elles sont gardées sur ce Mac")
+                    .help(L("Search online for a cover for the albums that have none; they are kept on this Mac"))
                 }
             }
             ToolbarItem {
-                Button { library.refresh() } label: { Label("Actualiser", systemImage: "arrow.clockwise").labelStyle(.titleAndIcon) }
-                    .help("Chercher les albums ajoutés ou modifiés ; seuls les fichiers nouveaux sont relus")
+                Button { library.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.titleAndIcon) }
+                    .help(L("Look for albums added or changed; only new files are read again"))
             }
         } else if model.source != nil {
             ToolbarItem {
-                Button { model.chooseImport() } label: { Label("Ajouter", systemImage: "plus").labelStyle(.titleAndIcon) }
-                    .help("Ajouter des dossiers ou des fichiers de musique à la carte (ou glissez-les dans la fenêtre)")
+                Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus").labelStyle(.titleAndIcon) }
+                    .help(L("Add music folders or files to the drive (or drop them on the window)"))
             }
             ToolbarItem {
-                Button { model.fixAll() } label: { Label("Tout corriger", systemImage: "wand.and.stars").labelStyle(.titleAndIcon) }
+                Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars").labelStyle(.titleAndIcon) }
             }
             ToolbarItem {
-                Button { model.showCompress = true } label: { Label("Gagner de la place", systemImage: "arrow.down.right.and.arrow.up.left").labelStyle(.titleAndIcon) }
+                Button { model.showCompress = true } label: { Label(L("Free up space"), systemImage: "arrow.down.right.and.arrow.up.left").labelStyle(.titleAndIcon) }
                     .disabled(model.albums.isEmpty)
-                    .help("Convertir les FLAC et les gros MP3 en MP3 plus légers")
+                    .help(L("Convert FLAC and large MP3s into lighter MP3s"))
             }
             ToolbarItem {
-                Button { model.clean() } label: { Label("Nettoyer", systemImage: "sparkles").labelStyle(.titleAndIcon) }
-                    .help("Supprimer ce qui n'est pas de la musique : .nfo, listes de lecture, fichiers cachés de macOS…")
+                Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles").labelStyle(.titleAndIcon) }
+                    .help(L("Delete what is not music: .nfo, playlists, hidden macOS files…"))
             }
             ToolbarItem {
-                Button { model.eject() } label: { Label("Éjecter", systemImage: "eject").labelStyle(.titleAndIcon) }
+                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject").labelStyle(.titleAndIcon) }
                     .disabled(!model.sourceIsVolume)
             }
         }
@@ -421,16 +421,16 @@ struct ContentView: View {
             Drops.urls(from: providers) { urls in
                 var isDirectory: ObjCBool = false
                 let folders = urls.filter { FileManager.default.fileExists(atPath: $0.path, isDirectory: &isDirectory) && isDirectory.boolValue }
-                if folders.isEmpty { model.message = "Pour ajouter de la musique à la carte, affichez d'abord la carte." }
+                if folders.isEmpty { model.message = L("To add music to the drive, show the drive first.") }
                 else { library.add(folders) }
             }
             return true
         }
         if Drops.isWebImage(providers) {
             Drops.imageData(from: providers) { data in
-                guard let data else { model.message = "Impossible de récupérer cette image."; return }
+                guard let data else { model.message = L("Cannot get this picture."); return }
                 if let album = model.selectedAlbum { model.setChosenCover(data, for: album) }
-                else { model.message = "Ouvrez un album pour lui donner cette image." }
+                else { model.message = L("Open an album to give it this picture.") }
             }
             return true
         }
@@ -442,7 +442,7 @@ struct ContentView: View {
                 if urls.count == 1, FileManager.default.fileExists(atPath: urls[0].path, isDirectory: &isDirectory), isDirectory.boolValue {
                     model.open(urls[0])
                 } else {
-                    model.message = "Déposez un dossier de musique, ou ouvrez d'abord une carte."
+                    model.message = L("Drop a music folder, or open a drive first.")
                 }
                 return
             }
@@ -450,7 +450,7 @@ struct ContentView: View {
                 if let album = model.selectedAlbum, let data = try? Data(contentsOf: urls[0]) {
                     model.setChosenCover(data, for: album)
                 } else {
-                    model.message = "Ouvrez un album pour lui donner cette image."
+                    model.message = L("Open an album to give it this picture.")
                 }
             } else {
                 model.importFiles(urls)
@@ -523,7 +523,7 @@ struct SheetsModifier: ViewModifier {
                 .buttonStyle(.pill)
             }
             .alert("TuneMender", isPresented: alert) {
-                Button("OK") { model.message = nil }
+                Button(L("OK")) { model.message = nil }
             } message: {
                 Text(model.message ?? "")
             }
@@ -543,7 +543,7 @@ struct SpaceGauge: View {
             let used = Double(space.total - space.free) / Double(space.total)
             VStack(alignment: .leading, spacing: 4) {
                 Bar(value: used, tint: used > 0.9 ? .red : used > 0.75 ? .orange : Color.brand, height: compact ? 5 : 6)
-                Text("\(AppModel.size(space.free)) libres sur \(AppModel.size(space.total))")
+                Text(L("%1$@ free of %2$@", "\(AppModel.size(space.free))", "\(AppModel.size(space.total))"))
                     .font(compact ? .caption2 : .caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
@@ -568,12 +568,12 @@ struct WelcomeView: View {
             VStack(spacing: 6) {
                 Text("TuneMender").font(.largeTitle).bold()
                 Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
-                Text("Prépare la musique de la carte SD pour la voiture : pochettes, tags, conversions.")
+                Text(L("Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions."))
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             VStack(spacing: 10) {
                 if model.volumes.isEmpty {
-                    Label("Insérez une carte SD : elle s'ouvrira toute seule.", systemImage: "arrow.down.to.line")
+                    Label(L("Insert an SD card or a USB drive: it opens by itself."), systemImage: "arrow.down.to.line")
                         .foregroundStyle(.secondary).padding(.vertical, 14)
                 }
                 ForEach(model.volumes) { volume in
@@ -595,9 +595,9 @@ struct WelcomeView: View {
             }
             .frame(width: 420)
             VStack(spacing: 8) {
-                Button { model.chooseFolder() } label: { Label("Ouvrir un dossier…", systemImage: "folder").frame(width: 200) }
+                Button { model.chooseFolder() } label: { Label(L("Open Folder…"), systemImage: "folder").frame(width: 200) }
                     .controlSize(.large)
-                Text("ou glissez un dossier de musique dans cette fenêtre").font(.callout).foregroundStyle(.tertiary)
+                Text(L("or drop a music folder on this window")).font(.callout).foregroundStyle(.tertiary)
             }
         }
         .padding(40)
@@ -640,37 +640,37 @@ struct SidebarView: View {
             .modifier(SideTile(active: active, tint: .purple))
         }
         .buttonStyle(.plain)
-        .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? " — non connecté" : "") }.joined(separator: "\n"))
+        .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
         .contextMenu {
-            Button("Actualiser") { library.activeID = item.id; library.refresh() }
-            Button("Ajouter un emplacement…") { library.addFolders(to: item.id) }
-            Button("Renommer…") { newName = item.name; renaming = item }
+            Button(L("Refresh")) { library.activeID = item.id; library.refresh() }
+            Button(L("Add a location…")) { library.addFolders(to: item.id) }
+            Button(L("Rename…")) { newName = item.name; renaming = item }
             Divider()
             ForEach(library.sources(of: item)) { place in placeMenu(place) }
             Divider()
-            Button("Retirer « \(item.name) » de TuneMender", role: .destructive) { library.remove(item.id) }
+            Button(L("Remove “%@” from TuneMender", "\(item.name)"), role: .destructive) { library.remove(item.id) }
         }
     }
 
     private func cardCaption(_ item: LibraryInfo, connected: Bool) -> String {
-        if !connected { return "non connectée" }
+        if !connected { return L("not connected") }
         let places = library.sources(of: item).count
         let count = library.albumCount(item).map { counted($0, "album", "albums") }
-        let where_ = places > 1 ? counted(places, "emplacement", "emplacements") : nil
-        return [count, where_].compactMap { $0 }.joined(separator: " · ").isEmpty ? counted(places, "emplacement", "emplacements")
+        let where_ = places > 1 ? counted(places, "location", "locations") : nil
+        return [count, where_].compactMap { $0 }.joined(separator: " · ").isEmpty ? counted(places, "location", "locations")
             : [count, where_].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// What can be done with one place: shown in the menu of its collection and in the list of absent ones.
     private func placeMenu(_ place: MusicSource) -> some View {
         let root = library.root(place)
-        return Menu(place.label + (root == nil ? " — non connecté" : "")) {
+        return Menu(place.label + (root == nil ? L(" — not connected") : "")) {
             if let root {
-                Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+                Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
             } else if place.remount != nil {
-                Button("Connecter") { library.connect(place) }
+                Button(L("Connect")) { library.connect(place) }
             }
-            Button("Retirer cet emplacement", role: .destructive) { library.removeSource(place.id) }
+            Button(L("Remove this location"), role: .destructive) { library.removeSource(place.id) }
         }
     }
 
@@ -682,15 +682,15 @@ struct SidebarView: View {
             Menu {
                 ForEach(absent) { place in placeMenu(place) }
                 ForEach(waiting, id: \.self) { folder in
-                    Text("\((folder as NSString).lastPathComponent) — en attente de son volume")
+                    Text(L("%@ — waiting for its volume", "\((folder as NSString).lastPathComponent)"))
                 }
             } label: {
-                Label(counted(absent.count + waiting.count, "emplacement non connecté", "emplacements non connectés"), systemImage: "wifi.slash")
+                Label(counted(absent.count + waiting.count, "location not connected", "locations not connected"), systemImage: "wifi.slash")
                     .font(.caption)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).foregroundStyle(.tertiary)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 6)
-            .help("Leur média n'est pas là. Ce qui en est connu est gardé : leurs albums reviennent dès qu'il est monté.")
+            .help(L("Their medium is not there. What is known of them is kept: their albums come back as soon as it is mounted."))
         }
     }
 
@@ -720,7 +720,7 @@ struct SidebarView: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
-            if let eject { RoundIconButton(icon: "eject.fill", help: "Éjecter « \(name) »", action: eject).padding(.top, 17).padding(.trailing, 12) }
+            if let eject { RoundIconButton(icon: "eject.fill", help: L("Eject “%@”", "\(name)"), action: eject).padding(.top, 17).padding(.trailing, 12) }
         }
     }
 
@@ -744,19 +744,19 @@ struct SidebarView: View {
                     }
                     Text("Tune").font(.title3.weight(.heavy)) + Text("Mender").font(.title3.weight(.heavy)).foregroundColor(.brand)
                     Spacer(minLength: 0)
-                    RoundIconButton(icon: "gearshape.fill", help: "Réglages") { openSettings() }
+                    RoundIconButton(icon: "gearshape.fill", help: L("Settings")) { openSettings() }
                 }
                 .padding(.horizontal, 2).padding(.bottom, 6)
-                title("Carte")
+                title(L("Drive"))
                 if model.volumes.isEmpty {
-                    Label("Aucune carte insérée", systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
+                    Label(L("No drive connected"), systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
                 }
                 ForEach(model.volumes) { volume in
-                    sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? "Déposez pour envoyer"
-                                   : (volume.format.isEmpty ? "Carte SD" : "Carte SD · \(volume.format)") + (volume.isUsualForCars ? "" : " ⚠︎"),
-                               icon: "sdcard.fill",
+                    sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? L("Drop to send")
+                                   : (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎"),
+                               icon: volume.kind.icon,
                                url: volume.url, active: isOpen(volume.url) && library.activeID == nil,
                                eject: { model.eject(volume.url) }) {
                         let shown = isOpen(volume.url) && library.activeID == nil
@@ -768,7 +768,7 @@ struct SidebarView: View {
                     .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { _ in isOpen(volume.url) ? receive() : false }
                 }
                 if let source = model.source, !model.sourceIsVolume {
-                    sourceCard(name: source.lastPathComponent, detail: cardTargeted ? "Déposez pour envoyer" : "Dossier", icon: "folder.fill",
+                    sourceCard(name: source.lastPathComponent, detail: cardTargeted ? L("Drop to send") : L("Folder"), icon: "folder.fill",
                                url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
                         library.activeID = nil
@@ -778,63 +778,63 @@ struct SidebarView: View {
                         .help(source.path)
                 }
                 Button { model.chooseFolder() } label: {
-                    Label("Ouvrir un dossier…", systemImage: "folder.badge.plus").font(.callout)
+                    Label(L("Open Folder…"), systemImage: "folder.badge.plus").font(.callout)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
 
-                title(library.unified ? "Collection" : "Collections").padding(.top, 8)
+                title(library.unified ? L("Collection") : L("Collections")).padding(.top, 8)
                 ForEach(library.connected) { item in libraryCard(item) }
                 absentLine
                 PopMenu(items: library.mountedVolumes.map { volume in
                     PopItem(title: volume.lastPathComponent, icon: model.volumes.contains { $0.url == volume } ? "sdcard" : "externaldrive.connected.to.line.below") {
                         library.add([volume])
                     }
-                } + [PopItem(title: "Choisir un ou plusieurs dossiers…", icon: "folder", dividerBefore: !library.mountedVolumes.isEmpty) { library.chooseNew() }]) {
-                    Label(library.unified && !library.libraries.isEmpty ? "Ajouter un emplacement…" : "Ajouter de la musique…", systemImage: "plus.circle").font(.callout)
+                } + [PopItem(title: L("Choose one or more folders…"), icon: "folder", dividerBefore: !library.mountedVolumes.isEmpty) { library.chooseNew() }]) {
+                    Label(library.unified && !library.libraries.isEmpty ? L("Add a location…") : L("Add music…"), systemImage: "plus.circle").font(.callout)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
-                .help("Votre collection de musique, sur le Mac ou sur un volume réseau. Elle est seulement lue.")
+                .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
 
                 if !model.albums.isEmpty, library.activeID == nil {
-                    title("Musique").padding(.top, 8)
+                    title(L("Music")).padding(.top, 8)
                     HStack(spacing: 8) {
-                        stat("\(model.albums.count)", model.albums.count > 1 ? "albums" : "album", "square.stack.fill")
-                        stat("\(model.trackCount)", model.trackCount > 1 ? "pistes" : "piste", "music.note")
+                        stat("\(model.albums.count)", model.albums.count > 1 ? L("albums") : L("album"), "square.stack.fill")
+                        stat("\(model.trackCount)", model.trackCount > 1 ? L("tracks") : L("track"), "music.note")
                     }
                     HStack(spacing: 8) {
-                        stat(AppModel.size(model.musicBytes), "de musique", "internaldrive.fill")
+                        stat(AppModel.size(model.musicBytes), L("of music"), "internaldrive.fill")
                         Button {
                             model.selection = nil
                             model.showAll = model.toFixCount == 0
                         } label: {
                             if model.toFixCount > 0 {
-                                stat("\(model.toFixCount)", "à corriger", "exclamationmark.triangle.fill", tint: .orange)
+                                stat("\(model.toFixCount)", L("to fix"), "exclamationmark.triangle.fill", tint: .orange)
                             } else {
-                                stat("OK", "tout est prêt", "checkmark.circle.fill", tint: .green)
+                                stat(L("OK"), L("everything is ready"), "checkmark.circle.fill", tint: .green)
                             }
                         }
                         .buttonStyle(.plain)
-                        .help("Afficher les albums à corriger")
+                        .help(L("Show the albums to fix"))
                     }
                 }
             }
             .padding(12)
         }
-        .alert("Renommer la collection", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Nom", text: $newName)
-            Button("Renommer") { if let renaming { library.rename(renaming.id, to: newName) }; renaming = nil }
-            Button("Annuler", role: .cancel) { renaming = nil }
+        .alert(L("Rename the collection"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(L("Name"), text: $newName)
+            Button(L("Rename")) { if let renaming { library.rename(renaming.id, to: newName) }; renaming = nil }
+            Button(L("Cancel"), role: .cancel) { renaming = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                title("Voiture")
+                title(L("Car"))
                 PopMenu(items: model.profiles.map { profile in
                     PopItem(title: profile.name, icon: "car", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
-                } + [PopItem(title: "Réglages de la voiture…", icon: "gearshape", dividerBefore: true) {
+                } + [PopItem(title: L("Car settings…"), icon: "gearshape", dividerBefore: true) {
                     UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
                     openSettings()
                 }]) {
@@ -850,7 +850,7 @@ struct SidebarView: View {
                     .modifier(SideTile(active: false, tint: .brand))
                 }
                 .buttonStyle(.plain)
-                .help("Le profil de la voiture : taille des pochettes et formats convertis. Il s'applique à tout ce que fait l'application.")
+                .help(L("The car's profile: cover size and converted formats. It applies to everything the application does."))
             }
             .padding(12)
             .background(.bar)
@@ -860,7 +860,7 @@ struct SidebarView: View {
     /// The profile in a few words: what it does to covers and to formats.
     private var profileSummary: String {
         let profile = model.activeProfile
-        let formats = profile.convertLossless && profile.convertM4A ? "tout en MP3" : profile.convertLossless || profile.convertM4A ? "conversion partielle" : "formats gardés"
+        let formats = profile.convertLossless && profile.convertM4A ? L("everything to MP3") : profile.convertLossless || profile.convertM4A ? L("partial conversion") : L("formats kept")
         return "\(profile.coverMaxSide) px · \(formats)"
     }
 }
@@ -951,12 +951,12 @@ struct LibraryView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Chip(title: "Tous", count: model.albums.count, selected: model.showAll) { model.showAll = true }
-            Chip(title: "À corriger", count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
+            Chip(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
+            Chip(title: L("To fix"), count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
             Spacer(minLength: 12)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Filtrer par album, artiste ou dossier", text: $model.searchText).textFieldStyle(.plain)
+                TextField(L("Filter by album, artist or folder"), text: $model.searchText).textFieldStyle(.plain)
                 if !model.searchText.isEmpty {
                     Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -967,25 +967,25 @@ struct LibraryView: View {
             .frame(maxWidth: 320)
             PopMenu(items: AlbumSort.allCases.map { sort in
                 PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
-            }) { Label("Trier", systemImage: "arrow.up.arrow.down") }
+            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down") }
             .controlSize(.regular)
-            .help("Trier : \(model.sort.label)")
+            .help(L("Sort: %@", "\(model.sort.label)"))
             Button { model.gridView.toggle() } label: {
                 Image(systemName: model.gridView ? "list.bullet" : "square.grid.2x2").frame(height: 16)
             }
             .controlSize(.regular)
-            .help(model.gridView ? "Afficher en liste" : "Afficher en grille")
+            .help(model.gridView ? L("Show as list") : L("Show as grid"))
         }
         .padding(.horizontal, 24).padding(.vertical, 12)
     }
 
     @ViewBuilder
     private func menu(for album: Album) -> some View {
-        Button("Ouvrir") { model.selection = album.id }
-        Button("Lire") { player.play(in: album) }
-        Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) }
+        Button(L("Open")) { model.selection = album.id }
+        Button(L("Play")) { player.play(in: album) }
+        Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) }
         Divider()
-        Button("Supprimer de la carte…", role: .destructive) { model.delete(album) }
+        Button(L("Delete from the drive…"), role: .destructive) { model.delete(album) }
     }
 
     /// Says where music is added, and does it on click.
@@ -996,13 +996,13 @@ struct LibraryView: View {
                     .overlay {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 30, weight: .medium))
-                            Text("Glissez un dossier\nou cliquez").font(.caption).multilineTextAlignment(.center)
+                            Text(L("Drop a folder\nor click")).font(.caption).multilineTextAlignment(.center)
                         }
                         .foregroundStyle(.secondary)
                     }
                     .background(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [6])))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Ajouter un album").font(.callout.weight(.medium))
+                    Text(L("Add an album")).font(.callout.weight(.medium))
                     Text(" ").font(.caption)
                 }
                 .padding(.horizontal, 2)
@@ -1052,7 +1052,7 @@ struct LibraryView: View {
                 }
                 if model.searchText.isEmpty, model.showAll {
                     Button { model.chooseImport() } label: {
-                        Label("Ajouter un album — glissez un dossier dans la fenêtre, ou cliquez", systemImage: "plus.circle.fill")
+                        Label(L("Add an album — drop a folder on the window, or click"), systemImage: "plus.circle.fill")
                             .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12).padding(.vertical, 14).contentShape(Rectangle())
                     }
@@ -1074,10 +1074,10 @@ struct LibraryView: View {
                             let good = !model.albums.isEmpty && model.searchText.isEmpty
                             Image(systemName: good ? "checkmark.circle.fill" : "magnifyingglass")
                                 .font(.system(size: 40)).foregroundStyle(good ? Color.green : .secondary)
-                            Text(model.albums.isEmpty ? "Aucun album trouvé."
-                                 : !model.searchText.isEmpty ? "Aucun album ne correspond." : "Rien à corriger.").font(.title3).foregroundStyle(.secondary)
+                            Text(model.albums.isEmpty ? L("No album found.")
+                                 : !model.searchText.isEmpty ? L("No album matches.") : L("Nothing to fix.")).font(.title3).foregroundStyle(.secondary)
                             if !model.albums.isEmpty, !model.showAll, model.searchText.isEmpty {
-                                Button("Voir tous les albums") { model.showAll = true }
+                                Button(L("See all albums")) { model.showAll = true }
                             }
                         }
                     }
@@ -1119,7 +1119,7 @@ struct AlbumTile: View {
                     if hovered {
                         CoverButton(symbol: "trash.fill") { model.delete(album) }
                         .padding(8)
-                        .help("Supprimer de la carte… (une confirmation est demandée)")
+                        .help(L("Delete from the drive… (a confirmation is asked)"))
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -1160,7 +1160,7 @@ struct AlbumRow: View {
             CoverThumbnail(image: model.thumbnails[album.folder], side: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(album.displayName).fontWeight(.medium).lineLimit(1)
-                Text(album.displayArtist.isEmpty ? "Artiste inconnu" : album.displayArtist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(album.displayArtist.isEmpty ? L("Unknown artist") : album.displayArtist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if player.albumFolder == album.folder {
@@ -1168,7 +1168,7 @@ struct AlbumRow: View {
             }
             Group {
                 Text(album.year).frame(width: 50, alignment: .trailing)
-                Text(counted(album.tracks.count, "piste", "pistes")).frame(width: 80, alignment: .trailing)
+                Text(counted(album.tracks.count, "track", "tracks")).frame(width: 80, alignment: .trailing)
                 Text(AppModel.size(AppModel.bytes(album))).frame(width: 80, alignment: .trailing)
             }
             .font(.callout).monospacedDigit().foregroundStyle(.secondary)
@@ -1287,18 +1287,18 @@ struct AlbumDetailView: View {
     /// "14 pistes · 52 min · FLAC · 312 Mo"
     private var facts: String {
         let minutes = album.tracks.reduce(0) { $0 + $1.lengthMilliseconds } / 60_000
-        let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : "\(minutes) min"
+        let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : L("%@ min", "\(minutes)")
         let formats = Set(album.tracks.map { $0.url.pathExtension.uppercased() }).sorted().joined(separator: " + ")
         let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
-        return [counted(album.tracks.count, "piste", "pistes"), duration, formats, AppModel.size(bytes)].joined(separator: " · ")
+        return [counted(album.tracks.count, "track", "tracks"), duration, formats, AppModel.size(bytes)].joined(separator: " · ")
     }
 
     private var coverCaption: String {
         if let chosen {
             let info = ImageInspector.inspect(chosen)
-            return "Nouvelle image \(info.width)×\(info.height), pas encore enregistrée"
+            return L("New picture %1$@×%2$@, not saved yet", "\(info.width)", "\(info.height)")
         }
-        guard let picture = album.mainPicture else { return "Pas de pochette" }
+        guard let picture = album.mainPicture else { return L("No cover") }
         let size = ByteCountFormatter.string(fromByteCount: Int64(picture.byteCount), countStyle: .file)
         return "\(picture.info.width)×\(picture.info.height) · \(picture.info.formatLabel) · \(size)"
     }
@@ -1324,12 +1324,12 @@ struct AlbumDetailView: View {
                         if let data {
                             model.setChosenCover(data, for: album)
                         } else {
-                            model.message = "Impossible de récupérer cette image. Déposez un fichier image ou une image depuis une page web."
+                            model.message = L("Cannot get this picture. Drop an image file or a picture from a web page.")
                         }
                     }
                     return true
                 }
-                .help("Déposez une image ici pour changer la pochette")
+                .help(L("Drop a picture here to change the cover"))
         }
     }
 
@@ -1352,33 +1352,33 @@ struct AlbumDetailView: View {
                 if player.albumFolder == album.folder { player.toggle() } else { player.play(in: album) }
             } label: {
                 if player.albumFolder == album.folder {
-                    Label(player.isPlaying ? "Pause" : "Reprendre", systemImage: player.isPlaying ? "pause.fill" : "play.fill")
+                    Label(player.isPlaying ? L("Pause") : L("Resume"), systemImage: player.isPlaying ? "pause.fill" : "play.fill")
                 } else {
-                    Label("Lire", systemImage: "play.fill")
+                    Label(L("Play"), systemImage: "play.fill")
                 }
             }
                 .buttonStyle(.pill(chosen == nil && !fixable ? .primary : .secondary))
                 .disabled(!album.tracks.contains(where: Player.canPlay))
             if chosen != nil {
-                Button("Enregistrer cette pochette") { model.fix(album) }.buttonStyle(.pill(.primary))
-                Button("Annuler") { model.chosenCovers[album.folder] = nil }
+                Button(L("Save this cover")) { model.fix(album) }.buttonStyle(.pill(.primary))
+                Button(L("Cancel")) { model.chosenCovers[album.folder] = nil }
             } else if fixable {
-                Button { model.fix(album) } label: { Label("Corriger", systemImage: "wand.and.stars") }
+                Button { model.fix(album) } label: { Label(L("Fix"), systemImage: "wand.and.stars") }
                     .buttonStyle(.pill(.primary))
             } else if album.severity != .ok {
-                Button { model.fix(album) } label: { Label("Corriger", systemImage: "wand.and.stars") }
+                Button { model.fix(album) } label: { Label(L("Fix"), systemImage: "wand.and.stars") }
             }
             PopMenu(items: [
-                PopItem(title: "Chercher une pochette en ligne…", icon: "magnifyingglass") { model.searchAlbum = album },
-                PopItem(title: "Choisir une image sur le Mac…", icon: "photo.on.rectangle") { model.chooseCover(for: album) },
-            ]) { Label("Pochette", systemImage: "photo") }
-            .help("Changer la pochette")
+                PopItem(title: L("Search for a cover online…"), icon: "magnifyingglass") { model.searchAlbum = album },
+                PopItem(title: L("Choose a picture on the Mac…"), icon: "photo.on.rectangle") { model.chooseCover(for: album) },
+            ]) { Label(L("Cover"), systemImage: "photo") }
+            .help(L("Change the cover"))
             PopMenu(items: [
-                PopItem(title: "Compléter les tags depuis MusicBrainz…", icon: "text.badge.checkmark") { model.tagSearchAlbum = album },
-                PopItem(title: "Afficher dans le Finder", icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) },
-                PopItem(title: "Supprimer de la carte…", icon: "trash", destructive: true, dividerBefore: true) { model.delete(album) },
-            ]) { Label("Plus", systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
-            .help("Autres actions")
+                PopItem(title: L("Complete the tags from MusicBrainz…"), icon: "text.badge.checkmark") { model.tagSearchAlbum = album },
+                PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) },
+                PopItem(title: L("Delete from the drive…"), icon: "trash", destructive: true, dividerBefore: true) { model.delete(album) },
+            ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+            .help(L("Other actions"))
         }
         .controlSize(.large)
         .fixedSize()
@@ -1401,19 +1401,19 @@ struct AlbumDetailView: View {
         let list = model.visibleAlbums
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            Button { model.selection = nil } label: { Label("Tous les albums", systemImage: "square.grid.2x2") }
+            Button { model.selection = nil } label: { Label(L("All albums"), systemImage: "square.grid.2x2") }
                 .keyboardShortcut(.cancelAction)
             Spacer()
             if let index {
-                Text("Album \(index + 1) sur \(list.count)").font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
-                Button { model.step(-1) } label: { Label("Précédent", systemImage: "chevron.left") }
+                Text(L("Album %1$@ of %2$@", "\(index + 1)", "\(list.count)")).font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
+                Button { model.step(-1) } label: { Label(L("Previous"), systemImage: "chevron.left") }
                     .disabled(index == 0)
-                    .help(index > 0 ? "Album précédent : \(list[index - 1].displayName)" : "Premier album")
+                    .help(index > 0 ? L("Previous album: %@", "\(list[index - 1].displayName)") : L("First album"))
                 Button { model.step(1) } label: {
-                    HStack(spacing: 5) { Text("Suivant"); Image(systemName: "chevron.right") }
+                    HStack(spacing: 5) { Text(L("Next")); Image(systemName: "chevron.right") }
                 }
                 .disabled(index + 1 >= list.count)
-                .help(index + 1 < list.count ? "Album suivant : \(list[index + 1].displayName)" : "Dernier album")
+                .help(index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].displayName)") : L("Last album"))
             }
         }
     }
@@ -1424,7 +1424,7 @@ struct AlbumDetailView: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 5) {
                     if album.diagnostics.isEmpty {
-                        Label("Prêt pour la voiture", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Label(L("Ready for the car"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     }
                     ForEach(album.diagnostics) { diagnostic in
                         Label { Text(diagnostic.message) } icon: {
@@ -1433,18 +1433,18 @@ struct AlbumDetailView: View {
                         }
                     }
                     ForEach(album.unreadable, id: \.self) { url in
-                        Label("Fichier illisible, laissé intact : \(url.lastPathComponent)", systemImage: "xmark.octagon.fill")
+                        Label(L("Unreadable file, left untouched: %@", "\(url.lastPathComponent)"), systemImage: "xmark.octagon.fill")
                             .foregroundStyle(.red)
                     }
                     if album.has(.needsConversion), model.converter == nil {
                         Text(Converter.installHint).foregroundStyle(.secondary)
                     }
                     if album.has(.missingTags) {
-                        Text("Les titres et artistes manquants sont proposés ci-dessous, d'après les noms de fichiers. Vérifiez-les, puis « Enregistrer ».")
+                        Text(L("Missing titles and artists are suggested below, from the file names. Check them, then “Save”."))
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if chosen != nil {
-                        Text("La nouvelle image sera réduite à \(Cover.maxSide) px et écrite dans chaque piste, après confirmation.")
+                        Text(L("The new picture will be shrunk to %@ px and written into every track, after confirmation.", "\(Cover.maxSide)"))
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1453,7 +1453,7 @@ struct AlbumDetailView: View {
                 if !album.displayArtist.isEmpty {
                     Text(album.displayArtist).font(.title2).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Text(facts + " · pochette " + coverCaption.prefix(1).lowercased() + coverCaption.dropFirst())
+                Text(facts + L(" · cover ") + coverCaption.prefix(1).lowercased() + coverCaption.dropFirst())
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 Text(model.relativePath(album)).font(.caption).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(1)
                 actions.padding(.top, 12)
@@ -1471,12 +1471,12 @@ struct AlbumDetailView: View {
 
     private var albumFields: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            field("Album", "Album", $draft.album)
-            field("Artiste de l'album", "Vide sur la carte", $draft.albumArtist)
+            field(L("Album"), L("Album"), $draft.album)
+            field(L("Album artist"), L("Empty on the drive"), $draft.albumArtist)
             if draft.albumArtist.isEmpty, let artist = draft.commonArtist {
-                Button("Mettre « \(artist) »") { draft.albumArtist = artist }.fixedSize()
+                Button(L("Set “%@”", "\(artist)")) { draft.albumArtist = artist }.fixedSize()
             }
-            field("Année", "Année", $draft.year).frame(width: 80)
+            field(L("Year"), L("Year"), $draft.year).frame(width: 80)
         }
     }
 
@@ -1486,8 +1486,8 @@ struct AlbumDetailView: View {
             HStack(spacing: 10) {
                 Text("").frame(width: 30)
                 Text("N°").frame(width: 36, alignment: .leading)
-                Text("Titre").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Artiste").frame(maxWidth: .infinity, alignment: .leading)
+                Text(L("Title")).frame(maxWidth: .infinity, alignment: .leading)
+                Text(L("Artist")).frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "clock").frame(width: 50, alignment: .trailing)
             }
             .font(.caption.weight(.semibold)).textCase(.uppercase).kerning(0.5).foregroundStyle(.tertiary)
@@ -1507,10 +1507,10 @@ struct AlbumDetailView: View {
                 albumFields
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Pistes").font(.title3.weight(.semibold))
-                        Text("cliquez sur un numéro, un titre ou un artiste pour le modifier").font(.caption).foregroundStyle(.tertiary)
+                        Text(L("Tracks")).font(.title3.weight(.semibold))
+                        Text(L("click a number, a title or an artist to edit it")).font(.caption).foregroundStyle(.tertiary)
                         Spacer()
-                        Button("Compléter depuis MusicBrainz…") { model.tagSearchAlbum = album }.controlSize(.regular)
+                        Button(L("Complete from MusicBrainz…")) { model.tagSearchAlbum = album }.controlSize(.regular)
                     }
                     trackList
                 }
@@ -1524,10 +1524,10 @@ struct AlbumDetailView: View {
             if hasUnsavedTags {
                 HStack(spacing: 10) {
                     Image(systemName: "pencil.circle.fill").foregroundStyle(Color.brand)
-                    Text("Modifications non enregistrées").font(.callout.weight(.medium))
+                    Text(L("Unsaved changes")).font(.callout.weight(.medium))
                     Spacer()
-                    Button("Rétablir") { draft = TagDraft(album) }
-                    Button("Enregistrer") { model.saveTags(draft.edit(from: TagDraft(album)), for: album) }
+                    Button(L("Revert")) { draft = TagDraft(album) }
+                    Button(L("Save")) { model.saveTags(draft.edit(from: TagDraft(album)), for: album) }
                         .keyboardShortcut("s")
                         .buttonStyle(.pill(.primary))
                 }
@@ -1576,12 +1576,12 @@ struct TrackRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!playable)
-            .help(playable ? "Écouter \(row.url.lastPathComponent)" : "macOS ne lit pas l'OGG : convertissez l'album en MP3 pour l'écouter")
+            .help(playable ? L("Listen to %@", "\(row.url.lastPathComponent)") : L("macOS cannot play OGG: convert the album to MP3 to listen to it"))
             Group {
                 TextField("N°", text: $row.number).frame(width: 36).foregroundStyle(.secondary).monospacedDigit()
                 TextField(row.url.lastPathComponent, text: $row.title).font(.body.weight(.medium))
                     .foregroundStyle(current ? Color.brand : .primary)
-                TextField("Artiste", text: $row.artist).foregroundStyle(.secondary)
+                TextField(L("Artist"), text: $row.artist).foregroundStyle(.secondary)
             }
             .textFieldStyle(.plain)
             .disabled(!row.editable)

@@ -10,10 +10,10 @@ func fail(_ message: String) -> Never {
 
 let usage = """
 usage:
-  tunemender scan <chemin> [--json]
-  tunemender fix <chemin> [--all] [--dry-run]
-  tunemender import <source> <fichiers ou dossiers…> [--dry-run]
-  tunemender library <dossier> [fichier d'index] [--check] [--quick]
+  tunemender scan <path> [--json]
+  tunemender fix <path> [--all] [--dry-run]
+  tunemender import <destination> <files or folders…> [--dry-run]
+  tunemender library <folder> [index file] [--check] [--quick]
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -24,7 +24,7 @@ let paths = arguments.filter { !$0.hasPrefix("--") }.map { URL(fileURLWithPath: 
 guard let root = paths.first else { fail(usage) }
 var isDirectory: ObjCBool = false
 guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-    fail("Dossier introuvable : \(root.path)")
+    fail("Folder not found: \(root.path)")
 }
 
 /// Path of an album folder below the scanned root.
@@ -35,12 +35,12 @@ func relative(_ folder: URL) -> String {
 }
 
 func printReport(_ report: FixReport) {
-    print("\(report.written.count) fichier(s) écrit(s), \(report.converted.count) converti(s)")
-    for (url, reason) in report.skipped { print("  sauté  \(url.lastPathComponent) : \(reason)") }
-    for (url, reason) in report.failures { print("  ÉCHEC  \(url.lastPathComponent) : \(reason)") }
-    if report.cancelled { print("Annulé.") }
-    if report.volumeLost { print("Le volume a disparu pendant l'opération.") }
-    if let backup = report.backupDirectory { print("Sauvegarde : \(backup.path)") }
+    print("\(report.written.count) file(s) written, \(report.converted.count) converted")
+    for (url, reason) in report.skipped { print("  skipped  \(url.lastPathComponent): \(reason)") }
+    for (url, reason) in report.failures { print("  FAILED  \(url.lastPathComponent): \(reason)") }
+    if report.cancelled { print("Cancelled.") }
+    if report.volumeLost { print("The volume disappeared during the operation.") }
+    if let backup = report.backupDirectory { print("Backup: \(backup.path)") }
 }
 
 switch command {
@@ -62,8 +62,8 @@ case "scan":
         for album in result.albums.sorted(by: { ($1.severity, $0.displayName) < ($0.severity, $1.displayName) }) {
             let state = "[\(album.severity.label)]".padding(toLength: 12, withPad: " ", startingAt: 0)
             let details = album.diagnostics.map { "\($0.code.rawValue): \($0.message)" }.joined(separator: " ; ")
-            print("\(state)\(relative(album.folder)) (\(album.tracks.count) piste\(album.tracks.count > 1 ? "s" : ""))\(details.isEmpty ? "" : " — " + details)")
-            for url in album.unreadable { print("            illisible : \(url.lastPathComponent)") }
+            print("\(state)\(relative(album.folder)) (\(album.tracks.count) track\(album.tracks.count == 1 ? "" : "s"))\(details.isEmpty ? "" : " — " + details)")
+            for url in album.unreadable { print("            unreadable: \(url.lastPathComponent)") }
         }
     }
     exit(result.albums.contains { $0.severity == .blocking } ? 1 : 0)
@@ -76,17 +76,17 @@ case "fix":
         guard wanted else { continue }
         do {
             let plan = try Fixer.plan(for: album)
-            if plan.needsManualCover { print("à compléter à la main : \(relative(album.folder))") }
+            if plan.needsManualCover { print("to complete by hand: \(relative(album.folder))") }
             if !plan.isEmpty { plans.append(plan) }
         } catch {
-            print("ÉCHEC  \(relative(album.folder)) : \(error.localizedDescription)")
+            print("FAILED  \(relative(album.folder)): \(error.localizedDescription)")
         }
     }
     for plan in plans {
-        let size = plan.targetInfo.map { " → pochette \($0.width)×\($0.height)" } ?? ""
-        print("\(relative(plan.album.folder)) : \(plan.tracksToWrite.count) fichier(s) à réécrire, \(plan.tracksToConvert.count) à convertir\(size)")
+        let size = plan.targetInfo.map { " → cover \($0.width)×\($0.height)" } ?? ""
+        print("\(relative(plan.album.folder)): \(plan.tracksToWrite.count) file(s) to rewrite, \(plan.tracksToConvert.count) to convert\(size)")
     }
-    if flags.contains("--dry-run") { print("Simulation : rien n'a été écrit."); exit(0) }
+    if flags.contains("--dry-run") { print("Dry run: nothing was written."); exit(0) }
     let report = Fixer.apply(plans)
     printReport(report)
     exit(report.failures.isEmpty ? 0 : 1)
@@ -97,10 +97,10 @@ case "import":
     for item in plan.items {
         print("\(item.source.lastPathComponent) → \(item.destinationFolder.lastPathComponent)/\(item.destinationName)\(item.needsConversion ? " (conversion)" : "")")
     }
-    print("\(plan.items.count) fichier(s), \(plan.conversionCount) conversion(s), \(plan.newFolders.count) dossier(s) créé(s), \(plan.conflicts.count) déjà présent(s), \(plan.ignoredCount) ignoré(s)")
-    if !plan.unconvertible.isEmpty { print("\(plan.unconvertible.count) OGG refusé(s). \(Converter.installHint)") }
-    if !plan.hasEnoughSpace { fail("Espace insuffisant sur la destination.") }
-    if flags.contains("--dry-run") { print("Simulation : rien n'a été écrit."); exit(0) }
+    print("\(plan.items.count) file(s), \(plan.conversionCount) conversion(s), \(plan.newFolders.count) folder(s) created, \(plan.conflicts.count) already there, \(plan.ignoredCount) ignored")
+    if !plan.unconvertible.isEmpty { print("\(plan.unconvertible.count) OGG refused. \(Converter.installHint)") }
+    if !plan.hasEnoughSpace { fail("Not enough space on the destination.") }
+    if flags.contains("--dry-run") { print("Dry run: nothing was written."); exit(0) }
     let report = Importer.run(plan, converter: converter)
     printReport(report)
     exit(report.failures.isEmpty ? 0 : 1)
@@ -118,10 +118,10 @@ case "library":
     if let indexFile, let data = try? JSONEncoder().encode(refresh.tracks) { try data.write(to: indexFile) }
     let albums = LibraryGrouper.albums(from: refresh.tracks)
     for album in albums where !flags.contains("--check") || !album.isSure {
-        let state = album.isSure ? "sûr" : "à vérifier"
-        print("[\(state)] \(album.artist) — \(album.title) (\(album.year)) · \(album.tracks.count) pistes · \(relative(URL(fileURLWithPath: album.root)))\(album.reasons.isEmpty ? "" : " — " + album.reasons.joined(separator: " ; "))")
+        let state = album.isSure ? "sure" : "to check"
+        print("[\(state)] \(album.artist) — \(album.title) (\(album.year)) · \(album.tracks.count) tracks · \(relative(URL(fileURLWithPath: album.root)))\(album.reasons.isEmpty ? "" : " — " + album.reasons.joined(separator: " ; "))")
     }
-    print("\(refresh.tracks.count) fichiers, \(refresh.readCount) lus, \(albums.count) albums, \(albums.filter { !$0.isSure }.count) à vérifier, \(albums.filter(\.isCompilation).count) compilations")
+    print("\(refresh.tracks.count) files, \(refresh.readCount) read, \(albums.count) albums, \(albums.filter { !$0.isSure }.count) to check, \(albums.filter(\.isCompilation).count) compilations")
 
 default:
     fail(usage)

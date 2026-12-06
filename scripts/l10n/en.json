@@ -1,0 +1,137 @@
+{
+ "plurals": {
+  "%lld OGG files refused": {
+   "one": "%lld OGG file refused",
+   "other": "%lld OGG files refused"
+  },
+  "%lld OGG tracks left as is": {
+   "one": "%lld OGG track left as is",
+   "other": "%lld OGG tracks left as is"
+  },
+  "%lld albums": {
+   "one": "%lld album",
+   "other": "%lld albums"
+  },
+  "%lld albums deleted": {
+   "one": "%lld album deleted",
+   "other": "%lld albums deleted"
+  },
+  "%lld albums searched": {
+   "one": "%lld album searched",
+   "other": "%lld albums searched"
+  },
+  "%lld albums sent": {
+   "one": "%lld album sent",
+   "other": "%lld albums sent"
+  },
+  "%lld albums to check": {
+   "one": "%lld album to check",
+   "other": "%lld albums to check"
+  },
+  "%lld albums with no answer from the service": {
+   "one": "%lld album with no answer from the service",
+   "other": "%lld albums with no answer from the service"
+  },
+  "%lld albums without a cover": {
+   "one": "%lld album without a cover",
+   "other": "%lld albums without a cover"
+  },
+  "%lld artists": {
+   "one": "%lld artist",
+   "other": "%lld artists"
+  },
+  "%lld converted to MP3": {
+   "one": "%lld converted to MP3",
+   "other": "%lld converted to MP3"
+  },
+  "%lld covers found": {
+   "one": "%lld cover found",
+   "other": "%lld covers found"
+  },
+  "%lld files": {
+   "one": "%lld file",
+   "other": "%lld files"
+  },
+  "%lld files already there, skipped": {
+   "one": "%lld file already there, skipped",
+   "other": "%lld files already there, skipped"
+  },
+  "%lld files changed": {
+   "one": "%lld file changed",
+   "other": "%lld files changed"
+  },
+  "%lld files converted": {
+   "one": "%lld file converted",
+   "other": "%lld files converted"
+  },
+  "%lld files converted to MP3": {
+   "one": "%lld file converted to MP3",
+   "other": "%lld files converted to MP3"
+  },
+  "%lld files deleted": {
+   "one": "%lld file deleted",
+   "other": "%lld files deleted"
+  },
+  "%lld files erased": {
+   "one": "%lld file erased",
+   "other": "%lld files erased"
+  },
+  "%lld files ignored": {
+   "one": "%lld file ignored",
+   "other": "%lld files ignored"
+  },
+  "%lld files useless to the car will be deleted": {
+   "one": "%lld file useless to the car will be deleted",
+   "other": "%lld files useless to the car will be deleted"
+  },
+  "%lld files will be converted": {
+   "one": "%lld file will be converted",
+   "other": "%lld files will be converted"
+  },
+  "%lld files written": {
+   "one": "%lld file written",
+   "other": "%lld files written"
+  },
+  "%lld found": {
+   "one": "%lld found",
+   "other": "%lld found"
+  },
+  "%lld gone": {
+   "one": "%lld gone",
+   "other": "%lld gone"
+  },
+  "%lld locations": {
+   "one": "%lld location",
+   "other": "%lld locations"
+  },
+  "%lld locations not connected": {
+   "one": "%lld location not connected",
+   "other": "%lld locations not connected"
+  },
+  "%lld new files": {
+   "one": "%lld new file",
+   "other": "%lld new files"
+  },
+  "%lld other albums": {
+   "one": "%lld other album",
+   "other": "%lld other albums"
+  },
+  "%lld titles": {
+   "one": "%lld title",
+   "other": "%lld titles"
+  },
+  "%lld titles found": {
+   "one": "%lld title found",
+   "other": "%lld titles found"
+  },
+  "%lld tracks": {
+   "one": "%lld track",
+   "other": "%lld tracks"
+  },
+  "%lld tracks converted to MP3": {
+   "one": "%lld track converted to MP3",
+   "other": "%lld tracks converted to MP3"
+  }
+ },
+ "strings": {}
+}

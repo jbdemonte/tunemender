@@ -61,10 +61,10 @@ public enum Severity: Int, Comparable, Sendable {
 
     public var label: String {
         switch self {
-        case .ok: return "OK"
-        case .info: return "info"
-        case .warning: return "attention"
-        case .blocking: return "bloquant"
+        case .ok: return L("OK")
+        case .info: return L("info")
+        case .warning: return L("warning")
+        case .blocking: return L("blocking")
         }
     }
 }
@@ -112,7 +112,7 @@ public struct Album: Identifiable, Sendable {
         let albumArtist = majority(\.albumArtist)
         if !albumArtist.isEmpty { return albumArtist }
         let artists = Set(tracks.map(\.artist).filter { !$0.isEmpty })
-        return artists.count == 1 ? artists.first! : (artists.isEmpty ? "" : "Divers interprètes")
+        return artists.count == 1 ? artists.first! : (artists.isEmpty ? "" : LibraryGrouper.variousArtists)
     }
 
     public var year: String { majority(\.year) }

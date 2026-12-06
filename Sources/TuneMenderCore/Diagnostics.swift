@@ -12,53 +12,50 @@ public enum Diagnostics {
 
         if !tracks.isEmpty {
             if withPicture.isEmpty {
-                add(.coverMissing, .blocking, "Pas de pochette")
+                add(.coverMissing, .blocking, L("No cover"))
             } else if withPicture.count < tracks.count {
-                add(.coverPartial, .blocking, "Pochette absente sur \(plural(tracks.count - withPicture.count, "piste"))")
+                add(.coverPartial, .blocking, L("Cover missing on %@", "\(counted(tracks.count - withPicture.count, "track", "tracks"))"))
             }
         }
         let tooLarge = allPictures.filter(\.info.isTooLarge)
         if let largest = tooLarge.max(by: { $0.info.width * $0.info.height < $1.info.width * $1.info.height }) {
-            add(.coverTooLarge, .blocking, "Pochette trop grande (\(largest.info.width)×\(largest.info.height))")
+            add(.coverTooLarge, .blocking, L("Cover too large (%1$@×%2$@)", "\(largest.info.width)", "\(largest.info.height)"))
         }
         let tooHeavy = allPictures.filter { !$0.info.isTooLarge && !Cover.fits($0.byteCount) }
         if let heaviest = tooHeavy.map(\.byteCount).max(), let limit = Profile.current.coverMaxBytes {
-            add(.coverTooHeavy, .warning, "Pochette trop lourde (\(heaviest / 1000) Ko, limite \(limit / 1000) Ko)")
+            add(.coverTooHeavy, .warning, L("Cover too heavy (%1$@ KB, limit %2$@ KB)", "\(heaviest / 1000)", "\(limit / 1000)"))
         }
         let toConvert = tracks.filter { $0.kind == .ogg }.count
         if toConvert > 0 {
-            add(.needsConversion, .blocking, "\(plural(toConvert, "piste")) dans un format que la voiture ne lit pas")
+            add(.needsConversion, .blocking, L("%@ in a format the car cannot read", "\(counted(toConvert, "track", "tracks"))"))
         }
 
         let damaged = allPictures.contains { $0.info.hasEmptyAppSegment }
         if damaged {
-            add(.coverDamaged, .warning, "Pochette avec un en-tête JPEG défectueux : la voiture ne l'affiche probablement pas")
+            add(.coverDamaged, .warning, L("Cover with a faulty JPEG header: the car probably does not display it"))
         }
         if Set(withPicture.map { $0.pictures[0].hash }).count > 1 {
-            add(.coverInconsistent, .warning, "Pochettes différentes selon les pistes")
+            add(.coverInconsistent, .warning, L("Covers differ between tracks"))
         }
         let albumNames = Set(tracks.map(\.album))
         if albumNames.count > 1 || albumNames.contains("") {
-            add(.albumTagInconsistent, .warning, "Nom d'album incohérent")
+            add(.albumTagInconsistent, .warning, L("Inconsistent album name"))
         }
         let untagged = tracks.filter { $0.title.isEmpty || $0.artist.isEmpty }.count
         if untagged > 0 {
-            add(.missingTags, .warning, "Titre ou artiste manquant sur \(plural(untagged, "piste"))")
+            add(.missingTags, .warning, L("Title or artist missing on %@", "\(counted(untagged, "track", "tracks"))"))
         }
 
         if tooLarge.isEmpty, tooHeavy.isEmpty, !damaged, withPicture.contains(where: { !$0.hasConformingCover }) {
-            add(.coverNotCanonical, .info, "Pochette à normaliser")
+            add(.coverNotCanonical, .info, L("Cover to normalize"))
         }
         if tracks.contains(where: \.flacHasID3v2) {
-            add(.flacWithID3, .info, "Tags ID3 dans un fichier FLAC")
+            add(.flacWithID3, .info, L("ID3 tags in a FLAC file"))
         }
         if album.unsupportedFileCount > 0 {
-            add(.unsupportedFiles, .info, "\(plural(album.unsupportedFileCount, "fichier")) d'un format non géré")
+            add(.unsupportedFiles, .info, L("%@ in an unsupported format", "\(counted(album.unsupportedFileCount, "file", "files"))"))
         }
         return result
     }
 
-    static func plural(_ count: Int, _ noun: String) -> String {
-        "\(count) \(noun)\(count > 1 ? "s" : "")"
-    }
 }

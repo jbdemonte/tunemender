@@ -2,32 +2,47 @@ import Foundation
 
 /// Genre tags as people write them, tidied into a handful of families.
 public enum Genres {
-    public static let none = "Sans genre"
-    public static let other = "Autres"
-    public static let families = ["Rock", "Pop", "Hip-hop / Rap", "Électro", "Jazz", "Classique", "Soul / Funk / R&B", "Reggae", "Metal",
-                                  "Chanson française", "Musiques de film", "Blues", "Country / Folk", "Musiques du monde", "Latino",
-                                  "Enfants", other]
+    /// The families, by their English name, with the French name earlier versions saved.
+    static let names: [(english: String, french: String)] = [
+        ("Rock", "Rock"), ("Pop", "Pop"), ("Hip-hop / Rap", "Hip-hop / Rap"), ("Electronic", "Électro"), ("Jazz", "Jazz"),
+        ("Classical", "Classique"), ("Soul / Funk / R&B", "Soul / Funk / R&B"), ("Reggae", "Reggae"), ("Metal", "Metal"),
+        ("French chanson", "Chanson française"), ("Soundtracks", "Musiques de film"), ("Blues", "Blues"), ("Country / Folk", "Country / Folk"),
+        ("World music", "Musiques du monde"), ("Latin", "Latino"), ("Children", "Enfants"), ("Other", "Autres"), ("No genre", "Sans genre"),
+    ]
+    /// Shown, compared and written in the language of the application.
+    public static let none = L("No genre")
+    public static let other = L("Other")
+    public static let families = [L("Rock"), L("Pop"), L("Hip-hop / Rap"), L("Electronic"), L("Jazz"), L("Classical"), L("Soul / Funk / R&B"),
+                                  L("Reggae"), L("Metal"), L("French chanson"), L("Soundtracks"), L("Blues"), L("Country / Folk"),
+                                  L("World music"), L("Latin"), L("Children"), other]
+
+    /// What is saved for a family chosen by hand: its English name, whatever the language shown.
+    public static func saved(_ family: String) -> String { names.first { L($0.english) == family }?.english ?? family }
+    /// The family a saved value names: English names, and the French ones of earlier versions.
+    public static func shown(_ saved: String) -> String {
+        names.first { $0.english == saved || $0.french == saved }.map { L($0.english) } ?? saved
+    }
 
     /// Family and the beginnings of words that send a genre there. The first family that matches wins.
     static let keywords: [(family: String, words: [String])] = [
-        ("Enfants", ["kids", "jeunesse", "enfant", "children", "comptine", "berceuse", "lullab"]),
-        ("Musiques de film", ["soundtrack", "film", "score", "ost", "bande originale", "game", "musical", "tv", "anime", "disney"]),
-        ("Classique", ["classi", "opera", "baroque", "symphon", "orchestr", "chamber", "concerto", "choral"]),
-        ("Metal", ["metal", "thrash", "doom", "grindcore", "metalcore"]),
-        ("Hip-hop / Rap", ["hip hop", "hiphop", "rap", "trap", "gangsta", "grime"]),
-        ("Chanson française", ["chanson", "francais", "french", "variete", "francophone"]),
-        ("Soul / Funk / R&B", ["soul", "funk", "r&b", "rnb", "r n b", "rhythm", "motown", "disco", "gospel"]),
-        ("Électro", ["dubstep", "drum & bass", "drum n bass"]),
-        ("Reggae", ["reggae", "ska", "dancehall", "ragga", "dub"]),
-        ("Jazz", ["jazz", "swing", "bossa", "bebop", "big band"]),
-        ("Blues", ["blues"]),
-        ("Électro", ["electro", "electronic", "house", "techno", "dance", "eurodance", "trance", "edm", "dubstep", "drum", "ambient", "downtempo",
+        (L("Children"), ["kids", "jeunesse", "enfant", "children", "comptine", "berceuse", "lullab"]),
+        (L("Soundtracks"), ["soundtrack", "film", "score", "ost", "bande originale", "game", "musical", "tv", "anime", "disney"]),
+        (L("Classical"), ["classi", "opera", "baroque", "symphon", "orchestr", "chamber", "concerto", "choral"]),
+        (L("Metal"), ["metal", "thrash", "doom", "grindcore", "metalcore"]),
+        (L("Hip-hop / Rap"), ["hip hop", "hiphop", "rap", "trap", "gangsta", "grime"]),
+        (L("French chanson"), ["chanson", "francais", "french", "variete", "francophone"]),
+        (L("Soul / Funk / R&B"), ["soul", "funk", "r&b", "rnb", "r n b", "rhythm", "motown", "disco", "gospel"]),
+        (L("Electronic"), ["dubstep", "drum & bass", "drum n bass"]),
+        (L("Reggae"), ["reggae", "ska", "dancehall", "ragga", "dub"]),
+        (L("Jazz"), ["jazz", "swing", "bossa", "bebop", "big band"]),
+        (L("Blues"), ["blues"]),
+        (L("Electronic"), ["electro", "electronic", "house", "techno", "dance", "eurodance", "trance", "edm", "dubstep", "drum", "ambient", "downtempo",
                      "chill", "lounge", "synth", "club", "breakbeat", "idm", "jungle", "hardstyle", "minimal"]),
-        ("Latino", ["latin", "salsa", "reggaeton", "bachata", "tango", "samba", "flamenco", "cumbia", "merengue"]),
-        ("Country / Folk", ["country", "folk", "bluegrass", "americana", "singer"]),
-        ("Musiques du monde", ["world", "celt", "africa", "afro", "arab", "orient", "rai", "india", "balkan", "ethni", "tradition", "klezmer"]),
-        ("Rock", ["rock", "punk", "grunge", "indie", "alternati", "new wave", "britpop", "psychedel", "prog", "emo", "shoegaze", "rockabilly"]),
-        ("Pop", ["pop", "top 40", "easy listening", "vocal", "adult contemporary", "schlager"]),
+        (L("Latin"), ["latin", "salsa", "reggaeton", "bachata", "tango", "samba", "flamenco", "cumbia", "merengue"]),
+        (L("Country / Folk"), ["country", "folk", "bluegrass", "americana", "singer"]),
+        (L("World music"), ["world", "celt", "africa", "afro", "arab", "orient", "rai", "india", "balkan", "ethni", "tradition", "klezmer"]),
+        (L("Rock"), ["rock", "punk", "grunge", "indie", "alternati", "new wave", "britpop", "psychedel", "prog", "emo", "shoegaze", "rockabilly"]),
+        (L("Pop"), ["pop", "top 40", "easy listening", "vocal", "adult contemporary", "schlager"]),
     ]
 
     /// Values that mean nothing.
@@ -97,7 +112,7 @@ public enum Genres {
                 details[group, default: [:]][genre, default: 0] += 1
             }
         }
-        // "Autres" only when nothing better is named.
+        // "Other" only when nothing better is named.
         let named = weights.filter { $0.key != other }
         guard let best = (named.isEmpty ? weights : named).max(by: { ($0.value, -order($0.key)) < ($1.value, -order($1.key)) })?.key else { return (none, "") }
         let detail = details[best]?.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
@@ -248,7 +263,7 @@ public enum LibraryRemover {
         var outcome = Outcome()
         for track in album.tracks {
             let url = URL(fileURLWithPath: track.path)
-            guard url.standardizedFileURL.path.hasPrefix(top + "/") else { outcome.failures.append("\(track.fileName) : hors de l'emplacement"); continue }
+            guard url.standardizedFileURL.path.hasPrefix(top + "/") else { outcome.failures.append(L("%@: outside the location", "\(track.fileName)")); continue }
             do {
                 if useTrash, (try? manager.trashItem(at: url, resultingItemURL: nil)) != nil { outcome.trashed += 1 }
                 else { try manager.removeItem(at: url) }

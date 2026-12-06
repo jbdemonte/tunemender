@@ -50,7 +50,7 @@ public enum TagEditor {
         guard !tracks.isEmpty else { return report }
         let backup: BackupSession
         do { backup = try BackupSession(root: backupRoot) } catch {
-            report.failures.append((backupRoot, "Sauvegarde impossible : \(error.localizedDescription)"))
+            report.failures.append((backupRoot, L("Backup failed: %@", "\(error.localizedDescription)")))
             return report
         }
         report.backupDirectory = backup.directory
@@ -68,7 +68,7 @@ public enum TagEditor {
     }
 
     static func write(_ changes: [String: String], to track: Track, backup: BackupSession) throws {
-        guard let file = TagFile(url: track.url, readOnly: false) else { throw Fixer.WriteError("Fichier illisible, laissé intact") }
+        guard let file = TagFile(url: track.url, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
         let pictureHashes = file.pictures().map { ImageInspector.sha256($0.data) }
         let length = file.lengthMilliseconds
@@ -78,14 +78,14 @@ public enum TagEditor {
             file.setProperty(key, value)
             expected[key] = value.isEmpty ? nil : value
         }
-        guard file.save() else { file.close(); throw Fixer.WriteError("Écriture impossible") }
+        guard file.save() else { file.close(); throw Fixer.WriteError(L("Cannot write")) }
         file.close()
 
-        guard let check = TagFile(url: track.url, readOnly: true) else { throw Fixer.WriteError("Fichier illisible après écriture") }
+        guard let check = TagFile(url: track.url, readOnly: true) else { throw Fixer.WriteError(L("File unreadable after writing")) }
         defer { check.close() }
-        guard check.allProperties() == expected else { throw Fixer.WriteError("Les tags relus ne correspondent pas") }
+        guard check.allProperties() == expected else { throw Fixer.WriteError(L("The tags read back do not match")) }
         guard check.pictures().map({ ImageInspector.sha256($0.data) }) == pictureHashes, check.lengthMilliseconds == length else {
-            throw Fixer.WriteError("La pochette ou la durée a changé")
+            throw Fixer.WriteError(L("The cover or the duration changed"))
         }
     }
 }
