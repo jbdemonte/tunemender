@@ -715,7 +715,6 @@ struct SidebarView: View {
     @State private var renaming: LibraryInfo?
     @State private var newName = ""
     @State private var cardTargeted = false
-    @State private var hoveredLibrary: UUID?
 
     private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
 
@@ -737,30 +736,35 @@ struct SidebarView: View {
     private func libraryCard(_ item: LibraryInfo) -> some View {
         let active = library.activeID == item.id
         let connected = library.isConnected(item)
+        let places = library.sources(of: item).count
+        let facts = [library.bytes(item).map(AppModel.size), counted(places, "location", "locations")].compactMap { $0 }
         return Button { library.activeID = item.id; library.openAlbum = nil } label: {
-            HStack(spacing: 10) {
-                SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? .purple : .gray)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.name).font(.headline).lineLimit(1)
-                    Text(cardCaption(item, connected: connected))
-                        .font(.caption).foregroundStyle(connected ? Color.secondary : .orange).lineLimit(1)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? .purple : .gray)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.name).font(.headline).lineLimit(1)
+                        Text(connected ? (library.albumCount(item).map { counted($0, "album", "albums") } ?? " ") : L("not connected"))
+                            .font(.caption).foregroundStyle(connected ? Color.secondary : .orange).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-                // Room for the gear shown under the pointer: the text is cut before it, not under it.
-                if hoveredLibrary == item.id { Color.clear.frame(width: 24, height: 1) }
+                // Its own line: the weight of the music and where it is, then room for the gear laid over the tile.
+                HStack(spacing: 6) {
+                    Text(facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    Color.clear.frame(width: 26, height: 26)
+                }
             }
             .modifier(SideTile(active: active, tint: .purple))
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
-        // Under the pointer: a gear for its locations, its name, adding and removing.
-        .overlay(alignment: .trailing) {
-            if hoveredLibrary == item.id {
-                RoundIconButton(icon: "gearshape.fill", help: L("Edit the collection")) { model.editedCollection = item.id }
-                    .padding(.trailing, 10)
-            }
+        // Its locations, its name, adding and removing: as the eject button of a drive.
+        .overlay(alignment: .bottomTrailing) {
+            RoundIconButton(icon: "gearshape.fill", help: L("Edit the collection")) { model.editedCollection = item.id }
+                .padding(.bottom, 12).padding(.trailing, 12)
         }
-        .onHover { inside in if inside { hoveredLibrary = item.id } else if hoveredLibrary == item.id { hoveredLibrary = nil } }
         .contextMenu {
             Button(L("Refresh")) { library.activeID = item.id; library.refresh() }
             Button(L("Edit the collection")) { model.editedCollection = item.id }
@@ -771,15 +775,6 @@ struct SidebarView: View {
             Divider()
             Button(L("Remove “%@” from TuneMender", "\(item.name)"), role: .destructive) { library.remove(item.id) }
         }
-    }
-
-    private func cardCaption(_ item: LibraryInfo, connected: Bool) -> String {
-        if !connected { return L("not connected") }
-        let places = library.sources(of: item).count
-        let count = library.albumCount(item).map { counted($0, "album", "albums") }
-        let where_ = places > 1 ? counted(places, "location", "locations") : nil
-        return [count, where_].compactMap { $0 }.joined(separator: " · ").isEmpty ? counted(places, "location", "locations")
-            : [count, where_].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// What can be done with one place: shown in the menu of its collection and in the list of absent ones.
@@ -1093,34 +1088,31 @@ struct LibraryView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
 
+    /// The head of the drive: its name in large, how it is sorted and shown; under it, the states as tabs.
     private var header: some View {
-        HStack(spacing: 8) {
-            Chip(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
-            Chip(title: L("To fix"), count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
-            Spacer(minLength: 12)
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(L("Filter by album, artist or folder"), text: $model.searchText).textFieldStyle(.plain)
-                if !model.searchText.isEmpty {
-                    Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(model.source?.lastPathComponent ?? "").font(.system(size: 28, weight: .bold)).lineLimit(1)
+                Text(counted(model.visibleAlbums.count, "album", "albums") + " · " + AppModel.size(model.musicBytes))
+                    .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                Spacer(minLength: 12)
+                PopMenu(items: AlbumSort.allCases.map { sort in
+                    PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
+                }) { MenuChip(title: model.sort.label, icon: "arrow.up.arrow.down") }
+                .buttonStyle(.plain)
+                .help(L("Sort: %@", "\(model.sort.label)"))
+                Button { model.gridView.toggle() } label: { MenuChip(title: "", icon: model.gridView ? "list.bullet" : "square.grid.2x2", bare: true) }
+                    .buttonStyle(.plain)
+                    .help(model.gridView ? L("Show as list") : L("Show as grid"))
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Color.primary.opacity(0.07), in: Capsule())
-            .frame(maxWidth: 320)
-            PopMenu(items: AlbumSort.allCases.map { sort in
-                PopItem(title: sort.label, icon: sort.icon, checked: model.sort == sort) { model.sort = sort }
-            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down") }
-            .controlSize(.regular)
-            .help(L("Sort: %@", "\(model.sort.label)"))
-            Button { model.gridView.toggle() } label: {
-                Image(systemName: model.gridView ? "list.bullet" : "square.grid.2x2").frame(height: 16)
+            HStack(spacing: 26) {
+                FilterTab(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
+                FilterTab(title: L("To fix"), count: model.toFixCount, tint: .orange, selected: !model.showAll) { model.showAll = false }
+                Spacer(minLength: 0)
             }
-            .controlSize(.regular)
-            .help(model.gridView ? L("Show as list") : L("Show as grid"))
+            .overlay(alignment: .bottom) { Divider() }
         }
-        .padding(.horizontal, 24).padding(.vertical, 12)
+        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
     }
 
     @ViewBuilder
@@ -1227,6 +1219,9 @@ struct LibraryView: View {
                     }
                 }
         }
+        .navigationTitle(model.source?.lastPathComponent ?? "TuneMender")
+        .navigationSubtitle(counted(model.albums.count, "album", "albums") + " · " + counted(model.trackCount, "track", "tracks"))
+        .searchable(text: $model.searchText, placement: .toolbar, prompt: L("Filter by album, artist or folder"))
     }
 }
 

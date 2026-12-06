@@ -334,7 +334,15 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    func albumCount(_ library: LibraryInfo) -> Int? { library.id == activeID ? albums.count : nil }
+    func albumCount(_ library: LibraryInfo) -> Int? { library.id == activeID ? albums.count : stats[library.id.uuidString]?.first }
+
+    /// Albums and kilobytes of each collection, as last read.
+    @Published private(set) var stats = UserDefaults.standard.dictionary(forKey: "libraryStats") as? [String: [Int]] ?? [:]
+    /// The weight of the music of a collection, as last read.
+    func bytes(_ library: LibraryInfo) -> Int64? {
+        guard let numbers = stats[library.id.uuidString], numbers.count > 1 else { return nil }
+        return Int64(numbers[1]) * 1000
+    }
 
     // MARK: Managing libraries
 
@@ -661,6 +669,11 @@ final class LibraryStore: ObservableObject {
         artists = LibraryBrowse.artists(from: albums)
         searchIndex = LibrarySearchIndex(albums: albums, artists: artists)
         needsGenres = tracks.contains { $0.genre == nil }
+        // What the sidebar says of this collection, also while another one is shown.
+        if let loadedID, !albums.isEmpty {
+            stats[loadedID.uuidString] = [albums.count, Int(tracks.reduce(Int64(0)) { $0 + $1.size } / 1000)]
+            UserDefaults.standard.set(stats, forKey: "libraryStats")
+        }
         if let openArtist, !artists.contains(where: { $0.id == openArtist }) { self.openArtist = nil }
         selected = selected.filter { id in albums.contains { $0.id == id } }
         if let openAlbum, !albums.contains(where: { $0.id == openAlbum }) { self.openAlbum = nil }

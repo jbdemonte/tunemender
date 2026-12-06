@@ -101,13 +101,17 @@ struct MenuChip: View {
     var active = false
     /// Shows a cross in place of the chevron: clicking removes the filter.
     var closes = false
+    /// The symbol alone: a plain button of the same shape.
+    var bare = false
     @State private var hovered = false
 
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: icon).font(.callout.weight(.semibold))
-            Text(title).lineLimit(1)
-            Image(systemName: closes ? "xmark" : "chevron.down").font(.caption.weight(.bold)).opacity(0.6)
+            if !bare {
+                Text(title).lineLimit(1)
+                Image(systemName: closes ? "xmark" : "chevron.down").font(.caption.weight(.bold)).opacity(0.6)
+            }
         }
         .font(.body.weight(.medium))
         .padding(.horizontal, 14).padding(.vertical, 8)
