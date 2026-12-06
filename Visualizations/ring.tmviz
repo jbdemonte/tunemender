@@ -1,0 +1,33 @@
+// tmviz 1
+// name: Circular bars
+// author: TuneMender
+// about: The spectrum wound around the cover of the track.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float angle = atan2(p.x, p.y) / 6.2831853;           // -0.5 … 0.5, zero at the top
+    float x = abs(angle) * 2.0;                          // the two halves mirror each other
+
+    float count = 72.0;
+    float column = floor(x * count);
+    float centre = (column + 0.5) / count;
+    float inside = step(0.2, fract(x * count));
+
+    float core = 0.42 + 0.03 * s.beat;
+    float height = spectrum(s, centre) * 0.5;
+    float lit = step(core, radius) * step(radius, core + height) * inside;
+
+    float3 colour = hue(centre * 0.6 + s.time * 0.03) * (0.6 + 0.4 * (radius - core) / 0.5);
+    float3 result = colour * lit;
+
+    // The cover in the middle, round; a soft disc when the track has none.
+    float2 q = p / (core - 0.03) * 0.5 + 0.5;
+    float disc = smoothstep(core - 0.02, core - 0.035, radius);
+    float4 picture = cover(s, q);
+    float3 middle = mix(float3(0.08, 0.10, 0.14) * (1.0 + s.level), picture.rgb, picture.a);
+    result = mix(result, middle, disc);
+
+    result += hue(s.time * 0.03) * 0.25 * s.bass * smoothstep(0.25, 0.0, abs(radius - core));
+    return float4(result, 1.0);
+}

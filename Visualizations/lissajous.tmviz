@@ -1,0 +1,22 @@
+// tmviz 1
+// name: Lissajous
+// author: TuneMender
+// about: The left channel against the right one: a figure that opens with the stereo.
+// feedback: true
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 trail = previous(s, (uv - 0.5) * 1.01 + 0.5).rgb * 0.88;
+
+    // Each sample is a point: left across, right up. The figure is turned by 45 degrees,
+    // so that a mono signal draws a vertical line.
+    float nearest = 10.0;
+    for (int i = 0; i < 96; i++) {
+        float2 sample = wave(s, float(i) / 95.0);
+        float2 point = float2(sample.x - sample.y, sample.x + sample.y) * 1.5;
+        nearest = min(nearest, distance(p, point));
+    }
+    float dot = smoothstep(0.03, 0.0, nearest);
+    float3 colour = hue(0.55 + 0.25 * sin(s.time * 0.1));
+    return float4(max(trail, colour * dot * 1.2), 1.0);
+}

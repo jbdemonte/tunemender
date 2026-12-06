@@ -1,0 +1,34 @@
+// tmviz 1
+// name: Stars
+// author: TuneMender
+// about: A field of stars crossed at the speed of the music.
+
+static float chance(float2 cell) {
+    return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.0);
+
+    // Several layers of stars, each a ring of cells around the centre that comes closer and starts again.
+    for (int layer = 0; layer < 5; layer++) {
+        float offset = float(layer) / 5.0;
+        float travel = fract(s.flow * 0.12 + s.time * 0.02 + offset);   // 0 far, 1 here
+        float scale = mix(18.0, 0.6, travel);
+        float2 grid = p * scale + float2(float(layer) * 7.3, float(layer) * 3.1);
+        float2 cell = floor(grid);
+        float2 local = fract(grid) - 0.5;
+
+        float there = step(0.55, chance(cell));
+        float2 place = float2(chance(cell + 1.7), chance(cell + 9.2)) - 0.5;
+        float size = 0.07 + 0.08 * chance(cell + 4.4);
+        float star = smoothstep(size, 0.0, length(local - place * 0.6));
+
+        float fade = smoothstep(0.0, 0.15, travel) * smoothstep(1.0, 0.8, travel);
+        float3 tint = mix(float3(0.7, 0.85, 1.0), hue(chance(cell + 2.2)), 0.35);
+        result += tint * star * there * fade * (0.9 + 1.6 * spectrum(s, chance(cell + 6.1)));
+    }
+    result += float3(0.05, 0.08, 0.16) * (1.0 - length(p) * 0.5) * (0.5 + s.bass);
+    return float4(result, 1.0);
+}

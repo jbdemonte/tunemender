@@ -1,0 +1,25 @@
+// tmviz 1
+// name: Kaleidoscope
+// author: TuneMender
+// about: The spectrum of the last seconds, folded in mirrors.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float angle = atan2(p.y, p.x) + s.time * 0.1;
+
+    // Fold the circle into slices, each the mirror of its neighbour.
+    float slices = 8.0;
+    float slice = 6.2831853 / slices;
+    float folded = abs(fmod(angle + 100.0 * slice, slice) - slice * 0.5) / (slice * 0.5);   // 0 … 1
+
+    float age = clamp(radius * 0.75, 0.0, 1.0);          // the centre is now, the edge is the past
+    float level = history(s, folded, age);
+    float lines = 0.5 + 0.5 * cos(radius * 40.0 - s.flow * 6.0 + folded * 6.0);
+
+    float3 colour = hue(folded * 0.3 + radius * 0.2 + s.time * 0.02);
+    float3 result = colour * level * (0.55 + 0.45 * lines);
+    result += float3(1.0) * s.beat * 0.2 * smoothstep(0.3, 0.0, radius);
+    result *= smoothstep(1.6, 0.9, radius);
+    return float4(result, 1.0);
+}

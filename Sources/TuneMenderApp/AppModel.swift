@@ -562,6 +562,11 @@ final class AppModel: ObservableObject {
     init() {
         AppModel.current = self
         library.model = self
+        // The scenes show the cover of what is played, wherever it comes from.
+        player.visual.coverSource = { [weak self] in
+            guard let self else { return nil }
+            return self.player.cover ?? self.player.albumFolder.flatMap { self.thumbnails[$0] }
+        }
         library.preload()
         loadProfiles()
         refreshVolumes()

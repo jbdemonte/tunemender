@@ -1,0 +1,799 @@
+import SwiftUI
+import AVFoundation
+import MetalKit
+import TuneMenderCore
+
+/// Reads the samples of the track being played, around the playhead, off the main thread.
+/// The player itself is not touched: this is a second look at the same file.
+final class Analyser: @unchecked Sendable {
+    private let lock = NSLock()
+    private let queue = DispatchQueue(label: "tunemender.analyser", qos: .userInitiated)
+    private var ticket = 0
+    private var file: AVAudioFile?
+    private var rate: Double = 44_100
+    private var start = 0
+    private var left: [Float] = []
+    private var right: [Float] = []
+    private var filling = false
+    /// True when the samples held go to the end of the file.
+    private var reachesEnd = false
+
+    /// The one copy made for a track that does not sit on a local disk.
+    static var temporary: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("TuneMender/visual", isDirectory: true)
+    }
+
+    /// Removes what a previous run may have left.
+    static func sweep() { try? FileManager.default.removeItem(at: temporary) }
+
+    /// Opens `url`; `data` is its content when the player holds it in memory. `outline` receives the
+    /// shape of the whole track, or nil when it cannot be read.
+    func open(_ url: URL, data: Data?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
+        let asked: Int = lock.withLock {
+            ticket += 1
+            file = nil; left = []; right = []; start = 0; filling = false; reachesEnd = false
+            return ticket
+        }
+        queue.async { [self] in
+            guard let source = Analyser.readable(url, data: data), let opened = try? AVAudioFile(forReading: source) else {
+                outline(nil)
+                return
+            }
+            let current: Bool = lock.withLock {
+                guard ticket == asked else { return false }
+                file = opened
+                rate = opened.processingFormat.sampleRate
+                return true
+            }
+            guard current else { return }
+            // The outline is read from a second handle, so that the playhead is served meanwhile.
+            DispatchQueue.global(qos: .utility).async { [self] in
+                let shape = Analyser.outline(of: source, buckets: buckets) { self.lock.withLock { self.ticket != asked } }
+                if lock.withLock({ ticket == asked }) { outline(shape) }
+            }
+        }
+    }
+
+    /// Lets go of the file: it may be deleted, rewritten or its drive ejected right after.
+    func close() {
+        lock.withLock {
+            ticket += 1
+            file = nil; left = []; right = []; filling = false
+        }
+        queue.sync {}
+        Analyser.sweep()
+    }
+
+    /// The `count` samples played at `seconds`, or nil while they are being read.
+    func window(at seconds: Double, count: Int) -> (left: [Float], right: [Float], rate: Double)? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard file != nil else { return nil }
+        let frame = max(0, Int(seconds * rate))
+        let held = frame >= start && frame + count <= start + left.count
+        let nearEnd = frame + count + Int(rate) > start + left.count
+        if !filling, !held || (nearEnd && !reachesEnd) {
+            filling = true
+            let asked = ticket
+            queue.async { [self] in fill(from: max(0, frame - Int(rate * 0.2)), ticket: asked) }
+        }
+        guard held else { return nil }
+        let offset = frame - start
+        return (Array(left[offset..<offset + count]), Array(right[offset..<offset + count]), rate)
+    }
+
+    private func fill(from frame: Int, ticket asked: Int) {
+        let opened: AVAudioFile? = lock.withLock { ticket == asked ? file : nil }
+        guard let opened else { return }
+        let wanted = AVAudioFrameCount(opened.processingFormat.sampleRate * 4)
+        var newLeft: [Float] = [], newRight: [Float] = []
+        var ended = false
+        if let buffer = AVAudioPCMBuffer(pcmFormat: opened.processingFormat, frameCapacity: wanted), AVAudioFramePosition(frame) < opened.length {
+            opened.framePosition = AVAudioFramePosition(frame)
+            try? opened.read(into: buffer, frameCount: wanted)
+            let count = Int(buffer.frameLength)
+            if let channels = buffer.floatChannelData, count > 0 {
+                newLeft = Array(UnsafeBufferPointer(start: channels[0], count: count))
+                newRight = buffer.format.channelCount > 1 ? Array(UnsafeBufferPointer(start: channels[1], count: count)) : newLeft
+            }
+            ended = buffer.frameLength < wanted
+        } else {
+            ended = true
+        }
+        lock.withLock {
+            guard ticket == asked else { return }
+            start = frame; left = newLeft; right = newRight
+            reachesEnd = ended
+            filling = false
+        }
+    }
+
+    /// A file AVAudioFile can read in small pieces without stalling: the file itself on a local disk,
+    /// else one copy in the caches, made from what the player already holds in memory.
+    private static func readable(_ url: URL, data: Data?) -> URL? {
+        let local = (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal ?? true
+        guard !local, let data else { return url }
+        let folder = temporary
+        let free = (try? folder.deletingLastPathComponent().deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? 0
+        guard free > 500_000_000 + Int64(data.count) else { return nil }
+        try? FileManager.default.removeItem(at: folder)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let copy = folder.appendingPathComponent("current." + url.pathExtension)
+            try data.write(to: copy)
+            return copy
+        } catch { return nil }
+    }
+
+    private static func outline(of url: URL, buckets: Int, cancelled: () -> Bool) -> [Float]? {
+        guard let file = try? AVAudioFile(forReading: url), file.length > 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 1 << 16) else { return nil }
+        var gatherer = Waveform.Gatherer(frames: Int(file.length), buckets: buckets)
+        var block = [Float](repeating: 0, count: 1 << 16)
+        while file.framePosition < file.length {
+            if cancelled() { return nil }
+            guard (try? file.read(into: buffer)) != nil, buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
+            let count = Int(buffer.frameLength)
+            let stereo = buffer.format.channelCount > 1
+            for index in 0..<count {
+                block[index] = stereo ? max(abs(channels[0][index]), abs(channels[1][index])) : abs(channels[0][index])
+            }
+            gatherer.add(Array(block[0..<count]))
+        }
+        return gatherer.loudness
+    }
+}
+
+/// How scenes follow one another on their own.
+enum SceneCycle: String, CaseIterable {
+    case never, track, seconds
+
+    var title: String {
+        switch self {
+        case .never: return L("Never")
+        case .track: return L("At each track")
+        case .seconds: return L("Every 30 seconds")
+        }
+    }
+}
+
+/// The visualisations: the scenes found, the one shown, and what the music looks like at this instant.
+/// Nothing here is published sixty times a second: views of the scenes draw on their own clock.
+@MainActor
+final class Visual: ObservableObject {
+    /// The player shown large, in place of the content of the window.
+    @Published var expanded = false
+    /// A scene over the whole window, in full screen.
+    @Published private(set) var stage = false
+    @Published var picker = false
+    @Published private(set) var scenes: [SceneFile] = []
+    @Published private(set) var failures: [SceneFile.Failure] = []
+    /// What the graphics card said of the scenes it refused, by scene.
+    @Published private(set) var refused: [String: String] = [:]
+    @Published var sceneID: String { didSet { UserDefaults.standard.set(sceneID, forKey: "visualScene") } }
+    @Published var hidden: Set<String> { didSet { UserDefaults.standard.set(hidden.sorted(), forKey: "visualHidden") } }
+    @Published var cycle: SceneCycle { didSet { UserDefaults.standard.set(cycle.rawValue, forKey: "visualCycle") } }
+    @Published var shuffles: Bool { didSet { UserDefaults.standard.set(shuffles, forKey: "visualShuffle") } }
+    /// The shape of the track being played, once read.
+    @Published private(set) var outline: [Float]?
+    /// Said over the stage for a few seconds: the name of the scene, or why one was set aside.
+    @Published private(set) var notice: String?
+
+    weak var player: Player?
+    /// The cover of the track being played, asked now and then.
+    var coverSource: (() -> CGImage?)?
+
+    let analyser = Analyser()
+    let graphics = Graphics()
+    private var enteredFullScreen = false
+    private var hidToolbar = false
+    private var awake: NSObjectProtocol?
+    private var signature = ""
+    private var watcher: Timer?
+    /// Views that want the folder watched: the stage, the large player, the settings.
+    private var watchers = 0
+    private var cycled = Date()
+    private var noticeTicket = 0
+
+    static let outlineSlices = 600
+    static let fallback = "bars"
+
+    static var shippedFolder: URL? { Bundle.main.resourceURL?.appendingPathComponent("Visualizations", isDirectory: true) }
+    static var addedFolder: URL { LibraryIndex.supportDirectory.appendingPathComponent("Visualizations", isDirectory: true) }
+
+    init() {
+        let defaults = UserDefaults.standard
+        sceneID = defaults.string(forKey: "visualScene") ?? Visual.fallback
+        hidden = Set(defaults.stringArray(forKey: "visualHidden") ?? [])
+        cycle = SceneCycle(rawValue: defaults.string(forKey: "visualCycle") ?? "") ?? .never
+        shuffles = defaults.bool(forKey: "visualShuffle")
+        Analyser.sweep()
+        reload()
+    }
+
+    // MARK: The scenes
+
+    /// Scenes offered: those found, less the hidden ones and those the graphics card refused.
+    var offered: [SceneFile] { scenes.filter { !hidden.contains($0.id) && refused[$0.id] == nil } }
+
+    func scene(_ id: String?) -> SceneFile? {
+        let wanted = id ?? sceneID
+        return scenes.first { $0.id == wanted } ?? offered.first { $0.id == Visual.fallback } ?? offered.first
+    }
+
+    /// Reads the two folders again when a file of them changed.
+    func reload() {
+        let folders = [Visual.shippedFolder, Visual.addedFolder].compactMap { $0 }
+        let mark = folders.flatMap { folder -> [String] in
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? []
+            return files.filter { $0.pathExtension.lowercased() == SceneFile.fileExtension }.map { url in
+                let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+                return "\(url.path)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(values?.fileSize ?? 0)"
+            }
+        }.sorted().joined(separator: "\n")
+        guard mark != signature || scenes.isEmpty else { return }
+        signature = mark
+        let found = SceneFile.load(shipped: Visual.shippedFolder, added: Visual.addedFolder)
+        scenes = found.scenes
+        failures = found.failures
+        refused = refused.filter { id, _ in found.scenes.contains { $0.id == id } }
+        graphics.forget(keeping: found.scenes)
+        for scene in found.scenes { graphics.prepare(scene) { [weak self] id, error in self?.compiled(id, error) } }
+    }
+
+    private func compiled(_ id: String, _ error: String?) {
+        if refused[id] != error { refused[id] = error }
+    }
+
+    func watch(_ on: Bool) {
+        watchers = max(0, watchers + (on ? 1 : -1))
+        if watchers > 0, watcher == nil {
+            reload()
+            watcher = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.reload() }
+            }
+        } else if watchers == 0 {
+            watcher?.invalidate()
+            watcher = nil
+        }
+    }
+
+    func show(_ id: String) {
+        guard scenes.contains(where: { $0.id == id }) else { return }
+        sceneID = id
+        cycled = Date()
+        if let scene = scene(id) { say(scene.name) }
+    }
+
+    /// The next or the previous scene offered, or one at random.
+    func step(_ direction: Int, random: Bool = false) {
+        let list = offered
+        guard list.count > 1 else { return }
+        if random, let other = list.filter({ $0.id != sceneID }).randomElement() { show(other.id); return }
+        let index = list.firstIndex { $0.id == sceneID } ?? 0
+        show(list[(index + direction + list.count) % list.count].id)
+    }
+
+    /// A scene too heavy for this Mac leaves the stage.
+    func setAside(_ id: String) {
+        guard let scene = scenes.first(where: { $0.id == id }), id != Visual.fallback else { return }
+        sceneID = Visual.fallback
+        say(L("“%@” is too heavy for this Mac: back to the bars.", scene.name), seconds: 6)
+    }
+
+    private func say(_ text: String, seconds: Double = 2.5) {
+        notice = text
+        noticeTicket += 1
+        let asked = noticeTicket
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            if asked == self.noticeTicket { self.notice = nil }
+        }
+    }
+
+    // MARK: The stage
+
+    private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } }
+
+    /// `windowed` keeps the window as it is: for screen captures while developing.
+    func setStage(_ on: Bool, windowed: Bool = false) {
+        guard on != stage, !on || player?.current != nil else { return }
+        stage = on
+        picker = false
+        if on {
+            cycled = Date()
+            // The toolbar would stay over the scene: it is put away for the time of the show.
+            hidToolbar = window?.toolbar?.isVisible == true
+            if hidToolbar { window?.toolbar?.isVisible = false }
+            if !windowed, let window, !window.styleMask.contains(.fullScreen) {
+                enteredFullScreen = true
+                window.toggleFullScreen(nil)
+            }
+            // The screen stays lit while a scene is watched.
+            awake = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Visualisation")
+        } else {
+            if enteredFullScreen, let window, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+            enteredFullScreen = false
+            if hidToolbar { window?.toolbar?.isVisible = true }
+            hidToolbar = false
+            if let awake { ProcessInfo.processInfo.endActivity(awake) }
+            awake = nil
+            NSCursor.setHiddenUntilMouseMoves(false)
+        }
+    }
+
+    /// A key pressed in the main window, outside any text: true when it was for the visualisations.
+    func key(_ characters: String, code: UInt16) -> Bool {
+        guard player?.current != nil else { return false }
+        if code == 53 {         // Escape
+            if picker { picker = false } else if stage { setStage(false) } else if expanded { expanded = false } else { return false }
+            return true
+        }
+        switch characters.lowercased() {
+        case "v":
+            if stage { setStage(false) } else { expanded.toggle() }
+            return true
+        case "f":
+            setStage(!stage)
+            return true
+        case "s" where stage:
+            picker.toggle()
+            return true
+        default: break
+        }
+        if stage, !picker, code == 126 || code == 125 {         // up, down
+            step(code == 126 ? -1 : 1)
+            return true
+        }
+        return false
+    }
+
+    // MARK: The track
+
+    func trackStarted(_ url: URL, data: Data?) {
+        outline = nil
+        analyser.open(url, data: data, buckets: Visual.outlineSlices) { [weak self] shape in
+            Task { @MainActor in
+                guard let self, self.player?.current?.url == url else { return }
+                self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
+            }
+        }
+        if stage, cycle == .track { step(1, random: shuffles) }
+    }
+
+    func trackEnded() {
+        analyser.close()
+        outline = nil
+        expanded = false
+        setStage(false)
+    }
+
+    // MARK: The instant
+
+    private let spectrum = Spectrum(size: 2048)
+    private var smoother = Spectrum.Smoother(count: Graphics.bands)
+    private var beat = Spectrum.Beat()
+    private var levels = SIMD4<Float>(repeating: 0)       // level, bass, mid, treble
+    private var flow: Float = 0
+    private var clock: Float = 0
+    private var lastTick = CACurrentMediaTime()
+    private var lastHistory = CACurrentMediaTime()
+    private var coverCheck = 0
+    private var shownCover: CGImage?
+
+    /// Brings the textures and the numbers handed to the scenes up to date. Called by every view that
+    /// draws; the work is done once a frame.
+    func tick() -> Graphics.Uniforms {
+        let now = CACurrentMediaTime()
+        let elapsed = Float(min(0.1, now - lastTick))
+        guard elapsed > 0.004 else { return graphics.uniforms }
+        lastTick = now
+
+        let playing = player?.isPlaying == true
+        var bands = [Float](repeating: 0, count: Graphics.bands)
+        var left = [Float](repeating: 0, count: Graphics.waveLength), right = left
+        var loud: Float = 0
+        if playing, let player, let window = analyser.window(at: player.currentTime, count: spectrum.size) {
+            let mono = zip(window.left, window.right).map { ($0 + $1) * 0.5 }
+            bands = spectrum.bands(mono, sampleRate: window.rate, count: Graphics.bands)
+            left = Array(window.left.prefix(Graphics.waveLength))
+            right = Array(window.right.prefix(Graphics.waveLength))
+            var square: Float = 0
+            for sample in mono { square += sample * sample }
+            loud = min(1, (square / Float(mono.count)).squareRoot() * 3.2)
+        }
+        smoother.update(bands, elapsed: elapsed)
+        let values = smoother.values
+        func mean(_ range: Range<Int>) -> Float { range.reduce(Float(0)) { $0 + values[$1] } / Float(range.count) }
+        let third = Graphics.bands / 3
+        let target = SIMD4<Float>(loud, mean(0..<third), mean(third..<2 * third), mean(2 * third..<Graphics.bands))
+        let rise = min(1, elapsed * 18), fall = min(1, elapsed * 4)
+        for index in 0..<4 { levels[index] += (target[index] - levels[index]) * (target[index] > levels[index] ? rise : fall) }
+        beat.update(bass: mean(0..<max(1, third / 2)), elapsed: elapsed)
+        if playing {
+            clock += elapsed
+            flow += elapsed * (0.15 + levels[0] * 1.6)
+        }
+
+        let advance = now - lastHistory >= 1.0 / 30
+        if advance { lastHistory = now }
+        graphics.upload(values: values, peaks: smoother.peaks, left: left, right: right, advance: advance && playing)
+
+        coverCheck += 1
+        if coverCheck % 30 == 1 {
+            let image = coverSource?()
+            if image !== shownCover { shownCover = image; graphics.setCover(image) }
+        }
+        if stage, playing, cycle == .seconds, Date().timeIntervalSince(cycled) >= 30 { step(1, random: shuffles) }
+
+        graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(player?.currentTime ?? 0), duration: Float(player?.playhead.duration ?? 0),
+                                              playing: playing ? 1 : 0, level: levels[0], bass: levels[1], mid: levels[2], treble: levels[3],
+                                              beat: beat.pulse, flow: flow, head: Float(graphics.head), coverThere: shownCover == nil ? 0 : 1,
+                                              resolution: .zero)
+        return graphics.uniforms
+    }
+
+    // MARK: Files
+
+    static func openFolder() {
+        try? FileManager.default.createDirectory(at: addedFolder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(addedFolder)
+    }
+
+    /// Copies a scene into the folder of the user under a new name, ready to be changed, and shows it.
+    func duplicate(_ scene: SceneFile) {
+        let folder = Visual.addedFolder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var number = 1
+        var copy = folder.appendingPathComponent("\(scene.id)-copy.\(SceneFile.fileExtension)")
+        while FileManager.default.fileExists(atPath: copy.path) {
+            number += 1
+            copy = folder.appendingPathComponent("\(scene.id)-copy-\(number).\(SceneFile.fileExtension)")
+        }
+        let suffix = number == 1 ? " (copy)" : " (copy \(number))"
+        let lines = scene.source.components(separatedBy: "\n").map { line -> String in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("//"), trimmed.dropFirst(2).trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("name:") else { return line }
+            return "// name: " + scene.name + suffix
+        }
+        do {
+            try lines.joined(separator: "\n").write(to: copy, atomically: true, encoding: .utf8)
+            reload()
+            NSWorkspace.shared.activateFileViewerSelecting([copy])
+        } catch {
+            say(error.localizedDescription, seconds: 5)
+        }
+    }
+
+    /// The guide to writing a scene, shipped with the app, in French when the app speaks French.
+    static func openGuide() {
+        let french = (Bundle.main.preferredLocalizations.first ?? "en").hasPrefix("fr")
+        let names = french ? ["visualizations.fr", "visualizations"] : ["visualizations"]
+        for name in names {
+            if let url = Bundle.main.resourceURL?.appendingPathComponent("docs/\(name).html"), FileManager.default.fileExists(atPath: url.path) {
+                NSWorkspace.shared.open(url)
+                return
+            }
+        }
+    }
+}
+
+/// What belongs to the graphics card: the compiled scenes and the textures that carry the music.
+@MainActor
+final class Graphics {
+    struct Uniforms {
+        var time: Float = 0
+        var position: Float = 0
+        var duration: Float = 0
+        var playing: Float = 0
+        var level: Float = 0
+        var bass: Float = 0
+        var mid: Float = 0
+        var treble: Float = 0
+        var beat: Float = 0
+        var flow: Float = 0
+        var head: Float = 0
+        var coverThere: Float = 0
+        var resolution: SIMD2<Float> = .zero
+    }
+
+    static let bands = 64
+    static let waveLength = 1024
+    static let historyRows = 128
+    /// Scenes are drawn in this format, so that a trail fed back for minutes does not band.
+    static let sceneFormat = MTLPixelFormat.rgba16Float
+
+    let device: MTLDevice?
+    let commands: MTLCommandQueue?
+    var uniforms = Uniforms()
+    private(set) var head = 0
+    private(set) var spectrumTexture: MTLTexture?
+    private(set) var waveTexture: MTLTexture?
+    private(set) var historyTexture: MTLTexture?
+    private(set) var coverTexture: MTLTexture?
+    private(set) var sampler: MTLSamplerState?
+    private(set) var blit: MTLRenderPipelineState?
+
+    private enum Compiled { case pending, ready(MTLRenderPipelineState), refused }
+    private var compiled: [String: (source: String, state: Compiled)] = [:]
+
+    init() {
+        device = MTLCreateSystemDefaultDevice()
+        commands = device?.makeCommandQueue()
+        guard let device else { return }
+        func texture(_ format: MTLPixelFormat, _ width: Int, _ height: Int) -> MTLTexture? {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+            descriptor.usage = .shaderRead
+            return device.makeTexture(descriptor: descriptor)
+        }
+        spectrumTexture = texture(.r32Float, Graphics.bands, 2)
+        waveTexture = texture(.rg32Float, Graphics.waveLength, 1)
+        historyTexture = texture(.r32Float, Graphics.bands, Graphics.historyRows)
+        coverTexture = texture(.rgba8Unorm, 1, 1)
+        let zeros = [Float](repeating: 0, count: Graphics.bands * Graphics.historyRows)
+        historyTexture?.replace(region: MTLRegionMake2D(0, 0, Graphics.bands, Graphics.historyRows), mipmapLevel: 0, withBytes: zeros, bytesPerRow: Graphics.bands * 4)
+        let look = MTLSamplerDescriptor()
+        look.minFilter = .linear; look.magFilter = .linear
+        look.sAddressMode = .clampToEdge; look.tAddressMode = .clampToEdge
+        sampler = device.makeSamplerState(descriptor: look)
+        if let library = try? device.makeLibrary(source: Graphics.blitSource, options: nil) {
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: "blit_vertex")
+            descriptor.fragmentFunction = library.makeFunction(name: "blit_fragment")
+            descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+            blit = try? device.makeRenderPipelineState(descriptor: descriptor)
+        }
+    }
+
+    /// Copies a finished scene to the screen, mixed with the last picture of the scene it replaces.
+    private static let blitSource = """
+    #include <metal_stdlib>
+    using namespace metal;
+    struct BlitVertex { float4 position [[position]]; float2 uv; };
+    vertex BlitVertex blit_vertex(uint id [[vertex_id]]) {
+        float2 corner = float2(float((id << 1) & 2), float(id & 2));
+        BlitVertex out;
+        out.position = float4(corner * 2.0 - 1.0, 0.0, 1.0);
+        out.uv = float2(corner.x, 1.0 - corner.y);
+        return out;
+    }
+    fragment float4 blit_fragment(BlitVertex in [[stage_in]], constant float &mixing [[buffer(0)]],
+                                  texture2d<float> now [[texture(0)]], texture2d<float> before [[texture(1)]], sampler s [[sampler(0)]]) {
+        float3 a = clamp(now.sample(s, in.uv).rgb, 0.0, 1.0);
+        float3 b = clamp(before.sample(s, in.uv).rgb, 0.0, 1.0);
+        return float4(mix(b, a, mixing), 1.0);
+    }
+    """
+
+    func pipeline(for scene: SceneFile) -> MTLRenderPipelineState? {
+        if case .ready(let state)? = compiled[scene.id]?.state, compiled[scene.id]?.source == scene.source { return state }
+        return nil
+    }
+
+    func forget(keeping scenes: [SceneFile]) {
+        compiled = compiled.filter { id, entry in scenes.contains { $0.id == id && $0.source == entry.source } }
+    }
+
+    /// Compiles a scene off the main thread; `done` receives nil, or the words of the compiler.
+    func prepare(_ scene: SceneFile, done: @escaping @MainActor (String, String?) -> Void) {
+        guard let device else { done(scene.id, L("This Mac has no graphics card that can draw the scenes.")); return }
+        if let entry = compiled[scene.id], entry.source == scene.source { return }
+        compiled[scene.id] = (scene.source, .pending)
+        let id = scene.id, source = scene.source
+        device.makeLibrary(source: scene.metalSource, options: nil) { library, error in
+            var state: MTLRenderPipelineState?
+            var words: String?
+            if let library, let vertex = library.makeFunction(name: "tm_vertex"), let fragment = library.makeFunction(name: "tm_fragment") {
+                let descriptor = MTLRenderPipelineDescriptor()
+                descriptor.vertexFunction = vertex
+                descriptor.fragmentFunction = fragment
+                descriptor.colorAttachments[0].pixelFormat = Graphics.sceneFormat
+                do { state = try device.makeRenderPipelineState(descriptor: descriptor) } catch { words = error.localizedDescription }
+            } else {
+                words = Graphics.readable(error?.localizedDescription ?? "")
+            }
+            let result = state, said = words
+            Task { @MainActor in
+                guard self.compiled[id]?.source == source else { return }
+                if let result { self.compiled[id] = (source, .ready(result)) } else { self.compiled[id] = (source, .refused) }
+                done(id, result == nil ? (said ?? "") : nil)
+            }
+        }
+    }
+
+    /// The compiler's message, without what it says of our own wrapping.
+    nonisolated static func readable(_ text: String) -> String {
+        text.components(separatedBy: "\n")
+            .map { $0.replacingOccurrences(of: "program_source:", with: L("line") + " ") }
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .prefix(6).joined(separator: "\n")
+    }
+
+    func upload(values: [Float], peaks: [Float], left: [Float], right: [Float], advance: Bool) {
+        var rows = values + peaks
+        spectrumTexture?.replace(region: MTLRegionMake2D(0, 0, Graphics.bands, 2), mipmapLevel: 0, withBytes: &rows, bytesPerRow: Graphics.bands * 4)
+        var pairs = [Float](repeating: 0, count: Graphics.waveLength * 2)
+        for index in 0..<min(Graphics.waveLength, left.count, right.count) {
+            pairs[index * 2] = left[index]
+            pairs[index * 2 + 1] = right[index]
+        }
+        waveTexture?.replace(region: MTLRegionMake2D(0, 0, Graphics.waveLength, 1), mipmapLevel: 0, withBytes: &pairs, bytesPerRow: Graphics.waveLength * 8)
+        if advance { head = (head + 1) % Graphics.historyRows }
+        var row = values
+        historyTexture?.replace(region: MTLRegionMake2D(0, head, Graphics.bands, 1), mipmapLevel: 0, withBytes: &row, bytesPerRow: Graphics.bands * 4)
+    }
+
+    func setCover(_ image: CGImage?) {
+        guard let device, let image else { return }
+        let loader = MTKTextureLoader(device: device)
+        if let texture = try? loader.newTexture(cgImage: image, options: [.SRGB: false, .generateMipmaps: false]) { coverTexture = texture }
+    }
+}
+
+/// Draws one scene in one view, at the pace of the screen.
+@MainActor
+final class SceneRenderer: NSObject, MTKViewDelegate {
+    private let visual: Visual
+    /// The scene of this view; nil follows the one chosen.
+    var fixed: String?
+    /// Whether this view watches how long the scene takes, and sets a heavy one aside.
+    var guarded = false
+
+    private var targets: [MTLTexture] = []
+    private var before: MTLTexture?
+    private var current = 0
+    private var shown: String?
+    private var fadeStart = CACurrentMediaTime() - 10
+    private var scale: Double = 1
+    private var slowFrames = 0
+    private var slow = false
+    private let began = CACurrentMediaTime()
+
+    /// Scenes are drawn on at most this many points, then stretched: a trail does not need more.
+    static let budget: Double = 1920 * 1080
+
+    init(visual: Visual) { self.visual = visual }
+
+    nonisolated func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    nonisolated func draw(in view: MTKView) {
+        MainActor.assumeIsolated { render(view) }
+    }
+
+    private func texture(_ device: MTLDevice, _ width: Int, _ height: Int) -> MTLTexture? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Graphics.sceneFormat, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .private
+        return device.makeTexture(descriptor: descriptor)
+    }
+
+    private func clear(_ texture: MTLTexture, _ buffer: MTLCommandBuffer) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        pass.colorAttachments[0].storeAction = .store
+        buffer.makeRenderCommandEncoder(descriptor: pass)?.endEncoding()
+    }
+
+    private func render(_ view: MTKView) {
+        let graphics = visual.graphics
+        guard let device = graphics.device, let buffer = graphics.commands?.makeCommandBuffer(),
+              let drawable = view.currentDrawable, let screen = view.currentRenderPassDescriptor else { return }
+        var uniforms = visual.tick()
+        let scene = visual.scene(fixed)
+
+        // The size the scene is drawn at: that of the view, within the budget, halved when the scene is slow.
+        let size = view.drawableSize
+        let fit = min(1, (SceneRenderer.budget / max(1, Double(size.width * size.height))).squareRoot()) * scale
+        let width = max(16, Int(Double(size.width) * fit)), height = max(16, Int(Double(size.height) * fit))
+        if targets.count != 2 || targets[0].width != width || targets[0].height != height {
+            targets = [texture(device, width, height), texture(device, width, height)].compactMap { $0 }
+            before = texture(device, width, height)
+            guard targets.count == 2, let before else { return }
+            targets.forEach { clear($0, buffer) }
+            clear(before, buffer)
+            shown = scene?.id
+        }
+        guard let before else { return }
+
+        // Another scene: the last picture of the old one stays under the new one while it fades in.
+        if scene?.id != shown {
+            if let copy = buffer.makeBlitCommandEncoder() {
+                copy.copy(from: targets[current], to: before)
+                copy.endEncoding()
+            }
+            targets.forEach { clear($0, buffer) }
+            shown = scene?.id
+            fadeStart = CACurrentMediaTime()
+            slowFrames = 0
+            scale = 1
+            slow = false
+        }
+
+        let target = targets[1 - current], previous = targets[current]
+        if let scene, let pipeline = graphics.pipeline(for: scene) {
+            uniforms.resolution = SIMD2(Float(width), Float(height))
+            uniforms.time = fixed == nil ? uniforms.time : Float(CACurrentMediaTime() - began)
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = target
+            pass.colorAttachments[0].loadAction = .dontCare
+            pass.colorAttachments[0].storeAction = .store
+            if let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) {
+                encoder.setRenderPipelineState(pipeline)
+                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Graphics.Uniforms>.stride, index: 0)
+                encoder.setFragmentTexture(graphics.spectrumTexture, index: 0)
+                encoder.setFragmentTexture(graphics.waveTexture, index: 1)
+                encoder.setFragmentTexture(graphics.historyTexture, index: 2)
+                encoder.setFragmentTexture(graphics.coverTexture, index: 3)
+                encoder.setFragmentTexture(previous, index: 4)
+                encoder.setFragmentSamplerState(graphics.sampler, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                encoder.endEncoding()
+            }
+            current = 1 - current
+        } else {
+            clear(target, buffer)
+            current = 1 - current
+        }
+
+        if let blit = graphics.blit, let encoder = buffer.makeRenderCommandEncoder(descriptor: screen) {
+            var mixing = Float(min(1, max(0, (CACurrentMediaTime() - fadeStart) / 0.8)))
+            encoder.setRenderPipelineState(blit)
+            encoder.setFragmentBytes(&mixing, length: MemoryLayout<Float>.stride, index: 0)
+            encoder.setFragmentTexture(targets[current], index: 0)
+            encoder.setFragmentTexture(before, index: 1)
+            encoder.setFragmentSamplerState(graphics.sampler, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+        }
+
+        if guarded, let id = scene?.id {
+            buffer.addCompletedHandler { [weak self] done in
+                let seconds = done.gpuEndTime - done.gpuStartTime
+                Task { @MainActor in self?.measured(seconds, scene: id) }
+            }
+        }
+        buffer.present(drawable)
+        buffer.commit()
+    }
+
+    /// Two seconds of frames that take more than a frame's time: the scene is drawn smaller, then set aside.
+    private func measured(_ seconds: Double, scene id: String) {
+        guard id == shown else { return }
+        slowFrames = seconds > 0.02 ? slowFrames + 1 : max(0, slowFrames - 2)
+        guard slowFrames > 120 else { return }
+        slowFrames = 0
+        if !slow { slow = true; scale = 0.5 } else { visual.setAside(id) }
+    }
+}
+
+/// A scene, drawn by the graphics card.
+struct SceneView: NSViewRepresentable {
+    @EnvironmentObject var visual: Visual
+    /// nil shows the scene chosen.
+    var scene: String?
+    var framesPerSecond = 60
+    var guarded = false
+
+    func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
+
+    func makeNSView(context: Context) -> MTKView {
+        let view = MTKView(frame: .zero, device: visual.graphics.device)
+        view.colorPixelFormat = .bgra8Unorm
+        view.framebufferOnly = true
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        view.preferredFramesPerSecond = framesPerSecond
+        view.delegate = context.coordinator
+        context.coordinator.fixed = scene
+        context.coordinator.guarded = guarded
+        return view
+    }
+
+    func updateNSView(_ view: MTKView, context: Context) {
+        context.coordinator.fixed = scene
+        context.coordinator.guarded = guarded
+        view.preferredFramesPerSecond = framesPerSecond
+    }
+}

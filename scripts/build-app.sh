@@ -18,6 +18,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
 cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
+# The scenes supplied, and the guide to writing one.
+mkdir -p "$app/Contents/Resources/Visualizations" "$app/Contents/Resources/docs"
+cp Visualizations/*.tmviz "$app/Contents/Resources/Visualizations/"
+if [ -f scripts/guide.py ]; then python3 scripts/guide.py "$app/Contents/Resources/docs"; fi
 # The interface in every language of scripts/l10n.
 python3 scripts/l10n/build.py "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<PLIST

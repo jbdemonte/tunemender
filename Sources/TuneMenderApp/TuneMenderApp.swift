@@ -61,6 +61,7 @@ struct TuneMenderApp: App {
                 .environmentObject(model)
                 .environmentObject(model.player)
                 .environmentObject(model.player.playhead)
+                .environmentObject(model.player.visual)
                 .environmentObject(model.transfer.meter)
                 .environmentObject(model.library)
                 .environmentObject(model.transfer)
@@ -79,7 +80,7 @@ struct TuneMenderApp: App {
                 Button(L("About TuneMender")) { AboutCredits.show() }
             }
         }
-        Settings { SettingsView().environmentObject(model) }
+        Settings { SettingsView().environmentObject(model).environmentObject(model.player.visual) }
     }
 }
 
@@ -378,6 +379,7 @@ extension Severity {
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var visual: Visual
     @Environment(\.openSettings) private var openSettings
     @State private var dropTargeted = false
 
@@ -407,6 +409,20 @@ struct ContentView: View {
                 model.fixAll()
                 if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
             }
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("stage") || wanted.hasPrefix("large") {
+                // "stage:<scene>" plays the first album and shows that scene over the window (not in full
+                // screen); "stage+" opens the choice of scenes; "large" opens the large player.
+                for _ in 0..<60 where model.library.albums.isEmpty && model.albums.isEmpty { try? await Task.sleep(nanoseconds: 250_000_000) }
+                if let album = model.library.albums.first { model.player.play(in: album, cover: model.library.image(album.coverHash)) }
+                else if let album = model.visibleAlbums.first { model.player.play(in: album) }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                model.player.seek(to: 40)
+                let parts = wanted.split(separator: ":")
+                if parts.count > 1 { model.player.visual.sceneID = String(parts[1]) }
+                if wanted.hasPrefix("large") { model.player.visual.expanded = true }
+                else { model.player.visual.setStage(true, windowed: true) }
+                if wanted.hasPrefix("stage+") { model.player.visual.picker = true }
+            }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -432,6 +448,9 @@ struct ContentView: View {
                     PlayerBar()
                         .disabled(model.progress?.keepsPlaying == false)
                 }
+                // A scene in full screen covers everything, the sidebar and the bar of the player included.
+                .overlay { if visual.stage { VisualStage().transition(.opacity) } }
+                .animation(.easeInOut(duration: 0.25), value: visual.stage)
             }
         }
             .buttonStyle(.pill)
@@ -446,7 +465,9 @@ struct ContentView: View {
         NavigationSplitView {
             SidebarView().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
         } detail: {
-            if let active = library.active {
+            if visual.expanded, model.player.current != nil {
+                NowPlayingView()
+            } else if let active = library.active {
                 if let album = library.albums.first(where: { $0.id == library.openAlbum }) {
                     LibraryAlbumPage(album: album).id(album.id)
                 } else if let artist = library.artists.first(where: { $0.id == library.openArtist }) {

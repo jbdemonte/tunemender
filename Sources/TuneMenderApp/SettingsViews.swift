@@ -3,7 +3,7 @@ import TuneMenderCore
 
 /// The sections of the settings window.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case car, send, online, collection, general
+    case car, send, online, collection, visual, general
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .send: return L("Sending to the drive")
         case .online: return L("Online search")
         case .collection: return L("Collection")
+        case .visual: return L("Visualizations")
         case .general: return L("General")
         }
     }
@@ -26,6 +27,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .send: return L("How the albums of your collection reach the drive.")
         case .online: return L("What TuneMender looks up on the Internet, and what it sends there.")
         case .collection: return L("How your music is gathered.")
+        case .visual: return L("What the music looks like while it plays, and how to add scenes of your own.")
         case .general: return L("The language and how the application behaves.")
         }
     }
@@ -36,6 +38,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .send: return "sdcard.fill"
         case .online: return "globe"
         case .collection: return "music.note.house.fill"
+        case .visual: return "waveform"
         case .general: return "gearshape.fill"
         }
     }
@@ -46,6 +49,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .send: return .brandWarm
         case .online: return .blue
         case .collection: return .collection
+        case .visual: return .pink
         case .general: return .gray
         }
     }
@@ -88,6 +92,7 @@ struct SettingsView: View {
                     case .send: SendSettings()
                     case .online: OnlineSettings()
                     case .collection: CollectionSettings(library: model.library)
+                    case .visual: VisualSettings()
                     case .general: GeneralSettings()
                     }
                 }

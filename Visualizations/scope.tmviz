@@ -1,0 +1,23 @@
+// tmviz 1
+// name: Oscilloscope
+// author: TuneMender
+// about: The signal itself, as a line that leaves a fading trail.
+// feedback: true
+
+float4 scene(Scene s, float2 uv) {
+    // The picture of the frame before, pushed outwards a little and dimmed: the trail.
+    float2 from = (uv - 0.5) * 0.985 + 0.5;
+    float3 trail = previous(s, from).rgb * 0.90;
+
+    float2 signal = wave(s, uv.x);
+    float left = 0.64 + signal.x * 0.22;
+    float right = 0.36 + signal.y * 0.22;
+    float thick = 2.5 / s.resolution.y;
+    float a = smoothstep(thick * 2.0, 0.0, abs(uv.y - left));
+    float b = smoothstep(thick * 2.0, 0.0, abs(uv.y - right));
+
+    float3 first = hue(0.5 + s.time * 0.02);
+    float3 second = hue(0.85 + s.time * 0.02);
+    float3 line = first * a + second * b;
+    return float4(max(trail, line * (0.8 + 0.6 * s.beat)), 1.0);
+}

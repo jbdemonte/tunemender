@@ -31,6 +31,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private var audio: AVAudioPlayer?
     private var timer: Timer?
+    /// What the music looks like: the scenes and the shape of the track.
+    let visual = Visual()
+    /// Where the track is at this very instant; `position` follows it twice a second.
+    var currentTime: Double { audio?.currentTime ?? 0 }
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
     /// « suivant » and « précédent » start at once even from a network share.
     private var loaded: [URL: Data] = [:]
@@ -46,10 +50,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     override init() {
         super.init()
+        visual.player = self
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             // Key events come on the main thread.
             let code = event.keyCode, flags = event.modifierFlags.rawValue, number = event.windowNumber
-            let moved = MainActor.assumeIsolated { self?.arrow(code, flags: NSEvent.ModifierFlags(rawValue: flags), windowNumber: number) == true }
+            let typed = event.charactersIgnoringModifiers ?? ""
+            let moved = MainActor.assumeIsolated { self?.arrow(code, typed, flags: NSEvent.ModifierFlags(rawValue: flags), windowNumber: number) == true }
             return moved ? nil : event
         }
     }
@@ -58,12 +64,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// within the track, with Command it goes to the previous or next track, as in the music players
     /// of the Mac. Keys are left alone
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
-    private func arrow(_ code: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
-        guard code == 123 || code == 124 || code == 49, audio != nil,
+    private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
+        guard audio != nil,
               flags.intersection([.option, .control, .shift]).isEmpty,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil,
               !(window.firstResponder is NSText) else { return false }
+        // The large player and the scenes have their own keys: V, F, S, up, down, Escape.
+        if !flags.contains(.command), visual.key(typed, code: code) { return true }
+        guard code == 123 || code == 124 || code == 49 else { return false }
         if code == 49 {
             guard !flags.contains(.command) else { return false }
             toggle()
@@ -167,7 +176,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             player.delegate = self
             #if DEBUG
             // Screen captures of the player make no sound.
-            if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] == "play" { player.volume = 0 }
+            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown == "play" || shown.hasPrefix("stage") || shown.hasPrefix("large") { player.volume = 0 }
             #endif
             guard player.play() else { throw CocoaError(.fileReadCorruptFile) }
             audio = player
@@ -176,6 +185,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             isPlaying = true
             startTimer()
             preloadNeighbours()
+            visual.trackStarted(url, data: data)
         } catch {
             let name = url.lastPathComponent
             stop()
@@ -248,6 +258,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Stops and lets go of the file, so that it can be rewritten, deleted or the card ejected.
     func stop() {
+        // The scenes read the same file: it is let go first.
+        visual.trackEnded()
         isScrubbing = false
         timer?.invalidate()
         timer = nil
@@ -411,7 +423,7 @@ struct Scrubber: View {
 }
 
 /// A round button of the player: an icon that lights up under the pointer.
-private struct PlayerButton: View {
+struct PlayerButton: View {
     let icon: String
     var size: CGFloat = 15
     var tint: Color = .primary
@@ -437,6 +449,7 @@ private struct PlayerButton: View {
 struct PlayerBar: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
+    @EnvironmentObject var visual: Visual
     @State private var showsQueue = false
 
     var body: some View {
@@ -489,11 +502,17 @@ struct PlayerBar: View {
                 }
 
                 VStack(spacing: 2) {
-                    Scrubber().help(L("← and →: 5 seconds back or forward"))
+                    // The shape of the track once it is read; the plain bar until then.
+                    Group {
+                        if let outline = visual.outline { OutlineScrubber(outline: outline) } else { Scrubber().frame(height: 26) }
+                    }
+                    .help(L("← and →: 5 seconds back or forward"))
                     PlayerClocks()
                 }
 
                 HStack(spacing: 2) {
+                    PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
+                    PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
                     PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
                         .keyboardShortcut("l")
                         .popover(isPresented: $showsQueue, arrowEdge: .top) {

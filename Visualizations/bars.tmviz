@@ -1,0 +1,33 @@
+// tmviz 1
+// name: Bars
+// author: TuneMender
+// about: The spectrum as bars, with peaks that fall and a reflection.
+
+float4 scene(Scene s, float2 uv) {
+    float count = 56.0;
+    float column = floor(uv.x * count);
+    float x = (column + 0.5) / count;
+    float inside = step(0.14, fract(uv.x * count));     // a gap between two bars
+
+    float ground = 0.16;                                 // where the bars stand
+    float y = (uv.y - ground) / (1.0 - ground);
+    float height = spectrum(s, x) * 0.92;
+    float top = peak(s, x) * 0.92;
+
+    float3 low = float3(0.0, 0.72, 0.78);
+    float3 high = float3(1.0, 0.25, 0.55);
+    float3 colour = mix(low, high, clamp(y * 1.2, 0.0, 1.0));
+
+    float3 result = float3(0.0);
+    if (y >= 0.0) {
+        float lit = step(y, height) * (0.7 + 0.3 * step(0.3, fract(y * 42.0)));
+        result = colour * lit;
+        result += float3(1.0) * step(abs(y - top - 0.006), 0.006) * step(0.02, top);
+    } else {
+        float mirror = -y * 2.2;
+        result = colour * step(mirror, height) * 0.22 * (1.0 + y / ground * 0.9);
+    }
+    float glow = 0.05 + 0.10 * s.bass;
+    result += low * glow * (1.0 - uv.y) * 0.5;
+    return float4(result * inside + low * 0.02, 1.0);
+}
