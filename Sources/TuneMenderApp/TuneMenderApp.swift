@@ -838,7 +838,23 @@ struct SidebarView: View {
                     .buttonStyle(.plain)
                     .help(Converter.installHint)
                 }
-                title(L("Drive"))
+                // The collection first: it is where the music comes from; the drive is where it goes.
+                title(library.unified ? L("Collection") : L("Collections"))
+                ForEach(library.connected) { item in libraryCard(item) }
+                absentLine
+                PopMenu(items: library.mountedVolumes.map { volume in
+                    PopItem(title: volume.lastPathComponent, icon: model.volumes.contains { $0.url == volume } ? "sdcard" : "externaldrive.connected.to.line.below") {
+                        library.add([volume])
+                    }
+                } + [PopItem(title: L("Choose one or more folders…"), icon: "folder", dividerBefore: !library.mountedVolumes.isEmpty) { library.chooseNew() }]) {
+                    Label(library.unified && !library.libraries.isEmpty ? L("Add a location…") : L("Add music…"), systemImage: "plus.circle").font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
+
+                title(L("Drive")).padding(.top, 8)
                 if model.volumes.isEmpty {
                     Label(L("No drive connected"), systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -878,21 +894,6 @@ struct SidebarView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
-
-                title(library.unified ? L("Collection") : L("Collections")).padding(.top, 8)
-                ForEach(library.connected) { item in libraryCard(item) }
-                absentLine
-                PopMenu(items: library.mountedVolumes.map { volume in
-                    PopItem(title: volume.lastPathComponent, icon: model.volumes.contains { $0.url == volume } ? "sdcard" : "externaldrive.connected.to.line.below") {
-                        library.add([volume])
-                    }
-                } + [PopItem(title: L("Choose one or more folders…"), icon: "folder", dividerBefore: !library.mountedVolumes.isEmpty) { library.chooseNew() }]) {
-                    Label(library.unified && !library.libraries.isEmpty ? L("Add a location…") : L("Add music…"), systemImage: "plus.circle").font(.callout)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
-                .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
 
                 if !model.albums.isEmpty, library.activeID == nil {
                     title(L("Music")).padding(.top, 8)
