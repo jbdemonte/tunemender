@@ -18,6 +18,15 @@ final class ProfileTests: XCTestCase {
         XCTAssertFalse(Profile.current.shrinkMP3)
     }
 
+    /// Albums sent to a drive that is not the open one follow its player, for that job only.
+    func testProfileOfOneTask() {
+        var other = Profile(name: "Other")
+        other.coverMaxSide = 300
+        Profile.$forTask.withValue(other) { XCTAssertEqual(Profile.current.coverMaxSide, 300) }
+        XCTAssertEqual(Profile.current.coverMaxSide, 800)
+        Profile.$forTask.withValue(nil) { XCTAssertEqual(Profile.current.coverMaxSide, 800) }
+    }
+
     func testValuesAreKeptInRange() {
         var profile = Profile(name: "  ")
         profile.coverMaxSide = 5

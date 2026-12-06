@@ -102,9 +102,16 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var stored = Profile.standard
 
+    /// The profile of one job, for as long as it runs: albums sent to a drive that is not the open one follow
+    /// the player of that drive. Set with `Profile.$forTask.withValue`; seen by the task only.
+    @TaskLocal public static var forTask: Profile?
+
     /// The profile in force for the whole process.
     public static var current: Profile {
-        get { lock.lock(); defer { lock.unlock() }; return stored }
+        get {
+            if let forTask { return forTask }
+            lock.lock(); defer { lock.unlock() }; return stored
+        }
         set { lock.lock(); stored = newValue.sanitized; lock.unlock() }
     }
 }

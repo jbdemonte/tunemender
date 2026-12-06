@@ -234,6 +234,11 @@ final class AppModel: ObservableObject {
     private var listMemo: (key: String, value: [Album])?
     @Published var thumbnails: [URL: CGImage] = [:]
     @Published var selection: URL?
+    private var destinationsKey = "\u{0}"
+    private var destinationsMemo: [TransferDestination] = []
+    /// Albums of the open drive being dragged, to be dropped on another drive.
+    var draggingAlbums: [URL] = [] { didSet { draggingAlbumsSince = Date() } }
+    private(set) var draggingAlbumsSince = Date.distantPast
     /// The whole card by default; false keeps only the albums with something to fix.
     @Published var showAll = true
     let player = Player()
@@ -412,6 +417,40 @@ final class AppModel: ObservableObject {
             let base = volume.url.standardizedFileURL.path
             return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
         }
+    }
+
+    /// Where albums can be sent: the open drive or folder first, then the other drives plugged in. Never a
+    /// place of the collection. A disk that was never given a music folder is left out until it is opened once.
+    var destinations: [TransferDestination] {
+        let key = ([source?.path ?? "", activeProfileID.uuidString, "\(profiles.count)", "\(library.sources.count)"] + volumes.map(\.url.path)).joined(separator: "\u{1}")
+        if key == destinationsKey { return destinationsMemo }
+        var list: [TransferDestination] = []
+        if let source {
+            list.append(TransferDestination(folder: source, label: openVolume?.name ?? source.lastPathComponent, profile: activeProfile,
+                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill"))
+        }
+        let open = openVolume?.url
+        for volume in volumes where volume.url != open && library.location(overlapping: volume.url) == nil {
+            let drive = AppModel.driveKey(volume.url)
+            var folder: URL?
+            if let relative = AppModel.remembered("driveFolders")[drive] {
+                let kept = relative.isEmpty ? volume.url : volume.url.appendingPathComponent(relative, isDirectory: true)
+                if FileManager.default.fileExists(atPath: kept.path) { folder = kept }
+            }
+            if folder == nil, volume.kind != .external { folder = volume.url }
+            guard let folder else { continue }
+            let profile = AppModel.remembered("driveProfiles")[drive].flatMap { UUID(uuidString: $0) }.flatMap { id in profiles.first { $0.id == id } } ?? activeProfile
+            list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon))
+        }
+        destinationsKey = key
+        destinationsMemo = list
+        return list
+    }
+
+    /// The destination that is this drive, if albums can be sent to it.
+    func destination(on volume: URL) -> TransferDestination? {
+        let base = MusicSource.slashed(volume.standardizedFileURL.path)
+        return destinations.first { MusicSource.slashed($0.folder.standardizedFileURL.path).hasPrefix(base) }
     }
 
     /// The music folder of the open drive, relative to it; empty when it is the whole drive.
@@ -619,9 +658,13 @@ final class AppModel: ObservableObject {
         if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
             open(volume: inserted[0]); return
         }
+        // A drive of the album being copied went away: the conversion at hand is killed, the copy reports the
+        // loss, and the queue goes on with what the other drives can still take.
+        if let route = transfer.currentRoute,
+           !FileManager.default.fileExists(atPath: route.destination.folder.path) || route.origin.map({ !FileManager.default.fileExists(atPath: $0.path) }) == true {
+            Converter.terminateAll()
+        }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
-            // The drive went away under the queue: what was copied is reported, the rest is given up.
-            if transfer.isActive { cancelTransfer(atOnce: true) }
             stopDrivePlayback()
             self.source = nil
             albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
@@ -1151,6 +1194,8 @@ final class AppModel: ObservableObject {
     /// Ejects a card, open or not. Refused while a job runs on it.
     func eject(_ url: URL) {
         let isOpen = openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path
+        // Albums are read from it or written to it.
+        guard !transfer.engages(url) else { message = driveLockedMessage; return }
         if isOpen {
             guard !transfer.isActive else { message = driveLockedMessage; return }
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }

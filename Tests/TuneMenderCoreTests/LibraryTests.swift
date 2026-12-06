@@ -229,6 +229,34 @@ final class LibraryIndexTests: XCTestCase {
         }.sorted()
     }
 
+    /// An album of a drive copied to another: only its own files are read, and loose files that mix albums
+    /// are sorted out by album tag.
+    func testLooseFilesAreReadByAlbumTag() throws {
+        let card = scratch.folder("card"), covers = scratch.folder("covers")
+        let inside = card.appendingPathComponent("Other")
+        try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+        var loose: [URL] = []
+        for (name, album) in [("a.mp3", "First"), ("b.mp3", "First"), ("c.mp3", "Second")] {
+            let url = scratch.add("v23.mp3", to: card, as: name)
+            let file = try XCTUnwrap(TagFile(url: url, readOnly: false))
+            file.setProperty("ALBUM", album)
+            file.setProperty("ARTIST", "Someone")
+            XCTAssertTrue(file.save())
+            file.close()
+            loose.append(url)
+        }
+        scratch.add("v23.mp3", to: inside, as: "d.mp3")
+        let before = snapshot(card)
+
+        let tracks = LibraryIndex.read(files: loose, covers: covers)
+        XCTAssertEqual(tracks.map(\.fileName).sorted(), ["a.mp3", "b.mp3", "c.mp3"])
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.map(\.title).sorted(), ["First", "Second"])
+        XCTAssertEqual(albums.first { $0.title == "First" }?.tracks.count, 2)
+        // Reading changes nothing on the drive it reads from.
+        XCTAssertEqual(snapshot(card), before)
+    }
+
     func testMissingOrEmptiedFolderKeepsItsIndex() throws {
         let library = scratch.folder("library"), other = scratch.folder("other"), covers = scratch.folder("covers")
         let album = library.appendingPathComponent("Artiste/Album")

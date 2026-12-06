@@ -447,6 +447,7 @@ struct ContentView: View {
         // Files come from the Finder: whatever an album drag given up earlier left behind is forgotten.
         let fromFinder = providers.contains { $0.hasItemConformingToTypeIdentifier("public.file-url") }
         if !library.dragging.isEmpty { library.dragging = []; if !fromFinder { return false } }
+        if !model.draggingAlbums.isEmpty { model.draggingAlbums = []; if !fromFinder { return false } }
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in
@@ -700,19 +701,37 @@ struct SidebarView: View {
     @EnvironmentObject var meter: TransferMeter
     @Environment(\.openSettings) private var openSettings
     @State private var cardTargeted = false
+    /// The drive of the left column albums are being dragged over.
+    @State private var dropVolume: URL?
 
     private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
 
     /// What the tile of a drive says under its name: what it is, and the music folder when it is not the whole drive.
     private func detail(_ volume: VolumeInfo) -> String {
-        if isOpen(volume.url), transfer.isActive { return L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") }
+        if transfer.isActive, let place = transfer.currentRoute?.destination, model.destination(on: volume.url)?.id == place.id {
+            return L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)")
+        }
         if isOpen(volume.url), !model.musicFolderOfOpenDrive.isEmpty { return volume.kind.label + " · " + model.musicFolderOfOpenDrive }
         return (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎")
     }
 
     /// Library albums dropped on the card are sent to it.
     private func receive(_ providers: [NSItemProvider]) -> Bool {
-        return library.receiveDrag(providers)
+        return library.receiveDrag(providers, to: model.destinations.first { $0.isOpen })
+    }
+
+    /// Dropped on a drive, open or not: albums of the collection are sent to it, albums of the open drive
+    /// are copied to it.
+    private func receive(_ providers: [NSItemProvider], on volume: URL) -> Bool {
+        guard let place = model.destination(on: volume) else { return false }
+        let albums = model.draggingAlbums
+        let fresh = Date().timeIntervalSince(model.draggingAlbumsSince) < 120
+        model.draggingAlbums = []
+        if !library.dragging.isEmpty { return library.receiveDrag(providers, to: place) }
+        guard !albums.isEmpty, fresh, !place.isOpen,
+              !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) else { return false }
+        model.copy(model.albums.filter { albums.contains($0.folder) }, to: place)
+        return true
     }
 
     private func libraryCard(_ item: LibraryInfo) -> some View {
@@ -895,7 +914,7 @@ struct SidebarView: View {
                         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 ForEach(model.volumes) { volume in
-                    sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? L("Drop to send")
+                    sourceCard(name: volume.name, detail: dropVolume == volume.url ? L("Drop to send")
                                    : detail(volume),
                                icon: volume.kind.icon,
                                url: volume.url, active: isOpen(volume.url) && library.activeID == nil,
@@ -909,8 +928,10 @@ struct SidebarView: View {
                         Button(L("Choose the music folder…")) { model.chooseMusicFolder(on: volume) }
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([volume.url]) }
                     }
-                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
-                    .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { providers in isOpen(volume.url) ? receive(providers) : false }
+                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green, lineWidth: dropVolume == volume.url ? 3 : 0) }
+                    .onDrop(of: [.text], isTargeted: Binding(get: { dropVolume == volume.url }, set: { over in
+                        if over { dropVolume = model.destination(on: volume.url) == nil ? nil : volume.url } else if dropVolume == volume.url { dropVolume = nil }
+                    })) { providers in receive(providers, on: volume.url) }
                 }
                 if let source = model.source, !model.sourceIsVolume {
                     sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
@@ -1138,6 +1159,9 @@ struct LibraryView: View {
     private func menu(for album: Album) -> some View {
         Button(L("Open")) { model.selection = album.id }
         Button(L("Play")) { player.play(in: album) }
+        ForEach(model.destinations.filter { !$0.isOpen }) { place in
+            Button(L("Copy to “%@”", "\(place.label)")) { model.copy([album], to: place) }
+        }
         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) }
         Divider()
         Button(L("Delete from the drive…"), role: .destructive) { model.delete(album) }
@@ -1179,6 +1203,11 @@ struct LibraryView: View {
                                 .allowsHitTesting(false)
                         }
                         .onTapGesture { model.selection = album.id }
+                        // Dropped on another drive of the left column, the album is copied there.
+                        .onDrag {
+                            model.draggingAlbums = [album.folder]
+                            return NSItemProvider(object: album.displayName as NSString)
+                        }
                         .contextMenu { menu(for: album) }
                 }
                 if model.searchText.isEmpty, model.showAll { addTile }
@@ -1203,6 +1232,11 @@ struct LibraryView: View {
                 ForEach(model.visibleAlbums) { album in
                     AlbumRow(album: album)
                         .onTapGesture { model.selection = album.id }
+                        // Dropped on another drive of the left column, the album is copied there.
+                        .onDrag {
+                            model.draggingAlbums = [album.folder]
+                            return NSItemProvider(object: album.displayName as NSString)
+                        }
                         .contextMenu { menu(for: album) }
                 }
                 if model.searchText.isEmpty, model.showAll {
@@ -1524,7 +1558,9 @@ struct AlbumDetailView: View {
                 PopItem(title: L("Choose a picture on the Mac…"), icon: "photo.on.rectangle") { model.chooseCover(for: album) },
             ]) { Label(L("Cover"), systemImage: "photo") }
             .help(L("Change the cover"))
-            PopMenu(items: [
+            PopMenu(items: model.destinations.filter { !$0.isOpen }.map { place in
+                PopItem(title: L("Copy to “%@”", "\(place.label)"), icon: place.icon) { model.copy([album], to: place) }
+            } + [
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) },
                 PopItem(title: L("Delete from the drive…"), icon: "trash", destructive: true, dividerBefore: true) { model.delete(album) },
             ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }

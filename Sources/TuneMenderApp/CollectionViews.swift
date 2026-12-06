@@ -283,9 +283,7 @@ struct LibraryArtistPage: View {
                     } label: {
                         Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
                     }
-                    Button { store.send(own.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
-                        .buttonStyle(.pill(.primary)).disabled(model.source == nil)
-                        .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy all their albums to the drive; those already there are skipped"))
+                    SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(own.map(\.id), to: $0) }
                 }
                 HStack(spacing: 26) {
                     FilterTab(title: L("Albums"), count: own.count, selected: !(showsGuest && !guest.isEmpty)) { showsGuest = false }

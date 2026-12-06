@@ -635,6 +635,14 @@ public enum LibraryIndex {
         return Refresh(tracks: tracks, readCount: readCount, cancelled: false, unreachable: unreachable.map { folders[$0].path })
     }
 
+    /// Reads the given files, and nothing else, as the collection would: an album of a drive to copy to another.
+    public static func read(files: [URL], covers: URL? = coverDirectory) -> [LibraryTrack] {
+        files.compactMap { url in
+            let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+            return read(url, size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate?.timeIntervalSinceReferenceDate ?? 0, covers: covers)
+        }
+    }
+
     /// Opens one file once, read-only, and keeps what the index needs.
     static func read(_ url: URL, size: Int64, modified: Double, covers: URL?) -> LibraryTrack? {
         guard AudioKind.from(extension: url.pathExtension) != nil, let file = TagFile(url: url, readOnly: true) else { return nil }

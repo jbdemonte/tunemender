@@ -759,6 +759,16 @@ final class LibraryStore: ObservableObject {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 self.send(self.albums.dropFirst(first).map(\.id))
             }
+        case "sendto", "copyto":
+            // "sendto:SD": the first album of the collection goes to that drive, open or not, and a second one to
+            // the open drive. "copyto:SD": every album of the open drive is copied to that drive.
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard let self, let model = self.model, let place = model.destinations.first(where: { $0.label == parts[1] }) else { return }
+                if parts[0] == "copyto" { model.copy(model.albums, to: place); return }
+                self.send(self.albums.prefix(1).map(\.id), to: place)
+                if let open = model.destinations.first(where: \.isOpen) { self.send(self.albums.dropFirst().prefix(1).map(\.id), to: open) }
+            }
         case "point":
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
@@ -1087,9 +1097,9 @@ final class LibraryStore: ObservableObject {
 
     // MARK: Sending
 
-    func send(_ ids: [String]) {
+    func send(_ ids: [String], to place: TransferDestination? = nil) {
         let wanted = albums.filter { ids.contains($0.id) }
-        model?.sendFromLibrary(wanted)
+        model?.sendFromLibrary(wanted, to: place)
     }
 }
 
@@ -1368,9 +1378,7 @@ struct LibraryBrowser: View {
                     .help(L("These albums are one: the choice is remembered, the files are not modified"))
             }
             Button(L("Deselect all")) { store.selected = [] }.disabled(chosen.isEmpty)
-            Button { store.send(chosen.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
-                .buttonStyle(.pill(.primary)).disabled(chosen.isEmpty || model.source == nil)
-                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy these albums to the drive"))
+            SendButton(disabled: chosen.isEmpty, help: L("Copy these albums to the drive")) { store.send(chosen.map(\.id), to: $0) }
         }
         .controlSize(.regular)
         .padding(.horizontal, 20).padding(.vertical, 10)
@@ -1392,7 +1400,13 @@ struct LibraryBrowser: View {
                             .contextMenu {
                                 Button(L("Open")) { store.openAlbum = album.id }
                                 Button(L("Play")) { player.play(in: album, cover: store.image(album.coverHash)) }
-                                Button(L("Send to drive")) { store.send(dragged(album)) }.disabled(model.source == nil)
+                                if model.destinations.count > 1 {
+                                    ForEach(model.destinations) { place in
+                                        Button(L("Send to “%@”", "\(place.label)")) { store.send(dragged(album), to: place) }
+                                    }
+                                } else {
+                                    Button(L("Send to drive")) { store.send(dragged(album)) }.disabled(model.destinations.isEmpty)
+                                }
                                 Divider()
                                 Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
                                 Divider()
@@ -1491,9 +1505,7 @@ struct LibraryAlbumPage: View {
                 if playing { Label(player.isPlaying ? L("Pause") : L("Resume"), systemImage: player.isPlaying ? "pause.fill" : "play.fill") }
                 else { Label(L("Play"), systemImage: "play.fill") }
             }
-            Button { store.send([album.id]) } label: { Label(onCard ? L("Already on the drive") : L("Send to drive"), systemImage: onCard ? "checkmark" : "sdcard") }
-                .buttonStyle(.pill(.primary)).disabled(model.source == nil || onCard)
-                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy this album to the drive, converted and fixed according to the profile"))
+            SendButton(done: onCard, help: L("Copy this album to the drive, converted and fixed according to the profile")) { store.send([album.id], to: $0) }
             PopMenu(items: [
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
             ] + (album.ownCoverHash.isEmpty ? [

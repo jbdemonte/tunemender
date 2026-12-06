@@ -15,6 +15,24 @@ final class TransferMeter: ObservableObject {
     @Published var filesTotal = 0
 }
 
+/// A place albums are sent to: the open drive or folder, or another drive plugged in.
+struct TransferDestination: Identifiable, Equatable {
+    /// Where the albums go: the music folder of the drive.
+    let folder: URL
+    let label: String
+    /// The player the copies are made for.
+    let profile: Profile
+    let isOpen: Bool
+    let icon: String
+    var id: String { folder.standardizedFileURL.path }
+}
+
+/// Where a queued album goes, and the drive it comes from when it is not the collection.
+struct TransferRoute {
+    let destination: TransferDestination
+    let origin: URL?
+}
+
 @MainActor
 final class TransferQueue: ObservableObject {
     let meter = TransferMeter()
@@ -32,6 +50,20 @@ final class TransferQueue: ObservableObject {
     private var currentBase = 0
     private var currentFiles = 0
 
+    /// Where each album of the queue goes, by album.
+    private var routes: [String: TransferRoute] = [:]
+    func route(_ id: String) -> TransferRoute? { routes[id] }
+    var currentRoute: TransferRoute? { current.flatMap { routes[$0.id] } }
+    /// More than one destination in the queue: each album says where it goes.
+    var isMixed: Bool { Set(([current].compactMap { $0 } + pending).compactMap { routes[$0.id]?.destination.id }).count > 1 }
+
+    /// True when the queue reads from this drive or writes to it.
+    func engages(_ volume: URL) -> Bool {
+        let base = MusicSource.slashed(volume.standardizedFileURL.path)
+        func inside(_ url: URL?) -> Bool { url.map { MusicSource.slashed($0.standardizedFileURL.path).hasPrefix(base) } ?? false }
+        return ([current].compactMap { $0 } + pending).compactMap { routes[$0.id] }.contains { inside($0.destination.folder) || inside($0.origin) }
+    }
+
     fileprivate var flag = CancelFlag()
     fileprivate var task: Task<Void, Never>?
     /// When the first file was done, and how many were then: the pace is measured from there.
@@ -44,13 +76,13 @@ final class TransferQueue: ObservableObject {
     var isStopping: Bool { task != nil && flag.isCancelled }
     /// What the queue still has to write, at most. What is already written of the album at hand has
     /// left the free space of the drive: only the rest of it counts.
-    var remainingBytes: Int64 {
+    func remainingBytes(to destination: String) -> Int64 {
         var left = Int64(0)
-        if let current {
+        if let current, routes[current.id]?.destination.id == destination {
             let done = currentFiles > 0 ? Double(min(max(filesDone - currentBase, 0), currentFiles)) / Double(currentFiles) : 0
             left = Int64(Double(current.bytes) * (1 - done))
         }
-        return pending.reduce(left) { $0 + $1.bytes }
+        return pending.filter { routes[$0.id]?.destination.id == destination }.reduce(left) { $0 + $1.bytes }
     }
 
     /// Seconds left at the pace so far, once a few files are done.
@@ -60,7 +92,8 @@ final class TransferQueue: ObservableObject {
         return elapsed / Double(filesDone - paceStart.done) * Double(filesTotal - filesDone)
     }
 
-    fileprivate func add(_ albums: [LibraryAlbum]) {
+    fileprivate func add(_ albums: [LibraryAlbum], route: TransferRoute) {
+        for album in albums { routes[album.id] = route }
         pending += albums
         filesTotal += albums.reduce(0) { $0 + $1.tracks.count }
     }
@@ -103,7 +136,7 @@ final class TransferQueue: ObservableObject {
 
     fileprivate func reset() {
         current = nil; pending = []; stage = ""; detail = ""; conversion = ""
-        filesDone = 0; filesTotal = 0; paceStart = nil; task = nil; currentBase = 0; currentFiles = 0
+        filesDone = 0; filesTotal = 0; paceStart = nil; task = nil; currentBase = 0; currentFiles = 0; routes = [:]
     }
 }
 
@@ -111,14 +144,35 @@ extension AppModel {
     /// Said whenever something is asked of the drive while albums are being sent to it.
     var driveLockedMessage: String { L("Sending in progress: the drive is locked until it ends.") }
 
-    /// Queues collection albums for the open drive. Sending starts at once, behind the window; albums
-    /// asked for while it runs are sent after the others.
-    func sendFromLibrary(_ albums: [LibraryAlbum]) {
+    /// Queues collection albums for a drive: the one given, else the open one. Sending starts at once, behind
+    /// the window; albums asked for while it runs are sent after the others.
+    func sendFromLibrary(_ albums: [LibraryAlbum], to place: TransferDestination? = nil) {
         guard !albums.isEmpty else { return }
-        guard let source else { message = L("Open a drive (or a folder) first: that is where the albums will be copied."); return }
+        guard let place = place ?? destinations.first else { message = L("Open a drive (or a folder) first: that is where the albums will be copied."); return }
+        enqueue(albums, to: place, origin: nil)
+    }
+
+    /// Copies albums of the open drive to another drive. Nothing is changed on the drive they come from.
+    /// They are read as the collection reads its own: a folder that mixes albums is sorted out by album tag.
+    func copy(_ albums: [Album], to place: TransferDestination) {
+        guard let source, !place.isOpen, !albums.isEmpty else { return }
+        guard !isBusy, !transfer.isStopping else { message = L("A job is already running: wait for it to finish."); return }
+        let files = albums.map { $0.tracks.map(\.url) }
+        Task { [weak self] in
+            let read = await Task.detached(priority: .userInitiated) {
+                files.flatMap { LibraryGrouper.albums(from: LibraryIndex.read(files: $0)) }
+            }.value
+            guard let self, self.source == source else { return }
+            self.enqueue(read, to: place, origin: source)
+        }
+    }
+
+    private func enqueue(_ albums: [LibraryAlbum], to place: TransferDestination, origin: URL?) {
+        guard !albums.isEmpty else { return }
         // A job on the drive (its scan, a fix) must end first.
         guard !isBusy, !transfer.isStopping else { message = L("A job is already running: wait for it to finish."); return }
-        let complete = completeOnCard
+        // What a drive that is not open holds is read when its turn comes.
+        let complete = place.isOpen ? completeOnCard : [:]
         let queued = transfer.ids
         var keys: Set<String> = []
         // An album cut short on the drive (a stop, a drive pulled out) can be sent again: what is there is kept.
@@ -128,22 +182,23 @@ extension AppModel {
             return
         }
         let needed = fresh.reduce(Int64(0)) { $0 + $1.bytes }
-        let free = Importer.freeSpace(at: source) - transfer.remainingBytes
+        let free = Importer.freeSpace(at: place.folder) - transfer.remainingBytes(to: place.id)
         guard needed <= free else {
             report = ReportSheet(title: L("Not enough room"),
-                                 message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(needed))", "\(AppModel.size(max(free, 0)))", "\(source.lastPathComponent)"),
+                                 message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(needed))", "\(AppModel.size(max(free, 0)))", "\(place.label)"),
                                  lines: [], kind: .warning)
             return
         }
         let start = { [weak self] in
             guard let self else { return }
             let wasActive = self.transfer.isActive
-            self.transfer.add(fresh)
+            self.transfer.add(fresh, route: TransferRoute(destination: place, origin: origin))
             self.library.selecting = false
             if wasActive { self.toast(L("Added to the queue"), fresh.count == 1 ? fresh[0].title : counted(fresh.count, "album", "albums"), kind: .info) }
-            self.runTransfer(to: source)
+            self.runTransfer()
         }
-        let incomplete = completeOnline ? fresh.filter { !library.onlineNeeds($0).isEmpty } : []
+        // Nothing is looked for online for a copy between drives.
+        let incomplete = completeOnline && origin == nil ? fresh.filter { !library.onlineNeeds($0).isEmpty } : []
         if incomplete.isEmpty || UserDefaults.standard.bool(forKey: "completeOnlineAccepted") { start(); return }
         confirmation = Confirmation(
             title: L("Complete online before sending"),
@@ -193,9 +248,9 @@ extension AppModel {
     }
 
     /// The one task that empties the queue, album after album.
-    private func runTransfer(to source: URL) {
+    private func runTransfer() {
         guard transfer.task == nil else { return }
-        // The drive is locked from here on: nothing is played from it, no album of it stays open.
+        // The drives are locked from here on: nothing is played from them, no album of them stays open.
         stopDrivePlayback()
         selection = nil
         let flag = CancelFlag()
@@ -204,16 +259,29 @@ extension AppModel {
         transfer.task = Task { [weak self] in
             var total = FixReport()
             var sent: [LibraryAlbum] = []
+            var places: [String] = []
             var gains: [String] = [], notes: [String] = []
-            var folders: Set<String> = []
+            /// Folders given to albums planned earlier, and what the drives that are not open hold, by destination.
+            var folders: [String: Set<String>] = [:]
+            var held: [String: [String: Int]] = [:]
             var misses = 0
-            while let self, !flag.isCancelled, self.source == source, let asked = queue.next() {
-                var album = self.library.album(asked.id) ?? asked
-                queue.show(album)
+            while let self, !flag.isCancelled, let asked = queue.next() {
+                guard let route = queue.route(asked.id) else { continue }
+                let place = route.destination
+                let root = place.folder
                 // As counted when it joined the queue, even if the collection was read again since.
                 let expected = asked.tracks.count
+                // A drive pulled out: its albums are given up, the others go on.
+                guard FileManager.default.fileExists(atPath: root.path), route.origin.map({ FileManager.default.fileExists(atPath: $0.path) }) ?? true else {
+                    notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(asked.title)"))
+                    queue.adjust(expected: expected, planned: 0)
+                    continue
+                }
+                let fromCollection = route.origin == nil
+                var album = fromCollection ? (self.library.album(asked.id) ?? asked) : asked
+                queue.show(album)
                 // What the album lacks is looked for online first; it goes into the copy only.
-                if self.completeOnline, misses < 2 {
+                if fromCollection, self.completeOnline, misses < 2 {
                     let needs = self.library.onlineNeeds(album)
                     if !needs.isEmpty {
                         queue.stage = L("Searching online…")
@@ -233,16 +301,39 @@ extension AppModel {
                         queue.stage = ""
                     }
                 }
-                if flag.isCancelled || self.source != source { break }
+                if flag.isCancelled { break }
+                // What the destination holds: known for the open drive, read once for another.
+                let isOpen = self.source?.standardizedFileURL.path == root.standardizedFileURL.path
+                var counts: [String: Int]
+                if isOpen { counts = self.completeOnCard } else if let known = held[place.id] { counts = known } else {
+                    queue.stage = L("Reading “%@”…", "\(place.label)")
+                    counts = await Task.detached(priority: .userInitiated) {
+                        var counts: [String: Int] = [:]
+                        for album in Scanner.scan(root, shouldContinue: { !flag.isCancelled }).albums {
+                            let key = LibraryGrouper.matchKey(title: album.displayName, artist: album.displayArtist)
+                            counts[key] = max(counts[key] ?? 0, album.tracks.count)
+                        }
+                        return counts
+                    }.value
+                    queue.stage = ""
+                    if flag.isCancelled { break }
+                    held[place.id] = counts
+                }
                 let converter = self.converter
-                let known = self.library.completion(for: album)
+                let known = fromCollection ? self.library.completion(for: album) : nil
                 var completions: [String: AlbumCompletion] = [:]
                 completions[album.matchKey] = known
                 // Cut short on the drive: planned again, the files already there are left alone.
-                var existing = self.library.onCard
-                if (self.completeOnCard[album.matchKey] ?? 0) < album.tracks.count { existing.remove(album.matchKey) }
-                let result = LibrarySender.plan([album], root: source, existing: existing, converterAvailable: converter != nil,
-                                                completions: completions, separator: self.sendNameSeparator, reserved: folders)
+                var existing = Set(counts.keys)
+                if (counts[album.matchKey] ?? 0) < album.tracks.count { existing.remove(album.matchKey) }
+                // The copy follows the player of its destination, whatever the open drive is set for.
+                let profile: Profile? = isOpen ? nil : place.profile
+                let separator = self.sendNameSeparator
+                let reserved = folders[place.id] ?? []
+                let result = Profile.$forTask.withValue(profile) {
+                    LibrarySender.plan([album], root: root, existing: existing, converterAvailable: converter != nil,
+                                       completions: completions, separator: separator, reserved: reserved)
+                }
                 let plan = result.plan
                 if !result.alreadyThere.isEmpty { notes.append(ReportMark.skipped + L("%@: already on the drive", "\(album.title)")) }
                 if !plan.conflicts.isEmpty { notes.append("\(album.title) — " + counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
@@ -259,7 +350,7 @@ extension AppModel {
                 let summary = SendCompletion.summary(album, known: known)
                 if !summary.gains.isEmpty { gains.append("\(album.title) — " + L("Completed: ") + summary.gains.joined(separator: ", ")) }
                 if !summary.lacks.isEmpty { gains.append("\(album.title) — " + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
-                folders.formUnion(plan.items.map { $0.destinationFolder.lastPathComponent.lowercased() })
+                folders[place.id, default: []].formUnion(plan.items.map { $0.destinationFolder.lastPathComponent.lowercased() })
 
                 // The importer goes folder by folder: the card follows the same order.
                 let ordered = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value)
@@ -276,24 +367,32 @@ extension AppModel {
                 }
                 follow(0, plan.items.count)
                 let report = await Task.detached(priority: .userInitiated) {
-                    Importer.run(plan, converter: converter, progress: follow, shouldContinue: { !flag.isCancelled })
+                    Profile.$forTask.withValue(profile) {
+                        Importer.run(plan, converter: converter, progress: follow, shouldContinue: { !flag.isCancelled })
+                    }
                 }.value
                 total.merge(report)
                 queue.step(done: base + plan.items.count)
 
-                // What the drive holds now, read off the main thread: the album shows "on the drive" at once.
-                let touched = Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path }
-                let read = await Task.detached(priority: .userInitiated) { AppModel.read(touched) }.value
-                if self.source == source { self.install(read) }
+                if isOpen {
+                    // What the drive holds now, read off the main thread: the album shows "on the drive" at once.
+                    let touched = Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path }
+                    let read = await Task.detached(priority: .userInitiated) { AppModel.read(touched) }.value
+                    if self.source?.standardizedFileURL.path == root.standardizedFileURL.path { self.install(read) }
+                }
                 if report.cancelled || report.volumeLost {
                     notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(album.title)"))
-                    break
+                    // Stopped: nothing more is taken. A drive gone: the albums of the other drives go on.
+                    if report.cancelled || flag.isCancelled { break }
+                    continue
                 }
+                if !isOpen { held[place.id, default: [:]][album.matchKey] = album.tracks.count }
                 sent.append(album)
+                if !places.contains(place.label) { places.append(place.label) }
             }
             guard let self else { return }
             let left = queue.empty()
-            let stopped = flag.isCancelled || self.source != source
+            let stopped = flag.isCancelled
             if stopped, !left.isEmpty { notes.append(L("Not sent: ") + left.map(\.title).joined(separator: ", ")) }
             if stopped { total.cancelled = true }
             queue.reset()
@@ -304,7 +403,7 @@ extension AppModel {
             let sheet = self.reportSheet(L("Sending finished"), total, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })
             if sheet.kind == .success, sheet.lines.isEmpty, notes.isEmpty {
                 let what = sent.count == 1 ? L("“%@” sent", "\(sent[0].title)") : counted(sent.count, "album sent", "albums sent")
-                self.toast(what + L(" on “%@”", "\(source.lastPathComponent)"), ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
+                self.toast(what + L(" on “%@”", "\(places.joined(separator: ", "))"), ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
             } else {
                 var sheet = sheet
                 sheet.lines = gains + notes + sheet.lines
@@ -339,7 +438,7 @@ struct TransferCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
-                        Text(L("Sending to “%@”…", "\(model.source?.lastPathComponent ?? "")")).font(.callout.weight(.semibold)).lineLimit(1)
+                        Text(L("Sending to “%@”…", "\(transfer.currentRoute?.destination.label ?? "")")).font(.callout.weight(.semibold)).lineLimit(1)
                     }
                     Text(transfer.current.map { [$0.title, $0.artist].filter { !$0.isEmpty }.joined(separator: " — ") } ?? " ")
                         .font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
@@ -378,7 +477,8 @@ struct TransferCard: View {
                             .frame(width: 36, height: 36)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(album.title).font(.caption.weight(.medium)).lineLimit(1)
-                                Text(album.artist.isEmpty ? counted(album.tracks.count, "track", "tracks") : album.artist)
+                                Text((album.artist.isEmpty ? counted(album.tracks.count, "track", "tracks") : album.artist)
+                                     + (transfer.isMixed ? " → " + (transfer.route(album.id)?.destination.label ?? "") : ""))
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer(minLength: 4)
@@ -411,12 +511,37 @@ struct TransferCard: View {
 extension LibraryStore {
     /// Albums dragged from the collection and dropped on the drive or on the card of the transfer:
     /// they are sent. Only what was just dragged, never a text dropped from elsewhere.
-    func receiveDrag(_ providers: [NSItemProvider]) -> Bool {
+    func receiveDrag(_ providers: [NSItemProvider], to place: TransferDestination? = nil) -> Bool {
         let ids = dragging
         let fresh = Date().timeIntervalSince(draggingSince) < 120
         dragging = []
         guard !ids.isEmpty, fresh, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) else { return false }
-        send(ids)
+        send(ids, to: place)
         return true
+    }
+}
+
+/// "Send to drive": a plain button with one destination, a menu of the drives with several.
+/// `done`: the open drive already holds it; with one destination there is then nothing to send.
+struct SendButton: View {
+    @EnvironmentObject var model: AppModel
+    var disabled = false
+    var done = false
+    let help: String
+    let send: (TransferDestination?) -> Void
+
+    var body: some View {
+        let places = model.destinations
+        if places.count > 1 {
+            PopMenu(items: places.map { place in PopItem(title: L("Send to “%@”", "\(place.label)"), icon: place.icon) { send(place) } }) {
+                Label(L("Send to drive"), systemImage: "sdcard")
+            }
+            .buttonStyle(.pill(.primary)).disabled(disabled)
+            .help(help)
+        } else {
+            Button { send(places.first) } label: { Label(done ? L("Already on the drive") : L("Send to drive"), systemImage: done ? "checkmark" : "sdcard") }
+                .buttonStyle(.pill(.primary)).disabled(disabled || done || places.isEmpty)
+                .help(places.isEmpty ? L("Insert an SD card or a USB drive, or open a destination folder") : help)
+        }
     }
 }
