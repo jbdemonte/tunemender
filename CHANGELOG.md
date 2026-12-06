@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Albums can be dragged to a drive, and have their menu, from the page of an artist and from the results of a search too, not only from the grid.
 - **Albums of the same title.** Some cars play two albums that bear the same title ("Greatest Hits") as one, tracks mixed. They are now pointed out on a drive; "Fix" gives each an album name of its own ("Greatest Hits (Queen)"), which can be changed on the page of the album first. When an album is sent where its title is taken, a dialog offers such a name, or to keep the title. A setting of the player turns it off. Nothing changes in the collection, which still knows these albums on the drive.
 - "Refresh" on a drive (its "…" menu, and a right-click on its tile) reads it again: what was changed from the Finder shows.
 - Fixed: after a drive or the collection had been read, nothing in the window answered a click any more (the panel of the reading, gone from sight, still took them).

@@ -214,6 +214,7 @@ struct LibrarySearchResults: View {
                         ForEach(albums) { album in
                             LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
                                 .onTapGesture { store.openAlbum = album.id }
+                                .modifier(AlbumCarry(album: album))
                         }
                     }
                 }
@@ -300,6 +301,7 @@ struct LibraryArtistPage: View {
                     ForEach(shown) { album in
                         LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
                             .onTapGesture { store.openAlbum = album.id }
+                            .modifier(AlbumCarry(album: album))
                     }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
@@ -464,5 +466,40 @@ struct CollectionPlacesView: View {
         .onAppear { name = library?.name ?? "" }
         // The last location removed, the collection goes with it.
         .onChange(of: library == nil) { _, gone in if gone { model.editedCollection = nil } }
+    }
+}
+
+/// What an album tile of the collection lets be done wherever it is shown — the grid, the page of an artist,
+/// the results of a search: dragged to a drive, and its menu.
+struct AlbumCarry: ViewModifier {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let album: LibraryAlbum
+
+    /// What a drag carries: the selection when the album is part of it, else the album alone.
+    private var carried: [String] { store.selected.contains(album.id) ? Array(store.selected) : [album.id] }
+
+    func body(content: Content) -> some View {
+        content
+            .onDrag {
+                store.dragging = carried
+                return NSItemProvider(object: store.dragging.joined(separator: "\n") as NSString)
+            }
+            .contextMenu {
+                Button(L("Open")) { store.openAlbum = album.id }
+                Button(L("Play")) { player.play(in: album, cover: store.image(album.coverHash)) }
+                if model.destinations.count > 1 {
+                    ForEach(model.destinations) { place in
+                        Button(L("Send to “%@”", "\(place.label)")) { store.send(carried, to: place) }
+                    }
+                } else {
+                    Button(L("Send to drive")) { store.send(carried) }.disabled(model.destinations.isEmpty)
+                }
+                Divider()
+                Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
+                Divider()
+                Button(L("Delete from the collection…"), role: .destructive) { store.delete(carried) }
+            }
     }
 }

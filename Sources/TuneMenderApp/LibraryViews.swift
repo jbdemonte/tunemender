@@ -1356,11 +1356,6 @@ struct LibraryBrowser: View {
         }
     }
 
-    /// What a drag carries: the selection when the album is part of it, else the album alone.
-    private func dragged(_ album: LibraryAlbum) -> [String] {
-        store.selected.contains(album.id) ? Array(store.selected) : [album.id]
-    }
-
     private var selectionBar: some View {
         let chosen = store.albums.filter { store.selected.contains($0.id) }
         return HStack(spacing: 10) {
@@ -1393,25 +1388,7 @@ struct LibraryBrowser: View {
                     ForEach(albums) { album in
                         LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
                             .onTapGesture { tap(album) }
-                            .onDrag {
-                                store.dragging = dragged(album)
-                                return NSItemProvider(object: store.dragging.joined(separator: "\n") as NSString)
-                            }
-                            .contextMenu {
-                                Button(L("Open")) { store.openAlbum = album.id }
-                                Button(L("Play")) { player.play(in: album, cover: store.image(album.coverHash)) }
-                                if model.destinations.count > 1 {
-                                    ForEach(model.destinations) { place in
-                                        Button(L("Send to “%@”", "\(place.label)")) { store.send(dragged(album), to: place) }
-                                    }
-                                } else {
-                                    Button(L("Send to drive")) { store.send(dragged(album)) }.disabled(model.destinations.isEmpty)
-                                }
-                                Divider()
-                                Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
-                                Divider()
-                                Button(L("Delete from the collection…"), role: .destructive) { store.delete(dragged(album)) }
-                            }
+                            .modifier(AlbumCarry(album: album))
                     }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
