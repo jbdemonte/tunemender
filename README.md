@@ -97,6 +97,11 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 | `scripts/l10n` | Translations: one catalogue per language, and the script that builds them into the app |
 | `assets/` | Icon, logos, README banners and screenshots; the originals are in `assets/source` |
 
+## Visualizations
+
+The scenes shown while music plays are small text files anyone can write: see the guide,
+[docs/visualizations.md](docs/visualizations.md) ([en français](docs/visualizations.fr.md)).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the next is in [CHANGELOG.md](CHANGELOG.md).

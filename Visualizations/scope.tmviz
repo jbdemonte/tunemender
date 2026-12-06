@@ -1,23 +1,31 @@
 // tmviz 1
 // name: Oscilloscope
 // author: TuneMender
-// about: The signal itself, as a line that leaves a fading trail.
+// about: The signal itself, as two lit lines that leave a fading trail.
 // feedback: true
+
+// How far a point is from the line of one channel, measured across the line and not straight
+// down: without it, steep parts of the line would look thin and broken.
+static float away(Scene s, float2 uv, float base, int channel) {
+    float e = 0.004;
+    float here = curve(s, uv.x)[channel] * 0.22;
+    float next = curve(s, uv.x + e)[channel] * 0.22;
+    float slope = (next - here) / (e * s.aspect);
+    return abs(uv.y - base - here) / sqrt(1.0 + slope * slope);
+}
 
 float4 scene(Scene s, float2 uv) {
     // The picture of the frame before, pushed outwards a little and dimmed: the trail.
-    float2 from = (uv - 0.5) * 0.985 + 0.5;
-    float3 trail = previous(s, from).rgb * 0.90;
+    float2 from = (uv - 0.5) * float2(0.992, 0.975) + 0.5;
+    float3 trail = previous(s, from).rgb * 0.91;
+    trail = mix(trail, trail.brg, 0.03);                 // the trail changes colour as it ages
 
-    float2 signal = wave(s, uv.x);
-    float left = 0.64 + signal.x * 0.22;
-    float right = 0.36 + signal.y * 0.22;
-    float thick = 2.5 / s.resolution.y;
-    float a = smoothstep(thick * 2.0, 0.0, abs(uv.y - left));
-    float b = smoothstep(thick * 2.0, 0.0, abs(uv.y - right));
+    float width = 0.004 + 0.003 * s.beat;
+    float a = glow(away(s, uv, 0.64, 0), width);
+    float b = glow(away(s, uv, 0.36, 1), width);
 
-    float3 first = hue(0.5 + s.time * 0.02);
-    float3 second = hue(0.85 + s.time * 0.02);
-    float3 line = first * a + second * b;
-    return float4(max(trail, line * (0.8 + 0.6 * s.beat)), 1.0);
+    // The colour runs along each line and turns with time.
+    float tint = s.time * 0.07 + uv.x * 0.35;
+    float3 line = hue(tint) * a + hue(tint + 0.4) * b;
+    return float4(max(trail, line * (0.85 + 0.5 * s.level)), 1.0);
 }

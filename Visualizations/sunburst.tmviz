@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Sunburst
 // author: TuneMender
-// about: The spectrum as a small sun whose rays shoot out with every note.
+// about: The spectrum as a small sun whose rays curl away with every note.
 // feedback: true
 
 constant float TAU = 6.2831853;
@@ -26,18 +26,22 @@ float4 scene(Scene s, float2 uv) {
     float radius = length(p);
     float mood = s.time * 0.05;
 
-    // Everything flies away from the middle, turning a little: rays bend into a slow spiral.
-    float2 q = turned(p, 0.012 * sin(mood * 2.0)) * (0.955 - 0.02 * s.bass);
-    float3 trail = before(s, q, 0.975);
+    // Everything flies away from the middle and turns, more near the heart than far from it:
+    // the rays curl into arms instead of running straight.
+    float swirl = (0.05 * sin(mood * 1.7) + 0.035) / (0.35 + radius);
+    float2 q = turned(p, swirl) * (0.962 - 0.02 * s.bass);
+    q += 0.004 * float2(sin(p.y * 5.0 + mood * 6.0), cos(p.x * 5.0 - mood * 5.0));
+    float3 trail = before(s, q, 0.952);
 
-    // A ring whose brightness around the circle is the spectrum, lows at the top, mirrored.
+    // A soft ring whose brightness around the circle is the spectrum, lows at the top, mirrored.
     float around = abs(atan2(p.x, p.y) / TAU) * 2.0;
     float level = spectrum(s, around);
-    float core = 0.13 + 0.03 * s.beat;
-    float ring = smoothstep(0.03, 0.0, abs(radius - core)) * level * level * 1.6;
+    float core = 0.11 + 0.03 * s.beat;
+    float ring = exp(-pow((radius - core) / 0.035, 2.0)) * (0.04 + 1.8 * level * level);
+    float3 ink = hue(around * 0.6 + mood * 2.0) * ring;
 
-    float3 ink = hue(around * 0.5 + mood) * ring;
-    // The heart of the sun.
-    ink += float3(1.0, 0.85, 0.6) * (0.3 + 0.7 * s.beat) * smoothstep(core, 0.0, radius) * s.level;
+    // The heart of the sun: a warm light that fills the middle, with no hole in it.
+    float heart = exp(-radius * radius / (core * core * 1.4));
+    ink += mix(float3(1.0, 0.75, 0.35), float3(1.0, 0.95, 0.85), heart) * heart * (0.45 + 0.5 * s.level + 0.5 * s.beat);
     return float4(max(trail, ink), 1.0);
 }

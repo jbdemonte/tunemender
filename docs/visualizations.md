@@ -1,6 +1,6 @@
 # Writing a visualization for TuneMender
 
-A visualization (a *scene*) is one small text file. TuneMender ships with seventeen of them, and
+A visualization (a *scene*) is one small text file. TuneMender ships with twenty-one of them, and
 they are made exactly like the one you are about to write: nothing here is reserved to the app.
 
 You do not need to have written a line of graphics code before. Follow "Your first scene" and
@@ -67,13 +67,13 @@ Everything about the music and the time is in `s`. Replace the function with:
 // name: Hello
 
 float4 scene(Scene s, float2 uv) {
-    float glow = 0.5 + 0.5 * sin(s.time);
-    return float4(uv.x * glow, uv.y, 0.5, 1.0);
+    float pulse = 0.5 + 0.5 * sin(s.time);
+    return float4(uv.x * pulse, uv.y, 0.5, 1.0);
 }
 ```
 
 Save. The red now breathes: `s.time` is the number of seconds the scene has been playing, and
-`sin` swings between -1 and 1, so `glow` swings between 0 and 1.
+`sin` swings between -1 and 1, so `pulse` swings between 0 and 1.
 
 ![Step 2: the red breathes](images/hello-2.jpg)
 
@@ -200,11 +200,13 @@ A position must only ever grow: `s.flow` is that position, already added up for 
 | `spectrum(s, x)` | `float`, 0 to 1 | Level of the frequencies at `x`: 0 is the low end (40 Hz), 1 the high end (16 kHz). Rises at once, falls smoothly. |
 | `peak(s, x)` | `float`, 0 to 1 | The same, with peaks that hold a moment then fall: the little cap above a bar. |
 | `wave(s, x)` | `float2`, -1 to 1 | The signal being played, about 23 ms of it along `x` from 0 to 1. `.x` is the left channel, `.y` the right one. |
+| `curve(s, x)` | `float2`, -1 to 1 | The same signal with its roughness smoothed away: a supple line where `wave` gives a jagged one. |
 | `history(s, x, age)` | `float`, 0 to 1 | The spectrum of the recent past: `age` 0 is now, `age` 1 is about four seconds ago. |
 | `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
 | `previous(s, uv)` | `float4` | What this scene drew the frame before, at `uv`. Needs `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` with the origin in the middle and square units. |
 | `hue(h)` | `float3` | A colour of the rainbow: 0 is red, 0.33 green, 0.66 blue, 1 red again. |
+| `glow(distance, width)` | `float`, 0 to 1 | How bright a point is at that distance from a line of that width: a full core, then a halo that fades. Lines drawn with it look lit instead of cut out. |
 
 Three lines for each:
 
@@ -212,11 +214,13 @@ Three lines for each:
 float low = spectrum(s, 0.05);             // the kick drum
 float cap = peak(s, uv.x);                 // the falling cap of a bar
 float2 signal = wave(s, uv.x);             // signal.x left, signal.y right
+float2 supple = curve(s, uv.x);            // the same, smoothed
 float before = history(s, uv.x, 0.5);      // the spectrum two seconds ago
 float4 picture = cover(s, uv);             // picture.a is 0 when there is no cover
 float3 old = previous(s, uv).rgb;          // the frame before
 float2 p = centered(s, uv);                // origin in the middle
 float3 colour = hue(0.6);                  // a blue
+float line = glow(abs(uv.y - 0.5), 0.01);  // a lit horizontal line
 ```
 
 ### What you return
@@ -345,8 +349,8 @@ float4 scene(Scene s, float2 uv) {
     float2 from = (uv - 0.5) * 0.99 + 0.5;           // drift away from the centre
     float3 trail = previous(s, from).rgb * 0.94;     // and fade
 
-    float y = 0.5 + wave(s, uv.x).x * 0.3;           // the signal as a line
-    float line = smoothstep(0.006, 0.0, abs(uv.y - y));
+    float y = 0.5 + curve(s, uv.x).x * 0.3;          // the signal as a line
+    float line = glow(abs(uv.y - y), 0.005);
     return float4(max(trail, hue(s.time * 0.05) * line), 1.0);
 }
 ```
@@ -448,6 +452,12 @@ line 5:12: error: use of undeclared identifier 'nothing'
 | `cannot initialize a variable of type 'float' with … 'float2'` | Two numbers put where one was expected. | Take one of them: `.x` or `.y`. |
 | The scene is listed but the picture is black. | The colour returned is 0 everywhere, or `previous` is used without `// feedback: true`. | Return `float4(uv, 0.0, 1.0)` to check the scene runs, then build up again. |
 
+**The picture looks rough.** Three habits give the finish of the supplied scenes. Draw lines with
+`glow(distance, width)` instead of `step`: they get a soft edge and a halo. Follow the signal with
+`curve` instead of `wave` when you want a line and not its every tremor. And in a scene with
+feedback, read `previous` a little blurred (the average of a few neighbouring points): trails stay
+smooth as they stretch. `Visualizations/fluid.tmviz` shows all three.
+
 **The scene is slow.** TuneMender first draws a slow scene at half the size; if that is not
 enough it goes back to the bars and says so. The cost of a scene is what `scene` does times
 the number of points: shorten the loops (64 turns is already a lot), and call `previous`,
@@ -470,6 +480,6 @@ message instead of drawing them wrong.
 ## Examples to read
 
 Three scenes written to be read, each line explained, are in
-[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The seventeen
+[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The twenty-one
 supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
 are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

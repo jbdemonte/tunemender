@@ -90,7 +90,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public static let contract: [String] = [
         "s.time", "s.resolution", "s.aspect", "s.position", "s.duration", "s.playing",
         "s.level", "s.bass", "s.mid", "s.treble", "s.beat", "s.flow",
-        "spectrum", "peak", "wave", "history", "cover", "previous", "centered", "hue",
+        "spectrum", "peak", "wave", "curve", "history", "cover", "previous", "centered", "hue", "glow",
     ]
 
     /// The number of lines put before the scene's own text.
@@ -134,14 +134,48 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         return mix(t.read(uint2(a, row)), t.read(uint2(b, row)), p - float(a));
     }
 
+    // The same through a rounded curve rather than straight segments: no corner at each value.
+    static float tm_round(texture2d<float> t, float x, uint row) {
+        int last = int(t.get_width()) - 1;
+        float p = clamp(x, 0.0, 1.0) * float(last);
+        int i = int(floor(p));
+        float f = p - float(i);
+        float a = t.read(uint2(uint(max(i - 1, 0)), row)).r;
+        float b = t.read(uint2(uint(i), row)).r;
+        float c = t.read(uint2(uint(min(i + 1, last)), row)).r;
+        float d = t.read(uint2(uint(min(i + 2, last)), row)).r;
+        float v = b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
+        return clamp(v, 0.0, 1.0);
+    }
+
     // The level of the frequencies at x: 0 is the low end, 1 the high end.
-    static float spectrum(Scene s, float x) { return tm_row(s.tm_spectrum, x, 0).r; }
+    static float spectrum(Scene s, float x) { return tm_round(s.tm_spectrum, x, 0); }
 
     // The same with peaks that hold a moment and fall.
-    static float peak(Scene s, float x) { return tm_row(s.tm_spectrum, x, 1).r; }
+    static float peak(Scene s, float x) { return tm_round(s.tm_spectrum, x, 1); }
 
     // The signal being played, left and right, each from -1 to 1; x runs over about 23 ms.
     static float2 wave(Scene s, float x) { return tm_row(s.tm_wave, x, 0).rg; }
+
+    // The signal with its roughness smoothed away: a supple line where wave() is a jagged one.
+    static float2 curve(Scene s, float x) {
+        float2 sum = float2(0.0);
+        float total = 0.0;
+        for (int k = -5; k <= 5; k++) {
+            float weight = exp(-float(k * k) / 9.0);
+            sum += tm_row(s.tm_wave, x + float(k) * 0.004, 0).rg * weight;
+            total += weight;
+        }
+        return sum / total;
+    }
+
+    // How bright a point is at a distance from a line of that width: a full core, then a halo
+    // that fades. Lines drawn with it look lit instead of cut out.
+    static float glow(float distance, float width) {
+        float core = smoothstep(width, width * 0.3, distance);
+        float halo = width * width / (distance * distance + width * width);
+        return core + 0.45 * halo * (1.0 - core);
+    }
 
     // The spectrum of a moment ago: age 0 is now, age 1 is about four seconds back.
     static float history(Scene s, float x, float age) {
@@ -150,7 +184,9 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         float a = floor(p);
         float ra = fmod(s.tm_head - a + rows, rows);
         float rb = fmod(s.tm_head - min(a + 1.0, rows - 1.0) + rows, rows);
-        return mix(tm_row(s.tm_history, x, uint(ra)).r, tm_row(s.tm_history, x, uint(rb)).r, p - a);
+        float blend = p - a;
+        blend = blend * blend * (3.0 - 2.0 * blend);
+        return mix(tm_round(s.tm_history, x, uint(ra)), tm_round(s.tm_history, x, uint(rb)), blend);
     }
 
     // The cover of the track; transparent black when there is none.

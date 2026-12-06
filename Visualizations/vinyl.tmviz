@@ -1,0 +1,49 @@
+// tmviz 1
+// name: Vinyl
+// author: TuneMender
+// about: The cover turning like a record, ringed by the signal and its echoes.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float mood = s.time * 0.05;
+    float disc = 0.46 + 0.02 * s.beat;
+
+    // Echoes of the ring fly away from the record.
+    float2 q = turned(p, 0.006) * (0.972 - 0.012 * s.bass);
+    float3 trail = before(s, q, 0.972);
+    trail = mix(trail, trail.gbr, 0.02);
+
+    // The ring: the signal wound round the record, mirrored so that it closes without a seam.
+    float around = abs(atan2(p.x, p.y) / TAU) * 2.0;
+    float2 signal = curve(s, around * 0.5);
+    float ring = glow(abs(radius - disc - 0.05 - 0.07 * (signal.x + signal.y)), 0.006);
+    float3 result = max(trail, hue(mood * 4.0 + around * 0.3) * ring * (0.7 + 0.8 * s.level));
+
+    // The record itself: the cover, turning; a dark disc with grooves when the track has none.
+    float2 spun = turned(p, -s.time * 0.5) / disc;
+    float4 picture = cover(s, spun * 0.5 + 0.5);
+    float grooves = 0.5 + 0.5 * sin(radius / disc * 140.0);
+    float3 plain = float3(0.05, 0.05, 0.07) * (0.7 + 0.3 * grooves) + hue(mood * 4.0) * 0.08 * s.level;
+    float3 record = mix(plain, picture.rgb * (0.9 + 0.1 * grooves), picture.a);
+    record = mix(record, float3(0.02), smoothstep(0.035, 0.03, radius) );            // the hole
+    return float4(mix(result, record, smoothstep(disc, disc - 0.008, radius)), 1.0);
+}

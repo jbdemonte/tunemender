@@ -17,7 +17,7 @@ float4 scene(Scene s, float2 uv) {
     q += 0.004 * float2(sin(p.y * 4.0 + mood * 5.0), cos(p.x * 4.0 + mood * 4.0));
     float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
 
-    float3 trail = previous(s, from).rgb * 0.972;
+    float3 trail = previous(s, from).rgb * 0.975;
     // A slight blur keeps the trail smooth as it stretches.
     float2 pixel = 1.5 / s.resolution;
     trail = mix(trail, (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
@@ -27,10 +27,12 @@ float4 scene(Scene s, float2 uv) {
     float tilt = mood * 0.8;
     float2 r = float2(p.x * cos(tilt) - p.y * sin(tilt), p.x * sin(tilt) + p.y * cos(tilt));
     float along = r.x / (2.0 * s.aspect) + 0.5;
-    float2 signal = wave(s, along);
-    float line = smoothstep(0.012, 0.0, abs(r.y - (signal.x + signal.y) * 0.35)) * step(0.0, along) * step(along, 1.0);
+    float2 signal = curve(s, along);
+    float line = glow(abs(r.y - (signal.x + signal.y) * 0.45), 0.007) * smoothstep(0.0, 0.05, along) * smoothstep(1.0, 0.95, along);
 
-    float3 ink = hue(0.6 + 0.2 * sin(mood) + radius * 0.05);
+    // The ink runs through the rainbow along the line and with time; the old picture drifts in colour too.
+    trail = mix(trail, trail.gbr, 0.015);
+    float3 ink = hue(mood * 3.0 + along * 0.6 + radius * 0.15);
     float3 result = max(trail, ink * line * (0.7 + 0.8 * s.level + 0.6 * s.beat));
     return float4(result, 1.0);
 }

@@ -30,14 +30,17 @@ float4 scene(Scene s, float2 uv) {
     float2 centre = 0.12 * float2(sin(mood * 1.7), cos(mood * 1.3));
     float2 q = turned(p - centre, 0.025 * sin(mood)) * (0.94 - 0.03 * s.bass) + centre;
     float3 trail = before(s, q, 0.972);
+    trail = mix(trail, trail.gbr, 0.02);                 // rings change colour as they fly away
 
     // A ring at the far end, bent by the signal. Mirrored so that it closes without a seam.
     float2 d = p - centre;
     float around = abs(atan2(d.y, d.x) / TAU) * 2.0;
-    float2 signal = wave(s, around);
-    float radius = 0.16 + 0.10 * (signal.x + signal.y) + 0.04 * s.beat;
-    float ring = smoothstep(0.012, 0.0, abs(length(d) - radius));
+    float2 signal = curve(s, around * 0.5);
+    float radius = 0.20 + 0.07 * (signal.x + signal.y) + 0.05 * s.beat;
+    float ring = glow(abs(length(d) - radius), 0.008);
 
-    float3 ink = hue(mood * 1.5 + around * 0.12) * (0.7 + 0.9 * s.level);
-    return float4(max(trail, ink * ring), 1.0);
+    float3 ink = hue(mood * 5.0 + around * 0.3) * (0.7 + 0.9 * s.level);
+    // A faint light at the far end, so that the tunnel leads somewhere.
+    float3 far = hue(mood * 5.0 + 0.5) * exp(-dot(d, d) / 0.012) * (0.15 + 0.5 * s.level);
+    return float4(max(trail, ink * ring + far), 1.0);
 }

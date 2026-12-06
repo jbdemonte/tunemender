@@ -1,6 +1,6 @@
 # Écrire une visualisation pour TuneMender
 
-Une visualisation (une *scène*) est un petit fichier texte. TuneMender en fournit dix-sept, et
+Une visualisation (une *scène*) est un petit fichier texte. TuneMender en fournit vingt et une, et
 elles sont faites exactement comme celle que vous allez écrire : rien ici n'est réservé à l'app.
 
 Vous n'avez pas besoin d'avoir déjà écrit une ligne de code graphique. Suivez « Votre première
@@ -69,13 +69,13 @@ Tout ce qui concerne la musique et le temps est dans `s`. Remplacez la fonction 
 // name: Hello
 
 float4 scene(Scene s, float2 uv) {
-    float glow = 0.5 + 0.5 * sin(s.time);
-    return float4(uv.x * glow, uv.y, 0.5, 1.0);
+    float pulse = 0.5 + 0.5 * sin(s.time);
+    return float4(uv.x * pulse, uv.y, 0.5, 1.0);
 }
 ```
 
 Enregistrez. Le rouge respire maintenant : `s.time` est le nombre de secondes depuis que la
-scène joue, et `sin` oscille entre -1 et 1, donc `glow` oscille entre 0 et 1.
+scène joue, et `sin` oscille entre -1 et 1, donc `pulse` oscille entre 0 et 1.
 
 ![Étape 2 : le rouge respire](images/hello-2.jpg)
 
@@ -206,11 +206,13 @@ vous.
 | `spectrum(s, x)` | `float`, 0 à 1 | Niveau des fréquences en `x` : 0 pour les graves (40 Hz), 1 pour les aigus (16 kHz). Monte d'un coup, redescend en douceur. |
 | `peak(s, x)` | `float`, 0 à 1 | La même chose, avec des crêtes qui tiennent un instant puis retombent : le petit chapeau au-dessus d'une barre. |
 | `wave(s, x)` | `float2`, -1 à 1 | Le signal joué, environ 23 ms le long de `x` de 0 à 1. `.x` est le canal gauche, `.y` le droit. |
+| `curve(s, x)` | `float2`, -1 à 1 | Le même signal, débarrassé de ses aspérités : une ligne souple là où `wave` donne une ligne hérissée. |
 | `history(s, x, age)` | `float`, 0 à 1 | Le spectre du passé récent : `age` 0 est maintenant, `age` 1 il y a environ quatre secondes. |
 | `cover(s, uv)` | `float4` | La pochette du morceau en `uv` (0 à 1). Son quatrième nombre (`.a`) vaut 0 hors de la pochette ou quand le morceau n'en a pas. |
 | `previous(s, uv)` | `float4` | Ce que la scène a dessiné à l'image d'avant, en `uv`. Demande `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` avec l'origine au milieu et des unités carrées. |
 | `hue(h)` | `float3` | Une couleur de l'arc-en-ciel : 0 rouge, 0,33 vert, 0,66 bleu, 1 rouge de nouveau. |
+| `glow(distance, width)` | `float`, 0 à 1 | La luminosité d'un point à cette distance d'un trait de cette largeur : un cœur plein, puis un halo qui s'éteint. Les traits dessinés avec semblent éclairés plutôt que découpés. |
 
 Trois lignes pour chacune :
 
@@ -218,11 +220,13 @@ Trois lignes pour chacune :
 float low = spectrum(s, 0.05);             // la grosse caisse
 float cap = peak(s, uv.x);                 // le chapeau qui retombe
 float2 signal = wave(s, uv.x);             // signal.x à gauche, signal.y à droite
+float2 supple = curve(s, uv.x);            // le même, lissé
 float before = history(s, uv.x, 0.5);      // le spectre d'il y a deux secondes
 float4 picture = cover(s, uv);             // picture.a vaut 0 sans pochette
 float3 old = previous(s, uv).rgb;          // l'image d'avant
 float2 p = centered(s, uv);                // origine au milieu
 float3 colour = hue(0.6);                  // un bleu
+float line = glow(abs(uv.y - 0.5), 0.01);  // un trait horizontal lumineux
 ```
 
 ### Ce que vous rendez
@@ -352,8 +356,8 @@ float4 scene(Scene s, float2 uv) {
     float2 from = (uv - 0.5) * 0.99 + 0.5;           // s'éloigner du centre
     float3 trail = previous(s, from).rgb * 0.94;     // et s'estomper
 
-    float y = 0.5 + wave(s, uv.x).x * 0.3;           // le signal en ligne
-    float line = smoothstep(0.006, 0.0, abs(uv.y - y));
+    float y = 0.5 + curve(s, uv.x).x * 0.3;          // le signal en ligne
+    float line = glow(abs(uv.y - y), 0.005);
     return float4(max(trail, hue(s.time * 0.05) * line), 1.0);
 }
 ```
@@ -455,6 +459,13 @@ ligne 5:12: error: use of undeclared identifier 'nothing'
 | `cannot initialize a variable of type 'float' with … 'float2'` | Deux nombres là où un seul est attendu. | Prenez-en un : `.x` ou `.y`. |
 | La scène est listée mais l'image est noire. | La couleur rendue vaut 0 partout, ou `previous` est utilisé sans `// feedback: true`. | Rendez `float4(uv, 0.0, 1.0)` pour vérifier que la scène tourne, puis reconstruisez. |
 
+**L'image paraît brute.** Trois habitudes donnent la finition des scènes fournies. Dessinez les
+traits avec `glow(distance, width)` plutôt qu'avec `step` : ils gagnent un bord doux et un halo.
+Suivez le signal avec `curve` plutôt qu'avec `wave` quand vous voulez une ligne et non chacun de
+ses tremblements. Et dans une scène avec retour d'image, lisez `previous` légèrement flou (la
+moyenne de quelques points voisins) : les traînées restent lisses en s'étirant.
+`Visualizations/fluid.tmviz` montre les trois.
+
 **La scène est lente.** TuneMender dessine d'abord une scène lente à la moitié de la taille ; si
 cela ne suffit pas, il revient aux barres et le dit. Le coût d'une scène est ce que fait `scene`
 multiplié par le nombre de points : raccourcissez les boucles (64 tours, c'est déjà beaucoup),
@@ -479,5 +490,5 @@ TuneMender plus ancien les écartera avec un message clair au lieu de mal les de
 
 Trois scènes écrites pour être lues, chaque ligne expliquée, sont dans
 [`docs/examples`](examples) : `hello.tmviz`, `bars.tmviz` et `feedback.tmviz` (les commentaires
-y sont en anglais). Les dix-sept scènes fournies sont dans [`Visualizations`](../Visualizations) ;
+y sont en anglais). Les vingt et une scènes fournies sont dans [`Visualizations`](../Visualizations) ;
 les plus courtes pour commencer sont `waterfall.tmviz`, `bars.tmviz` et `scope.tmviz`.

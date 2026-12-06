@@ -1,0 +1,43 @@
+// tmviz 1
+// name: Galaxy
+// author: TuneMender
+// about: The spectrum laid along two arms that wind into a spiral.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float mood = s.time * 0.05;
+
+    // The whole picture turns, the middle faster than the rim, and drifts slowly outwards.
+    float2 q = turned(p, 0.035 / (0.25 + radius) + 0.01 * s.bass) * 0.994;
+    float3 trail = before(s, q, 0.982);
+
+    // Two arms opposite each other: along each, the spectrum from the lows (middle) to the highs (rim).
+    float2 r = turned(p, -s.time * 0.08);
+    float along = abs(r.x) / 1.1;
+    float level = spectrum(s, clamp(along, 0.0, 1.0));
+    float arm = exp(-pow(r.y / (0.02 + 0.05 * level), 2.0)) * level * level * smoothstep(1.05, 0.8, along) * smoothstep(0.05, 0.2, along);
+
+    float3 ink = hue(mood * 2.0 + along * 0.6) * arm * 0.8;
+    // The bright bulge in the middle.
+    ink += float3(1.0, 0.9, 0.75) * exp(-radius * radius / 0.012) * (0.4 + 0.6 * s.level + 0.4 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

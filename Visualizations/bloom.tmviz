@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Bloom
+// author: TuneMender
+// about: A flower whose petals are the spectrum, opening again and again.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float mood = s.time * 0.05;
+
+    // Old flowers grow, turn and fade behind the new one.
+    float2 q = turned(p, 0.01 + 0.01 * sin(mood * 2.0)) * (0.984 - 0.012 * s.bass);
+    float3 trail = before(s, q, 0.972);
+    trail = mix(trail, trail.gbr, 0.008);
+
+    // Six petals: around the circle, the spectrum read back and forth six times.
+    float2 r = turned(p, s.time * 0.15);
+    float around = atan2(r.y, r.x) / TAU + 0.5;
+    float petal = abs(fract(around * 6.0) - 0.5) * 2.0;                 // 0 at the tip, 1 between two petals
+    float level = spectrum(s, petal * 0.8);
+    float edge = 0.10 + 0.34 * level * (1.0 - 0.6 * petal * petal) + 0.04 * s.beat;
+    float line = glow(abs(length(r) - edge), 0.011);
+
+    float3 ink = hue(mood * 4.0 + petal * 0.25) * line * (0.7 + 0.8 * s.level);
+    ink += float3(1.0, 0.9, 0.6) * exp(-dot(p, p) / 0.004) * (0.3 + 0.7 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

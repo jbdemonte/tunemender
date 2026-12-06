@@ -7,27 +7,30 @@ float4 scene(Scene s, float2 uv) {
     float count = 56.0;
     float column = floor(uv.x * count);
     float x = (column + 0.5) / count;
-    float inside = step(0.14, fract(uv.x * count));     // a gap between two bars
+    float within = fract(uv.x * count);
+    float inside = smoothstep(0.12, 0.18, within) * smoothstep(1.0, 0.94, within);   // a gap between two bars
 
     float ground = 0.16;                                 // where the bars stand
     float y = (uv.y - ground) / (1.0 - ground);
     float height = spectrum(s, x) * 0.92;
     float top = peak(s, x) * 0.92;
 
-    float3 low = float3(0.0, 0.72, 0.78);
-    float3 high = float3(1.0, 0.25, 0.55);
-    float3 colour = mix(low, high, clamp(y * 1.2, 0.0, 1.0));
+    // The colour runs through the rainbow from the lows to the highs, drifts with time,
+    // and warms towards the top of each bar.
+    float tint = 0.52 + 0.45 * x + s.time * 0.015;
+    float3 colour = mix(hue(tint), hue(tint + 0.22), clamp(y * 1.3, 0.0, 1.0));
 
     float3 result = float3(0.0);
     if (y >= 0.0) {
-        float lit = step(y, height) * (0.7 + 0.3 * step(0.3, fract(y * 42.0)));
-        result = colour * lit;
-        result += float3(1.0) * step(abs(y - top - 0.006), 0.006) * step(0.02, top);
+        float lit = step(y, height) * (0.75 + 0.25 * step(0.3, fract(y * 42.0)));
+        result = colour * lit * (0.75 + 0.5 * y);
+        // The cap: a thin light line of the colour of its bar.
+        float cap = smoothstep(0.004, 0.0015, abs(y - top - 0.008)) * step(0.02, top);
+        result += mix(hue(tint + 0.22), float3(1.0), 0.55) * cap;
     } else {
         float mirror = -y * 2.2;
         result = colour * step(mirror, height) * 0.22 * (1.0 + y / ground * 0.9);
     }
-    float glow = 0.05 + 0.10 * s.bass;
-    result += low * glow * (1.0 - uv.y) * 0.5;
-    return float4(result * inside + low * 0.02, 1.0);
+    float3 floorLight = hue(tint) * (0.04 + 0.10 * s.bass) * (1.0 - uv.y) * 0.5;
+    return float4(result * inside + floorLight * 0.6, 1.0);
 }

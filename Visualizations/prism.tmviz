@@ -33,9 +33,9 @@ float4 scene(Scene s, float2 uv) {
     // The signal on a slanted line that sweeps round.
     float2 r = turned(p, mood * 1.6);
     float along = r.x / 1.6 + 0.5;
-    float2 signal = wave(s, along);
-    float line = smoothstep(0.010, 0.0, abs(r.y - (signal.x + signal.y) * 0.3)) * step(0.0, along) * step(along, 1.0);
+    float2 signal = curve(s, along);
+    float line = glow(abs(r.y - (signal.x + signal.y) * 0.4), 0.006) * smoothstep(0.0, 0.05, along) * smoothstep(1.0, 0.95, along);
 
-    float3 ink = hue(mood * 1.2 + along * 0.2) * line * (0.6 + 1.0 * s.level + 0.5 * s.beat);
+    float3 ink = hue(mood * 3.0 + along * 0.5) * line * (0.6 + 1.0 * s.level + 0.5 * s.beat);
     return float4(max(trail, ink), 1.0);
 }

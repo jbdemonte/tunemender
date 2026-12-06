@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Aurora
+// author: TuneMender
+// about: Curtains of light that rise from the spectrum and sway like northern lights.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float mood = s.time * 0.05;
+
+    // Light rises, and sways sideways along slow waves as it goes up.
+    float2 q = p - float2(0.0, 0.005 + 0.007 * s.level);
+    q.x += 0.006 * sin(p.y * 3.0 + mood * 9.0 + p.x * 1.5) + 0.004 * sin(p.y * 7.0 - mood * 13.0);
+    float3 trail = before(s, q, 0.988);
+    trail = mix(trail, trail.gbr, 0.006);
+
+    // The source: a wavy line near the bottom, as bright at each place as its band of the spectrum.
+    float x = abs(uv.x - 0.5) * 2.0;                      // lows in the middle, highs at both ends
+    // The peaks rather than the spectrum itself, and averaged over neighbours: the curtains
+    // change slowly and have no hard edge.
+    float level = (peak(s, x - 0.04) + peak(s, x) + peak(s, x + 0.04)) / 3.0;
+    float base = -0.78 + 0.06 * sin(p.x * 2.0 + mood * 6.0);
+    float line = exp(-pow((p.y - base) / 0.05, 2.0)) * (0.08 + 1.5 * level * sqrt(level));
+
+    float3 ink = mix(float3(0.1, 1.0, 0.5), float3(0.6, 0.2, 1.0), x + 0.3 * sin(mood * 3.0)) * line;
+    return float4(max(trail, ink), 1.0);
+}

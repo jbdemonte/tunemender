@@ -1,26 +1,31 @@
 // tmviz 1
 // name: Waves
 // author: TuneMender
-// about: The spectrum of the last seconds as a relief of lines.
+// about: The spectrum of the last seconds as a relief of lit lines.
 
 float4 scene(Scene s, float2 uv) {
-    float3 result = float3(0.01, 0.015, 0.04);
-    float lines = 28.0;
+    float3 back = float3(0.01, 0.015, 0.04);
+    float3 result = back;
+    float lines = 26.0;
     // From the back (old) to the front (now): each line hides what is behind and under it.
     for (int i = int(lines) - 1; i >= 0; i--) {
         float k = float(i) / (lines - 1.0);               // 0 is now, 1 is the oldest
         float depth = 1.0 - k * 0.55;                     // far lines are smaller and higher
         float x = (uv.x - 0.5) / depth + 0.5;
         if (x < 0.0 || x > 1.0) { continue; }
-        float base = 0.08 + k * 0.62;
-        float height = history(s, x, k) * 0.28 * depth;
+        // The relief falls away towards both ends, so that the lines close like hills.
+        float shape = smoothstep(0.0, 0.18, x) * smoothstep(1.0, 0.82, x);
+        float base = 0.08 + k * 0.60;
+        float e = 0.004;
+        float height = history(s, x, k) * 0.30 * depth * shape;
+        float next = history(s, x + e, k) * 0.30 * depth * smoothstep(0.0, 0.18, x + e) * smoothstep(1.0, 0.82, x + e);
+        float slope = (next - height) / (e * depth * s.aspect);
         float y = uv.y - base;
-        float thick = 2.0 / s.resolution.y;
-        float line = smoothstep(thick * 2.0, 0.0, abs(y - height));
-        float under = step(y, height) * step(0.0, y + 0.3);
-        float3 colour = hue(0.52 + k * 0.3 + s.time * 0.01) * (1.0 - k * 0.6);
-        result = mix(result, float3(0.01, 0.015, 0.04) + colour * 0.06, under);
-        result = mix(result, colour, line);
+        float line = glow(abs(y - height) / sqrt(1.0 + slope * slope), 0.0028 * depth);
+        float under = smoothstep(height + 0.002, height - 0.002, y) * step(0.0, y + 0.3);
+        float3 colour = hue(0.52 + k * 0.35 + s.time * 0.02) * (1.0 - k * 0.55) * (0.8 + 0.5 * s.level);
+        result = mix(result, back + colour * 0.07, under);
+        result += colour * line;
     }
     return float4(result, 1.0);
 }
