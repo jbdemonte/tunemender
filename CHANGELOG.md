@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The collection is read behind the window as the app starts: the first click on it no longer freezes the window.
 - A genre opens on a page of its own, as an artist does: its name with a way back to the genres, "Play all", "Send to drive", its styles as tabs, and the album pages come back to it.
 - The rows of a drive shown as a list play and delete under the pointer, as its tiles do.
 - An album cut short on the drive is marked "partly on the drive" in the collection, not "on the drive", and its page offers to send it again.

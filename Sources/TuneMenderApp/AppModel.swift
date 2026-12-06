@@ -562,6 +562,7 @@ final class AppModel: ObservableObject {
     init() {
         AppModel.current = self
         library.model = self
+        library.preload()
         loadProfiles()
         refreshVolumes()
         let center = NSWorkspace.shared.notificationCenter

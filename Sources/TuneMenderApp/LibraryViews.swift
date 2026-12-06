@@ -509,6 +509,40 @@ final class LibraryStore: ObservableObject {
         roots(of: library).map { "\($0.key.uuidString)=\($0.value.path)" }.sorted().joined(separator: "\n")
     }
 
+    /// True while the collection is being read from its saved index, behind the window.
+    @Published private(set) var loading = false
+    private var loadTicket = 0
+
+    /// Reads the first collection behind the window, as the app starts: several megabytes of index and
+    /// thousands of tracks to group, which would freeze the window at the first click on the collection.
+    func preload() {
+        guard loadedID == nil, activeID == nil, let library = libraries.first, isConnected(library) else { return }
+        loadedID = library.id
+        loadedSignature = signature(library)
+        overrides = PortablePaths.unpack(packedOverrides, roots: allRoots)
+        let places = roots(of: library).sorted { $0.value.path < $1.value.path }
+        let overrides = overrides, manual = manualGenres
+        loadTicket += 1
+        let ticket = loadTicket
+        loading = true
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let tracks = places.flatMap { SourceIndex.load($0.key, root: $0.value) }
+            var list = LibraryGrouper.albums(from: tracks, overrides: overrides)
+            Genres.assign(&list, manual: manual)
+            await self?.preloaded(library.id, ticket: ticket, tracks: tracks, albums: list, overrides: overrides, manual: manual)
+        }
+    }
+
+    private func preloaded(_ id: UUID, ticket: Int, tracks: [LibraryTrack], albums: [LibraryAlbum], overrides: LibraryOverrides, manual: [String: String]) {
+        // Read again meanwhile, or another collection shown: this reading is of no use.
+        guard ticket == loadTicket else { return }
+        loading = false
+        guard loadedID == id else { return }
+        self.tracks = tracks
+        // Regrouped by the user meanwhile: grouped again with what holds now.
+        regroup(ready: self.overrides == overrides && manualGenres == manual ? albums : nil)
+    }
+
     private func activeChanged() {
         guard let library = active else { return }
         if library.id != loadedID {
@@ -526,6 +560,9 @@ final class LibraryStore: ObservableObject {
     /// Reads the saved indexes of the places that are there. No music file is opened.
     private func reload() {
         guard let library = active else { return }
+        // Whatever is being read behind the window is replaced by this reading.
+        loadTicket += 1
+        loading = false
         loadedID = library.id
         loadedSignature = signature(library)
         overrides = PortablePaths.unpack(packedOverrides, roots: allRoots)
@@ -700,9 +737,10 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    private func regroup() {
-        var list = LibraryGrouper.albums(from: tracks, overrides: overrides)
-        Genres.assign(&list, manual: manualGenres)
+    /// `ready`: the albums already grouped from these tracks, behind the window.
+    private func regroup(ready: [LibraryAlbum]? = nil) {
+        var list = ready ?? LibraryGrouper.albums(from: tracks, overrides: overrides)
+        if ready == nil { Genres.assign(&list, manual: manualGenres) }
         albums = list
         applyOnlineCovers()
         artists = LibraryBrowse.artists(from: albums)
@@ -1410,7 +1448,9 @@ struct LibraryBrowser: View {
             // Back from the card or from an album: the grid is where it was left.
             .scrollPosition(id: Binding(get: { store.gridScroll[library.id] }, set: { store.gridScroll[library.id] = $0 }), anchor: .top)
             .overlay {
-                if albums.isEmpty, !model.isBusy {
+                if store.loading {
+                    ProgressView().controlSize(.large)
+                } else if albums.isEmpty, !model.isBusy {
                     if store.albums.isEmpty {
                         EmptyState(symbol: "music.note.house", title: L("This collection has not been read yet."),
                                    message: L("Reading only looks at the files: nothing is modified."),
