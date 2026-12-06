@@ -358,7 +358,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     // A job that only reads leaves the player bar free: pause, next, previous still work.
                     // What lies under the panel is frozen; the panel itself and the player bar are not.
-                    splitView.toolbar { toolbarItems }
+                    splitView
                         .disabled(model.isBusy)
                         .overlay { if model.progress?.keepsPlaying == true { BusyOverlay() } }
                     PlayerBar()
@@ -390,42 +390,6 @@ struct ContentView: View {
                 AlbumDetailView(album: album).id(album.id)
             } else {
                 LibraryView()
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var toolbarItems: some ToolbarContent {
-        if library.active != nil {
-            ToolbarItem(placement: .primaryAction) {
-                Group {
-                if let job = library.coverJob {
-                    Button { library.stopCoverSearch() } label: {
-                        Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").labelStyle(.titleAndIcon).monospacedDigit()
-                    }
-                    .help(L("%@ found so far. Stopping keeps those already found.", "\(job.found)"))
-                } else {
-                    let missing = library.albumsWithoutCover(retry: true).count
-                    Button { library.fetchMissingCovers() } label: {
-                        if missing > 0 {
-                            Label("\(missing)", systemImage: "photo.badge.magnifyingglass").labelStyle(.titleAndIcon).monospacedDigit()
-                        } else {
-                            Label(L("Covers"), systemImage: "photo.on.rectangle.angled").labelStyle(.iconOnly)
-                        }
-                    }
-                    .disabled(missing == 0)
-                    .help((missing > 0 ? L("Missing covers (%@)", "\(missing)") + " — " : "")
-                          + L("Search online for a cover for the albums that have none; they are kept on this Mac"))
-                }
-                }
-                .buttonStyle(.bar)
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Group {
-                Button { library.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
-                    .help(L("Refresh") + " — " + L("Look for albums added or changed; only new files are read again"))
-                }
-                .buttonStyle(.bar)
             }
         }
     }

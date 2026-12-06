@@ -152,6 +152,8 @@ struct SearchField: View {
         .padding(.horizontal, 11).padding(.vertical, 7)
         .background(Color.primary.opacity(focused ? 0.13 : 0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 1.5))
+        // The first field of a window takes the keyboard when it opens: the search waits for a click.
+        .onAppear { DispatchQueue.main.async { if focused { focused = false; NSApp.keyWindow?.makeFirstResponder(nil) } } }
     }
 }
 
@@ -250,26 +252,22 @@ struct MenuChip: View {
     }
 }
 
-/// The head of a page of the collection: its name in large, what it holds, and under it a row of tabs.
-struct PageHead<Tabs: View>: View {
+/// One of the views of the collection, as a large title: the one shown is bright, the others wait dimmed.
+struct ModeTitle: View {
     let title: String
-    let detail: String
-    @ViewBuilder var tabs: Tabs
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                Text(detail).font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: 26) {
-                tabs
-                Spacer(minLength: 0)
-            }
-            .overlay(alignment: .bottom) { Divider() }
+        Button(action: action) {
+            Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                .foregroundStyle(selected ? Color.primary : Color.primary.opacity(hovered ? 0.6 : 0.32))
+                .contentShape(Rectangle())
         }
-        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
     }
 }
 

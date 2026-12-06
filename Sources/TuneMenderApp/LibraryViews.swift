@@ -1178,77 +1178,123 @@ struct LibraryBrowser: View {
     @EnvironmentObject var player: Player
     let library: LibraryInfo
 
-    /// The head of the album grid: what is shown, in large, with the genre menus; under it, the states as tabs.
-    private func head(shown: Int) -> some View {
-        let onCard = store.onCard
+    @AppStorage("artistsByCount") private var artistsByCount = false
+
+    /// What is done to the collection: looking for the covers it lacks, choosing several albums, reading it again.
+    private var actions: some View {
+        HStack(spacing: 8) {
+            if let job = store.coverJob {
+                Button { store.stopCoverSearch() } label: {
+                    Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").monospacedDigit()
+                }
+                .help(L("%@ found so far. Stopping keeps those already found.", "\(job.found)"))
+            } else {
+                let missing = store.albumsWithoutCover(retry: true).count
+                if missing > 0 {
+                    Button { store.fetchMissingCovers() } label: {
+                        Label(L("Missing covers (%@)", "\(missing)"), systemImage: "photo.badge.magnifyingglass").monospacedDigit()
+                    }
+                    .help(L("Search online for a cover for the albums that have none; they are kept on this Mac"))
+                }
+            }
+            Button { store.selecting.toggle() } label: {
+                Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle")
+            }
+            .buttonStyle(.pill(store.selecting ? .primary : .secondary))
+            .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
+            Button { store.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.iconOnly).frame(height: 18) }
+                .help(L("Refresh") + " — " + L("Look for albums added or changed; only new files are read again"))
+        }
+        .buttonStyle(.pill)
+    }
+
+    /// The menus that narrow the albums: one location, the genre, its styles.
+    @ViewBuilder private var narrowing: some View {
         let places = store.sources(of: library).filter { store.root($0) != nil }
         let details = store.genreFilter.map { family in
             Array(Set(store.albums.filter { $0.genre == family }.map(\.genreDetail).filter { !$0.isEmpty })).sorted()
         } ?? []
-        let title = [store.genreFilter, store.detailFilter].compactMap { $0 }.joined(separator: " · ")
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(title.isEmpty ? L("Albums") : title).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                Text(counted(shown, "album", "albums")).font(.title3).foregroundStyle(.secondary).monospacedDigit()
-                Spacer(minLength: 12)
-                // One location only: chosen in the window of the collection, shown here while it holds.
-                if let place = places.first(where: { $0.id == store.sourceFilter }) {
-                    Button { store.sourceFilter = nil } label: { MenuChip(title: place.label, icon: "externaldrive", active: true, closes: true) }
-                        .buttonStyle(.plain).help(L("All locations"))
-                }
-                // The precise genres written in the files of this family.
-                if details.count > 1 {
-                    PopMenu(items: [PopItem(title: L("All styles"), icon: "music.note.list", checked: store.detailFilter == nil) { store.detailFilter = nil }]
-                            + details.map { detail in
-                                PopItem(title: detail, icon: "tag", checked: store.detailFilter == detail) { store.detailFilter = detail }
-                            }) { MenuChip(title: store.detailFilter ?? L("Style"), icon: "tag", active: store.detailFilter != nil) }
-                        .buttonStyle(.plain)
-                }
-                PopMenu(items: [PopItem(title: L("All genres"), icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
-                        + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
-                            PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
-                        }) { MenuChip(title: store.genreFilter ?? L("Genre"), icon: "guitars", active: store.genreFilter != nil) }
-                    .buttonStyle(.plain)
-                if store.genreFilter != nil {
-                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill").font(.title3) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
-                }
+        // One location only: chosen in the window of the collection, shown here while it holds.
+        if let place = places.first(where: { $0.id == store.sourceFilter }) {
+            Button { store.sourceFilter = nil } label: { MenuChip(title: place.label, icon: "externaldrive", active: true, closes: true) }
+                .buttonStyle(.plain).help(L("All locations"))
+        }
+        // The precise genres written in the files of this family.
+        if details.count > 1 {
+            PopMenu(items: [PopItem(title: L("All styles"), icon: "music.note.list", checked: store.detailFilter == nil) { store.detailFilter = nil }]
+                    + details.map { detail in
+                        PopItem(title: detail, icon: "tag", checked: store.detailFilter == detail) { store.detailFilter = detail }
+                    }) { MenuChip(title: store.detailFilter ?? L("Style"), icon: "tag", active: store.detailFilter != nil) }
+                .buttonStyle(.plain)
+        }
+        if store.genreFilter != nil {
+            Button { store.genreFilter = nil } label: { MenuChip(title: store.genreFilter ?? "", icon: "guitars", active: true, closes: true) }
+                .buttonStyle(.plain).help(L("All genres"))
+        } else {
+            PopMenu(items: (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
+                        PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars") { store.genreFilter = family }
+                    }) { MenuChip(title: L("Genre"), icon: "guitars") }
+                .buttonStyle(.plain)
+        }
+    }
+
+    /// The head of the collection, on two lines. First what is looked at, in large — albums, artists
+    /// or genres — and what is done to the collection. Then the tabs of that view, the search and the order.
+    private func head(shown: Int) -> some View {
+        let onCard = store.onCard
+        let searching = !store.search.isEmpty
+        let detail: String = {
+            switch store.mode {
+            case .albums: return counted(shown, "album", "albums")
+            case .artists: return counted(store.artists.count, "artist", "artists")
+            case .genres: return counted(store.albums.count, "album", "albums")
             }
-            HStack(spacing: 26) {
-                ForEach(LibraryFilter.allCases) { filter in
-                    FilterTab(title: filter.label, count: store.count(filter, onCard: onCard),
-                              tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
+        }()
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 22) {
+                    ForEach(LibraryMode.allCases) { mode in
+                        ModeTitle(title: mode.label, selected: store.mode == mode && !searching) { store.search = ""; store.mode = mode }
+                    }
+                    if !searching {
+                        Text(detail).font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 12)
+                actions
+            }
+            HStack(alignment: .center, spacing: 26) {
+                if searching {
+                    FilterTab(title: L("Search"), selected: true) {}
+                } else if store.mode == .albums {
+                    ForEach(LibraryFilter.allCases) { filter in
+                        FilterTab(title: filter.label, count: store.count(filter, onCard: onCard),
+                                  tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
+                    }
+                } else if store.mode == .artists {
+                    FilterTab(title: L("By name"), selected: !artistsByCount) { artistsByCount = false }
+                    FilterTab(title: L("By number of albums"), selected: artistsByCount) { artistsByCount = true }
+                } else {
+                    FilterTab(title: L("All genres"), selected: true) {}
                 }
                 Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    if store.mode == .albums, !searching { narrowing }
+                    SearchField(text: $store.search, prompt: L("Artist, album, track or genre"))
+                        .frame(maxWidth: 260)
+                    if store.mode == .albums, !searching {
+                        PopMenu(items: LibrarySort.allCases.map { sort in
+                            PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
+                        }) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
+                        .buttonStyle(.plain)
+                        .help(L("Sort") + " — " + store.sort.label)
+                    }
+                }
+                .padding(.bottom, 8)
             }
             .overlay(alignment: .bottom) { Divider() }
         }
         .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
-    }
-
-    /// The top of the window: which view, how it is sorted, choosing several albums.
-    @ToolbarContentBuilder private var bar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            Picker("", selection: $store.mode) {
-                ForEach(LibraryMode.allCases) { mode in Text(mode.label).tag(mode) }
-            }
-            .pickerStyle(.segmented).labelsHidden().fixedSize()
-            .disabled(!store.search.isEmpty)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            PopMenu(items: LibrarySort.allCases.map { sort in
-                PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
-            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly) }
-            .buttonStyle(.bar)
-            .help(L("Sort") + " — " + store.sort.label)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button { store.selecting.toggle() } label: {
-                Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle").labelStyle(.iconOnly)
-            }
-            .buttonStyle(.bar)
-            .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
-        }
     }
 
     private func tap(_ album: LibraryAlbum) {
@@ -1346,6 +1392,7 @@ struct LibraryBrowser: View {
                     .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24).padding(.top, 12)
             }
+            head(shown: albums.count)
             if !store.search.isEmpty {
                 LibrarySearchResults()
             } else if store.mode == .artists {
@@ -1353,15 +1400,12 @@ struct LibraryBrowser: View {
             } else if store.mode == .genres {
                 LibraryGenresGrid()
             } else {
-                head(shown: albums.count)
                 grid(albums, onCard: onCard)
             }
             if store.selecting { selectionBar }
         }
         .navigationTitle(library.name)
         .navigationSubtitle(counted(store.albums.count, "album", "albums") + " · " + counted(store.artists.count, "artist", "artists"))
-        .toolbar { bar }
-        .searchable(text: $store.search, placement: .toolbar, prompt: L("Artist, album, track or genre"))
     }
 }
 
