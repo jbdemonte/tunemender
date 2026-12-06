@@ -629,9 +629,15 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Image(systemName: "sdcard.fill")
-                .font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.accentColor)
-                .frame(width: 96, height: 96).background(Color.accentColor.opacity(0.14), in: Circle())
+            // The application's own icon; the bare binary run while developing has none.
+            if let logo = Bundle.main.image(forResource: "icon-512") {
+                Image(nsImage: logo).resizable().interpolation(.high).frame(width: 148, height: 148)
+                    .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
+            } else {
+                Image(systemName: "sdcard.fill")
+                    .font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.accentColor)
+                    .frame(width: 96, height: 96).background(Color.accentColor.opacity(0.14), in: Circle())
+            }
             VStack(spacing: 6) {
                 Text("TuneMender").font(.largeTitle).bold()
                 Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.accentColor)

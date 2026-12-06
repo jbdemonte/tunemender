@@ -1,6 +1,11 @@
-# TuneMender
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+    <img src="assets/banner-light.png" alt="TuneMender" width="640">
+  </picture>
+</p>
 
-**Fix your music. Enjoy the ride.**
+<p align="center"><strong>Fix your music. Enjoy the ride.</strong></p>
 
 TuneMender is a macOS app that gets your own music ready for a car stereo that plays from an SD card or a USB stick.
 
@@ -65,6 +70,7 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 | `Sources/tunemender` | The command line tool |
 | `Sources/TagBridge` | Thin C++ bridge to TagLib |
 | `Tests/TuneMenderCoreTests` | Tests of the core |
+| `assets/` | Icon, logos and README banners; the originals are in `assets/source` |
 
 ## Credits
 

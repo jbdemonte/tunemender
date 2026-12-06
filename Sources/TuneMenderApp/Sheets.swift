@@ -673,7 +673,7 @@ struct CompressView: View {
         let after = items.reduce(Int64(0)) { $0 + $1.estimatedSize }
         VStack(spacing: 18) {
             DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: .accentColor, title: "Gagner de la place",
-                         message: "Convertit la musique en MP3 plus légers. La voiture lit déjà ces fichiers : c'est seulement pour libérer de l'espace.")
+                         message: "Convertit la musique déjà sur la carte en MP3 plus légers, pour libérer de l'espace.")
             Form {
                 Picker("Albums", selection: $wholeCard) {
                     Text("Toute la carte").tag(true)
@@ -690,7 +690,7 @@ struct CompressView: View {
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
-            .frame(height: 190)
+            .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 4) {
                 if items.isEmpty {

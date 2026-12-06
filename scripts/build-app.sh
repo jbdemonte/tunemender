@@ -6,7 +6,8 @@ swift build -c release --product TuneMenderApp
 app=build/TuneMender.app
 # The application under its former name is no longer built.
 rm -rf "$app" build/FormerApp.app
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
 cp .build/release/TuneMenderApp "$app/Contents/MacOS/TuneMender"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -17,6 +18,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>TuneMender</string>
     <key>CFBundleIdentifier</key><string>io.github.jbdemonte.tunemender</string>
     <key>CFBundleExecutable</key><string>TuneMender</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
     <key>CFBundleVersion</key><string>1</string>
