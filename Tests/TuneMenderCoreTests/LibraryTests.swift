@@ -394,6 +394,23 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertTrue(names[1].hasSuffix(" (2).mp3"), names[1])
     }
 
+    /// A hundred tracks numbered straight through, two of them marked "disc 2": one disc, three digits.
+    func testStrayDiscNumbersDoNotSplitAnAlbum() throws {
+        let card = scratch.folder("card")
+        let tracks = (1...100).map { number in
+            LibraryTrack(path: "/lib/top/\(number).mp3", size: 100, title: "T\(number)", artist: "A\(number)", album: "Top 100",
+                         trackNumber: "\(number)/100", discNumber: number == 24 ? "2" : (number == 8 ? "" : "1"))
+        }
+        let album = LibraryGrouper.albums(from: tracks)[0]
+        XCTAssertEqual(album.discs, [1])
+        XCTAssertEqual(album.tracks.map(\.number), Array(1...100))
+        let items = LibrarySender.plan([album], root: card, converterAvailable: true, freeBytes: 1_000_000).plan.items
+        XCTAssertEqual(items[6].destinationName, "007 - T7.mp3")
+        XCTAssertEqual(items[23].destinationName, "024 - T24.mp3")
+        XCTAssertEqual(items[99].destinationName, "100 - T100.mp3")
+        XCTAssertEqual(items[23].set["DISCNUMBER"], "")
+    }
+
     /// Two albums whose names come to the same folder are not poured into one.
     func testSendPlanGivesEachAlbumItsFolder() throws {
         let card = scratch.folder("card")

@@ -91,6 +91,8 @@ public struct LibraryAlbum: Identifiable, Sendable {
     public var folders: [String] { Array(Set(tracks.map(\.folder))).sorted() }
     public var bytes: Int64 { tracks.reduce(0) { $0 + $1.size } }
     public var duration: Int { tracks.reduce(0) { $0 + $1.duration } }
+    /// Disc numbers found on some files were set aside: the album is numbered straight through.
+    public var strayDiscs = false
     public var discs: [Int] { Array(Set(tracks.map(\.disc))).sorted() }
     public var newest: Double { tracks.map(\.modified).max() ?? 0 }
 
@@ -304,7 +306,17 @@ public enum LibraryGrouper {
 
     /// `alone`: the only album of its folder, whose grouping the track numbers cannot put in doubt.
     private static func build(_ draft: Draft, alone: Bool) -> LibraryAlbum {
-        let tracks = draft.tracks.sorted {
+        var tracks = draft.tracks
+        var stray = false
+        // Disc numbers left on a few files of an album numbered straight through (1 to 100, two of them
+        // marked "disc 2") are noise: every track has its own number, so this is one disc.
+        let numbers = tracks.compactMap(\.number)
+        if Set(tracks.map(\.disc)).count > 1, numbers.count == tracks.count, Set(numbers).count == numbers.count,
+           Set(tracks.map(\.folder)).count == 1 {
+            for index in tracks.indices { tracks[index].discNumber = "" }
+            stray = true
+        }
+        tracks.sort {
             ($0.disc, $0.number ?? Int.max, $0.path) < ($1.disc, $1.number ?? Int.max, $1.path)
         }
         // 5–6. Artist, and whether it is a compilation.
@@ -346,8 +358,10 @@ public enum LibraryGrouper {
             if (numbers.max() ?? 0) != numbers.count { reasons.append(L("Incomplete track numbers: partial album?")); break }
         }
         if draft.manual { reasons = [] }
-        return LibraryAlbum(id: draft.id, title: title, artist: artist, year: year, isCompilation: compilation,
+        var album = LibraryAlbum(id: draft.id, title: title, artist: artist, year: year, isCompilation: compilation,
                             tracks: tracks, reasons: reasons, manual: draft.manual, root: draft.root)
+        album.strayDiscs = stray
+        return album
     }
 }
 
@@ -727,6 +741,8 @@ public enum LibrarySender {
             let positions = SendCompletion.positions(album)
             let various = album.isCompilation || album.artist == LibraryGrouper.variousArtists
             let multi = album.discs.count > 1
+            // The same width for every file of the album: "007" sorts with "100".
+            let wide = positions.values.contains { $0.number >= 100 }
             var taken: Set<String> = []
             for track in album.tracks {
                 guard let kind = track.kind else { plan.ignoredCount += 1; continue }
@@ -741,7 +757,7 @@ public enum LibrarySender {
                 if title.isEmpty { title = (track.fileName as NSString).deletingPathExtension }
 
                 // "02" sorts before "11": two digits at least, three for a disc of a hundred tracks.
-                let width = album.tracks.filter { $0.disc == track.disc }.count >= 100 || position.number >= 100 ? 3 : 2
+                let width = wide ? 3 : 2
                 let number = String(format: "%0\(width)d", position.number)
                 let ext = needsConversion ? "mp3" : (track.fileName as NSString).pathExtension
                 var name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title).\(ext)")
@@ -764,6 +780,8 @@ public enum LibrarySender {
                 item.fill["TITLE"] = title
                 item.fill["TRACKNUMBER"] = String(position.number)
                 if multi { item.fill["DISCNUMBER"] = String(position.disc) }
+                // One disc: a disc number left on a few files must not split the album on the player.
+                else if album.strayDiscs { item.set["DISCNUMBER"] = "" }
                 if !album.artist.isEmpty, !various { item.fill["ARTIST"] = album.artist }
                 if !album.genre.isEmpty, album.genre != Genres.none { item.fill["GENRE"] = album.genre }
                 if !album.title.isEmpty { item.set["ALBUM"] = album.title }
