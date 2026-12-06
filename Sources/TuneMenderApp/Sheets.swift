@@ -294,6 +294,13 @@ struct ConfirmationView: View {
     let confirmation: Confirmation
     @State private var typed: String?
 
+    /// The name asked for is empty or the one the album already bears: there is nothing to fix.
+    private var nameUnchanged: Bool {
+        guard let field = confirmation.field else { return false }
+        let name = (typed ?? field).trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || name == confirmation.fieldUnchanged
+    }
+
     var body: some View {
         VStack(spacing: 18) {
             DialogHeader(symbol: confirmation.symbol ?? (confirmation.destructive ? "trash.fill" : confirmation.warning == nil ? "questionmark.circle.fill" : "exclamationmark.triangle.fill"),
@@ -325,6 +332,7 @@ struct ConfirmationView: View {
                     if let fieldAction = confirmation.fieldAction { fieldAction(typed ?? confirmation.field ?? "") } else { confirmation.action() }
                 } label: { Text(confirmation.confirmLabel).frame(maxWidth: .infinity) }
                     .buttonStyle(.pill(confirmation.destructive ? .destructive : .primary))
+                    .disabled(nameUnchanged)
                     // What cannot be undone is never one Return key away.
                     .keyboardShortcut(confirmation.warning == nil && !confirmation.destructive ? .defaultAction : nil)
             }

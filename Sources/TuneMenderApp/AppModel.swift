@@ -151,6 +151,8 @@ struct Confirmation: Identifiable {
     /// in place of `action`.
     var field: String?
     var fieldAction: ((String) -> Void)?
+    /// The value that changes nothing: with it, or with nothing typed, there is nothing to confirm.
+    var fieldUnchanged: String?
     /// The other button, when it is a choice of its own and not a way out; dismissing the dialog takes it.
     var cancelLabel: String?
     var cancelAction: (() -> Void)?
@@ -279,13 +281,14 @@ final class AppModel: ObservableObject {
             var question = Confirmation(
                 title: L("“%1$@” already holds an album called “%2$@”", place, title),
                 summary: L("Some cars play albums of the same title as one, tracks mixed. This album can be sent under a name of its own; you can change it. Your collection is not changed."),
-                lines: [], warning: nil, confirmLabel: L("Send under this name"), symbol: "square.stack.fill") {}
+                lines: [], warning: nil, confirmLabel: L("Fix and use this name"), symbol: "square.stack.fill") {}
             question.field = proposed
+            question.fieldUnchanged = title
             question.fieldAction = { typed in
                 let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-                answer(name.isEmpty ? proposed : name)
+                answer(name.isEmpty || name == title ? nil : name)
             }
-            question.cancelLabel = L("Keep the title")
+            question.cancelLabel = L("Keep the current title")
             question.cancelAction = { answer(nil) }
             confirmation = question
         }
