@@ -107,8 +107,9 @@ struct GenresNotice: View {
             HStack(spacing: 10) {
                 Image(systemName: "info.circle.fill").foregroundStyle(Color.brand)
                 Text(L("Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share)."))
-                    .font(.callout).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
+                    // Takes the width left and wraps. A fixed height here empties the whole window.
+                    .font(.callout).lineLimit(nil).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button(L("Refresh")) { store.refresh() }
             }
             .padding(12)
