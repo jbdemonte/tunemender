@@ -857,6 +857,9 @@ final class AppModel: ObservableObject {
                         deletesOriginals = true
                     }
                 }
+                if !plan.renumbering.isEmpty {
+                    parts.append(L("numbering corrected on ") + counted(plan.renumbering.count, "file", "files"))
+                }
                 // Why: what the check found on this album, in its own words.
                 let reasons = album.diagnostics.filter { $0.code != .missingTags && $0.code != .albumTagInconsistent && $0.code != .unsupportedFiles }.map(\.message)
                 lines.append("\(album.displayName) — \(parts.joined(separator: ", "))" + (reasons.isEmpty ? "" : "\n" + reasons.joined(separator: " · ")))
@@ -870,7 +873,7 @@ final class AppModel: ObservableObject {
             report = ReportSheet(title: title, message: lines.isEmpty ? nothingToFix(candidates) : L("Nothing could be fixed automatically."), lines: lines)
             return
         }
-        let files = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
+        let files = plans.reduce(0) { $0 + $1.fileCount }
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
             warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,
@@ -884,6 +887,7 @@ final class AppModel: ObservableObject {
             plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover normalized and embedded")) }
                 + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover and tags carried over"),
                                                   conversion: $0.url.pathExtension.uppercased() + " → MP3") }
+                + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
         run(L("Fixing…"), work: { [self] progress, flag in
             Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })

@@ -19,7 +19,7 @@ public enum Scanner {
             return PictureRef(hash: hash, mime: raw.mime, type: raw.type,
                               info: ImageInspector.inspect(raw.data), byteCount: raw.data.count)
         }
-        let track = Track(url: url, kind: kind,
+        var track = Track(url: url, kind: kind,
                           title: file.property("TITLE"), artist: file.property("ARTIST"),
                           album: file.property("ALBUM"), albumArtist: file.property("ALBUMARTIST"),
                           trackNumber: file.property("TRACKNUMBER"), year: file.property("DATE"),
@@ -27,6 +27,7 @@ public enum Scanner {
                           bitrate: file.bitrate,
                           fileSize: Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0),
                           flacHasID3v2: file.flacHasID3v2, pictures: refs)
+        track.discNumber = file.property("DISCNUMBER")
         return (track, data)
     }
 

@@ -58,6 +58,7 @@ public struct Track: Identifiable, Sendable {
     public var fileSize: Int64 = 0
     public let flacHasID3v2: Bool
     public let pictures: [PictureRef]
+    public var discNumber = ""
 
     /// Exactly one canonical front cover.
     public var hasConformingCover: Bool {
@@ -83,6 +84,8 @@ public enum DiagnosticCode: String, Sendable {
     case coverMissing, coverTooLarge, coverPartial, needsConversion, coverTooHeavy
     case coverDamaged, coverInconsistent, albumTagInconsistent, missingTags
     case coverNotCanonical, flacWithID3, unsupportedFiles
+    /// Disc numbers on some files of an album numbered straight through.
+    case numbering
 }
 
 public struct Diagnostic: Identifiable, Equatable, Sendable {

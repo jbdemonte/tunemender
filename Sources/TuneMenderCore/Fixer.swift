@@ -7,8 +7,11 @@ public struct CoverPlan: Sendable {
     public let target: Data?
     public let tracksToWrite: [Track]
     public let tracksToConvert: [Track]
+    /// Files whose disc number goes, and their new name when it carried that number.
+    public var renumbering: [Numbering.Fix] = []
 
-    public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty }
+    public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty && renumbering.isEmpty }
+    public var fileCount: Int { tracksToWrite.count + tracksToConvert.count + renumbering.count }
     /// No picture anywhere: the user has to supply one.
     public var needsManualCover: Bool { target == nil && album.has(.coverMissing) }
     public var targetInfo: ImageInfo? { target.map(ImageInspector.inspect) }
@@ -80,8 +83,10 @@ public enum Fixer {
             track.kind.isWritable && profile.reads(track.kind)
                 && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
         }
-        return CoverPlan(album: album, target: target, tracksToWrite: toWrite,
-                         tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
+        var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
+                             tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
+        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind.isWritable }
+        return plan
     }
 
     /// Applies plans one file at a time. Cancellation is honoured between files only.
@@ -90,7 +95,7 @@ public enum Fixer {
                              progress: ((Int, Int) -> Void)? = nil,
                              shouldContinue: () -> Bool = { true }) -> FixReport {
         var report = FixReport()
-        let total = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
+        let total = plans.reduce(0) { $0 + $1.fileCount }
         guard total > 0 else { return report }
         let backup: BackupSession
         do { backup = try BackupSession(root: backupRoot) } catch {
@@ -132,8 +137,44 @@ public enum Fixer {
                 done += 1
                 progress?(done, total)
             }
+            // Last: the files have their final format and cover.
+            for fix in plan.renumbering {
+                guard shouldContinue() else { report.cancelled = true; return report }
+                guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                do {
+                    report.written.append(try renumber(fix, backup: backup))
+                } catch {
+                    report.failures.append((fix.track.url, error.localizedDescription))
+                }
+                done += 1
+                progress?(done, total)
+            }
         }
         return report
+    }
+
+    /// Removes the disc number of a file and gives it its name without that number. Returns where it is now.
+    static func renumber(_ fix: Numbering.Fix, backup: BackupSession) throws -> URL {
+        // A file just converted is an MP3 of the same name.
+        var url = fix.track.url, name = fix.name
+        if !FileManager.default.fileExists(atPath: url.path) {
+            url = url.deletingPathExtension().appendingPathExtension("mp3")
+            name = ((name as NSString).deletingPathExtension as NSString).appendingPathExtension("mp3") ?? name
+        }
+        guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
+        if !file.property("DISCNUMBER").isEmpty {
+            try backup.record(file: url, action: "renumber", oldTags: file.allProperties(), oldPictureHashes: [])
+            file.setProperty("DISCNUMBER", "")
+            guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
+        }
+        file.close()
+        guard name != url.lastPathComponent else { return url }
+        let destination = url.deletingLastPathComponent().appendingPathComponent(name)
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            throw WriteError(L("%@ already exists", "\(name)"))
+        }
+        try FileManager.default.moveItem(at: url, to: destination)
+        return destination
     }
 
     struct WriteError: Error, LocalizedError {

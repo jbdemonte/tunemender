@@ -94,7 +94,7 @@ case "fix":
     }
     for plan in plans {
         let size = plan.targetInfo.map { " → cover \($0.width)×\($0.height)" } ?? ""
-        print("\(relative(plan.album.folder)): \(plan.tracksToWrite.count) file(s) to rewrite, \(plan.tracksToConvert.count) to convert\(size)")
+        print("\(relative(plan.album.folder)): \(plan.tracksToWrite.count) file(s) to rewrite, \(plan.tracksToConvert.count) to convert, \(plan.renumbering.count) to renumber\(size)")
     }
     if flags.contains("--dry-run") { print("Dry run: nothing was written."); exit(0) }
     let report = Fixer.apply(plans)

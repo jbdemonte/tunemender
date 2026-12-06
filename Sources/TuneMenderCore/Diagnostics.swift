@@ -47,6 +47,10 @@ public enum Diagnostics {
             add(.missingTags, .warning, L("Title or artist missing on %@", "\(counted(untagged, "track", "tracks"))"))
         }
 
+        if !Numbering.fixes(for: album).isEmpty {
+            add(.numbering, .warning, L("Numbered as several discs by mistake"))
+        }
+
         if tooLarge.isEmpty, tooHeavy.isEmpty, !damaged, withPicture.contains(where: { !$0.hasConformingCover }) {
             add(.coverNotCanonical, .info, L("Cover to normalize"))
         }
@@ -59,4 +63,36 @@ public enum Diagnostics {
         return result
     }
 
+}
+
+/// An album numbered straight through (every track its own number) whose files carry different disc
+/// numbers: players split it and play it out of order. One disc is meant.
+public enum Numbering {
+    public struct Fix: Sendable {
+        public let track: Track
+        /// The name the file should bear; the same as now when only the tag is wrong.
+        public let name: String
+    }
+
+    /// What to change, track by track. Empty when the numbering is sound.
+    public static func fixes(for album: Album) -> [Fix] {
+        let tracks = album.tracks
+        let numbers = tracks.compactMap { LibraryGrouper.leadingNumber($0.trackNumber) }
+        let discs = Set(tracks.map { LibraryGrouper.leadingNumber($0.discNumber) ?? 1 })
+        guard tracks.count > 1, discs.count > 1, numbers.count == tracks.count, Set(numbers).count == numbers.count else { return [] }
+        let width = (numbers.max() ?? 0) >= 100 ? 3 : 2
+        var taken = Set(tracks.map { $0.url.lastPathComponent.lowercased() })
+        return tracks.compactMap { track in
+            let old = track.url.lastPathComponent
+            var name = old
+            // "2-24 - Freaks.mp3", where 24 is the number of the track: the disc goes.
+            if let number = LibraryGrouper.leadingNumber(track.trackNumber),
+               let match = old.range(of: #"^\d+-0*\d+(?=\D)"#, options: .regularExpression),
+               Int(old[match].split(separator: "-")[1]) == number {
+                let wanted = String(format: "%0\(width)d", number) + old[match.upperBound...]
+                if !taken.contains(wanted.lowercased()) { name = wanted; taken.insert(wanted.lowercased()) }
+            }
+            return name == old && track.discNumber.isEmpty ? nil : Fix(track: track, name: name)
+        }
+    }
 }

@@ -222,6 +222,34 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(scan(folder).tracks[0].pictures.count, 1)
     }
 
+    /// Tracks numbered straight through, with different disc numbers on some: "Fix" makes it one disc,
+    /// in the tags and in the names. A real double album is left alone.
+    func testFixRemovesStrayDiscNumbers() throws {
+        let folder = scratch.folder("Top")
+        for (name, number, disc) in [("1-01 - A.mp3", "1/3", "1"), ("2-02 - B.mp3", "2/3", "2"), ("1-03 - C.mp3", "3/3", "")] {
+            let url = scratch.add("v23.mp3", to: folder, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        let album = scan(folder)
+        XCTAssertTrue(album.has(.numbering))
+        let plan = try Fixer.plan(for: album)
+        XCTAssertEqual(plan.renumbering.map(\.name), ["01 - A.mp3", "03 - C.mp3", "02 - B.mp3"])
+        let report = Fixer.apply([plan], backupRoot: backups, converter: nil)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        let fixed = scan(folder)
+        XCTAssertEqual(fixed.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3", "03 - C.mp3"])
+        XCTAssertEqual(fixed.tracks.map(\.discNumber), ["", "", ""])
+        XCTAssertEqual(fixed.tracks.map(\.title), ["Titre", "Titre", "Titre"])
+        XCTAssertFalse(fixed.has(.numbering))
+
+        let double = scratch.folder("Double")
+        for (name, number, disc) in [("1-01 - A.mp3", "1", "1"), ("2-01 - B.mp3", "1", "2")] {
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: scratch.add("v23.mp3", to: double, as: name))
+        }
+        XCTAssertFalse(scan(double).has(.numbering))
+    }
+
     /// Links may lead to the collection: what is behind them is neither scanned nor offered for cleaning.
     func testLinksAreNotFollowed() throws {
         let root = scratch.folder("Drive")

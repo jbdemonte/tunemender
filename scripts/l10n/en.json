@@ -136,9 +136,12 @@
  "strings": {
   "A job is already running: wait for it to finish.": "A job is already running: wait for it to finish.",
   "Choose a folder of “%@” to read again": "Choose a folder of “%@” to read again",
+  "Numbered as several discs by mistake": "Numbered as several discs by mistake",
+  "Numbering corrected": "Numbering corrected",
   "One folder…": "One folder…",
   "Remove": "Remove",
   "The whole collection": "The whole collection",
+  "numbering corrected on ": "numbering corrected on ",
   "updated %@": "updated %@",
   "updated just now": "updated just now",
   "“%1$@” and the location “%2$@” contain one another: only one of them can be a location.": "“%1$@” and the location “%2$@” contain one another: only one of them can be a location.",
