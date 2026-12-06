@@ -1217,9 +1217,19 @@ struct LibraryTile: View {
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if !album.isSure, !store.selecting {
-                        CoverMark(symbol: "questionmark", tint: .orange, help: L("To check"))
-                            .help(album.reasons.joined(separator: "\n"))
+                    if !store.selecting {
+                        HStack(spacing: 0) {
+                            if !album.isSure {
+                                CoverMark(symbol: "questionmark", tint: .orange, help: L("To check"))
+                                    .help(album.reasons.joined(separator: "\n"))
+                            }
+                            // As on a drive: the album is deleted from where the pointer is, after a confirmation.
+                            if hovered {
+                                CoverButton(symbol: "trash.fill") { store.delete([album.id]) }
+                                    .padding(8)
+                                    .help(L("Delete from the collection…"))
+                            }
+                        }
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
