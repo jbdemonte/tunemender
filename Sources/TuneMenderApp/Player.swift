@@ -31,6 +31,31 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Bigger files are not kept in memory.
     private static let preloadLimit: Int64 = 250_000_000
 
+    /// The left and right arrows move within the track being played.
+    private var keys: Any?
+    static let step: Double = 5
+
+    override init() {
+        super.init()
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // Key events come on the main thread.
+            let code = event.keyCode, flags = event.modifierFlags.rawValue, number = event.windowNumber
+            let moved = MainActor.assumeIsolated { self?.arrow(code, flags: NSEvent.ModifierFlags(rawValue: flags), windowNumber: number) == true }
+            return moved ? nil : event
+        }
+    }
+
+    /// True when the key moved the playback. Arrows are left alone while text is being typed,
+    /// under a sheet, in a menu, or with a modifier key.
+    private func arrow(_ code: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
+        guard code == 123 || code == 124, audio != nil,
+              flags.intersection([.command, .option, .control, .shift]).isEmpty,
+              let window = NSApp.mainWindow, window.windowNumber == windowNumber, window.attachedSheet == nil,
+              !(window.firstResponder is NSText) else { return false }
+        seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
+        return true
+    }
+
     /// macOS has no Ogg Vorbis decoder.
     static func canPlay(_ track: Track) -> Bool { track.kind != .ogg }
 
@@ -408,7 +433,7 @@ struct PlayerBar: View {
                 }
 
                 VStack(spacing: 2) {
-                    Scrubber()
+                    Scrubber().help(L("← and →: 5 seconds back or forward"))
                     HStack {
                         Text(Player.clock(player.position))
                         Spacer()

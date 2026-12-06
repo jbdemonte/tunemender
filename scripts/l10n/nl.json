@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Nieuwe afbeelding %1$@×%2$@, nog niet bewaard",
   "New profile": "Nieuw profiel",
   "New: %1$@ — %2$@": "Nieuw: %1$@ — %2$@",
-  "Next": "Volgende",
   "Next album: %@": "Volgend album: %@",
   "Next track": "Volgend nummer",
   "No album found.": "Geen album gevonden.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Mogelijk dubbel: een ander album heeft deze titel en deze artiest",
   "Prepared file unreadable": "Voorbereid bestand onleesbaar",
   "Preparing the import…": "Import voorbereiden…",
-  "Previous": "Vorige",
   "Previous album: %@": "Vorig album: %@",
   "Previous track": "Vorig nummer",
   "Problems first": "Eerst problemen",
@@ -754,6 +752,7 @@
   "“%@” only": "Alleen “%@”",
   "“%@” sent": "“%@” verstuurd",
   "“%@”: nothing reliable enough online.": "“%@”: online niets betrouwbaars gevonden.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Repareer” verkleint hoezen die groter of zwaarder zijn. Met normalisatie herschrijft “Alles repareren” ook de hoezen die al worden weergegeven, in de veiligste indeling."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Repareer” verkleint hoezen die groter of zwaarder zijn. Met normalisatie herschrijft “Alles repareren” ook de hoezen die al worden weergegeven, in de veiligste indeling.",
+  "← and →: 5 seconds back or forward": "← en →: 5 seconden terug of vooruit"
  }
 }

@@ -439,7 +439,6 @@
   "New picture %1$@×%2$@, not saved yet": "ภาพใหม่ %1$@×%2$@ ยังไม่ได้บันทึก",
   "New profile": "โปรไฟล์ใหม่",
   "New: %1$@ — %2$@": "ใหม่: %1$@ — %2$@",
-  "Next": "ถัดไป",
   "Next album: %@": "อัลบั้มถัดไป: %@",
   "Next track": "เพลงถัดไป",
   "No album found.": "ไม่พบอัลบั้ม",
@@ -508,7 +507,6 @@
   "Possible duplicate: another album has this title and this artist": "อาจซ้ำกัน: มีอัลบั้มอื่นที่ใช้ชื่อและศิลปินเดียวกัน",
   "Prepared file unreadable": "อ่านไฟล์ที่เตรียมไว้ไม่ได้",
   "Preparing the import…": "กำลังเตรียมการนำเข้า…",
-  "Previous": "ก่อนหน้า",
   "Previous album: %@": "อัลบั้มก่อนหน้า: %@",
   "Previous track": "เพลงก่อนหน้า",
   "Problems first": "ปัญหามาก่อน",
@@ -721,6 +719,7 @@
   "“%@” only": "เฉพาะ “%@”",
   "“%@” sent": "ส่ง “%@” แล้ว",
   "“%@”: nothing reliable enough online.": "“%@”: ไม่พบข้อมูลออนไลน์ที่เชื่อถือได้พอ",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“แก้ไข” จะย่อปกที่ใหญ่กว่าหรือหนักกว่าที่กำหนด เมื่อเปิดการปรับมาตรฐาน “แก้ไขทั้งหมด” จะเขียนทับปกที่แสดงได้อยู่แล้วด้วย ในรูปแบบที่ปลอดภัยที่สุด"
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“แก้ไข” จะย่อปกที่ใหญ่กว่าหรือหนักกว่าที่กำหนด เมื่อเปิดการปรับมาตรฐาน “แก้ไขทั้งหมด” จะเขียนทับปกที่แสดงได้อยู่แล้วด้วย ในรูปแบบที่ปลอดภัยที่สุด",
+  "← and →: 5 seconds back or forward": "← และ →: ย้อนกลับหรือไปข้างหน้า 5 วินาที"
  }
 }

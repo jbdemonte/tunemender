@@ -439,7 +439,6 @@
   "New picture %1$@×%2$@, not saved yet": "Gambar baru %1$@×%2$@, belum disimpan",
   "New profile": "Profil baru",
   "New: %1$@ — %2$@": "Baru: %1$@ — %2$@",
-  "Next": "Berikutnya",
   "Next album: %@": "Album berikutnya: %@",
   "Next track": "Lagu berikutnya",
   "No album found.": "Tidak ada album ditemukan.",
@@ -508,7 +507,6 @@
   "Possible duplicate: another album has this title and this artist": "Kemungkinan duplikat: album lain memiliki judul dan artis ini",
   "Prepared file unreadable": "File yang disiapkan tidak dapat dibaca",
   "Preparing the import…": "Menyiapkan impor…",
-  "Previous": "Sebelumnya",
   "Previous album: %@": "Album sebelumnya: %@",
   "Previous track": "Lagu sebelumnya",
   "Problems first": "Masalah lebih dulu",
@@ -721,6 +719,7 @@
   "“%@” only": "hanya “%@”",
   "“%@” sent": "“%@” terkirim",
   "“%@”: nothing reliable enough online.": "“%@”: tidak ada yang cukup andal secara daring.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Perbaiki” memperkecil sampul yang lebih besar atau lebih berat. Dengan normalisasi, “Perbaiki semua” juga menulis ulang yang sudah tampil, dalam format paling aman."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Perbaiki” memperkecil sampul yang lebih besar atau lebih berat. Dengan normalisasi, “Perbaiki semua” juga menulis ulang yang sudah tampil, dalam format paling aman.",
+  "← and →: 5 seconds back or forward": "← dan →: mundur atau maju 5 detik"
  }
 }

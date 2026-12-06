@@ -538,7 +538,6 @@
   "New picture %1$@×%2$@, not saved yet": "Nowy obraz %1$@×%2$@, jeszcze niezapisany",
   "New profile": "Nowy profil",
   "New: %1$@ — %2$@": "Nowy: %1$@ — %2$@",
-  "Next": "Dalej",
   "Next album: %@": "Następny album: %@",
   "Next track": "Następny utwór",
   "No album found.": "Nie znaleziono albumu.",
@@ -607,7 +606,6 @@
   "Possible duplicate: another album has this title and this artist": "Możliwy duplikat: inny album ma ten sam tytuł i wykonawcę",
   "Prepared file unreadable": "Przygotowany plik jest nieczytelny",
   "Preparing the import…": "Przygotowywanie importu…",
-  "Previous": "Poprzedni",
   "Previous album: %@": "Poprzedni album: %@",
   "Previous track": "Poprzedni utwór",
   "Problems first": "Najpierw problemy",
@@ -820,6 +818,7 @@
   "“%@” only": "Tylko „%@”",
   "“%@” sent": "Wysłano „%@”",
   "“%@”: nothing reliable enough online.": "„%@”: nic wystarczająco pewnego online.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Napraw” zmniejsza okładki, które są większe lub cięższe. Przy normalizacji „Napraw wszystko” zapisuje od nowa także te, które już się wyświetlają, w najbezpieczniejszym formacie."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Napraw” zmniejsza okładki, które są większe lub cięższe. Przy normalizacji „Napraw wszystko” zapisuje od nowa także te, które już się wyświetlają, w najbezpieczniejszym formacie.",
+  "← and →: 5 seconds back or forward": "← i →: 5 sekund wstecz lub naprzód"
  }
 }

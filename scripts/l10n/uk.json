@@ -538,7 +538,6 @@
   "New picture %1$@×%2$@, not saved yet": "Нове зображення %1$@×%2$@, ще не збережено",
   "New profile": "Новий профіль",
   "New: %1$@ — %2$@": "Нове: %1$@ — %2$@",
-  "Next": "Далі",
   "Next album: %@": "Наступний альбом: %@",
   "Next track": "Наступний трек",
   "No album found.": "Альбом не знайдено.",
@@ -607,7 +606,6 @@
   "Possible duplicate: another album has this title and this artist": "Можливий дублікат: інший альбом має таку саму назву й виконавця",
   "Prepared file unreadable": "Підготовлений файл нечитабельний",
   "Preparing the import…": "Підготовка імпорту…",
-  "Previous": "Попередній",
   "Previous album: %@": "Попередній альбом: %@",
   "Previous track": "Попередній трек",
   "Problems first": "Спершу проблемні",
@@ -820,6 +818,7 @@
   "“%@” only": "лише «%@»",
   "“%@” sent": "«%@» надіслано",
   "“%@”: nothing reliable enough online.": "«%@»: онлайн немає достатньо надійних збігів.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Виправити» зменшує обкладинки, які більші за розміром або обсягом. З нормалізацією «Виправити все» також переписує ті, що вже відображаються, у найнадійнішому форматі."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Виправити» зменшує обкладинки, які більші за розміром або обсягом. З нормалізацією «Виправити все» також переписує ті, що вже відображаються, у найнадійнішому форматі.",
+  "← and →: 5 seconds back or forward": "← і →: на 5 секунд назад або вперед"
  }
 }

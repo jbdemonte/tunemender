@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Ny bild %1$@×%2$@, inte sparad ännu",
   "New profile": "Ny profil",
   "New: %1$@ — %2$@": "Nytt: %1$@ — %2$@",
-  "Next": "Nästa",
   "Next album: %@": "Nästa album: %@",
   "Next track": "Nästa låt",
   "No album found.": "Inget album hittades.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Möjlig dubblett: ett annat album har den här titeln och den här artisten",
   "Prepared file unreadable": "Den förberedda filen går inte att läsa",
   "Preparing the import…": "Förbereder importen …",
-  "Previous": "Föregående",
   "Previous album: %@": "Föregående album: %@",
   "Previous track": "Föregående låt",
   "Problems first": "Problem först",
@@ -754,6 +752,7 @@
   "“%@” only": "Bara ”%@”",
   "“%@” sent": "”%@” skickades",
   "“%@”: nothing reliable enough online.": "”%@”: inget tillräckligt säkert online.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "”Åtgärda” förminskar omslag som är större eller tyngre. Med normalisering skriver ”Åtgärda alla” dessutom om de som redan visas, i det säkraste formatet."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "”Åtgärda” förminskar omslag som är större eller tyngre. Med normalisering skriver ”Åtgärda alla” dessutom om de som redan visas, i det säkraste formatet.",
+  "← and →: 5 seconds back or forward": "← och →: 5 sekunder bakåt eller framåt"
  }
 }

@@ -272,7 +272,7 @@ struct LibraryArtistPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 HStack {
-                    Button { store.openArtist = nil } label: { HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(L("Back")) } }
+                    BackLink(title: L("Back")) { store.openArtist = nil }
                         .keyboardShortcut(.cancelAction)
                     Spacer()
                 }

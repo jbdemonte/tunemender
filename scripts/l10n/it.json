@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Nuova immagine %1$@×%2$@, non ancora salvata",
   "New profile": "Nuovo profilo",
   "New: %1$@ — %2$@": "Nuovo: %1$@ — %2$@",
-  "Next": "Avanti",
   "Next album: %@": "Album successivo: %@",
   "Next track": "Brano successivo",
   "No album found.": "Nessun album trovato.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Possibile duplicato: un altro album ha questo titolo e questo artista",
   "Prepared file unreadable": "File preparato illeggibile",
   "Preparing the import…": "Preparazione dell'importazione…",
-  "Previous": "Indietro",
   "Previous album: %@": "Album precedente: %@",
   "Previous track": "Brano precedente",
   "Problems first": "Prima i problemi",
@@ -754,6 +752,7 @@
   "“%@” only": "Solo “%@”",
   "“%@” sent": "“%@” inviato",
   "“%@”: nothing reliable enough online.": "“%@”: niente di abbastanza affidabile online.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Correggi” riduce le copertine troppo grandi o troppo pesanti. Con la normalizzazione, “Correggi tutto” riscrive anche quelle già visualizzate, nel formato più sicuro."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Correggi” riduce le copertine troppo grandi o troppo pesanti. Con la normalizzazione, “Correggi tutto” riscrive anche quelle già visualizzate, nel formato più sicuro.",
+  "← and →: 5 seconds back or forward": "← e →: indietro o avanti di 5 secondi"
  }
 }

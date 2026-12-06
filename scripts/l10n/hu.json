@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Új kép: %1$@×%2$@, még nincs mentve",
   "New profile": "Új profil",
   "New: %1$@ — %2$@": "Új: %1$@ — %2$@",
-  "Next": "Következő",
   "Next album: %@": "Következő album: %@",
   "Next track": "Következő szám",
   "No album found.": "Nem található album.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Lehetséges ismétlődés: egy másik albumnak ugyanez a címe és előadója",
   "Prepared file unreadable": "Az előkészített fájl olvashatatlan",
   "Preparing the import…": "Az importálás előkészítése…",
-  "Previous": "Előző",
   "Previous album: %@": "Előző album: %@",
   "Previous track": "Előző szám",
   "Problems first": "Problémásak előre",
@@ -754,6 +752,7 @@
   "“%@” only": "Csak „%@”",
   "“%@” sent": "„%@” elküldve",
   "“%@”: nothing reliable enough online.": "„%@”: az interneten nincs elég megbízható találat.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "A „Javítás” csökkenti a nagyobb vagy nehezebb borítókat. Normalizálással az „Összes javítása” azokat is újraírja, amelyek már megjelennek, a legbiztonságosabb formátumban."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "A „Javítás” csökkenti a nagyobb vagy nehezebb borítókat. Normalizálással az „Összes javítása” azokat is újraírja, amelyek már megjelennek, a legbiztonságosabb formátumban.",
+  "← and →: 5 seconds back or forward": "← és →: 5 másodperc vissza vagy előre"
  }
 }

@@ -505,7 +505,6 @@
   "New picture %1$@×%2$@, not saved yet": "Imagine nouă %1$@×%2$@, încă nesalvată",
   "New profile": "Profil nou",
   "New: %1$@ — %2$@": "Nou: %1$@ — %2$@",
-  "Next": "Următorul",
   "Next album: %@": "Albumul următor: %@",
   "Next track": "Piesa următoare",
   "No album found.": "Niciun album găsit.",
@@ -574,7 +573,6 @@
   "Possible duplicate: another album has this title and this artist": "Posibil duplicat: alt album are acest titlu și acest artist",
   "Prepared file unreadable": "Fișier pregătit ilizibil",
   "Preparing the import…": "Se pregătește importul…",
-  "Previous": "Anteriorul",
   "Previous album: %@": "Albumul anterior: %@",
   "Previous track": "Piesa anterioară",
   "Problems first": "Probleme mai întâi",
@@ -787,6 +785,7 @@
   "“%@” only": "Doar „%@”",
   "“%@” sent": "„%@” trimis",
   "“%@”: nothing reliable enough online.": "„%@”: nimic suficient de sigur online.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Repară” reduce coperțile mai mari sau mai grele. Cu normalizarea, „Repară tot” le rescrie și pe cele deja afișate, în formatul cel mai sigur."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Repară” reduce coperțile mai mari sau mai grele. Cu normalizarea, „Repară tot” le rescrie și pe cele deja afișate, în formatul cel mai sigur.",
+  "← and →: 5 seconds back or forward": "← și →: 5 secunde înapoi sau înainte"
  }
 }

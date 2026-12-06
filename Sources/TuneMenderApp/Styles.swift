@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Rounded, filled buttons used across the app instead of the stock bezels.
+/// Filled buttons with rounded corners, used across the app instead of the stock bezels.
+/// (Named after their first shape, a capsule, which read as a tag.)
 struct PillButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, destructive }
     var kind = Kind.secondary
@@ -26,19 +27,57 @@ struct PillButtonStyle: ButtonStyle {
 
         var body: some View {
             let large = controlSize == .large
+            let shape = RoundedRectangle(cornerRadius: large ? 11 : 9, style: .continuous)
             configuration.label
-                .font((large ? Font.body : .callout).weight(.medium))
+                .font(.body.weight(.medium))
                 .lineLimit(1)
-                .padding(.horizontal, large ? 18 : 13).padding(.vertical, large ? 8 : 5)
+                .padding(.horizontal, large ? 20 : 14).padding(.vertical, large ? 10 : 7)
                 .foregroundStyle(kind == .primary ? Color.white : kind == .destructive ? .red : .primary)
-                .background(fill, in: Capsule())
+                .background(fill, in: shape)
                 .brightness(kind == .primary && hovered ? 0.08 : 0)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.65 : 1) : 0.4)
-                .contentShape(Capsule())
+                .contentShape(shape)
                 .onHover { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: hovered)
         }
     }
+}
+
+/// Buttons of the window toolbar: a symbol and a name with no shape around them until the pointer
+/// is over; the one that matters most is filled.
+struct BarButtonStyle: ButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        BarBody(prominent: prominent, configuration: configuration)
+    }
+
+    private struct BarBody: View {
+        let prominent: Bool
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var hovered = false
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+            configuration.label
+                .font(.body.weight(.medium))
+                .lineLimit(1)
+                .padding(.horizontal, 11).padding(.vertical, 6)
+                .foregroundStyle(prominent ? Color.white : .primary)
+                .background(prominent ? Color.brand : Color.primary.opacity(hovered ? 0.13 : 0), in: shape)
+                .brightness(prominent && hovered ? 0.08 : 0)
+                .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
+                .contentShape(shape)
+                .onHover { hovered = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovered)
+        }
+    }
+}
+
+extension ButtonStyle where Self == BarButtonStyle {
+    static var bar: BarButtonStyle { BarButtonStyle() }
+    static func bar(prominent: Bool) -> BarButtonStyle { BarButtonStyle(prominent: prominent) }
 }
 
 extension ButtonStyle where Self == PillButtonStyle {
@@ -92,6 +131,72 @@ struct PopItem: Identifiable {
     var checked = false
     var dividerBefore = false
     let action: () -> Void
+}
+
+/// The way back at the top of a page: a round arrow and where it leads, large enough to be found at once.
+struct BackLink: View {
+    let title: String
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
+                    .frame(width: 38, height: 38)
+                    .background(Color.primary.opacity(hovered ? 0.22 : 0.12), in: Circle())
+                Text(title).font(.title3.weight(.semibold))
+            }
+            .foregroundStyle(hovered ? Color.primary : Color.primary.opacity(0.85))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+    }
+}
+
+/// From one item to the next: where one is, then two arrows in one shape.
+struct StepControl: View {
+    let position: String
+    let previous: (() -> Void)?
+    let next: (() -> Void)?
+    var previousHelp = ""
+    var nextHelp = ""
+
+    private func arrow(_ symbol: String, _ action: (() -> Void)?, _ help: String) -> some View {
+        StepArrow(symbol: symbol, action: action).help(help)
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text(position).font(.body.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+            HStack(spacing: 0) {
+                arrow("chevron.left", previous, previousHelp)
+                Rectangle().fill(Color.primary.opacity(0.15)).frame(width: 1, height: 18)
+                arrow("chevron.right", next, nextHelp)
+            }
+            .background(Color.primary.opacity(0.12), in: Capsule())
+        }
+    }
+}
+
+private struct StepArrow: View {
+    let symbol: String
+    let action: (() -> Void)?
+    @State private var hovered = false
+
+    var body: some View {
+        Button { action?() } label: {
+            Image(systemName: symbol).font(.system(size: 14, weight: .bold))
+                .frame(width: 46, height: 38)
+                .foregroundStyle(action == nil ? Color.primary.opacity(0.25) : .primary)
+                .background(Color.primary.opacity(hovered && action != nil ? 0.12 : 0), in: Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .onHover { hovered = $0 }
+    }
 }
 
 /// A button of the head of a list that opens a menu or holds a filter; tinted while it filters.

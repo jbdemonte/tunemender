@@ -1238,12 +1238,14 @@ struct LibraryBrowser: View {
             PopMenu(items: LibrarySort.allCases.map { sort in
                 PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
             }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly) }
+            .buttonStyle(.bar)
             .help(L("Sort") + " — " + store.sort.label)
         }
         ToolbarItem(placement: .primaryAction) {
             Button { store.selecting.toggle() } label: {
                 Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle").labelStyle(.iconOnly)
             }
+            .buttonStyle(.bar)
             .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
         }
     }
@@ -1466,23 +1468,16 @@ struct LibraryAlbumPage: View {
         let list = store.visible(onCard: store.onCard)
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            Button { store.openAlbum = nil } label: {
-                HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(store.openArtist == nil ? L("Back to albums") : L("Back to the artist")) }
-            }
-            .keyboardShortcut(.cancelAction)
-            .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the library"))"))
+            BackLink(title: store.openArtist == nil ? L("Back to albums") : L("Back to the artist")) { store.openAlbum = nil }
+                .keyboardShortcut(.cancelAction)
+                .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the library"))"))
             Spacer()
             if let index {
-                Text(L("%1$@ %2$@ of %3$@", "\(store.filter == .all ? L("Album") : store.filter.label)", "\(index + 1)", "\(list.count)"))
-                    .font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
-                Button { store.openAlbum = list[index - 1].id } label: { Label(L("Previous"), systemImage: "chevron.left") }
-                    .disabled(index == 0)
-                    .help(index > 0 ? L("Previous album: %@", "\(list[index - 1].title)") : L("First album"))
-                Button { store.openAlbum = list[index + 1].id } label: {
-                    HStack(spacing: 5) { Text(L("Next")); Image(systemName: "chevron.right") }
-                }
-                .disabled(index + 1 >= list.count)
-                .help(index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].title)") : L("Last album"))
+                StepControl(position: L("%1$@ %2$@ of %3$@", "\(store.filter == .all ? L("Album") : store.filter.label)", "\(index + 1)", "\(list.count)"),
+                            previous: index > 0 ? { store.openAlbum = list[index - 1].id } : nil,
+                            next: index + 1 < list.count ? { store.openAlbum = list[index + 1].id } : nil,
+                            previousHelp: index > 0 ? L("Previous album: %@", "\(list[index - 1].title)") : L("First album"),
+                            nextHelp: index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].title)") : L("Last album"))
             }
         }
     }

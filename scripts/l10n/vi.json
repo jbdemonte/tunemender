@@ -439,7 +439,6 @@
   "New picture %1$@×%2$@, not saved yet": "Hình ảnh mới %1$@×%2$@, chưa được lưu",
   "New profile": "Hồ sơ mới",
   "New: %1$@ — %2$@": "Mới: %1$@ — %2$@",
-  "Next": "Tiếp theo",
   "Next album: %@": "Album tiếp theo: %@",
   "Next track": "Bài hát tiếp theo",
   "No album found.": "Không tìm thấy album nào.",
@@ -508,7 +507,6 @@
   "Possible duplicate: another album has this title and this artist": "Có thể bị trùng: một album khác có cùng tên và nghệ sĩ này",
   "Prepared file unreadable": "Tệp đã chuẩn bị không đọc được",
   "Preparing the import…": "Đang chuẩn bị nhập…",
-  "Previous": "Trước",
   "Previous album: %@": "Album trước: %@",
   "Previous track": "Bài hát trước",
   "Problems first": "Ưu tiên lỗi",
@@ -721,6 +719,7 @@
   "“%@” only": "Chỉ “%@”",
   "“%@” sent": "Đã gửi “%@”",
   "“%@”: nothing reliable enough online.": "“%@”: không có gì đủ tin cậy trực tuyến.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Sửa” thu nhỏ các ảnh bìa lớn hơn hoặc nặng hơn. Với chuẩn hóa, “Sửa tất cả” còn ghi lại cả những ảnh bìa đang hiển thị được, theo định dạng an toàn nhất."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Sửa” thu nhỏ các ảnh bìa lớn hơn hoặc nặng hơn. Với chuẩn hóa, “Sửa tất cả” còn ghi lại cả những ảnh bìa đang hiển thị được, theo định dạng an toàn nhất.",
+  "← and →: 5 seconds back or forward": "← và →: lùi hoặc tới 5 giây"
  }
 }

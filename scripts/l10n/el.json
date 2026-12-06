@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Νέα εικόνα %1$@×%2$@, δεν έχει αποθηκευτεί ακόμη",
   "New profile": "Νέο προφίλ",
   "New: %1$@ — %2$@": "Νέο: %1$@ — %2$@",
-  "Next": "Επόμενο",
   "Next album: %@": "Επόμενο άλμπουμ: %@",
   "Next track": "Επόμενο κομμάτι",
   "No album found.": "Δεν βρέθηκε άλμπουμ.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Πιθανό διπλότυπο: ένα άλλο άλμπουμ έχει αυτόν τον τίτλο και αυτόν τον καλλιτέχνη",
   "Prepared file unreadable": "Το αρχείο που προετοιμάστηκε δεν διαβάζεται",
   "Preparing the import…": "Προετοιμασία εισαγωγής…",
-  "Previous": "Προηγούμενο",
   "Previous album: %@": "Προηγούμενο άλμπουμ: %@",
   "Previous track": "Προηγούμενο κομμάτι",
   "Problems first": "Πρώτα τα προβλήματα",
@@ -754,6 +752,7 @@
   "“%@” only": "Μόνο «%@»",
   "“%@” sent": "Το «%@» στάλθηκε",
   "“%@”: nothing reliable enough online.": "«%@»: τίποτα αρκετά αξιόπιστο online.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "Η «Διόρθωση» μειώνει τα εξώφυλλα που είναι μεγαλύτερα ή βαρύτερα. Με την κανονικοποίηση, η «Διόρθωση όλων» ξαναγράφει και όσα εμφανίζονται ήδη, στην ασφαλέστερη μορφή."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "Η «Διόρθωση» μειώνει τα εξώφυλλα που είναι μεγαλύτερα ή βαρύτερα. Με την κανονικοποίηση, η «Διόρθωση όλων» ξαναγράφει και όσα εμφανίζονται ήδη, στην ασφαλέστερη μορφή.",
+  "← and →: 5 seconds back or forward": "← και →: 5 δευτερόλεπτα πίσω ή μπροστά"
  }
 }

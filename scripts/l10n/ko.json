@@ -439,7 +439,6 @@
   "New picture %1$@×%2$@, not saved yet": "새 이미지 %1$@×%2$@, 아직 저장되지 않음",
   "New profile": "새 프로필",
   "New: %1$@ — %2$@": "새로운 항목: %1$@ — %2$@",
-  "Next": "다음",
   "Next album: %@": "다음 앨범: %@",
   "Next track": "다음 트랙",
   "No album found.": "앨범을 찾을 수 없습니다.",
@@ -508,7 +507,6 @@
   "Possible duplicate: another album has this title and this artist": "중복 가능성: 같은 제목과 아티스트의 다른 앨범이 있습니다",
   "Prepared file unreadable": "준비된 파일을 읽을 수 없음",
   "Preparing the import…": "가져오기를 준비하는 중…",
-  "Previous": "이전",
   "Previous album: %@": "이전 앨범: %@",
   "Previous track": "이전 트랙",
   "Problems first": "문제 있는 항목 먼저",
@@ -721,6 +719,7 @@
   "“%@” only": "“%@”만",
   "“%@” sent": "“%@” 보냄",
   "“%@”: nothing reliable enough online.": "“%@”: 온라인에서 충분히 신뢰할 만한 결과가 없습니다.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“수정”은 더 크거나 용량이 큰 커버를 줄입니다. 표준화를 켜면 “모두 수정”이 이미 표시되는 커버도 가장 안전한 형식으로 다시 씁니다."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“수정”은 더 크거나 용량이 큰 커버를 줄입니다. 표준화를 켜면 “모두 수정”이 이미 표시되는 커버도 가장 안전한 형식으로 다시 씁니다.",
+  "← and →: 5 seconds back or forward": "← 및 →: 5초 뒤로 또는 앞으로"
  }
 }

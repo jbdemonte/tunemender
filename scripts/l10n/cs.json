@@ -538,7 +538,6 @@
   "New picture %1$@×%2$@, not saved yet": "Nový obrázek %1$@×%2$@, zatím neuložen",
   "New profile": "Nový profil",
   "New: %1$@ — %2$@": "Nové: %1$@ — %2$@",
-  "Next": "Další",
   "Next album: %@": "Další album: %@",
   "Next track": "Další skladba",
   "No album found.": "Žádné album nenalezeno.",
@@ -607,7 +606,6 @@
   "Possible duplicate: another album has this title and this artist": "Možný duplikát: jiné album má stejný název a interpreta",
   "Prepared file unreadable": "Připravený soubor je nečitelný",
   "Preparing the import…": "Příprava importu…",
-  "Previous": "Předchozí",
   "Previous album: %@": "Předchozí album: %@",
   "Previous track": "Předchozí skladba",
   "Problems first": "Nejdřív problémy",
@@ -820,6 +818,7 @@
   "“%@” only": "Pouze „%@“",
   "“%@” sent": "„%@“ odesláno",
   "“%@”: nothing reliable enough online.": "„%@“: online nic dostatečně spolehlivého.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Opravit“ zmenší obaly, které jsou větší nebo objemnější. Při zapnuté normalizaci „Opravit vše“ přepíše i ty, které se již zobrazují, v nejbezpečnějším formátu."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Opravit“ zmenší obaly, které jsou větší nebo objemnější. Při zapnuté normalizaci „Opravit vše“ přepíše i ty, které se již zobrazují, v nejbezpečnějším formátu.",
+  "← and →: 5 seconds back or forward": "← a →: o 5 sekund zpět nebo vpřed"
  }
 }

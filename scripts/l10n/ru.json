@@ -538,7 +538,6 @@
   "New picture %1$@×%2$@, not saved yet": "Новое изображение %1$@×%2$@, ещё не сохранено",
   "New profile": "Новый профиль",
   "New: %1$@ — %2$@": "Новое: %1$@ — %2$@",
-  "Next": "Далее",
   "Next album: %@": "Следующий альбом: %@",
   "Next track": "Следующий трек",
   "No album found.": "Альбомы не найдены.",
@@ -607,7 +606,6 @@
   "Possible duplicate: another album has this title and this artist": "Возможный дубликат: у другого альбома такие же название и исполнитель",
   "Prepared file unreadable": "Подготовленный файл нечитаем",
   "Preparing the import…": "Подготовка импорта…",
-  "Previous": "Предыдущий",
   "Previous album: %@": "Предыдущий альбом: %@",
   "Previous track": "Предыдущий трек",
   "Problems first": "Сначала проблемные",
@@ -820,6 +818,7 @@
   "“%@” only": "Только «%@»",
   "“%@” sent": "Отправлено: «%@»",
   "“%@”: nothing reliable enough online.": "«%@»: в сети не нашлось ничего достаточно надёжного.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Исправить» уменьшает обложки, которые больше или тяжелее допустимого. При включённой нормализации «Исправить всё» дополнительно переписывает и уже отображаемые обложки в самом надёжном формате."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Исправить» уменьшает обложки, которые больше или тяжелее допустимого. При включённой нормализации «Исправить всё» дополнительно переписывает и уже отображаемые обложки в самом надёжном формате.",
+  "← and →: 5 seconds back or forward": "← и →: на 5 секунд назад или вперёд"
  }
 }

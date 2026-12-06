@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Uusi kuva %1$@×%2$@, ei vielä tallennettu",
   "New profile": "Uusi profiili",
   "New: %1$@ — %2$@": "Uusi: %1$@ — %2$@",
-  "Next": "Seuraava",
   "Next album: %@": "Seuraava albumi: %@",
   "Next track": "Seuraava kappale",
   "No album found.": "Albumeita ei löytynyt.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Mahdollinen kaksoiskappale: toisella albumilla on sama nimi ja artisti",
   "Prepared file unreadable": "Valmisteltu tiedosto ei ole luettavissa",
   "Preparing the import…": "Valmistellaan tuontia…",
-  "Previous": "Edellinen",
   "Previous album: %@": "Edellinen albumi: %@",
   "Previous track": "Edellinen kappale",
   "Problems first": "Ongelmat ensin",
@@ -754,6 +752,7 @@
   "“%@” only": "Vain ”%@”",
   "“%@” sent": "”%@” lähetetty",
   "“%@”: nothing reliable enough online.": "”%@”: verkosta ei löytynyt tarpeeksi varmaa.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "”Korjaa” pienentää suurempia tai painavampia kansikuvia. Normalisoinnin kanssa ”Korjaa kaikki” kirjoittaa uudelleen myös jo näkyvät kansikuvat turvallisimpaan muotoon."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "”Korjaa” pienentää suurempia tai painavampia kansikuvia. Normalisoinnin kanssa ”Korjaa kaikki” kirjoittaa uudelleen myös jo näkyvät kansikuvat turvallisimpaan muotoon.",
+  "← and →: 5 seconds back or forward": "← ja →: 5 sekuntia taakse tai eteen"
  }
 }

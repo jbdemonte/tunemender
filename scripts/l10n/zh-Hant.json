@@ -439,7 +439,6 @@
   "New picture %1$@×%2$@, not saved yet": "新圖片 %1$@×%2$@，尚未儲存",
   "New profile": "新設定檔",
   "New: %1$@ — %2$@": "新增：%1$@ — %2$@",
-  "Next": "下一步",
   "Next album: %@": "下一張專輯：%@",
   "Next track": "下一首曲目",
   "No album found.": "找不到專輯。",
@@ -508,7 +507,6 @@
   "Possible duplicate: another album has this title and this artist": "可能重複：另一張專輯有相同的標題與演出者",
   "Prepared file unreadable": "準備好的檔案無法讀取",
   "Preparing the import…": "正在準備匯入…",
-  "Previous": "上一步",
   "Previous album: %@": "上一張專輯：%@",
   "Previous track": "上一首曲目",
   "Problems first": "問題優先",
@@ -721,6 +719,7 @@
   "“%@” only": "僅「%@」",
   "“%@” sent": "已傳送「%@」",
   "“%@”: nothing reliable enough online.": "「%@」：網路上沒有夠可靠的結果。",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "「修正」會縮小較大或較重的封面。啟用標準化時，「全部修正」還會以最安全的格式重寫已顯示的封面。"
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "「修正」會縮小較大或較重的封面。啟用標準化時，「全部修正」還會以最安全的格式重寫已顯示的封面。",
+  "← and →: 5 seconds back or forward": "← 和 →：倒退或前進 5 秒"
  }
 }

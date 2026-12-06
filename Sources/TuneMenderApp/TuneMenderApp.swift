@@ -334,6 +334,11 @@ struct ContentView: View {
                 openSettings()
             }
             if environment["TUNEMENDER_SHOW"] == "about" { AboutCredits.show() }
+            if environment["TUNEMENDER_SHOW"] == "detail" {
+                // Opens the second album of the folder once it is read.
+                for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
+                model.selection = model.visibleAlbums.dropFirst().first?.id
+            }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -393,6 +398,7 @@ struct ContentView: View {
     private var toolbarItems: some ToolbarContent {
         if library.active != nil {
             ToolbarItem(placement: .primaryAction) {
+                Group {
                 if let job = library.coverJob {
                     Button { library.stopCoverSearch() } label: {
                         Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").labelStyle(.titleAndIcon).monospacedDigit()
@@ -411,31 +417,44 @@ struct ContentView: View {
                     .help((missing > 0 ? L("Missing covers (%@)", "\(missing)") + " — " : "")
                           + L("Search online for a cover for the albums that have none; they are kept on this Mac"))
                 }
+                }
+                .buttonStyle(.bar)
             }
             ToolbarItem(placement: .primaryAction) {
+                Group {
                 Button { library.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
                     .help(L("Refresh") + " — " + L("Look for albums added or changed; only new files are read again"))
+                }
+                .buttonStyle(.bar)
             }
         } else if model.source != nil {
-            ToolbarItem {
+            // Adding stands alone; fixing is the one coloured button; the rest shares one shape.
+            ToolbarItem(placement: .primaryAction) {
+                Group {
                 Button { model.chooseImport() } label: { Label(L("Add"), systemImage: "plus").labelStyle(.titleAndIcon) }
                     .help(L("Add music folders or files to the drive (or drop them on the window)"))
+                }
+                .buttonStyle(.bar)
             }
-            ToolbarItem {
+            ToolbarItem(placement: .primaryAction) {
+                Group {
                 Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars").labelStyle(.titleAndIcon) }
+                    .buttonStyle(.bar(prominent: model.toFixCount > 0))
+                }
+                .buttonStyle(.bar)
             }
-            ToolbarItem {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Group {
                 Button { model.showCompress = true } label: { Label(L("Free up space"), systemImage: "arrow.down.right.and.arrow.up.left").labelStyle(.titleAndIcon) }
                     .disabled(model.albums.isEmpty)
                     .help(L("Convert FLAC and large MP3s into lighter MP3s"))
-            }
-            ToolbarItem {
                 Button { model.clean() } label: { Label(L("Clean up"), systemImage: "sparkles").labelStyle(.titleAndIcon) }
                     .help(L("Delete what is not music in the music folders: .nfo, pictures, hidden macOS files…"))
-            }
-            ToolbarItem {
-                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject").labelStyle(.titleAndIcon) }
+                Button { model.eject() } label: { Label(L("Eject"), systemImage: "eject").labelStyle(.iconOnly) }
                     .disabled(!model.sourceIsVolume)
+                    .help(L("Eject"))
+                }
+                .buttonStyle(.bar)
             }
         }
     }
@@ -1539,19 +1558,15 @@ struct AlbumDetailView: View {
         let list = model.visibleAlbums
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            Button { model.selection = nil } label: { Label(L("All albums"), systemImage: "square.grid.2x2") }
+            BackLink(title: L("All albums")) { model.selection = nil }
                 .keyboardShortcut(.cancelAction)
             Spacer()
             if let index {
-                Text(L("Album %1$@ of %2$@", "\(index + 1)", "\(list.count)")).font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
-                Button { model.step(-1) } label: { Label(L("Previous"), systemImage: "chevron.left") }
-                    .disabled(index == 0)
-                    .help(index > 0 ? L("Previous album: %@", "\(list[index - 1].displayName)") : L("First album"))
-                Button { model.step(1) } label: {
-                    HStack(spacing: 5) { Text(L("Next")); Image(systemName: "chevron.right") }
-                }
-                .disabled(index + 1 >= list.count)
-                .help(index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].displayName)") : L("Last album"))
+                StepControl(position: L("Album %1$@ of %2$@", "\(index + 1)", "\(list.count)"),
+                            previous: index > 0 ? { model.step(-1) } : nil,
+                            next: index + 1 < list.count ? { model.step(1) } : nil,
+                            previousHelp: index > 0 ? L("Previous album: %@", "\(list[index - 1].displayName)") : L("First album"),
+                            nextHelp: index + 1 < list.count ? L("Next album: %@", "\(list[index + 1].displayName)") : L("Last album"))
             }
         }
     }

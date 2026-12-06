@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Yeni görüntü %1$@×%2$@, henüz kaydedilmedi",
   "New profile": "Yeni profil",
   "New: %1$@ — %2$@": "Yeni: %1$@ — %2$@",
-  "Next": "Sonraki",
   "Next album: %@": "Sonraki albüm: %@",
   "Next track": "Sonraki parça",
   "No album found.": "Albüm bulunamadı.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Olası yinelenen: başka bir albümün başlığı ve sanatçısı aynı",
   "Prepared file unreadable": "Hazırlanan dosya okunamıyor",
   "Preparing the import…": "İçe aktarma hazırlanıyor…",
-  "Previous": "Önceki",
   "Previous album: %@": "Önceki albüm: %@",
   "Previous track": "Önceki parça",
   "Problems first": "Önce sorunlular",
@@ -754,6 +752,7 @@
   "“%@” only": "Yalnızca “%@”",
   "“%@” sent": "“%@” gönderildi",
   "“%@”: nothing reliable enough online.": "“%@”: çevrimiçi yeterince güvenilir sonuç yok.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Düzelt”, daha büyük veya daha ağır kapakları küçültür. Normalleştirme açıkken “Tümünü düzelt”, zaten görüntülenenleri de en güvenli biçimde yeniden yazar."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Düzelt”, daha büyük veya daha ağır kapakları küçültür. Normalleştirme açıkken “Tümünü düzelt”, zaten görüntülenenleri de en güvenli biçimde yeniden yazar.",
+  "← and →: 5 seconds back or forward": "← ve →: 5 saniye geri veya ileri"
  }
 }

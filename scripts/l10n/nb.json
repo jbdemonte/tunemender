@@ -472,7 +472,6 @@
   "New picture %1$@×%2$@, not saved yet": "Nytt bilde %1$@×%2$@, ikke arkivert ennå",
   "New profile": "Ny profil",
   "New: %1$@ — %2$@": "Nytt: %1$@ — %2$@",
-  "Next": "Neste",
   "Next album: %@": "Neste album: %@",
   "Next track": "Neste spor",
   "No album found.": "Fant ingen album.",
@@ -541,7 +540,6 @@
   "Possible duplicate: another album has this title and this artist": "Mulig duplikat: et annet album har denne tittelen og denne artisten",
   "Prepared file unreadable": "Den klargjorte filen er uleselig",
   "Preparing the import…": "Forbereder importen …",
-  "Previous": "Forrige",
   "Previous album: %@": "Forrige album: %@",
   "Previous track": "Forrige spor",
   "Problems first": "Problemer først",
@@ -754,6 +752,7 @@
   "“%@” only": "Bare «%@»",
   "“%@” sent": "«%@» sendt",
   "“%@”: nothing reliable enough online.": "«%@»: ingenting pålitelig nok på nettet.",
-  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Reparer» forminsker omslag som er større eller tyngre. Med normalisering skriver «Reparer alle» også om de som allerede vises, i det tryggeste formatet."
+  "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Reparer» forminsker omslag som er større eller tyngre. Med normalisering skriver «Reparer alle» også om de som allerede vises, i det tryggeste formatet.",
+  "← and →: 5 seconds back or forward": "← og →: 5 sekunder tilbake eller frem"
  }
 }
