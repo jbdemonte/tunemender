@@ -1599,7 +1599,7 @@ struct AlbumDetailView: View {
                 if !album.displayArtist.isEmpty {
                     Text(album.displayArtist).font(.title2).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Text(facts + L(" · cover ") + coverCaption.prefix(1).lowercased() + coverCaption.dropFirst())
+                Text(facts + (album.mainPicture == nil && chosen == nil ? "" : L(" · cover ") + coverCaption.prefix(1).lowercased() + coverCaption.dropFirst()))
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 Text(model.relativePath(album)).font(.caption).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(1)
                 actions.padding(.top, 12)

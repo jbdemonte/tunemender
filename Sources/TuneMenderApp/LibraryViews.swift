@@ -734,7 +734,11 @@ final class LibraryStore: ObservableObject {
         let parts = wanted.split(separator: ":", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { return }
         switch parts[0] {
-        case "album": openAlbum = albums.first { $0.title.localizedCaseInsensitiveContains(parts[1]) }?.id
+        case "album":
+            // After the launch has settled: adding the folder given on the command line goes back to the grid.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+                openAlbum = albums.first { $0.title.localizedCaseInsensitiveContains(parts[1]) }?.id
+            }
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
         case "genre": mode = .albums; genreFilter = parts[1]
@@ -1272,16 +1276,11 @@ struct LibraryBrowser: View {
         let onCard = store.onCard
         let searching = !store.search.isEmpty
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1).layoutPriority(2)
-                SegmentSwitch(items: LibraryMode.allCases.map { ($0.label, $0.icon) },
-                              selected: searching ? nil : LibraryMode.allCases.firstIndex(of: store.mode)) { index in
-                    store.search = ""; store.mode = LibraryMode.allCases[index]
-                }
-                .layoutPriority(2)
-                facts
-                Spacer(minLength: 0)
-                actions.layoutPriority(1)
+            // In a narrow window the facts go first, never the names of the buttons.
+            ViewThatFits(in: .horizontal) {
+                top(searching: searching, withFacts: true)
+                top(searching: searching, withFacts: false)
+                top(searching: searching, withFacts: false, compact: true)
             }
             HStack(alignment: .center, spacing: 26) {
                 if searching {
@@ -1322,6 +1321,20 @@ struct LibraryBrowser: View {
             .overlay(alignment: .bottom) { Divider() }
         }
         .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 14)
+    }
+
+    /// `compact`: the views by their symbols alone, the last resort of a narrow window.
+    private func top(searching: Bool, withFacts: Bool, compact: Bool = false) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
+            SegmentSwitch(items: LibraryMode.allCases.map { ($0.label, $0.icon) },
+                          selected: searching ? nil : LibraryMode.allCases.firstIndex(of: store.mode), iconOnly: compact) { index in
+                store.search = ""; store.mode = LibraryMode.allCases[index]
+            }
+            if withFacts { facts.fixedSize() }
+            Spacer(minLength: 0)
+            actions.fixedSize()
+        }
     }
 
     private func tap(_ album: LibraryAlbum) {
