@@ -5,8 +5,10 @@
 #include <memory>
 #include <vector>
 
+#include <apetag.h>
 #include <fileref.h>
 #include <flacfile.h>
+#include <id3v1tag.h>
 #include <id3v2header.h>
 #include <id3v2tag.h>
 #include <mpegfile.h>
@@ -155,6 +157,23 @@ int sd_id3v2_version(const SDTagFile *file) {
 int sd_save(SDTagFile *file, int force_v23) {
     if (auto mpeg = dynamic_cast<MPEG::File *>(file->ref->file())) {
         // Keep ID3v2.3 files in 2.3, or write 2.3 when asked; never add an ID3v1 tag that was not there.
+        // An old file whose text is in an ID3v1 or APE tag only: an ID3v2 tag made to hold a picture would
+        // hide that text from every reader. What it lacks is copied into it first.
+        if (mpeg->hasID3v2Tag() || mpeg->ID3v2Tag(false)) {
+            ID3v2::Tag *v2 = mpeg->ID3v2Tag(true);
+            PropertyMap own = v2->properties();
+            if (own.isEmpty()) {
+                PropertyMap old;
+                if (mpeg->hasAPETag()) old = mpeg->APETag()->properties();
+                if (mpeg->hasID3v1Tag()) {
+                    PropertyMap v1 = mpeg->ID3v1Tag()->properties();
+                    for (auto it = v1.begin(); it != v1.end(); ++it) {
+                        if (!old.contains(it->first)) old.insert(it->first, it->second);
+                    }
+                }
+                if (!old.isEmpty()) v2->setProperties(old);
+            }
+        }
         ID3v2::Version version = (force_v23 || (file->id3v2Major != 0 && file->id3v2Major <= 3)) ? ID3v2::v3 : ID3v2::v4;
         if (!mpeg->save(MPEG::File::AllTags, File::StripNone, version, File::DoNotDuplicate)) return 0;
         file->id3v2Major = version == ID3v2::v3 ? 3 : 4;

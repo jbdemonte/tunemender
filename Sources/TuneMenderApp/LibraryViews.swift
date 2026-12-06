@@ -52,14 +52,6 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
         case .notOnCard: return L("Not on the drive")
         }
     }
-    var icon: String {
-        switch self {
-        case .all: return "square.grid.2x2"
-        case .toCheck: return "questionmark.circle"
-        case .compilations: return "person.3"
-        case .notOnCard: return "sdcard"
-        }
-    }
 }
 
 /// How the collection is browsed.
@@ -232,6 +224,11 @@ final class LibraryStore: ObservableObject {
         return roots
     }
 
+    /// The location, of any collection, that is this folder, holds it or lies inside it.
+    func location(overlapping folder: URL, except: UUID? = nil) -> MusicSource? {
+        sources.first { source in source.id != except && (root(source).map { MusicSource.overlap($0, folder) } ?? false) }
+    }
+
     private var allRoots: [UUID: URL] {
         var roots: [UUID: URL] = [:]
         for source in sources { if let url = root(source) { roots[source.id] = url } }
@@ -327,7 +324,7 @@ final class LibraryStore: ObservableObject {
         volumes = MountedVolume.current()
         convertOldLibraries()
         if unified { gather() }
-        guard let shown = active else { loadedID = nil; return }
+        guard let shown = active else { return }
         if !isConnected(shown) {
             if let model, model.player.libraryAlbumID != nil { model.player.stop() }
             stopCoverSearch()
@@ -380,7 +377,9 @@ final class LibraryStore: ObservableObject {
     func addFolders(to id: UUID) { add(chooseFolders(), to: id) }
 
     /// Adds folders as places: to the given collection, else to the only one, else (separate collections) to a new one.
-    func add(_ folders: [URL], to wanted: UUID? = nil) {
+    func add(_ folders: [URL], to wanted: UUID? = nil, replacing: UUID? = nil) {
+        // The read that follows is a job: not while another one runs.
+        if let model, model.isBusy { model.message = L("A job is already running: wait for it to finish."); return }
         var isDirectory: ObjCBool = false
         var added: [MusicSource] = []
         for folder in folders where FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory) && isDirectory.boolValue {
@@ -388,6 +387,16 @@ final class LibraryStore: ObservableObject {
             if let same = sources.first(where: { $0.media == place.media && $0.subpath == place.subpath }) {
                 // Already known: just show where it is.
                 if let home = libraries.first(where: { $0.sources.contains(same.id) }) { activeID = home.id; openAlbum = nil }
+                continue
+            }
+            // The drive at hand is fixed and converted in place: it is not part of the collection.
+            if let drive = model?.source, MusicSource.overlap(drive, folder) {
+                model?.message = L("“%@” is open as a drive: it cannot also be a location of the collection.", folder.lastPathComponent)
+                continue
+            }
+            // A folder and one of its subfolders would show every track twice.
+            if let other = location(overlapping: folder, except: replacing) {
+                model?.message = L("“%1$@” and the location “%2$@” contain one another: only one of them can be a location.", folder.lastPathComponent, other.label)
                 continue
             }
             sources.append(place)
@@ -415,6 +424,8 @@ final class LibraryStore: ObservableObject {
     /// Forgets a place and its index. Nothing is deleted on its medium.
     func removeSource(_ id: UUID) {
         SourceIndex.remove(id)
+        refreshed[id.uuidString] = nil
+        UserDefaults.standard.set(refreshed, forKey: "libraryRefreshed")
         for index in libraries.indices { libraries[index].sources.removeAll { $0 == id } }
         sources.removeAll { $0.id == id }
         if sourceFilter == id { sourceFilter = nil }
@@ -426,7 +437,7 @@ final class LibraryStore: ObservableObject {
     func replaceSource(_ id: UUID, with folder: URL) {
         guard let home = libraries.first(where: { $0.sources.contains(id) }) else { return }
         let before = sources.count
-        add([folder], to: home.id)
+        add([folder], to: home.id, replacing: id)
         if sources.count > before { removeSource(id) }
     }
 
@@ -742,8 +753,12 @@ final class LibraryStore: ObservableObject {
         panel.prompt = L("Refresh")
         panel.message = L("Choose a folder of “%@” to read again", "\(library.name)")
         guard panel.runModal() == .OK, let folder = panel.url else { return }
-        let inside = places.values.contains { folder.path == $0.path || folder.path.hasPrefix(MusicSource.slashed($0.path)) }
-        guard inside else {
+        // A location itself: the same as choosing it in the menu, and its date is then known.
+        if let whole = places.first(where: { $0.value.standardizedFileURL.path == folder.standardizedFileURL.path }) {
+            refresh(.place(whole.key))
+            return
+        }
+        guard places.values.contains(where: { folder.path.hasPrefix(MusicSource.slashed($0.path)) }) else {
             model.message = L("“%1$@” is not in “%2$@”: add it as a location first.", folder.lastPathComponent, library.name)
             return
         }
@@ -769,7 +784,9 @@ final class LibraryStore: ObservableObject {
         let prefixes = folders.map { MusicSource.slashed($0.path) }
         let whole = scope == .all
         let known = whole ? tracks : tracks.filter { track in prefixes.contains { track.path.hasPrefix($0) } }
-        let others = whole ? [] : tracks.filter { track in !prefixes.contains { track.path.hasPrefix($0) } }
+        let shownBefore = tracks
+        // A folder inside a location that is there: found empty, its music is gone for good.
+        let trustsEmpty: Bool = { if case .folder = scope { return true } else { return false } }()
         let first = tracks.isEmpty
         let name: String = {
             switch scope {
@@ -780,7 +797,7 @@ final class LibraryStore: ObservableObject {
         }()
         defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = name }
         model.run(first ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, work: { _, flag in
-            LibraryIndex.refresh(folders: folders, known: known, status: { status in
+            LibraryIndex.refresh(folders: folders, known: known, trustsEmpty: trustsEmpty, status: { status in
                 Task { @MainActor in
                     // A late message must not bring back an earlier stage.
                     guard let shown = model.progress, !(shown.library?.reading == true && !status.reading) else { return }
@@ -788,22 +805,27 @@ final class LibraryStore: ObservableObject {
                 }
             }, shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
-            guard let self, self.activeID == library.id else { return }
+            guard let self else { return }
             let before = Set(known.map(\.path)), after = Set(result.tracks.map(\.path))
-            let all = others + result.tracks
-            for (id, root) in places { SourceIndex.save(all, id: id, root: root) }
+            // What was read is kept whatever happened meanwhile: another collection shown, a location removed
+            // or a volume gone. What lies outside the folders walked comes from what is known now.
+            let isShown = self.activeID == library.id && self.loadedID == library.id
+            let outside = (isShown ? self.tracks : shownBefore).filter { track in !prefixes.contains { track.path.hasPrefix($0) } }
+            let all = outside + result.tracks
+            let kept = places.filter { place in self.sources.contains { $0.id == place.key } }
+            for (id, root) in kept { SourceIndex.save(all, id: id, root: root) }
             // A location walked to its end is up to date as of now; a folder alone says nothing of the rest.
             if !result.cancelled {
                 let now = Date().timeIntervalSince1970
                 let unreachable = Set(result.unreachable)
-                for (id, root) in places where !unreachable.contains(root.path) {
+                for (id, root) in kept where !unreachable.contains(root.path) {
                     if whole || scope == .place(id) { self.refreshed[id.uuidString] = now }
                 }
                 UserDefaults.standard.set(self.refreshed, forKey: "libraryRefreshed")
             }
-            self.loadedSignature = self.signature(library)
-            self.tracks = all
-            self.regroup()
+            guard isShown else { return }
+            // From the indexes just saved, for the locations that are there now.
+            self.reload()
             var lines: [String] = []
             if !result.unreachable.isEmpty {
                 lines.append(L("Folder not accessible: ") + result.unreachable.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
@@ -1282,8 +1304,7 @@ struct LibraryBrowser: View {
             }
             .buttonStyle(.pill(store.selecting ? .primary : .secondary))
             .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
-            PopMenu(items: refreshItems) { MenuChip(title: L("Refresh"), icon: "arrow.clockwise") }
-                .buttonStyle(.plain)
+            PopMenu(items: refreshItems) { Label(L("Refresh"), systemImage: "arrow.clockwise") }
                 .help(L("Look for albums added or changed; only new files are read again"))
         }
         .buttonStyle(.pill)
@@ -1337,72 +1358,49 @@ struct LibraryBrowser: View {
         }
     }
 
-    /// The filter of the albums: a menu with the count of each, or the one chosen, removed by a click.
-    @ViewBuilder private func filterMenu(onCard: Set<String>) -> some View {
-        if store.filter != .all {
-            Button { store.filter = .all } label: {
-                MenuChip(title: store.filter.label, icon: "line.3.horizontal.decrease", active: true, closes: true)
-            }
-            .buttonStyle(.plain).help(L("All"))
-        } else {
-            PopMenu(items: LibraryFilter.allCases.map { filter in
-                PopItem(title: filter.label + " · \(store.count(filter, onCard: onCard))",
-                        icon: filter.icon, checked: store.filter == filter) { store.filter = filter }
-            }) { MenuChip(title: L("Filter"), icon: "line.3.horizontal.decrease") }
-            .buttonStyle(.plain)
-        }
-    }
-
-    /// The head of the collection, on two lines, as the page of a drive. First its name in large, what it
-    /// weighs, when it was read, and what is done to it. Then what is looked at — albums, artists or
-    /// genres — as tabs, with the filters, the search and the order.
-    private func head(shown: Int) -> some View {
+    /// The head of the collection, on two lines, as the page of a drive. First its name in large, the
+    /// switch between albums, artists and genres, what it weighs, when it was read, and what is done to
+    /// it. Then the tabs of the view shown, with the search and the order.
+    private var head: some View {
         let onCard = store.onCard
         let searching = !store.search.isEmpty
-        func count(_ mode: LibraryMode) -> Int {
-            switch mode {
-            case .albums: return store.albums.count
-            case .artists: return store.artists.count
-            case .genres: return Set(store.albums.map(\.genre)).count
-            }
-        }
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                    facts
+            HStack(alignment: .center, spacing: 14) {
+                Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1).layoutPriority(2)
+                SegmentSwitch(items: LibraryMode.allCases.map { ($0.label, $0.icon) },
+                              selected: searching ? nil : LibraryMode.allCases.firstIndex(of: store.mode)) { index in
+                    store.search = ""; store.mode = LibraryMode.allCases[index]
                 }
-                Spacer(minLength: 12)
-                actions
+                .layoutPriority(2)
+                facts
+                Spacer(minLength: 0)
+                actions.layoutPriority(1)
             }
             HStack(alignment: .center, spacing: 26) {
-                ForEach(LibraryMode.allCases) { mode in
-                    FilterTab(title: mode.label, count: count(mode), selected: store.mode == mode && !searching) {
-                        store.search = ""; store.mode = mode
+                if searching {
+                    FilterTab(title: L("Search"), selected: true) {}
+                } else if store.mode == .albums {
+                    ForEach(LibraryFilter.allCases) { filter in
+                        FilterTab(title: filter.label, count: store.count(filter, onCard: onCard),
+                                  tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
                     }
+                } else if store.mode == .artists {
+                    FilterTab(title: L("By name"), count: artistsByCount ? nil : store.artists.count, selected: !artistsByCount) { artistsByCount = false }
+                    FilterTab(title: L("By number of albums"), count: artistsByCount ? store.artists.count : nil, selected: artistsByCount) { artistsByCount = true }
+                } else {
+                    FilterTab(title: L("All genres"), count: Set(store.albums.map(\.genre)).count, selected: true) {}
                 }
-                if searching { FilterTab(title: L("Search"), selected: true) {} }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
-                    if store.mode == .albums, !searching {
-                        filterMenu(onCard: onCard)
-                        narrowing
-                    }
+                    if store.mode == .albums, !searching { narrowing }
                     SearchField(text: $store.search, prompt: L("Artist, album, track or genre"))
-                        .frame(maxWidth: 260)
+                        .frame(maxWidth: 280)
                     if store.mode == .albums, !searching {
                         PopMenu(items: LibrarySort.allCases.map { sort in
                             PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
                         }) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
                         .buttonStyle(.plain)
                         .help(L("Sort") + " — " + store.sort.label)
-                    } else if store.mode == .artists, !searching {
-                        PopMenu(items: [
-                            PopItem(title: L("By name"), icon: "textformat", checked: !artistsByCount) { artistsByCount = false },
-                            PopItem(title: L("By number of albums"), icon: "square.stack", checked: artistsByCount) { artistsByCount = true },
-                        ]) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
-                        .buttonStyle(.plain)
-                        .help(L("Sort") + " — " + (artistsByCount ? L("By number of albums") : L("By name")))
                     }
                 }
                 .padding(.bottom, 8)
@@ -1507,7 +1505,7 @@ struct LibraryBrowser: View {
                     .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24).padding(.top, 12)
             }
-            head(shown: albums.count)
+            head
             if !store.search.isEmpty {
                 LibrarySearchResults()
             } else if store.mode == .artists {

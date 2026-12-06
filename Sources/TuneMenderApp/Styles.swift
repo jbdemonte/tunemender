@@ -218,6 +218,34 @@ struct MenuChip: View {
 }
 
 
+/// A switch between the views of a page: one block, the view shown raised in it.
+struct SegmentSwitch: View {
+    let items: [(title: String, icon: String)]
+    let selected: Int?
+    let action: (Int) -> Void
+    @State private var hovered: Int?
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                Button { action(index) } label: {
+                    Label(item.title, systemImage: item.icon)
+                        .font(.body.weight(selected == index ? .semibold : .medium)).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .foregroundStyle(selected == index ? Color.primary : (hovered == index ? Color.primary : .secondary))
+                        .background(selected == index ? Color.primary.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }
+            }
+        }
+        .padding(3)
+        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .animation(.easeOut(duration: 0.15), value: selected)
+    }
+}
+
 /// One tab of a row of states: its name, its count, and a line under the one shown.
 struct FilterTab: View {
     let title: String

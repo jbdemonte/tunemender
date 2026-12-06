@@ -92,7 +92,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var sanitized: Profile {
         var copy = self
         copy.coverMaxSide = min(max(coverMaxSide, 100), 4000)
-        copy.coverMaxKilobytes = max(coverMaxKilobytes, 0)
+        copy.coverMaxKilobytes = min(max(coverMaxKilobytes, 0), 100_000)
         copy.mp3ThresholdKbps = min(max(mp3ThresholdKbps, 96), 320)
         copy.reads.insert(.mp3)
         if copy.name.trimmingCharacters(in: .whitespaces).isEmpty { copy.name = L("Profile") }

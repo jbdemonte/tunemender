@@ -426,7 +426,9 @@ public enum LibraryIndex {
 
     /// Walks the folders and reads only the files that are new or whose size or date changed.
     /// Reads, never writes, in `folders`. A cancelled pass keeps what is known of the files not reached.
-    public static func refresh(folders: [URL], known: [LibraryTrack], covers: URL? = coverDirectory,
+    /// `trustsEmpty`: a folder found without music is believed (a folder inside a location that is there);
+    /// otherwise it is taken for a lost mount point and what was known of it is kept.
+    public static func refresh(folders: [URL], known: [LibraryTrack], covers: URL? = coverDirectory, trustsEmpty: Bool = false,
                                progress: ((Int, Int) -> Void)? = nil, status: ((Status) -> Void)? = nil,
                                shouldContinue: () -> Bool = { true }) -> Refresh {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
@@ -477,7 +479,7 @@ public enum LibraryIndex {
         var unreachable: [Int] = []
         for (position, folder) in folders.enumerated() {
             let missing = !FileManager.default.fileExists(atPath: folder.path)
-            let empty = !files.contains { isUnder($0.url.path, position) } && known.contains { isUnder($0.path, position) }
+            let empty = !trustsEmpty && !files.contains { isUnder($0.url.path, position) } && known.contains { isUnder($0.path, position) }
             if missing || empty { unreachable.append(position) }
         }
         let kept = known.filter { track in unreachable.contains { isUnder(track.path, $0) } }

@@ -592,7 +592,9 @@ final class AppModel: ObservableObject {
         refreshVolumes()
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
-        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself { open(volume: inserted[0]); return }
+        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
+            open(volume: inserted[0]); return
+        }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
             stopDrivePlayback()
             self.source = nil
@@ -612,6 +614,11 @@ final class AppModel: ObservableObject {
         guard !isBusy else { return }
         guard (try? FileManager.default.contentsOfDirectory(atPath: url.path)) != nil else {
             message = L("Cannot read “%@”. If macOS denied access, allow TuneMender in System Settings › Privacy & Security › Files and Folders, or use “Open Folder…”.", "\(url.lastPathComponent)")
+            return
+        }
+        // A drive is fixed, cleaned and converted in place: never a folder of the collection.
+        if let place = library.location(overlapping: url) {
+            message = L("“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.", url.lastPathComponent, place.label)
             return
         }
         stopDrivePlayback()
@@ -634,10 +641,14 @@ final class AppModel: ObservableObject {
                                   place: Progress.Place = .card,
                                   work: @escaping @Sendable (_ progress: @escaping @Sendable (Int, Int) -> Void, _ flag: CancelFlag) -> T,
                                   completion: @escaping @MainActor (T) -> Void) {
+        // One job at a time: a second one would take over the progress and the cancel button of the first.
+        guard progress == nil else { message = L("A job is already running: wait for it to finish."); return }
         // Anything that may rewrite or remove files needs the player to let go of them first.
         // Music played from the collection goes on while a job runs on the drive.
         if !keepsPlaying { if place == .collection { player.stop() } else { stopDrivePlayback() } }
         let flag = CancelFlag()
+        // Quitting was asked for: what a finished job starts next does nothing.
+        if quitsWhenIdle { flag.cancel() }
         cancelFlag = flag
         progress = Progress(title: title, keepsPlaying: keepsPlaying)
         progress?.place = place
@@ -654,11 +665,17 @@ final class AppModel: ObservableObject {
             await MainActor.run {
                 model.progress = nil
                 completion(result)
+                // The file at hand is finished: now the app may go.
+                if model.quitsWhenIdle, model.progress == nil { NSApp.reply(toApplicationShouldTerminate: true) }
             }
         }
     }
 
     func cancel() { cancelFlag.cancel() }
+
+    /// Set when the user quits during a job: the job is cancelled and the app leaves once the file
+    /// being written is finished, never in the middle of it.
+    var quitsWhenIdle = false
 
     /// One step of a job on the card: the file handled, and what is done to it.
     struct Step: Sendable {

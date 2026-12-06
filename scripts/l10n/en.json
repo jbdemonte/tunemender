@@ -134,13 +134,16 @@
   }
  },
  "strings": {
+  "A job is already running: wait for it to finish.": "A job is already running: wait for it to finish.",
   "Choose a folder of “%@” to read again": "Choose a folder of “%@” to read again",
-  "Filter": "Filter",
   "One folder…": "One folder…",
   "The whole collection": "The whole collection",
   "updated %@": "updated %@",
   "updated just now": "updated just now",
+  "“%1$@” and the location “%2$@” contain one another: only one of them can be a location.": "“%1$@” and the location “%2$@” contain one another: only one of them can be a location.",
+  "“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.": "“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.",
   "“%1$@” is not in “%2$@”: add it as a location first.": "“%1$@” is not in “%2$@”: add it as a location first.",
+  "“%@” is open as a drive: it cannot also be a location of the collection.": "“%@” is open as a drive: it cannot also be a location of the collection.",
   "“%@” up to date": "“%@” up to date"
  }
 }

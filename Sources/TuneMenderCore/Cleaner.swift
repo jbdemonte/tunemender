@@ -14,7 +14,7 @@ public enum Cleaner {
                 var isDirectory: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
                 if isDirectory.boolValue {
-                    if !untouchedDirectories.contains(name) { folders.append(url) }
+                    if !untouchedDirectories.contains(name), !Scanner.isLink(url) { folders.append(url) }
                 } else if name.hasPrefix("._") || name == ".DS_Store" {
                     result.append(url)
                 }
@@ -47,7 +47,7 @@ public enum Cleaner {
                 var isDirectory: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
                 if isDirectory.boolValue {
-                    if name != "System Volume Information" { children.append(url) }
+                    if name != "System Volume Information", !Scanner.isLink(url) { children.append(url) }
                     continue
                 }
                 let kind = url.pathExtension.lowercased()

@@ -6,6 +6,14 @@ tags='-metadata title=Titre -metadata artist=Artiste -metadata album=Album -meta
 gen() { rate=$1; shift; ffmpeg -nostdin -v error -y -f lavfi -i "anullsrc=r=$rate:cl=stereo" -t 1 $tags "$@"; }
 gen 44100 -c:a libmp3lame -b:a 32k -id3v2_version 3 v23.mp3
 gen 44100 -c:a libmp3lame -b:a 32k -id3v2_version 4 v24.mp3
+# An old rip: its tags are in an ID3v1 block only.
+gen 44100 -c:a libmp3lame -b:a 32k -id3v2_version 0 v1.mp3
+python3 - <<'PY'
+field = lambda text, size: text.encode("latin-1").ljust(size, b"\x00")
+block = b"TAG" + field("Titre", 30) + field("Artiste", 30) + field("Album", 30) + b"2020" + field("", 28) + b"\x00\x03" + b"\xff"
+assert len(block) == 128
+open("v1.mp3", "ab").write(block)
+PY
 gen 44100 -c:a flac cd.flac
 gen 192000 -c:a flac -sample_fmt s32 -bits_per_raw_sample 24 hires.flac
 gen 44100 -c:a aac -b:a 32k aac.m4a

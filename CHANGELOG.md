@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Safer with your collection.** A folder of the collection can no longer be opened as a drive, nor a drive added as a location; symbolic links are never followed when fixing, cleaning or deleting; a location and one of its subfolders cannot both be locations. Quitting during a job waits for the file being written. `tunemender fix` converts to MP3 only with `--convert`. Adding a cover to an old MP3 with ID3v1 tags only keeps its title, artist and album.
+- Collection: header with its name, a switch Albums / Artists / Genres, tracks, size and when it was last read; "Refresh" can read the whole collection, one location or one folder. Music played from the collection goes on when a drive is ejected, opened or fixed.
 - **Nothing to install.** A release now carries its own ffmpeg, built by the project for the formats TuneMender converts. Settings › General says which ffmpeg is used and its version; a path given there still comes first.
 - Collection: the precise genres of a family are in one "Style" menu instead of a row that ran off the window; menu rows no longer miss clicks while music plays; the album shown from the player is framed more visibly; the genre view no longer comes up empty before genres are read. "Fix all" says why each album is fixed.
 - Collection: it comes first in the sidebar; a pencil on it opens its window (name, locations with their path, change a folder, remove, add, show one location only). The view switch, sort, selection and search moved into the window toolbar.

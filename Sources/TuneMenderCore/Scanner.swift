@@ -38,7 +38,7 @@ public enum Scanner {
         for name in names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) where !name.hasPrefix(".") {
             let url = folder.appendingPathComponent(name)
             var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else { continue }
+            guard !isLink(url), FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else { continue }
             let ext = url.pathExtension.lowercased()
             if AudioKind.unsupportedExtensions.contains(ext) { album.unsupportedFileCount += 1; continue }
             guard AudioKind.from(extension: ext) != nil else { continue }
@@ -55,7 +55,13 @@ public enum Scanner {
         return album
     }
 
-    /// Every folder under `root` (root included) that is not hidden.
+    /// A symbolic link. What is fixed, cleaned or deleted under a folder stays in that folder: a link may
+    /// lead anywhere, to the collection for one, so links are neither followed nor taken for music.
+    public static func isLink(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+    }
+
+    /// Every folder under `root` (root included) that is not hidden nor reached through a link.
     public static func albumFolders(under root: URL) -> [URL] {
         var folders = [root]
         var index = 0
@@ -66,7 +72,7 @@ public enum Scanner {
             for name in names.sorted() where !name.hasPrefix(".") {
                 let url = folder.appendingPathComponent(name)
                 var isDirectory: ObjCBool = false
-                if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                if !isLink(url), FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue {
                     folders.append(url)
                 }
             }

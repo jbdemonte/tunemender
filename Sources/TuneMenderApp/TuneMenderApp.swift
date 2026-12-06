@@ -22,8 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for window in sender.windows where window.identifier?.rawValue.hasPrefix("main") == true { window.makeKeyAndOrderFront(nil) }
             return .terminateCancel
         }
+        // The file being written is finished first: the app leaves when the job has stopped.
+        guard model.isBusy else { return .terminateNow }
+        model.quitsWhenIdle = true
         model.cancel()
-        return .terminateNow
+        return .terminateLater
     }
 }
 

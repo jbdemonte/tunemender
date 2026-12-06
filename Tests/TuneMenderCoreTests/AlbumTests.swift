@@ -210,6 +210,36 @@ final class AlbumTests: XCTestCase {
 
     // MARK: Writing
 
+    /// An old rip with ID3v1 tags only: the ID3v2 tag made for the picture must not hide them.
+    func testCoverOnAnID3v1OnlyFileKeepsItsTags() throws {
+        let folder = scratch.folder("Old")
+        let url = scratch.add("v1.mp3", to: folder)
+        let before = tags(of: url)
+        XCTAssertEqual(before["TITLE"], "Titre")
+        XCTAssertEqual(before["ARTIST"], "Artiste")
+        embed(TestImage.canonical(), in: url)
+        XCTAssertEqual(tags(of: url), before)
+        XCTAssertEqual(scan(folder).tracks[0].pictures.count, 1)
+    }
+
+    /// Links may lead to the collection: what is behind them is neither scanned nor offered for cleaning.
+    func testLinksAreNotFollowed() throws {
+        let root = scratch.folder("Drive")
+        scratch.add("v23.mp3", to: scratch.folder("Drive/Album"))
+        let elsewhere = scratch.folder("Collection/Kept")
+        let outside = scratch.add("v24.mp3", to: elsewhere)
+        try Data("notes".utf8).write(to: elsewhere.appendingPathComponent("notes.txt"))
+        try Data().write(to: elsewhere.appendingPathComponent("._v24.mp3"))
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Linked"), withDestinationURL: elsewhere)
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Album/02.mp3"), withDestinationURL: outside)
+
+        let albums = Scanner.scan(root).albums
+        XCTAssertEqual(albums.map(\.folder.lastPathComponent), ["Album"])
+        XCTAssertEqual(albums[0].tracks.map(\.url.lastPathComponent), ["v23.mp3"])
+        XCTAssertTrue(Cleaner.uselessFiles(under: root).isEmpty)
+        XCTAssertTrue(Cleaner.junkFiles(under: root).isEmpty)
+    }
+
     func testFixWritesOneConformingCoverAndKeepsEverythingElse() throws {
         let folder = scratch.folder("All")
         var before: [URL: [String: String]] = [:]

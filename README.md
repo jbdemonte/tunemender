@@ -79,8 +79,8 @@ The tests never touch a real drive or collection: everything runs in temporary f
 A small `tunemender` tool exposes the core without the interface:
 
 ```sh
-swift run tunemender scan <path> [--json]
-swift run tunemender fix <path> [--all] [--dry-run]
+swift run tunemender scan <path> [--json] [--convert]
+swift run tunemender fix <path> [--all] [--dry-run] [--convert]
 swift run tunemender import <destination> <files or folders…> [--dry-run]
 swift run tunemender library <folder> [index file] [--check] [--quick]
 ```

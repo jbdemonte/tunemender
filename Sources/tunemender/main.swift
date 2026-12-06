@@ -10,10 +10,13 @@ func fail(_ message: String) -> Never {
 
 let usage = """
 usage:
-  tunemender scan <path> [--json]
-  tunemender fix <path> [--all] [--dry-run]
+  tunemender scan <path> [--json] [--convert]
+  tunemender fix <path> [--all] [--dry-run] [--convert]
   tunemender import <destination> <files or folders…> [--dry-run]
   tunemender library <folder> [index file] [--check] [--quick]
+
+  --convert: FLAC, M4A and OGG files are to be turned into MP3 (the originals are deleted once the
+             MP3 is checked). Without it, scan and fix leave every format as it is.
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -41,6 +44,13 @@ func printReport(_ report: FixReport) {
     if report.cancelled { print("Cancelled.") }
     if report.volumeLost { print("The volume disappeared during the operation.") }
     if let backup = report.backupDirectory { print("Backup: \(backup.path)") }
+}
+
+// Converting deletes the originals: only when asked for. Importing converts copies, never the source.
+if ["scan", "fix"].contains(command), !flags.contains("--convert") {
+    var profile = Profile.standard
+    profile.reads = Set(AudioKind.allCases)
+    Profile.current = profile
 }
 
 switch command {

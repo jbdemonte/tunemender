@@ -259,6 +259,34 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertEqual(LibraryIndex.refresh(folders: [more], known: two, covers: covers).tracks.map(\.fileName), ["a.mp3"])
     }
 
+    /// One folder inside a location that is there, read again alone: found empty, its music is forgotten.
+    func testAnEmptiedFolderReadAloneIsForgotten() throws {
+        let library = scratch.folder("library"), covers = scratch.folder("covers")
+        let album = scratch.folder("library/Artiste/Album")
+        scratch.add("v23.mp3", to: album, as: "01.mp3")
+        let known = LibraryIndex.refresh(folders: [library], known: [], covers: covers).tracks
+        try FileManager.default.removeItem(at: album.appendingPathComponent("01.mp3"))
+        let artist = library.appendingPathComponent("Artiste")
+        let pass = LibraryIndex.refresh(folders: [artist], known: known, covers: covers, trustsEmpty: true)
+        XCTAssertTrue(pass.tracks.isEmpty)
+        XCTAssertTrue(pass.unreachable.isEmpty)
+        // A folder that is not there at all is still not believed.
+        try FileManager.default.removeItem(at: artist)
+        XCTAssertEqual(LibraryIndex.refresh(folders: [artist], known: known, covers: covers, trustsEmpty: true).tracks.count, 1)
+    }
+
+    /// A drive must never share a file with the collection: same folder, inside it, around it, or through a link.
+    func testOverlapOfTwoFolders() throws {
+        let music = scratch.folder("Music"), rock = scratch.folder("Music/Rock"), other = scratch.folder("Music2")
+        XCTAssertTrue(MusicSource.overlap(music, music))
+        XCTAssertTrue(MusicSource.overlap(music, rock))
+        XCTAssertTrue(MusicSource.overlap(rock, music))
+        XCTAssertFalse(MusicSource.overlap(music, other))
+        let link = scratch.url.appendingPathComponent("ForCar")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: rock)
+        XCTAssertTrue(MusicSource.overlap(link, music))
+    }
+
     func testStatusFollowsThePass() throws {
         let library = scratch.folder("library"), covers = scratch.folder("covers")
         let album = library.appendingPathComponent("Artiste/Album")

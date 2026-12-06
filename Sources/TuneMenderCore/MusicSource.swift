@@ -76,6 +76,14 @@ public struct MusicSource: Codable, Identifiable, Equatable, Sendable {
 
     public static func slashed(_ path: String) -> String { path.hasSuffix("/") ? path : path + "/" }
 
+    /// True when the two folders are the same, or one lies inside the other, links resolved.
+    /// A drive is fixed, cleaned and converted in place: it must never share a file with the collection.
+    public static func overlap(_ first: URL, _ second: URL) -> Bool {
+        let a = slashed(first.resolvingSymlinksInPath().standardizedFileURL.path)
+        let b = slashed(second.resolvingSymlinksInPath().standardizedFileURL.path)
+        return a.hasPrefix(b) || b.hasPrefix(a)
+    }
+
     /// The volume a folder lies on: the one with the longest mount point above it.
     public static func volume(of folder: URL, in volumes: [MountedVolume]) -> MountedVolume? {
         let path = slashed(folder.standardizedFileURL.path)
