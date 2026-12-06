@@ -581,6 +581,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Stops the music only when it is played from the drive: what comes from the collection is
+    /// elsewhere, and ejecting, opening or fixing a drive does not touch it.
+    func stopDrivePlayback() {
+        if player.libraryAlbumID == nil { player.stop() }
+    }
+
     private func volumesChanged() {
         let known = Set(volumes.map(\.url))
         refreshVolumes()
@@ -588,7 +594,7 @@ final class AppModel: ObservableObject {
         let inserted = volumes.filter { !known.contains($0.url) }
         if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself { open(volume: inserted[0]); return }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
-            player.stop()
+            stopDrivePlayback()
             self.source = nil
             albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
         }
@@ -608,7 +614,7 @@ final class AppModel: ObservableObject {
             message = L("Cannot read “%@”. If macOS denied access, allow TuneMender in System Settings › Privacy & Security › Files and Folders, or use “Open Folder…”.", "\(url.lastPathComponent)")
             return
         }
-        player.stop()
+        stopDrivePlayback()
         library.activeID = nil
         source = url
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
@@ -629,7 +635,8 @@ final class AppModel: ObservableObject {
                                   work: @escaping @Sendable (_ progress: @escaping @Sendable (Int, Int) -> Void, _ flag: CancelFlag) -> T,
                                   completion: @escaping @MainActor (T) -> Void) {
         // Anything that may rewrite or remove files needs the player to let go of them first.
-        if !keepsPlaying { player.stop() }
+        // Music played from the collection goes on while a job runs on the drive.
+        if !keepsPlaying { if place == .collection { player.stop() } else { stopDrivePlayback() } }
         let flag = CancelFlag()
         cancelFlag = flag
         progress = Progress(title: title, keepsPlaying: keepsPlaying)
@@ -984,7 +991,7 @@ final class AppModel: ObservableObject {
             warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
             confirmLabel: L("Delete"), subjects: [subject(album)]) { [weak self] in
             guard let self else { return }
-            self.player.stop()
+            self.stopDrivePlayback()
             do {
                 let freed = try Remover.delete(album, root: source)
                 self.chosenCovers[album.folder] = nil
@@ -1045,7 +1052,7 @@ final class AppModel: ObservableObject {
         let isOpen = openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path
         if isOpen {
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
-            player.stop()
+            stopDrivePlayback()
         }
         do {
             try NSWorkspace.shared.unmountAndEjectDevice(at: url)
