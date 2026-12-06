@@ -326,7 +326,8 @@ public enum LibraryGrouper {
         // Disc numbers left on a few files of an album numbered straight through (1 to 100, two of them
         // marked "disc 2") are noise: every track has its own number, so this is one disc.
         let numbers = tracks.compactMap(\.number)
-        if Set(tracks.map(\.disc)).count > 1, numbers.count == tracks.count, Set(numbers).count == numbers.count,
+        // From 1 to the last without a gap: the rest of a double album keeps its discs.
+        if Set(tracks.map(\.disc)).count > 1, numbers.count == tracks.count, numbers.sorted() == Array(1...max(tracks.count, 1)),
            Set(tracks.map(\.folder)).count == 1 {
             for index in tracks.indices { tracks[index].discNumber = "" }
             stray = true

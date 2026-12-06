@@ -161,6 +161,7 @@ final class LibraryStore: ObservableObject {
         // Saved by their English name, so that changing the language keeps them.
         UserDefaults.standard.set(manualGenres.mapValues { $0.isEmpty ? $0 : Genres.saved($0) }, forKey: "libraryGenres")
         regroup()
+        model?.toast(L("Genre changed"), album.title)
     }
 
     /// From the player bar: the grid on the album being played; a second click opens its page.
@@ -245,7 +246,9 @@ final class LibraryStore: ObservableObject {
 
     /// The location, of any collection, that is this folder, holds it or lies inside it.
     func location(overlapping folder: URL, except: UUID? = nil) -> MusicSource? {
-        sources.first { source in source.id != except && (root(source).map { MusicSource.overlap($0, folder) } ?? false) }
+        // Asked of the disk each time: this guards the collection against being opened as a drive, and a
+        // folder may have come back since the roots were last looked up.
+        sources.first { source in source.id != except && (source.root(in: volumes).map { MusicSource.overlap($0, folder) } ?? false) }
     }
 
     private var allRoots: [UUID: URL] {
@@ -557,21 +560,16 @@ final class LibraryStore: ObservableObject {
         var missing = albumsWithoutCover()
         let retrying = missing.isEmpty
         if retrying { missing = albumsWithoutCover(retry: true) }
-        guard !missing.isEmpty else { model.message = L("All the albums of this library have a cover."); return }
+        guard !missing.isEmpty else { model.toast(L("All the albums of this collection have a cover."), "", kind: .info); return }
         let minutes = max(1, missing.count * 2 / 60)
         model.confirmation = Confirmation(
             title: L("Search for missing covers"),
             summary: counted(missing.count, "album without a cover", "albums without a cover")
                 + (retrying ? L(" (already searched without success: trying again)") : "") + L(" · about %@ min, in the background.", "\(minutes)"),
             lines: [L("The title and artist of these albums are sent to musicbrainz.org to find the album; the picture comes from coverartarchive.org."),
-                    L("The pictures are kept on this Mac. Nothing is written to the library."),
+                    L("The pictures are kept on this Mac. Nothing is written to the collection."),
                     L("Only clear matches are kept; a wrong cover can be removed from the album's “…” menu.")],
-            warning: nil, confirmLabel: L("Search"), subjects: missing.map { model.subject($0) }) { [weak self] in self?.startCoverSearch(missing) }
-    }
-
-    func searchCover(for album: LibraryAlbum) {
-        guard coverJob == nil else { return }
-        startCoverSearch([album])
+            warning: nil, confirmLabel: L("Search"), subjects: missing.map { model.subject($0) }, symbol: "globe") { [weak self] in self?.startCoverSearch(missing) }
     }
 
     private func startCoverSearch(_ list: [LibraryAlbum]) {
@@ -681,7 +679,7 @@ final class LibraryStore: ObservableObject {
         onlineCovers[album.matchKey] = hash
         LibraryOnlineCovers.save(onlineCovers)
         applyOnlineCovers()
-        model?.toast(L("Cover found"), L("“%@”", album.title))
+        model?.toast(L("Cover saved"), album.title)
     }
 
     func removeOnlineCover(for album: LibraryAlbum) {
@@ -692,6 +690,7 @@ final class LibraryStore: ObservableObject {
         onlineCovers[album.matchKey] = ""
         LibraryOnlineCovers.save(onlineCovers)
         applyOnlineCovers()
+        model?.toast(L("Cover removed"), album.title)
     }
 
     private func applyOnlineCovers() {
@@ -724,6 +723,12 @@ final class LibraryStore: ObservableObject {
     /// opens that state once the collection is loaded. Does nothing without the variable.
     private var captureShown = false
     private func showForCapture() {
+        #if DEBUG
+        showForCaptureNow()
+        #endif
+    }
+
+    private func showForCaptureNow() {
         guard !captureShown, !albums.isEmpty, let wanted = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] else { return }
         captureShown = true
         let parts = wanted.split(separator: ":", maxSplits: 1).map(String.init)
@@ -986,6 +991,7 @@ final class LibraryStore: ObservableObject {
         overrides.merged.insert(album.root)
         saveOverrides()
         openAlbum = albums.first { $0.root == album.root }?.id
+        model?.toast(L("Grouping changed"), album.title)
     }
 
     /// The album's folder is split by album tag, whatever it looks like.
@@ -994,6 +1000,7 @@ final class LibraryStore: ObservableObject {
         overrides.split.insert(album.root)
         overrides.joined.removeAll { $0.contains(album.id) }
         saveOverrides()
+        model?.toast(L("Grouping changed"), album.title)
     }
 
     func join(_ ids: [String]) {
@@ -1002,6 +1009,7 @@ final class LibraryStore: ObservableObject {
         overrides.joined.append(ordered)
         saveOverrides()
         selected = []
+        model?.toast(L("Grouping changed"), counted(ids.count, "album", "albums"))
     }
 
     func forgetCorrections(for album: LibraryAlbum) {
@@ -1009,6 +1017,7 @@ final class LibraryStore: ObservableObject {
         overrides.split.remove(album.root)
         overrides.joined.removeAll { $0.contains(album.id) }
         saveOverrides()
+        model?.toast(L("Grouping changed"), album.title)
     }
 
     // MARK: Deleting from the collection
@@ -1028,7 +1037,7 @@ final class LibraryStore: ObservableObject {
             summary: counted(count, "file", "files") + " · " + AppModel.size(bytes) + L(" on “%@”.", names.sorted().joined(separator: ", ")),
             lines: [],
             warning: L("The music files are erased from their location, along with the covers and notes of the folders thus emptied. On a network share there is no Trash: it is final."),
-            confirmLabel: L("Delete"), subjects: wanted.map { model.subject($0) }) { [weak self] in
+            confirmLabel: L("Delete"), subjects: wanted.map { model.subject($0) }, destructive: true) { [weak self] in
             guard let self else { return }
             model.run(L("Deleting from the collection…"), place: .collection, work: { progress, flag -> LibraryRemover.Outcome in
                 var total = LibraryRemover.Outcome()
@@ -1094,13 +1103,24 @@ struct LibraryCover: View {
                 if let image = store.image(hash) {
                     Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
                 } else {
-                    ZStack {
-                        Rectangle().fill(.quaternary)
-                        Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(.secondary)
-                    }
+                    CoverPlaceholder()
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: radius))
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// A round mark in the corner of a cover: what it says is in its help, never a tag that reads as a button.
+struct CoverMark: View {
+    let symbol: String
+    let tint: Color
+    let help: String
+
+    var body: some View {
+        Image(systemName: symbol).font(.caption.weight(.bold)).foregroundStyle(.white)
+            .frame(width: 22, height: 22).background(tint, in: Circle())
+            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+            .padding(7).help(help)
     }
 }
 
@@ -1123,23 +1143,15 @@ struct LibraryTile: View {
                             .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.brand : .black.opacity(0.35))
                             .shadow(radius: 2).padding(7)
                     } else if onCard {
-                        Label(L("On the drive"), systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
-                            .padding(.horizontal, 7).padding(.vertical, 3).background(.green, in: Capsule()).padding(7)
+                        CoverMark(symbol: "checkmark", tint: .green, help: L("On the drive"))
                     } else if transfer.ids.contains(album.id) {
-                        Label(transfer.current?.id == album.id ? L("Being sent") : L("In the queue"),
-                              systemImage: transfer.current?.id == album.id ? "arrow.down.circle" : "clock")
-                            .font(.caption2.weight(.semibold)).foregroundStyle(.white)
-                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color.brand, in: Capsule()).padding(7)
+                        let sending = transfer.current?.id == album.id
+                        CoverMark(symbol: sending ? "arrow.down" : "clock", tint: .brand, help: sending ? L("Being sent") : L("In the queue"))
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if hovered, !store.selecting {
-                        CoverButton(symbol: "trash.fill") { store.delete([album.id]) }
-                            .padding(8)
-                            .help(L("Delete from the collection… (a confirmation is asked)"))
-                    } else if !album.isSure {
-                        Image(systemName: "questionmark").font(.caption.weight(.bold)).foregroundStyle(.white)
-                            .frame(width: 22, height: 22).background(.orange, in: Circle()).padding(7)
+                    if !album.isSure, !store.selecting {
+                        CoverMark(symbol: "questionmark", tint: .orange, help: L("To check"))
                             .help(album.reasons.joined(separator: "\n"))
                     }
                 }
@@ -1198,12 +1210,6 @@ struct LibraryBrowser: View {
     /// What is done to the collection: choosing several albums, reading it again, looking for the covers it lacks.
     private var actions: some View {
         HStack(spacing: 8) {
-            if let job = store.coverJob {
-                Button { store.stopCoverSearch() } label: {
-                    Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").monospacedDigit()
-                }
-                .help(L("%@ found so far. Stopping keeps those already found.", "\(job.found)"))
-            }
             Button { store.selecting.toggle() } label: {
                 Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle")
             }
@@ -1252,14 +1258,10 @@ struct LibraryBrowser: View {
                     }) { MenuChip(title: store.detailFilter ?? L("Style"), icon: "tag", active: store.detailFilter != nil) }
                 .buttonStyle(.plain)
         }
+        // Chosen in the "Genres" view; shown here while it narrows the albums.
         if store.genreFilter != nil {
             Button { store.genreFilter = nil } label: { MenuChip(title: store.genreFilter ?? "", icon: "guitars", active: true, closes: true) }
                 .buttonStyle(.plain).help(L("All genres"))
-        } else {
-            PopMenu(items: (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
-                        PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars") { store.genreFilter = family }
-                    }) { MenuChip(title: L("Genre"), icon: "guitars") }
-                .buttonStyle(.plain)
         }
     }
 
@@ -1290,8 +1292,7 @@ struct LibraryBrowser: View {
                                   tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
                     }
                 } else if store.mode == .artists {
-                    FilterTab(title: L("By name"), count: artistsByCount ? nil : store.artists.count, selected: !artistsByCount) { artistsByCount = false }
-                    FilterTab(title: L("By number of albums"), count: artistsByCount ? store.artists.count : nil, selected: artistsByCount) { artistsByCount = true }
+                    FilterTab(title: L("All artists"), count: store.artists.count, selected: true) {}
                 } else {
                     FilterTab(title: L("All genres"), count: Set(store.albums.map(\.genre)).count, selected: true) {}
                 }
@@ -1305,14 +1306,22 @@ struct LibraryBrowser: View {
                             PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
                         }) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
                         .buttonStyle(.plain)
-                        .help(L("Sort") + " — " + store.sort.label)
+                        .help(L("Sort: %@", store.sort.label))
+                    } else if store.mode == .artists, !searching {
+                        // The order is a menu on every page, never tabs here and a menu there.
+                        PopMenu(items: [PopItem(title: L("By name"), icon: "textformat", checked: !artistsByCount) { artistsByCount = false },
+                                        PopItem(title: L("By number of albums"), icon: "square.stack", checked: artistsByCount) { artistsByCount = true }]) {
+                            MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true)
+                        }
+                        .buttonStyle(.plain)
+                        .help(L("Sort: %@", artistsByCount ? L("By number of albums") : L("By name")))
                     }
                 }
                 .padding(.bottom, 8)
             }
             .overlay(alignment: .bottom) { Divider() }
         }
-        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+        .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 14)
     }
 
     private func tap(_ album: LibraryAlbum) {
@@ -1337,12 +1346,14 @@ struct LibraryBrowser: View {
                  : counted(chosen.count, "album", "albums") + " · " + AppModel.size(chosen.reduce(Int64(0)) { $0 + $1.bytes }))
                 .font(.callout.weight(.medium))
             Spacer()
+            Button(L("Delete from the collection…")) { store.delete(chosen.map(\.id)) }.disabled(chosen.isEmpty)
+                .buttonStyle(.pill(.destructive))
+                .help(L("Erase these albums from the collection, after confirmation"))
+            Rectangle().fill(Color.primary.opacity(0.15)).frame(width: 1, height: 20).padding(.horizontal, 4)
             if chosen.count > 1 {
                 Button(L("Merge into one album")) { store.join(chosen.map(\.id)) }
                     .help(L("These albums are one: the choice is remembered, the files are not modified"))
             }
-            Button(L("Delete…")) { store.delete(chosen.map(\.id)) }.disabled(chosen.isEmpty)
-                .help(L("Erase these albums from the collection, after confirmation"))
             Button(L("Deselect all")) { store.selected = [] }.disabled(chosen.isEmpty)
             Button { store.send(chosen.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
                 .buttonStyle(.pill(.primary)).disabled(chosen.isEmpty || model.source == nil)
@@ -1383,11 +1394,16 @@ struct LibraryBrowser: View {
             .scrollPosition(id: Binding(get: { store.gridScroll[library.id] }, set: { store.gridScroll[library.id] = $0 }), anchor: .top)
             .overlay {
                 if albums.isEmpty, !model.isBusy {
-                    VStack(spacing: 10) {
-                        Image(systemName: store.albums.isEmpty ? "music.note.house" : "magnifyingglass").font(.system(size: 40)).foregroundStyle(.secondary)
-                        Text(store.albums.isEmpty ? L("This library has not been read yet.") : L("No album matches."))
-                            .font(.title3).foregroundStyle(.secondary)
-                        if store.albums.isEmpty { Button(L("Read the library")) { store.refresh() } }
+                    if store.albums.isEmpty {
+                        EmptyState(symbol: "music.note.house", title: L("This collection has not been read yet."),
+                                   message: L("Reading only looks at the files: nothing is modified."),
+                                   actionTitle: L("Read the collection")) { store.refresh() }
+                    } else {
+                        EmptyState(symbol: "line.3.horizontal.decrease.circle", title: L("No album matches."),
+                                   message: L("No album of the collection passes the filters chosen."),
+                                   actionTitle: L("Show all the albums")) {
+                            store.filter = .all; store.genreFilter = nil; store.sourceFilter = nil
+                        }
                     }
                 }
             }
@@ -1406,8 +1422,8 @@ struct LibraryBrowser: View {
         let albums = store.visible(onCard: onCard)
         VStack(spacing: 0) {
             if !store.isConnected(library) {
-                Label(L("“%@” is not connected: you see its last known state. Mount the volume to listen or send.", "\(library.name)"), systemImage: "wifi.slash")
-                    .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
+                Notice(symbol: "wifi.slash", tint: .orange,
+                       text: L("“%@” is not connected: you see its last known state. Mount the volume to listen or send.", "\(library.name)"))
                     .padding(.horizontal, 24).padding(.top, 12)
             }
             head
@@ -1422,7 +1438,6 @@ struct LibraryBrowser: View {
             }
             if store.selecting { selectionBar }
         }
-        .navigationTitle(library.name)
     }
 }
 
@@ -1470,7 +1485,7 @@ struct LibraryAlbumPage: View {
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
             ] + (album.ownCoverHash.isEmpty ? [
                 album.onlineCoverHash.isEmpty
-                    ? PopItem(title: L("Search for a cover online"), icon: "globe") { store.model?.librarySearchAlbum = album }
+                    ? PopItem(title: L("Search for a cover online…"), icon: "globe") { store.model?.librarySearchAlbum = album }
                     : PopItem(title: L("Remove the cover found online"), icon: "photo.badge.minus") { store.removeOnlineCover(for: album) },
             ] : []) + [
                 PopItem(title: L("Gather the whole folder into one album"), icon: "arrow.triangle.merge", dividerBefore: true) { store.mergeFolder(of: album) },
@@ -1484,7 +1499,7 @@ struct LibraryAlbumPage: View {
 
     private var header: some View {
         HStack(alignment: .bottom, spacing: 28) {
-            LibraryCover(hash: album.coverHash, radius: 8).frame(width: 230, height: 230)
+            LibraryCover(hash: album.coverHash, radius: 10).frame(width: 230, height: 230)
                 .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -1511,9 +1526,15 @@ struct LibraryAlbumPage: View {
                             store.setGenre(family == Genres.none ? "" : family, for: album)
                         }
                     } + [PopItem(title: L("Go back to the files' genre"), icon: "arrow.uturn.backward", dividerBefore: true) { store.setGenre(nil, for: album) }]) {
-                        Label(album.genre + (album.genreDetail.isEmpty ? "" : " · " + album.genreDetail) + (album.genreDeduced ? L(" (inferred)") : ""), systemImage: "guitars")
+                        // Reads as a fact of the album that can be changed, not as a tag to press.
+                        HStack(spacing: 5) {
+                            Image(systemName: "guitars")
+                            Text(album.genre + (album.genreDetail.isEmpty ? "" : " · " + album.genreDetail) + (album.genreDeduced ? L(" (inferred)") : ""))
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                        }
+                        .font(.callout).foregroundStyle(.secondary).contentShape(Rectangle())
                     }
-                    .controlSize(.small)
+                    .buttonStyle(.plain)
                     .help(album.genreDeduced ? L("Genre inferred from the artist's other albums; click to change it") : L("Change the genre: kept in the application, the files are not modified"))
                     Text(facts).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -1530,9 +1551,9 @@ struct LibraryAlbumPage: View {
         let list = store.visible(onCard: store.onCard)
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            BackLink(title: store.openArtist == nil ? L("Back to albums") : L("Back to the artist")) { store.openAlbum = nil }
+            BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name } ?? L("Albums")) { store.openAlbum = nil }
                 .keyboardShortcut(.cancelAction)
-                .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the library"))"))
+                .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the collection"))"))
             Spacer()
             if let index {
                 StepControl(position: L("%1$@ %2$@ of %3$@", "\(store.filter == .all ? L("Album") : store.filter.label)", "\(index + 1)", "\(list.count)"),
@@ -1557,7 +1578,7 @@ struct LibraryAlbumPage: View {
                 VStack(spacing: 2) {
                     HStack(spacing: 10) {
                         Text("").frame(width: 30)
-                        Text("N°").frame(width: 36, alignment: .leading)
+                        Text(L("No.")).frame(width: 36, alignment: .leading)
                         Text(L("Title")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Artist")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Quality")).frame(width: 110, alignment: .trailing)
@@ -1576,7 +1597,7 @@ struct LibraryAlbumPage: View {
                 }
             }
             .frame(maxWidth: 1080, alignment: .leading)
-            .padding(.horizontal, 32).padding(.top, 16).padding(.bottom, 28)
+            .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 28)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) { backdrop }
         }
@@ -1629,7 +1650,7 @@ struct LibraryTrackRow: View {
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .onHover { hovered = $0 }
         .help(track.path)
     }

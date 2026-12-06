@@ -47,7 +47,8 @@ public enum Diagnostics {
             add(.missingTags, .warning, L("Title or artist missing on %@", "\(counted(untagged, "track", "tracks"))"))
         }
 
-        if !Numbering.fixes(for: album).isEmpty {
+        // Only where "Fix" can do something about it: a file that can be written, or one about to be converted.
+        if Numbering.fixes(for: album).contains(where: { $0.track.kind.isWritable || !Profile.current.reads($0.track.kind) }) {
             add(.numbering, .warning, L("Numbered as several discs by mistake"))
         }
 
@@ -79,7 +80,9 @@ public enum Numbering {
         let tracks = album.tracks
         let numbers = tracks.compactMap { LibraryGrouper.leadingNumber($0.trackNumber) }
         let discs = Set(tracks.map { LibraryGrouper.leadingNumber($0.discNumber) ?? 1 })
-        guard tracks.count > 1, discs.count > 1, numbers.count == tracks.count, Set(numbers).count == numbers.count else { return [] }
+        // Numbered from 1 to the last without a gap: what is left of a double album (5 to 12, then 1 to 4)
+        // also has a number of its own on each track, and its discs are real.
+        guard tracks.count > 1, discs.count > 1, numbers.count == tracks.count, numbers.sorted() == Array(1...tracks.count) else { return [] }
         let width = (numbers.max() ?? 0) >= 100 ? 3 : 2
         var taken = Set(tracks.map { $0.url.lastPathComponent.lowercased() })
         return tracks.compactMap { track in
@@ -88,7 +91,9 @@ public enum Numbering {
             // "2-24 - Freaks.mp3", where 24 is the number of the track: the disc goes.
             if let number = LibraryGrouper.leadingNumber(track.trackNumber),
                let match = old.range(of: #"^\d+-0*\d+(?=\D)"#, options: .regularExpression),
-               Int(old[match].split(separator: "-")[1]) == number {
+               Int(old[match].split(separator: "-")[1]) == number,
+               // The first number is a disc of this album, not the start of a title ("10-4 Good Buddy").
+               let first = Int(old[match].split(separator: "-")[0]), discs.contains(first) {
                 let wanted = String(format: "%0\(width)d", number) + old[match.upperBound...]
                 if !taken.contains(wanted.lowercased()) { name = wanted; taken.insert(wanted.lowercased()) }
             }

@@ -85,7 +85,7 @@ public enum Fixer {
         }
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
                              tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
-        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind.isWritable }
+        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind.isWritable || !profile.reads($0.track.kind) }
         return plan
     }
 
@@ -173,6 +173,8 @@ public enum Fixer {
         guard !FileManager.default.fileExists(atPath: destination.path) else {
             throw WriteError(L("%@ already exists", "\(name)"))
         }
+        // The journal tells the old name from the new one.
+        try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
         try FileManager.default.moveItem(at: url, to: destination)
         return destination
     }

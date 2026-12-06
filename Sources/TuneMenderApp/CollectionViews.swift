@@ -59,10 +59,7 @@ struct CoverMosaic: View {
                         Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
                             .frame(width: box.size.width, height: box.size.height).clipped()
                     } else {
-                        ZStack {
-                            Rectangle().fill(.quaternary)
-                            Image(systemName: symbol).font(.system(size: box.size.width * 0.3)).foregroundStyle(.secondary)
-                        }
+                        CoverPlaceholder(symbol: symbol)
                     }
                 }
             }
@@ -115,7 +112,7 @@ struct GenresNotice: View {
                 Button(L("Refresh")) { store.refresh() }
             }
             .padding(12)
-            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, 24).padding(.bottom, 10)
         }
     }
@@ -239,11 +236,9 @@ struct LibrarySearchResults: View {
                     }
                 }
                 if found.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass").font(.system(size: 40)).foregroundStyle(.secondary)
-                        Text(L("Nothing matches “%@”.", "\(store.search)")).font(.title3).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 80)
+                    EmptyState(symbol: "magnifyingglass", title: L("Nothing matches “%@”.", "\(store.search)"),
+                               actionTitle: L("Clear the search")) { store.search = "" }
+                        .padding(.top, 40)
                 }
             }
             .padding(.horizontal, 24).padding(.bottom, 24)
@@ -324,10 +319,9 @@ struct CoverSearchCard: View {
             HStack(alignment: .top, spacing: 12) {
                 Group {
                     if job.lastHash.isEmpty {
-                        RoundedRectangle(cornerRadius: 8).fill(.quaternary)
-                            .overlay { Image(systemName: "photo").font(.title2).foregroundStyle(.secondary) }
+                        CoverPlaceholder(symbol: "photo").clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     } else {
-                        LibraryCover(hash: job.lastHash, radius: 8).id(job.lastHash).transition(.opacity)
+                        LibraryCover(hash: job.lastHash, radius: 10).id(job.lastHash).transition(.opacity)
                     }
                 }
                 .frame(width: 76, height: 76)
@@ -338,22 +332,18 @@ struct CoverSearchCard: View {
                         Text(L("Cover search")).font(.callout.weight(.semibold))
                     }
                     Text(job.current.isEmpty ? " " : job.current).font(.caption).lineLimit(1).truncationMode(.middle)
-                    ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
+                    Bar(value: Double(job.done) / Double(max(job.total, 1)), height: 5)
                     HStack {
                         Text(L("%1$@ of %2$@ · %3$@", "\(job.done)", "\(job.total)", "\(counted(job.found, "found", "found"))")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                         Spacer()
-                        Button(L("Stop")) { store.stopCoverSearch() }.controlSize(.small)
+                        Button(L("Stop")) { store.stopCoverSearch() }
                     }
                     if !job.lastTitle.isEmpty {
                         Text(L("Last: %@", "\(job.lastTitle)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
-            .padding(12)
-            .frame(width: 360, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.08)))
-            .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
+            .modifier(FloatingCard())
         }
     }
 }
@@ -371,8 +361,7 @@ struct CollectionSettings: View {
                 }
                 .pickerStyle(.inline).labelsHidden()
             } header: { Text(L("Organization")) } footer: {
-                Text(L("One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again."))
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                note(L("One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again."))
             }
         }
     }
@@ -387,7 +376,6 @@ struct CollectionPlacesView: View {
     /// The name is shown; it becomes a field only when asked, so that opening the window edits nothing.
     @State private var renaming = false
     @FocusState private var nameFocused: Bool
-    @State private var removing: MusicSource?
 
     private func symbol(_ place: MusicSource) -> String {
         switch place.media.kind {
@@ -416,12 +404,17 @@ struct CollectionPlacesView: View {
                         if store.sourceFilter != nil { store.activeID = libraryID; store.openAlbum = nil; store.mode = .albums; model.editedCollection = nil }
                     }
                 }
-                RoundIconButton(icon: "magnifyingglass", help: L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+                RoundIconButton(icon: "folder", help: L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
             } else if place.remount != nil {
-                Button(L("Connect")) { store.connect(place) }.controlSize(.small)
+                Button(L("Connect")) { store.connect(place) }
             }
-            RoundIconButton(icon: "pencil", help: L("Change the folder…")) { store.chooseReplacement(for: place) }
-            RoundIconButton(icon: "trash", help: L("Remove this location")) { removing = place }
+            RoundIconButton(icon: "folder.badge.gearshape", help: L("Change the folder…")) { store.chooseReplacement(for: place) }
+            RoundIconButton(icon: "trash", help: L("Remove this location")) {
+                // The same question as from the sidebar; this window comes back after it.
+                model.confirmation = Confirmation(
+                    title: L("Remove this location"), summary: place.label, lines: [],
+                    warning: nil, confirmLabel: L("Remove this location"), symbol: "minus.circle.fill", note: L("Nothing is deleted on its medium.")) { store.removeSource(place.id) }
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
     }
@@ -430,14 +423,14 @@ struct CollectionPlacesView: View {
         let library = store.libraries.first { $0.id == libraryID }
         let places = library.map { store.sources(of: $0) } ?? []
         VStack(spacing: 18) {
-            DialogHeader(symbol: "music.note.house.fill", tint: .purple, title: L("Collection locations"),
+            DialogHeader(symbol: "music.note.house.fill", tint: .collection, title: L("Collection locations"),
                          message: L("Your music collection, on the Mac or on a network volume. It is only read."))
             HStack(spacing: 10) {
                 Text(L("Name")).foregroundStyle(.secondary)
                 if renaming {
                     TextField(L("Name"), text: $name).textFieldStyle(.plain)
                         .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .focused($nameFocused)
                         .onSubmit { store.rename(libraryID, to: name); renaming = false }
                     RoundIconButton(icon: "checkmark", help: L("Rename")) { store.rename(libraryID, to: name); renaming = false }
@@ -448,14 +441,14 @@ struct CollectionPlacesView: View {
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(spacing: 0) {
                 ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
                     if index > 0 { Divider().padding(.leading, 54) }
                     row(place, alone: places.count < 2)
                 }
             }
-            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack(spacing: 12) {
                 PopMenu(items: store.mountedVolumes.map { volume in
                     PopItem(title: volume.lastPathComponent, icon: "externaldrive.connected.to.line.below") { store.add([volume], to: libraryID) }
@@ -469,15 +462,9 @@ struct CollectionPlacesView: View {
             .controlSize(.large)
         }
         .padding(28)
-        .frame(width: 600)
+        .frame(width: 540)
         .onAppear { name = library?.name ?? "" }
         // The last location removed, the collection goes with it.
         .onChange(of: library == nil) { _, gone in if gone { model.editedCollection = nil } }
-        .confirmationDialog(L("Remove this location"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { place in
-            Button(L("Remove this location"), role: .destructive) { store.removeSource(place.id); removing = nil }
-            Button(L("Cancel"), role: .cancel) { removing = nil }
-        } message: { place in
-            Text(place.label + "\n" + L("Nothing is deleted on its medium."))
-        }
     }
 }

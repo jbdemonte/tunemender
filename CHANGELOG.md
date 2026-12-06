@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **One look everywhere.** Same page heads, corner radii, card backgrounds, fields, empty pages, notices and floating cards on every screen; the online searches for covers and tags use the common dialog; refusals show as notices in the corner instead of stock alerts; deleting is red and never one Return key away.
+- The search of a page no longer takes the keyboard when the page opens.
+- An MP3 encoded again to weigh less is called "MP3 made lighter", not "Conversion MP3 → MP3".
+- The card of the transfer lists what waits, with a cross to take an album out of the queue.
+- Sending: an album cut short on the drive can be sent again; "Stop" lets the file at hand end; quitting or cancelling a job on the collection no longer cuts a file being written to the drive.
+- Numbering: only albums numbered from 1 to the last without a gap are taken for a single disc; the journal records each renaming.
 - **Sending in the background.** Albums sent to the drive are followed in a card at the bottom right; meanwhile the collection stays free to browse and play. Albums asked for while sending join the queue (buttons, or a drop on the drive or on the card). The drive is locked until the end.
 - Drive: an album numbered straight through but split over several discs by stray tags is flagged, and "Fix" renames its files and removes the disc numbers. Scanning shows the folder being read.
 - **Safer with your collection.** A folder of the collection can no longer be opened as a drive, nor a drive added as a location; symbolic links are never followed when fixing, cleaning or deleting; a location and one of its subfolders cannot both be locations. Quitting during a job waits for the file being written. `tunemender fix` converts to MP3 only with `--convert`. Adding a cover to an old MP3 with ID3v1 tags only keeps its title, artist and album.

@@ -47,6 +47,7 @@ struct TuneMenderApp: App {
                 .environmentObject(model)
                 .environmentObject(model.player)
                 .environmentObject(model.player.playhead)
+                .environmentObject(model.transfer.meter)
                 .environmentObject(model.library)
                 .environmentObject(model.transfer)
                 .frame(minWidth: 1000, minHeight: 640)
@@ -116,16 +117,12 @@ struct ToastStack: View {
                         .font(.title3)
                         .foregroundStyle(toast.kind == .warning ? Color.orange : toast.kind == .info ? Color.brand : Color.green)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(toast.title).font(.callout.weight(.semibold)).lineLimit(2)
+                        Text(toast.title).font(.callout.weight(.semibold)).lineLimit(5).fixedSize(horizontal: false, vertical: true)
                         if !toast.message.isEmpty { Text(toast.message).font(.callout).foregroundStyle(.secondary).lineLimit(3) }
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 11)
-                .frame(width: 320, alignment: .leading)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.08)))
-                .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
+                .modifier(FloatingCard())
                 .contentShape(Rectangle())
                 .onTapGesture { model.dismiss(toast) }
                 .help(L("Click to close"))
@@ -142,19 +139,30 @@ struct ToastStack: View {
     }
 }
 
+/// A field of a row of tracks: under the pointer it shows that it can be typed in.
+struct EditableCell: ViewModifier {
+    let shown: Bool
+
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, 5).padding(.vertical, 3)
+            .background(Color.primary.opacity(shown ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            // The text stays where the head of its column is.
+            .padding(.horizontal, -5)
+    }
+}
+
 /// The page of the drive while albums are sent to it: shown, but nothing in it answers.
 struct DriveLock<Content: View>: View {
     @EnvironmentObject var transfer: TransferQueue
+    @EnvironmentObject var model: AppModel
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         VStack(spacing: 0) {
             if transfer.isActive {
-                Label(L("Sending in progress: the drive is locked until it ends."), systemImage: "lock.fill")
-                    .font(.callout.weight(.medium)).foregroundStyle(Color.brand)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24).padding(.vertical, 10)
-                    .background(Color.brand.opacity(0.12))
+                Notice(symbol: "lock.fill", text: L("Sending in progress: the drive is locked until it ends."),
+                       actionTitle: L("Stop")) { model.stopTransfer() }
+                    .padding(.horizontal, 24).padding(.top, 12)
             }
             content()
                 .disabled(transfer.isActive)
@@ -399,6 +407,8 @@ struct ContentView: View {
             .overlay { dropHighlight }
             .onDrop(of: Drops.types, isTargeted: $dropTargeted, perform: handleDrop)
             .modifier(SheetsModifier())
+            // The name of the page is its large title: the bar of the window does not say it again.
+            .navigationTitle("TuneMender")
     }
 
     private var splitView: some View {
@@ -534,7 +544,6 @@ struct SheetsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let sheet = Binding<ActiveSheet?>(get: { active }, set: { if $0 == nil { dismiss() } })
-        let alert = Binding<Bool>(get: { model.message != nil }, set: { if !$0 { model.message = nil } })
         return content
             .overlay(alignment: .bottomTrailing) { ToastStack() }
             // A job that writes or deletes covers the whole window, player included.
@@ -559,11 +568,6 @@ struct SheetsModifier: ViewModifier {
                 .buttonStyle(.pill)
                 // No blue ring in the sheets either.
                 .focusEffectDisabled()
-            }
-            .alert("TuneMender", isPresented: alert) {
-                Button(L("OK")) { model.message = nil }
-            } message: {
-                Text(model.message ?? "")
             }
             .onReceive(model.player.$error) { error in
                 if let error { model.message = error; model.player.error = nil }
@@ -609,7 +613,7 @@ struct WelcomeView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     var body: some View {
@@ -625,7 +629,7 @@ struct WelcomeView: View {
                         .frame(width: 88, height: 88).background(Color.brand.opacity(0.14), in: Circle())
                 }
                 VStack(spacing: 6) {
-                    Text("TuneMender").font(.largeTitle).bold()
+                    Text("TuneMender").font(.system(size: 28, weight: .bold))
                     Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
                     Text(L("Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions."))
                         .foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -647,7 +651,7 @@ struct WelcomeView: View {
                                     Image(systemName: "chevron.right").foregroundStyle(.tertiary)
                                 }
                                 .padding(10)
-                                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .contentShape(RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
@@ -656,18 +660,14 @@ struct WelcomeView: View {
                     }
                     step(2, L("The player"), L("What will read the drive. It decides which formats are converted to MP3 and how large covers may be.")) {
                         HStack(spacing: 8) {
-                            Menu {
-                                ForEach(model.profiles) { profile in
-                                    Button(profile.name) { model.activeProfileID = profile.id }
+                            PopMenu(items: model.profiles.map { profile in
+                                PopItem(title: profile.name, icon: "hifispeaker.fill", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
+                            } + Profile.Preset.allCases.enumerated().map { index, preset in
+                                PopItem(title: L("New: %1$@ — %2$@", preset.title, preset.summary), icon: "plus", dividerBefore: index == 0) {
+                                    model.addProfile(preset: preset)
+                                    model.activeProfileID = model.profiles.last!.id
                                 }
-                                Divider()
-                                ForEach(Profile.Preset.allCases) { preset in
-                                    Button(L("New: %1$@ — %2$@", preset.title, preset.summary)) {
-                                        model.addProfile(preset: preset)
-                                        model.activeProfileID = model.profiles.last!.id
-                                    }
-                                }
-                            } label: { Label(model.activeProfile.name, systemImage: "hifispeaker.fill") }
+                            }) { Label(model.activeProfile.name, systemImage: "hifispeaker.fill") }
                             .fixedSize()
                             Button(L("Player settings…")) {
                                 UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
@@ -697,16 +697,15 @@ struct SidebarView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var transfer: TransferQueue
+    @EnvironmentObject var meter: TransferMeter
     @Environment(\.openSettings) private var openSettings
-    @State private var renaming: LibraryInfo?
-    @State private var newName = ""
     @State private var cardTargeted = false
 
     private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
 
     /// What the tile of a drive says under its name: what it is, and the music folder when it is not the whole drive.
     private func detail(_ volume: VolumeInfo) -> String {
-        if isOpen(volume.url), transfer.isActive { return L("Sending… %1$@ of %2$@", "\(transfer.filesDone)", "\(transfer.filesTotal)") }
+        if isOpen(volume.url), transfer.isActive { return L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") }
         if isOpen(volume.url), !model.musicFolderOfOpenDrive.isEmpty { return volume.kind.label + " · " + model.musicFolderOfOpenDrive }
         return (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎")
     }
@@ -724,7 +723,7 @@ struct SidebarView: View {
         return Button { library.activeID = item.id; library.openAlbum = nil } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? .purple : .gray)
+                    SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? Color.collection : .gray)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name).font(.headline).lineLimit(1)
                         Text(connected ? (library.albumCount(item).map { counted($0, "album", "albums") } ?? " ") : L("not connected"))
@@ -738,20 +737,19 @@ struct SidebarView: View {
                 Text(facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .modifier(SideTile(active: active, tint: .purple))
+            .modifier(SideTile(active: active, tint: .collection))
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
         // Its locations, its name, adding and removing: as the eject button of a drive.
         .overlay(alignment: .topTrailing) {
-            RoundIconButton(icon: "gearshape.fill", help: L("Edit the collection")) { model.editedCollection = item.id }
+            RoundIconButton(icon: "ellipsis", help: L("Edit the collection")) { model.editedCollection = item.id }
                 .padding(.top, 17).padding(.trailing, 12)
         }
         .contextMenu {
             Button(L("Refresh")) { library.activeID = item.id; library.refresh() }
             Button(L("Edit the collection")) { model.editedCollection = item.id }
             Button(L("Add a location…")) { library.addFolders(to: item.id) }
-            Button(L("Rename…")) { newName = item.name; renaming = item }
             Divider()
             ForEach(library.sources(of: item)) { place in placeMenu(place) }
             Divider()
@@ -759,7 +757,7 @@ struct SidebarView: View {
                 model.confirmation = Confirmation(
                     title: L("Remove “%@” from TuneMender", "\(item.name)"),
                     summary: library.sources(of: item).map(\.label).joined(separator: ", "), lines: [],
-                    warning: L("Nothing is deleted on its medium."), confirmLabel: L("Remove")) { library.remove(item.id) }
+                    warning: nil, confirmLabel: L("Remove"), symbol: "minus.circle.fill", note: L("Nothing is deleted on its medium.")) { library.remove(item.id) }
             }
         }
     }
@@ -776,7 +774,7 @@ struct SidebarView: View {
             Button(L("Remove this location"), role: .destructive) {
                 model.confirmation = Confirmation(
                     title: L("Remove this location"), summary: place.label, lines: [],
-                    warning: L("Nothing is deleted on its medium."), confirmLabel: L("Remove this location")) { library.removeSource(place.id) }
+                    warning: nil, confirmLabel: L("Remove this location"), symbol: "minus.circle.fill", note: L("Nothing is deleted on its medium.")) { library.removeSource(place.id) }
             }
         }
     }
@@ -786,17 +784,20 @@ struct SidebarView: View {
         let absent = library.absentSources
         let waiting = library.waitingFolders
         if !absent.isEmpty || !waiting.isEmpty {
-            Menu {
-                ForEach(absent) { place in placeMenu(place) }
-                ForEach(waiting, id: \.self) { folder in
-                    Text(L("%@ — waiting for its volume", "\((folder as NSString).lastPathComponent)"))
+            PopMenu(items: absent.map { place in
+                PopItem(title: place.label, icon: "wifi.slash") {
+                    // Its collection opens: the location is changed or removed there.
+                    model.editedCollection = library.libraries.first { $0.sources.contains(place.id) }?.id
                 }
-            } label: {
+            } + waiting.map { folder in
+                PopItem(title: L("%@ — waiting for its volume", "\((folder as NSString).lastPathComponent)"), icon: "clock") {}
+            }) {
                 Label(counted(absent.count + waiting.count, "location not connected", "locations not connected"), systemImage: "wifi.slash")
-                    .font(.caption)
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
+                    .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).foregroundStyle(.tertiary)
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 6)
+            .buttonStyle(.plain).foregroundStyle(.secondary)
             .help(L("Their medium is not there. What is known of them is kept: their albums come back as soon as it is mounted."))
         }
     }
@@ -879,7 +880,7 @@ struct SidebarView: View {
                         library.add([volume])
                     }
                 } + [PopItem(title: L("Choose one or more folders…"), icon: "folder", dividerBefore: !library.mountedVolumes.isEmpty) { library.chooseNew() }]) {
-                    Label(library.unified && !library.libraries.isEmpty ? L("Add a location…") : L("Add music…"), systemImage: "plus.circle").font(.callout)
+                    Label(library.unified && !library.libraries.isEmpty ? L("Add a location…") : L("Add a music folder…"), systemImage: "plus.circle").font(.callout)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
@@ -891,7 +892,7 @@ struct SidebarView: View {
                 if model.volumes.isEmpty {
                     Label(L("No drive connected"), systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14))
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 ForEach(model.volumes) { volume in
                     sourceCard(name: volume.name, detail: cardTargeted && isOpen(volume.url) ? L("Drop to send")
@@ -908,16 +909,16 @@ struct SidebarView: View {
                         Button(L("Choose the music folder…")) { model.chooseMusicFolder(on: volume) }
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([volume.url]) }
                     }
-                    .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
                     .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { providers in isOpen(volume.url) ? receive(providers) : false }
                 }
                 if let source = model.source, !model.sourceIsVolume {
-                    sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(transfer.filesDone)", "\(transfer.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
+                    sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
                                url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
                         library.activeID = nil
                     }
-                        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted ? 3 : 0) }
+                        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green, lineWidth: cardTargeted ? 3 : 0) }
                         .onDrop(of: [.text], isTargeted: $cardTargeted) { providers in receive(providers) }
                         .help(source.path)
                 }
@@ -952,11 +953,6 @@ struct SidebarView: View {
                 }
             }
             .padding(12)
-        }
-        .alert(L("Rename the collection"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField(L("Name"), text: $newName)
-            Button(L("Rename")) { if let renaming { library.rename(renaming.id, to: newName) }; renaming = nil }
-            Button(L("Cancel"), role: .cancel) { renaming = nil }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
@@ -1005,14 +1001,14 @@ struct SideTile: ViewModifier {
     @State private var hovered = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
             .padding(12)
             .background {
                 if active {
                     shape.fill(LinearGradient(colors: [tint.opacity(0.24), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 } else {
-                    shape.fill(Color.primary.opacity(hovered ? 0.09 : 0.045))
+                    shape.fill(Color.primary.opacity(hovered ? 0.09 : 0.05))
                 }
             }
             .overlay { shape.strokeBorder(tint.opacity(active ? 0.5 : 0), lineWidth: 1) }
@@ -1066,14 +1062,11 @@ struct CoverThumbnail: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit)
             } else {
-                ZStack {
-                    Rectangle().fill(.quaternary)
-                    Image(systemName: "music.note").font(.system(size: side * 0.4)).foregroundStyle(.secondary)
-                }
+                CoverPlaceholder()
             }
         }
         .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: side > 100 ? 8 : 4))
+        .clipShape(RoundedRectangle(cornerRadius: side > 60 ? 10 : 5, style: .continuous))
     }
 }
 
@@ -1130,15 +1123,15 @@ struct LibraryView: View {
                     }) { MenuChip(title: "", icon: "arrow.up.arrow.down", bare: true) }
                     .buttonStyle(.plain)
                     .help(L("Sort: %@", "\(model.sort.label)"))
-                    Button { model.gridView.toggle() } label: { MenuChip(title: "", icon: model.gridView ? "list.bullet" : "square.grid.2x2", bare: true) }
-                        .buttonStyle(.plain)
-                        .help(model.gridView ? L("Show as list") : L("Show as grid"))
+                    // Both views shown, the one in use raised: a lone button showing the other one said nothing.
+                    SegmentSwitch(items: [(L("Show as grid"), "square.grid.2x2"), (L("Show as list"), "list.bullet")],
+                                  selected: model.gridView ? 0 : 1, iconOnly: true) { model.gridView = $0 == 0 }
                 }
                 .padding(.bottom, 8)
             }
             .overlay(alignment: .bottom) { Divider() }
         }
-        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+        .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 14)
     }
 
     @ViewBuilder
@@ -1232,20 +1225,20 @@ struct LibraryView: View {
                 .overlay {
                     // With no filter, an empty card shows only the "add" tile.
                     if model.visibleAlbums.isEmpty, !model.isBusy, !(model.showAll && model.searchText.isEmpty) {
-                        VStack(spacing: 10) {
-                            let good = !model.albums.isEmpty && model.searchText.isEmpty
-                            Image(systemName: good ? "checkmark.circle.fill" : "magnifyingglass")
-                                .font(.system(size: 40)).foregroundStyle(good ? Color.green : .secondary)
-                            Text(model.albums.isEmpty ? L("No album found.")
-                                 : !model.searchText.isEmpty ? L("No album matches.") : L("Nothing to fix.")).font(.title3).foregroundStyle(.secondary)
-                            if !model.albums.isEmpty, !model.showAll, model.searchText.isEmpty {
-                                Button(L("See all albums")) { model.showAll = true }
-                            }
+                        if model.albums.isEmpty {
+                            EmptyState(symbol: "sdcard", title: L("No album found."),
+                                       message: L("Drop a music folder on the window, or add one."),
+                                       actionTitle: L("Add")) { model.chooseImport() }
+                        } else if !model.searchText.isEmpty {
+                            EmptyState(symbol: "magnifyingglass", title: L("No album matches."),
+                                       actionTitle: L("Clear the search")) { model.searchText = "" }
+                        } else {
+                            EmptyState(symbol: "checkmark.circle", title: L("Nothing to fix."),
+                                       actionTitle: L("See all albums")) { model.showAll = true }
                         }
                     }
                 }
         }
-        .navigationTitle(model.source?.lastPathComponent ?? "TuneMender")
     }
 }
 
@@ -1263,10 +1256,7 @@ struct AlbumTile: View {
                     if let image = model.thumbnails[album.folder] {
                         Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
                     } else {
-                        ZStack {
-                            Rectangle().fill(.quaternary)
-                            Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(.secondary)
-                        }
+                        CoverPlaceholder()
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -1347,7 +1337,7 @@ struct AlbumRow: View {
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(hovered ? Color.primary.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(hovered ? Color.primary.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
     }
@@ -1525,19 +1515,16 @@ struct AlbumDetailView: View {
             if chosen != nil {
                 Button(L("Save this cover")) { model.fix(album) }.buttonStyle(.pill(.primary))
                 Button(L("Cancel")) { model.chosenCovers[album.folder] = nil }
-            } else if fixable {
+            } else if fixable || album.severity != .ok {
                 Button { model.fix(album) } label: { Label(L("Fix"), systemImage: "wand.and.stars") }
-                    .buttonStyle(.pill(.primary))
-            } else if album.severity != .ok {
-                Button { model.fix(album) } label: { Label(L("Fix"), systemImage: "wand.and.stars") }
+                    .buttonStyle(.pill(fixable ? .primary : .secondary))
             }
             PopMenu(items: [
-                PopItem(title: L("Search for a cover online…"), icon: "magnifyingglass") { model.searchAlbum = album },
+                PopItem(title: L("Search for a cover online…"), icon: "globe") { model.searchAlbum = album },
                 PopItem(title: L("Choose a picture on the Mac…"), icon: "photo.on.rectangle") { model.chooseCover(for: album) },
             ]) { Label(L("Cover"), systemImage: "photo") }
             .help(L("Change the cover"))
             PopMenu(items: [
-                PopItem(title: L("Complete the tags from MusicBrainz…"), icon: "text.badge.checkmark") { model.tagSearchAlbum = album },
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([album.folder]) },
                 PopItem(title: L("Delete from the drive…"), icon: "trash", destructive: true, dividerBefore: true) { model.delete(album) },
             ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
@@ -1564,7 +1551,7 @@ struct AlbumDetailView: View {
         let list = model.visibleAlbums
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            BackLink(title: L("All albums")) { model.selection = nil }
+            BackLink(title: L("Albums")) { model.selection = nil }
                 .keyboardShortcut(.cancelAction)
             Spacer()
             if let index {
@@ -1624,7 +1611,7 @@ struct AlbumDetailView: View {
     private func field(_ label: String, _ prompt: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            TextField(prompt, text: text).textFieldStyle(.roundedBorder)
+            TextField(prompt, text: text).textFieldStyle(.field)
         }
     }
 
@@ -1644,7 +1631,7 @@ struct AlbumDetailView: View {
         return VStack(spacing: 2) {
             HStack(spacing: 10) {
                 Text("").frame(width: 30)
-                Text("N°").frame(width: 36, alignment: .leading)
+                Text(L("No.")).frame(width: 36, alignment: .leading)
                 Text(L("Title")).frame(maxWidth: .infinity, alignment: .leading)
                 Text(L("Artist")).frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "clock").frame(width: 50, alignment: .trailing)
@@ -1667,7 +1654,6 @@ struct AlbumDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(L("Tracks")).font(.title3.weight(.semibold))
-                        Text(L("click a number, a title or an artist to edit it")).font(.caption).foregroundStyle(.tertiary)
                         Spacer()
                         Button(L("Complete from MusicBrainz…")) { model.tagSearchAlbum = album }.controlSize(.regular)
                     }
@@ -1675,7 +1661,7 @@ struct AlbumDetailView: View {
                 }
             }
             .frame(maxWidth: 1080, alignment: .leading)
-            .padding(.horizontal, 32).padding(.top, 16).padding(.bottom, 28)
+            .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 28)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) { backdrop }
         }
@@ -1737,10 +1723,10 @@ struct TrackRow: View {
             .disabled(!playable)
             .help(playable ? L("Listen to %@", "\(row.url.lastPathComponent)") : L("macOS cannot play OGG: convert the album to MP3 to listen to it"))
             Group {
-                TextField("N°", text: $row.number).frame(width: 36).foregroundStyle(.secondary).monospacedDigit()
+                TextField(L("No."), text: $row.number).frame(width: 36).foregroundStyle(.secondary).monospacedDigit().modifier(EditableCell(shown: hovered && row.editable))
                 TextField(row.url.lastPathComponent, text: $row.title).font(.body.weight(.medium))
-                    .foregroundStyle(current ? Color.brand : .primary)
-                TextField(L("Artist"), text: $row.artist).foregroundStyle(.secondary)
+                    .foregroundStyle(current ? Color.brand : .primary).modifier(EditableCell(shown: hovered && row.editable))
+                TextField(L("Artist"), text: $row.artist).foregroundStyle(.secondary).modifier(EditableCell(shown: hovered && row.editable))
             }
             .textFieldStyle(.plain)
             .disabled(!row.editable)
@@ -1748,7 +1734,7 @@ struct TrackRow: View {
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary).frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .onHover { hovered = $0 }
         .help(row.url.lastPathComponent)
     }

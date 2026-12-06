@@ -248,6 +248,20 @@ final class AlbumTests: XCTestCase {
             setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: scratch.add("v23.mp3", to: double, as: name))
         }
         XCTAssertFalse(scan(double).has(.numbering))
+
+        // What is left of a double album: each track has its own number, yet the discs are real.
+        let rest = scratch.folder("Rest")
+        for (name, number, disc) in [("1-05 - A.mp3", "5", "1"), ("1-06 - B.mp3", "6", "1"), ("2-01 - C.mp3", "1", "2")] {
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: scratch.add("v23.mp3", to: rest, as: name))
+        }
+        XCTAssertFalse(scan(rest).has(.numbering))
+
+        // "10-4 Good Buddy": the title starts with a number, 10 is no disc of the album.
+        let title = scratch.folder("Title")
+        for (name, number, disc) in [("10-4 Good Buddy.mp3", "4", "1"), ("01 A.mp3", "1", "1"), ("02 B.mp3", "2", "2"), ("03 C.mp3", "3", "1")] {
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: scratch.add("v23.mp3", to: title, as: name))
+        }
+        XCTAssertTrue(Numbering.fixes(for: scan(title)).allSatisfy { $0.name == $0.track.url.lastPathComponent })
     }
 
     /// Links may lead to the collection: what is behind them is neither scanned nor offered for cleaning.

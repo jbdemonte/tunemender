@@ -45,7 +45,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .car: return .brand
         case .send: return .brandWarm
         case .online: return .blue
-        case .collection: return .purple
+        case .collection: return .collection
         case .general: return .gray
         }
     }
@@ -66,7 +66,7 @@ struct SettingsView: View {
             }
             .padding(10)
             .frame(width: 220)
-            .background(Color.primary.opacity(0.035))
+            .background(Color.primary.opacity(0.05))
             Divider()
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 14) {
@@ -74,14 +74,17 @@ struct SettingsView: View {
                         .frame(width: 44, height: 44)
                         .background(pane.tint.gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(pane.title).font(.title2.weight(.semibold))
+                        Text(pane.title).font(.system(size: 28, weight: .bold))
                         Text(pane.subtitle).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 4)
                 Group {
                     switch pane {
-                    case .car: CarSettings()
+                    case .car:
+                        // The profile sets how the albums of the queue are converted: it waits for the end.
+                        if model.transfer.isActive { Notice(symbol: "lock.fill", text: model.driveLockedMessage).padding(.horizontal, 24).padding(.top, 12) }
+                        CarSettings().disabled(model.transfer.isActive)
                     case .send: SendSettings()
                     case .online: OnlineSettings()
                     case .collection: CollectionSettings(library: model.library)
@@ -94,6 +97,7 @@ struct SettingsView: View {
         }
         .frame(width: 820, height: 620)
         .tint(Color.brand)
+        .buttonStyle(.pill)
         .focusEffectDisabled()
     }
 }
@@ -114,7 +118,7 @@ private struct PaneRow: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Color.primary.opacity(selected ? 0.12 : hovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Color.primary.opacity(selected ? 0.12 : hovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
@@ -123,7 +127,7 @@ private struct PaneRow: View {
 }
 
 /// The explanation under a group of settings.
-private func note(_ text: String) -> some View {
+func note(_ text: String) -> some View {
     // From the left, over the whole width: a footer is set to the right by the form, which broke lines oddly.
     Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8)
@@ -154,22 +158,21 @@ struct CarSettings: View {
                 }
                 TextField(L("Name"), text: profile.name)
                 HStack {
-                    Menu {
-                        ForEach(Profile.Preset.allCases) { preset in
-                            Button(L("%1$@ — %2$@", preset.title, preset.summary)) {
-                                model.addProfile(preset: preset)
-                                model.activeProfileID = model.profiles.last!.id
-                            }
+                    PopMenu(items: Profile.Preset.allCases.map { preset in
+                        PopItem(title: L("%1$@ — %2$@", preset.title, preset.summary), icon: "hifispeaker.fill") {
+                            model.addProfile(preset: preset)
+                            model.activeProfileID = model.profiles.last!.id
                         }
-                        Divider()
-                        Button(L("Custom")) { model.addProfile(); model.activeProfileID = model.profiles.last!.id }
-                    } label: { Label(L("New"), systemImage: "plus") }
+                    } + [PopItem(title: L("Custom"), icon: "slider.horizontal.3", dividerBefore: true) { model.addProfile(); model.activeProfileID = model.profiles.last!.id }]) {
+                        Label(L("New"), systemImage: "plus")
+                    }
                     .fixedSize()
                     Button { model.addProfile(copying: model.profiles[index]); model.activeProfileID = model.profiles.last!.id } label: {
                         Label(L("Duplicate"), systemImage: "plus.square.on.square")
                     }
                     Spacer()
                     Button(role: .destructive) { confirmRemoval = true } label: { Label(L("Delete"), systemImage: "trash") }
+                        .buttonStyle(.pill(.destructive))
                         .disabled(model.profiles.count < 2)
                 }
             } header: { Text(L("Profile")) } footer: {

@@ -310,7 +310,7 @@ struct QueueList: View {
                             }
                             .padding(.horizontal, 8).padding(.vertical, 5)
                             .background(current ? Color.brand.opacity(0.14) : hovered == offset ? Color.primary.opacity(0.07) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 6))
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .contentShape(Rectangle())
                             .opacity(playable ? 1 : 0.45)
                             .onHover { hovered = $0 ? offset : (hovered == offset ? nil : hovered) }

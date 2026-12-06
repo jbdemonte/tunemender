@@ -141,6 +141,12 @@ struct Confirmation: Identifiable {
     let confirmLabel: String
     /// The albums the action is about, shown with their covers.
     var subjects: [DialogSubject] = []
+    /// The symbol of the head; without one, it follows what the action does.
+    var symbol: String?
+    /// Erases something for good: the head and the button turn red.
+    var destructive = false
+    /// A plain remark under the lines, where a warning would cry wolf.
+    var note: String?
     let action: () -> Void
 }
 
@@ -257,7 +263,15 @@ final class AppModel: ObservableObject {
     @Published var tagSearchAlbum: Album?
     /// Official track lists picked by the user, by album folder; the detail view copies them into its table.
     @Published var tagProposals: [URL: ReleaseDetails] = [:]
-    @Published var message: String?
+    /// A refusal or an error to tell: shown as a notice in the corner, never as a stock alert.
+    var message: String? {
+        didSet {
+            guard let message else { return }
+            self.message = nil
+            // Twice as long as a plain notice: it explains why nothing happened.
+            toast(message, kind: .warning, lasting: 2)
+        }
+    }
     /// First album shown in the grid of the card: not published, scrolling must not redraw anything.
     var gridScroll: URL?
     /// Album the grid must scroll to and point out for a moment.
@@ -283,11 +297,13 @@ final class AppModel: ObservableObject {
     @AppStorage("toastSeconds") var toastSeconds = 5.0
 
     /// Shows a notice for `toastSeconds`; several stack.
-    func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success) {
+    func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success, lasting factor: Double = 1) {
+        // The same thing said twice in a row shows once.
+        if let last = toasts.last, last.title == title, last.message == message { return }
         let toast = Toast(title: title, message: message, kind: kind)
         toasts.append(toast)
         if toasts.count > 6 { toasts.removeFirst(toasts.count - 6) }
-        let seconds = min(max(toastSeconds, 1), 60)
+        let seconds = min(max(toastSeconds, 1), 60) * factor
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             self?.dismiss(toast)
@@ -557,12 +573,6 @@ final class AppModel: ObservableObject {
         selection = list[index + offset].id
     }
 
-    func canStep(_ offset: Int) -> Bool {
-        let list = visibleAlbums
-        guard let index = list.firstIndex(where: { $0.id == selection }) else { return false }
-        return list.indices.contains(index + offset)
-    }
-
     /// Selects an album, leaving the "to fix" list or the search if they hide it.
     func reveal(_ folder: URL) {
         guard albums.contains(where: { $0.id == folder }) else { return }
@@ -606,12 +616,12 @@ final class AppModel: ObservableObject {
         refreshVolumes()
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
-        if source == nil, !isBusy, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
+        if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
             open(volume: inserted[0]); return
         }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
             // The drive went away under the queue: what was copied is reported, the rest is given up.
-            if transfer.isActive { cancelTransfer() }
+            if transfer.isActive { cancelTransfer(atOnce: true) }
             stopDrivePlayback()
             self.source = nil
             albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
@@ -685,12 +695,16 @@ final class AppModel: ObservableObject {
                 model.progress = nil
                 completion(result)
                 // The file at hand is finished: now the app may go.
-                if model.quitsWhenIdle, model.progress == nil { NSApp.reply(toApplicationShouldTerminate: true) }
+                model.replyIfIdle()
             }
         }
     }
 
-    func cancel() { cancelFlag.cancel(); Converter.terminateAll() }
+    /// Only a job on the drive converts: a job on the collection must not kill the conversion of an album being sent.
+    func cancel() {
+        cancelFlag.cancel()
+        if progress?.place == .card, !transfer.isActive { Converter.terminateAll() }
+    }
 
     /// Set when the user quits during a job: the job is cancelled and the app leaves once the file
     /// being written is finished, never in the middle of it.
@@ -906,7 +920,7 @@ final class AppModel: ObservableObject {
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
             warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,
-            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }) { [weak self] in self?.apply(plans) }
+            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }, symbol: "wand.and.stars") { [weak self] in self?.apply(plans) }
     }
 
     private func apply(_ plans: [CoverPlan]) {
@@ -915,7 +929,7 @@ final class AppModel: ObservableObject {
         let steps = plans.flatMap { plan in
             plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover normalized and embedded")) }
                 + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover and tags carried over"),
-                                                  conversion: $0.url.pathExtension.uppercased() + " → MP3") }
+                                                  conversion: AppModel.conversionLabel($0.url)) }
                 + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
         run(L("Fixing…"), work: { [self] progress, flag in
@@ -937,7 +951,7 @@ final class AppModel: ObservableObject {
         let count = TagEditor.affectedTracks(in: album, edit: edit).count
         guard count > 0 else { message = L("No changes to save."); return }
         confirmation = Confirmation(title: L("Save tags"), summary: counted(count, "file changed", "files changed") + L(" in “%@”.", "\(album.displayName)"),
-                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)]) { [weak self] in
+                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill") { [weak self] in
             self?.run(L("Saving…"), work: { _, flag in
                 TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled })
             }, completion: { result in
@@ -945,6 +959,8 @@ final class AppModel: ObservableObject {
                 self.refresh([album.folder])
                 if !result.failures.isEmpty || result.cancelled || result.volumeLost {
                     self.report = self.reportSheet(L("Save finished"), result, subjects: [self.subject(album)])
+                } else {
+                    self.toast(L("Tags saved"), album.displayName)
                 }
             })
         }
@@ -989,7 +1005,7 @@ final class AppModel: ObservableObject {
             }
             self.confirmation = Confirmation(
                 title: L("Import"), summary: counted(plan.items.count, "file", "files") + (plan.conversionCount > 0 ? L(", including ") + counted(plan.conversionCount, "converted to MP3", "converted to MP3") : "") + " · \(size).",
-                lines: lines, warning: nil, confirmLabel: L("Import")) { [weak self] in self?.runImport(plan) }
+                lines: lines, warning: nil, confirmLabel: L("Import"), symbol: "square.and.arrow.down.fill") { [weak self] in self?.runImport(plan) }
         })
     }
 
@@ -998,7 +1014,7 @@ final class AppModel: ObservableObject {
         // The importer goes folder by folder.
         let steps = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value).map { item in
             Step(folder: item.destinationFolder, file: item.destinationName, stage: item.needsConversion ? L("Tags and cover carried over") : L("Copy and cover"),
-                 conversion: item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : "")
+                 conversion: item.needsConversion ? AppModel.conversionLabel(item.source) : "")
         }
         let folders = Set(plan.items.map(\.destinationFolder))
         run(L("Importing…"), keepsPlaying: true, work: { [self] progress, flag in
@@ -1014,6 +1030,12 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Freeing space
+
+    /// What happens to a file that changes: "Conversion FLAC → MP3", or an MP3 encoded again to weigh less.
+    nonisolated static func conversionLabel(_ file: URL) -> String {
+        let kind = file.pathExtension.uppercased()
+        return kind == "MP3" ? L("MP3 made lighter") : L("Conversion %@ → MP3", kind)
+    }
 
     nonisolated static func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 
@@ -1035,12 +1057,12 @@ final class AppModel: ObservableObject {
             summary: counted(items.count, "file will be converted", "files will be converted") + L(" to MP3: %1$@ → about %2$@.", "\(AppModel.size(before))", "\(AppModel.size(after))"),
             lines: lines,
             warning: L("The original files are deleted from the drive after conversion and are not backed up. This cannot be undone."),
-            confirmLabel: L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }) { [weak self] in
+            confirmLabel: items.allSatisfy({ $0.track.url.pathExtension.lowercased() == "mp3" }) ? L("Make lighter") : L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }, symbol: "exclamationmark.triangle.fill", destructive: true) { [weak self] in
             guard let self else { return }
             let steps = items.map { item in
                 Step(folder: item.albumFolder, file: item.track.url.lastPathComponent,
                      stage: L("%1$@ → about %2$@", "\(AppModel.size(item.track.fileSize))", "\(AppModel.size(item.estimatedSize))"),
-                     conversion: item.track.url.pathExtension.uppercased() + " → MP3")
+                     conversion: AppModel.conversionLabel(item.track.url))
             }
             self.run(L("Freeing up space…"), work: { progress, flag in
                 let result = Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
@@ -1060,14 +1082,15 @@ final class AppModel: ObservableObject {
 
     func delete(_ album: Album) {
         guard let source, !isBusy else { return }
+        guard !transfer.isActive else { message = driveLockedMessage; return }
         let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
         confirmation = Confirmation(
             title: L("Delete “%@”", "\(album.displayName)"),
             summary: L("%1$@ will be freed · folder “%2$@”.", "\(AppModel.size(bytes))", "\(relativePath(album))"),
             lines: [],
             warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
-            confirmLabel: L("Delete"), subjects: [subject(album)]) { [weak self] in
-            guard let self else { return }
+            confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true) { [weak self] in
+            guard let self, !self.transfer.isActive, !self.isBusy else { return }
             self.stopDrivePlayback()
             do {
                 let freed = try Remover.delete(album, root: source)
@@ -1108,10 +1131,11 @@ final class AppModel: ObservableObject {
                 title: L("Clean up"), summary: counted(files.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + " (\(AppModel.size(bytes))).",
                 lines: lines,
                 warning: useless.isEmpty ? nil : L("What is not music is erased from the folders that hold music. Playlists, lyrics and cue sheets stay, and so does any folder without music. This cannot be undone."),
-                confirmLabel: L("Delete")) { [weak self] in
+                confirmLabel: L("Delete"), destructive: true) { [weak self] in
+                    guard let self, !self.transfer.isActive, !self.isBusy else { return }
                     let failed = Cleaner.delete(files)
                     Cleaner.pruneEmptyFolders(parentsOf: files, root: source)
-                    self?.report = ReportSheet(title: L("Cleanup finished"),
+                    self.report = ReportSheet(title: L("Cleanup finished"),
                                                message: counted(files.count - failed.count, "file deleted", "files deleted") + L(", %@ freed.", "\(AppModel.size(bytes))"),
                                                lines: failed.map { ReportMark.failed + $0.lastPathComponent },
                                                kind: failed.isEmpty ? .success : .warning)
@@ -1135,6 +1159,7 @@ final class AppModel: ObservableObject {
         do {
             try NSWorkspace.shared.unmountAndEjectDevice(at: url)
             volumesChanged()
+            toast(L("“%@” ejected", url.lastPathComponent), L("It can be removed."))
         } catch {
             message = L("Cannot eject: %@", "\(error.localizedDescription)")
         }

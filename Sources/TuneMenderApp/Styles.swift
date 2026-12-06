@@ -27,7 +27,7 @@ struct PillButtonStyle: ButtonStyle {
 
         var body: some View {
             let large = controlSize == .large
-            let shape = RoundedRectangle(cornerRadius: large ? 11 : 9, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: large ? 12 : 10, style: .continuous)
             configuration.label
                 .font(.body.weight(.medium))
                 .lineLimit(1)
@@ -41,43 +41,6 @@ struct PillButtonStyle: ButtonStyle {
                 .animation(.easeOut(duration: 0.12), value: hovered)
         }
     }
-}
-
-/// Buttons of the window toolbar: a symbol and a name with no shape around them until the pointer
-/// is over; the one that matters most is filled.
-struct BarButtonStyle: ButtonStyle {
-    var prominent = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        BarBody(prominent: prominent, configuration: configuration)
-    }
-
-    private struct BarBody: View {
-        let prominent: Bool
-        let configuration: Configuration
-        @Environment(\.isEnabled) private var isEnabled
-        @State private var hovered = false
-
-        var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-            configuration.label
-                .font(.body.weight(.medium))
-                .lineLimit(1)
-                .padding(.horizontal, 11).padding(.vertical, 6)
-                .foregroundStyle(prominent ? Color.white : .primary)
-                .background(prominent ? Color.brand : Color.primary.opacity(hovered ? 0.13 : 0), in: shape)
-                .brightness(prominent && hovered ? 0.08 : 0)
-                .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
-                .contentShape(shape)
-                .onHover { hovered = $0 }
-                .animation(.easeOut(duration: 0.12), value: hovered)
-        }
-    }
-}
-
-extension ButtonStyle where Self == BarButtonStyle {
-    static var bar: BarButtonStyle { BarButtonStyle() }
-    static func bar(prominent: Bool) -> BarButtonStyle { BarButtonStyle(prominent: prominent) }
 }
 
 extension ButtonStyle where Self == PillButtonStyle {
@@ -97,26 +60,130 @@ struct PopItem: Identifiable {
 }
 
 /// The search of a page, in its head: a magnifier, the text, a cross to empty it.
+/// Until it is clicked there is no text field at all: a field would take the keyboard as the page opens.
 struct SearchField: View {
     @Binding var text: String
     let prompt: String
+    @State private var active = false
     @FocusState private var focused: Bool
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("", text: $text, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
-            if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
+            if active || !text.isEmpty {
+                TextField("", text: $text, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
+                    .onExitCommand { text = ""; focused = false; active = false }
+                if !text.isEmpty {
+                    Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        .buttonStyle(.plain)
+                }
+            } else {
+                Text(prompt).foregroundStyle(.tertiary).lineLimit(1)
+                Spacer(minLength: 0)
             }
         }
         .font(.body)
         .padding(.horizontal, 11).padding(.vertical, 7)
-        .background(Color.primary.opacity(focused ? 0.13 : 0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 1.5))
-        // The first field of a window takes the keyboard when it opens: the search waits for a click.
-        .onAppear { DispatchQueue.main.async { if focused { focused = false; NSApp.keyWindow?.makeFirstResponder(nil) } } }
+        .background(Color.primary.opacity(focused ? 0.13 : 0.09), in: shape)
+        .overlay(shape.strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 1.5))
+        .contentShape(shape)
+        .onTapGesture {
+            active = true
+            DispatchQueue.main.async { focused = true }
+        }
+        .onChange(of: focused) { _, now in if !now, text.isEmpty { active = false } }
+    }
+}
+
+/// The look of the search, for any field typed in: no stock bezel.
+struct FieldStyle: TextFieldStyle {
+    @FocusState private var focused: Bool
+
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        configuration
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .background(Color.primary.opacity(focused ? 0.13 : 0.09), in: shape)
+            .overlay(shape.strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 1.5))
+    }
+}
+
+extension TextFieldStyle where Self == FieldStyle {
+    static var field: FieldStyle { FieldStyle() }
+}
+
+/// What stands in for a missing cover, everywhere: a grey square and a symbol.
+struct CoverPlaceholder: View {
+    var symbol = "music.note"
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Rectangle().fill(.quaternary)
+                Image(systemName: symbol).font(.system(size: min(geometry.size.width, geometry.size.height) * 0.4)).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// An empty page: what is missing, why, and what to do about it.
+struct EmptyState: View {
+    var symbol = "music.note"
+    let title: String
+    var message = ""
+    var actionTitle = ""
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 40)).foregroundStyle(.secondary)
+            Text(title).font(.title3.weight(.semibold))
+            if !message.isEmpty {
+                Text(message).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 360)
+            }
+            if let action, !actionTitle.isEmpty { Button(actionTitle, action: action).buttonStyle(.pill).padding(.top, 4) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(40)
+    }
+}
+
+/// A line that says something about the page: one look for all of them.
+struct Notice: View {
+    var symbol = "info.circle.fill"
+    var tint = Color.brand
+    let text: String
+    var actionTitle = ""
+    var action: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(tint)
+            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if let action, !actionTitle.isEmpty { Button(actionTitle, action: action).buttonStyle(.pill) }
+        }
+        .padding(12)
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// The look of what floats over the window: toasts, the cards of the background jobs.
+struct FloatingCard: ViewModifier {
+    var width: CGFloat = 360
+    var highlighted = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        content
+            .padding(12)
+            .frame(width: width, alignment: .leading)
+            .background(.regularMaterial, in: shape)
+            .overlay(shape.strokeBorder(highlighted ? Color.green : .white.opacity(0.08), lineWidth: highlighted ? 3 : 1))
+            .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
     }
 }
 
@@ -222,6 +289,8 @@ struct MenuChip: View {
 struct SegmentSwitch: View {
     let items: [(title: String, icon: String)]
     let selected: Int?
+    /// The symbols alone, each named by its help.
+    var iconOnly = false
     let action: (Int) -> Void
     @State private var hovered: Int?
 
@@ -229,19 +298,21 @@ struct SegmentSwitch: View {
         HStack(spacing: 2) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button { action(index) } label: {
-                    Label(item.title, systemImage: item.icon)
+                    Group {
+                        if iconOnly { Image(systemName: item.icon).help(item.title) } else { Label(item.title, systemImage: item.icon) }
+                    }
                         .font(.body.weight(selected == index ? .semibold : .medium)).lineLimit(1).fixedSize()
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .foregroundStyle(selected == index ? Color.primary : (hovered == index ? Color.primary : .secondary))
-                        .background(selected == index ? Color.primary.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                        .background(selected == index ? Color.primary.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 9))
                 }
                 .buttonStyle(.plain)
                 .onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }
             }
         }
         .padding(3)
-        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
@@ -319,8 +390,8 @@ private struct PopRow: View {
                 }
             }
             .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(hovered ? (item.destructive ? Color.red : Color.brand) : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .background(hovered ? (item.destructive ? Color.red : Color.brand) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
@@ -371,6 +442,8 @@ struct CoverButton: View {
 extension Color {
     /// The teal of the logo, deep enough to carry white text.
     static let brand = Color(red: 0.03, green: 0.60, blue: 0.66)
+    /// The colour of the collection, wherever it is told apart from the drive.
+    static let collection = Color(red: 0.75, green: 0.30, blue: 0.86)
     /// The orange of the logo's gauge.
     static let brandWarm = Color(red: 0.98, green: 0.55, blue: 0.12)
 }

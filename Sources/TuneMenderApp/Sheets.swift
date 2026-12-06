@@ -14,75 +14,88 @@ struct ProgressCard: View {
     }
 
     private var card: some View {
-        VStack(spacing: 14) {
-            DialogIcon(symbol: model.progress?.place == .online ? "globe" : model.progress?.place == .collection ? "music.note.house.fill" : "sdcard.fill",
-                       tint: Color.brand)
-            Text(model.progress?.title ?? "").font(.title3).bold()
-            if let progress = model.progress, !progress.albumTitle.isEmpty {
-                HStack(spacing: 14) {
-                    Group {
-                        if let image = progress.coverImage ?? model.library.image(progress.coverHash) {
-                            Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
-                        } else {
-                            ZStack { Rectangle().fill(.quaternary); Image(systemName: "music.note").font(.title).foregroundStyle(.secondary) }
-                        }
+        let progress = model.progress
+        let symbol = progress?.place == .online ? "globe" : progress?.place == .collection ? "music.note.house.fill" : "sdcard.fill"
+        let tint = progress?.place == .collection ? Color.collection : Color.brand
+        return VStack(spacing: 16) {
+            // The same frame as the reading of the collection: what is at hand on the left, the job and its album beside it.
+            HStack(spacing: 14) {
+                Group {
+                    if let image = progress?.coverImage ?? model.library.image(progress?.coverHash ?? "") {
+                        Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                    } else if progress?.albumTitle.isEmpty == false {
+                        CoverPlaceholder()
+                    } else {
+                        Rectangle().fill(tint.opacity(0.18)).overlay { Image(systemName: symbol).font(.title).foregroundStyle(tint) }
                     }
-                    .frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
-                    .shadow(color: .black.opacity(0.3), radius: 5, y: 2)
-                    .id(progress.coverHash).transition(.opacity)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(progress.albumTitle).font(.headline).lineLimit(1)
-                        if !progress.albumArtist.isEmpty { Text(progress.albumArtist).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
-                        if !progress.conversion.isEmpty {
-                            Label(L("Conversion ") + progress.conversion, systemImage: "arrow.triangle.2.circlepath")
-                                .font(.caption.weight(.semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Color.orange, in: Capsule())
-                                .padding(.top, 2)
-                                .help(L("The profile asks for lighter files: the copy on the drive is an MP3, the original is not touched"))
-                        }
-                        if !progress.stage.isEmpty { Text(progress.stage).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
-                        if !progress.note.isEmpty {
-                            Label(progress.note, systemImage: "sparkles").font(.caption.weight(.medium)).foregroundStyle(.green).lineLimit(2)
-                        }
+                }
+                .frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .id(progress?.coverHash ?? "").transition(.opacity)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(progress?.title ?? "").font(.title2).bold().lineLimit(1)
+                    if let progress, !progress.albumTitle.isEmpty {
+                        Text(progress.albumTitle).lineLimit(1)
+                        Text(progress.albumArtist.isEmpty ? " " : progress.albumArtist).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    Spacer(minLength: 0)
                 }
-                .padding(12)
-                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
-                .animation(.easeOut(duration: 0.25), value: progress.coverHash)
+                Spacer(minLength: 0)
             }
-            if let progress = model.progress, progress.total > 0 {
-                ProgressView(value: Double(progress.done), total: Double(progress.total))
-                HStack {
-                    Text(L("%1$@ of %2$@", "\(progress.done)", "\(progress.total)"))
-                    Spacer()
-                    if let remaining = progress.remaining { Text(L("%@ left", "\(LibraryProgressCard.left(remaining))")) }
-                    else if progress.done < progress.total { Text(L("in progress…")) }
+            .animation(.easeOut(duration: 0.25), value: progress?.coverHash)
+
+            if let progress, progress.total > 0 {
+                VStack(spacing: 6) {
+                    Bar(value: Double(progress.done) / Double(progress.total))
+                    HStack {
+                        Text(L("%1$@ of %2$@", "\(progress.done)", "\(progress.total)"))
+                        Spacer()
+                        if let remaining = progress.remaining { Text(L("%@ left", "\(LibraryProgressCard.left(remaining))")) }
+                        else if progress.done < progress.total { Text(L("in progress…")) }
+                    }
+                    .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
-                .font(.callout).monospacedDigit().foregroundStyle(.secondary)
             } else {
-                ProgressView().controlSize(.large)
+                ProgressView().progressViewStyle(.linear)
             }
-            if let detail = model.progress?.detail, !detail.isEmpty {
-                Text(detail).font(.callout).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
-                    .truncationMode(.middle).frame(maxWidth: .infinity)
+
+            if let progress {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !progress.conversion.isEmpty {
+                        Label(progress.conversion, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.caption.weight(.medium)).foregroundStyle(.orange)
+                            .help(L("The profile asks for lighter files: the copy on the drive is an MP3, the original is not touched"))
+                    }
+                    if !progress.stage.isEmpty {
+                        Label(progress.stage, systemImage: progress.stage.hasPrefix("/") ? "folder" : "doc")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                    if !progress.detail.isEmpty {
+                        Text(progress.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                    }
+                    if !progress.note.isEmpty {
+                        Label(progress.note, systemImage: "sparkles").font(.caption.weight(.medium)).foregroundStyle(.green).lineLimit(2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if model.progress?.place == .collection {
-                Label(L("Do not unplug the collection's disk or share"), systemImage: "exclamationmark.triangle")
-                    .font(.callout).foregroundStyle(.secondary)
-            } else if model.progress?.place != .online {
-                Label(model.sourceIsVolume ? L("Do not remove the drive") : L("Do not remove the destination folder"), systemImage: "exclamationmark.triangle")
-                    .font(.callout).foregroundStyle(.secondary)
-            } else {
-                Label(L("Only the title and artist of the albums are sent to musicbrainz.org"), systemImage: "globe")
-                    .font(.caption).foregroundStyle(.secondary)
+
+            HStack {
+                Group {
+                    if progress?.place == .collection {
+                        Label(L("Do not unplug the collection's disk or share"), systemImage: "exclamationmark.triangle")
+                    } else if progress?.place != .online {
+                        Label(model.sourceIsVolume ? L("Do not remove the drive") : L("Do not remove the destination folder"), systemImage: "exclamationmark.triangle")
+                    } else {
+                        Label(L("Only the title and artist of the albums are sent to musicbrainz.org"), systemImage: "globe")
+                    }
+                }
+                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Spacer()
+                Button(L("Stop")) { model.cancel() }
             }
-            Button(L("Cancel")) { model.cancel() }.controlSize(.large)
         }
         .padding(28)
-        .frame(width: 420)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .frame(width: 500)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 30, y: 10)
     }
 }
@@ -101,13 +114,13 @@ struct LibraryProgressCard: View {
                     if status.reading, !status.coverHash.isEmpty {
                         LibraryCover(hash: status.coverHash, radius: 10)
                     } else {
-                        RoundedRectangle(cornerRadius: 10).fill(Color.purple.opacity(0.18))
-                            .overlay { Image(systemName: "music.note.house.fill").font(.title).foregroundStyle(.purple) }
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.collection.opacity(0.18))
+                            .overlay { Image(systemName: "music.note.house.fill").font(.title).foregroundStyle(Color.collection) }
                     }
                 }
                 .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.title3).bold().lineLimit(1)
+                    Text(title).font(.title2).bold().lineLimit(1)
                     if status.coverFoldersTotal > 0 {
                         Text(L("Last step: covers stored in the folders")).foregroundStyle(.secondary).lineLimit(2)
                     } else if status.reading {
@@ -122,13 +135,13 @@ struct LibraryProgressCard: View {
 
             if status.coverFoldersTotal > 0 {
                 VStack(spacing: 6) {
-                    ProgressView(value: Double(status.coverFoldersDone), total: Double(status.coverFoldersTotal))
+                    Bar(value: Double(status.coverFoldersDone) / Double(status.coverFoldersTotal))
                     Text(L("%1$@ of %2$@ folders", "\(status.coverFoldersDone.formatted())", "\(status.coverFoldersTotal.formatted())"))
                         .font(.callout).monospacedDigit().foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else if status.reading, status.total > 0 {
                 VStack(spacing: 6) {
-                    ProgressView(value: Double(status.done), total: Double(status.total))
+                    Bar(value: Double(status.done) / Double(status.total))
                     HStack {
                         Text(L("%1$@ of %2$@ files", "\(status.done.formatted())", "\(status.total.formatted())"))
                         Spacer()
@@ -159,16 +172,16 @@ struct LibraryProgressCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack {
-                Label(L("Read only: nothing is modified in the library"), systemImage: "lock")
+                Label(L("Read only: nothing is modified in the collection"), systemImage: "lock")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(L("Stop")) { model.cancel() }
                     .help(L("What has been read is kept: “Refresh” will pick up the rest."))
             }
         }
-        .padding(24)
-        .frame(width: 520)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .padding(28)
+        .frame(width: 500)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 30, y: 10)
     }
 
@@ -178,7 +191,7 @@ struct LibraryProgressCard: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     static func left(_ seconds: Double) -> String {
@@ -271,7 +284,7 @@ struct LinesList: View {
                 }
             }
             .frame(maxHeight: 260)
-            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }
@@ -282,8 +295,8 @@ struct ConfirmationView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            DialogHeader(symbol: confirmation.warning == nil ? "square.and.arrow.down.fill" : "exclamationmark.triangle.fill",
-                         tint: confirmation.warning == nil ? Color.brand : .orange,
+            DialogHeader(symbol: confirmation.symbol ?? (confirmation.destructive ? "trash.fill" : confirmation.warning == nil ? "questionmark.circle.fill" : "exclamationmark.triangle.fill"),
+                         tint: confirmation.destructive ? .red : confirmation.warning == nil ? Color.brand : .orange,
                          title: confirmation.title, message: confirmation.summary)
             SubjectList(subjects: confirmation.subjects)
             LinesList(lines: confirmation.lines)
@@ -292,7 +305,10 @@ struct ConfirmationView: View {
                     .font(.callout).foregroundStyle(.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            if let note = confirmation.note {
+                Text(note).font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 12) {
                 Button { model.confirmation = nil } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
@@ -301,9 +317,9 @@ struct ConfirmationView: View {
                     model.confirmation = nil
                     confirmation.action()
                 } label: { Text(confirmation.confirmLabel).frame(maxWidth: .infinity) }
-                    .buttonStyle(.pill(.primary))
+                    .buttonStyle(.pill(confirmation.destructive ? .destructive : .primary))
                     // What cannot be undone is never one Return key away.
-                    .keyboardShortcut(confirmation.warning == nil ? .defaultAction : nil)
+                    .keyboardShortcut(confirmation.warning == nil && !confirmation.destructive ? .defaultAction : nil)
             }
             .controlSize(.large)
         }
@@ -332,13 +348,10 @@ struct SubjectList: View {
             if let image = subject.image {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
             } else {
-                ZStack {
-                    Rectangle().fill(.quaternary)
-                    Image(systemName: "music.note").font(.system(size: side * 0.4)).foregroundStyle(.secondary)
-                }
+                CoverPlaceholder()
             }
         }
-        .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: side > 60 ? 8 : 5))
+        .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: side > 60 ? 10 : 5, style: .continuous))
     }
 
     private func row(_ subject: DialogSubject, side: CGFloat) -> some View {
@@ -395,8 +408,7 @@ struct ReportView: View {
                     Text(L("The original covers are backed up on this Mac.")).font(.callout).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([backup]) }
-                        // Not the stock link style: it draws the blue keyboard ring when the sheet opens.
-                        .buttonStyle(.plain).foregroundStyle(Color.brand).focusable(false)
+                        .focusable(false)
                 }
             }
             Button { model.report = nil } label: { Text(L("OK")).frame(maxWidth: .infinity) }
@@ -430,60 +442,33 @@ struct CoverSearchView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("Search for a cover")).font(.headline)
-            HStack {
-                TextField(L("Album"), text: $albumName)
-                TextField(L("Artist (empty for a compilation)"), text: $artist)
+        VStack(spacing: 18) {
+            DialogHeader(symbol: "globe", tint: .brand, title: L("Search for a cover"),
+                         message: L("The album's name and artist are sent to musicbrainz.org."))
+            HStack(spacing: 8) {
+                TextField(L("Album"), text: $albumName).textFieldStyle(.field)
+                TextField(L("Artist (empty for a compilation)"), text: $artist).textFieldStyle(.field)
                 Button(L("Search")) { runSearch() }
+                    .buttonStyle(.pill(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(albumName.trimmingCharacters(in: .whitespaces).isEmpty || state == .searching || state == .downloading)
             }
-            .textFieldStyle(.roundedBorder)
-            Text(L("The album's name and artist are sent to musicbrainz.org."))
-                .font(.caption).foregroundStyle(.secondary)
-
-            Group {
-                switch state {
-                case .searching: ProgressView(L("Searching…")).frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .downloading: ProgressView(L("Downloading…")).frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .empty: Text(L("No cover found. Try other words.")).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .failed(let reason):
-                    VStack(spacing: 8) {
-                        Text(reason).foregroundStyle(.secondary)
-                        Button(L("Try again")) { runSearch() }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .idle:
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
-                            ForEach(candidates) { candidate in
-                                Button { choose(candidate) } label: {
-                                    VStack(spacing: 4) {
-                                        CoverThumbnail(image: Thumbnails.make(candidate.thumbnail, maxSide: 300), side: 150)
-                                        Text(candidate.title).lineLimit(1)
-                                        Text([candidate.artist, candidate.year, candidate.country,
-                                              candidate.trackCount > 0 ? L("%@ tracks", "\(candidate.trackCount)") : ""]
-                                            .filter { !$0.isEmpty }.joined(separator: " · "))
-                                            .font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                            }
+            SearchResults(state: state, busy: state == .downloading ? L("Downloading…") : L("Searching…"),
+                          empty: L("No cover found. Try other words."), retry: runSearch) {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
+                        ForEach(candidates) { candidate in
+                            CoverCandidateTile(candidate: candidate) { choose(candidate) }
                         }
-                        .padding(4)
                     }
+                    .padding(12)
                 }
             }
             .frame(height: 380)
-
-            HStack {
-                Spacer()
-                Button(L("Close"), role: .cancel) { close() }.keyboardShortcut(.cancelAction)
-            }
+            Button { close() } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
+                .keyboardShortcut(.cancelAction).controlSize(.large)
         }
-        .padding(20)
+        .padding(28)
         .frame(width: 700)
         .onAppear {
             albumName = title
@@ -539,60 +524,35 @@ struct TagSearchView: View {
     @State private var search: CoverSearch?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("Complete the tags from MusicBrainz")).font(.headline)
-            HStack {
-                TextField(L("Album"), text: $albumName)
-                TextField(L("Artist (empty for a compilation)"), text: $artist)
+        VStack(spacing: 18) {
+            DialogHeader(symbol: "text.badge.checkmark", tint: .brand, title: L("Complete the tags from MusicBrainz"),
+                         message: L("The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”."))
+            SubjectList(subjects: [model.subject(album)])
+            HStack(spacing: 8) {
+                TextField(L("Album"), text: $albumName).textFieldStyle(.field)
+                TextField(L("Artist (empty for a compilation)"), text: $artist).textFieldStyle(.field)
                 Button(L("Search")) { runSearch() }
+                    .buttonStyle(.pill(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(albumName.trimmingCharacters(in: .whitespaces).isEmpty || state == .searching || state == .downloading)
             }
-            .textFieldStyle(.roundedBorder)
-            Text(L("The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”."))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-
-            Group {
-                switch state {
-                case .searching: ProgressView(L("Searching…")).frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .downloading: ProgressView(L("Reading titles…")).frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .empty: Text(L("No album found. Try other words.")).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .failed(let reason):
-                    VStack(spacing: 8) {
-                        Text(reason).foregroundStyle(.secondary)
-                        Button(L("Try again")) { runSearch() }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .idle:
-                    List(releases) { release in
-                        Button { pick(release) } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(release.title)
-                                    Text([release.artist, release.year, release.country].filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text(L("%@ tracks", "\(release.trackCount)"))
-                                    .foregroundStyle(release.trackCount == album.tracks.count ? .primary : .secondary)
-                                    .fontWeight(release.trackCount == album.tracks.count ? .semibold : .regular)
-                            }
-                            .contentShape(Rectangle())
+            SearchResults(state: state, busy: state == .downloading ? L("Reading titles…") : L("Searching…"),
+                          empty: L("No album found. Try other words."), retry: runSearch) {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(Array(releases.enumerated()), id: \.element.id) { index, release in
+                            if index > 0 { Divider().padding(.leading, 12) }
+                            ReleaseRow(release: release, matches: release.trackCount == album.tracks.count) { pick(release) }
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(6)
                 }
             }
-            .frame(height: 320)
-
-            HStack {
-                Text(L("This album has %@ tracks.", "\(album.tracks.count)")).font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                Button(L("Close"), role: .cancel) { model.tagSearchAlbum = nil }.keyboardShortcut(.cancelAction)
-            }
+            .frame(height: 280)
+            Button { model.tagSearchAlbum = nil } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
+                .keyboardShortcut(.cancelAction).controlSize(.large)
         }
-        .padding(20)
+        .padding(28)
         .frame(width: 640)
         .onAppear {
             albumName = album.displayName
@@ -671,6 +631,15 @@ struct CompressView: View {
         }
     }
 
+    private func row<Control: View>(_ title: String, @ViewBuilder control: () -> Control) -> some View {
+        HStack(spacing: 12) {
+            Text(title).lineLimit(2)
+            Spacer(minLength: 8)
+            control()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+    }
+
     var body: some View {
         let items = items
         let before = items.reduce(Int64(0)) { $0 + $1.track.fileSize }
@@ -678,24 +647,31 @@ struct CompressView: View {
         VStack(spacing: 18) {
             DialogHeader(symbol: "arrow.down.right.and.arrow.up.left", tint: Color.brand, title: L("Free up space"),
                          message: L("Converts the music already on the drive into lighter MP3s, to free up space."))
-            Form {
-                Picker(L("Albums"), selection: $wholeCard) {
-                    Text(L("The whole drive")).tag(true)
-                    if let album = model.selectedAlbum { Text(L("“%@” only", "\(album.displayName)")).tag(false) }
+            // Rows in a card, as the other dialogs: the choices are switches and tabs, not stock pickers.
+            VStack(spacing: 0) {
+                if let album = model.selectedAlbum {
+                    row(L("Albums")) {
+                        SegmentSwitch(items: [(L("The whole drive"), "sdcard"), (L("“%@” only", "\(album.displayName)"), "square.stack")],
+                                      selected: wholeCard ? 0 : 1) { wholeCard = $0 == 0 }
+                    }
+                    Divider()
                 }
-                Picker(L("Quality"), selection: $quality) {
-                    ForEach(Compressor.Quality.allCases, id: \.self) { quality in
-                        Text(L("%1$@ · about %2$@ kbit/s", "\(label(quality))", "\(quality.averageKbps)")).tag(quality)
+                row(L("Quality")) {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        SegmentSwitch(items: Compressor.Quality.allCases.map { (label($0), "waveform") },
+                                      selected: Compressor.Quality.allCases.firstIndex(of: quality)) { quality = Compressor.Quality.allCases[$0] }
+                        Text(L("about %@ kbit/s", "\(quality.averageKbps)")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(L("Convert FLAC and OGG to MP3"), isOn: $convertLossless)
-                Toggle(L("Convert M4A to MP3"), isOn: $convertM4A)
-                Toggle(L("Re-encode MP3s above %@ kbit/s", "\(threshold)"), isOn: $shrinkMP3)
+                Divider()
+                row(L("Convert FLAC and OGG to MP3")) { Toggle("", isOn: $convertLossless).labelsHidden().toggleStyle(.switch) }
+                Divider()
+                row(L("Convert M4A to MP3")) { Toggle("", isOn: $convertM4A).labelsHidden().toggleStyle(.switch) }
+                Divider()
+                row(L("Re-encode MP3s above %@ kbit/s", "\(threshold)")) { Toggle("", isOn: $shrinkMP3).labelsHidden().toggleStyle(.switch) }
             }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            // Five rows of 37 points and the margins of the grouped form: one more row needs 37 more.
-            .frame(height: 5 * 37 + 46)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .tint(Color.brand)
 
             VStack(spacing: 4) {
                 if items.isEmpty {
@@ -732,5 +708,82 @@ struct CompressView: View {
                 shrinkMP3 = profile.shrinkMP3
             }
         }
+    }
+}
+
+
+/// What a search online found, or where it stands: the same frame for covers and for tags.
+struct SearchResults<Content: View>: View {
+    let state: CoverSearchView.SearchState
+    let busy: String
+    let empty: String
+    let retry: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Group {
+            switch state {
+            case .searching, .downloading: ProgressView(busy).frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .empty: EmptyState(symbol: "magnifyingglass", title: empty)
+            case .failed(let reason): EmptyState(symbol: "wifi.exclamationmark", title: reason, actionTitle: L("Try again"), action: retry)
+            case .idle: content()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct CoverCandidateTile: View {
+    let candidate: CoverCandidate
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                CoverThumbnail(image: Thumbnails.make(candidate.thumbnail, maxSide: 300), side: 150)
+                    .shadow(color: .black.opacity(hovered ? 0.5 : 0.3), radius: hovered ? 10 : 5, y: 3)
+                    .scaleEffect(hovered ? 1.025 : 1)
+                Text(candidate.title).font(.callout.weight(.medium)).lineLimit(1)
+                Text([candidate.artist, candidate.year, candidate.country,
+                      candidate.trackCount > 0 ? L("%@ tracks", "\(candidate.trackCount)") : ""]
+                    .filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovered)
+    }
+}
+
+private struct ReleaseRow: View {
+    let release: ReleaseSummary
+    /// As many tracks as the album: the edition most likely to be the right one.
+    let matches: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(release.title).font(.body.weight(.medium)).lineLimit(1)
+                    Text([release.artist, release.year, release.country].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                if matches { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                Text(L("%@ tracks", "\(release.trackCount)")).monospacedDigit()
+                    .foregroundStyle(matches ? .primary : .secondary).fontWeight(matches ? .semibold : .regular)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(Color.primary.opacity(hovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
     }
 }
