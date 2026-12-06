@@ -420,6 +420,11 @@ final class LibraryIndexTests: XCTestCase {
         let plan = LibrarySender.plan([album("/lib/a", "Live?"), album("/lib/b", "Live*")], root: card, converterAvailable: true, freeBytes: 1_000_000).plan
         XCTAssertEqual(plan.items.count, 2)
         XCTAssertEqual(Set(plan.items.map(\.destinationFolder.lastPathComponent)).count, 2)
+        // Planned one at a time, as the queue does: the folder given to the first is kept for it.
+        let first = LibrarySender.plan([album("/lib/a", "Live?")], root: card, converterAvailable: true, freeBytes: 1_000_000).plan
+        let taken = Set(first.items.map { $0.destinationFolder.lastPathComponent.lowercased() })
+        let second = LibrarySender.plan([album("/lib/b", "Live*")], root: card, converterAvailable: true, freeBytes: 1_000_000, reserved: taken).plan
+        XCTAssertFalse(taken.contains(second.items[0].destinationFolder.lastPathComponent.lowercased()))
     }
 
     func testSendingLeavesTheLibraryUntouched() throws {

@@ -10,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting stops the job at hand: asked first, since files are being written.
     @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model = AppModel.current, model.isBusy else { return .terminateNow }
+        guard let model = AppModel.current, model.isBusy || model.transfer.isActive else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = L("A job is running")
         alert.informativeText = L("Quitting now interrupts it. What is already done is kept; the rest will have to be run again.")
@@ -23,9 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return .terminateCancel
         }
         // The file being written is finished first: the app leaves when the job has stopped.
-        guard model.isBusy else { return .terminateNow }
+        guard model.isBusy || model.transfer.isActive else { return .terminateNow }
         model.quitsWhenIdle = true
         model.cancel()
+        model.cancelTransfer()
         return .terminateLater
     }
 }
@@ -46,6 +47,7 @@ struct TuneMenderApp: App {
                 .environmentObject(model)
                 .environmentObject(model.player)
                 .environmentObject(model.library)
+                .environmentObject(model.transfer)
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Color.brand)
         }
@@ -130,11 +132,34 @@ struct ToastStack: View {
             }
             // Running tasks stay at the bottom; notices pile up above them.
             CoverSearchCard()
+            TransferCard()
         }
         .padding(.trailing, 18)
         // Above the player bar when it is shown.
         .padding(.bottom, player.current == nil ? 18 : 74)
         .animation(.spring(duration: 0.3), value: model.toasts)
+    }
+}
+
+/// The page of the drive while albums are sent to it: shown, but nothing in it answers.
+struct DriveLock<Content: View>: View {
+    @EnvironmentObject var transfer: TransferQueue
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if transfer.isActive {
+                Label(L("Sending in progress: the drive is locked until it ends."), systemImage: "lock.fill")
+                    .font(.callout.weight(.medium)).foregroundStyle(Color.brand)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).padding(.vertical, 10)
+                    .background(Color.brand.opacity(0.12))
+            }
+            content()
+                .disabled(transfer.isActive)
+                .opacity(transfer.isActive ? 0.5 : 1)
+        }
+        .animation(.easeOut(duration: 0.2), value: transfer.isActive)
     }
 }
 
@@ -390,9 +415,9 @@ struct ContentView: View {
             } else if model.source == nil {
                 WelcomeView()
             } else if let album = model.selectedAlbum {
-                AlbumDetailView(album: album).id(album.id)
+                DriveLock { AlbumDetailView(album: album).id(album.id) }
             } else {
-                LibraryView()
+                DriveLock { LibraryView() }
             }
         }
     }
@@ -670,6 +695,7 @@ struct WelcomeView: View {
 struct SidebarView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
+    @EnvironmentObject var transfer: TransferQueue
     @Environment(\.openSettings) private var openSettings
     @State private var renaming: LibraryInfo?
     @State private var newName = ""
@@ -679,20 +705,14 @@ struct SidebarView: View {
 
     /// What the tile of a drive says under its name: what it is, and the music folder when it is not the whole drive.
     private func detail(_ volume: VolumeInfo) -> String {
+        if isOpen(volume.url), transfer.isActive { return L("Sending… %1$@ of %2$@", "\(transfer.filesDone)", "\(transfer.filesTotal)") }
         if isOpen(volume.url), !model.musicFolderOfOpenDrive.isEmpty { return volume.kind.label + " · " + model.musicFolderOfOpenDrive }
         return (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎")
     }
 
     /// Library albums dropped on the card are sent to it.
     private func receive(_ providers: [NSItemProvider]) -> Bool {
-        let ids = library.dragging
-        let fresh = Date().timeIntervalSince(library.draggingSince) < 120
-        library.dragging = []
-        // Only what was just dragged from the collection: not a text dropped from elsewhere after
-        // an album drag that was given up.
-        guard !ids.isEmpty, fresh, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) else { return false }
-        library.send(ids)
-        return true
+        return library.receiveDrag(providers)
     }
 
     private func libraryCard(_ item: LibraryInfo) -> some View {
@@ -891,7 +911,7 @@ struct SidebarView: View {
                     .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { providers in isOpen(volume.url) ? receive(providers) : false }
                 }
                 if let source = model.source, !model.sourceIsVolume {
-                    sourceCard(name: source.lastPathComponent, detail: cardTargeted ? L("Drop to send") : L("Folder"), icon: "folder.fill",
+                    sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(transfer.filesDone)", "\(transfer.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
                                url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
                         library.activeID = nil
@@ -941,7 +961,10 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 8) {
                 title(L("Player"))
                 PopMenu(items: model.profiles.map { profile in
-                    PopItem(title: profile.name, icon: "hifispeaker", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
+                    PopItem(title: profile.name, icon: "hifispeaker", checked: profile.id == model.activeProfileID) {
+                        // The profile decides how the albums of the queue are converted.
+                        if model.transfer.isActive { model.message = model.driveLockedMessage } else { model.activeProfileID = profile.id }
+                    }
                 } + [PopItem(title: L("Player settings…"), icon: "gearshape", dividerBefore: true) {
                     UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
                     openSettings()

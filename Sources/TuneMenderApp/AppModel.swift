@@ -229,6 +229,8 @@ final class AppModel: ObservableObject {
     @Published var showAll = true
     let player = Player()
     let library = LibraryStore()
+    /// The albums being sent to the drive, behind the window.
+    let transfer = TransferQueue()
     @Published var sort = AlbumSort(rawValue: UserDefaults.standard.string(forKey: "albumSort") ?? "") ?? .name {
         didSet { UserDefaults.standard.set(sort.rawValue, forKey: "albumSort") }
     }
@@ -419,6 +421,7 @@ final class AppModel: ObservableObject {
     /// Asks which folder of the drive holds the music. Nothing is read, cleaned or deleted outside it.
     func chooseMusicFolder(on volume: VolumeInfo) {
         guard !isBusy else { return }
+        guard !transfer.isActive else { message = driveLockedMessage; return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -596,6 +599,8 @@ final class AppModel: ObservableObject {
             open(volume: inserted[0]); return
         }
         if let source, !FileManager.default.fileExists(atPath: source.path) {
+            // The drive went away under the queue: what was copied is reported, the rest is given up.
+            if transfer.isActive { cancelTransfer() }
             stopDrivePlayback()
             self.source = nil
             albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
@@ -617,6 +622,7 @@ final class AppModel: ObservableObject {
             return
         }
         // A drive is fixed, cleaned and converted in place: never a folder of the collection.
+        guard !transfer.isActive else { message = driveLockedMessage; return }
         if let place = library.location(overlapping: url) {
             message = L("“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.", url.lastPathComponent, place.label)
             return
@@ -643,6 +649,8 @@ final class AppModel: ObservableObject {
                                   completion: @escaping @MainActor (T) -> Void) {
         // One job at a time: a second one would take over the progress and the cancel button of the first.
         guard progress == nil else { message = L("A job is already running: wait for it to finish."); return }
+        // Albums are being sent to the drive: nothing else touches it.
+        if place == .card, transfer.isActive { message = driveLockedMessage; return }
         // Anything that may rewrite or remove files needs the player to let go of them first.
         // Music played from the collection goes on while a job runs on the drive.
         if !keepsPlaying { if place == .collection { player.stop() } else { stopDrivePlayback() } }
@@ -706,7 +714,7 @@ final class AppModel: ObservableObject {
         return report
     }
 
-    nonisolated private static func thumbnail(for album: Album) -> CGImage? {
+    nonisolated static func thumbnail(for album: Album) -> CGImage? {
         album.mainPictureData.flatMap { Thumbnails.make($0, maxSide: 600) }
     }
 
@@ -1096,6 +1104,7 @@ final class AppModel: ObservableObject {
     func eject(_ url: URL) {
         let isOpen = openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path
         if isOpen {
+            guard !transfer.isActive else { message = driveLockedMessage; return }
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
             stopDrivePlayback()
         }

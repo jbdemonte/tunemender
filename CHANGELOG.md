@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Sending in the background.** Albums sent to the drive are followed in a card at the bottom right; meanwhile the collection stays free to browse and play. Albums asked for while sending join the queue (buttons, or a drop on the drive or on the card). The drive is locked until the end.
+- Drive: an album numbered straight through but split over several discs by stray tags is flagged, and "Fix" renames its files and removes the disc numbers. Scanning shows the folder being read.
 - **Safer with your collection.** A folder of the collection can no longer be opened as a drive, nor a drive added as a location; symbolic links are never followed when fixing, cleaning or deleting; a location and one of its subfolders cannot both be locations. Quitting during a job waits for the file being written. `tunemender fix` converts to MP3 only with `--convert`. Adding a cover to an old MP3 with ID3v1 tags only keeps its title, artist and album.
 - Collection: header with its name, a switch Albums / Artists / Genres, tracks, size and when it was last read; "Refresh" can read the whole collection, one location or one folder. Music played from the collection goes on when a drive is ejected, opened or fixed.
 - **Nothing to install.** A release now carries its own ffmpeg, built by the project for the formats TuneMender converts. Settings › General says which ffmpeg is used and its version; a path given there still comes first.

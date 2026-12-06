@@ -716,6 +716,16 @@ final class LibraryStore: ObservableObject {
         case "genre": mode = .albums; genreFilter = parts[1]
         case "mode": mode = parts[1] == "artists" ? .artists : .genres
         case "places": model?.editedCollection = active?.id
+        case "send":
+            // "send:2": the first two albums are sent, then the others one second later, to see the queue.
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                guard let self else { return }
+                let first = Int(parts[1]) ?? 1
+                self.send(self.albums.prefix(first).map(\.id))
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                self.send(self.albums.dropFirst(first).map(\.id))
+            }
         case "point":
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
@@ -798,7 +808,7 @@ final class LibraryStore: ObservableObject {
             }
         }()
         defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = name }
-        model.run(first ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, work: { _, flag in
+        model.run(first ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, place: .collection, work: { _, flag in
             LibraryIndex.refresh(folders: folders, known: known, trustsEmpty: trustsEmpty, status: { status in
                 Task { @MainActor in
                     // A late message must not bring back an earlier stage.
@@ -965,6 +975,8 @@ final class LibraryStore: ObservableObject {
     /// Erases albums from their place, after a confirmation that says so. The only thing ever changed there.
     func delete(_ ids: [String]) {
         guard let model, !model.isBusy else { return }
+        // An album that waits to be sent must not vanish under the queue.
+        guard !model.transfer.isActive else { model.message = L("Sending in progress: nothing can be deleted from the collection until it ends."); return }
         let wanted = albums.filter { ids.contains($0.id) }
         guard !wanted.isEmpty, let library = active else { return }
         let places = roots(of: library)
@@ -1027,162 +1039,6 @@ final class LibraryStore: ObservableObject {
     }
 }
 
-extension AppModel {
-    /// Copies library albums onto the open card, one folder each, completed and after confirmation.
-    func sendFromLibrary(_ albums: [LibraryAlbum]) {
-        guard !albums.isEmpty, !isBusy else { return }
-        guard source != nil else { message = L("Open a drive (or a folder) first: that is where the albums will be copied."); return }
-        let existing = library.onCard
-        let incomplete = completeOnline ? albums.filter { !existing.contains($0.matchKey) && !library.onlineNeeds($0).isEmpty } : []
-        guard !incomplete.isEmpty else { confirmSend(albums); return }
-        let start = { [weak self] in
-            UserDefaults.standard.set(true, forKey: "completeOnlineAccepted")
-            self?.searchOnline(incomplete) { self?.confirmSend(albums) }
-        }
-        if UserDefaults.standard.bool(forKey: "completeOnlineAccepted") { start(); return }
-        confirmation = Confirmation(
-            title: L("Complete online before sending"),
-            summary: (incomplete.count == 1 ? L("Titles, the year or the cover are missing on this album.") : L("Titles, the year or the cover are missing on ") + counted(incomplete.count, "album", "albums") + "."),
-            lines: [L("The title and artist of these albums are sent to musicbrainz.org; the cover comes from coverartarchive.org."),
-                    L("What is found goes into the copy on the drive. The collection's files are not modified."),
-                    L("This is only asked once; the option is turned off in Settings → Online search.")],
-            warning: nil, confirmLabel: L("Search and continue"), subjects: incomplete.map { subject($0) }, action: start)
-    }
-
-    /// Asks MusicBrainz for what the albums lack, one after the other, showing what comes back.
-    private func searchOnline(_ albums: [LibraryAlbum], then: @escaping @MainActor () -> Void) {
-        let flag = CancelFlag()
-        cancelFlag = flag
-        var panel = Progress(title: L("Searching online…"), keepsPlaying: true)
-        panel.total = albums.count
-        panel.place = .online
-        progress = panel
-        let search = onlineSearch
-        urgentSearch = true
-        Task { [weak self] in
-            defer { self?.urgentSearch = false }
-            var failure: String?
-            var misses = 0
-            for (index, album) in albums.enumerated() {
-                guard let self, !flag.isCancelled else { break }
-                let needs = self.library.onlineNeeds(album)
-                var wanted: [String] = []
-                if needs.titles > 0 { wanted.append(counted(needs.titles, "title", "titles")) }
-                if needs.year { wanted.append(L("year")) }
-                if needs.cover { wanted.append(L("cover")) }
-                self.progress?.albumTitle = album.title
-                self.progress?.albumArtist = album.artist
-                self.progress?.coverHash = album.coverHash
-                self.progress?.stage = L("Looking for: ") + wanted.joined(separator: ", ")
-                self.progress?.note = ""
-                do {
-                    let found = try await SendCompletion.fetch(album, needs: needs, search: search)
-                    self.library.remember(found, for: album)
-                    var news: [String] = []
-                    if !found.titles.isEmpty { news.append(counted(found.titles.count, "title found", "titles found")) }
-                    if found.year.count == 4 { news.append(L("year %@", "\(found.year)")) }
-                    if !found.pictureHash.isEmpty { news.append(L("cover found")) }
-                    self.progress?.coverHash = self.library.album(album.id)?.coverHash ?? album.coverHash
-                    self.progress?.stage = news.isEmpty ? L("Nothing reliable enough online") : ""
-                    self.progress?.note = news.joined(separator: " · ")
-                    misses = 0
-                } catch {
-                    // This album goes as it is and will be searched again next time. Two failures in a row:
-                    // no network or the service is down, the rest is sent with what the files hold.
-                    failure = error.localizedDescription
-                    misses += 1
-                    self.progress?.stage = L("Service unavailable: sent as is")
-                    if misses >= 2 { break }
-                }
-                if self.progress?.firstDone == nil { self.progress?.firstDone = Date() }
-                self.progress?.done = index + 1
-                // Leaves the time to see what was found.
-                if !(self.progress?.note ?? "").isEmpty { try? await Task.sleep(nanoseconds: 900_000_000) }
-            }
-            guard let self else { return }
-            self.progress = nil
-            if flag.isCancelled { return }
-            if let failure { self.toast(L("Online search interrupted"), failure + L(" — sending continues with what the files hold."), kind: .info) }
-            then()
-        }
-    }
-
-    private func confirmSend(_ stale: [LibraryAlbum]) {
-        guard let source else { return }
-        // The albums as they are now: a cover may just have been found.
-        let albums = stale.map { library.album($0.id) ?? $0 }
-        let existing = library.onCard
-        let converter = converter
-        var completions: [String: AlbumCompletion] = [:]
-        for album in albums { completions[album.matchKey] = library.completion(for: album) }
-        let result = LibrarySender.plan(albums, root: source, existing: existing, converterAvailable: converter != nil, completions: completions,
-                                        separator: sendNameSeparator)
-        let plan = result.plan
-        let sent = albums.filter { album in !result.alreadyThere.contains { $0.id == album.id } }
-        var lines: [String] = []
-        // What the copies gain, and what they will still lack.
-        for album in sent {
-            let summary = SendCompletion.summary(album, known: completions[album.matchKey])
-            let prefix = sent.count == 1 ? "" : "\(album.title) — "
-            if !summary.gains.isEmpty { lines.append(prefix + L("Completed: ") + summary.gains.joined(separator: ", ")) }
-            if !summary.lacks.isEmpty { lines.append(prefix + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
-        }
-        lines += result.alreadyThere.map { ReportMark.skipped + L("%@: already on the drive", "\($0.title)") }
-        if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
-        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "file to convert refused", "files to convert refused") + ". \(Converter.installHint)") }
-        guard !plan.items.isEmpty else {
-            report = ReportSheet(title: L("Nothing to send"), message: result.alreadyThere.isEmpty ? L("No files to copy.") : L("These albums are already on the drive."), lines: lines)
-            return
-        }
-        guard plan.hasEnoughSpace else {
-            report = ReportSheet(title: L("Not enough room"), message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(plan.totalBytes))", "\(AppModel.size(plan.freeBytes))", "\(source.lastPathComponent)"), lines: [], kind: .warning)
-            return
-        }
-        // The importer goes folder by folder: the panel follows the same order.
-        let ordered = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value)
-        let byFolder = Dictionary(sent.map { album in
-            (source.appendingPathComponent(LibrarySender.folderName(for: album, year: completions[album.matchKey]?.year ?? ""), isDirectory: true).path, album)
-        }, uniquingKeysWith: { first, _ in first })
-        let albumCount = Set(plan.items.map(\.destinationFolder)).count
-        // Sending was asked for: it starts right away, and "Annuler" in the panel stops it.
-        let model = self
-        let gains = lines.filter { $0.contains(L("Completed: ")) || $0.contains(L("Will stay without ")) }
-        self.run(L("Sending to “%@”…", "\(source.lastPathComponent)"), keepsPlaying: true, work: { progress, flag in
-            // Says which file is on its way: a FLAC to convert takes a while.
-            let report: @Sendable (Int, Int) -> Void = { done, total in
-                progress(done, total)
-                guard done < ordered.count else { return }
-                let item = ordered[done]
-                let album = byFolder[item.destinationFolder.path]
-                Task { @MainActor in
-                    model.progress?.albumTitle = album?.title ?? item.destinationFolder.lastPathComponent
-                    model.progress?.albumArtist = album?.artist ?? ""
-                    model.progress?.coverHash = album?.coverHash ?? ""
-                    model.progress?.stage = item.needsConversion ? L("Tags and cover added") : L("Copy, tags and cover")
-                    model.progress?.conversion = item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : ""
-                    model.progress?.detail = item.destinationName
-                }
-            }
-            report(0, plan.items.count)
-            return Importer.run(plan, converter: converter, progress: report, shouldContinue: { !flag.isCancelled })
-        }, completion: { report in
-            self.refresh(Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path })
-            if !report.cancelled { self.library.selecting = false }
-            // All went well: a notice is enough. Anything to read (failures, skipped files) keeps its window.
-            // After the refresh, with the covers as they are now.
-            let sheet = self.reportSheet(L("Sending finished"), report, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })
-            if sheet.kind == .success, sheet.lines.isEmpty {
-                let what = sent.count == 1 ? L("“%@” sent", "\(sent[0].title)") : counted(albumCount, "album sent", "albums sent")
-                self.toast(what + L(" on “%@”", "\(source.lastPathComponent)"), ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
-            } else {
-                var sheet = sheet
-                sheet.lines = gains + sheet.lines
-                self.report = sheet
-            }
-        })
-}
-}
-
 // MARK: - Views
 
 /// The cover of a library album, from the saved miniatures.
@@ -1210,6 +1066,7 @@ struct LibraryCover: View {
 struct LibraryTile: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: Player
+    @EnvironmentObject var transfer: TransferQueue
     let album: LibraryAlbum
     let onCard: Bool
     @State private var hovered = false
@@ -1227,6 +1084,11 @@ struct LibraryTile: View {
                     } else if onCard {
                         Label(L("On the drive"), systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
                             .padding(.horizontal, 7).padding(.vertical, 3).background(.green, in: Capsule()).padding(7)
+                    } else if transfer.ids.contains(album.id) {
+                        Label(transfer.current?.id == album.id ? L("Being sent") : L("In the queue"),
+                              systemImage: transfer.current?.id == album.id ? "arrow.down.circle" : "clock")
+                            .font(.caption2.weight(.semibold)).foregroundStyle(.white)
+                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color.brand, in: Capsule()).padding(7)
                     }
                 }
                 .overlay(alignment: .topTrailing) {

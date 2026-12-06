@@ -112,14 +112,6 @@
    "one": "%lld other album",
    "other": "%lld other albums"
   },
-  "%lld titles": {
-   "one": "%lld title",
-   "other": "%lld titles"
-  },
-  "%lld titles found": {
-   "one": "%lld title found",
-   "other": "%lld titles found"
-  },
   "%lld tracks": {
    "one": "%lld track",
    "other": "%lld tracks"
@@ -135,12 +127,24 @@
  },
  "strings": {
   "A job is already running: wait for it to finish.": "A job is already running: wait for it to finish.",
+  "Added to the queue": "Added to the queue",
+  "Already on the drive or in the queue": "Already on the drive or in the queue",
+  "Being sent": "Being sent",
   "Choose a folder of “%@” to read again": "Choose a folder of “%@” to read again",
+  "Drop albums here to send them after the others": "Drop albums here to send them after the others",
+  "In the queue": "In the queue",
+  "Not sent: ": "Not sent: ",
   "Numbered as several discs by mistake": "Numbered as several discs by mistake",
   "Numbering corrected": "Numbering corrected",
   "One folder…": "One folder…",
   "Remove": "Remove",
+  "Sending in progress: nothing can be deleted from the collection until it ends.": "Sending in progress: nothing can be deleted from the collection until it ends.",
+  "Sending in progress: the drive is locked until it ends.": "Sending in progress: the drive is locked until it ends.",
+  "Sending… %1$@ of %2$@": "Sending… %1$@ of %2$@",
+  "Stop sending?": "Stop sending?",
+  "The file being copied is finished, then sending stops. What is already on the drive stays there.": "The file being copied is finished, then sending stops. What is already on the drive stays there.",
   "The whole collection": "The whole collection",
+  "Waiting: %@": "Waiting: %@",
   "numbering corrected on ": "numbering corrected on ",
   "updated %@": "updated %@",
   "updated just now": "updated just now",
@@ -148,6 +152,7 @@
   "“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.": "“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.",
   "“%1$@” is not in “%2$@”: add it as a location first.": "“%1$@” is not in “%2$@”: add it as a location first.",
   "“%@” is open as a drive: it cannot also be a location of the collection.": "“%@” is open as a drive: it cannot also be a location of the collection.",
-  "“%@” up to date": "“%@” up to date"
+  "“%@” up to date": "“%@” up to date",
+  "“%@” was not sent in full.": "“%@” was not sent in full."
  }
 }

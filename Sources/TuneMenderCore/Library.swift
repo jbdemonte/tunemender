@@ -717,14 +717,15 @@ public enum LibrarySender {
     /// online for the albums that lack something. Reads nothing but the kept pictures, writes nothing.
     public static func plan(_ albums: [LibraryAlbum], root: URL, existing: Set<String> = [], converterAvailable: Bool,
                             freeBytes: Int64? = nil, completions: [String: AlbumCompletion] = [:],
-                            separator: String = LibrarySender.defaultSeparator,
+                            separator: String = LibrarySender.defaultSeparator, reserved: Set<String> = [],
                             picture: (String) -> Data? = { SendCompletion.picture($0) }) -> Result {
         var plan = ImportPlan(root: root)
         plan.freeBytes = freeBytes ?? Importer.freeSpace(at: root)
         var skipped: [LibraryAlbum] = []
         let profile = Profile.current
         // Two albums whose names come to the same folder ("Live" twice, two editions) each get their own.
-        var folders: Set<String> = []
+        // `reserved`: the folders, in lower case, that albums planned earlier were given.
+        var folders = reserved
         for album in albums {
             if existing.contains(album.matchKey) { skipped.append(album); continue }
             let known = completions[album.matchKey]
