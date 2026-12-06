@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 12)
+        XCTAssertEqual(result.scenes.count, 17)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -173,5 +173,99 @@ final class SceneFileTests: XCTestCase {
         let scene = try SceneFile.parse(text, url: here, builtIn: false)
         let message = try XCTUnwrap(SceneFileTests.compile(scene, on: device))
         XCTAssertTrue(message.contains(":5:"), message)
+    }
+}
+
+/// The guide to writing scenes cannot lie: its examples compile, and it lists what the format offers.
+final class SceneDocTests: XCTestCase {
+    private static let docs = SceneFileTests.root.appendingPathComponent("docs")
+    private static let guides = ["visualizations.md", "visualizations.fr.md"]
+
+    private func text(_ name: String) throws -> String {
+        try String(contentsOf: SceneDocTests.docs.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    /// The blocks fenced as ```tmviz: each is a whole scene.
+    private func scenes(in text: String) -> [String] {
+        var blocks: [String] = []
+        var current: [String]?
+        for line in text.components(separatedBy: "\n") {
+            if line.hasPrefix("```") {
+                if let lines = current { blocks.append(lines.joined(separator: "\n") + "\n"); current = nil }
+                else if line.trimmingCharacters(in: .whitespaces) == "```tmviz" { current = [] }
+            } else { current?.append(line) }
+        }
+        return blocks
+    }
+
+    func testEveryExampleOfTheGuidesCompiles() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        for guide in SceneDocTests.guides {
+            let blocks = scenes(in: try text(guide))
+            XCTAssertGreaterThanOrEqual(blocks.count, 10, guide)
+            for (index, block) in blocks.enumerated() {
+                let url = URL(fileURLWithPath: "/tmp/\(guide)-\(index).tmviz")
+                let scene = try SceneFile.parse(block, url: url, builtIn: false)
+                XCTAssertNil(SceneFileTests.compile(scene, on: device), "\(guide), example \(index + 1): \(scene.name)")
+                XCTAssertEqual(scene.feedback, block.contains("previous("), "\(guide), example \(index + 1): feedback and previous go together")
+            }
+        }
+    }
+
+    func testTheGuidesShowTheSameCode() throws {
+        func code(_ guide: String) throws -> [String] {
+            // Comments are translated; the code is not.
+            scenes(in: try text(guide)).map { block in
+                block.components(separatedBy: "\n").map { line -> String in
+                    let trimmed = line.trimmingCharacters(in: .whitespaces)
+                    if trimmed.hasPrefix("// tmviz") || trimmed.hasPrefix("// feedback") { return trimmed }
+                    if let comment = line.range(of: "//") { return String(line[..<comment.lowerBound]).trimmingCharacters(in: .whitespaces) }
+                    return trimmed
+                }.filter { !$0.isEmpty }.joined(separator: "\n")
+            }
+        }
+        XCTAssertEqual(try code("visualizations.fr.md"), try code("visualizations.md"))
+    }
+
+    func testTheGuidesListWhatTheFormatOffersAndNothingElse() throws {
+        for guide in SceneDocTests.guides {
+            let guideText = try text(guide)
+            for entry in SceneFile.contract {
+                let shown = entry.hasPrefix("s.") ? "`\(entry)`" : "`\(entry)("
+                XCTAssertTrue(guideText.contains(shown), "\(guide) does not document \(entry)")
+            }
+            let fields = Set(SceneFile.contract.filter { $0.hasPrefix("s.") })
+            let regex = try NSRegularExpression(pattern: #"\bs\.[a-z]+\b"#)
+            let whole = NSRange(guideText.startIndex..., in: guideText)
+            for match in regex.matches(in: guideText, range: whole) {
+                let found = String(guideText[Range(match.range, in: guideText)!])
+                XCTAssertTrue(fields.contains(found), "\(guide) speaks of \(found), which does not exist")
+            }
+        }
+    }
+
+    func testTheContractIsWhatThePreludeDeclares() {
+        for entry in SceneFile.contract {
+            if entry.hasPrefix("s.") {
+                XCTAssertTrue(SceneFile.prelude.contains(" \(entry.dropFirst(2));"), entry)
+            } else {
+                XCTAssertTrue(SceneFile.prelude.contains(" \(entry)("), entry)
+            }
+        }
+        // And nothing a scene may use is left out of the contract.
+        let declared = SceneFile.prelude.components(separatedBy: "\n")
+            .filter { $0.hasPrefix("static ") }
+            .compactMap { $0.components(separatedBy: "(").first?.components(separatedBy: " ").last }
+            .filter { !$0.hasPrefix("tm_") }
+        XCTAssertEqual(Set(declared), Set(SceneFile.contract.filter { !$0.hasPrefix("s.") }))
+    }
+
+    func testTheExamplesToReadCompile() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
+        let result = SceneFile.load(shipped: SceneDocTests.docs.appendingPathComponent("examples"), added: nil)
+        XCTAssertEqual(result.failures, [])
+        XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback"])
+        XCTAssertEqual(result.scenes.count, 3)
+        for scene in result.scenes { XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id) }
     }
 }

@@ -1,0 +1,475 @@
+# Writing a visualization for TuneMender
+
+A visualization (a *scene*) is one small text file. TuneMender ships with seventeen of them, and
+they are made exactly like the one you are about to write: nothing here is reserved to the app.
+
+You do not need to have written a line of graphics code before. Follow "Your first scene" and
+you will have something moving on the screen in ten minutes.
+
+## In two minutes
+
+- **What it is.** A text file whose name ends in `.tmviz`. It holds a few lines of header and
+  one function, `scene`, that answers a single question: *what colour is this point of the
+  picture?* The graphics card asks that question for every point, sixty times a second.
+- **Where it goes.** In the folder of visualizations. Open it from
+  **Settings › Visualizations › Open the folder of visualizations**. It is
+  `~/Library/Application Support/TuneMender/Visualizations`.
+- **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
+  choice of scenes (key `S` in full screen). Each time you save it, it is read again: keep
+  TuneMender in full screen on one side, your editor on the other, and watch it change.
+- **What it can do.** Draw. It receives the music (levels, spectrum, signal, beat), the time,
+  the cover of the track and, if it asks, the picture it drew the frame before.
+- **What it cannot do.** Anything else. A scene runs on the graphics card: it cannot read or
+  write a file, reach the network, or run a program. A scene someone sent you can harm neither
+  your music nor your Mac. The worst it can do is be slow, and TuneMender then sets it aside.
+
+Any text editor will do: TextEdit (in plain text: **Format › Make Plain Text**), BBEdit, Visual
+Studio Code…
+
+## Your first scene
+
+Play a track in TuneMender first: without music there is nothing to react to.
+
+### Step 1: a file that shows something
+
+1. Open **Settings › Visualizations** and click **Open the folder of visualizations**.
+2. In that folder, create a file named `hello.tmviz`.
+3. Paste this into it and save:
+
+```tmviz
+// tmviz 1
+// name: Hello
+
+float4 scene(Scene s, float2 uv) {
+    return float4(uv.x, uv.y, 0.5, 1.0);
+}
+```
+
+4. Press `F` in TuneMender for the full screen, then `S`, and choose **Hello**.
+
+![Step 1: a gradient](images/hello-1.jpg)
+
+What you wrote:
+
+- `// tmviz 1` says this file follows version 1 of the format. It must be the first line.
+- `// name: Hello` is the name shown in TuneMender.
+- `scene` returns a colour as four numbers between 0 and 1: red, green, blue, and a fourth one
+  you leave at `1.0`.
+- `uv` is where the point is: `uv.x` goes from 0 on the left to 1 on the right, `uv.y` from 0
+  at the bottom to 1 at the top. So there is more red on the right and more green at the top.
+
+### Step 2: make it move
+
+Everything about the music and the time is in `s`. Replace the function with:
+
+```tmviz
+// tmviz 1
+// name: Hello
+
+float4 scene(Scene s, float2 uv) {
+    float glow = 0.5 + 0.5 * sin(s.time);
+    return float4(uv.x * glow, uv.y, 0.5, 1.0);
+}
+```
+
+Save. The red now breathes: `s.time` is the number of seconds the scene has been playing, and
+`sin` swings between -1 and 1, so `glow` swings between 0 and 1.
+
+![Step 2: the red breathes](images/hello-2.jpg)
+
+### Step 3: make it follow the music
+
+```tmviz
+// tmviz 1
+// name: Hello
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = 0.3 + 0.4 * s.bass;
+    float disc = smoothstep(radius, radius - 0.02, length(p));
+    float3 colour = hue(s.time * 0.05);
+    return float4(colour * disc, 1.0);
+}
+```
+
+A disc now pumps with the low end.
+
+![Step 3: a disc that follows the low end](images/hello-3.jpg)
+
+- `centered(s, uv)` gives the same point with the origin in the middle of the picture and
+  square units, so that a circle stays round in a wide window.
+- `s.bass` is the level of the low frequencies, from 0 to 1.
+- `length(p)` is the distance to the centre. `smoothstep(a, b, x)` goes smoothly from 0 to 1
+  as `x` goes from `a` to `b`: here it is 1 inside the disc and 0 outside, with a soft edge.
+- `hue(h)` is a colour of the rainbow.
+
+### Step 4: draw the spectrum
+
+```tmviz
+// tmviz 1
+// name: Hello
+
+float4 scene(Scene s, float2 uv) {
+    float columns = 48.0;
+    float middle = (floor(uv.x * columns) + 0.5) / columns;
+    float bar = step(uv.y, spectrum(s, middle)) * step(0.2, fract(uv.x * columns));
+    float3 colour = mix(float3(0.1, 0.4, 1.0), float3(1.0, 0.2, 0.6), uv.y);
+    return float4(colour * bar, 1.0);
+}
+```
+
+`spectrum(s, x)` is how loud the music is at each frequency: the low end at `x = 0`, the high
+end at `x = 1`. The first two lines cut the width into 48 columns and find the middle of the one
+the point is in. `step(uv.y, …)` is 1 when the point is under the level of its column, 0 above
+it; the second `step` leaves a gap between two bars. `mix` goes from a blue at the bottom to a
+pink at the top.
+
+![Step 4: the spectrum](images/hello-4.jpg)
+
+You have written a spectrum analyser in five lines. The rest of this guide is the list of what
+you can read, and recipes to copy.
+
+## The header
+
+The header is the run of `//` lines at the top of the file, before the first line of code.
+
+| Line | Required | Meaning |
+|---|---|---|
+| `// tmviz 1` | yes, first line | The version of the format. This guide describes version 1. |
+| `// name: …` | yes | The name shown in TuneMender. |
+| `// author: …` | no | Who made it; shown under the name. |
+| `// about: …` | no | One sentence shown in Settings. |
+| `// feedback: true` | no | Gives the scene the picture it drew the frame before, through `previous`. |
+
+The name of the file is the identity of the scene: two files named `bars.tmviz` are the same
+scene. A file of yours named like a supplied scene replaces it, so use your own names, or use
+**Duplicate to modify** in Settings to start from a supplied scene under a new name.
+
+After the header comes the code. It must contain this function, exactly:
+
+```c
+float4 scene(Scene s, float2 uv) { … }
+```
+
+You may write other functions above it and call them from `scene`; start them with `static`.
+
+## What a scene receives
+
+### Coordinates
+
+`uv` is the position of the point being coloured.
+
+```
+(0, 1) ───────────── (1, 1)          centered(s, uv):
+   │                    │
+   │        uv          │            (-aspect, 1) ──── (aspect, 1)
+   │                    │                  │     (0, 0)     │
+(0, 0) ───────────── (1, 0)          (-aspect, -1) ─── (aspect, -1)
+```
+
+`uv` is stretched with the window: a circle drawn with it becomes an oval in a wide window.
+`centered(s, uv)` puts the origin in the middle and keeps units square: `y` runs from -1 to 1,
+`x` from `-s.aspect` to `s.aspect`.
+
+### Numbers: the fields of `s`
+
+| Field | Type | Range | What it is |
+|---|---|---|---|
+| `s.time` | `float` | 0 and up | Seconds this scene has been playing. It stops while the music is paused. |
+| `s.resolution` | `float2` | points | Width and height of the picture being drawn. |
+| `s.aspect` | `float` | about 1.3 to 2.4 | Width divided by height. |
+| `s.position` | `float` | 0 to `s.duration` | Where the track is, in seconds. |
+| `s.duration` | `float` | seconds | Length of the track. |
+| `s.playing` | `float` | 0 or 1 | 1 while the music plays, 0 while it is paused. |
+| `s.level` | `float` | 0 to 1 | How loud the music is right now, smoothed. |
+| `s.bass` | `float` | 0 to 1 | Level of the low third of the spectrum (kick, bass). |
+| `s.mid` | `float` | 0 to 1 | Level of the middle third (voices, guitars). |
+| `s.treble` | `float` | 0 to 1 | Level of the high third (cymbals, air). |
+| `s.beat` | `float` | 0 to 1 | Jumps to 1 on each attack of the low end, then falls back to 0 in a fraction of a second. |
+| `s.flow` | `float` | 0 and up | A clock that runs fast when the music is loud and slow when it is quiet. Use it instead of `s.time` to move *with* the music. |
+
+While the music is paused, every level falls to 0 and `s.time` and `s.flow` stop.
+
+Why `s.flow`? Multiplying a speed by `s.level` makes a picture jump backwards and forwards.
+A position must only ever grow: `s.flow` is that position, already added up for you.
+
+### Functions
+
+| Function | Returns | What it is |
+|---|---|---|
+| `spectrum(s, x)` | `float`, 0 to 1 | Level of the frequencies at `x`: 0 is the low end (40 Hz), 1 the high end (16 kHz). Rises at once, falls smoothly. |
+| `peak(s, x)` | `float`, 0 to 1 | The same, with peaks that hold a moment then fall: the little cap above a bar. |
+| `wave(s, x)` | `float2`, -1 to 1 | The signal being played, about 23 ms of it along `x` from 0 to 1. `.x` is the left channel, `.y` the right one. |
+| `history(s, x, age)` | `float`, 0 to 1 | The spectrum of the recent past: `age` 0 is now, `age` 1 is about four seconds ago. |
+| `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
+| `previous(s, uv)` | `float4` | What this scene drew the frame before, at `uv`. Needs `// feedback: true`. |
+| `centered(s, uv)` | `float2` | `uv` with the origin in the middle and square units. |
+| `hue(h)` | `float3` | A colour of the rainbow: 0 is red, 0.33 green, 0.66 blue, 1 red again. |
+
+Three lines for each:
+
+```c
+float low = spectrum(s, 0.05);             // the kick drum
+float cap = peak(s, uv.x);                 // the falling cap of a bar
+float2 signal = wave(s, uv.x);             // signal.x left, signal.y right
+float before = history(s, uv.x, 0.5);      // the spectrum two seconds ago
+float4 picture = cover(s, uv);             // picture.a is 0 when there is no cover
+float3 old = previous(s, uv).rgb;          // the frame before
+float2 p = centered(s, uv);                // origin in the middle
+float3 colour = hue(0.6);                  // a blue
+```
+
+### What you return
+
+`float4(red, green, blue, 1.0)`, each between 0 and 1. Values above 1 are allowed and simply
+shown as 1. The fourth number is never shown, but it is kept and comes back in
+`previous(s, uv).a`: a scene with feedback can use it to remember one number per point (the
+supplied scene *Fire* keeps its heat there).
+
+## The language on one page
+
+Scenes are written in the Metal Shading Language, a small dialect of C++. You need very little
+of it.
+
+**Types.** `float` (one number), `float2`, `float3`, `float4` (two, three, four numbers),
+`int`, `bool`. Write numbers with a decimal point: `1.0`, not `1`.
+
+```c
+float2 p = float2(0.5, 0.2);
+float3 colour = float3(1.0, 0.5, 0.0);
+float red = colour.r;          // also .g .b, or .x .y .z
+float2 flat = colour.rg;       // two of them at once
+float3 dim = colour * 0.5;     // arithmetic applies to every number
+```
+
+**Functions you will use all the time.**
+
+| Function | What it does |
+|---|---|
+| `sin(x)`, `cos(x)` | Waves between -1 and 1. |
+| `abs(x)`, `min(a, b)`, `max(a, b)` | As in arithmetic. |
+| `clamp(x, a, b)` | `x`, kept between `a` and `b`. |
+| `fract(x)` | The part after the decimal point: repeats a pattern. |
+| `floor(x)` | The whole number below `x`: cuts space into cells. |
+| `mix(a, b, t)` | Goes from `a` to `b` as `t` goes from 0 to 1. |
+| `step(edge, x)` | 0 when `x` is under `edge`, 1 otherwise: a hard edge. |
+| `smoothstep(a, b, x)` | Goes smoothly from 0 to 1 as `x` goes from `a` to `b`: a soft edge. |
+| `length(p)`, `distance(a, b)` | Distances. |
+| `atan2(y, x)` | The angle of a point, from -π to π. |
+| `pow(x, n)`, `sqrt(x)`, `exp(x)` | Powers. |
+
+**Control.** `if`, `else`, and `for` loops with a fixed number of turns:
+
+```c
+for (int i = 0; i < 16; i++) { … }
+```
+
+Keep loops short: the whole function runs for every point of the picture.
+
+**Your own functions and constants** go above `scene`:
+
+```c
+constant float TAU = 6.2831853;
+
+static float ring(float2 p, float radius) {
+    return smoothstep(0.02, 0.0, abs(length(p) - radius));
+}
+```
+
+**Coming from Shadertoy or GLSL?**
+
+| GLSL / Shadertoy | Here |
+|---|---|
+| `vec2`, `vec3`, `vec4` | `float2`, `float3`, `float4` |
+| `mat2` | `float2x2` |
+| `mod(a, b)` | `fmod(a, b)` |
+| `atan(y, x)` | `atan2(y, x)` |
+| `void mainImage(out vec4 c, in vec2 fragCoord)` | `float4 scene(Scene s, float2 uv)`, and `return` the colour |
+| `fragCoord` | `uv * s.resolution` |
+| `iResolution.xy` | `s.resolution` |
+| `iTime` | `s.time` |
+| `texture(iChannel0, uv)` for audio | `spectrum(s, x)` and `wave(s, x)` |
+| a second buffer for feedback | `// feedback: true` and `previous(s, uv)` |
+| `const float X = …;` at the top of the file | `constant float X = …;` |
+
+## Recipes
+
+Each of these is a complete scene: paste it in a `.tmviz` file and it works.
+
+### Bars
+
+```tmviz
+// tmviz 1
+// name: Recipe - bars
+
+float4 scene(Scene s, float2 uv) {
+    float columns = 32.0;
+    float middle = (floor(uv.x * columns) + 0.5) / columns;
+    float bar = step(uv.y, spectrum(s, middle));
+    float cap = step(abs(uv.y - peak(s, middle)), 0.004);
+    float gap = step(0.15, fract(uv.x * columns));
+    return float4((hue(middle * 0.7) * bar + float3(cap)) * gap, 1.0);
+}
+```
+
+### Around a circle
+
+Turn a position into an angle and a distance, and use the angle where you used `uv.x`.
+
+```tmviz
+// tmviz 1
+// name: Recipe - circle
+
+constant float TAU = 6.2831853;
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float around = atan2(p.y, p.x) / TAU + 0.5;      // 0 to 1 around the circle
+    float mirrored = abs(around - 0.5) * 2.0;        // the same on both sides
+    float radius = 0.4 + 0.4 * spectrum(s, mirrored);
+    float ring = smoothstep(0.03, 0.0, abs(length(p) - radius));
+    return float4(hue(mirrored * 0.5) * ring, 1.0);
+}
+```
+
+### A trail
+
+Read the picture of the frame before, a little dimmer, and draw on top of it.
+
+```tmviz
+// tmviz 1
+// name: Recipe - trail
+// feedback: true
+
+float4 scene(Scene s, float2 uv) {
+    float2 from = (uv - 0.5) * 0.99 + 0.5;           // drift away from the centre
+    float3 trail = previous(s, from).rgb * 0.94;     // and fade
+
+    float y = 0.5 + wave(s, uv.x).x * 0.3;           // the signal as a line
+    float line = smoothstep(0.006, 0.0, abs(uv.y - y));
+    return float4(max(trail, hue(s.time * 0.05) * line), 1.0);
+}
+```
+
+Change `0.99` to `1.01` and the trail falls into the centre instead. Change `0.94` to make it
+longer or shorter. Add a rotation to `from` and it swirls.
+
+### A flash on the beat
+
+```tmviz
+// tmviz 1
+// name: Recipe - beat
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = 0.2 + 0.6 * (1.0 - s.beat);       // a ring that opens after each beat
+    float ring = smoothstep(0.05, 0.0, abs(length(p) - radius)) * s.beat;
+    float3 base = float3(0.02, 0.03, 0.08) * (1.0 + 2.0 * s.level);
+    return float4(base + float3(1.0, 0.8, 0.5) * ring, 1.0);
+}
+```
+
+### Your own colours
+
+`mix` between colours you chose, instead of `hue`.
+
+```tmviz
+// tmviz 1
+// name: Recipe - palette
+
+static float3 palette(float t) {
+    float3 night = float3(0.05, 0.02, 0.20);
+    float3 ember = float3(0.90, 0.25, 0.10);
+    float3 gold = float3(1.00, 0.85, 0.40);
+    return t < 0.5 ? mix(night, ember, t * 2.0) : mix(ember, gold, t * 2.0 - 1.0);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float level = history(s, uv.x, uv.y);            // the past scrolls upwards
+    return float4(palette(level), 1.0);
+}
+```
+
+### Mirrors
+
+Fold the coordinates before drawing: whatever you draw is repeated.
+
+```tmviz
+// tmviz 1
+// name: Recipe - mirror
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = abs(centered(s, uv));                 // four copies, mirrored
+    float level = spectrum(s, clamp(p.x / s.aspect, 0.0, 1.0));
+    float shape = smoothstep(0.02, 0.0, abs(p.y - level * 0.8));
+    return float4(hue(p.x * 0.3 + s.time * 0.02) * shape, 1.0);
+}
+```
+
+### The cover
+
+```tmviz
+// tmviz 1
+// name: Recipe - cover
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / (0.7 + 0.1 * s.beat);   // the cover pumps on the beat
+    float4 picture = cover(s, p * 0.5 + 0.5);
+    float3 back = float3(0.03) + hue(s.time * 0.02) * 0.2 * s.level;
+    return float4(mix(back, picture.rgb, picture.a), 1.0);
+}
+```
+
+## When it does not work
+
+**Where the error is shown.** Open **Settings › Visualizations**. A scene with a mistake stays
+in the list with an orange warning and the message under it. A file that TuneMender could not
+even read as a scene is listed under **Files set aside**. Fix the file and save: the list
+updates by itself.
+
+A message looks like this:
+
+```
+line 5:12: error: use of undeclared identifier 'nothing'
+```
+
+`5` is the line in your file, `12` the column.
+
+**The usual mistakes.**
+
+| Message | Cause | Fix |
+|---|---|---|
+| The first line must be “// tmviz 1”. | The file starts with something else, even an empty line of code or a title. | Put `// tmviz 1` on the very first line. |
+| The line “// name: …” is missing from the header. | No name. | Add `// name: My scene` under the first line. |
+| `use of undeclared identifier 'vec3'` | A GLSL type. | Use `float3` (see the table above). |
+| `use of undeclared identifier 'x'` | A name that was never declared, or a typo. | Declare it (`float x = …;`) or correct it. |
+| `no matching function for call to 'mod'` / `'atan'` | A GLSL function. | `fmod(a, b)`, `atan2(y, x)`. |
+| `expected ';'` | A missing semicolon, usually on the line *before* the one given. | Add it. |
+| `cannot initialize a variable of type 'float' with … 'float2'` | Two numbers put where one was expected. | Take one of them: `.x` or `.y`. |
+| The scene is listed but the picture is black. | The colour returned is 0 everywhere, or `previous` is used without `// feedback: true`. | Return `float4(uv, 0.0, 1.0)` to check the scene runs, then build up again. |
+
+**The scene is slow.** TuneMender first draws a slow scene at half the size; if that is not
+enough it goes back to the bars and says so. The cost of a scene is what `scene` does times
+the number of points: shorten the loops (64 turns is already a lot), and call `previous`,
+`history` and `cover` only as often as you need.
+
+**Start again from something that works.** In **Settings › Visualizations**, the `…` menu of
+any scene offers **Duplicate to modify**: it copies the scene into your folder under a new
+name. **Show the file** reveals any scene, supplied ones included, so that you can read it.
+
+## Sharing a scene
+
+A scene is its one file: send it, and whoever receives it drops it in their folder of
+visualizations. Nothing else is needed, and nothing in it can harm their Mac.
+
+`// tmviz 1` is a promise: everything in this guide keeps working in later versions of
+TuneMender. If the format ever gains features that an older TuneMender cannot draw, scenes
+that use them will say `// tmviz 2`, and an older TuneMender will set them aside with a clear
+message instead of drawing them wrong.
+
+## Examples to read
+
+Three scenes written to be read, each line explained, are in
+[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The seventeen
+supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
+are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

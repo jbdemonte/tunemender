@@ -1,0 +1,25 @@
+// tmviz 1
+// name: Hello
+// author: You
+// about: The smallest scene: a disc that grows with the low end.
+
+// Every scene has this one function. It is called for each point of the picture
+// and returns the colour of that point: red, green, blue, and 1.0.
+//   s   what the music is doing right now (see the guide for the full list)
+//   uv  where the point is: (0, 0) bottom left, (1, 1) top right
+float4 scene(Scene s, float2 uv) {
+    // The same place with the origin in the middle and square units,
+    // so that a circle is round whatever the shape of the window.
+    float2 p = centered(s, uv);
+
+    // s.bass goes from 0 (no low end) to 1 (a lot of it).
+    float radius = 0.3 + 0.4 * s.bass;
+
+    // 1.0 inside the disc, 0.0 outside, with a soft edge two hundredths wide.
+    float disc = smoothstep(radius, radius - 0.02, length(p));
+
+    // A colour of the rainbow that turns slowly with the time, in seconds.
+    float3 colour = hue(s.time * 0.05);
+
+    return float4(colour * disc, 1.0);
+}

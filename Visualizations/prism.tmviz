@@ -1,0 +1,41 @@
+// tmviz 1
+// name: Prism
+// author: TuneMender
+// about: The signal folded in mirrors and fed back: symmetric figures that never settle.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float mood = s.time * 0.05;
+
+    // Fold the picture before in four, turn it, bring it a little closer.
+    float2 folded = abs(turned(p, 0.03 * sin(mood * 1.4) + 0.012));
+    float2 q = (folded - float2(0.012, 0.008) * (1.0 + 2.0 * s.bass)) * (0.985 + 0.01 * sin(mood * 2.2));
+    float3 trail = before(s, q, 0.972);
+
+    // The signal on a slanted line that sweeps round.
+    float2 r = turned(p, mood * 1.6);
+    float along = r.x / 1.6 + 0.5;
+    float2 signal = wave(s, along);
+    float line = smoothstep(0.010, 0.0, abs(r.y - (signal.x + signal.y) * 0.3)) * step(0.0, along) * step(along, 1.0);
+
+    float3 ink = hue(mood * 1.2 + along * 0.2) * line * (0.6 + 1.0 * s.level + 0.5 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

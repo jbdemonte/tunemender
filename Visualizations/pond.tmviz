@@ -1,0 +1,41 @@
+// tmviz 1
+// name: Pond
+// author: TuneMender
+// about: The two channels as two lines on water; every beat sends a ripple through them.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float mood = s.time * 0.05;
+
+    // Ripples: each point reads a little nearer or further along its radius, in rings that travel out.
+    float ripple = sin(radius * 12.0 - s.flow * 4.0 - s.time) * (0.006 + 0.012 * s.bass);
+    float2 q = p * (0.996 + ripple) + float2(0.0, 0.003);
+    float3 trail = before(s, q, 0.976);
+
+    float x = uv.x;
+    float left = smoothstep(0.010, 0.0, abs(p.y - 0.30 - wave(s, x).x * 0.30));
+    float right = smoothstep(0.010, 0.0, abs(p.y + 0.30 - wave(s, x).y * 0.30));
+
+    float gain = 0.6 + 1.0 * s.level + 0.4 * s.beat;
+    float3 ink = hue(mood + 0.55) * left + hue(mood + 0.90) * right;
+    return float4(max(trail, ink * gain), 1.0);
+}

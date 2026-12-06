@@ -1,0 +1,27 @@
+// tmviz 1
+// name: Simple trail
+// author: You
+// about: A dot that follows the music and leaves a trail behind it.
+// feedback: true
+
+// "feedback: true" in the header gives the scene the picture it drew the frame before,
+// through previous(s, uv). Reading it a little off-centre and a little darker, sixty times
+// a second, is what makes trails, smoke and the swirling pictures of old visualisers.
+float4 scene(Scene s, float2 uv) {
+    // Take the old picture from slightly closer to the centre: everything drifts outwards.
+    float2 from = (uv - 0.5) * 0.98 + 0.5;
+
+    // Dim it a little so that the trail fades instead of piling up.
+    float3 trail = previous(s, from).rgb * 0.95;
+
+    // A dot that goes round, further out when the music is loud.
+    float2 p = centered(s, uv);
+    float angle = s.time * 2.0;
+    float2 place = float2(cos(angle), sin(angle)) * (0.2 + 0.5 * s.level);
+    float dot = smoothstep(0.06, 0.0, distance(p, place));
+
+    float3 colour = hue(s.time * 0.1) * dot;
+
+    // Keep whichever is brighter: the new dot or what is left of the old picture.
+    return float4(max(trail, colour), 1.0);
+}

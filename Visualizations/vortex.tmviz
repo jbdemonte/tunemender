@@ -1,0 +1,42 @@
+// tmviz 1
+// name: Vortex
+// author: TuneMender
+// about: The signal drawn as a cross and stirred into a whirlpool.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float mood = s.time * 0.06;
+
+    // The middle turns faster than the edge: straight lines wind into spirals.
+    float swirl = (0.05 * sin(mood * 1.1) + 0.02) / (0.4 + radius) + 0.02 * s.bass * sin(mood * 0.6);
+    float2 q = turned(p, swirl) * (0.988 - 0.006 * s.beat);
+    float3 trail = before(s, q, 0.978);
+
+    // Left channel across, right channel down, both turning slowly.
+    float2 r = turned(p, mood * 0.9);
+    float across = smoothstep(0.010, 0.0, abs(r.y - wave(s, r.x / (2.0 * s.aspect) + 0.5).x * 0.45));
+    float down = smoothstep(0.010, 0.0, abs(r.x - wave(s, r.y * 0.5 + 0.5).y * 0.45)) * step(abs(r.y), 1.0);
+
+    float gain = 0.6 + 1.0 * s.level + 0.5 * s.beat;
+    float3 ink = hue(mood * 1.3) * across + hue(mood * 1.3 + 0.33) * down;
+    return float4(max(trail, ink * gain), 1.0);
+}

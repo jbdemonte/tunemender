@@ -1,0 +1,23 @@
+// tmviz 1
+// name: Simple bars
+// author: You
+// about: The spectrum as bars, in the fewest lines.
+
+float4 scene(Scene s, float2 uv) {
+    // Cut the width into 32 columns and find the middle of the one we are in.
+    float columns = 32.0;
+    float middle = (floor(uv.x * columns) + 0.5) / columns;
+
+    // spectrum(s, x) is the level of the frequencies at x:
+    // 0.0 is the low end on the left, 1.0 the high end on the right.
+    float level = spectrum(s, middle);
+
+    // step(a, b) is 1.0 when b is at least a: here, when the point is under the top of the bar.
+    float bar = step(uv.y, level);
+
+    // Leave a gap between two bars: fract() is the position inside the column, from 0 to 1.
+    float gap = step(0.15, fract(uv.x * columns));
+
+    float3 colour = hue(middle * 0.7);
+    return float4(colour * bar * gap, 1.0);
+}

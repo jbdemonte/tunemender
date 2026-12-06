@@ -1,0 +1,43 @@
+// tmviz 1
+// name: Sunburst
+// author: TuneMender
+// about: The spectrum as a small sun whose rays shoot out with every note.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float mood = s.time * 0.05;
+
+    // Everything flies away from the middle, turning a little: rays bend into a slow spiral.
+    float2 q = turned(p, 0.012 * sin(mood * 2.0)) * (0.955 - 0.02 * s.bass);
+    float3 trail = before(s, q, 0.975);
+
+    // A ring whose brightness around the circle is the spectrum, lows at the top, mirrored.
+    float around = abs(atan2(p.x, p.y) / TAU) * 2.0;
+    float level = spectrum(s, around);
+    float core = 0.13 + 0.03 * s.beat;
+    float ring = smoothstep(0.03, 0.0, abs(radius - core)) * level * level * 1.6;
+
+    float3 ink = hue(around * 0.5 + mood) * ring;
+    // The heart of the sun.
+    ink += float3(1.0, 0.85, 0.6) * (0.3 + 0.7 * s.beat) * smoothstep(core, 0.0, radius) * s.level;
+    return float4(max(trail, ink), 1.0);
+}
