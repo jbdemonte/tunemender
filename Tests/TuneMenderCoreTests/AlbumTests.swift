@@ -1,0 +1,372 @@
+import XCTest
+@testable import TuneMenderCore
+
+final class AlbumTests: XCTestCase {
+    var scratch: Scratch!
+    var backups: URL!
+
+    override func setUp() {
+        scratch = Scratch()
+        backups = scratch.folder("backups")
+    }
+    override func tearDown() { scratch = nil }
+
+    /// An album of two MP3s carrying `cover` (nil: no picture).
+    func makeAlbum(_ name: String = "Album", cover: Data? = TestImage.canonical()) -> URL {
+        let folder = scratch.folder(name)
+        for (fixture, file) in [("v23.mp3", "01.mp3"), ("v24.mp3", "02.mp3")] {
+            let url = scratch.add(fixture, to: folder, as: file)
+            if let cover { embed(cover, in: url) }
+        }
+        return folder
+    }
+
+    func scan(_ folder: URL) -> Album { Scanner.scanAlbum(folder)! }
+
+    // MARK: Reading
+
+    func testReadsTagsAndProperties() {
+        let folder = scratch.folder("A")
+        for fixture in ["v23.mp3", "v24.mp3", "cd.flac", "aac.m4a"] {
+            let track = Scanner.readTrack(scratch.add(fixture, to: folder))!.track
+            XCTAssertEqual(track.title, "Titre", fixture)
+            XCTAssertEqual(track.artist, "Artiste", fixture)
+            XCTAssertEqual(track.album, "Album", fixture)
+            XCTAssertEqual(track.albumArtist, "Groupe", fixture)
+            XCTAssertEqual(track.trackNumber, "3", fixture)
+            XCTAssertEqual(track.year, "2020", fixture)
+            XCTAssertEqual(track.sampleRate, 44100, fixture)
+            XCTAssertEqual(Double(track.lengthMilliseconds), 1000, accuracy: 120, fixture)
+        }
+    }
+
+    func testFolderWithoutAudioIsNotAnAlbum() {
+        let folder = scratch.folder("Empty")
+        try! Data("x".utf8).write(to: folder.appendingPathComponent("notes.txt"))
+        XCTAssertNil(Scanner.scanAlbum(folder))
+    }
+
+    func testScanFindsNestedAlbumsAndSkipsHidden() {
+        let root = scratch.folder("card")
+        let outer = root.appendingPathComponent("Box"), cd1 = outer.appendingPathComponent("CD1")
+        let hidden = root.appendingPathComponent(".Trashes")
+        for folder in [cd1, hidden] { try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        scratch.add("v23.mp3", to: cd1)
+        scratch.add("v23.mp3", to: hidden)
+        scratch.add("v23.mp3", to: cd1, as: "._v23.mp3")
+        let albums = Scanner.scan(root).albums
+        XCTAssertEqual(albums.map(\.folder.lastPathComponent), ["CD1"])
+        XCTAssertEqual(albums[0].tracks.count, 1)
+    }
+
+    func testScanDoesNotWrite() {
+        let folder = makeAlbum()
+        let file = folder.appendingPathComponent("01.mp3")
+        let before = (try! Data(contentsOf: file), modificationDate(file))
+        _ = Scanner.scan(scratch.url)
+        XCTAssertEqual(try! Data(contentsOf: file), before.0)
+        XCTAssertEqual(modificationDate(file), before.1)
+    }
+
+    // MARK: Diagnostics
+
+    func testConformingAlbumIsOK() {
+        let album = scan(makeAlbum())
+        XCTAssertEqual(album.diagnostics, [])
+        XCTAssertEqual(album.severity, .ok)
+    }
+
+    func testCoverMissing() {
+        let album = scan(makeAlbum(cover: nil))
+        XCTAssertEqual(codes(album), [.coverMissing])
+        XCTAssertEqual(album.severity, .blocking)
+    }
+
+    func testCoverTooLarge() {
+        let album = scan(makeAlbum(cover: TestImage.jpeg(953, 953)))
+        XCTAssertEqual(codes(album), [.coverTooLarge])
+        XCTAssertEqual(album.diagnostics[0].message, "Pochette trop grande (953×953)")
+    }
+
+    func testCoverPartial() {
+        let folder = makeAlbum()
+        scratch.add("cd.flac", to: folder, as: "03.flac")
+        let album = scan(folder)
+        XCTAssertEqual(codes(album), [.coverPartial])
+        XCTAssertEqual(album.diagnostics[0].message, "Pochette absente sur 1 piste")
+    }
+
+    func testNeedsConversion() {
+        let folder = makeAlbum()
+        embed(TestImage.canonical(), in: scratch.add("vorbis.ogg", to: folder))
+        let album = scan(folder)
+        XCTAssertEqual(codes(album), [.needsConversion])
+        XCTAssertEqual(album.severity, .blocking)
+    }
+
+    /// The car plays 192 kHz FLAC without trouble: it is not reported.
+    func testHiResAudioIsFine() {
+        let folder = scratch.folder("HiRes")
+        embed(TestImage.canonical(), in: scratch.add("hires.flac", to: folder))
+        XCTAssertEqual(codes(scan(folder)), [])
+    }
+
+    func testCoverWithAnEmptySegmentIsAWarning() {
+        let folder = scratch.folder("Damaged")
+        embed(TestImage.withoutJFIF(TestImage.canonical(), emptySegment: true), in: scratch.add("cd.flac", to: folder))
+        let album = scan(folder)
+        XCTAssertEqual(codes(album), [.coverDamaged])
+        XCTAssertEqual(album.severity, .warning)
+        // An Exif header alone is displayed by the car: only worth normalizing.
+        let other = scratch.folder("Exif")
+        embed(TestImage.withoutJFIF(TestImage.canonical(), emptySegment: false), in: scratch.add("cd.flac", to: other))
+        XCTAssertEqual(codes(scan(other)), [.coverNotCanonical])
+    }
+
+    func testCoverInconsistent() {
+        let folder = makeAlbum()
+        embed(TestImage.canonical(seed: 10), in: folder.appendingPathComponent("02.mp3"))
+        XCTAssertEqual(codes(scan(folder)), [.coverInconsistent])
+    }
+
+    func testAlbumTagInconsistent() {
+        let folder = makeAlbum()
+        setTags(["ALBUM": "Autre"], in: folder.appendingPathComponent("02.mp3"))
+        XCTAssertEqual(codes(scan(folder)), [.albumTagInconsistent])
+    }
+
+    func testMissingTags() {
+        let folder = makeAlbum()
+        setTags(["TITLE": ""], in: folder.appendingPathComponent("02.mp3"))
+        let album = scan(folder)
+        XCTAssertEqual(codes(album), [.missingTags])
+        XCTAssertEqual(album.diagnostics[0].message, "Titre ou artiste manquant sur 1 piste")
+    }
+
+    func testCoverNotCanonical() {
+        for cover in [TestImage.jpeg(300, 300, progressive: true), TestImage.png(300, 300),
+                      TestImage.withoutJFIF(TestImage.canonical(), emptySegment: false)] {
+            let album = scan(makeAlbum(UUID().uuidString, cover: cover))
+            XCTAssertEqual(codes(album), [.coverNotCanonical])
+            XCTAssertEqual(album.severity, .info)
+        }
+    }
+
+    func testWrongPictureTypeAndTwoPicturesAreNotCanonical() {
+        let wrongType = makeAlbum("Type")
+        embed(TestImage.canonical(), type: "Other", in: wrongType.appendingPathComponent("01.mp3"))
+        XCTAssertEqual(codes(scan(wrongType)), [.coverNotCanonical])
+
+        let two = makeAlbum("Two")
+        let cover = RawPicture(data: TestImage.canonical(), mime: "image/jpeg", type: "Front Cover")
+        embed([cover, cover], in: two.appendingPathComponent("01.mp3"))
+        XCTAssertEqual(codes(scan(two)), [.coverNotCanonical])
+    }
+
+    func testFlacWithID3AndUnsupportedFiles() {
+        let folder = scratch.folder("Mixed")
+        embed(TestImage.canonical(), in: scratch.add("id3prefix.flac", to: folder))
+        try! Data("x".utf8).write(to: folder.appendingPathComponent("old.wma"))
+        let album = scan(folder)
+        XCTAssertEqual(codes(album), [.flacWithID3, .unsupportedFiles])
+        XCTAssertEqual(album.unsupportedFileCount, 1)
+    }
+
+    // MARK: Cover source
+
+    func testSourcePrefersUserChoice() throws {
+        let album = scan(makeAlbum())
+        let chosen = TestImage.canonical(seed: 20)
+        XCTAssertEqual(try Fixer.plan(for: album, chosen: chosen).target, chosen)
+    }
+
+    func testSourceUsesMostCommonEmbeddedPicture() throws {
+        let folder = makeAlbum()
+        let other = TestImage.canonical(seed: 30)
+        embed(other, in: folder.appendingPathComponent("02.mp3"))
+        embed(other, in: scratch.add("cd.flac", to: folder, as: "03.flac"))
+        XCTAssertEqual(try Fixer.plan(for: scan(folder)).target, other)
+    }
+
+    func testSourceFallsBackToFolderImage() throws {
+        let folder = makeAlbum(cover: nil)
+        let covers = folder.appendingPathComponent("Covers")
+        try FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)
+        try TestImage.jpeg(1000, 1000).write(to: covers.appendingPathComponent("Front.JPG"))
+        let plan = try Fixer.plan(for: scan(folder))
+        XCTAssertEqual(plan.targetInfo?.width, 800)
+        XCTAssertEqual(plan.tracksToWrite.count, 2)
+        XCTAssertFalse(plan.needsManualCover)
+    }
+
+    func testNoSourceMeansManualCover() throws {
+        let plan = try Fixer.plan(for: scan(makeAlbum(cover: nil)))
+        XCTAssertNil(plan.target)
+        XCTAssertTrue(plan.isEmpty)
+        XCTAssertTrue(plan.needsManualCover)
+    }
+
+    // MARK: Writing
+
+    func testFixWritesOneConformingCoverAndKeepsEverythingElse() throws {
+        let folder = scratch.folder("All")
+        var before: [URL: [String: String]] = [:]
+        for fixture in ["v23.mp3", "v24.mp3", "cd.flac", "aac.m4a", "id3prefix.flac"] {
+            let url = scratch.add(fixture, to: folder)
+            embed(TestImage.jpeg(1200, 1200), in: url)
+            before[url] = tags(of: url)
+        }
+        let album = scan(folder)
+        XCTAssertTrue(album.has(.coverTooLarge))
+        let report = Fixer.apply([try Fixer.plan(for: album)], backupRoot: backups, converter: nil)
+        XCTAssertEqual(report.written.count, 5)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+
+        let fixed = scan(folder)
+        XCTAssertFalse(fixed.has(.coverTooLarge))
+        XCTAssertFalse(fixed.has(.coverNotCanonical))
+        XCTAssertEqual(Set(fixed.tracks.flatMap(\.pictures).map(\.hash)).count, 1)
+        for track in fixed.tracks {
+            XCTAssertTrue(track.hasConformingCover, track.url.lastPathComponent)
+            XCTAssertEqual(track.pictures[0].info.width, 800)
+            XCTAssertEqual(tags(of: track.url), before[track.url], track.url.lastPathComponent)
+            XCTAssertEqual(Double(track.lengthMilliseconds), 1000, accuracy: 120)
+        }
+    }
+
+    func testFixKeepsID3Version() throws {
+        let folder = makeAlbum(cover: TestImage.jpeg(900, 900))
+        _ = Fixer.apply([try Fixer.plan(for: scan(folder))], backupRoot: backups, converter: nil)
+        func version(_ name: String) -> UInt8 { [UInt8](try! Data(contentsOf: folder.appendingPathComponent(name)))[3] }
+        XCTAssertEqual(version("01.mp3"), 3)
+        XCTAssertEqual(version("02.mp3"), 4)
+    }
+
+    func testFixReducesTwoPicturesToOne() throws {
+        let folder = makeAlbum()
+        let file = folder.appendingPathComponent("01.mp3")
+        let cover = RawPicture(data: TestImage.canonical(), mime: "image/jpeg", type: "Front Cover")
+        embed([cover, RawPicture(data: TestImage.png(50, 50), mime: "image/png", type: "Back Cover")], in: file)
+        XCTAssertEqual(pictures(of: file).count, 2)
+        let plan = try Fixer.plan(for: scan(folder))
+        XCTAssertEqual(plan.tracksToWrite.map(\.url.lastPathComponent), ["01.mp3"])
+        _ = Fixer.apply([plan], backupRoot: backups, converter: nil)
+        XCTAssertEqual(pictures(of: file).count, 1)
+        XCTAssertEqual(scan(folder).diagnostics, [])
+    }
+
+    func testConformingTracksAreNotRewritten() throws {
+        let folder = makeAlbum()
+        let untouched = folder.appendingPathComponent("01.mp3")
+        let date = Date(timeIntervalSince1970: 1_000_000_000)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: untouched.path)
+        scratch.add("cd.flac", to: folder, as: "03.flac")           // No picture: the only file to write.
+        let plan = try Fixer.plan(for: scan(folder))
+        XCTAssertEqual(plan.tracksToWrite.map(\.url.lastPathComponent), ["03.flac"])
+        let report = Fixer.apply([plan], backupRoot: backups, converter: nil)
+        XCTAssertEqual(report.written.count, 1)
+        XCTAssertEqual(modificationDate(untouched), date)
+        XCTAssertEqual(scan(folder).diagnostics, [])
+    }
+
+    func testBackupKeepsOriginalPictureAndJournal() throws {
+        let original = TestImage.jpeg(1000, 1000)
+        let folder = makeAlbum(cover: original)
+        let report = Fixer.apply([try Fixer.plan(for: scan(folder))], backupRoot: backups, converter: nil)
+        let directory = try XCTUnwrap(report.backupDirectory)
+        let saved = directory.appendingPathComponent("Album/\(ImageInspector.sha256(original)).jpg")
+        XCTAssertEqual(try Data(contentsOf: saved), original)
+        let journal = try JSONDecoder().decode([BackupSession.Entry].self,
+                                               from: Data(contentsOf: directory.appendingPathComponent("journal.json")))
+        XCTAssertEqual(journal.count, 2)
+        XCTAssertEqual(journal[0].oldPictureHashes, [ImageInspector.sha256(original)])
+        XCTAssertEqual(journal[0].oldTags["TITLE"], "Titre")
+        XCTAssertTrue(journal[0].file.hasSuffix("01.mp3"))
+    }
+
+    func testCancelStopsBetweenFiles() throws {
+        let folder = makeAlbum(cover: TestImage.jpeg(900, 900))
+        var calls = 0
+        let report = Fixer.apply([try Fixer.plan(for: scan(folder))], backupRoot: backups, converter: nil,
+                                 shouldContinue: { calls += 1; return calls == 1 })
+        XCTAssertTrue(report.cancelled)
+        XCTAssertEqual(report.written.count, 1)
+    }
+
+    func testUnreadableFileIsReportedAndLeftAlone() {
+        let folder = makeAlbum()
+        let broken = folder.appendingPathComponent("03.flac")
+        let bytes = Data("not audio at all".utf8)
+        try! bytes.write(to: broken)
+        let album = scan(folder)
+        XCTAssertEqual(album.unreadable.map(\.lastPathComponent), ["03.flac"])
+        XCTAssertEqual(try! Data(contentsOf: broken), bytes)
+    }
+
+    // MARK: Tag editing
+
+    func testAlbumEditAppliesToEveryTrackAndTrims() {
+        let folder = makeAlbum()
+        let album = scan(folder)
+        let first = album.tracks[0].url
+        var edit = AlbumEdit(album: "  Nouveau nom ", albumArtist: "Groupe", year: "1999")
+        edit.tracks[first] = .init(title: " Un titre  ", trackNumber: "7")
+        XCTAssertEqual(TagEditor.affectedTracks(in: album, edit: edit).count, 2)
+        let report = TagEditor.apply(edit, to: album, backupRoot: backups)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+
+        let edited = scan(folder)
+        XCTAssertEqual(edited.tracks.map(\.album), ["Nouveau nom", "Nouveau nom"])
+        XCTAssertEqual(edited.tracks.map(\.year), ["1999", "1999"])
+        XCTAssertEqual(edited.tracks.map(\.albumArtist), ["Groupe", "Groupe"])
+        XCTAssertEqual(edited.tracks[0].title, "Un titre")
+        XCTAssertEqual(edited.tracks[0].trackNumber, "7")
+        XCTAssertEqual(edited.tracks[1].title, "Titre")
+        XCTAssertEqual(edited.tracks.map(\.artist), ["Artiste", "Artiste"])
+        XCTAssertTrue(edited.tracks.allSatisfy(\.hasConformingCover))
+    }
+
+    func testEditWithoutChangeWritesNothing() {
+        let album = scan(makeAlbum())
+        let report = TagEditor.apply(AlbumEdit(album: "Album "), to: album, backupRoot: backups)
+        XCTAssertEqual(report.written.count, 0)
+        XCTAssertNil(report.backupDirectory)
+    }
+
+    func testEditWorksOnFlacAndM4A() {
+        let folder = scratch.folder("Formats")
+        scratch.add("cd.flac", to: folder)
+        scratch.add("aac.m4a", to: folder)
+        let report = TagEditor.apply(AlbumEdit(album: "Renommé"), to: scan(folder), backupRoot: backups)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        XCTAssertEqual(scan(folder).tracks.map(\.album), ["Renommé", "Renommé"])
+    }
+
+    // MARK: Cleaning
+
+    func testCleanerRemovesOnlyMacJunk() {
+        let root = scratch.folder("card")
+        let album = root.appendingPathComponent("Album"), spotlight = root.appendingPathComponent(".Spotlight-V100")
+        for folder in [album, spotlight] { try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let keep = scratch.add("v23.mp3", to: album, as: "x.mp3")
+        let junk = [album.appendingPathComponent("._x.mp3"), album.appendingPathComponent(".DS_Store"), root.appendingPathComponent(".DS_Store")]
+        let index = spotlight.appendingPathComponent("._store")
+        for url in junk + [index] { try! Data("j".utf8).write(to: url) }
+
+        let found = Cleaner.junkFiles(under: root)
+        XCTAssertEqual(Set(found.map(\.path)), Set(junk.map(\.path)))
+        XCTAssertEqual(Cleaner.delete(found), [])
+        for url in junk { XCTAssertFalse(FileManager.default.fileExists(atPath: url.path)) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: keep.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: index.path))
+    }
+
+    func testTitleGuessedFromFileName() {
+        let artist = "Mes souliers sont rouges"
+        XCTAssertEqual(TitleGuess.title(fileName: "03-mes_souliers_sont_rouges-le_marechal.flac", artist: artist), "Le marechal")
+        XCTAssertEqual(TitleGuess.title(fileName: "07 - Été 42.mp3", artist: ""), "Été 42")
+        XCTAssertEqual(TitleGuess.title(fileName: "12. Artist - Song Title.m4a", artist: "artist"), "Song Title")
+        XCTAssertEqual(TitleGuess.title(fileName: "1979.mp3", artist: ""), "1979")
+        XCTAssertEqual(TitleGuess.title(fileName: "Artistic Licence.mp3", artist: "Artist"), "Artistic Licence")
+    }
+}

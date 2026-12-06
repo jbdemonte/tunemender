@@ -1,0 +1,201 @@
+import Foundation
+
+/// What correcting one album would do. Building a plan never writes anything.
+public struct CoverPlan: Sendable {
+    public let album: Album
+    /// Canonical cover to embed, or nil when the album has no usable picture.
+    public let target: Data?
+    public let tracksToWrite: [Track]
+    public let tracksToConvert: [Track]
+
+    public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty }
+    /// No picture anywhere: the user has to supply one.
+    public var needsManualCover: Bool { target == nil && album.has(.coverMissing) }
+    public var targetInfo: ImageInfo? { target.map(ImageInspector.inspect) }
+}
+
+public struct FixReport: Sendable {
+    public var written: [URL] = []
+    public var converted: [URL] = []
+    public var skipped: [(url: URL, reason: String)] = []
+    public var failures: [(url: URL, reason: String)] = []
+    public var cancelled = false
+    public var volumeLost = false
+    public var backupDirectory: URL?
+
+    public init() {}
+    public var changedCount: Int { written.count + converted.count }
+
+    public mutating func merge(_ other: FixReport) {
+        written += other.written; converted += other.converted
+        skipped += other.skipped; failures += other.failures
+        cancelled = cancelled || other.cancelled
+        volumeLost = volumeLost || other.volumeLost
+    }
+}
+
+public enum Fixer {
+    static let folderImageNames: Set<String> = ["cover", "front", "folder"]
+    static let folderImageExtensions: Set<String> = ["jpg", "jpeg", "png"]
+
+    /// A cover/front/folder image in the album folder or one of its direct subfolders.
+    public static func folderImage(in folder: URL) -> URL? {
+        func match(in directory: URL) -> URL? {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            for name in names.sorted() where !name.hasPrefix(".") {
+                let url = directory.appendingPathComponent(name)
+                if folderImageExtensions.contains(url.pathExtension.lowercased()),
+                   folderImageNames.contains(url.deletingPathExtension().lastPathComponent.lowercased()) {
+                    return url
+                }
+            }
+            return nil
+        }
+        if let found = match(in: folder) { return found }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in names.sorted() where !name.hasPrefix(".") {
+            let url = folder.appendingPathComponent(name)
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue,
+               let found = match(in: url) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    /// Source picture, in order: the user's choice, the most common embedded picture, a folder image.
+    public static func coverSource(for album: Album, chosen: Data?) -> Data? {
+        if let chosen { return chosen }
+        if let embedded = album.mainPictureData { return embedded }
+        if let url = folderImage(in: album.folder) { return try? Data(contentsOf: url) }
+        return nil
+    }
+
+    public static func plan(for album: Album, chosen: Data? = nil) throws -> CoverPlan {
+        let target = try coverSource(for: album, chosen: chosen).map(CoverNormalizer.normalize)
+        let targetHash = target.map(ImageInspector.sha256)
+        let toWrite = target == nil ? [] : album.tracks.filter { track in
+            track.kind.isWritable
+                && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
+        }
+        return CoverPlan(album: album, target: target, tracksToWrite: toWrite,
+                         tracksToConvert: album.tracks.filter { $0.kind == .ogg })
+    }
+
+    /// Applies plans one file at a time. Cancellation is honoured between files only.
+    public static func apply(_ plans: [CoverPlan], backupRoot: URL = BackupSession.defaultRoot,
+                             converter: Converter? = Converter.locate(),
+                             progress: ((Int, Int) -> Void)? = nil,
+                             shouldContinue: () -> Bool = { true }) -> FixReport {
+        var report = FixReport()
+        let total = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
+        guard total > 0 else { return report }
+        let backup: BackupSession
+        do { backup = try BackupSession(root: backupRoot) } catch {
+            report.failures.append((backupRoot, "Sauvegarde impossible : \(error.localizedDescription)"))
+            return report
+        }
+        report.backupDirectory = backup.directory
+        var done = 0
+
+        for plan in plans {
+            for track in plan.tracksToWrite {
+                guard shouldContinue() else { report.cancelled = true; return report }
+                guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                do {
+                    try writeCover(plan.target!, to: track, album: plan.album, backup: backup)
+                    report.written.append(track.url)
+                } catch {
+                    report.failures.append((track.url, error.localizedDescription))
+                }
+                done += 1
+                progress?(done, total)
+            }
+            for track in plan.tracksToConvert {
+                guard shouldContinue() else { report.cancelled = true; return report }
+                guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                if let converter {
+                    do {
+                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup) {
+                            report.skipped.append((track.url, reason))
+                        } else {
+                            report.converted.append(track.url)
+                        }
+                    } catch {
+                        report.failures.append((track.url, error.localizedDescription))
+                    }
+                } else {
+                    report.skipped.append((track.url, Converter.installHint))
+                }
+                done += 1
+                progress?(done, total)
+            }
+        }
+        return report
+    }
+
+    struct WriteError: Error, LocalizedError {
+        let message: String
+        init(_ message: String) { self.message = message }
+        var errorDescription: String? { message }
+    }
+
+    static func writeCover(_ cover: Data, to track: Track, album: Album, backup: BackupSession) throws {
+        let info = ImageInspector.inspect(cover)
+        let coverHash = ImageInspector.sha256(cover)
+        guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError("Fichier illisible, laissé intact") }
+        let before = file.allProperties()
+        let length = file.lengthMilliseconds, rate = file.sampleRate
+        let oldPictures = file.pictures()
+        for (raw, ref) in zip(oldPictures, track.pictures) where ImageInspector.sha256(raw.data) == ref.hash {
+            try backup.savePicture(raw.data, ref: ref, albumFolder: album.folder)
+        }
+        try backup.record(file: track.url, action: "cover", oldTags: before,
+                          oldPictureHashes: oldPictures.map { ImageInspector.sha256($0.data) })
+        guard file.setSinglePicture(cover, width: info.width, height: info.height), file.save() else {
+            file.close()
+            throw WriteError("Écriture impossible")
+        }
+        file.close()
+
+        guard let check = TagFile(url: track.url, readOnly: true) else { throw WriteError("Fichier illisible après écriture") }
+        defer { check.close() }
+        let pictures = check.pictures()
+        guard pictures.count == 1, ImageInspector.sha256(pictures[0].data) == coverHash else {
+            throw WriteError("La pochette relue ne correspond pas")
+        }
+        guard check.allProperties() == before else { throw WriteError("Des tags ont changé pendant l'écriture") }
+        guard check.lengthMilliseconds == length, check.sampleRate == rate else {
+            throw WriteError("La durée ou la fréquence a changé")
+        }
+    }
+
+    /// Converts an OGG already on the card. Returns a skip reason, or nil on success.
+    /// The original is deleted only once the MP3 next to it has been read back.
+    static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession) throws -> String? {
+        let destination = track.url.deletingPathExtension().appendingPathExtension("mp3")
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            return "\(destination.lastPathComponent) existe déjà"
+        }
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let converted = temporary.appendingPathComponent(destination.lastPathComponent)
+        try converter.convertToMP3(source: track.url, destination: converted, cover: cover)
+
+        try backup.record(file: track.url, action: "convert", oldTags: [:], oldPictureHashes: track.pictures.map(\.hash))
+        do {
+            try FileManager.default.copyItem(at: converted, to: destination)
+            guard let check = TagFile(url: destination, readOnly: true) else { throw WriteError("MP3 illisible sur la carte") }
+            let length = check.lengthMilliseconds
+            check.close()
+            guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError("MP3 incomplet sur la carte") }
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+        try FileManager.default.removeItem(at: track.url)
+        return nil
+    }
+}

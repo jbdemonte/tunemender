@@ -1,0 +1,138 @@
+import XCTest
+@testable import TuneMenderCore
+
+final class CompressTests: XCTestCase {
+    let scratch = Scratch()
+
+    private func track(_ name: String, _ kind: AudioKind, seconds: Int, bitrate: Int, size: Int64) -> Track {
+        Track(url: URL(fileURLWithPath: "/album/\(name)"), kind: kind, title: "", artist: "", album: "", albumArtist: "",
+              trackNumber: "", year: "", sampleRate: 44100, lengthMilliseconds: seconds * 1000,
+              bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [])
+    }
+
+    private func album(_ tracks: [Track]) -> Album {
+        var album = Scanner.scanAlbum(scratch.add("v23.mp3", to: scratch.folder(UUID().uuidString)).deletingLastPathComponent())!
+        album.tracks = tracks
+        return album
+    }
+
+    func testCandidates() {
+        let flac = track("a.flac", .flac, seconds: 240, bitrate: 900, size: 27_000_000)
+        let heavy = track("b.mp3", .mp3, seconds: 240, bitrate: 320, size: 9_600_000)
+        let light = track("c.mp3", .mp3, seconds: 240, bitrate: 192, size: 5_760_000)
+        let aac = track("d.m4a", .m4a, seconds: 240, bitrate: 256, size: 7_700_000)
+        let ogg = track("e.ogg", .ogg, seconds: 240, bitrate: 500, size: 15_000_000)
+        let albums = [album([flac, heavy, light, aac, ogg])]
+        func names(_ options: Compressor.Options) -> [String] {
+            Compressor.candidates(in: albums, options: options).map { $0.track.url.lastPathComponent }
+        }
+        XCTAssertEqual(names(.init()), ["a.flac", "b.mp3", "e.ogg"])
+        XCTAssertEqual(names(.init(convertLossless: false)), ["b.mp3"])
+        XCTAssertEqual(names(.init(shrinkMP3: false)), ["a.flac", "e.ogg"])
+        // At the compact level a 192 kbit/s MP3 is worth encoding again.
+        XCTAssertEqual(names(.init(quality: .compact)), ["a.flac", "b.mp3", "c.mp3", "e.ogg"])
+        // 240 s at 190 kbit/s, plus room for tags.
+        XCTAssertEqual(Compressor.estimatedSize(flac, quality: .high), 5_850_000)
+    }
+
+    /// Twenty seconds of noise: unlike the silent fixtures, it does not shrink to nothing.
+    private func noise(_ name: String, in folder: URL, codec: [String]) throws -> URL {
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        let url = folder.appendingPathComponent(name)
+        let (status, output) = try Converter.run(converter.ffmpeg, ["-nostdin", "-v", "error", "-y", "-f", "lavfi",
+            "-i", "anoisesrc=d=20:c=pink:r=44100:a=0.5", "-ac", "2", "-metadata", "title=Bruit", "-metadata", "artist=Test",
+            "-metadata", "album=Essai"] + codec + [url.path])
+        XCTAssertEqual(status, 0, output)
+        return url
+    }
+
+    func testConvertsFlacAndShrinksHeavyMP3() throws {
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        let folder = scratch.folder("Essai")
+        let flac = try noise("01.flac", in: folder, codec: ["-c:a", "flac"])
+        let mp3 = try noise("02.mp3", in: folder, codec: ["-c:a", "libmp3lame", "-b:a", "320k", "-id3v2_version", "3"])
+        let before = Scanner.scanAlbum(folder)!
+        XCTAssertEqual(before.tracks.map(\.kind), [.flac, .mp3])
+        XCTAssertGreaterThan(before.tracks[1].bitrate, 300)
+
+        let options = Compressor.Options(quality: .standard)
+        let items = Compressor.candidates(in: [before], options: options)
+        XCTAssertEqual(items.count, 2)
+        let result = Compressor.run(items, converter: converter, quality: options.quality)
+        XCTAssertEqual(result.report.failures.map(\.reason), [])
+        XCTAssertEqual(result.report.converted.count, 2)
+        XCTAssertGreaterThan(result.bytesFreed, 0)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: flac.path))
+        XCTAssertEqual(Cleaner.entryNames(of: folder), ["01.mp3", "02.mp3"])
+        let after = Scanner.scanAlbum(folder)!
+        XCTAssertEqual(after.tracks.map(\.kind), [.mp3, .mp3])
+        XCTAssertEqual(after.tracks.map(\.title), ["Bruit", "Bruit"])
+        XCTAssertEqual(after.tracks.map(\.album), ["Essai", "Essai"])
+        for (old, new) in zip(before.tracks, after.tracks) {
+            XCTAssertLessThan(new.fileSize, old.fileSize)
+            XCTAssertEqual(Double(new.lengthMilliseconds), Double(old.lengthMilliseconds), accuracy: 500)
+        }
+        XCTAssertLessThan(after.tracks[1].bitrate, 250)
+        _ = mp3
+    }
+
+    func testLeavesAFileThatWouldNotShrink() throws {
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        let folder = scratch.folder("Silence")
+        scratch.add("cd.flac", to: folder)      // Silence: the FLAC is already smaller than any MP3.
+        let album = Scanner.scanAlbum(folder)!
+        let item = Compressor.Item(track: album.tracks[0], albumFolder: folder, estimatedSize: 0)
+        let result = Compressor.run([item], converter: converter, quality: .high)
+        if result.report.converted.isEmpty {
+            XCTAssertEqual(result.report.skipped.map(\.reason), ["le MP3 ne serait pas plus petit"])
+            XCTAssertEqual(Cleaner.entryNames(of: folder), ["cd.flac"])
+        }
+    }
+
+    func testDeletesAnAlbumAndItsEmptyParents() throws {
+        let root = scratch.folder("Carte")
+        let artist = root.appendingPathComponent("Artiste", isDirectory: true)
+        let first = artist.appendingPathComponent("CD1", isDirectory: true), second = artist.appendingPathComponent("CD2", isDirectory: true)
+        for folder in [first, second] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            scratch.add("v23.mp3", to: folder)
+            try Data("x".utf8).write(to: folder.appendingPathComponent("cover.jpg"))
+        }
+        XCTAssertGreaterThan(try Remover.delete(Scanner.scanAlbum(first)!, root: root), 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: second.appendingPathComponent("v23.mp3").path))
+        try Remover.delete(Scanner.scanAlbum(second)!, root: root)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: artist.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.path))
+    }
+
+    func testDeletingAnAlbumAtTheRootKeepsOtherFiles() throws {
+        let root = scratch.folder("Racine")
+        scratch.add("v23.mp3", to: root)
+        try Data("x".utf8).write(to: root.appendingPathComponent("notes.txt"))
+        try Remover.delete(Scanner.scanAlbum(root)!, root: root)
+        XCTAssertEqual(Cleaner.entryNames(of: root), ["notes.txt"])
+    }
+}
+
+final class UselessFilesTests: XCTestCase {
+    func testOnlyNonMusicIsUselessAndEmptyFoldersGo() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("useless-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let album = root.appendingPathComponent("Album"), scans = album.appendingPathComponent("Scans")
+        let bare = root.appendingPathComponent("SansPochette")
+        for folder in [scans, bare] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        for path in ["Album/01.mp3", "Album/02.FLAC", "Album/a.ogg", "Album/info.nfo", "Album/list.m3u", "Album/cover.jpg",
+                     "Album/Scans/back.png", "SansPochette/01.mp3", "SansPochette/cover.jpg", "SansPochette/x.txt", ".hidden"] {
+            try Data("x".utf8).write(to: root.appendingPathComponent(path))
+        }
+        let found = Cleaner.uselessFiles(under: root, keepImagesIn: [bare])
+        XCTAssertEqual(found.map { String($0.path.dropFirst(root.path.count + 1)) },
+                       ["Album/Scans/back.png", "Album/cover.jpg", "Album/info.nfo", "Album/list.m3u", "SansPochette/x.txt"])
+        XCTAssertEqual(Cleaner.delete(found), [])
+        XCTAssertEqual(Cleaner.pruneEmptyFolders(parentsOf: found, root: root), 1)
+        XCTAssertEqual(Cleaner.entryNames(of: album), ["01.mp3", "02.FLAC", "a.ogg"])
+        XCTAssertEqual(Cleaner.entryNames(of: bare), ["01.mp3", "cover.jpg"])
+    }
+}

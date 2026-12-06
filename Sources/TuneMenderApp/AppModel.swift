@@ -1,0 +1,820 @@
+import SwiftUI
+import AppKit
+import ImageIO
+import TuneMenderCore
+
+/// Thread-safe cancel switch shared with background work.
+final class CancelFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    func cancel() { lock.lock(); cancelled = true; lock.unlock() }
+    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+}
+
+struct VolumeInfo: Identifiable, Hashable {
+    var id: URL { url }
+    let url: URL
+    let name: String
+}
+
+struct Progress {
+    var title: String
+    var done = 0
+    var total = 0
+    /// Set while a library is read: the card is then not involved.
+    var library: LibraryIndex.Status?
+    var libraryName = ""
+    /// The job leaves the played files alone: the player stays usable while it runs.
+    var keepsPlaying = false
+    /// What is being handled right now, when the job says so.
+    var detail = ""
+    /// The album at hand, shown with its cover (a hash of the collection's miniatures), and what is done to it.
+    var albumTitle = ""
+    var albumArtist = ""
+    var coverHash = ""
+    var stage = ""
+    /// Set when the file at hand changes format: "FLAC → MP3".
+    var conversion = ""
+    /// Good news about the album at hand: "14 titres trouvés".
+    var note = ""
+    /// What the job works on: the panel warns about that, and only that.
+    enum Place { case card, online, collection }
+    var place = Place.card
+    var started = Date()
+    /// When the first item was done: the pace is measured from there.
+    var firstDone: Date?
+
+    /// Seconds left at the pace so far, once a few items are done.
+    var remaining: Double? {
+        guard let firstDone, done >= 2, total > done else { return nil }
+        let elapsed = Date().timeIntervalSince(firstDone)
+        guard elapsed > 2 else { return nil }
+        return elapsed / Double(done - 1) * Double(total - done)
+    }
+}
+
+/// A recap the user must accept before anything is written.
+struct Confirmation: Identifiable {
+    let id = UUID()
+    let title: String
+    let summary: String
+    let lines: [String]
+    let warning: String?
+    let confirmLabel: String
+    /// The albums the action is about, shown with their covers.
+    var subjects: [DialogSubject] = []
+    let action: () -> Void
+}
+
+/// An album as every dialog shows it: cover, name, artist and a line of facts.
+struct DialogSubject: Identifiable {
+    let id: String
+    var title: String
+    var subtitle = ""
+    var facts = ""
+    var image: CGImage?
+}
+
+struct ReportSheet: Identifiable {
+    enum Kind { case success, warning, info }
+    let id = UUID()
+    let title: String
+    /// One sentence under the title.
+    var message: String?
+    var lines: [String]
+    var kind: Kind = .info
+    /// Folder holding the saved originals, offered as a Finder link.
+    var backup: URL?
+    /// The albums the report is about, shown with their covers.
+    var subjects: [DialogSubject] = []
+}
+
+/// A short notice in the bottom right corner of the window, which goes away by itself.
+struct Toast: Identifiable, Equatable {
+    let id = UUID()
+    let title: String
+    var message = ""
+    var kind: ReportSheet.Kind = .success
+}
+
+func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count > 1 ? many : one)" }
+
+enum Thumbnails {
+    static func make(_ data: Data, maxSide: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxSide,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
+
+/// Orders of the album list.
+enum AlbumSort: String, CaseIterable, Identifiable {
+    case name, artist, year, size, state
+    var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .name: return "textformat"
+        case .artist: return "person"
+        case .year: return "calendar"
+        case .size: return "internaldrive"
+        case .state: return "exclamationmark.triangle"
+        }
+    }
+    var label: String {
+        switch self {
+        case .name: return "Nom de l'album"
+        case .artist: return "Artiste"
+        case .year: return "Année, les plus récents d'abord"
+        case .size: return "Taille, les plus gros d'abord"
+        case .state: return "Problèmes d'abord"
+        }
+    }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var volumes: [VolumeInfo] = []
+    @Published var source: URL?
+    @Published var albums: [Album] = []
+    @Published var thumbnails: [URL: CGImage] = [:]
+    @Published var selection: URL?
+    /// The whole card by default; false keeps only the albums with something to fix.
+    @Published var showAll = true
+    let player = Player()
+    let library = LibraryStore()
+    @Published var sort = AlbumSort(rawValue: UserDefaults.standard.string(forKey: "albumSort") ?? "") ?? .name {
+        didSet { UserDefaults.standard.set(sort.rawValue, forKey: "albumSort") }
+    }
+    /// Covers in a grid rather than rows.
+    @Published var gridView = UserDefaults.standard.object(forKey: "gridView") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(gridView, forKey: "gridView") }
+    }
+    @Published var normalizeAll = false
+    /// Pictures picked by the user, not written yet, by album folder.
+    @Published var chosenCovers: [URL: Data] = [:]
+    @Published var progress: Progress?
+    @Published var confirmation: Confirmation?
+    @Published var report: ReportSheet?
+    @Published var searchAlbum: Album?
+    /// True while the "free up space" sheet is open.
+    @Published var showCompress = false
+    /// Album whose text tags are being looked up online.
+    @Published var tagSearchAlbum: Album?
+    /// Official track lists picked by the user, by album folder; the detail view copies them into its table.
+    @Published var tagProposals: [URL: ReleaseDetails] = [:]
+    @Published var message: String?
+    /// First album shown in the grid of the card: not published, scrolling must not redraw anything.
+    var gridScroll: URL?
+    /// Album the grid must scroll to and point out for a moment.
+    @Published var pointedAlbum: URL?
+
+    /// From the player bar: the grid of the card on the album being played, then its page.
+    func showPlaying(_ folder: URL) {
+        let onGrid = library.activeID == nil && selection == nil
+        if onGrid, pointedAlbum == folder { pointedAlbum = nil; reveal(folder); return }
+        library.activeID = nil
+        selection = nil
+        showAll = true
+        searchText = ""
+        gridView = true
+        pointedAlbum = folder
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if self?.pointedAlbum == folder { self?.pointedAlbum = nil }
+        }
+    }
+    @Published private(set) var toasts: [Toast] = []
+    /// How long a notice stays, in seconds.
+    @AppStorage("toastSeconds") var toastSeconds = 5.0
+
+    /// Shows a notice for `toastSeconds`; several stack.
+    func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success) {
+        let toast = Toast(title: title, message: message, kind: kind)
+        toasts.append(toast)
+        if toasts.count > 6 { toasts.removeFirst(toasts.count - 6) }
+        let seconds = min(max(toastSeconds, 1), 60)
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            self?.dismiss(toast)
+        }
+    }
+
+    func dismiss(_ toast: Toast) { toasts.removeAll { $0.id == toast.id } }
+    @AppStorage("musicBrainzContact") var contact = ""
+    /// Albums sent to the card that lack titles, a year or a cover are completed from MusicBrainz.
+    @AppStorage("completeOnline") var completeOnline = true
+    /// Between the number and the title in the names of the files sent to the card.
+    @AppStorage("sendNameSeparator") var sendNameSeparator = LibrarySender.defaultSeparator
+
+    let converter = Converter.locate()
+    var cancelFlag = CancelFlag()
+    /// True while a search the user is waiting for runs (an album being sent): background searches stand aside.
+    var urgentSearch = false
+    private var sharedSearch: (contact: String, search: CoverSearch)?
+    /// The one door to MusicBrainz: every search of the app waits its turn there, so that together they keep
+    /// to one request a second.
+    var onlineSearch: CoverSearch {
+        if let sharedSearch, sharedSearch.contact == contact { return sharedSearch.search }
+        let search = CoverSearch(contact: contact)
+        sharedSearch = (contact, search)
+        return search
+    }
+    private var observers: [NSObjectProtocol] = []
+
+    // MARK: Profiles
+
+    @Published var profiles: [Profile] = [.standard] { didSet { profilesChanged() } }
+    @Published var activeProfileID = Profile.standard.id { didSet { profilesChanged() } }
+    private var loadingProfiles = false
+    private var afterFirstScan: (() -> Void)?
+
+    var activeProfile: Profile { profiles.first { $0.id == activeProfileID } ?? profiles.first ?? .standard }
+
+    private func loadProfiles() {
+        loadingProfiles = true
+        defer { loadingProfiles = false; Profile.current = activeProfile }
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: "profiles"),
+           let saved = try? JSONDecoder().decode([Profile].self, from: data), !saved.isEmpty {
+            profiles = saved
+        }
+        if let text = defaults.string(forKey: "activeProfile"), let id = UUID(uuidString: text), profiles.contains(where: { $0.id == id }) {
+            activeProfileID = id
+        } else {
+            activeProfileID = profiles[0].id
+        }
+    }
+
+    /// Saves the profiles, puts the active one in force and judges the albums again with its limits.
+    private func profilesChanged() {
+        guard !loadingProfiles else { return }
+        if let data = try? JSONEncoder().encode(profiles) { UserDefaults.standard.set(data, forKey: "profiles") }
+        UserDefaults.standard.set(activeProfileID.uuidString, forKey: "activeProfile")
+        guard Profile.current != activeProfile.sanitized else { return }
+        Profile.current = activeProfile
+        albums = albums.map { album in
+            var copy = album
+            copy.diagnostics = Diagnostics.evaluate(album)
+            return copy
+        }
+    }
+
+    func addProfile(copying source: Profile? = nil) {
+        var profile = source ?? Profile(name: "Nouveau profil")
+        profile.id = UUID()
+        if source != nil { profile.name += " (copie)" }
+        profiles.append(profile)
+    }
+
+    func removeProfile(_ id: UUID) {
+        guard profiles.count > 1 else { return }
+        profiles.removeAll { $0.id == id }
+        if activeProfileID == id { activeProfileID = profiles[0].id }
+    }
+
+    init() {
+        library.model = self
+        loadProfiles()
+        refreshVolumes()
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.volumesChanged() }
+            })
+        }
+        // `TuneMender <folder>` opens that folder straight away.
+        // `TuneMender --library <folder>` registers that folder as a library and shows it.
+        var arguments = Array(CommandLine.arguments.dropFirst())
+        if let flag = arguments.firstIndex(of: "--library"), arguments.indices.contains(flag + 1) {
+            let folder = URL(fileURLWithPath: arguments[flag + 1])
+            arguments.removeSubrange(flag...flag + 1)
+            // Shown once the card, if any, has been read: one background job at a time.
+            afterFirstScan = { [weak self] in
+                guard let library = self?.library else { return }
+                library.add([folder])
+                if library.activeID == nil { library.activeID = library.connected.first?.id }
+            }
+        }
+        if let path = arguments.first(where: { !$0.hasPrefix("-") }) {
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
+                open(URL(fileURLWithPath: path))
+            }
+        } else if volumes.count == 1, !CommandLine.arguments.contains("--no-auto-open") {
+            open(volumes[0].url)      // One card inserted: no need to ask which one.
+        }
+        if source == nil { afterFirstScan?(); afterFirstScan = nil }
+    }
+
+    /// Total and free bytes of the volume holding `url`.
+    static func space(at url: URL) -> (total: Int64, free: Int64)? {
+        guard let values = try? url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey]),
+              let total = values.volumeTotalCapacity, let free = values.volumeAvailableCapacity, total > 0 else { return nil }
+        return (Int64(total), Int64(free))
+    }
+
+    var musicBytes: Int64 { albums.reduce(0) { $0 + $1.tracks.reduce(0) { $0 + $1.fileSize } } }
+    var trackCount: Int { albums.reduce(0) { $0 + $1.tracks.count } }
+
+    var isBusy: Bool { progress != nil }
+    var sourceIsVolume: Bool { source.map { url in volumes.contains { $0.url.standardizedFileURL.path == url.standardizedFileURL.path } } ?? false }
+    var selectedAlbum: Album? { albums.first { $0.id == selection } }
+
+    /// Words typed in the search field of the album list.
+    @Published var searchText = ""
+
+    var visibleAlbums: [Album] {
+        let words = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split(whereSeparator: \.isWhitespace)
+        return albums.filter { showAll || needsFixing($0) }
+            .filter { album in
+                guard !words.isEmpty else { return true }
+                let text = "\(album.displayName) \(album.displayArtist) \(album.folder.lastPathComponent)"
+                    .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                return words.allSatisfy { text.contains($0) }
+            }
+            .sorted { a, b in
+                switch sort {
+                case .name: break
+                case .artist:
+                    let order = a.displayArtist.localizedStandardCompare(b.displayArtist)
+                    if order != .orderedSame { return order == .orderedAscending }
+                case .year:
+                    if a.year != b.year { return a.year > b.year }
+                case .size:
+                    let x = AppModel.bytes(a), y = AppModel.bytes(b)
+                    if x != y { return x > y }
+                case .state:
+                    if a.severity != b.severity { return a.severity > b.severity }
+                }
+                let order = a.displayName.localizedStandardCompare(b.displayName)
+                return order == .orderedSame ? a.folder.path < b.folder.path : order == .orderedAscending
+            }
+    }
+
+    static func bytes(_ album: Album) -> Int64 { album.tracks.reduce(0) { $0 + $1.fileSize } }
+
+    /// Albums the "to fix" list holds.
+    var toFixCount: Int { albums.filter(needsFixing).count }
+
+    /// A real problem, or a cover waiting to be written. A cover that only could be normalised does not count.
+    func needsFixing(_ album: Album) -> Bool { album.severity >= .warning || chosenCovers[album.folder] != nil }
+
+    /// Opens the album before or after the open one, in the order of the library.
+    func step(_ offset: Int) {
+        let list = visibleAlbums
+        guard let index = list.firstIndex(where: { $0.id == selection }), list.indices.contains(index + offset) else { return }
+        selection = list[index + offset].id
+    }
+
+    func canStep(_ offset: Int) -> Bool {
+        let list = visibleAlbums
+        guard let index = list.firstIndex(where: { $0.id == selection }) else { return false }
+        return list.indices.contains(index + offset)
+    }
+
+    /// Selects an album, leaving the "to fix" list or the search if they hide it.
+    func reveal(_ folder: URL) {
+        guard albums.contains(where: { $0.id == folder }) else { return }
+        if !visibleAlbums.contains(where: { $0.id == folder }) { showAll = true; searchText = "" }
+        selection = folder
+    }
+
+    /// Folder of an album relative to the opened source, shown when the name alone is ambiguous.
+    func relativePath(_ album: Album) -> String {
+        guard let source else { return album.folder.lastPathComponent }
+        let base = source.standardizedFileURL.path, path = album.folder.standardizedFileURL.path
+        return path.hasPrefix(base + "/") ? String(path.dropFirst(base.count + 1)) : album.folder.lastPathComponent
+    }
+
+    // MARK: Sources
+
+    func refreshVolumes() {
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey]
+        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+        volumes = urls.compactMap { url in
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
+            let external = values.volumeIsRemovable == true || values.volumeIsEjectable == true || values.volumeIsInternal == false
+            // Network shares are not cards.
+            guard external, values.volumeIsLocal != false, url.path != "/" else { return nil }
+            return VolumeInfo(url: url, name: values.volumeName ?? url.lastPathComponent)
+        }
+    }
+
+    private func volumesChanged() {
+        let known = Set(volumes.map(\.url))
+        refreshVolumes()
+        library.volumesChanged()
+        let inserted = volumes.filter { !known.contains($0.url) }
+        if source == nil, !isBusy, inserted.count == 1 { open(inserted[0].url); return }
+        if let source, !FileManager.default.fileExists(atPath: source.path) {
+            player.stop()
+            self.source = nil
+            albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+        }
+    }
+
+    func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Ouvrir"
+        if panel.runModal() == .OK, let url = panel.url { open(url) }
+    }
+
+    func open(_ url: URL) {
+        guard !isBusy else { return }
+        guard (try? FileManager.default.contentsOfDirectory(atPath: url.path)) != nil else {
+            message = "Impossible de lire « \(url.lastPathComponent) ». Si macOS a refusé l'accès, autorise TuneMender dans Réglages Système › Confidentialité et sécurité › Fichiers et dossiers, ou passe par « Ouvrir un dossier… »."
+            return
+        }
+        player.stop()
+        library.activeID = nil
+        source = url
+        albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+        rescan()
+    }
+
+    // MARK: Background work
+
+    /// Runs `work` off the main thread with progress and cancellation, then `completion` on the main actor.
+    func run<T: Sendable>(_ title: String,
+                                  keepsPlaying: Bool = false,
+                                  place: Progress.Place = .card,
+                                  work: @escaping @Sendable (_ progress: @escaping @Sendable (Int, Int) -> Void, _ flag: CancelFlag) -> T,
+                                  completion: @escaping @MainActor (T) -> Void) {
+        // Anything that may rewrite or remove files needs the player to let go of them first.
+        if !keepsPlaying { player.stop() }
+        let flag = CancelFlag()
+        cancelFlag = flag
+        progress = Progress(title: title, keepsPlaying: keepsPlaying)
+        progress?.place = place
+        let model = self
+        Task.detached(priority: .userInitiated) {
+            let result = work({ done, total in
+                Task { @MainActor in
+                    guard model.progress != nil else { return }
+                    if done >= 1, model.progress?.firstDone == nil { model.progress?.firstDone = Date() }
+                    model.progress?.done = done
+                    model.progress?.total = total
+                }
+            }, flag)
+            await MainActor.run {
+                model.progress = nil
+                completion(result)
+            }
+        }
+    }
+
+    func cancel() { cancelFlag.cancel() }
+
+    nonisolated private static func thumbnail(for album: Album) -> CGImage? {
+        album.mainPictureData.flatMap { Thumbnails.make($0, maxSide: 600) }
+    }
+
+    func rescan(select: (([Album]) -> URL?)? = nil) {
+        guard let source else { return }
+        run("Analyse…", keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage]) in
+            let albums = Scanner.scan(source, progress: progress, shouldContinue: { !flag.isCancelled }).albums
+            var thumbnails: [URL: CGImage] = [:]
+            for album in albums { thumbnails[album.folder] = AppModel.thumbnail(for: album) }
+            return (albums, thumbnails)
+        }, completion: { [weak self] albums, thumbnails in
+            guard let self else { return }
+            self.albums = albums
+            self.thumbnails = thumbnails
+            if let wanted = select?(albums) { self.selection = wanted }
+            self.afterFirstScan?()
+            self.afterFirstScan = nil
+            // No album open means the library is shown.
+            if !albums.contains(where: { $0.id == self.selection }) { self.selection = nil }
+        })
+    }
+
+    /// Re-reads the given album folders after a write.
+    func refresh(_ folders: [URL]) {
+        for folder in folders {
+            let index = albums.firstIndex { $0.folder == folder }
+            if let album = Scanner.scanAlbum(folder) {
+                if let index { albums[index] = album } else { albums.append(album) }
+                thumbnails[folder] = AppModel.thumbnail(for: album)
+            } else if let index {
+                albums.remove(at: index)
+                thumbnails[folder] = nil
+            }
+        }
+    }
+
+    /// The sheet shown after a write: what was done, then only what went wrong.
+    /// An album of the card, for a dialog.
+    func subject(_ album: Album) -> DialogSubject {
+        let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
+        let formats = Set(album.tracks.map { $0.url.pathExtension.uppercased() }).sorted().joined(separator: " + ")
+        return DialogSubject(id: album.folder.path, title: album.displayName, subtitle: album.displayArtist,
+                             facts: [counted(album.tracks.count, "piste", "pistes"), formats, AppModel.size(bytes)].filter { !$0.isEmpty }.joined(separator: " · "),
+                             image: thumbnails[album.folder])
+    }
+
+    /// An album of the collection, for a dialog.
+    func subject(_ album: LibraryAlbum) -> DialogSubject {
+        DialogSubject(id: album.id, title: album.title, subtitle: [album.artist, album.year].filter { !$0.isEmpty }.joined(separator: " · "),
+                      facts: ConfirmationView.facts(album), image: library.image(album.coverHash))
+    }
+
+    func reportSheet(_ title: String, _ report: FixReport, subjects: [DialogSubject] = []) -> ReportSheet {
+        // Only what happened: "17 fichiers convertis en MP3", not "0 fichier écrit, 17 convertis".
+        var parts: [String] = []
+        if !report.written.isEmpty || report.converted.isEmpty { parts.append(counted(report.written.count, "fichier écrit", "fichiers écrits")) }
+        if !report.converted.isEmpty {
+            parts.append(parts.isEmpty ? counted(report.converted.count, "fichier converti en MP3", "fichiers convertis en MP3")
+                                       : counted(report.converted.count, "converti en MP3", "convertis en MP3"))
+        }
+        var message = parts.joined(separator: ", ") + "."
+        var lines: [String] = []
+        if report.cancelled { lines.append("Opération annulée avant la fin.") }
+        if report.volumeLost { lines.append("Le volume a disparu pendant l'opération.") }
+        lines += report.failures.map { "Échec — \($0.url.lastPathComponent) : \($0.reason)" }
+        lines += report.skipped.map { "Sauté — \($0.url.lastPathComponent) : \($0.reason)" }
+        let clean = report.failures.isEmpty && !report.cancelled && !report.volumeLost
+        return ReportSheet(title: clean ? title : "\(title) avec des erreurs", message: message, lines: lines,
+                           kind: clean ? .success : .warning, backup: report.backupDirectory, subjects: subjects)
+    }
+
+    // MARK: Covers
+
+    func chooseCover(for album: Album) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.jpeg, .png, .image]
+        panel.prompt = "Choisir"
+        if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) {
+            setChosenCover(data, for: album)
+        }
+    }
+
+    func setChosenCover(_ data: Data, for album: Album) {
+        guard Thumbnails.make(data, maxSide: 64) != nil else { message = "Cette image est illisible."; return }
+        chosenCovers[album.folder] = data
+    }
+
+    private func nothingToFix(_ albums: [Album]) -> String {
+        var text = "Rien à corriger automatiquement."
+        if albums.contains(where: { $0.has(.missingTags) }) {
+            text += " Les titres ou artistes manquants se complètent dans le tableau de l'album, puis « Enregistrer »."
+        }
+        return text
+    }
+
+    func fix(_ album: Album) { confirmFix([album], title: "Corriger « \(album.displayName) »") }
+
+    func fixAll() {
+        let wanted = albums.filter {
+            $0.severity >= .warning || chosenCovers[$0.folder] != nil || (normalizeAll && $0.has(.coverNotCanonical))
+        }
+        confirmFix(wanted, title: "Tout corriger")
+    }
+
+    private func confirmFix(_ candidates: [Album], title: String) {
+        var plans: [CoverPlan] = []
+        var lines: [String] = []
+        var manual: [String] = []
+        var deletesOriginals = false
+        for album in candidates {
+            do {
+                let plan = try Fixer.plan(for: album, chosen: chosenCovers[album.folder])
+                if plan.needsManualCover { manual.append(album.displayName) }
+                guard !plan.isEmpty else { continue }
+                var parts: [String] = []
+                if !plan.tracksToWrite.isEmpty, let info = plan.targetInfo {
+                    parts.append("pochette \(info.width)×\(info.height) sur " + counted(plan.tracksToWrite.count, "fichier", "fichiers"))
+                }
+                if !plan.tracksToConvert.isEmpty {
+                    if converter == nil {
+                        parts.append(counted(plan.tracksToConvert.count, "piste OGG laissée", "pistes OGG laissées") + " : \(Converter.installHint)")
+                    } else {
+                        parts.append(counted(plan.tracksToConvert.count, "piste convertie en MP3", "pistes converties en MP3"))
+                        deletesOriginals = true
+                    }
+                }
+                lines.append("\(album.displayName) — \(parts.joined(separator: ", "))")
+                plans.append(plan)
+            } catch {
+                lines.append("\(album.displayName) — impossible : \(error.localizedDescription)")
+            }
+        }
+        lines += manual.map { "\($0) — à compléter à la main (aucune pochette disponible)" }
+        guard !plans.isEmpty else {
+            report = ReportSheet(title: title, message: lines.isEmpty ? nothingToFix(candidates) : "Rien n'a pu être corrigé automatiquement.", lines: lines)
+            return
+        }
+        let files = plans.reduce(0) { $0 + $1.tracksToWrite.count + $1.tracksToConvert.count }
+        confirmation = Confirmation(
+            title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "fichier modifié", "fichiers modifiés") + " sur la carte.", lines: lines,
+            warning: deletesOriginals ? "Les fichiers OGG d'origine seront supprimés de la carte après conversion. Ils ne sont pas sauvegardés." : nil,
+            confirmLabel: "Corriger", subjects: plans.map { subject($0.album) }) { [weak self] in self?.apply(plans) }
+    }
+
+    private func apply(_ plans: [CoverPlan]) {
+        let converter = converter
+        run("Correction…", work: { progress, flag in
+            Fixer.apply(plans, converter: converter, progress: progress, shouldContinue: { !flag.isCancelled })
+        }, completion: { [weak self] result in
+            guard let self else { return }
+            for plan in plans { self.chosenCovers[plan.album.folder] = nil }
+            self.refresh(plans.map(\.album.folder))
+            // After the refresh: the covers shown are the corrected ones.
+            let folders = Set(plans.map(\.album.folder))
+            self.report = self.reportSheet("Correction terminée", result, subjects: self.albums.filter { folders.contains($0.folder) }.map { self.subject($0) })
+        })
+    }
+
+    // MARK: Tags
+
+    func saveTags(_ edit: AlbumEdit, for album: Album) {
+        let count = TagEditor.affectedTracks(in: album, edit: edit).count
+        guard count > 0 else { message = "Aucun changement à enregistrer."; return }
+        confirmation = Confirmation(title: "Enregistrer les tags", summary: counted(count, "fichier modifié", "fichiers modifiés") + " dans « \(album.displayName) ».",
+                                    lines: [], warning: nil, confirmLabel: "Enregistrer", subjects: [subject(album)]) { [weak self] in
+            self?.run("Enregistrement…", work: { _, flag in
+                TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled })
+            }, completion: { result in
+                guard let self else { return }
+                self.refresh([album.folder])
+                if !result.failures.isEmpty || result.cancelled || result.volumeLost {
+                    self.report = self.reportSheet("Enregistrement terminé", result, subjects: [self.subject(album)])
+                }
+            })
+        }
+    }
+
+    // MARK: Import
+
+    /// Asks for folders or files to add to the card.
+    func chooseImport() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.message = "Choisissez les dossiers ou les fichiers de musique à ajouter à la carte."
+        panel.prompt = "Ajouter"
+        if panel.runModal() == .OK, !panel.urls.isEmpty { importFiles(panel.urls) }
+    }
+
+    func importFiles(_ urls: [URL]) {
+        guard let source else { message = "Ouvrez d'abord une carte ou un dossier."; return }
+        guard !isBusy else { return }
+        let converter = converter
+        run("Préparation de l'import…", keepsPlaying: true, work: { _, _ in
+            Importer.plan(inputs: urls, root: source, converterAvailable: converter != nil)
+        }, completion: { [weak self] plan in
+            guard let self else { return }
+            var lines = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.map { folder, items in
+                "\(folder.lastPathComponent) — \(counted(items.count, "fichier", "fichiers"))\(FileManager.default.fileExists(atPath: folder.path) ? "" : " (nouveau dossier)")"
+            }
+            if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "fichier déjà présent, sauté", "fichiers déjà présents, sautés")) }
+            if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "fichier ignoré", "fichiers ignorés") + " (ni MP3, FLAC, M4A, OGG)") }
+            if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "fichier OGG refusé", "fichiers OGG refusés") + ". \(Converter.installHint)") }
+            let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
+            guard !plan.items.isEmpty else {
+                self.report = ReportSheet(title: "Import", message: lines.isEmpty ? "Aucun fichier audio à importer." : nil, lines: lines)
+                return
+            }
+            guard plan.hasEnoughSpace else {
+                let free = ByteCountFormatter.string(fromByteCount: plan.freeBytes, countStyle: .file)
+                self.report = ReportSheet(title: "Import impossible", message: "Il faut \(size), il reste \(free) sur la destination.", lines: [], kind: .warning)
+                return
+            }
+            self.confirmation = Confirmation(
+                title: "Importer", summary: counted(plan.items.count, "fichier", "fichiers") + (plan.conversionCount > 0 ? ", dont " + counted(plan.conversionCount, "converti en MP3", "convertis en MP3") : "") + " · \(size).",
+                lines: lines, warning: nil, confirmLabel: "Importer") { [weak self] in self?.runImport(plan) }
+        })
+    }
+
+    private func runImport(_ plan: ImportPlan) {
+        let converter = converter
+        run("Import…", keepsPlaying: true, work: { progress, flag in
+            Importer.run(plan, converter: converter, progress: progress, shouldContinue: { !flag.isCancelled })
+        }, completion: { [weak self] result in
+            guard let self else { return }
+            let folders = Set(plan.items.map(\.destinationFolder))
+            self.refresh(folders.sorted { $0.path < $1.path })
+            let imported = self.albums.filter { folders.contains($0.folder) }
+            self.selection = (imported.first { $0.has(.coverMissing) } ?? imported.first)?.id ?? self.selection
+            self.report = self.reportSheet("Import terminé", result, subjects: imported.map { self.subject($0) })
+        })
+    }
+
+    // MARK: Freeing space
+
+    static func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+
+    /// Asks for confirmation, then converts the given tracks to lighter MP3 files.
+    func compress(_ items: [Compressor.Item], quality: Compressor.Quality) {
+        guard let converter else { message = Converter.installHint; return }
+        guard !items.isEmpty else { return }
+        let before = items.reduce(Int64(0)) { $0 + $1.track.fileSize }
+        let after = items.reduce(Int64(0)) { $0 + $1.estimatedSize }
+        let folders = Dictionary(grouping: items, by: \.albumFolder)
+        let lines = albums.filter { folders[$0.folder] != nil }.map { album -> String in
+            let list = folders[album.folder] ?? []
+            let gain = list.reduce(Int64(0)) { $0 + $1.track.fileSize - $1.estimatedSize }
+            return "\(album.displayName) — \(counted(list.count, "fichier", "fichiers")), environ \(AppModel.size(gain)) gagnés"
+        }
+        showCompress = false
+        confirmation = Confirmation(
+            title: "Gagner de la place",
+            summary: counted(items.count, "fichier sera converti", "fichiers seront convertis") + " en MP3 : \(AppModel.size(before)) → environ \(AppModel.size(after)).",
+            lines: lines,
+            warning: "Les fichiers d'origine sont supprimés de la carte après conversion et ne sont pas sauvegardés. C'est irréversible.",
+            confirmLabel: "Convertir", subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }) { [weak self] in
+            self?.run("Conversion en MP3…", work: { progress, flag in
+                Compressor.run(items, converter: converter, quality: quality, progress: progress, shouldContinue: { !flag.isCancelled })
+            }, completion: { result in
+                guard let self else { return }
+                self.refresh(Array(Set(items.map(\.albumFolder))))
+                let touched = Set(items.map(\.albumFolder))
+                var sheet = self.reportSheet("Conversion terminée", result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })
+                sheet.message = counted(result.report.converted.count, "fichier converti", "fichiers convertis")
+                    + ", \(AppModel.size(result.bytesFreed)) libérés sur la carte."
+                self.report = sheet
+            })
+        }
+    }
+
+    // MARK: Deleting
+
+    func delete(_ album: Album) {
+        guard let source, !isBusy else { return }
+        let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.fileSize }
+        confirmation = Confirmation(
+            title: "Supprimer « \(album.displayName) »",
+            summary: "\(AppModel.size(bytes)) seront libérés · dossier « \(relativePath(album)) ».",
+            lines: [],
+            warning: "L'album est effacé de la carte, avec les autres fichiers de son dossier. C'est irréversible.",
+            confirmLabel: "Supprimer", subjects: [subject(album)]) { [weak self] in
+            guard let self else { return }
+            self.player.stop()
+            do {
+                let freed = try Remover.delete(album, root: source)
+                self.chosenCovers[album.folder] = nil
+                self.refresh([album.folder])
+                if self.selection == album.id { self.selection = nil }
+                self.toast("« \(album.displayName) » supprimé", "\(AppModel.size(freed)) libérés sur la carte.")
+            } catch {
+                self.refresh([album.folder])
+                self.report = ReportSheet(title: "Suppression incomplète", message: error.localizedDescription, lines: [], kind: .warning, subjects: [self.subject(album)])
+            }
+        }
+    }
+
+    // MARK: Cleaning and ejecting
+
+    func clean() {
+        guard let source else { return }
+        // A cover.jpg is still needed where tracks lack their embedded cover.
+        let keepImages = Set(albums.filter { $0.has(.coverMissing) || $0.has(.coverPartial) }.map(\.folder))
+        run("Recherche des fichiers inutiles…", keepsPlaying: true, work: { _, _ in
+            (Cleaner.junkFiles(under: source), Cleaner.uselessFiles(under: source, keepImagesIn: keepImages))
+        }, completion: { [weak self] hidden, useless in
+            guard let self else { return }
+            let files = hidden + useless
+            guard !files.isEmpty else {
+                self.report = ReportSheet(title: "Rien à nettoyer", message: "La carte ne contient que de la musique.", lines: [], kind: .success)
+                return
+            }
+            var lines: [String] = []
+            if !hidden.isEmpty { lines.append("Fichiers cachés de macOS (._*, .DS_Store) — \(hidden.count)") }
+            let kinds = Dictionary(grouping: useless) { $0.pathExtension.isEmpty ? "sans extension" : "." + $0.pathExtension.lowercased() }
+            lines += kinds.sorted { $0.value.count > $1.value.count }.map { kind, list in
+                "Fichiers \(kind) — \(list.count)\(list.count <= 2 ? " : " + list.map(\.lastPathComponent).joined(separator: ", ") : "")"
+            }
+            let bytes = files.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+            self.confirmation = Confirmation(
+                title: "Nettoyer", summary: counted(files.count, "fichier inutile à la voiture sera supprimé", "fichiers inutiles à la voiture seront supprimés") + " (\(AppModel.size(bytes))).",
+                lines: lines,
+                warning: useless.isEmpty ? nil : "Tout ce qui n'est pas de la musique est effacé de la carte : dossiers et fichiers audio restent en place. C'est irréversible.",
+                confirmLabel: "Supprimer") { [weak self] in
+                    let failed = Cleaner.delete(files)
+                    Cleaner.pruneEmptyFolders(parentsOf: files, root: source)
+                    self?.report = ReportSheet(title: "Nettoyage terminé",
+                                               message: counted(files.count - failed.count, "fichier supprimé", "fichiers supprimés") + ", \(AppModel.size(bytes)) libérés.",
+                                               lines: failed.map { "Échec — \($0.lastPathComponent)" },
+                                               kind: failed.isEmpty ? .success : .warning)
+                }
+        })
+    }
+
+    func eject() {
+        guard let source, sourceIsVolume, !isBusy else { return }
+        player.stop()
+        do {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: source)
+            volumesChanged()
+        } catch {
+            message = "Éjection impossible : \(error.localizedDescription)"
+        }
+    }
+}

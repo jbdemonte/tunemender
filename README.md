@@ -1,0 +1,75 @@
+# TuneMender
+
+**Fix your music. Enjoy the ride.**
+
+TuneMender is a macOS app that gets your own music ready for a car stereo that plays from an SD card or a USB stick.
+
+Car stereos are picky. They drop covers that are too large or oddly encoded, sort tracks by file name, refuse some formats, and trip over the hidden files macOS leaves behind. TuneMender finds what your car will get wrong and fixes it.
+
+> Status: early. It works on the author's setup; expect rough edges. The interface is in French for now — translations are planned.
+
+## What it does
+
+- **Checks the card.** Album by album, it reports what the car will display badly: a missing cover, one that is too large or differs from track to track, missing tags, formats the car does not play.
+- **Fixes in one click.** Covers are normalized and embedded, tags completed, files converted to MP3, junk files removed, space freed.
+- **Manages a music collection** spread over several places — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes. Browse by album, artist or genre, search everything, and listen with the built-in player.
+- **Sends albums from the collection to the card**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
+- **Profiles per car**: largest cover size, MP3 quality, which formats to convert.
+
+## Principles
+
+- **Your collection is never modified.** Everything is done on the copy sent to the card. The only exception is deleting albums, on explicit request and after confirmation.
+- **Nothing is removed without asking.**
+- **Online lookups send only an album's title and artist**, to musicbrainz.org, and only after you agreed once. The option can be turned off.
+
+## Requirements
+
+- macOS 14 or later
+- Xcode command line tools (Swift 6)
+- [Homebrew](https://brew.sh) packages: `brew install taglib ffmpeg`
+
+`ffmpeg` (with `libmp3lame`) is only needed for conversions; without it files are copied as they are.
+
+## Build
+
+```sh
+./scripts/build-app.sh      # builds build/TuneMender.app
+open build/TuneMender.app
+```
+
+## Test
+
+```sh
+swift test
+```
+
+The tests never touch a real card or collection: everything runs in temporary folders, and online services are simulated.
+
+## Command line
+
+A small `tunemender` tool exposes the core without the interface:
+
+```sh
+swift run tunemender scan <path> [--json]
+swift run tunemender fix <path> [--all] [--dry-run]
+swift run tunemender import <card> <files or folders…> [--dry-run]
+swift run tunemender library <folder> [index file] [--check] [--quick]
+```
+
+## Layout
+
+| Path | What |
+|---|---|
+| `Sources/TuneMenderCore` | Scanning, fixing, importing, the collection, online lookups — no interface |
+| `Sources/TuneMenderApp` | The SwiftUI app |
+| `Sources/tunemender` | The command line tool |
+| `Sources/TagBridge` | Thin C++ bridge to TagLib |
+| `Tests/TuneMenderCoreTests` | Tests of the core |
+
+## Credits
+
+Tags are read and written with [TagLib](https://taglib.org); conversions use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org).
+
+## License
+
+Not chosen yet.

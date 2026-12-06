@@ -1,0 +1,232 @@
+import Foundation
+
+/// Copies dropped music onto the card, converting and normalizing on the Mac first.
+public struct ImportPlan: Sendable {
+    public struct Item: Sendable {
+        public let source: URL
+        public let destinationFolder: URL
+        public let destinationName: String
+        public let needsConversion: Bool
+        /// Folder the file was found in, searched for a cover image if the files carry none.
+        public let originFolder: URL
+        /// Tags written in the copy when it has none: the source is never touched.
+        public var fill: [String: String] = [:]
+        /// Tags the copy must carry, written when they differ.
+        public var set: [String: String] = [:]
+
+        public var destination: URL { destinationFolder.appendingPathComponent(destinationName) }
+    }
+
+    public var root: URL
+    public var items: [Item] = []
+    /// Files that already exist at their destination; never overwritten.
+    public var conflicts: [URL] = []
+    public var ignoredCount = 0
+    /// OGG files refused because ffmpeg is missing.
+    public var unconvertible: [URL] = []
+    public var totalBytes: Int64 = 0
+    public var freeBytes: Int64 = 0
+    /// A cover for the folders whose files and source folder have none, by destination folder path.
+    public var covers: [String: Data] = [:]
+
+    public var newFolders: [URL] {
+        Array(Set(items.map(\.destinationFolder))).filter { !FileManager.default.fileExists(atPath: $0.path) }
+            .sorted { $0.path < $1.path }
+    }
+    public var conversionCount: Int { items.filter(\.needsConversion).count }
+    public var hasEnoughSpace: Bool { totalBytes <= freeBytes }
+}
+
+public enum Importer {
+    static let acceptedExtensions: Set<String> = ["mp3", "flac", "m4a", "ogg", "opus"]
+
+    /// Free space on the volume holding `url`.
+    public static func freeSpace(at url: URL) -> Int64 {
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey])
+        return Int64(values?.volumeAvailableCapacity ?? 0)
+    }
+
+    /// Builds the plan. Reads the dropped files; writes nothing.
+    public static func plan(inputs: [URL], root: URL, converterAvailable: Bool,
+                            freeBytes: Int64? = nil) -> ImportPlan {
+        var plan = ImportPlan(root: root)
+        plan.freeBytes = freeBytes ?? freeSpace(at: root)
+        var taken: Set<String> = []
+
+        func add(_ source: URL, folderName: String) {
+            let ext = source.pathExtension.lowercased()
+            let kind = AudioKind.from(extension: ext)
+            var needsConversion = kind == .ogg
+            if needsConversion && !converterAvailable { plan.unconvertible.append(source); return }
+            // The profile may also ask for lighter files; without ffmpeg they are copied as they are.
+            let profile = Profile.current
+            if converterAvailable, kind == .flac, profile.convertLossless { needsConversion = true }
+            if converterAvailable, kind == .m4a, profile.convertM4A { needsConversion = true }
+            if converterAvailable, kind == .mp3, profile.shrinkMP3,
+               let bitrate = Scanner.readTrack(source)?.track.bitrate, bitrate > profile.mp3ThresholdKbps {
+                needsConversion = true
+            }
+            let folder = root.appendingPathComponent(FATName.sanitize(folderName), isDirectory: true)
+            var name = FATName.sanitize(source.lastPathComponent)
+            if needsConversion { name = (name as NSString).deletingPathExtension + ".mp3" }
+            let destination = folder.appendingPathComponent(name)
+            // FAT is case-insensitive: compare lowercased paths.
+            if FileManager.default.fileExists(atPath: destination.path) || !taken.insert(destination.path.lowercased()).inserted {
+                plan.conflicts.append(source)
+                return
+            }
+            let size = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            plan.totalBytes += Int64(size)
+            plan.items.append(.init(source: source, destinationFolder: folder, destinationName: name,
+                                    needsConversion: needsConversion, originFolder: source.deletingLastPathComponent()))
+        }
+
+        for input in inputs {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: input.path, isDirectory: &isDirectory) else { continue }
+            if isDirectory.boolValue {
+                let enumerator = FileManager.default.enumerator(at: input, includingPropertiesForKeys: [.isRegularFileKey],
+                                                                options: [.skipsHiddenFiles])
+                let files = (enumerator?.allObjects as? [URL] ?? []).sorted { $0.path < $1.path }
+                for file in files {
+                    guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+                    if acceptedExtensions.contains(file.pathExtension.lowercased()) {
+                        add(file, folderName: file.deletingLastPathComponent().lastPathComponent)
+                    } else {
+                        plan.ignoredCount += 1
+                    }
+                }
+            } else if acceptedExtensions.contains(input.pathExtension.lowercased()) {
+                add(input, folderName: looseFolderName(for: input))
+            } else {
+                plan.ignoredCount += 1
+            }
+        }
+        return plan
+    }
+
+    /// "<album artist or artist> - <album>" from the tags, or "Sans album".
+    static func looseFolderName(for file: URL) -> String {
+        guard let (track, _) = Scanner.readTrack(file), !track.album.isEmpty else { return "Sans album" }
+        let artist = track.albumArtist.isEmpty ? track.artist : track.albumArtist
+        return artist.isEmpty ? track.album : "\(artist) - \(track.album)"
+    }
+
+    /// The canonical cover for one destination folder: the most common picture in the files,
+    /// else a cover image next to them. Nil if there is none.
+    static func cover(for items: [ImportPlan.Item]) -> Data? {
+        var counts: [String: (data: Data, count: Int)] = [:]
+        for item in items {
+            guard let file = TagFile(url: item.source, readOnly: true) else { continue }
+            if let first = file.pictures().first?.data {
+                counts[ImageInspector.sha256(first), default: (first, 0)].count += 1
+            }
+            file.close()
+        }
+        var source = counts.max { ($0.value.count, $0.key) < ($1.value.count, $1.key) }?.value.data
+        if source == nil {
+            for folder in Set(items.map(\.originFolder)).sorted(by: { $0.path < $1.path }) {
+                if let image = Fixer.folderImage(in: folder), let data = try? Data(contentsOf: image) { source = data; break }
+            }
+        }
+        return source.flatMap { try? CoverNormalizer.normalize($0) }
+    }
+
+    /// Runs the import. Every file is prepared in a temporary folder on the Mac; only the result reaches the card.
+    public static func run(_ plan: ImportPlan, converter: Converter?,
+                           progress: ((Int, Int) -> Void)? = nil,
+                           shouldContinue: () -> Bool = { true }) -> FixReport {
+        var report = FixReport()
+        for conflict in plan.conflicts { report.skipped.append((conflict, "Un fichier du même nom existe déjà")) }
+        for file in plan.unconvertible { report.skipped.append((file, Converter.installHint)) }
+        guard plan.hasEnoughSpace else {
+            report.failures.append((plan.root, "Espace insuffisant sur la destination"))
+            return report
+        }
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-import-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        do { try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true) } catch {
+            report.failures.append((temporary, error.localizedDescription))
+            return report
+        }
+
+        let groups = Dictionary(grouping: plan.items, by: \.destinationFolder)
+        var done = 0
+        for folder in groups.keys.sorted(by: { $0.path < $1.path }) {
+            let items = groups[folder]!
+            let cover = cover(for: items) ?? plan.covers[folder.path].flatMap { try? CoverNormalizer.normalize($0) }
+            for item in items {
+                guard shouldContinue() else { report.cancelled = true; return report }
+                guard FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
+                do {
+                    try importOne(item, cover: cover, converter: converter, temporary: temporary)
+                    if item.needsConversion { report.converted.append(item.destination) } else { report.written.append(item.destination) }
+                } catch {
+                    report.failures.append((item.source, error.localizedDescription))
+                }
+                done += 1
+                progress?(done, plan.items.count)
+            }
+        }
+        return report
+    }
+
+    static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL) throws {
+        let staged = temporary.appendingPathComponent("\(UUID().uuidString)-\(item.destinationName)")
+        defer { try? FileManager.default.removeItem(at: staged) }
+        if item.needsConversion {
+            guard let converter else { throw Fixer.WriteError(Converter.installHint) }
+            try converter.convertToMP3(source: item.source, destination: staged, cover: cover)
+        } else {
+            try FileManager.default.copyItem(at: item.source, to: staged)
+            if let cover {
+                let coverHash = ImageInspector.sha256(cover)
+                guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError("Fichier illisible") }
+                let pictures = file.pictures()
+                let alreadyThere = pictures.count == 1 && ImageInspector.sha256(pictures[0].data) == coverHash
+                    && (pictures[0].type.isEmpty || pictures[0].type == "Front Cover")
+                if !alreadyThere {
+                    let info = ImageInspector.inspect(cover)
+                    guard file.setSinglePicture(cover, width: info.width, height: info.height), file.save() else {
+                        file.close()
+                        throw Fixer.WriteError("Impossible d'intégrer la pochette")
+                    }
+                }
+                file.close()
+            }
+        }
+        if !item.fill.isEmpty || !item.set.isEmpty {
+            guard let file = TagFile(url: staged, readOnly: false) else { throw Fixer.WriteError("Fichier illisible") }
+            var changed = false
+            for (key, value) in item.fill where file.property(key).trimmingCharacters(in: .whitespaces).isEmpty {
+                file.setProperty(key, value); changed = true
+            }
+            for (key, value) in item.set where file.property(key) != value {
+                file.setProperty(key, value); changed = true
+            }
+            let saved = !changed || file.save()
+            file.close()
+            guard saved else { throw Fixer.WriteError("Impossible d'écrire les tags") }
+        }
+        guard let prepared = TagFile(url: staged, readOnly: true) else { throw Fixer.WriteError("Fichier préparé illisible") }
+        let length = prepared.lengthMilliseconds
+        prepared.close()
+
+        guard !FileManager.default.fileExists(atPath: item.destination.path) else {
+            throw Fixer.WriteError("Un fichier du même nom existe déjà")
+        }
+        try FileManager.default.createDirectory(at: item.destinationFolder, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.copyItem(at: staged, to: item.destination)
+            guard let check = TagFile(url: item.destination, readOnly: true) else { throw Fixer.WriteError("Copie illisible") }
+            let copiedLength = check.lengthMilliseconds
+            check.close()
+            let stagedSize = try staged.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            let copiedSize = try item.destination.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            guard copiedLength == length, stagedSize == copiedSize else { throw Fixer.WriteError("Copie incomplète") }
+        } catch {
+            try? FileManager.default.removeItem(at: item.destination)
+            throw error
+        }
+    }
+}

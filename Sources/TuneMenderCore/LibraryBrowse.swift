@@ -1,0 +1,277 @@
+import Foundation
+
+/// Genre tags as people write them, tidied into a handful of families.
+public enum Genres {
+    public static let none = "Sans genre"
+    public static let other = "Autres"
+    public static let families = ["Rock", "Pop", "Hip-hop / Rap", "Électro", "Jazz", "Classique", "Soul / Funk / R&B", "Reggae", "Metal",
+                                  "Chanson française", "Musiques de film", "Blues", "Country / Folk", "Musiques du monde", "Latino",
+                                  "Enfants", other]
+
+    /// Family and the beginnings of words that send a genre there. The first family that matches wins.
+    static let keywords: [(family: String, words: [String])] = [
+        ("Enfants", ["kids", "jeunesse", "enfant", "children", "comptine", "berceuse", "lullab"]),
+        ("Musiques de film", ["soundtrack", "film", "score", "ost", "bande originale", "game", "musical", "tv", "anime", "disney"]),
+        ("Classique", ["classi", "opera", "baroque", "symphon", "orchestr", "chamber", "concerto", "choral"]),
+        ("Metal", ["metal", "thrash", "doom", "grindcore", "metalcore"]),
+        ("Hip-hop / Rap", ["hip hop", "hiphop", "rap", "trap", "gangsta", "grime"]),
+        ("Chanson française", ["chanson", "francais", "french", "variete", "francophone"]),
+        ("Soul / Funk / R&B", ["soul", "funk", "r&b", "rnb", "r n b", "rhythm", "motown", "disco", "gospel"]),
+        ("Électro", ["dubstep", "drum & bass", "drum n bass"]),
+        ("Reggae", ["reggae", "ska", "dancehall", "ragga", "dub"]),
+        ("Jazz", ["jazz", "swing", "bossa", "bebop", "big band"]),
+        ("Blues", ["blues"]),
+        ("Électro", ["electro", "electronic", "house", "techno", "dance", "eurodance", "trance", "edm", "dubstep", "drum", "ambient", "downtempo",
+                     "chill", "lounge", "synth", "club", "breakbeat", "idm", "jungle", "hardstyle", "minimal"]),
+        ("Latino", ["latin", "salsa", "reggaeton", "bachata", "tango", "samba", "flamenco", "cumbia", "merengue"]),
+        ("Country / Folk", ["country", "folk", "bluegrass", "americana", "singer"]),
+        ("Musiques du monde", ["world", "celt", "africa", "afro", "arab", "orient", "rai", "india", "balkan", "ethni", "tradition", "klezmer"]),
+        ("Rock", ["rock", "punk", "grunge", "indie", "alternati", "new wave", "britpop", "psychedel", "prog", "emo", "shoegaze", "rockabilly"]),
+        ("Pop", ["pop", "top 40", "easy listening", "vocal", "adult contemporary", "schlager"]),
+    ]
+
+    /// Values that mean nothing.
+    static let empty: Set<String> = ["", "0", "other", "unknown", "misc", "miscellaneous", "none", "genre", "undefined", "default", "n a"]
+    /// Written with a slash, yet one genre.
+    static let whole: Set<String> = ["r&b soul", "hip hop rap", "pop rock", "soul funk", "rock metal", "drum & bass", "drum n bass", "singer songwriter"]
+
+    /// The ID3v1 numbers still found in old files.
+    static let id3 = ["Blues", "Classic Rock", "Country", "Dance", "Disco", "Funk", "Grunge", "Hip-Hop", "Jazz", "Metal", "New Age", "Oldies",
+                      "Other", "Pop", "R&B", "Rap", "Reggae", "Rock", "Techno", "Industrial", "Alternative", "Ska", "Death Metal", "Pranks",
+                      "Soundtrack", "Euro-Techno", "Ambient", "Trip-Hop", "Vocal", "Jazz+Funk", "Fusion", "Trance", "Classical", "Instrumental",
+                      "Acid", "House", "Game", "Sound Clip", "Gospel", "Noise", "Alternative Rock", "Bass", "Soul", "Punk", "Space",
+                      "Meditative", "Instrumental Pop", "Instrumental Rock", "Ethnic", "Gothic", "Darkwave", "Techno-Industrial", "Electronic",
+                      "Pop-Folk", "Eurodance", "Dream", "Southern Rock", "Comedy", "Cult", "Gangsta", "Top 40", "Christian Rap", "Pop/Funk",
+                      "Jungle", "Native American", "Cabaret", "New Wave", "Psychedelic", "Rave", "Showtunes", "Trailer", "Lo-Fi", "Tribal",
+                      "Acid Punk", "Acid Jazz", "Polka", "Retro", "Musical", "Rock & Roll", "Hard Rock"]
+
+    /// Lower case, no accents, letters, digits and "&" only.
+    static func fold(_ text: String) -> String {
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        let cleaned = folded.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "&" ? Character($0) : " " }
+        return String(cleaned).split(separator: " ").joined(separator: " ")
+    }
+
+    /// The genres a tag names, tidied: "Pop, Rock; (17)" → ["Pop", "Rock"].
+    public static func clean(_ tag: String) -> [String] {
+        var seen: Set<String> = []
+        var result: [String] = []
+        func add(_ value: String) {
+            var text = value.trimmingCharacters(in: .whitespaces)
+            // "(17)", "17", "(17)Rock".
+            if let match = text.range(of: #"^\(?\d{1,3}\)?"#, options: .regularExpression) {
+                let digits = text[match].filter(\.isNumber)
+                let rest = text[match.upperBound...].trimmingCharacters(in: .whitespaces)
+                if !rest.isEmpty { text = rest }
+                else if let number = Int(digits), number > 0, number < id3.count { text = id3[number] }
+                else { return }
+            }
+            let key = fold(text)
+            guard !empty.contains(key), seen.insert(key).inserted else { return }
+            result.append(text.first?.isLowercase == true && text == text.lowercased() || text == text.uppercased() && text.count > 4
+                          ? text.lowercased().capitalized : text)
+        }
+        for part in tag.split(whereSeparator: { ";,|".contains($0) }) {
+            let piece = String(part)
+            if whole.contains(fold(piece)) || !piece.contains("/") { add(piece) }
+            else { piece.split(separator: "/").forEach { add(String($0)) } }
+        }
+        return result
+    }
+
+    public static func family(_ genre: String) -> String {
+        let text = " " + fold(genre)
+        guard text.count > 1 else { return none }
+        for entry in keywords where entry.words.contains(where: { text.contains(" " + $0) }) { return entry.family }
+        return other
+    }
+
+    /// Family and precise genre of a set of tracks: the first genre of each track counts double.
+    public static func of(_ tracks: [LibraryTrack]) -> (family: String, detail: String) {
+        var weights: [String: Int] = [:]
+        var details: [String: [String: Int]] = [:]
+        for track in tracks {
+            for (position, genre) in clean(track.genre ?? "").enumerated() {
+                let group = family(genre)
+                weights[group, default: 0] += position == 0 ? 2 : 1
+                details[group, default: [:]][genre, default: 0] += 1
+            }
+        }
+        // "Autres" only when nothing better is named.
+        let named = weights.filter { $0.key != other }
+        guard let best = (named.isEmpty ? weights : named).max(by: { ($0.value, -order($0.key)) < ($1.value, -order($1.key)) })?.key else { return (none, "") }
+        let detail = details[best]?.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
+        return (best, fold(detail) == fold(best) ? "" : detail)
+    }
+
+    public static func order(_ family: String) -> Int { families.firstIndex(of: family) ?? families.count }
+
+    /// Gives each album its genre: its tags, else the choice made by hand, else what its artist's other albums are.
+    public static func assign(_ albums: inout [LibraryAlbum], manual: [String: String] = [:]) {
+        var byArtist: [String: [String: Int]] = [:]
+        for index in albums.indices {
+            let found = of(albums[index].tracks)
+            albums[index].genre = found.family
+            albums[index].genreDetail = found.detail
+            albums[index].genreDeduced = false
+            if let chosen = manual[albums[index].matchKey], !chosen.isEmpty {
+                albums[index].genre = chosen
+                albums[index].genreDetail = ""
+            }
+            if albums[index].genre != none, !albums[index].isCompilation {
+                byArtist[LibraryBrowse.artistKey(albums[index].artist), default: [:]][albums[index].genre, default: 0] += 1
+            }
+        }
+        for index in albums.indices where albums[index].genre == none && !albums[index].isCompilation {
+            let key = LibraryBrowse.artistKey(albums[index].artist)
+            guard !key.isEmpty, let usual = byArtist[key]?.max(by: { ($0.value, -order($0.key)) < ($1.value, -order($1.key)) })?.key else { continue }
+            albums[index].genre = usual
+            albums[index].genreDeduced = true
+        }
+    }
+}
+
+/// An artist of the collection: their own albums, and the others they have a track on.
+public struct LibraryArtist: Identifiable, Sendable, Equatable {
+    public let id: String
+    public var name: String
+    public var albums: [String]
+    public var appearsOn: [String]
+    /// Covers of their albums, the most recent first, for a mosaic.
+    public var covers: [String]
+}
+
+public struct LibraryHit: Identifiable, Sendable {
+    public var id: String { track.path }
+    public let albumID: String
+    public let albumTitle: String
+    public let track: LibraryTrack
+}
+
+public struct LibraryFound: Sendable {
+    public var artists: [LibraryArtist] = []
+    public var albums: [LibraryAlbum] = []
+    public var tracks: [LibraryHit] = []
+    public var isEmpty: Bool { artists.isEmpty && albums.isEmpty && tracks.isEmpty }
+}
+
+public enum LibraryBrowse {
+    /// "The Offspring" = "Offspring", "AC DC" = "AC/DC", "Adèle" = "Adele".
+    public static func artistKey(_ name: String) -> String {
+        var words = LibraryGrouper.fold(name).split(separator: " ").map(String.init)
+        if words.count > 1, ["the", "les", "le", "la"].contains(words[0]) { words.removeFirst() }
+        return words.joined()
+    }
+
+    public static func isVarious(_ album: LibraryAlbum) -> Bool {
+        album.isCompilation || album.artist.isEmpty || album.artist == LibraryGrouper.variousArtists
+    }
+
+    /// Artists who have at least one album of their own, by name.
+    public static func artists(from albums: [LibraryAlbum]) -> [LibraryArtist] {
+        var names: [String: [String: Int]] = [:]
+        var own: [String: [LibraryAlbum]] = [:]
+        var guest: [String: [String]] = [:]
+        for album in albums {
+            let owner = isVarious(album) ? "" : artistKey(album.artist)
+            if !owner.isEmpty {
+                names[owner, default: [:]][album.artist, default: 0] += 1
+                own[owner, default: []].append(album)
+            }
+            for key in Set(album.tracks.map { artistKey(LibraryGrouper.primaryArtist($0.artist)) }) where !key.isEmpty && key != owner {
+                guest[key, default: []].append(album.id)
+            }
+        }
+        return own.map { key, list in
+            let sorted = list.sorted { ($0.year, $0.title) > ($1.year, $1.title) }
+            let name = names[key]?.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? key
+            var covers: [String] = []
+            for hash in sorted.map(\.coverHash) where !hash.isEmpty && !covers.contains(hash) { covers.append(hash) }
+            return LibraryArtist(id: key, name: name, albums: sorted.map(\.id), appearsOn: guest[key] ?? [], covers: covers)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+}
+
+/// Everything searchable, folded once, so that each keystroke only compares strings.
+public struct LibrarySearchIndex: Sendable {
+    let artists: [(text: String, artist: LibraryArtist)]
+    let albums: [(text: String, album: LibraryAlbum)]
+    let tracks: [(text: String, hit: LibraryHit)]
+
+    public init(albums: [LibraryAlbum] = [], artists: [LibraryArtist] = []) {
+        self.artists = artists.map { (LibraryGrouper.fold($0.name) + " " + $0.id, $0) }
+        self.albums = albums.map { (LibraryGrouper.fold([$0.title, $0.artist, $0.year, $0.genre, $0.genreDetail].joined(separator: " ")), $0) }
+        self.tracks = albums.flatMap { album in
+            album.tracks.map { (LibraryGrouper.fold($0.title + " " + $0.artist), LibraryHit(albumID: album.id, albumTitle: album.title, track: $0)) }
+        }
+    }
+
+    /// Every word typed must be found; `limit` caps the titles.
+    public func find(_ query: String, limit: Int = 60) -> LibraryFound {
+        let words = LibraryGrouper.fold(query).split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return LibraryFound() }
+        func matches(_ text: String) -> Bool { words.allSatisfy { text.contains($0) } }
+        var found = LibraryFound()
+        found.artists = artists.filter { matches($0.text) }.map(\.artist)
+        found.albums = albums.filter { matches($0.text) }.map(\.album)
+        for entry in tracks where matches(entry.text) {
+            found.tracks.append(entry.hit)
+            if found.tracks.count >= limit { break }
+        }
+        return found
+    }
+}
+
+/// Deletes an album from the collection, at the user's explicit request: the only thing the app ever
+/// changes on the media that hold the music.
+public enum LibraryRemover {
+    public struct Outcome: Sendable {
+        public var freed: Int64 = 0
+        /// Paths of the tracks that are gone.
+        public var removed: [String] = []
+        /// How many went to the trash of their volume rather than being erased.
+        public var trashed = 0
+        public var failures: [String] = []
+
+        public init() {}
+    }
+
+    /// What may be cleared along with the last tracks of a folder.
+    static let leftovers: Set<String> = ["nfo", "m3u", "m3u8", "cue", "log", "txt", "sfv", "url", "ini", "db", "pls", "md5", "accurip", "ffp"]
+
+    /// Removes the album's tracks lying under `root`, then each of its folders left without music or
+    /// subfolder (with the covers and notes it still holds), never `root` itself.
+    public static func delete(_ album: LibraryAlbum, root: URL, useTrash: Bool = true) -> Outcome {
+        let manager = FileManager.default
+        let top = root.standardizedFileURL.path
+        var outcome = Outcome()
+        for track in album.tracks {
+            let url = URL(fileURLWithPath: track.path)
+            guard url.standardizedFileURL.path.hasPrefix(top + "/") else { outcome.failures.append("\(track.fileName) : hors de l'emplacement"); continue }
+            do {
+                if useTrash, (try? manager.trashItem(at: url, resultingItemURL: nil)) != nil { outcome.trashed += 1 }
+                else { try manager.removeItem(at: url) }
+                outcome.freed += track.size
+                outcome.removed.append(track.path)
+            } catch {
+                outcome.failures.append("\(track.fileName) : \(error.localizedDescription)")
+            }
+        }
+        // Deepest folders first, then their parents as they empty.
+        var folders = Set(album.tracks.map(\.folder))
+        for folder in folders { folders.insert(URL(fileURLWithPath: folder).deletingLastPathComponent().path) }
+        for folder in folders.sorted(by: { $0.count > $1.count }) {
+            let path = URL(fileURLWithPath: folder).standardizedFileURL.path
+            guard path.hasPrefix(top + "/"), let names = try? manager.contentsOfDirectory(atPath: path) else { continue }
+            var isDirectory: ObjCBool = false
+            let clearable = names.allSatisfy { name in
+                guard manager.fileExists(atPath: path + "/" + name, isDirectory: &isDirectory), !isDirectory.boolValue else { return false }
+                let kind = (name as NSString).pathExtension.lowercased()
+                return name.hasPrefix(".") || Cleaner.imageExtensions.contains(kind) || leftovers.contains(kind)
+            }
+            if clearable { try? manager.removeItem(atPath: path) }
+        }
+        return outcome
+    }
+}

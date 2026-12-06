@@ -1,0 +1,184 @@
+import Foundation
+
+/// Frees space on the card: FLAC and OGG become MP3, and heavy MP3 are encoded again, lighter.
+/// The originals are deleted once the new file has been read back from the card; they are not saved.
+public enum Compressor {
+    public enum Quality: Int, CaseIterable, Codable, Sendable {
+        case high = 2, standard = 4, compact = 5
+
+        /// LAME variable-bitrate level.
+        public var lameLevel: Int { rawValue }
+        /// Usual average bitrate, in kbit/s.
+        public var averageKbps: Int {
+            switch self {
+            case .high: return 190
+            case .standard: return 165
+            case .compact: return 130
+            }
+        }
+        /// MP3 below this bitrate are left alone: encoding them again would gain little and cost quality.
+        public var mp3ThresholdKbps: Int {
+            switch self {
+            case .high: return 250
+            case .standard: return 215
+            case .compact: return 170
+            }
+        }
+    }
+
+    public struct Options: Sendable {
+        public var quality: Quality
+        public var convertLossless: Bool
+        public var shrinkMP3: Bool
+        /// Overrides the quality's threshold; for tests.
+        public var mp3ThresholdKbps: Int?
+        public var convertM4A = false
+
+        public init(quality: Quality = .high, convertLossless: Bool = true, shrinkMP3: Bool = true, mp3ThresholdKbps: Int? = nil,
+                    convertM4A: Bool = false) {
+            self.convertM4A = convertM4A
+            self.quality = quality; self.convertLossless = convertLossless
+            self.shrinkMP3 = shrinkMP3; self.mp3ThresholdKbps = mp3ThresholdKbps
+        }
+    }
+
+    public struct Item: Sendable {
+        public let track: Track
+        public let albumFolder: URL
+        public let estimatedSize: Int64
+    }
+
+    public struct Result: Sendable {
+        public var report = FixReport()
+        public var bytesBefore: Int64 = 0
+        public var bytesAfter: Int64 = 0
+        public var touchedFolders: Set<URL> = []
+        public var bytesFreed: Int64 { max(0, bytesBefore - bytesAfter) }
+    }
+
+    /// Size the MP3 of a track should have: its duration at the average bitrate, plus room for tags and cover.
+    public static func estimatedSize(_ track: Track, quality: Quality) -> Int64 {
+        Int64(track.lengthMilliseconds) * Int64(quality.averageKbps) / 8 + 150_000
+    }
+
+    /// The tracks worth converting. A track whose MP3 would not be at least a tenth smaller is left alone.
+    public static func candidates(in albums: [Album], options: Options) -> [Item] {
+        var items: [Item] = []
+        for album in albums {
+            for track in album.tracks {
+                let wanted: Bool
+                switch track.kind {
+                case .flac, .ogg: wanted = options.convertLossless
+                case .mp3: wanted = options.shrinkMP3 && track.bitrate > (options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps)
+                case .m4a: wanted = options.convertM4A
+                }
+                let estimate = estimatedSize(track, quality: options.quality)
+                if wanted, track.lengthMilliseconds > 0, estimate * 10 <= track.fileSize * 9 {
+                    items.append(Item(track: track, albumFolder: album.folder, estimatedSize: estimate))
+                }
+            }
+        }
+        return items
+    }
+
+    static func freeBytes(at url: URL) -> Int64? {
+        (try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map(Int64.init)
+    }
+
+    /// Converts one track. Returns a skip reason, or nil on success.
+    /// The new MP3 is built on the Mac, copied next to the original under a temporary name, read back,
+    /// and only then does the original go; a file that would not be smaller is left alone.
+    static func convert(_ item: Item, converter: Converter, quality: Quality) throws -> String? {
+        let source = item.track.url
+        let destination = source.deletingPathExtension().appendingPathExtension("mp3")
+        let replacesItself = destination.standardizedFileURL.path == source.standardizedFileURL.path
+        if !replacesItself, FileManager.default.fileExists(atPath: destination.path) {
+            return "\(destination.lastPathComponent) existe déjà"
+        }
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("tunemender-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let converted = temporary.appendingPathComponent(destination.lastPathComponent)
+        try converter.convertToMP3(source: source, destination: converted, cover: nil, quality: quality.lameLevel)
+
+        let newSize = Int64((try? converted.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        guard newSize > 0, newSize < item.track.fileSize else { return "le MP3 ne serait pas plus petit" }
+        if let free = freeBytes(at: source.deletingLastPathComponent()), free < newSize + 1_000_000 {
+            return "plus assez de place sur la carte pour la copie temporaire"
+        }
+        let staging = source.deletingLastPathComponent().appendingPathComponent("tunemender-\(UUID().uuidString.prefix(8)).mp3")
+        do {
+            try FileManager.default.copyItem(at: converted, to: staging)
+            guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError("MP3 illisible sur la carte") }
+            let length = check.lengthMilliseconds
+            check.close()
+            guard abs(length - item.track.lengthMilliseconds) <= 500 else { throw Fixer.WriteError("MP3 incomplet sur la carte") }
+        } catch {
+            try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+        try FileManager.default.removeItem(at: source)
+        try FileManager.default.moveItem(at: staging, to: destination)
+        return nil
+    }
+
+    public static func run(_ items: [Item], converter: Converter, quality: Quality,
+                           progress: ((Int, Int) -> Void)? = nil,
+                           shouldContinue: () -> Bool = { true }) -> Result {
+        var result = Result()
+        for (index, item) in items.enumerated() {
+            guard shouldContinue() else { result.report.cancelled = true; break }
+            guard FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
+            let url = item.track.url
+            do {
+                if let reason = try convert(item, converter: converter, quality: quality) {
+                    result.report.skipped.append((url, reason))
+                } else {
+                    let output = url.deletingPathExtension().appendingPathExtension("mp3")
+                    result.report.converted.append(url)
+                    result.bytesBefore += item.track.fileSize
+                    result.bytesAfter += Int64((try? output.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+                    result.touchedFolders.insert(item.albumFolder)
+                }
+            } catch {
+                result.report.failures.append((url, error.localizedDescription))
+            }
+            progress?(index + 1, items.count)
+        }
+        return result
+    }
+}
+
+/// Removes an album from the card.
+public enum Remover {
+    /// Deletes the files directly in the album's folder, then the folder and its parents if they are left empty,
+    /// never going above `root`. An album whose tracks sit at the root loses only its tracks.
+    /// Returns the bytes freed.
+    @discardableResult
+    public static func delete(_ album: Album, root: URL) throws -> Int64 {
+        let manager = FileManager.default
+        let folder = album.folder.standardizedFileURL, top = root.standardizedFileURL
+        var freed: Int64 = 0
+        func remove(_ url: URL) throws {
+            freed += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            try manager.removeItem(at: url)
+        }
+        if folder.path == top.path {
+            for track in album.tracks { try remove(track.url) }
+            return freed
+        }
+        guard folder.path.hasPrefix(top.path + "/") else { throw Fixer.WriteError("Dossier hors de la carte") }
+        for name in Cleaner.entryNames(of: folder) {
+            let url = folder.appendingPathComponent(name)
+            var isDirectory: ObjCBool = false
+            if manager.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue { try remove(url) }
+        }
+        var current = folder
+        while current.path != top.path, current.path.hasPrefix(top.path + "/"),
+              manager.fileExists(atPath: current.path), Cleaner.entryNames(of: current).isEmpty {
+            try manager.removeItem(at: current)
+            current = current.deletingLastPathComponent().standardizedFileURL
+        }
+        return freed
+    }
+}

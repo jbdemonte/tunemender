@@ -1,0 +1,373 @@
+import XCTest
+@testable import TuneMenderCore
+
+final class LibraryGrouperTests: XCTestCase {
+    private func track(_ path: String, album: String = "", artist: String = "A", albumArtist: String = "", number: Int = 0,
+                       disc: String = "", release: String = "", compilation: Bool = false) -> LibraryTrack {
+        LibraryTrack(path: "/lib/" + path, size: 1000, title: (path as NSString).lastPathComponent, artist: artist, album: album,
+                     albumArtist: albumArtist, trackNumber: number > 0 ? String(number) : "", discNumber: disc,
+                     compilation: compilation, releaseID: release)
+    }
+
+    private func full(_ folder: String, album: String, artist: String = "A", count: Int = 10) -> [LibraryTrack] {
+        (1...count).map { track("\(folder)/\($0).mp3", album: album, artist: artist, number: $0) }
+    }
+
+    func testSimpleAlbumIsSure() {
+        let albums = LibraryGrouper.albums(from: full("A/Disque", album: "Disque"))
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].title, "Disque")
+        XCTAssertEqual(albums[0].artist, "A")
+        XCTAssertTrue(albums[0].isSure, "\(albums[0].reasons)")
+        XCTAssertFalse(albums[0].isCompilation)
+    }
+
+    func testOneFolderTwoAlbums() {
+        let albums = LibraryGrouper.albums(from: full("A", album: "Un") + full("A", album: "Deux").map {
+            var copy = $0; copy.path = copy.path.replacingOccurrences(of: ".mp3", with: "b.mp3"); return copy
+        })
+        XCTAssertEqual(albums.map(\.title).sorted(), ["Deux", "Un"])
+    }
+
+    func testDiscFoldersJoin() {
+        let one = (1...3).map { track("A/Live/CD1/\($0).mp3", album: "Live (Disc 1)", number: $0) }
+        let two = (1...3).map { track("A/Live/Disc 2/\($0).mp3", album: "Live [CD2]", number: $0) }
+        let albums = LibraryGrouper.albums(from: two + one)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].title, "Live")
+        XCTAssertEqual(albums[0].discs, [1, 2])
+        XCTAssertEqual(albums[0].tracks.map(\.path).first, "/lib/A/Live/CD1/1.mp3")
+        XCTAssertEqual(albums[0].tracks.map(\.path).last, "/lib/A/Live/Disc 2/3.mp3")
+        XCTAssertTrue(albums[0].isSure, "\(albums[0].reasons)")
+        XCTAssertFalse(LibraryGrouper.isDiscFolder("Vol. 2"))
+    }
+
+    func testSameTitleElsewhereStaysApart() {
+        let albums = LibraryGrouper.albums(from: full("A/Best", album: "Best Of") + full("B/Best", album: "Best Of", artist: "B")
+                                           + full("A/Best again", album: "Best Of"))
+        XCTAssertEqual(albums.count, 3)
+        XCTAssertEqual(albums.filter { $0.reasons.contains { $0.hasPrefix("Doublon") } }.map(\.artist), ["A", "A"])
+    }
+
+    func testCompilationWithCommonAlbumTag() {
+        let tracks = (1...12).map { track("_Compilations/Hits/\($0).mp3", album: "Hits", artist: "Artiste \($0)", number: $0) }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertTrue(albums[0].isCompilation)
+        XCTAssertEqual(albums[0].artist, LibraryGrouper.variousArtists)
+        XCTAssertTrue(albums[0].isSure)
+    }
+
+    func testScatteredFolderBecomesOneAlbum() {
+        var tracks = (1...18).map { track("_Compilations/Soirée (2019)/\($0).mp3", album: "Album \($0)", artist: "Artiste \($0)") }
+        tracks += (19...20).map { track("_Compilations/Soirée (2019)/\($0).mp3", album: "Album 1", artist: "Artiste 1") }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].title, "Soirée")
+        XCTAssertEqual(albums[0].year, "2019")
+        XCTAssertEqual(albums[0].tracks.count, 20)
+        XCTAssertFalse(albums[0].isSure)
+        XCTAssertTrue(albums[0].isCompilation)
+    }
+
+    func testArtistFolderWithAlbumsAndSinglesIsNotMerged() {
+        var tracks: [LibraryTrack] = []
+        for name in ["Un", "Deux", "Trois"] {
+            tracks += (1...10).map { track("A/\(name)-\($0).mp3", album: name, number: $0) }
+        }
+        tracks += [track("A/s1.mp3", album: "Single 1"), track("A/s2.mp3", album: "Single 2")]
+        XCTAssertEqual(LibraryGrouper.albums(from: tracks).count, 5)
+    }
+
+    func testNoAlbumTagUsesFolderName() {
+        let tracks = (1...4).map { track("Tryo/Tryo - Mamagubida (1998)/\($0).mp3", artist: "Tryo", number: $0) }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].title, "Mamagubida")
+        XCTAssertEqual(albums[0].year, "1998")
+        XCTAssertFalse(albums[0].isSure)
+    }
+
+    func testUntaggedFilesTakeArtistFromFolders() {
+        var albums = LibraryGrouper.albums(from: (1...3).map { track("Brel - Olympia (1964)/\($0).mp3", artist: "") })
+        XCTAssertEqual([albums[0].artist, albums[0].title, albums[0].year], ["Brel", "Olympia", "1964"])
+        albums = LibraryGrouper.albums(from: (1...3).map { track("Brel/Olympia/DVD 1/\($0).mp3", artist: "") })
+        XCTAssertEqual([albums[0].artist, albums[0].title], ["Brel", "Olympia"])
+    }
+
+    func testReleaseIDJoinsFolders() {
+        let tracks = (1...2).map { track("x/\($0).mp3", album: "Un", number: $0, release: "abc") }
+            + (3...4).map { track("y/\($0).mp3", album: "Un (bonus)", number: $0, release: "abc") }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].tracks.count, 4)
+    }
+
+    func testFeaturingIsNotACompilation() {
+        let artists = ["X", "X feat. Y", "X ft. Z", "X featuring W", "X, V", "X"]
+        let tracks = artists.enumerated().map { track("X/Album/\($0.offset + 1).mp3", album: "Album", artist: $0.element, number: $0.offset + 1) }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums[0].artist, "X")
+        XCTAssertFalse(albums[0].isCompilation)
+    }
+
+    func testVariousArtistsTagAndFlag() {
+        let tagged = full("c/One", album: "One", count: 3).map { var copy = $0; copy.albumArtist = "Various Artists"; return copy }
+        let flagged = (1...3).map { track("c/Two/\($0).mp3", album: "Two", artist: "B\($0)", number: $0, compilation: true) }
+        let albums = LibraryGrouper.albums(from: tagged + flagged)
+        XCTAssertEqual(albums.map(\.isCompilation), [true, true])
+    }
+
+    func testManualOverrides() {
+        var tracks = (1...18).map { track("mix/\($0).mp3", album: "Album \($0)", artist: "Artiste \($0)") }
+        var overrides = LibraryOverrides()
+        overrides.split = ["/lib/mix"]
+        XCTAssertEqual(LibraryGrouper.albums(from: tracks, overrides: overrides).count, 18)
+
+        tracks = full("A", album: "Un") + [track("A/x.mp3", album: "Deux")]
+        overrides = LibraryOverrides()
+        overrides.merged = ["/lib/A"]
+        let merged = LibraryGrouper.albums(from: tracks, overrides: overrides)
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertTrue(merged[0].isSure)
+
+        overrides = LibraryOverrides()
+        let apart = LibraryGrouper.albums(from: full("A/1", album: "Un") + full("B/2", album: "Deux"))
+        overrides.joined = [apart.map(\.id)]
+        let joined = LibraryGrouper.albums(from: full("A/1", album: "Un") + full("B/2", album: "Deux"), overrides: overrides)
+        XCTAssertEqual(joined.count, 1)
+        XCTAssertEqual(joined[0].tracks.count, 20)
+        XCTAssertEqual(joined[0].id, apart[0].id)
+    }
+
+    func testTrackNumberReasons() {
+        // Alone in its folder, an album is not put in doubt by its numbering.
+        var tracks = full("A/Un", album: "Un", count: 4)
+        tracks[3].trackNumber = "9"
+        XCTAssertTrue(LibraryGrouper.albums(from: tracks)[0].isSure)
+        // Next to complete albums, it is.
+        let others = full("A/Un", album: "Deux") + full("A/Un", album: "Trois")
+        func reasons(_ list: [LibraryTrack]) -> [String] { LibraryGrouper.albums(from: list + others).first { $0.title == "Un" }!.reasons }
+        XCTAssertTrue(reasons(tracks).contains { $0.contains("incomplets") })
+        tracks[3].trackNumber = "1"
+        XCTAssertTrue(reasons(tracks).contains { $0.contains("double") })
+        XCTAssertTrue(reasons([track("A/Un/solo.mp3", album: "Un", number: 1)]).contains("Une seule piste"))
+        XCTAssertTrue(LibraryGrouper.albums(from: [track("s/one.mp3", album: "Solo", number: 1)])[0].isSure)
+    }
+
+    func testBestOfFolderBecomesOneAlbum() {
+        // An artist's "Essentials": a few tracks of each album, each with its own album tag, album artist and year.
+        var tracks: [LibraryTrack] = []
+        for (album, numbers) in [("Un", [2, 5, 9, 11]), ("Deux", [1, 4, 7]), ("Trois", [3, 6]), ("Quatre", [8])] {
+            tracks += numbers.map {
+                var item = track("Nina/Nina - Essentials (2023)/\(album)-\($0).mp3", album: album, artist: $0 == 8 ? "Nina feat. Bob" : "Nina", albumArtist: album, number: $0)
+                item.year = album == "Un" ? "1965" : "1970"
+                return item
+            }
+        }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual([albums[0].title, albums[0].artist, albums[0].year], ["Essentials", "Nina", "2023"])
+        XCTAssertFalse(albums[0].isCompilation)
+    }
+
+    func testAlbumArtistPerTrackIsNotTrusted() {
+        let tracks = (1...10).map { track("c/Top/\($0).mp3", album: "Top", artist: "Artiste \($0)", albumArtist: "Artiste \($0)", number: $0) }
+        let albums = LibraryGrouper.albums(from: tracks)
+        XCTAssertEqual(albums[0].artist, LibraryGrouper.variousArtists)
+        XCTAssertTrue(albums[0].isCompilation)
+    }
+
+    func testOnlineCoverOnlyFillsAMissingCover() throws {
+        var bare = LibraryGrouper.albums(from: [track("a/Un/1.mp3", album: "Un", number: 1)])[0]
+        XCTAssertEqual(bare.coverHash, "")
+        bare.onlineCoverHash = "web"
+        XCTAssertEqual(bare.coverHash, "web")
+        var own = track("a/Deux/1.mp3", album: "Deux", number: 1)
+        own.coverHash = "fichier"
+        var covered = LibraryGrouper.albums(from: [own])[0]
+        covered.onlineCoverHash = "web"
+        XCTAssertEqual(covered.coverHash, "fichier")
+
+        let scratch = Scratch()
+        let store = scratch.folder("store"), covers = scratch.folder("covers")
+        XCTAssertEqual(LibraryOnlineCovers.load(in: store), [:])
+        LibraryOnlineCovers.save(["un|a": "web", "deux|b": ""], in: store)
+        XCTAssertEqual(LibraryOnlineCovers.load(in: store), ["un|a": "web", "deux|b": ""])
+        XCTAssertNil(LibraryOnlineCovers.keep(Data("pas une image".utf8), in: covers))
+
+        var compilation = bare
+        compilation.title = "Hits (Disc 2)"
+        compilation.isCompilation = true
+        XCTAssertEqual(LibraryOnlineCovers.query(for: compilation).artist, "")
+        XCTAssertEqual(LibraryOnlineCovers.query(for: compilation).album, "Hits")
+    }
+
+    func testDiscFolderNamesAndYears() {
+        XCTAssertTrue(LibraryGrouper.isDiscFolder("80s Chartbusters Ultimate Collection CD3"))
+        XCTAssertEqual(LibraryGrouper.discNumber(inFolder: "Pink Floyd - The Wall [Disc2] (1979)"), 2)
+        XCTAssertFalse(LibraryGrouper.isDiscFolder("Vol. 2"))
+        XCTAssertFalse(LibraryGrouper.isDiscFolder("Discovery 2001"))
+        XCTAssertEqual(LibraryGrouper.yearOnly("07-07-2020"), "2020")
+        let wall = (1...3).map { track("PF/PF - The Wall [Disc1] (1979)/\($0).mp3", album: "The Wall", number: $0) }
+            + (1...3).map { track("PF/PF - The Wall [Disc2] (1979)/\($0).mp3", album: "The Wall", number: $0) }
+        let albums = LibraryGrouper.albums(from: wall)
+        XCTAssertEqual(albums.count, 1)
+        XCTAssertEqual(albums[0].discs, [1, 2])
+    }
+}
+
+final class LibraryIndexTests: XCTestCase {
+    let scratch = Scratch()
+
+    /// Names, sizes and dates of everything under a folder.
+    private func snapshot(_ folder: URL) -> [String] {
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+        return files.map { url in
+            let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+            return "\(url.path) \(values?.fileSize ?? 0) \(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+        }.sorted()
+    }
+
+    func testMissingOrEmptiedFolderKeepsItsIndex() throws {
+        let library = scratch.folder("library"), other = scratch.folder("other"), covers = scratch.folder("covers")
+        let album = library.appendingPathComponent("Artiste/Album")
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        scratch.add("v23.mp3", to: album, as: "01.mp3")
+        scratch.add("cd.flac", to: other, as: "02.flac")
+        let known = LibraryIndex.refresh(folders: [library, other], known: [], covers: covers).tracks
+        XCTAssertEqual(known.count, 2)
+
+        // The volume is mounted but shows nothing: an empty mount point, not an emptied collection.
+        try FileManager.default.removeItem(at: library.appendingPathComponent("Artiste"))
+        var pass = LibraryIndex.refresh(folders: [library, other], known: known, covers: covers)
+        XCTAssertEqual(pass.tracks.map(\.fileName).sorted(), ["01.mp3", "02.flac"])
+        XCTAssertEqual(pass.unreachable.count, 1)
+
+        // The volume is not mounted at all.
+        try FileManager.default.removeItem(at: library)
+        pass = LibraryIndex.refresh(folders: [library, other], known: known, covers: covers)
+        XCTAssertEqual(pass.tracks.map(\.fileName).sorted(), ["01.mp3", "02.flac"])
+        XCTAssertEqual(pass.unreachable.count, 1)
+
+        // A file removed from a folder that still has music is forgotten as before.
+        let more = scratch.folder("more")
+        scratch.add("v23.mp3", to: more, as: "a.mp3")
+        let gone = scratch.add("v23.mp3", to: more, as: "b.mp3")
+        let two = LibraryIndex.refresh(folders: [more], known: [], covers: covers).tracks
+        try FileManager.default.removeItem(at: gone)
+        XCTAssertEqual(LibraryIndex.refresh(folders: [more], known: two, covers: covers).tracks.map(\.fileName), ["a.mp3"])
+    }
+
+    func testStatusFollowsThePass() throws {
+        let library = scratch.folder("library"), covers = scratch.folder("covers")
+        let album = library.appendingPathComponent("Artiste/Album")
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        scratch.add("v23.mp3", to: album, as: "01.mp3")
+        scratch.add("cd.flac", to: album, as: "02.flac")
+        var seen: [LibraryIndex.Status] = []
+        let result = LibraryIndex.refresh(folders: [library], known: [], covers: covers, status: { seen.append($0) })
+        let last = try XCTUnwrap(seen.last)
+        XCTAssertFalse(try XCTUnwrap(seen.first).reading && seen.count > 2, "the listing is reported first")
+        XCTAssertTrue(last.reading)
+        XCTAssertEqual([last.done, last.total], [2, 2])
+        XCTAssertEqual(last.bytes, result.tracks.reduce(0) { $0 + $1.size })
+        XCTAssertGreaterThanOrEqual(last.albums, 1)
+        XCTAssertEqual(last.folder, "Artiste/Album")
+        XCTAssertEqual(last.seconds, result.tracks.reduce(0) { $0 + $1.duration } / 1000, "durations are in milliseconds")
+        XCTAssertGreaterThan(result.tracks.reduce(0) { $0 + $1.duration }, 0)
+        // A second pass reads nothing and still gives the totals.
+        seen = []
+        _ = LibraryIndex.refresh(folders: [library], known: result.tracks, covers: covers, status: { seen.append($0) })
+        XCTAssertEqual(seen.last?.done, 2)
+        XCTAssertEqual(seen.last?.bytes, last.bytes)
+    }
+
+    func testRefreshReadsOnlyWhatChanged() throws {
+        let library = scratch.folder("library"), covers = scratch.folder("covers"), store = scratch.folder("store")
+        let album = library.appendingPathComponent("Artiste/Album")
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        let first = scratch.add("v23.mp3", to: album, as: "01.mp3")
+        scratch.add("cd.flac", to: album, as: "02.flac")
+        try Data("x".utf8).write(to: album.appendingPathComponent("notes.nfo"))
+        let before = snapshot(library)
+
+        let initial = LibraryIndex.refresh(folders: [library], known: [], covers: covers)
+        XCTAssertEqual(initial.tracks.map(\.fileName).sorted(), ["01.mp3", "02.flac"])
+        XCTAssertEqual(initial.readCount, 2)
+        XCTAssertFalse(initial.cancelled)
+        XCTAssertEqual(snapshot(library), before, "the library must not change")
+
+        let id = UUID()
+        LibraryIndex.save(initial.tracks, id: id, in: store)
+        let reloaded = LibraryIndex.load(id, in: store)
+        XCTAssertEqual(reloaded, initial.tracks)
+
+        let again = LibraryIndex.refresh(folders: [library], known: reloaded, covers: covers)
+        XCTAssertEqual(again.readCount, 0)
+        XCTAssertEqual(again.tracks.count, 2)
+
+        // One file changes, one disappears, one arrives.
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 3600)], ofItemAtPath: first.path)
+        try FileManager.default.removeItem(at: album.appendingPathComponent("02.flac"))
+        scratch.add("v24.mp3", to: album, as: "03.mp3")
+        let third = LibraryIndex.refresh(folders: [library], known: again.tracks, covers: covers)
+        XCTAssertEqual(third.readCount, 2)
+        XCTAssertEqual(third.tracks.map(\.fileName).sorted(), ["01.mp3", "03.mp3"])
+
+        // A cancelled pass keeps what it knew.
+        let cancelled = LibraryIndex.refresh(folders: [library], known: third.tracks, covers: covers, shouldContinue: { false })
+        XCTAssertTrue(cancelled.cancelled)
+        XCTAssertEqual(cancelled.tracks.count, 2)
+    }
+
+    func testSendPlan() throws {
+        let card = scratch.folder("card")
+        func track(_ path: String, _ number: Int, disc: String = "", title: String = "") -> LibraryTrack {
+            LibraryTrack(path: path, size: 100, title: title, artist: "Tryo", album: "Live", trackNumber: String(number), discNumber: disc, year: "2004-05-01")
+        }
+        // Always "NN Title": the number first, on two digits, the title from the tag or else from the name.
+        let bare = LibraryGrouper.albums(from: [track("/lib/b/Welcome.mp3", 1, title: "Welcome to the Jungle"), track("/lib/b/Ain't It Fun.flac", 12)])[0]
+        let named = LibrarySender.plan([bare], root: card, converterAvailable: true, freeBytes: 1_000_000).plan
+        XCTAssertEqual(named.items.map(\.destinationName), ["01 - Welcome to the Jungle.mp3", "12 - Ain't It Fun.mp3"])
+        XCTAssertEqual(named.items.map { $0.fill["TITLE"] }, ["Welcome to the Jungle", "Ain't It Fun"])
+        let lone = LibraryGrouper.albums(from: [track("/lib/c/1 un.mp3", 1), track("/lib/c/11 onze.mp3", 11)])[0]
+        XCTAssertEqual(LibrarySender.plan([lone], root: card, converterAvailable: true, freeBytes: 1_000_000).plan.items.map(\.destinationName),
+                       ["01 - Un.mp3", "11 - Onze.mp3"])
+        let single = LibraryGrouper.albums(from: [track("/lib/a/01 un.mp3", 1), track("/lib/a/02 deux.ogg", 2)])[0]
+        XCTAssertEqual(LibrarySender.folderName(for: single), "Tryo - Live (2004)")
+        var result = LibrarySender.plan([single], root: card, converterAvailable: true, freeBytes: 1_000_000)
+        XCTAssertEqual(result.plan.items.map(\.destinationName), ["01 - Un.mp3", "02 - Deux.mp3"])
+        XCTAssertEqual(result.plan.items.map(\.needsConversion), [false, true])
+        XCTAssertEqual(Set(result.plan.items.map(\.destinationFolder.lastPathComponent)), ["Tryo - Live (2004)"])
+
+        result = LibrarySender.plan([single], root: card, converterAvailable: false, freeBytes: 1_000_000)
+        XCTAssertEqual(result.plan.unconvertible.count, 1)
+
+        result = LibrarySender.plan([single], root: card, existing: [LibraryGrouper.matchKey(title: "LIVE", artist: "tryo")],
+                                    converterAvailable: true, freeBytes: 1_000_000)
+        XCTAssertTrue(result.plan.items.isEmpty)
+        XCTAssertEqual(result.alreadyThere.count, 1)
+
+        let double = LibraryGrouper.albums(from: [track("/lib/b/CD1/01.mp3", 1, title: "Un"), track("/lib/b/CD2/01.mp3", 1, title: "Deux")])[0]
+        result = LibrarySender.plan([double], root: card, converterAvailable: true, freeBytes: 1_000_000)
+        XCTAssertEqual(result.plan.items.map(\.destinationName), ["1-01 - Un.mp3", "2-01 - Deux.mp3"])
+    }
+
+    func testSendingLeavesTheLibraryUntouched() throws {
+        let library = scratch.folder("library"), card = scratch.folder("card")
+        let album = library.appendingPathComponent("Album")
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+        scratch.add("v23.mp3", to: album, as: "01.mp3")
+        scratch.add("v24.mp3", to: album, as: "02.mp3")
+        let before = snapshot(library)
+        let tracks = LibraryIndex.refresh(folders: [library], known: [], covers: nil).tracks
+        let albums = LibraryGrouper.albums(from: tracks)
+        let result = LibrarySender.plan(albums, root: card, converterAvailable: false)
+        let report = Importer.run(result.plan, converter: nil)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        XCTAssertEqual(report.written.count, 2)
+        XCTAssertEqual(snapshot(library), before)
+        XCTAssertEqual(Scanner.scan(card).albums.count, 1)
+    }
+}

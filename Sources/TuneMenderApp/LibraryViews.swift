@@ -1,0 +1,1504 @@
+import SwiftUI
+import AppKit
+import TuneMenderCore
+
+/// A collection: a name and the places that hold its music. By default there is one, « Ma musique ».
+struct LibraryInfo: Codable, Identifiable, Equatable {
+    /// A folder of a library made before places existed, waiting for its volume to be converted.
+    struct Pending: Codable, Equatable {
+        var library: UUID
+        var folder: String
+    }
+
+    var id = UUID()
+    var name: String
+    var sources: [UUID] = []
+    var pending: [Pending] = []
+
+    init(id: UUID = UUID(), name: String, sources: [UUID] = [], pending: [Pending] = []) {
+        self.id = id; self.name = name; self.sources = sources; self.pending = pending
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, sources, pending, folders }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        sources = try values.decodeIfPresent([UUID].self, forKey: .sources) ?? []
+        pending = try values.decodeIfPresent([Pending].self, forKey: .pending) ?? []
+        // Written by the version that knew folders only.
+        let folders = try values.decodeIfPresent([String].self, forKey: .folders) ?? []
+        pending += folders.map { Pending(library: id, folder: $0) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(id, forKey: .id)
+        try values.encode(name, forKey: .name)
+        try values.encode(sources, forKey: .sources)
+        try values.encode(pending, forKey: .pending)
+    }
+}
+
+enum LibraryFilter: String, CaseIterable, Identifiable {
+    case all, toCheck, compilations, notOnCard
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .all: return "Tous"
+        case .toCheck: return "À vérifier"
+        case .compilations: return "Compilations"
+        case .notOnCard: return "Pas sur la carte"
+        }
+    }
+}
+
+/// How the collection is browsed.
+enum LibraryMode: String, CaseIterable, Identifiable {
+    case albums, artists, genres
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .albums: return "Albums"
+        case .artists: return "Artistes"
+        case .genres: return "Genres"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .albums: return "square.grid.2x2"
+        case .artists: return "person.2"
+        case .genres: return "guitars"
+        }
+    }
+}
+
+enum LibrarySort: String, CaseIterable, Identifiable {
+    case name, artist, year, size, recent, genre
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .name: return "Nom de l'album"
+        case .artist: return "Artiste"
+        case .year: return "Année, les plus récents d'abord"
+        case .size: return "Taille, les plus gros d'abord"
+        case .recent: return "Ajout récent"
+        case .genre: return "Genre"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .name: return "textformat"
+        case .artist: return "person"
+        case .year: return "calendar"
+        case .size: return "internaldrive"
+        case .recent: return "clock"
+        case .genre: return "guitars"
+        }
+    }
+}
+
+/// The libraries, the one on screen, and what the user selected in it. Reads the libraries, never writes in them.
+@MainActor
+final class LibraryStore: ObservableObject {
+    weak var model: AppModel?
+
+    @Published var libraries: [LibraryInfo] = [] { didSet { saveLibraries() } }
+    /// The library on screen; nil shows the card.
+    @Published var activeID: UUID? { didSet { if activeID != oldValue { activeChanged() } } }
+    @Published private(set) var tracks: [LibraryTrack] = []
+    @Published private(set) var albums: [LibraryAlbum] = []
+    @Published private(set) var overrides = LibraryOverrides()
+    /// Album whose page is open.
+    @Published var openAlbum: String?
+    @Published var selecting = false { didSet { if !selecting { selected = [] } } }
+    @Published var selected: Set<String> = []
+    @Published var filter = LibraryFilter.all
+    @Published var search = ""
+    @Published var sort = LibrarySort(rawValue: UserDefaults.standard.string(forKey: "librarySort") ?? "") ?? .artist {
+        didSet { UserDefaults.standard.set(sort.rawValue, forKey: "librarySort") }
+    }
+    /// Albums being dragged towards the card.
+    var dragging: [String] = []
+
+    @Published var mode = LibraryMode(rawValue: UserDefaults.standard.string(forKey: "libraryMode") ?? "") ?? .albums {
+        didSet { UserDefaults.standard.set(mode.rawValue, forKey: "libraryMode") }
+    }
+    @Published private(set) var artists: [LibraryArtist] = []
+    private(set) var searchIndex = LibrarySearchIndex()
+    /// Artist whose page is open.
+    @Published var openArtist: String?
+    /// Only the albums of this family of genres, and of this precise genre.
+    @Published var genreFilter: String? { didSet { if genreFilter != oldValue { detailFilter = nil } } }
+    @Published var detailFilter: String?
+    /// Genres chosen by hand, by album.
+    @Published private(set) var manualGenres = UserDefaults.standard.dictionary(forKey: "libraryGenres") as? [String: String] ?? [:]
+    /// Files indexed before genres were read: the next refresh reads them again.
+    private(set) var needsGenres = false
+    /// Album the grid must scroll to and point out for a moment.
+    @Published var pointedAlbum: String?
+
+    func album(_ id: String) -> LibraryAlbum? { albums.first { $0.id == id } }
+
+    func setGenre(_ family: String?, for album: LibraryAlbum) {
+        manualGenres[album.matchKey] = family
+        UserDefaults.standard.set(manualGenres, forKey: "libraryGenres")
+        regroup()
+    }
+
+    /// From the player bar: the grid on the album being played; a second click opens its page.
+    func showPlaying(_ url: URL) {
+        let path = url.path
+        guard let home = libraries.first(where: { library in roots(of: library).values.contains { path.hasPrefix($0.path + "/") } }) else { return }
+        let wasShown = activeID == home.id
+        if !wasShown { activeID = home.id }
+        guard let album = albums.first(where: { album in album.tracks.contains { $0.path == path } }) else { return }
+        let onGrid = wasShown && openAlbum == nil && openArtist == nil && search.isEmpty && mode == .albums
+        if onGrid, pointedAlbum == album.id { pointedAlbum = nil; openAlbum = album.id; return }
+        openAlbum = nil
+        openArtist = nil
+        search = ""
+        mode = .albums
+        filter = .all
+        genreFilter = nil
+        sourceFilter = nil
+        pointedAlbum = album.id
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if self?.pointedAlbum == album.id { self?.pointedAlbum = nil }
+        }
+    }
+
+    private var images: [String: CGImage] = [:]
+
+    static let defaultName = "Ma musique"
+
+    /// The places that hold music, all collections together.
+    @Published private(set) var sources: [MusicSource] = [] { didSet { saveSources() } }
+    @Published private(set) var volumes: [MountedVolume] = MountedVolume.current()
+    /// One collection for everything (the default), or one per place.
+    @Published private(set) var unified = UserDefaults.standard.object(forKey: "collectionUnified") as? Bool ?? true
+    /// Only the albums of this place, when there are several.
+    @Published var sourceFilter: UUID?
+    /// Corrections by hand, as saved: paths start at the place, not at today's mount point.
+    private var packedOverrides = LibraryOverrides()
+
+    init() {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: "libraries"), let saved = try? JSONDecoder().decode([LibraryInfo].self, from: data) { libraries = saved }
+        if let data = defaults.data(forKey: "musicSources"), let saved = try? JSONDecoder().decode([MusicSource].self, from: data) { sources = saved }
+        if let data = defaults.data(forKey: "libraryOverridesV2"), let saved = try? JSONDecoder().decode(LibraryOverrides.self, from: data) { packedOverrides = saved }
+        convertOldLibraries()
+        if unified { gather() }
+    }
+
+    private func saveLibraries() {
+        if let data = try? JSONEncoder().encode(libraries) { UserDefaults.standard.set(data, forKey: "libraries") }
+    }
+
+    private func saveSources() {
+        if let data = try? JSONEncoder().encode(sources) { UserDefaults.standard.set(data, forKey: "musicSources") }
+    }
+
+    var active: LibraryInfo? { libraries.first { $0.id == activeID } }
+
+    // MARK: Places
+
+    /// Where a place is right now, or nil if its medium is away.
+    func root(_ source: MusicSource) -> URL? { source.root(in: volumes) }
+
+    func sources(of library: LibraryInfo) -> [MusicSource] { library.sources.compactMap { id in sources.first { $0.id == id } } }
+
+    /// The places of a collection that are there, with their roots.
+    func roots(of library: LibraryInfo) -> [UUID: URL] {
+        var roots: [UUID: URL] = [:]
+        for source in sources(of: library) { if let url = root(source) { roots[source.id] = url } }
+        return roots
+    }
+
+    private var allRoots: [UUID: URL] {
+        var roots: [UUID: URL] = [:]
+        for source in sources { if let url = root(source) { roots[source.id] = url } }
+        return roots
+    }
+
+    /// A collection is shown while at least one of its places is there.
+    func isConnected(_ library: LibraryInfo) -> Bool { !roots(of: library).isEmpty }
+
+    /// Collections with a place that is there. The others are not shown; their index and settings are kept
+    /// and they come back as soon as a medium is mounted.
+    var connected: [LibraryInfo] { libraries.filter(isConnected) }
+    var disconnected: [LibraryInfo] { libraries.filter { !isConnected($0) } }
+    /// Places whose medium is away, and folders of old libraries still waiting for theirs.
+    var absentSources: [MusicSource] { sources.filter { root($0) == nil } }
+    var waitingFolders: [String] { libraries.flatMap { $0.pending.map(\.folder) } }
+
+    /// Asks macOS to mount the share of a place again; it asks for the password itself if it needs one.
+    func connect(_ source: MusicSource) {
+        guard let address = source.remount, let url = URL(string: address) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Libraries of the previous version become places as soon as their volume is there: the medium of a
+    /// folder cannot be known before. Their index is converted without reading any file again.
+    private func convertOldLibraries() {
+        var converted = false
+        for index in libraries.indices {
+            for pending in libraries[index].pending {
+                let folder = URL(fileURLWithPath: pending.folder)
+                guard FileManager.default.fileExists(atPath: folder.path), var place = MusicSource.make(folder: folder, volumes: volumes) else { continue }
+                if let same = sources.first(where: { $0.media == place.media && $0.subpath == place.subpath }) {
+                    place = same
+                } else {
+                    SourceIndex.save(LibraryIndex.load(pending.library), id: place.id, root: folder)
+                    sources.append(place)
+                }
+                if !libraries[index].sources.contains(place.id) { libraries[index].sources.append(place.id) }
+                let key = "libraryOverrides-\(pending.library.uuidString)"
+                if let data = UserDefaults.standard.data(forKey: key), let old = try? JSONDecoder().decode(LibraryOverrides.self, from: data) {
+                    let packed = PortablePaths.pack(old, roots: [place.id: folder])
+                    packedOverrides.merged.formUnion(packed.merged)
+                    packedOverrides.split.formUnion(packed.split)
+                    packedOverrides.joined += packed.joined.filter { !packedOverrides.joined.contains($0) }
+                }
+                libraries[index].pending.removeAll { $0 == pending }
+                converted = true
+                // The old index file is left where it is: a few megabytes, and a way back if anything went wrong.
+            }
+        }
+        if converted { savePackedOverrides() }
+    }
+
+    private func savePackedOverrides() {
+        if let data = try? JSONEncoder().encode(packedOverrides) { UserDefaults.standard.set(data, forKey: "libraryOverridesV2") }
+    }
+
+    /// One collection holding every place.
+    private func gather() {
+        guard libraries.count > 1 || (libraries.count == 1 && !UserDefaults.standard.bool(forKey: "collectionNamed")) else { return }
+        UserDefaults.standard.set(true, forKey: "collectionNamed")
+        var all = LibraryInfo(id: libraries[0].id, name: LibraryStore.defaultName)
+        for library in libraries {
+            all.sources += library.sources.filter { !all.sources.contains($0) }
+            all.pending += library.pending
+        }
+        let shown = activeID != nil
+        libraries = [all]
+        if shown { loadedID = nil; activeID = all.id; activeChanged() }
+    }
+
+    /// Switches between one collection for everything and one per place. No file is read again.
+    func setUnified(_ value: Bool) {
+        guard value != unified else { return }
+        unified = value
+        UserDefaults.standard.set(value, forKey: "collectionUnified")
+        let shown = activeID != nil
+        activeID = nil
+        loadedID = nil
+        if value {
+            gather()
+        } else {
+            let pending = libraries.flatMap(\.pending)
+            var split = sources.map { LibraryInfo(name: $0.label, sources: [$0.id]) }
+            if !pending.isEmpty { split.append(LibraryInfo(name: "En attente", pending: pending)) }
+            libraries = split
+        }
+        if shown { activeID = connected.first?.id }
+    }
+
+    /// A volume came or went.
+    func volumesChanged() {
+        volumes = MountedVolume.current()
+        convertOldLibraries()
+        if unified { gather() }
+        guard let shown = active else { loadedID = nil; return }
+        if !isConnected(shown) {
+            if let model, model.player.libraryAlbumID != nil { model.player.stop() }
+            stopCoverSearch()
+            activeID = nil
+            loadedID = nil
+            model?.toast("« \(shown.name) » déconnectée", "Elle reviendra telle quelle quand son média sera là.", kind: .info)
+        } else if signature(shown) != loadedSignature {
+            let before = albums.count
+            reload()
+            model?.toast(albums.count >= before ? "Emplacement connecté" : "Emplacement déconnecté",
+                         counted(abs(albums.count - before), "album", "albums") + (albums.count >= before ? " en plus." : " en moins, gardés pour son retour."), kind: .info)
+        }
+    }
+
+    func albumCount(_ library: LibraryInfo) -> Int? { library.id == activeID ? albums.count : nil }
+
+    // MARK: Managing libraries
+
+    /// Mounted volumes other than the startup disk: where a music share shows up once connected.
+    /// The "Network" view of the open panel lists shares that cannot be picked there.
+    var mountedVolumes: [URL] {
+        let taken = Set(allRoots.values.map(\.standardizedFileURL.path))
+        return volumes.map(\.url).filter { $0.path != "/" && !taken.contains($0.standardizedFileURL.path) }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    }
+
+    private func chooseFolders() -> [URL] {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.resolvesAliases = true
+        // Mounted shares are real folders here, unlike in the "Network" view.
+        panel.directoryURL = URL(fileURLWithPath: "/Volumes")
+        panel.message = "Choisissez le ou les dossiers de votre musique."
+        panel.prompt = "Ajouter"
+        return panel.runModal() == .OK ? panel.urls : []
+    }
+
+    func chooseNew() { add(chooseFolders()) }
+
+    func addFolders(to id: UUID) { add(chooseFolders(), to: id) }
+
+    /// Adds folders as places: to the given collection, else to the only one, else (separate collections) to a new one.
+    func add(_ folders: [URL], to wanted: UUID? = nil) {
+        var isDirectory: ObjCBool = false
+        var added: [MusicSource] = []
+        for folder in folders where FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory) && isDirectory.boolValue {
+            guard let place = MusicSource.make(folder: folder, volumes: volumes) else { continue }
+            if let same = sources.first(where: { $0.media == place.media && $0.subpath == place.subpath }) {
+                // Already known: just show where it is.
+                if let home = libraries.first(where: { $0.sources.contains(same.id) }) { activeID = home.id; openAlbum = nil }
+                continue
+            }
+            sources.append(place)
+            added.append(place)
+        }
+        guard !added.isEmpty else { return }
+        let target: UUID
+        if let wanted, let index = libraries.firstIndex(where: { $0.id == wanted }) {
+            libraries[index].sources += added.map(\.id)
+            target = wanted
+        } else if unified, !libraries.isEmpty {
+            libraries[0].sources += added.map(\.id)
+            target = libraries[0].id
+        } else {
+            let library = LibraryInfo(name: unified ? LibraryStore.defaultName : added[0].label, sources: added.map(\.id))
+            UserDefaults.standard.set(true, forKey: "collectionNamed")
+            libraries.append(library)
+            target = library.id
+        }
+        loadedID = nil
+        if activeID == target { activeChanged() } else { activeID = target }
+        refresh()
+    }
+
+    /// Forgets a place and its index. Nothing is deleted on its medium.
+    func removeSource(_ id: UUID) {
+        SourceIndex.remove(id)
+        for index in libraries.indices { libraries[index].sources.removeAll { $0 == id } }
+        sources.removeAll { $0.id == id }
+        if sourceFilter == id { sourceFilter = nil }
+        for library in libraries where library.sources.isEmpty && library.pending.isEmpty { remove(library.id) }
+        if let shown = active { if isConnected(shown) { reload() } else { activeID = nil; loadedID = nil } }
+    }
+
+    func rename(_ id: UUID, to name: String) {
+        guard let index = libraries.firstIndex(where: { $0.id == id }), !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        libraries[index].name = name.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Forgets the collection, its places and their indexes. Nothing is deleted on the media.
+    func remove(_ id: UUID) {
+        guard let library = libraries.first(where: { $0.id == id }) else { return }
+        if activeID == id { activeID = nil }
+        if loadedID == id { loadedID = nil; tracks = []; albums = []; openAlbum = nil }
+        gridScroll[id] = nil
+        for source in library.sources {
+            SourceIndex.remove(source)
+            sources.removeAll { $0.id == source }
+        }
+        for pending in library.pending { LibraryIndex.remove(pending.library) }
+        libraries.removeAll { $0.id == id }
+    }
+
+    // MARK: Showing one
+
+    /// The library whose albums are in memory. Going to the card and back keeps them, with the filter,
+    /// the search and the place in the grid.
+    private var loadedID: UUID?
+    /// First album shown in the grid of each library: not published, scrolling must not redraw anything.
+    var gridScroll: [UUID: String] = [:]
+
+    /// Which places of the loaded collection were there, and where, when it was loaded.
+    private var loadedSignature = ""
+
+    private func signature(_ library: LibraryInfo) -> String {
+        roots(of: library).map { "\($0.key.uuidString)=\($0.value.path)" }.sorted().joined(separator: "\n")
+    }
+
+    private func activeChanged() {
+        guard let library = active else { return }
+        if library.id != loadedID {
+            openAlbum = nil
+            selecting = false
+            search = ""
+            filter = .all
+            sourceFilter = nil
+            reload()
+        } else if signature(library) != loadedSignature {
+            reload()
+        }
+    }
+
+    /// Reads the saved indexes of the places that are there. No music file is opened.
+    private func reload() {
+        guard let library = active else { return }
+        loadedID = library.id
+        loadedSignature = signature(library)
+        overrides = PortablePaths.unpack(packedOverrides, roots: allRoots)
+        tracks = roots(of: library).sorted { $0.value.path < $1.value.path }.flatMap { SourceIndex.load($0.key, root: $0.value) }
+        regroup()
+    }
+
+    // MARK: Covers fetched online
+
+    /// Where the search for missing covers stands, while it runs.
+    struct CoverJob {
+        var done = 0, total = 0, found = 0
+        /// Album being searched, and the last cover that came back.
+        var current = ""
+        var lastHash = ""
+        var lastTitle = ""
+    }
+    @Published private(set) var coverJob: CoverJob?
+    @Published private(set) var onlineCovers: [String: String] = LibraryOnlineCovers.load()
+    private var coverTask: Task<Void, Never>?
+
+    /// Albums with a title, no cover of their own and none fetched; `retry` includes those already searched in vain.
+    func albumsWithoutCover(retry: Bool = false) -> [LibraryAlbum] {
+        albums.filter { $0.ownCoverHash.isEmpty && !$0.title.isEmpty && (retry ? (onlineCovers[$0.matchKey] ?? "").isEmpty : onlineCovers[$0.matchKey] == nil) }
+    }
+
+    /// Asks before anything leaves the Mac, then searches in the background: the window stays usable.
+    func fetchMissingCovers() {
+        guard let model, coverJob == nil else { return }
+        var missing = albumsWithoutCover()
+        let retrying = missing.isEmpty
+        if retrying { missing = albumsWithoutCover(retry: true) }
+        guard !missing.isEmpty else { model.message = "Tous les albums de cette bibliothèque ont une pochette."; return }
+        let minutes = max(1, missing.count * 2 / 60)
+        model.confirmation = Confirmation(
+            title: "Chercher les pochettes manquantes",
+            summary: counted(missing.count, "album sans pochette", "albums sans pochette")
+                + (retrying ? " (déjà cherchés sans succès : nouvel essai)" : "") + " · environ \(minutes) min, en arrière-plan.",
+            lines: ["Le titre et l'artiste de ces albums sont envoyés à musicbrainz.org pour trouver l'album ; l'image vient de coverartarchive.org.",
+                    "Les images sont gardées sur ce Mac. Rien n'est écrit dans la bibliothèque.",
+                    "Seules les correspondances nettes sont retenues ; une mauvaise pochette se retire depuis le menu « … » de l'album."],
+            warning: nil, confirmLabel: "Chercher", subjects: missing.map { model.subject($0) }) { [weak self] in self?.startCoverSearch(missing) }
+    }
+
+    func searchCover(for album: LibraryAlbum) {
+        guard coverJob == nil else { return }
+        startCoverSearch([album])
+    }
+
+    private func startCoverSearch(_ list: [LibraryAlbum]) {
+        guard let model else { return }
+        let search = model.onlineSearch
+        coverJob = CoverJob(total: list.count)
+        coverTask = Task { [weak self] in
+            var failure: String?
+            var misses = 0, skipped = 0
+            for album in list {
+                // An album being sent goes first: wait until its search is over.
+                while self?.model?.urgentSearch == true, !Task.isCancelled {
+                    self?.coverJob?.current = "En pause : priorité à l'envoi"
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                }
+                if Task.isCancelled { break }
+                let names = LibraryOnlineCovers.query(for: album)
+                self?.coverJob?.current = [album.title, names.artist].filter { !$0.isEmpty }.joined(separator: " — ")
+                do {
+                    let picture = try await search.bestCover(album: names.album, artist: names.artist)
+                    let hash = picture.flatMap { data in LibraryOnlineCovers.keep(data) } ?? ""
+                    // The full picture is kept too: it goes into the copies sent to the card.
+                    if let picture, !hash.isEmpty { SendCompletion.keepPicture(picture) }
+                    guard let self, !Task.isCancelled else { break }
+                    self.onlineCovers[album.matchKey] = hash
+                    if !hash.isEmpty {
+                        self.coverJob?.found += 1
+                        self.coverJob?.lastHash = hash
+                        self.coverJob?.lastTitle = album.title
+                    }
+                    self.coverJob?.done += 1
+                    self.applyOnlineCovers()
+                    if self.coverJob.map({ $0.done % 10 == 0 }) == true { LibraryOnlineCovers.save(self.onlineCovers) }
+                    misses = 0
+                } catch {
+                    // One album fails: it stays to be searched and the next one is tried.
+                    // Three in a row: the network or the service is down, stop there; what was found is kept.
+                    if Task.isCancelled { break }
+                    misses += 1
+                    skipped += 1
+                    self?.coverJob?.done += 1
+                    if misses >= 3 { failure = error.localizedDescription; break }
+                }
+            }
+            guard let self else { return }
+            LibraryOnlineCovers.save(self.onlineCovers)
+            let job = self.coverJob
+            self.coverJob = nil
+            self.coverTask = nil
+            guard let job, let model = self.model else { return }
+            if list.count == 1, failure == nil {
+                if skipped > 0 { model.toast("Service occupé", "MusicBrainz n'a pas répondu pour « \(list[0].title) ». Réessayez dans un instant.", kind: .info) }
+                else if job.found == 0 { model.toast("Aucune pochette trouvée", "« \(list[0].title) » : rien d'assez sûr en ligne.", kind: .info) }
+                else { model.toast("Pochette trouvée", "« \(list[0].title) »") }
+                return
+            }
+            model.report = ReportSheet(
+                title: failure == nil ? "Pochettes cherchées" : "Recherche interrompue",
+                message: counted(job.found, "pochette trouvée", "pochettes trouvées") + " pour " + counted(job.done, "album cherché", "albums cherchés")
+                    + (job.done < job.total ? " sur \(job.total)." : "."),
+                lines: (failure.map { ["Erreur : \($0)", "Relancez la recherche plus tard : elle reprendra où elle s'est arrêtée."] } ?? [])
+                    + (failure == nil && skipped > 0 ? [counted(skipped, "album sans réponse du service", "albums sans réponse du service") + " : relancez la recherche pour les reprendre."] : []),
+                kind: failure == nil ? .success : .warning)
+        }
+    }
+
+    func stopCoverSearch() { coverTask?.cancel() }
+
+    /// Forgets the cover fetched for an album; the batch search will not ask for it again.
+    // MARK: What was found online for the albums sent to the card
+
+    @Published private(set) var completions: [String: AlbumCompletion] = SendCompletion.load()
+
+    /// What is known online for the album; a cover fetched for the grid counts when its full picture was kept.
+    func completion(for album: LibraryAlbum) -> AlbumCompletion? {
+        var known = completions[album.matchKey]
+        if (known?.pictureHash ?? "").isEmpty, let hash = onlineCovers[album.matchKey], !hash.isEmpty, SendCompletion.picture(hash) != nil {
+            known = known ?? AlbumCompletion()
+            known?.pictureHash = hash
+        }
+        return known
+    }
+
+    /// What is worth asking online before sending: nothing if the album was already searched.
+    func onlineNeeds(_ album: LibraryAlbum) -> SendCompletion.Needs {
+        guard completions[album.matchKey] == nil, !album.title.isEmpty else { return .init() }
+        var needs = SendCompletion.needs(album)
+        if completion(for: album)?.pictureHash.isEmpty == false { needs.cover = false }
+        return needs
+    }
+
+    /// Keeps the answer, and shows the cover in the collection too.
+    func remember(_ found: AlbumCompletion, for album: LibraryAlbum) {
+        completions[album.matchKey] = found
+        SendCompletion.save(completions)
+        if album.ownCoverHash.isEmpty, let picture = SendCompletion.picture(found.pictureHash), let hash = LibraryOnlineCovers.keep(picture) {
+            onlineCovers[album.matchKey] = hash
+            LibraryOnlineCovers.save(onlineCovers)
+            applyOnlineCovers()
+        }
+    }
+
+    func removeOnlineCover(for album: LibraryAlbum) {
+        if completions[album.matchKey] != nil {
+            completions[album.matchKey]?.pictureHash = ""
+            SendCompletion.save(completions)
+        }
+        onlineCovers[album.matchKey] = ""
+        LibraryOnlineCovers.save(onlineCovers)
+        applyOnlineCovers()
+    }
+
+    private func applyOnlineCovers() {
+        for index in albums.indices {
+            let hash = albums[index].ownCoverHash.isEmpty ? (onlineCovers[albums[index].matchKey] ?? "") : ""
+            if albums[index].onlineCoverHash != hash { albums[index].onlineCoverHash = hash }
+        }
+    }
+
+    private func regroup() {
+        var list = LibraryGrouper.albums(from: tracks, overrides: overrides)
+        Genres.assign(&list, manual: manualGenres)
+        albums = list
+        applyOnlineCovers()
+        artists = LibraryBrowse.artists(from: albums)
+        searchIndex = LibrarySearchIndex(albums: albums, artists: artists)
+        needsGenres = tracks.contains { $0.genre == nil }
+        if let openArtist, !artists.contains(where: { $0.id == openArtist }) { self.openArtist = nil }
+        selected = selected.filter { id in albums.contains { $0.id == id } }
+        if let openAlbum, !albums.contains(where: { $0.id == openAlbum }) { self.openAlbum = nil }
+        showForCapture()
+    }
+
+    /// For screen captures while developing: `TUNEMENDER_SHOW=album:Discovery`, `artist:Daft`, `search:daft`
+    /// opens that state once the collection is loaded. Does nothing without the variable.
+    private var captureShown = false
+    private func showForCapture() {
+        guard !captureShown, !albums.isEmpty, let wanted = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] else { return }
+        captureShown = true
+        let parts = wanted.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return }
+        switch parts[0] {
+        case "album": openAlbum = albums.first { $0.title.localizedCaseInsensitiveContains(parts[1]) }?.id
+        case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
+        case "search": search = parts[1]
+        default: break
+        }
+    }
+
+    /// Walks the folders again; only new or changed files are read.
+    func refresh() {
+        guard let model, let library = active else { return }
+        guard isConnected(library) else {
+            model.message = "« \(library.name) » n'est pas connectée : montez le volume, puis actualisez."
+            return
+        }
+        let known = tracks
+        let places = roots(of: library)
+        let folders = places.values.sorted { $0.path < $1.path }
+        let first = known.isEmpty
+        defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = library.name }
+        model.run(first ? "Lecture de « \(library.name) »…" : "Actualisation de « \(library.name) »…", keepsPlaying: true, work: { _, flag in
+            LibraryIndex.refresh(folders: folders, known: known, status: { status in
+                Task { @MainActor in
+                    // A late message must not bring back an earlier stage.
+                    guard let shown = model.progress, !(shown.library?.reading == true && !status.reading) else { return }
+                    model.progress?.library = status
+                }
+            }, shouldContinue: { !flag.isCancelled })
+        }, completion: { [weak self] result in
+            guard let self, self.activeID == library.id else { return }
+            let before = Set(known.map(\.path)), after = Set(result.tracks.map(\.path))
+            for (id, root) in places { SourceIndex.save(result.tracks, id: id, root: root) }
+            self.loadedSignature = self.signature(library)
+            self.tracks = result.tracks
+            self.regroup()
+            var lines: [String] = []
+            if !result.unreachable.isEmpty {
+                lines.append("Dossier inaccessible : " + result.unreachable.map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
+                             + ". Ce qui en était connu est gardé tel quel.")
+            } else if result.cancelled { lines.append("Lecture interrompue : « Actualiser » la reprendra où elle s'est arrêtée.") }
+            let toCheck = self.albums.filter { !$0.isSure }.count
+            if toCheck > 0 { lines.append(counted(toCheck, "album à vérifier", "albums à vérifier") + " : voir la pastille « À vérifier ».") }
+            let title = first ? "Collection lue" : "Collection à jour"
+            let message = counted(self.albums.count, "album", "albums") + ", " + counted(result.tracks.count, "piste", "pistes")
+                + (first ? "." : " · " + counted(after.subtracting(before).count, "nouveau fichier", "nouveaux fichiers")
+                   + ", " + counted(before.subtracting(after).count, "disparu", "disparus") + ".")
+            // Nothing to read into: a notice is enough.
+            if result.cancelled || !result.unreachable.isEmpty { model.report = ReportSheet(title: title, message: message, lines: lines, kind: .warning) }
+            else { model.toast(title, message + (lines.isEmpty ? "" : " " + lines.joined(separator: " "))) }
+        })
+    }
+
+    // MARK: What is shown
+
+    /// Albums of the open card, to tell which library albums are already on it.
+    var onCard: Set<String> {
+        Set((model?.albums ?? []).map { LibraryGrouper.matchKey(title: $0.displayName, artist: $0.displayArtist) })
+    }
+
+    func count(_ filter: LibraryFilter, onCard: Set<String>) -> Int {
+        switch filter {
+        case .all: return albums.count
+        case .toCheck: return albums.filter { !$0.isSure }.count
+        case .compilations: return albums.filter(\.isCompilation).count
+        case .notOnCard: return albums.filter { !onCard.contains($0.matchKey) }.count
+        }
+    }
+
+    func visible(onCard: Set<String>) -> [LibraryAlbum] {
+        let words = search.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(whereSeparator: \.isWhitespace)
+        let place = sourceFilter.flatMap { id in sources.first { $0.id == id } }.flatMap(root).map { $0.path + "/" }
+        return albums.filter { album in
+            if let place, !(album.root + "/").hasPrefix(place) { return false }
+            if let genreFilter, album.genre != genreFilter { return false }
+            if let detailFilter, album.genreDetail != detailFilter { return false }
+            switch filter {
+            case .all: return true
+            case .toCheck: return !album.isSure
+            case .compilations: return album.isCompilation
+            case .notOnCard: return !onCard.contains(album.matchKey)
+            }
+        }
+        .filter { album in
+            guard !words.isEmpty else { return true }
+            let text = ([album.title, album.artist, album.root] + (album.isCompilation ? album.tracks.map(\.artist) : []))
+                .joined(separator: " ").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            return words.allSatisfy { text.contains($0) }
+        }
+        .sorted { a, b in
+            switch sort {
+            case .name: break
+            case .artist:
+                // Compilations after the artists.
+                if a.isCompilation != b.isCompilation { return !a.isCompilation }
+                let order = a.artist.localizedStandardCompare(b.artist)
+                if order != .orderedSame { return order == .orderedAscending }
+                if a.year != b.year { return a.year < b.year }
+            case .year: if a.year != b.year { return a.year > b.year }
+            case .size: if a.bytes != b.bytes { return a.bytes > b.bytes }
+            case .recent: if a.newest != b.newest { return a.newest > b.newest }
+            case .genre:
+                if a.genre != b.genre { return Genres.order(a.genre) < Genres.order(b.genre) }
+                let order = a.artist.localizedStandardCompare(b.artist)
+                if order != .orderedSame { return order == .orderedAscending }
+            }
+            let order = a.title.localizedStandardCompare(b.title)
+            return order == .orderedSame ? a.id < b.id : order == .orderedAscending
+        }
+    }
+
+    /// The saved miniature of a cover, read once.
+    func image(_ hash: String) -> CGImage? {
+        guard !hash.isEmpty else { return nil }
+        if let image = images[hash] { return image }
+        guard let source = CGImageSourceCreateWithURL(LibraryIndex.thumbnailURL(hash) as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        images[hash] = image
+        return image
+    }
+
+    // MARK: Corrections by hand
+
+    private func saveOverrides() {
+        packedOverrides = PortablePaths.pack(overrides, roots: allRoots)
+        savePackedOverrides()
+        regroup()
+    }
+
+    /// Every track of the album's folder becomes one album.
+    func mergeFolder(of album: LibraryAlbum) {
+        overrides.split.remove(album.root)
+        overrides.merged.insert(album.root)
+        saveOverrides()
+        openAlbum = albums.first { $0.root == album.root }?.id
+    }
+
+    /// The album's folder is split by album tag, whatever it looks like.
+    func splitFolder(of album: LibraryAlbum) {
+        overrides.merged.remove(album.root)
+        overrides.split.insert(album.root)
+        overrides.joined.removeAll { $0.contains(album.id) }
+        saveOverrides()
+    }
+
+    func join(_ ids: [String]) {
+        guard ids.count > 1 else { return }
+        let ordered = albums.filter { ids.contains($0.id) }.sorted { $0.tracks.count > $1.tracks.count }.map(\.id)
+        overrides.joined.append(ordered)
+        saveOverrides()
+        selected = []
+    }
+
+    func forgetCorrections(for album: LibraryAlbum) {
+        overrides.merged.remove(album.root)
+        overrides.split.remove(album.root)
+        overrides.joined.removeAll { $0.contains(album.id) }
+        saveOverrides()
+    }
+
+    // MARK: Deleting from the collection
+
+    /// Erases albums from their place, after a confirmation that says so. The only thing ever changed there.
+    func delete(_ ids: [String]) {
+        guard let model, !model.isBusy else { return }
+        let wanted = albums.filter { ids.contains($0.id) }
+        guard !wanted.isEmpty, let library = active else { return }
+        let places = roots(of: library)
+        let count = wanted.reduce(0) { $0 + $1.tracks.count }, bytes = wanted.reduce(Int64(0)) { $0 + $1.bytes }
+        let names = Set(wanted.compactMap { album in sources(of: library).first { place in places[place.id].map { (album.root + "/").hasPrefix($0.path + "/") } ?? false }?.label })
+        model.confirmation = Confirmation(
+            title: wanted.count == 1 ? "Supprimer cet album de la collection" : "Supprimer \(wanted.count) albums de la collection",
+            summary: counted(count, "fichier", "fichiers") + " · " + AppModel.size(bytes) + " sur « " + names.sorted().joined(separator: ", ") + " ».",
+            lines: [],
+            warning: "Les fichiers de musique sont effacés de leur emplacement, avec les pochettes et notes des dossiers ainsi vidés. Sur un partage réseau il n'y a pas de corbeille : c'est définitif.",
+            confirmLabel: "Supprimer", subjects: wanted.map { model.subject($0) }) { [weak self] in
+            guard let self else { return }
+            model.run("Suppression dans la collection…", place: .collection, work: { progress, flag -> LibraryRemover.Outcome in
+                var total = LibraryRemover.Outcome()
+                for (index, album) in wanted.enumerated() {
+                    if flag.isCancelled { break }
+                    Task { @MainActor in model.progress?.detail = album.title }
+                    progress(index, wanted.count)
+                    guard let root = places.values.first(where: { (album.root + "/").hasPrefix($0.path + "/") }) else {
+                        total.failures.append("\(album.title) : emplacement introuvable")
+                        continue
+                    }
+                    let one = LibraryRemover.delete(album, root: root)
+                    total.freed += one.freed
+                    total.removed += one.removed
+                    total.trashed += one.trashed
+                    total.failures += one.failures
+                }
+                return total
+            }, completion: { [weak self] outcome in
+                guard let self else { return }
+                let gone = Set(outcome.removed)
+                self.tracks.removeAll { gone.contains($0.path) }
+                for (id, root) in places { SourceIndex.save(self.tracks, id: id, root: root) }
+                self.selected = []
+                self.regroup()
+                if outcome.failures.isEmpty {
+                    model.toast(wanted.count == 1 ? "« \(wanted[0].title) » supprimé" : counted(wanted.count, "album supprimé", "albums supprimés"),
+                                AppModel.size(outcome.freed) + " libérés" + (outcome.trashed > 0 ? ", fichiers mis à la corbeille." : "."))
+                } else {
+                    model.report = ReportSheet(title: "Suppression incomplète",
+                                               message: counted(outcome.removed.count, "fichier supprimé", "fichiers supprimés") + ".",
+                                               lines: outcome.failures.map { "Échec — \($0)" }, kind: .warning,
+                                               subjects: wanted.map { model.subject($0) })
+                }
+            })
+        }
+    }
+
+    // MARK: Sending
+
+    func send(_ ids: [String]) {
+        let wanted = albums.filter { ids.contains($0.id) }
+        model?.sendFromLibrary(wanted)
+    }
+}
+
+extension AppModel {
+    /// Copies library albums onto the open card, one folder each, completed and after confirmation.
+    func sendFromLibrary(_ albums: [LibraryAlbum]) {
+        guard !albums.isEmpty, !isBusy else { return }
+        guard source != nil else { message = "Ouvrez d'abord une carte SD (ou un dossier) : c'est là que les albums seront copiés."; return }
+        let existing = library.onCard
+        let incomplete = completeOnline ? albums.filter { !existing.contains($0.matchKey) && !library.onlineNeeds($0).isEmpty } : []
+        guard !incomplete.isEmpty else { confirmSend(albums); return }
+        let start = { [weak self] in
+            UserDefaults.standard.set(true, forKey: "completeOnlineAccepted")
+            self?.searchOnline(incomplete) { self?.confirmSend(albums) }
+        }
+        if UserDefaults.standard.bool(forKey: "completeOnlineAccepted") { start(); return }
+        confirmation = Confirmation(
+            title: "Compléter en ligne avant l'envoi",
+            summary: (incomplete.count == 1 ? "Il manque des titres, l'année ou la pochette à cet album." : "Il manque des titres, l'année ou la pochette à " + counted(incomplete.count, "album", "albums") + "."),
+            lines: ["Le titre et l'artiste de ces albums sont envoyés à musicbrainz.org ; la pochette vient de coverartarchive.org.",
+                    "Ce qui est trouvé va dans la copie sur la carte. Les fichiers de la collection ne sont pas modifiés.",
+                    "Cette question n'est posée qu'une fois ; l'option se coupe dans Réglages → Recherche en ligne."],
+            warning: nil, confirmLabel: "Chercher et continuer", subjects: incomplete.map { subject($0) }, action: start)
+    }
+
+    /// Asks MusicBrainz for what the albums lack, one after the other, showing what comes back.
+    private func searchOnline(_ albums: [LibraryAlbum], then: @escaping @MainActor () -> Void) {
+        let flag = CancelFlag()
+        cancelFlag = flag
+        var panel = Progress(title: "Recherche en ligne…", keepsPlaying: true)
+        panel.total = albums.count
+        panel.place = .online
+        progress = panel
+        let search = onlineSearch
+        urgentSearch = true
+        Task { [weak self] in
+            defer { self?.urgentSearch = false }
+            var failure: String?
+            var misses = 0
+            for (index, album) in albums.enumerated() {
+                guard let self, !flag.isCancelled else { break }
+                let needs = self.library.onlineNeeds(album)
+                var wanted: [String] = []
+                if needs.titles > 0 { wanted.append(counted(needs.titles, "titre", "titres")) }
+                if needs.year { wanted.append("année") }
+                if needs.cover { wanted.append("pochette") }
+                self.progress?.albumTitle = album.title
+                self.progress?.albumArtist = album.artist
+                self.progress?.coverHash = album.coverHash
+                self.progress?.stage = "Cherche : " + wanted.joined(separator: ", ")
+                self.progress?.note = ""
+                do {
+                    let found = try await SendCompletion.fetch(album, needs: needs, search: search)
+                    self.library.remember(found, for: album)
+                    var news: [String] = []
+                    if !found.titles.isEmpty { news.append(counted(found.titles.count, "titre trouvé", "titres trouvés")) }
+                    if found.year.count == 4 { news.append("année \(found.year)") }
+                    if !found.pictureHash.isEmpty { news.append("pochette trouvée") }
+                    self.progress?.coverHash = self.library.album(album.id)?.coverHash ?? album.coverHash
+                    self.progress?.stage = news.isEmpty ? "Rien d'assez sûr en ligne" : ""
+                    self.progress?.note = news.joined(separator: " · ")
+                    misses = 0
+                } catch {
+                    // This album goes as it is and will be searched again next time. Two failures in a row:
+                    // no network or the service is down, the rest is sent with what the files hold.
+                    failure = error.localizedDescription
+                    misses += 1
+                    self.progress?.stage = "Service indisponible : envoyé tel quel"
+                    if misses >= 2 { break }
+                }
+                if self.progress?.firstDone == nil { self.progress?.firstDone = Date() }
+                self.progress?.done = index + 1
+                // Leaves the time to see what was found.
+                if !(self.progress?.note ?? "").isEmpty { try? await Task.sleep(nanoseconds: 900_000_000) }
+            }
+            guard let self else { return }
+            self.progress = nil
+            if flag.isCancelled { return }
+            if let failure { self.toast("Recherche en ligne interrompue", failure + " — l'envoi continue avec ce que les fichiers contiennent.", kind: .info) }
+            then()
+        }
+    }
+
+    private func confirmSend(_ stale: [LibraryAlbum]) {
+        guard let source else { return }
+        // The albums as they are now: a cover may just have been found.
+        let albums = stale.map { library.album($0.id) ?? $0 }
+        let existing = library.onCard
+        let converter = converter
+        var completions: [String: AlbumCompletion] = [:]
+        for album in albums { completions[album.matchKey] = library.completion(for: album) }
+        let result = LibrarySender.plan(albums, root: source, existing: existing, converterAvailable: converter != nil, completions: completions,
+                                        separator: sendNameSeparator)
+        let plan = result.plan
+        let sent = albums.filter { album in !result.alreadyThere.contains { $0.id == album.id } }
+        var lines: [String] = []
+        // What the copies gain, and what they will still lack.
+        for album in sent {
+            let summary = SendCompletion.summary(album, known: completions[album.matchKey])
+            let prefix = sent.count == 1 ? "" : "\(album.title) — "
+            if !summary.gains.isEmpty { lines.append(prefix + "Complété : " + summary.gains.joined(separator: ", ")) }
+            if !summary.lacks.isEmpty { lines.append(prefix + "Restera sans " + summary.lacks.joined(separator: " ni ")) }
+        }
+        lines += result.alreadyThere.map { "Sauté — \($0.title) : déjà sur la carte" }
+        if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "fichier déjà présent, sauté", "fichiers déjà présents, sautés")) }
+        if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "fichier OGG refusé", "fichiers OGG refusés") + ". \(Converter.installHint)") }
+        guard !plan.items.isEmpty else {
+            report = ReportSheet(title: "Rien à envoyer", message: result.alreadyThere.isEmpty ? "Aucun fichier à copier." : "Ces albums sont déjà sur la carte.", lines: lines)
+            return
+        }
+        guard plan.hasEnoughSpace else {
+            report = ReportSheet(title: "Pas assez de place", message: "Il faut \(AppModel.size(plan.totalBytes)), il reste \(AppModel.size(plan.freeBytes)) sur « \(source.lastPathComponent) ».", lines: [], kind: .warning)
+            return
+        }
+        // The importer goes folder by folder: the panel follows the same order.
+        let ordered = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value)
+        let byFolder = Dictionary(sent.map { album in
+            (source.appendingPathComponent(LibrarySender.folderName(for: album, year: completions[album.matchKey]?.year ?? ""), isDirectory: true).path, album)
+        }, uniquingKeysWith: { first, _ in first })
+        let albumCount = Set(plan.items.map(\.destinationFolder)).count
+        // Sending was asked for: it starts right away, and "Annuler" in the panel stops it.
+        let model = self
+        let gains = lines.filter { $0.contains("Complété : ") || $0.contains("Restera sans ") }
+        self.run("Envoi sur « \(source.lastPathComponent) »…", keepsPlaying: true, work: { progress, flag in
+            // Says which file is on its way: a FLAC to convert takes a while.
+            let report: @Sendable (Int, Int) -> Void = { done, total in
+                progress(done, total)
+                guard done < ordered.count else { return }
+                let item = ordered[done]
+                let album = byFolder[item.destinationFolder.path]
+                Task { @MainActor in
+                    model.progress?.albumTitle = album?.title ?? item.destinationFolder.lastPathComponent
+                    model.progress?.albumArtist = album?.artist ?? ""
+                    model.progress?.coverHash = album?.coverHash ?? ""
+                    model.progress?.stage = item.needsConversion ? "Tags et pochette ajoutés" : "Copie, tags et pochette"
+                    model.progress?.conversion = item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : ""
+                    model.progress?.detail = item.destinationName
+                }
+            }
+            report(0, plan.items.count)
+            return Importer.run(plan, converter: converter, progress: report, shouldContinue: { !flag.isCancelled })
+        }, completion: { report in
+            self.refresh(Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path })
+            self.library.selecting = false
+            // All went well: a notice is enough. Anything to read (failures, skipped files) keeps its window.
+            // After the refresh, with the covers as they are now.
+            let sheet = self.reportSheet("Envoi terminé", report, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })
+            if sheet.kind == .success, sheet.lines.isEmpty {
+                let what = sent.count == 1 ? "« \(sent[0].title) » envoyé" : counted(albumCount, "album envoyé", "albums envoyés")
+                self.toast(what + " sur « \(source.lastPathComponent) »", ([sheet.message ?? ""] + gains).filter { !$0.isEmpty }.joined(separator: " "))
+            } else {
+                var sheet = sheet
+                sheet.lines = gains + sheet.lines
+                self.report = sheet
+            }
+        })
+}
+}
+
+// MARK: - Views
+
+/// The cover of a library album, from the saved miniatures.
+struct LibraryCover: View {
+    @EnvironmentObject var store: LibraryStore
+    let hash: String
+    var radius: CGFloat = 10
+
+    var body: some View {
+        Color.clear.aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image = store.image(hash) {
+                    Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    ZStack {
+                        Rectangle().fill(.quaternary)
+                        Image(systemName: "music.note").font(.system(size: 40)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+struct LibraryTile: View {
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let album: LibraryAlbum
+    let onCard: Bool
+    @State private var hovered = false
+
+    var body: some View {
+        let isSelected = store.selected.contains(album.id)
+        VStack(alignment: .leading, spacing: 7) {
+            LibraryCover(hash: album.coverHash)
+                .overlay(alignment: .topLeading) {
+                    if store.selecting {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.accentColor : .black.opacity(0.35))
+                            .shadow(radius: 2).padding(7)
+                    } else if onCard {
+                        Label("Sur la carte", systemImage: "checkmark").font(.caption2.weight(.semibold)).foregroundStyle(.white)
+                            .padding(.horizontal, 7).padding(.vertical, 3).background(.green, in: Capsule()).padding(7)
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if hovered, !store.selecting {
+                        CoverButton(symbol: "trash.fill") { store.delete([album.id]) }
+                            .padding(8)
+                            .help("Supprimer de la collection… (une confirmation est demandée)")
+                    } else if !album.isSure {
+                        Image(systemName: "questionmark").font(.caption.weight(.bold)).foregroundStyle(.white)
+                            .frame(width: 22, height: 22).background(.orange, in: Circle()).padding(7)
+                            .help(album.reasons.joined(separator: "\n"))
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    let playing = player.libraryAlbumID == album.id
+                    if (hovered && !store.selecting) || playing {
+                        CoverButton(symbol: playing && player.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor, side: 38) {
+                            if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }
+                        }
+                        .padding(8)
+                    }
+                }
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: isSelected || store.pointedAlbum == album.id ? 3 : 0) }
+                .animation(.easeOut(duration: 0.25), value: store.pointedAlbum)
+                .shadow(color: .black.opacity(hovered ? 0.5 : 0.3), radius: hovered ? 12 : 5, y: hovered ? 6 : 2)
+                .scaleEffect(hovered ? 1.025 : 1)
+                .animation(.easeOut(duration: 0.15), value: hovered)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(album.title).font(.callout.weight(.medium)).lineLimit(1)
+                Text([album.artist, album.year].filter { !$0.isEmpty }.joined(separator: " · ") + " ")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.horizontal, 2)
+        }
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+    }
+}
+
+/// A library on screen: its albums as a grid, to browse, select and send to the card.
+struct LibraryBrowser: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let library: LibraryInfo
+
+    /// Chips of the album grid: state filters, then genre and place.
+    private var filters: some View {
+        let onCard = store.onCard
+        let places = store.sources(of: library).filter { store.root($0) != nil }
+        let details = store.genreFilter.map { family in
+            Array(Set(store.albums.filter { $0.genre == family }.map(\.genreDetail).filter { !$0.isEmpty })).sorted()
+        } ?? []
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(LibraryFilter.allCases) { filter in
+                    Chip(title: filter.label, count: store.count(filter, onCard: onCard),
+                         tint: filter == .toCheck ? .orange : .accentColor, selected: store.filter == filter) { store.filter = filter }
+                }
+                Divider().frame(height: 18)
+                PopMenu(items: [PopItem(title: "Tous les genres", icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
+                        + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
+                            PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
+                        }) { Label(store.genreFilter ?? "Genre", systemImage: "guitars") }
+                    .controlSize(.regular)
+                if store.genreFilter != nil {
+                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Tous les genres")
+                }
+                ForEach(details, id: \.self) { detail in
+                    Chip(title: detail, count: nil, tint: .accentColor, selected: store.detailFilter == detail) {
+                        store.detailFilter = store.detailFilter == detail ? nil : detail
+                    }
+                }
+                if places.count > 1 {
+                    PopMenu(items: [PopItem(title: "Tous les emplacements", icon: "square.stack.3d.up", checked: store.sourceFilter == nil) { store.sourceFilter = nil }]
+                            + places.map { place in
+                                PopItem(title: place.label, icon: "externaldrive", checked: store.sourceFilter == place.id) { store.sourceFilter = place.id }
+                            }) { Label(places.first { $0.id == store.sourceFilter }?.label ?? "Emplacement", systemImage: "externaldrive") }
+                        .controlSize(.regular)
+                }
+            }
+            .padding(.horizontal, 24).padding(.bottom, 10)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Picker("", selection: $store.mode) {
+                ForEach(LibraryMode.allCases) { mode in Label(mode.label, systemImage: mode.icon).tag(mode) }
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 300)
+            .disabled(!store.search.isEmpty)
+            Spacer(minLength: 12)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Artiste, album, titre ou genre", text: $store.search).textFieldStyle(.plain)
+                if !store.search.isEmpty {
+                    Button { store.search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Color.primary.opacity(0.07), in: Capsule())
+            .frame(maxWidth: 300)
+            PopMenu(items: LibrarySort.allCases.map { sort in
+                PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
+            }) { Label("Trier", systemImage: "arrow.up.arrow.down") }
+            .controlSize(.regular)
+            Button { store.selecting.toggle() } label: {
+                Label(store.selecting ? "Terminer" : "Sélectionner", systemImage: store.selecting ? "xmark" : "checkmark.circle")
+            }
+            .controlSize(.regular)
+            .help("Choisir plusieurs albums à envoyer sur la carte (ou ⌘-clic sur les pochettes)")
+        }
+        .padding(.horizontal, 24).padding(.vertical, 12)
+    }
+
+    private func tap(_ album: LibraryAlbum) {
+        if store.selecting || NSEvent.modifierFlags.contains(.command) {
+            store.selecting = true
+            if store.selected.contains(album.id) { store.selected.remove(album.id) } else { store.selected.insert(album.id) }
+        } else {
+            store.openAlbum = album.id
+        }
+    }
+
+    /// What a drag carries: the selection when the album is part of it, else the album alone.
+    private func dragged(_ album: LibraryAlbum) -> [String] {
+        store.selected.contains(album.id) ? Array(store.selected) : [album.id]
+    }
+
+    private var selectionBar: some View {
+        let chosen = store.albums.filter { store.selected.contains($0.id) }
+        return HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
+            Text(chosen.isEmpty ? "Cliquez sur les albums à envoyer"
+                 : counted(chosen.count, "album", "albums") + " · " + AppModel.size(chosen.reduce(Int64(0)) { $0 + $1.bytes }))
+                .font(.callout.weight(.medium))
+            Spacer()
+            if chosen.count > 1 {
+                Button("Fusionner en un album") { store.join(chosen.map(\.id)) }
+                    .help("Ces albums n'en font qu'un : le choix est mémorisé, les fichiers ne sont pas modifiés")
+            }
+            Button("Supprimer…") { store.delete(chosen.map(\.id)) }.disabled(chosen.isEmpty)
+                .help("Effacer ces albums de la collection, après confirmation")
+            Button("Tout désélectionner") { store.selected = [] }.disabled(chosen.isEmpty)
+            Button { store.send(chosen.map(\.id)) } label: { Label("Envoyer sur la carte", systemImage: "sdcard") }
+                .buttonStyle(.pill(.primary)).disabled(chosen.isEmpty || model.source == nil)
+                .help(model.source == nil ? "Insérez une carte SD, ou ouvrez un dossier de destination" : "Copier ces albums sur la carte")
+        }
+        .controlSize(.regular)
+        .padding(.horizontal, 20).padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func grid(_ albums: [LibraryAlbum], onCard: Set<String>) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20)], spacing: 22) {
+                    ForEach(albums) { album in
+                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            .onTapGesture { tap(album) }
+                            .onDrag {
+                                store.dragging = dragged(album)
+                                return NSItemProvider(object: store.dragging.joined(separator: "\n") as NSString)
+                            }
+                            .contextMenu {
+                                Button("Ouvrir") { store.openAlbum = album.id }
+                                Button("Lire") { player.play(in: album, cover: store.image(album.coverHash)) }
+                                Button("Envoyer sur la carte") { store.send(dragged(album)) }.disabled(model.source == nil)
+                                Divider()
+                                Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) }
+                                Divider()
+                                Button("Supprimer de la collection…", role: .destructive) { store.delete(dragged(album)) }
+                            }
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+                .scrollTargetLayout()
+            }
+            // Back from the card or from an album: the grid is where it was left.
+            .scrollPosition(id: Binding(get: { store.gridScroll[library.id] }, set: { store.gridScroll[library.id] = $0 }), anchor: .top)
+            .overlay {
+                if albums.isEmpty, !model.isBusy {
+                    VStack(spacing: 10) {
+                        Image(systemName: store.albums.isEmpty ? "music.note.house" : "magnifyingglass").font(.system(size: 40)).foregroundStyle(.secondary)
+                        Text(store.albums.isEmpty ? "Cette bibliothèque n'a pas encore été lue." : "Aucun album ne correspond.")
+                            .font(.title3).foregroundStyle(.secondary)
+                        if store.albums.isEmpty { Button("Lire la bibliothèque") { store.refresh() } }
+                    }
+                }
+            }
+            // Asked from the player bar: bring the album being played into view.
+            .onChange(of: store.pointedAlbum) { _, id in
+                if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+            }
+            .onAppear {
+                if let id = store.pointedAlbum { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) } }
+            }
+        }
+    }
+
+    var body: some View {
+        let onCard = store.onCard
+        let albums = store.visible(onCard: onCard)
+        VStack(spacing: 0) {
+            header
+            if !store.isConnected(library) {
+                Label("« \(library.name) » n'est pas connectée : vous voyez son dernier état connu. Montez le volume pour écouter ou envoyer.", systemImage: "wifi.slash")
+                    .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).padding(.bottom, 8)
+            }
+            if !store.search.isEmpty {
+                LibrarySearchResults()
+            } else if store.mode == .artists {
+                LibraryArtistsGrid()
+            } else if store.mode == .genres {
+                LibraryGenresGrid()
+            } else {
+                filters
+                grid(albums, onCard: onCard)
+            }
+            if store.selecting { selectionBar }
+        }
+    }
+}
+
+/// One album of a library: read-only, to listen to, check and send.
+struct LibraryAlbumPage: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let album: LibraryAlbum
+
+    private var facts: String {
+        let minutes = album.duration / 60_000
+        let duration = minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))"
+            : minutes >= 1 ? "\(minutes) min" : "\(album.duration / 1000) s"
+        var parts = [counted(album.tracks.count, "piste", "pistes"), duration, Quality.text(album.tracks), AppModel.size(album.bytes)]
+        if album.discs.count > 1 { parts.insert("\(album.discs.count) disques", at: 1) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var backdrop: some View {
+        ZStack {
+            if let image = store.image(album.coverHash) {
+                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                    .frame(maxWidth: .infinity).frame(height: 420).blur(radius: 70).opacity(0.55).clipped()
+                    .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
+            }
+        }
+        .frame(height: 420).allowsHitTesting(false)
+    }
+
+    private var actions: some View {
+        let playing = player.libraryAlbumID == album.id
+        let onCard = store.onCard.contains(album.matchKey)
+        return HStack(spacing: 10) {
+            Button {
+                if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }
+            } label: {
+                if playing { Label(player.isPlaying ? "Pause" : "Reprendre", systemImage: player.isPlaying ? "pause.fill" : "play.fill") }
+                else { Label("Lire", systemImage: "play.fill") }
+            }
+            Button { store.send([album.id]) } label: { Label(onCard ? "Déjà sur la carte" : "Envoyer sur la carte", systemImage: onCard ? "checkmark" : "sdcard") }
+                .buttonStyle(.pill(.primary)).disabled(model.source == nil || onCard)
+                .help(model.source == nil ? "Insérez une carte SD, ou ouvrez un dossier de destination" : "Copier cet album sur la carte, converti et corrigé selon le profil")
+            PopMenu(items: [
+                PopItem(title: "Afficher dans le Finder", icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
+            ] + (album.ownCoverHash.isEmpty ? [
+                album.onlineCoverHash.isEmpty
+                    ? PopItem(title: "Chercher une pochette en ligne", icon: "globe") { store.searchCover(for: album) }
+                    : PopItem(title: "Retirer la pochette trouvée en ligne", icon: "photo.badge.minus") { store.removeOnlineCover(for: album) },
+            ] : []) + [
+                PopItem(title: "Regrouper tout le dossier en un album", icon: "arrow.triangle.merge", dividerBefore: true) { store.mergeFolder(of: album) },
+                PopItem(title: "Séparer le dossier par tag album", icon: "arrow.triangle.branch") { store.splitFolder(of: album); store.openAlbum = nil },
+                PopItem(title: "Oublier mes corrections", icon: "arrow.uturn.backward") { store.forgetCorrections(for: album) },
+                PopItem(title: "Supprimer de la collection…", icon: "trash", destructive: true, dividerBefore: true) { store.delete([album.id]) },
+            ]) { Label("Plus", systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+        }
+        .controlSize(.large)
+    }
+
+    private var header: some View {
+        HStack(alignment: .bottom, spacing: 28) {
+            LibraryCover(hash: album.coverHash, radius: 8).frame(width: 230, height: 230)
+                .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 5) {
+                    if album.isSure {
+                        Label(album.manual ? "Regroupé par vos soins" : "Album reconnu", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    ForEach(album.reasons, id: \.self) { reason in
+                        Label { Text(reason) } icon: { Image(systemName: "questionmark.circle.fill").foregroundStyle(.orange) }
+                    }
+                }
+                .font(.callout.weight(.medium))
+                Text(album.title).font(.system(size: 38, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
+                if !album.artist.isEmpty {
+                    let artist = store.artists.first { $0.id == LibraryBrowse.artistKey(album.artist) && !LibraryBrowse.isVarious(album) }
+                    Button { if let artist { store.openAlbum = nil; store.openArtist = artist.id } } label: {
+                        Text(album.artist + (album.year.isEmpty ? "" : " · " + album.year)).font(.title2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .buttonStyle(.plain).disabled(artist == nil)
+                    .help(artist == nil ? "" : "Voir tous les albums de \(album.artist)")
+                }
+                HStack(spacing: 8) {
+                    PopMenu(items: (Genres.families + [Genres.none]).map { family in
+                        PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: album.genre == family) {
+                            store.setGenre(family == Genres.none ? "" : family, for: album)
+                        }
+                    } + [PopItem(title: "Revenir au genre des fichiers", icon: "arrow.uturn.backward", dividerBefore: true) { store.setGenre(nil, for: album) }]) {
+                        Label(album.genre + (album.genreDetail.isEmpty ? "" : " · " + album.genreDetail) + (album.genreDeduced ? " (déduit)" : ""), systemImage: "guitars")
+                    }
+                    .controlSize(.small)
+                    .help(album.genreDeduced ? "Genre déduit des autres albums de l'artiste ; cliquez pour le changer" : "Changer le genre : gardé dans l'application, les fichiers ne sont pas modifiés")
+                    Text(facts).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Text(album.folders.count == 1 ? album.folders[0] : "\(album.folders.count) dossiers sous \(album.root)")
+                    .font(.caption).foregroundStyle(.tertiary).textSelection(.enabled).lineLimit(1).truncationMode(.head)
+                actions.padding(.top, 12)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Back to the grid, and from album to album within what the grid shows (its filter, search and order).
+    private var navigation: some View {
+        let list = store.visible(onCard: store.onCard)
+        let index = list.firstIndex { $0.id == album.id }
+        return HStack(spacing: 8) {
+            Button { store.openAlbum = nil } label: {
+                HStack(spacing: 5) { Image(systemName: "chevron.left"); Text(store.openArtist == nil ? "Retour aux albums" : "Retour à l'artiste") }
+            }
+            .keyboardShortcut(.cancelAction)
+            .help("Revenir à la grille de « \(store.active?.name ?? "la bibliothèque") » (Échap)")
+            Spacer()
+            if let index {
+                Text("\(store.filter == .all ? "Album" : store.filter.label) \(index + 1) sur \(list.count)")
+                    .font(.callout).foregroundStyle(.secondary).padding(.trailing, 4)
+                Button { store.openAlbum = list[index - 1].id } label: { Label("Précédent", systemImage: "chevron.left") }
+                    .disabled(index == 0)
+                    .help(index > 0 ? "Album précédent : \(list[index - 1].title)" : "Premier album")
+                Button { store.openAlbum = list[index + 1].id } label: {
+                    HStack(spacing: 5) { Text("Suivant"); Image(systemName: "chevron.right") }
+                }
+                .disabled(index + 1 >= list.count)
+                .help(index + 1 < list.count ? "Album suivant : \(list[index + 1].title)" : "Dernier album")
+            }
+        }
+    }
+
+    private func row(_ track: LibraryTrack) -> some View {
+        LibraryTrackRow(track: track, album: album)
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                navigation
+                header
+                VStack(spacing: 2) {
+                    HStack(spacing: 10) {
+                        Text("").frame(width: 30)
+                        Text("N°").frame(width: 36, alignment: .leading)
+                        Text("Titre").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Artiste").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Qualité").frame(width: 110, alignment: .trailing)
+                        Image(systemName: "clock").frame(width: 50, alignment: .trailing)
+                    }
+                    .font(.caption.weight(.semibold)).textCase(.uppercase).kerning(0.5).foregroundStyle(.tertiary)
+                    .padding(.horizontal, 12).padding(.bottom, 6)
+                    Divider().padding(.bottom, 4)
+                    ForEach(album.discs, id: \.self) { disc in
+                        if album.discs.count > 1 {
+                            Label("Disque \(disc)", systemImage: "opticaldisc").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 2)
+                        }
+                        ForEach(album.tracks.filter { $0.disc == disc }) { track in row(track).id(track.path) }
+                    }
+                }
+            }
+            .frame(maxWidth: 1080, alignment: .leading)
+            .padding(.horizontal, 32).padding(.top, 16).padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
+            .background(alignment: .top) { backdrop }
+        }
+        // Opened from the player bar: the track being played is brought into view.
+        .onAppear {
+            if let playing = album.tracks.first(where: { player.isCurrent($0.url) }) { proxy.scrollTo(playing.path, anchor: .center) }
+        }
+        }
+    }
+}
+
+struct LibraryTrackRow: View {
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let track: LibraryTrack
+    let album: LibraryAlbum
+    /// In search results: the album replaces the artist column's second half.
+    var showsAlbum = false
+    @State private var hovered = false
+
+    var body: some View {
+        let current = player.isCurrent(track.url)
+        let playable = track.kind != nil && track.kind != .ogg
+        HStack(spacing: 10) {
+            Button {
+                if current { player.toggle() } else { player.play(track.url, in: album, cover: store.image(album.coverHash)) }
+            } label: {
+                Group {
+                    if current && player.isPlaying && !hovered {
+                        Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.accentColor)
+                    } else {
+                        Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill")
+                            .foregroundStyle(current ? Color.accentColor : hovered ? Color.primary : Color.primary.opacity(0.25))
+                    }
+                }
+                .frame(width: 30, height: 30)
+                .background(hovered && playable ? Color.primary.opacity(0.1) : .clear, in: Circle())
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain).disabled(!playable)
+            Text(track.number.map(String.init) ?? "–").frame(width: 36, alignment: .leading).foregroundStyle(.secondary).monospacedDigit()
+            Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.body.weight(.medium))
+                .italic(track.title.isEmpty)
+                .foregroundStyle(current ? Color.accentColor : .primary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(showsAlbum ? [track.artist, album.title].filter { !$0.isEmpty }.joined(separator: " — ") : track.artist)
+                .foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(Quality.text(track)).font(.caption).monospacedDigit().foregroundStyle(Quality.tint(track))
+                .frame(width: 110, alignment: .trailing).lineLimit(1)
+            Text(Player.clock(Double(track.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                .frame(width: 50, alignment: .trailing)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 5)
+        .background(current ? Color.accentColor.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 9))
+        .onHover { hovered = $0 }
+        .help(track.path)
+    }
+}

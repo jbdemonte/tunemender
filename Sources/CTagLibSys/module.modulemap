@@ -1,0 +1,5 @@
+module CTagLibSys [system] {
+    header "empty.h"
+    link "tag"
+    export *
+}
