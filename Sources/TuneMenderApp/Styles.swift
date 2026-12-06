@@ -217,24 +217,6 @@ struct MenuChip: View {
     }
 }
 
-/// One of the views of the collection, as a large title: the one shown is bright, the others wait dimmed.
-struct ModeTitle: View {
-    let title: String
-    let selected: Bool
-    let action: () -> Void
-    @State private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                .foregroundStyle(selected ? Color.primary : Color.primary.opacity(hovered ? 0.6 : 0.32))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: hovered)
-    }
-}
 
 /// One tab of a row of states: its name, its count, and a line under the one shown.
 struct FilterTab: View {

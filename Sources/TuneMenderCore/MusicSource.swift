@@ -74,7 +74,7 @@ public struct MusicSource: Codable, Identifiable, Equatable, Sendable {
         self.id = id; self.media = media; self.subpath = subpath; self.volumeName = volumeName; self.lastPath = lastPath; self.remount = remount
     }
 
-    static func slashed(_ path: String) -> String { path.hasSuffix("/") ? path : path + "/" }
+    public static func slashed(_ path: String) -> String { path.hasSuffix("/") ? path : path + "/" }
 
     /// The volume a folder lies on: the one with the longest mount point above it.
     public static func volume(of folder: URL, in volumes: [MountedVolume]) -> MountedVolume? {

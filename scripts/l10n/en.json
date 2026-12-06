@@ -133,5 +133,14 @@
    "other": "%lld tracks left as is"
   }
  },
- "strings": {}
+ "strings": {
+  "Choose a folder of “%@” to read again": "Choose a folder of “%@” to read again",
+  "Filter": "Filter",
+  "One folder…": "One folder…",
+  "The whole collection": "The whole collection",
+  "updated %@": "updated %@",
+  "updated just now": "updated just now",
+  "“%1$@” is not in “%2$@”: add it as a location first.": "“%1$@” is not in “%2$@”: add it as a location first.",
+  "“%@” up to date": "“%@” up to date"
+ }
 }
