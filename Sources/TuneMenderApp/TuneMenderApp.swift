@@ -1524,7 +1524,17 @@ struct AlbumDetailView: View {
                                           style: StrokeStyle(lineWidth: coverTargeted ? 3 : 1, dash: coverTargeted ? [] : [5]))
                     }
                 }
+                // Dropped on another drive of the left column, the album is copied there.
+                .onDrag {
+                    model.draggingAlbums = [album.folder]
+                    return NSItemProvider(object: album.displayName as NSString)
+                }
                 .onDrop(of: Drops.types, isTargeted: $coverTargeted) { providers in
+                    // The album itself, let go where it was taken: not a picture.
+                    if !model.draggingAlbums.isEmpty, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) {
+                        model.draggingAlbums = []
+                        return false
+                    }
                     Drops.imageData(from: providers) { data in
                         if let data {
                             model.setChosenCover(data, for: album)

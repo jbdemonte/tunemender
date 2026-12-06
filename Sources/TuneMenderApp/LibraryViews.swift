@@ -1503,6 +1503,7 @@ struct LibraryAlbumPage: View {
         HStack(alignment: .bottom, spacing: 28) {
             LibraryCover(hash: album.coverHash, radius: 10).frame(width: 230, height: 230)
                 .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                .modifier(AlbumsDrag(ids: [album.id]))
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 5) {
                     if album.isSure {
@@ -1569,6 +1570,7 @@ struct LibraryAlbumPage: View {
 
     private func row(_ track: LibraryTrack) -> some View {
         LibraryTrackRow(track: track, album: album)
+            .modifier(AlbumsDrag(ids: [album.id]))
     }
 
     var body: some View {

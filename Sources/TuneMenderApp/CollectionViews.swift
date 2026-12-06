@@ -132,6 +132,7 @@ struct LibraryArtistsGrid: View {
                                    caption: counted(artist.albums.count, "album", "albums")
                                        + (artist.appearsOn.isEmpty ? "" : " · +\(artist.appearsOn.count)"), round: true)
                             .onTapGesture { store.openArtist = artist.id }
+                            .modifier(AlbumsDrag(ids: artist.albums))
                             .help(artist.appearsOn.isEmpty ? artist.name : L("%1$@ also appears on %2$@", "\(artist.name)", "\(counted(artist.appearsOn.count, "other album", "other albums"))"))
                     }
                 }
@@ -161,6 +162,7 @@ struct LibraryGenresGrid: View {
                                 store.filter = .all
                                 store.mode = .albums
                             }
+                            .modifier(AlbumsDrag(ids: albums.map(\.id)))
                     }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 28).padding(.top, 10)
@@ -205,6 +207,7 @@ struct LibrarySearchResults: View {
                             MosaicTile(hashes: artist.covers, symbol: "music.mic", title: artist.name,
                                        caption: counted(artist.albums.count, "album", "albums"), round: true)
                                 .onTapGesture { store.openArtist = artist.id }
+                                .modifier(AlbumsDrag(ids: artist.albums))
                         }
                     }
                 }
@@ -225,6 +228,7 @@ struct LibrarySearchResults: View {
                             if let album = store.album(hit.albumID) {
                                 HStack(spacing: 0) {
                                     LibraryTrackRow(track: hit.track, album: album, showsAlbum: true)
+                                        .modifier(AlbumsDrag(ids: [album.id]))
                                     Button { store.openAlbum = album.id } label: { Image(systemName: "chevron.right") }
                                         .buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8)
                                         .help(L("Open “%@”", "\(album.title)"))
@@ -466,6 +470,20 @@ struct CollectionPlacesView: View {
         .onAppear { name = library?.name ?? "" }
         // The last location removed, the collection goes with it.
         .onChange(of: library == nil) { _, gone in if gone { model.editedCollection = nil } }
+    }
+}
+
+/// Albums of the collection are dragged to a drive from wherever they show: an artist or a genre carries all
+/// its albums, a track or a cover its album.
+struct AlbumsDrag: ViewModifier {
+    @EnvironmentObject var store: LibraryStore
+    let ids: [String]
+
+    func body(content: Content) -> some View {
+        content.onDrag {
+            store.dragging = ids
+            return NSItemProvider(object: ids.joined(separator: "\n") as NSString)
+        }
     }
 }
 
