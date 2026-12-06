@@ -259,64 +259,58 @@ struct LibraryArtistPage: View {
     @EnvironmentObject var player: Player
     let artist: LibraryArtist
 
+    /// Their own albums, or those they only appear on.
+    @State private var showsGuest = false
+
     var body: some View {
         let own = artist.albums.compactMap { store.album($0) }
         let guest = artist.appearsOn.compactMap { store.album($0) }
         let onCard = store.onCard
         let playing = player.libraryAlbumID == "artist:" + artist.id
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack {
-                    BackLink(title: L("Back")) { store.openArtist = nil }
+        let shown = showsGuest && !guest.isEmpty ? guest : own
+        // The same page as the rest of the collection: a head on two lines, then the grid.
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    BackLink(title: artist.name, large: true) { store.openArtist = nil }
                         .keyboardShortcut(.cancelAction)
-                    Spacer()
-                }
-                HStack(alignment: .bottom, spacing: 28) {
-                    CoverMosaic(hashes: artist.covers, symbol: "music.mic", radius: 400).frame(width: 190, height: 190)
-                        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(L("Artist")).font(.callout.weight(.medium)).foregroundStyle(.secondary)
-                        Text(artist.name).font(.system(size: 38, weight: .bold)).lineLimit(2).minimumScaleFactor(0.6)
-                        Text([counted(own.count, "album", "albums"), counted(own.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
-                              AppModel.size(own.reduce(Int64(0)) { $0 + $1.bytes }),
-                              Array(Set(own.map(\.genre).filter { $0 != Genres.none })).sorted().joined(separator: ", ")]
-                            .filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                        HStack(spacing: 10) {
-                            Button {
-                                if playing { player.toggle() }
-                                else {
-                                    let tracks = own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks)
-                                    player.play(tracks: tracks, id: "artist:" + artist.id, name: artist.name, cover: artist.covers.first.flatMap { store.image($0) })
-                                }
-                            } label: {
-                                Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
-                            }
-                            Button { store.send(own.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
-                                .buttonStyle(.pill(.primary)).disabled(model.source == nil)
-                                .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy all their albums to the drive; those already there are skipped"))
+                        .help(L("Back") + " (Esc)")
+                    Text([counted(own.count, "album", "albums"), counted(own.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
+                          AppModel.size(own.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 12)
+                    Button {
+                        if playing { player.toggle() }
+                        else {
+                            let tracks = own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks)
+                            player.play(tracks: tracks, id: "artist:" + artist.id, name: artist.name, cover: artist.covers.first.flatMap { store.image($0) })
                         }
-                        .controlSize(.large).padding(.top, 12)
+                    } label: {
+                        Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
+                    }
+                    Button { store.send(own.map(\.id)) } label: { Label(L("Send to drive"), systemImage: "sdcard") }
+                        .buttonStyle(.pill(.primary)).disabled(model.source == nil)
+                        .help(model.source == nil ? L("Insert an SD card or a USB drive, or open a destination folder") : L("Copy all their albums to the drive; those already there are skipped"))
+                }
+                HStack(spacing: 26) {
+                    FilterTab(title: L("Albums"), count: own.count, selected: !(showsGuest && !guest.isEmpty)) { showsGuest = false }
+                    if !guest.isEmpty {
+                        FilterTab(title: L("Also appears on"), count: guest.count, selected: showsGuest) { showsGuest = true }
                     }
                     Spacer(minLength: 0)
                 }
-                section(L("Albums"), own, onCard: onCard)
-                if !guest.isEmpty { section(L("Also appears on"), guest, onCard: onCard) }
+                .overlay(alignment: .bottom) { Divider() }
             }
-            .frame(maxWidth: 1080, alignment: .leading)
-            .padding(.horizontal, 32).padding(.top, 16).padding(.bottom, 28)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func section(_ title: String, _ albums: [LibraryAlbum], onCard: Set<String>) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.title3.weight(.semibold))
-            LazyVGrid(columns: tileColumns, spacing: 22) {
-                ForEach(albums) { album in
-                    LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
-                        .onTapGesture { store.openAlbum = album.id }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+            ScrollView {
+                LazyVGrid(columns: tileColumns, spacing: 22) {
+                    ForEach(shown) { album in
+                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            .onTapGesture { store.openAlbum = album.id }
+                    }
                 }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
             }
         }
     }

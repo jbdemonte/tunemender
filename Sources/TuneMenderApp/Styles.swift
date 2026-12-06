@@ -85,44 +85,7 @@ extension ButtonStyle where Self == PillButtonStyle {
     static func pill(_ kind: PillButtonStyle.Kind) -> PillButtonStyle { PillButtonStyle(kind: kind) }
 }
 
-extension View {
-    /// Dresses a `Menu` like a secondary pill button.
-    func pillMenu(large: Bool = true) -> some View {
-        menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .font((large ? Font.body : .callout).weight(.medium))
-            .padding(.horizontal, large ? 16 : 11).padding(.vertical, large ? 8 : 5)
-            .background(Color.primary.opacity(0.09), in: Capsule())
-    }
-}
-
-/// A filter pill: filled when selected, with a count.
-struct Chip: View {
-    let title: String
-    var count: Int?
-    var tint = Color.brand
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Text(title)
-                if let count {
-                    Text("\(count)").monospacedDigit()
-                        .foregroundStyle(selected ? Color.white.opacity(0.8) : .secondary)
-                }
-            }
-            .font(.callout.weight(.medium))
-            .padding(.horizontal, 11).padding(.vertical, 5)
-            .foregroundStyle(selected ? Color.white : .primary)
-            .background(selected ? tint : Color.primary.opacity(0.09), in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// One line of a `PopMenu`.
+/// One row of a `PopMenu`.
 struct PopItem: Identifiable {
     let id = UUID()
     var title: String
@@ -160,6 +123,8 @@ struct SearchField: View {
 /// The way back at the top of a page: a round arrow and where it leads, large enough to be found at once.
 struct BackLink: View {
     let title: String
+    /// The title of the page itself: as large as the other page titles.
+    var large = false
     let action: () -> Void
     @State private var hovered = false
 
@@ -169,7 +134,7 @@ struct BackLink: View {
                 Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
                     .frame(width: 38, height: 38)
                     .background(Color.primary.opacity(hovered ? 0.22 : 0.12), in: Circle())
-                Text(title).font(.title3.weight(.semibold))
+                Text(title).font(large ? .system(size: 28, weight: .bold) : .title3.weight(.semibold)).lineLimit(1)
             }
             .foregroundStyle(hovered ? Color.primary : Color.primary.opacity(0.85))
             .contentShape(Rectangle())
@@ -199,7 +164,7 @@ struct StepControl: View {
                 Rectangle().fill(Color.primary.opacity(0.15)).frame(width: 1, height: 18)
                 arrow("chevron.right", next, nextHelp)
             }
-            .background(Color.primary.opacity(0.12), in: Capsule())
+            .background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
 }
@@ -214,7 +179,7 @@ private struct StepArrow: View {
             Image(systemName: symbol).font(.system(size: 14, weight: .bold))
                 .frame(width: 46, height: 38)
                 .foregroundStyle(action == nil ? Color.primary.opacity(0.25) : .primary)
-                .background(Color.primary.opacity(hovered && action != nil ? 0.12 : 0), in: Capsule())
+                .background(Color.primary.opacity(hovered && action != nil ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
