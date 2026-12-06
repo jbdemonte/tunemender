@@ -741,7 +741,7 @@ final class LibraryStore: ObservableObject {
             }
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
-        case "genre": mode = .albums; genreFilter = parts[1]
+        case "genre": mode = .genres; genreFilter = parts[1]
         case "mode": mode = parts[1] == "artists" ? .artists : .genres
         case "places": model?.editedCollection = active?.id
         case "listen":
@@ -1567,7 +1567,8 @@ struct LibraryAlbumPage: View {
         let list = store.visible(onCard: store.onCard)
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
-            BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name } ?? L("Albums")) { store.openAlbum = nil }
+            BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name }
+                     ?? (store.mode == .genres ? store.genreFilter : nil) ?? L("Albums")) { store.openAlbum = nil }
                 .keyboardShortcut(.cancelAction)
                 .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the collection"))"))
             Spacer()

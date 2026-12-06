@@ -157,10 +157,10 @@ struct LibraryGenresGrid: View {
                         let artists = Set(albums.filter { !LibraryBrowse.isVarious($0) }.map { LibraryBrowse.artistKey($0.artist) }).count
                         MosaicTile(hashes: covers(albums), symbol: name == Genres.none ? "questionmark" : "guitars", title: name,
                                    caption: counted(albums.count, "album", "albums") + (artists > 0 ? " · " + counted(artists, "artist", "artists") : ""))
+                            // Its own page, as an artist has: the view stays "Genres", to come back to.
                             .onTapGesture {
                                 store.genreFilter = name
                                 store.filter = .all
-                                store.mode = .albums
                             }
                             .modifier(AlbumsDrag(ids: albums.map(\.id)))
                     }
@@ -247,6 +247,70 @@ struct LibrarySearchResults: View {
                 }
             }
             .padding(.horizontal, 24).padding(.bottom, 24)
+        }
+    }
+}
+
+/// A genre: its albums, all of them or those of one of its styles. The same page as an artist's.
+struct LibraryGenrePage: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let genre: String
+
+    var body: some View {
+        let all = store.albums.filter { $0.genre == genre }
+        let styles = Array(Set(all.map(\.genreDetail).filter { !$0.isEmpty })).sorted()
+        let shown = all.filter { store.detailFilter == nil || $0.genreDetail == store.detailFilter }
+            .sorted { ($0.artist.lowercased(), $0.year, $0.title.lowercased()) < ($1.artist.lowercased(), $1.year, $1.title.lowercased()) }
+        let onCard = store.onCard
+        let playing = player.libraryAlbumID == "genre:" + genre
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    BackLink(title: genre, large: true) { store.genreFilter = nil }
+                        .keyboardShortcut(.cancelAction)
+                        .help(L("Back") + " (Esc)")
+                    Text([counted(shown.count, "album", "albums"), counted(shown.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
+                          AppModel.size(shown.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 12)
+                    Button {
+                        if playing { player.toggle() }
+                        else {
+                            player.play(tracks: shown.flatMap(\.tracks), id: "genre:" + genre, name: genre,
+                                        cover: shown.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
+                        }
+                    } label: {
+                        Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
+                    }
+                    SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
+                }
+                // The precise genres written in the files of this family.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 26) {
+                        FilterTab(title: L("Albums"), count: all.count, selected: store.detailFilter == nil) { store.detailFilter = nil }
+                        if styles.count > 1 {
+                            ForEach(styles, id: \.self) { style in
+                                FilterTab(title: style, count: all.filter { $0.genreDetail == style }.count, selected: store.detailFilter == style) { store.detailFilter = style }
+                            }
+                        }
+                    }
+                }
+                .overlay(alignment: .bottom) { Divider() }
+            }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+            ScrollView {
+                LazyVGrid(columns: tileColumns, spacing: 22) {
+                    ForEach(shown) { album in
+                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            .onTapGesture { store.openAlbum = album.id }
+                            .modifier(AlbumCarry(album: album))
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+            }
         }
     }
 }

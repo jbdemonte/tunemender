@@ -437,6 +437,8 @@ struct ContentView: View {
                     LibraryAlbumPage(album: album).id(album.id)
                 } else if let artist = library.artists.first(where: { $0.id == library.openArtist }) {
                     LibraryArtistPage(artist: artist).id(artist.id)
+                } else if library.mode == .genres, library.search.isEmpty, let genre = library.genreFilter {
+                    LibraryGenrePage(genre: genre).id(genre)
                 } else {
                     LibraryBrowser(library: active)
                 }
