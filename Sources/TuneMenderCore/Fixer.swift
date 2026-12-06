@@ -9,9 +9,12 @@ public struct CoverPlan: Sendable {
     public let tracksToConvert: [Track]
     /// Files whose disc number goes, and their new name when it carried that number.
     public var renumbering: [Numbering.Fix] = []
+    /// The album name that tells this album from another of the same title, and the files it is written to.
+    public var albumName = ""
+    public var tracksToName: [Track] = []
 
-    public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty && renumbering.isEmpty }
-    public var fileCount: Int { tracksToWrite.count + tracksToConvert.count + renumbering.count }
+    public var isEmpty: Bool { tracksToWrite.isEmpty && tracksToConvert.isEmpty && renumbering.isEmpty && tracksToName.isEmpty }
+    public var fileCount: Int { tracksToWrite.count + tracksToConvert.count + renumbering.count + tracksToName.count }
     /// No picture anywhere: the user has to supply one.
     public var needsManualCover: Bool { target == nil && album.has(.coverMissing) }
     public var targetInfo: ImageInfo? { target.map(ImageInspector.inspect) }
@@ -75,7 +78,8 @@ public enum Fixer {
         return nil
     }
 
-    public static func plan(for album: Album, chosen: Data? = nil) throws -> CoverPlan {
+    /// `name`: the album name to write, for an album that shares its title with another.
+    public static func plan(for album: Album, chosen: Data? = nil, name: String? = nil) throws -> CoverPlan {
         let target = try coverSource(for: album, chosen: chosen).map(CoverNormalizer.normalize)
         let targetHash = target.map(ImageInspector.sha256)
         let profile = Profile.current
@@ -86,6 +90,10 @@ public enum Fixer {
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
                              tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
         plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind.isWritable || !profile.reads($0.track.kind) }
+        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            plan.albumName = name
+            plan.tracksToName = album.tracks.filter { $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind)) }
+        }
         return plan
     }
 
@@ -137,6 +145,18 @@ public enum Fixer {
                 done += 1
                 progress?(done, total)
             }
+            // Before the files change name: the album name that tells the album from another.
+            for track in plan.tracksToName {
+                guard shouldContinue() else { report.cancelled = true; return report }
+                guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                do {
+                    report.written.append(try name(track, album: plan.albumName, backup: backup))
+                } catch {
+                    report.failures.append((track.url, error.localizedDescription))
+                }
+                done += 1
+                progress?(done, total)
+            }
             // Last: the files have their final format and cover.
             for fix in plan.renumbering {
                 guard shouldContinue() else { report.cancelled = true; return report }
@@ -151,6 +171,19 @@ public enum Fixer {
             }
         }
         return report
+    }
+
+    /// Writes the album name of a file. Returns where the file is.
+    static func name(_ track: Track, album: String, backup: BackupSession) throws -> URL {
+        // A file just converted is an MP3 of the same name.
+        var url = track.url
+        if !FileManager.default.fileExists(atPath: url.path) { url = url.deletingPathExtension().appendingPathExtension("mp3") }
+        guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
+        try backup.record(file: url, action: "album name", oldTags: file.allProperties(), oldPictureHashes: [])
+        file.setProperty("ALBUM", album)
+        guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
+        file.close()
+        return url
     }
 
     /// Removes the disc number of a file and gives it its name without that number. Returns where it is now.

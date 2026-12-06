@@ -387,6 +387,12 @@ struct ContentView: View {
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
                 model.selection = model.visibleAlbums.dropFirst().first?.id
             }
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("fixall") {
+                // Asks to fix everything once the folder is read; "fixall!" also confirms.
+                for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
+                model.fixAll()
+                if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
+            }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -1503,7 +1509,7 @@ struct AlbumDetailView: View {
     }
 
     private var fixable: Bool {
-        [DiagnosticCode.coverTooLarge, .coverTooHeavy, .coverPartial, .needsConversion, .coverDamaged, .coverInconsistent]
+        [DiagnosticCode.coverTooLarge, .coverTooHeavy, .coverPartial, .needsConversion, .coverDamaged, .coverInconsistent, .sameTitle]
             .contains(where: album.has)
     }
 
@@ -1636,6 +1642,16 @@ struct AlbumDetailView: View {
                     if album.has(.missingTags) {
                         Text(L("Missing titles and artists are suggested below, from the file names. Check them, then “Save”."))
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let proposed = model.distinctTitle(for: album) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L("Some cars play albums of the same title as one, tracks mixed. “Fix” writes this album name on the drive; you can change it. Your collection is not changed."))
+                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            TextField(proposed, text: Binding(get: { model.chosenTitles[album.folder] ?? proposed },
+                                                              set: { model.chosenTitles[album.folder] = $0 }))
+                                .textFieldStyle(.field).frame(maxWidth: 420)
+                        }
+                        .padding(.vertical, 2)
                     }
                     if chosen != nil {
                         Text(L("The new picture will be shrunk to %@ px and written into every track, after confirmation.", "\(Cover.maxSide)"))

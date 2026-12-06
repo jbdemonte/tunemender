@@ -223,12 +223,40 @@ extension AppModel {
 
     /// How many tracks the drive holds of each album, by match key.
     var completeOnCard: [String: Int] {
+        AppModel.held(albums).counts
+    }
+
+    /// What a drive holds, for a sending: the tracks of each album by match key, and the albums by title.
+    struct Held: Sendable {
         var counts: [String: Int] = [:]
+        /// The match keys of the albums that bear each title.
+        var titles: [String: Set<String>] = [:]
+    }
+
+    nonisolated static func held(_ albums: [Album]) -> Held {
+        let renamed = renamedTitles
+        var held = Held()
         for album in albums {
-            let key = LibraryGrouper.matchKey(title: album.displayName, artist: album.displayArtist)
-            counts[key] = max(counts[key] ?? 0, album.tracks.count)
+            let keys = cardKeys(album, renamed: renamed)
+            for key in keys { held.counts[key] = max(held.counts[key] ?? 0, album.tracks.count) }
+            held.titles[LibraryGrouper.normalize(album.displayName), default: []].insert(keys[0])
         }
-        return counts
+        return held
+    }
+
+    /// Album names written to tell an album from another of the same title, by the match key of the album
+    /// under its new name: the title it bears in the collection.
+    nonisolated static var renamedTitles: [String: String] { UserDefaults.standard.dictionary(forKey: "renamedTitles") as? [String: String] ?? [:] }
+
+    /// The keys under which an album of a drive is the same as one of the collection: its own, then the one
+    /// of the title it had before it was told apart from another album of the same title.
+    nonisolated static func cardKeys(_ album: Album, renamed: [String: String]) -> [String] {
+        let title = album.displayName, artist = album.displayArtist
+        var keys = [LibraryGrouper.matchKey(title: title, artist: artist)]
+        let plain = SameTitle.plain(title, artist: artist, year: album.year)
+        if plain != title { keys.append(LibraryGrouper.matchKey(title: plain, artist: artist)) }
+        if let old = renamed[keys[0]] { keys.append(LibraryGrouper.matchKey(title: old, artist: artist)) }
+        return keys
     }
 
     /// Stops after the file at hand and gives up what waits. No question asked.
@@ -263,7 +291,7 @@ extension AppModel {
             var gains: [String] = [], notes: [String] = []
             /// Folders given to albums planned earlier, and what the drives that are not open hold, by destination.
             var folders: [String: Set<String>] = [:]
-            var held: [String: [String: Int]] = [:]
+            var held: [String: Held] = [:]
             var misses = 0
             while let self, !flag.isCancelled, let asked = queue.next() {
                 guard let route = queue.route(asked.id) else { continue }
@@ -304,26 +332,22 @@ extension AppModel {
                 if flag.isCancelled { break }
                 // What the destination holds: known for the open drive, read once for another.
                 let isOpen = self.source?.standardizedFileURL.path == root.standardizedFileURL.path
-                var counts: [String: Int]
-                if isOpen { counts = self.completeOnCard } else if let known = held[place.id] { counts = known } else {
+                var there: Held
+                if isOpen { there = AppModel.held(self.albums) } else if let known = held[place.id] { there = known } else {
                     queue.stage = L("Reading “%@”…", "\(place.label)")
-                    counts = await Task.detached(priority: .userInitiated) {
-                        var counts: [String: Int] = [:]
-                        for album in Scanner.scan(root, shouldContinue: { !flag.isCancelled }).albums {
-                            let key = LibraryGrouper.matchKey(title: album.displayName, artist: album.displayArtist)
-                            counts[key] = max(counts[key] ?? 0, album.tracks.count)
-                        }
-                        return counts
+                    there = await Task.detached(priority: .userInitiated) {
+                        AppModel.held(Scanner.scan(root, shouldContinue: { !flag.isCancelled }).albums)
                     }.value
                     queue.stage = ""
                     if flag.isCancelled { break }
-                    held[place.id] = counts
+                    held[place.id] = there
                 }
                 let converter = self.converter
                 let known = fromCollection ? self.library.completion(for: album) : nil
                 var completions: [String: AlbumCompletion] = [:]
                 completions[album.matchKey] = known
                 // Cut short on the drive: planned again, the files already there are left alone.
+                let counts = there.counts
                 var existing = Set(counts.keys)
                 if (counts[album.matchKey] ?? 0) < album.tracks.count { existing.remove(album.matchKey) }
                 // The copy follows the player of its destination, whatever the open drive is set for.
@@ -334,7 +358,16 @@ extension AppModel {
                     LibrarySender.plan([album], root: root, existing: existing, converterAvailable: converter != nil,
                                        completions: completions, separator: separator, reserved: reserved)
                 }
-                let plan = result.plan
+                var plan = result.plan
+                // Another album of the destination bears this title: players that go by the title alone would
+                // play the two as one. This one arrives under a name of its own.
+                let title = LibraryGrouper.normalize(album.title)
+                if (profile ?? self.activeProfile).distinctTitles, !album.artist.isEmpty, !plan.items.isEmpty,
+                   !(there.titles[title] ?? []).subtracting([album.matchKey]).isEmpty {
+                    let name = "\(album.title) (\(album.artist))"
+                    for index in plan.items.indices { plan.items[index].set["ALBUM"] = name }
+                    notes.append(L("“%1$@” is written as “%2$@”: another album of the drive has the same title.", album.title, name))
+                }
                 if !result.alreadyThere.isEmpty { notes.append(ReportMark.skipped + L("%@: already on the drive", "\(album.title)")) }
                 if !plan.conflicts.isEmpty { notes.append("\(album.title) — " + counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
                 if !plan.unconvertible.isEmpty {
@@ -386,7 +419,10 @@ extension AppModel {
                     if report.cancelled || flag.isCancelled { break }
                     continue
                 }
-                if !isOpen { held[place.id, default: [:]][album.matchKey] = album.tracks.count }
+                if !isOpen {
+                    held[place.id, default: Held()].counts[album.matchKey] = album.tracks.count
+                    held[place.id, default: Held()].titles[title, default: []].insert(album.matchKey)
+                }
                 sent.append(album)
                 if !places.contains(place.label) { places.append(place.label) }
             }

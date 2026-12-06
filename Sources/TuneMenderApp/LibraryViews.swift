@@ -905,7 +905,7 @@ final class LibraryStore: ObservableObject {
     /// Albums of the open card, to tell which library albums are already on it.
     var onCard: Set<String> {
         remembered("onCard-\(model?.albumsStamp ?? 0)") {
-            Set((model?.albums ?? []).map { LibraryGrouper.matchKey(title: $0.displayName, artist: $0.displayArtist) })
+            Set(AppModel.held(model?.albums ?? []).counts.keys)
         }
     }
 

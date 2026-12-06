@@ -91,6 +91,6 @@ public enum Scanner {
             if let album = scanAlbum(folder) { albums.append(album) }
             progress?(index + 1, folders.count)
         }
-        return ScanResult(albums: albums)
+        return ScanResult(albums: SameTitle.marked(albums))
     }
 }

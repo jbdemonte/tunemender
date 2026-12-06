@@ -21,6 +21,8 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var mp3ThresholdKbps = 250
     /// "Fix everything" also writes again the covers that are already displayed, in the safest format.
     public var normalizeAllCovers = false
+    /// The player merges the albums that bear the same title: they are pointed out, and told apart by "Fix".
+    public var distinctTitles = true
 
     public init(name: String) { self.name = name }
 
@@ -44,6 +46,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         shrinkMP3 = try values.decodeIfPresent(Bool.self, forKey: .shrinkMP3) ?? false
         mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 250
         normalizeAllCovers = try values.decodeIfPresent(Bool.self, forKey: .normalizeAllCovers) ?? false
+        distinctTitles = try values.decodeIfPresent(Bool.self, forKey: .distinctTitles) ?? true
     }
 
     private enum OldKeys: String, CodingKey { case convertLossless, convertM4A }

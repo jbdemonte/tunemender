@@ -86,6 +86,8 @@ public enum DiagnosticCode: String, Sendable {
     case coverNotCanonical, flacWithID3, unsupportedFiles
     /// Disc numbers on some files of an album numbered straight through.
     case numbering
+    /// Another album of the drive bears the same album tag: set by `SameTitle`, which sees them all.
+    case sameTitle
 }
 
 public struct Diagnostic: Identifiable, Equatable, Sendable {

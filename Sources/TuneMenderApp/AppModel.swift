@@ -254,6 +254,17 @@ final class AppModel: ObservableObject {
     }
     /// Pictures picked by the user, not written yet, by album folder.
     @Published var chosenCovers: [URL: Data] = [:]
+    /// Album names typed by the user for albums that share their title with another, not written yet, by album folder.
+    @Published var chosenTitles: [URL: String] = [:]
+    private var titlesMemo: (stamp: Int, value: [URL: String])?
+
+    /// The album name "Fix" writes on an album that shares its title: the one typed, else the one proposed.
+    func distinctTitle(for album: Album) -> String? {
+        guard album.has(.sameTitle) else { return nil }
+        if let typed = chosenTitles[album.folder]?.trimmingCharacters(in: .whitespacesAndNewlines), !typed.isEmpty { return typed }
+        if titlesMemo?.stamp != albumsStamp { titlesMemo = (albumsStamp, SameTitle.proposals(for: albums)) }
+        return titlesMemo?.value[album.folder]
+    }
     @Published var progress: Progress?
     @Published var confirmation: Confirmation?
     @Published var report: ReportSheet?
@@ -376,11 +387,11 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(activeProfileID.uuidString, forKey: "activeProfile")
         guard Profile.current != activeProfile.sanitized else { return }
         Profile.current = activeProfile
-        albums = albums.map { album in
+        albums = SameTitle.marked(albums.map { album in
             var copy = album
             copy.diagnostics = Diagnostics.evaluate(album)
             return copy
-        }
+        })
     }
 
     func addProfile(copying source: Profile? = nil, preset: Profile.Preset? = nil) {
@@ -815,7 +826,7 @@ final class AppModel: ObservableObject {
         }, completion: { [weak self] albums, thumbnails in
             // The drive pulled out, or another one opened, during the scan: its albums are nobody's.
             guard let self, self.source == source else { return }
-            self.albums = albums
+            self.albums = SameTitle.marked(albums)
             self.thumbnails = thumbnails
             if let wanted = select?(albums) { self.selection = wanted }
             self.afterFirstScan?()
@@ -858,7 +869,7 @@ final class AppModel: ObservableObject {
                 thumbnails[folder] = nil
             }
         }
-        albums = list
+        albums = SameTitle.marked(list)
     }
 
     /// The sheet shown after a write: what was done, then only what went wrong.
@@ -936,7 +947,7 @@ final class AppModel: ObservableObject {
         var deletesOriginals = false
         for album in candidates {
             do {
-                let plan = try Fixer.plan(for: album, chosen: chosenCovers[album.folder])
+                let plan = try Fixer.plan(for: album, chosen: chosenCovers[album.folder], name: distinctTitle(for: album))
                 if plan.needsManualCover { manual.append(album.displayName) }
                 guard !plan.isEmpty else { continue }
                 var parts: [String] = []
@@ -950,6 +961,9 @@ final class AppModel: ObservableObject {
                         parts.append(counted(plan.tracksToConvert.count, "track converted to MP3", "tracks converted to MP3"))
                         deletesOriginals = true
                     }
+                }
+                if !plan.tracksToName.isEmpty {
+                    parts.append(L("album renamed “%@” on ", plan.albumName) + counted(plan.tracksToName.count, "file", "files"))
                 }
                 if !plan.renumbering.isEmpty {
                     parts.append(L("numbering corrected on ") + counted(plan.renumbering.count, "file", "files"))
@@ -981,6 +995,7 @@ final class AppModel: ObservableObject {
             plan.tracksToWrite.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover normalized and embedded")) }
                 + plan.tracksToConvert.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Cover and tags carried over"),
                                                   conversion: AppModel.conversionLabel($0.url)) }
+                + plan.tracksToName.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Album name written")) }
                 + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
         run(L("Fixing…"), work: { [self] progress, flag in
@@ -988,7 +1003,14 @@ final class AppModel: ObservableObject {
             return (result, AppModel.read(plans.map(\.album.folder)))
         }, completion: { [weak self] result, read in
             guard let self else { return }
-            for plan in plans { self.chosenCovers[plan.album.folder] = nil }
+            // The collection still knows the albums written under another name.
+            var renamed = AppModel.renamedTitles
+            for plan in plans where !plan.tracksToName.isEmpty && !result.cancelled {
+                let artist = plan.album.displayArtist
+                renamed[LibraryGrouper.matchKey(title: plan.albumName, artist: artist)] = renamed[LibraryGrouper.matchKey(title: plan.album.displayName, artist: artist)] ?? plan.album.displayName
+            }
+            UserDefaults.standard.set(renamed, forKey: "renamedTitles")
+            for plan in plans { self.chosenCovers[plan.album.folder] = nil; self.chosenTitles[plan.album.folder] = nil }
             self.install(read)
             // After the refresh: the covers shown are the corrected ones.
             let folders = Set(plans.map(\.album.folder))

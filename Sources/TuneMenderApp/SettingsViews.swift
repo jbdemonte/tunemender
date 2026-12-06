@@ -195,6 +195,11 @@ struct CarSettings: View {
                 note(L("“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format."))
             }
             Section {
+                Toggle(L("Tell apart the albums of the same title"), isOn: profile.distinctTitles)
+            } header: { Text(L("Albums")) } footer: {
+                note(L("Some cars play two albums of the same title as one, tracks mixed. With this on, such albums are pointed out on the drive and “Fix” gives each a name of its own, such as “Greatest Hits (Queen)”. Your collection is not changed."))
+            }
+            Section {
                 Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
                     Text(L("High · about 190 kbit/s")).tag(Compressor.Quality.high)
                     Text(L("Standard · about 165 kbit/s")).tag(Compressor.Quality.standard)
