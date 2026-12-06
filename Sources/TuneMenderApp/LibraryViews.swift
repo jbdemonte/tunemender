@@ -1102,7 +1102,9 @@ final class LibraryStore: ObservableObject {
             warning: L("The music files are erased from their location, along with the covers and notes of the folders thus emptied. On a network share there is no Trash: it is final."),
             confirmLabel: L("Delete"), subjects: wanted.map { model.subject($0) }, destructive: true) { [weak self] in
             guard let self else { return }
-            model.run(L("Deleting from the collection…"), place: .collection, work: { progress, flag -> LibraryRemover.Outcome in
+            // Only the albums erased are taken from the player: another one plays on.
+            let erased = Set(wanted.flatMap { $0.tracks.compactMap(\.asTrack).map(\.url.standardizedFileURL) })
+            model.run(L("Deleting from the collection…"), place: .collection, touching: { erased.contains($0.standardizedFileURL) }, work: { progress, flag -> LibraryRemover.Outcome in
                 var total = LibraryRemover.Outcome()
                 for (index, album) in wanted.enumerated() {
                     if flag.isCancelled { break }

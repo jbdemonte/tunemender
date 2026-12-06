@@ -226,6 +226,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         position = audio?.currentTime ?? 0
     }
 
+    /// Stops only when one of the files queued is about to be rewritten or deleted: the rest plays on.
+    func stop(ifQueued touched: (URL) -> Bool) {
+        if queue.contains(where: { touched($0.url) }) { stop() }
+    }
+
+    /// Whether `url` is inside one of `folders`.
+    static func inside(_ folders: [URL]) -> (URL) -> Bool {
+        let roots = folders.map { $0.standardizedFileURL.path + "/" }
+        return { url in let path = url.standardizedFileURL.path; return roots.contains { path.hasPrefix($0) } }
+    }
+
     /// Stops and lets go of the file, so that it can be rewritten, deleted or the card ejected.
     func stop() {
         isScrubbing = false

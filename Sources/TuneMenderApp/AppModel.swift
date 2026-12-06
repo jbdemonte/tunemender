@@ -768,6 +768,7 @@ final class AppModel: ObservableObject {
     func run<T: Sendable>(_ title: String,
                                   keepsPlaying: Bool = false,
                                   place: Progress.Place = .card,
+                                  touching: ((URL) -> Bool)? = nil,
                                   work: @escaping @Sendable (_ progress: @escaping @Sendable (Int, Int) -> Void, _ flag: CancelFlag) -> T,
                                   completion: @escaping @MainActor (T) -> Void) {
         // One job at a time: a second one would take over the progress and the cancel button of the first.
@@ -775,8 +776,10 @@ final class AppModel: ObservableObject {
         // Albums are being sent to the drive: nothing else touches it.
         if place == .card, transfer.isActive { message = driveLockedMessage; return }
         // Anything that may rewrite or remove files needs the player to let go of them first.
-        // Music played from the collection goes on while a job runs on the drive.
-        if !keepsPlaying { if place == .collection { player.stop() } else { stopDrivePlayback() } }
+        // Music played from the collection goes on while a job runs on the drive, and when the job
+        // says which files it touches, so does any album it leaves alone.
+        if let touching { player.stop(ifQueued: touching) }
+        else if !keepsPlaying { if place == .collection { player.stop() } else { stopDrivePlayback() } }
         let flag = CancelFlag()
         // Quitting was asked for: what a finished job starts next does nothing.
         if quitsWhenIdle { flag.cancel() }
@@ -1046,7 +1049,7 @@ final class AppModel: ObservableObject {
                 + plan.tracksToName.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Album name written")) }
                 + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
-        run(L("Fixing…"), work: { [self] progress, flag in
+        run(L("Fixing…"), touching: Player.inside(plans.map(\.album.folder)), work: { [self] progress, flag in
             let result = Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
             return (result, AppModel.read(plans.map(\.album.folder)))
         }, completion: { [weak self] result, read in
@@ -1185,7 +1188,7 @@ final class AppModel: ObservableObject {
                      stage: L("%1$@ → about %2$@", "\(AppModel.size(item.track.fileSize))", "\(AppModel.size(item.estimatedSize))"),
                      conversion: AppModel.conversionLabel(item.track.url))
             }
-            self.run(L("Freeing up space…"), work: { progress, flag in
+            self.run(L("Freeing up space…"), touching: Player.inside(items.map(\.albumFolder)), work: { progress, flag in
                 let result = Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
                 return (result, AppModel.read(Array(Set(items.map(\.albumFolder)))))
             }, completion: { result, read in
@@ -1212,7 +1215,8 @@ final class AppModel: ObservableObject {
             warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
             confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true) { [weak self] in
             guard let self, !self.transfer.isActive, !self.isBusy else { return }
-            self.stopDrivePlayback()
+            // Another album being played is not in the way.
+            self.player.stop(ifQueued: Player.inside([album.folder]))
             do {
                 let freed = try Remover.delete(album, root: source)
                 self.chosenCovers[album.folder] = nil
