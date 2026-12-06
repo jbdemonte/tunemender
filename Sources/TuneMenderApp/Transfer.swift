@@ -49,6 +49,13 @@ final class TransferQueue: ObservableObject {
         return album
     }
 
+    /// Takes a waiting album out of the queue: asked for by mistake.
+    func remove(_ id: String) {
+        guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
+        filesTotal = max(filesDone, filesTotal - pending[index].tracks.count)
+        pending.remove(at: index)
+    }
+
     fileprivate func show(_ album: LibraryAlbum) { current = album }
 
     /// The files of an album turned out to be `planned`, not `expected`.
@@ -269,6 +276,7 @@ struct TransferCard: View {
 
     var body: some View {
         if transfer.isActive {
+            VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 Group {
                     if let album = transfer.current, !album.coverHash.isEmpty {
@@ -294,11 +302,9 @@ struct TransferCard: View {
                         Spacer()
                         Button(L("Stop")) { model.stopTransfer() }.controlSize(.small)
                     }
-                    if !transfer.pending.isEmpty {
-                        Text(L("Waiting: %@", counted(transfer.pending.count, "album", "albums")))
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
                 }
+            }
+            if !transfer.pending.isEmpty { waiting }
             }
             .padding(12)
             .frame(width: 360, alignment: .leading)
@@ -307,6 +313,44 @@ struct TransferCard: View {
             .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
             .onDrop(of: [.text], isTargeted: $targeted) { providers in store.receiveDrag(providers) }
             .help(L("Drop albums here to send them after the others"))
+        }
+    }
+
+    /// What waits, in order, each with its cover and a cross to take it out.
+    private var waiting: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Divider()
+            Text(L("Waiting: %@", counted(transfer.pending.count, "album", "albums")))
+                .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach(transfer.pending) { album in
+                        HStack(spacing: 10) {
+                            Group {
+                                if !album.coverHash.isEmpty { LibraryCover(hash: album.coverHash, radius: 5) }
+                                else {
+                                    RoundedRectangle(cornerRadius: 5).fill(.quaternary)
+                                        .overlay { Image(systemName: "music.note").font(.caption).foregroundStyle(.secondary) }
+                                }
+                            }
+                            .frame(width: 36, height: 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(album.title).font(.caption.weight(.medium)).lineLimit(1)
+                                Text(album.artist.isEmpty ? counted(album.tracks.count, "track", "tracks") : album.artist)
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            Button { transfer.remove(album.id) } label: {
+                                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                                    .frame(width: 24, height: 24).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(L("Remove from the queue"))
+                        }
+                    }
+                }
+            }
+            .frame(height: min(CGFloat(transfer.pending.count) * 42 - 6, 204))
         }
     }
 
