@@ -90,8 +90,10 @@ public enum Compressor {
     /// and only then does the original go; a file that would not be smaller is left alone.
     static func convert(_ item: Item, converter: Converter, quality: Quality) throws -> String? {
         let source = item.track.url
-        let destination = source.deletingPathExtension().appendingPathExtension("mp3")
-        let replacesItself = destination.standardizedFileURL.path == source.standardizedFileURL.path
+        // "x.MP3" is the same file as "x.mp3" on a drive: it is replaced under its own name.
+        let isMP3 = source.pathExtension.lowercased() == "mp3"
+        let destination = isMP3 ? source : source.deletingPathExtension().appendingPathExtension("mp3")
+        let replacesItself = isMP3
         if !replacesItself, FileManager.default.fileExists(atPath: destination.path) {
             return L("%@ already exists", "\(destination.lastPathComponent)")
         }
@@ -106,7 +108,7 @@ public enum Compressor {
         if let free = freeBytes(at: source.deletingLastPathComponent()), free < newSize + 1_000_000 {
             return L("not enough room left on the drive for the temporary copy")
         }
-        let staging = source.deletingLastPathComponent().appendingPathComponent("tunemender-\(UUID().uuidString.prefix(8)).mp3")
+        let staging = source.deletingLastPathComponent().appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).mp3")
         do {
             try FileManager.default.copyItem(at: converted, to: staging)
             guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError(L("MP3 unreadable on the drive")) }
@@ -117,8 +119,13 @@ public enum Compressor {
             try? FileManager.default.removeItem(at: staging)
             throw error
         }
-        try FileManager.default.removeItem(at: source)
-        try FileManager.default.moveItem(at: staging, to: destination)
+        // The original goes only once the new file has its place.
+        if replacesItself {
+            _ = try FileManager.default.replaceItemAt(source, withItemAt: staging)
+        } else {
+            try FileManager.default.moveItem(at: staging, to: destination)
+            try FileManager.default.removeItem(at: source)
+        }
         return nil
     }
 

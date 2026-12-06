@@ -120,7 +120,9 @@ final class LibraryStore: ObservableObject {
         didSet { UserDefaults.standard.set(sort.rawValue, forKey: "librarySort") }
     }
     /// Albums being dragged towards the card.
-    var dragging: [String] = []
+    var dragging: [String] = [] { didSet { draggingSince = Date() } }
+    /// When the drag began: one given up long ago is not a drop to act on.
+    private(set) var draggingSince = Date.distantPast
 
     @Published var mode = LibraryMode(rawValue: UserDefaults.standard.string(forKey: "libraryMode") ?? "") ?? .albums {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "libraryMode") }
@@ -1165,7 +1167,7 @@ extension AppModel {
             return Importer.run(plan, converter: converter, progress: report, shouldContinue: { !flag.isCancelled })
         }, completion: { report in
             self.refresh(Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path })
-            self.library.selecting = false
+            if !report.cancelled { self.library.selecting = false }
             // All went well: a notice is enough. Anything to read (failures, skipped files) keeps its window.
             // After the refresh, with the covers as they are now.
             let sheet = self.reportSheet(L("Sending finished"), report, subjects: sent.map { self.subject(self.library.album($0.id) ?? $0) })

@@ -72,8 +72,20 @@ public struct Converter: Sendable {
         return String(words[2])
     }
 
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var running: [Process] = []
+
+    /// Stops every ffmpeg at work: a cancelled job, or the app quitting, does not wait for a read that
+    /// hangs on a network share. The file being converted fails and is left as it was.
+    public static func terminateAll() {
+        lock.lock(); let processes = running; lock.unlock()
+        for process in processes where process.isRunning { process.terminate() }
+    }
+
     static func run(_ executable: URL, _ arguments: [String]) throws -> (Int32, String) {
         let process = Process()
+        lock.lock(); running.append(process); lock.unlock()
+        defer { lock.lock(); running.removeAll { $0 === process }; lock.unlock() }
         process.executableURL = executable
         process.arguments = arguments
         let pipe = Pipe()

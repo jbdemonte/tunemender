@@ -4,7 +4,11 @@ import Foundation
 public enum Cleaner {
     static let untouchedDirectories: Set<String> = [".Spotlight-V100", ".Trashes", ".fseventsd"]
 
-    /// AppleDouble (`._*`) files and `.DS_Store` under `root`.
+    /// How the copy of a file being replaced on the drive is named until it is checked: hidden, so that
+    /// neither the scan nor a player takes a leftover for a track.
+    static let stagingPrefix = ".tunemender-part-"
+
+    /// AppleDouble (`._*`) files, `.DS_Store` and leftovers of an interrupted conversion under `root`.
     public static func junkFiles(under root: URL) -> [URL] {
         var result: [URL] = []
         var folders = [root]
@@ -15,7 +19,7 @@ public enum Cleaner {
                 guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
                 if isDirectory.boolValue {
                     if !untouchedDirectories.contains(name), !Scanner.isLink(url) { folders.append(url) }
-                } else if name.hasPrefix("._") || name == ".DS_Store" {
+                } else if name.hasPrefix("._") || name == ".DS_Store" || name.hasPrefix(stagingPrefix) {
                     result.append(url)
                 }
             }
@@ -51,14 +55,15 @@ public enum Cleaner {
                     continue
                 }
                 let kind = url.pathExtension.lowercased()
-                if audioExtensions.contains(kind) { hasAudio = true; continue }
+                if audioExtensions.contains(kind) { if kind != "mp4" { hasAudio = true }; continue }
                 if keptExtensions.contains(kind) { continue }
                 if imageExtensions.contains(kind), keep.contains(folder.standardizedFileURL.path) { continue }
                 files.append(url)
             }
-            // Children first: a folder is a music folder as soon as one of them is.
+            // A folder is cleaned when music sits right in it, or in a folder above it (the scans of an
+            // album). Music further down says nothing of the files up here: they may be anyone's documents.
             for child in children where visit(child, isRoot: false, inMusic: !isRoot && (inMusic || hasAudio)) { audioBelow = true }
-            let concerned = isRoot ? hasAudio : (inMusic || hasAudio || audioBelow)
+            let concerned = isRoot ? hasAudio : (inMusic || hasAudio)
             if concerned { result += files }
             return hasAudio || audioBelow
         }

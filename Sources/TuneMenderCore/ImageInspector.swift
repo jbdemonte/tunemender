@@ -50,8 +50,9 @@ public enum ImageInspector {
         if bytes.count > 24, bytes.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
             var info = ImageInfo()
             info.format = .png
-            info.width = Int(be32(bytes, 16))
-            info.height = Int(be32(bytes, 20))
+            // A made-up header must not overflow what multiplies these.
+            info.width = min(Int(be32(bytes, 16)), 100_000)
+            info.height = min(Int(be32(bytes, 20)), 100_000)
             return info
         }
         if bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 {

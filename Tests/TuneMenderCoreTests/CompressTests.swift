@@ -117,6 +117,20 @@ final class CompressTests: XCTestCase {
 }
 
 final class UselessFilesTests: XCTestCase {
+    /// Music further down, or a video, does not make a folder of documents a music folder.
+    func testDocumentsAboveMusicAndVideosAreLeftAlone() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("useless-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for folder in ["Docs/Talks", "Dashcam"] { try FileManager.default.createDirectory(at: root.appendingPathComponent(folder), withIntermediateDirectories: true) }
+        for path in ["Docs/report.pdf", "Docs/Talks/a.wav", "Docs/Talks/notes.txt", "Dashcam/clip1.mp4", "Dashcam/gps.nmea",
+                     "Docs/Talks/.tunemender-part-12345678.mp3"] {
+            try Data("x".utf8).write(to: root.appendingPathComponent(path))
+        }
+        XCTAssertEqual(Cleaner.uselessFiles(under: root).map(\.lastPathComponent), ["notes.txt"])
+        // What an interrupted conversion left behind is junk.
+        XCTAssertEqual(Cleaner.junkFiles(under: root).map(\.lastPathComponent), [".tunemender-part-12345678.mp3"])
+    }
+
     func testOnlyNonMusicIsUselessAndEmptyFoldersGo() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("useless-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }

@@ -382,6 +382,29 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertEqual(result.plan.items.map(\.destinationName), ["1-01 - Un.mp3", "2-01 - Deux.mp3"])
     }
 
+    /// Two files with the same number and the same very long title: both get a name, the plan ends.
+    func testSendPlanNamesTwinsWithALongTitle() throws {
+        let card = scratch.folder("card")
+        let long = String(repeating: "Symphonie ", count: 26)
+        let twins = (1...2).map { LibraryTrack(path: "/lib/a/\($0).mp3", size: 100, title: long, artist: "Tryo", album: "Live", trackNumber: "1") }
+        let names = LibrarySender.plan(LibraryGrouper.albums(from: twins), root: card, converterAvailable: true, freeBytes: 1_000_000)
+            .plan.items.map(\.destinationName)
+        XCTAssertEqual(names.count, 2)
+        XCTAssertEqual(Set(names.map { $0.lowercased() }).count, 2)
+        XCTAssertTrue(names[1].hasSuffix(" (2).mp3"), names[1])
+    }
+
+    /// Two albums whose names come to the same folder are not poured into one.
+    func testSendPlanGivesEachAlbumItsFolder() throws {
+        let card = scratch.folder("card")
+        func album(_ root: String, _ title: String) -> LibraryAlbum {
+            LibraryGrouper.albums(from: [LibraryTrack(path: "\(root)/01.mp3", size: 100, title: "Un", artist: "Tryo", album: title, trackNumber: "1")])[0]
+        }
+        let plan = LibrarySender.plan([album("/lib/a", "Live?"), album("/lib/b", "Live*")], root: card, converterAvailable: true, freeBytes: 1_000_000).plan
+        XCTAssertEqual(plan.items.count, 2)
+        XCTAssertEqual(Set(plan.items.map(\.destinationFolder.lastPathComponent)).count, 2)
+    }
+
     func testSendingLeavesTheLibraryUntouched() throws {
         let library = scratch.folder("library"), card = scratch.folder("card")
         let album = library.appendingPathComponent("Album")

@@ -408,7 +408,9 @@ struct ContentView: View {
     /// Images go to the selected album as its cover; anything else is an import.
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         // Library albums are dropped on the card of the left column, nowhere else.
-        if !library.dragging.isEmpty { library.dragging = []; return false }
+        // Files come from the Finder: whatever an album drag given up earlier left behind is forgotten.
+        let fromFinder = providers.contains { $0.hasItemConformingToTypeIdentifier("public.file-url") }
+        if !library.dragging.isEmpty { library.dragging = []; if !fromFinder { return false } }
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in
@@ -682,10 +684,13 @@ struct SidebarView: View {
     }
 
     /// Library albums dropped on the card are sent to it.
-    private func receive() -> Bool {
+    private func receive(_ providers: [NSItemProvider]) -> Bool {
         let ids = library.dragging
+        let fresh = Date().timeIntervalSince(library.draggingSince) < 120
         library.dragging = []
-        guard !ids.isEmpty else { return false }
+        // Only what was just dragged from the collection: not a text dropped from elsewhere after
+        // an album drag that was given up.
+        guard !ids.isEmpty, fresh, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) else { return false }
         library.send(ids)
         return true
     }
@@ -729,7 +734,12 @@ struct SidebarView: View {
             Divider()
             ForEach(library.sources(of: item)) { place in placeMenu(place) }
             Divider()
-            Button(L("Remove “%@” from TuneMender", "\(item.name)"), role: .destructive) { library.remove(item.id) }
+            Button(L("Remove “%@” from TuneMender", "\(item.name)"), role: .destructive) {
+                model.confirmation = Confirmation(
+                    title: L("Remove “%@” from TuneMender", "\(item.name)"),
+                    summary: library.sources(of: item).map(\.label).joined(separator: ", "), lines: [],
+                    warning: L("Nothing is deleted on its medium."), confirmLabel: L("Remove")) { library.remove(item.id) }
+            }
         }
     }
 
@@ -742,7 +752,11 @@ struct SidebarView: View {
             } else if place.remount != nil {
                 Button(L("Connect")) { library.connect(place) }
             }
-            Button(L("Remove this location"), role: .destructive) { library.removeSource(place.id) }
+            Button(L("Remove this location"), role: .destructive) {
+                model.confirmation = Confirmation(
+                    title: L("Remove this location"), summary: place.label, lines: [],
+                    warning: L("Nothing is deleted on its medium."), confirmLabel: L("Remove this location")) { library.removeSource(place.id) }
+            }
         }
     }
 
@@ -874,7 +888,7 @@ struct SidebarView: View {
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([volume.url]) }
                     }
                     .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted && isOpen(volume.url) ? 3 : 0) }
-                    .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { _ in isOpen(volume.url) ? receive() : false }
+                    .onDrop(of: [.text], isTargeted: isOpen(volume.url) ? $cardTargeted : .constant(false)) { providers in isOpen(volume.url) ? receive(providers) : false }
                 }
                 if let source = model.source, !model.sourceIsVolume {
                     sourceCard(name: source.lastPathComponent, detail: cardTargeted ? L("Drop to send") : L("Folder"), icon: "folder.fill",
@@ -883,7 +897,7 @@ struct SidebarView: View {
                         library.activeID = nil
                     }
                         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.green, lineWidth: cardTargeted ? 3 : 0) }
-                        .onDrop(of: [.text], isTargeted: $cardTargeted) { _ in receive() }
+                        .onDrop(of: [.text], isTargeted: $cardTargeted) { providers in receive(providers) }
                         .help(source.path)
                 }
                 Button { model.chooseFolder() } label: {
@@ -1657,7 +1671,7 @@ struct AlbumDetailView: View {
                 .overlay(alignment: .top) { Divider() }
             }
         }
-        .onChange(of: album.tracks.map { [$0.title, $0.artist, $0.album, $0.albumArtist, $0.trackNumber, $0.year] }) {
+        .onChange(of: album.tracks.map { [$0.url.path, $0.title, $0.artist, $0.album, $0.albumArtist, $0.trackNumber, $0.year] }) {
             draft = TagDraft(album, suggest: true)     // The album was re-read after a write.
         }
         .onChange(of: model.tagProposals[album.folder]) { _, details in

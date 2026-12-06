@@ -671,7 +671,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func cancel() { cancelFlag.cancel() }
+    func cancel() { cancelFlag.cancel(); Converter.terminateAll() }
 
     /// Set when the user quits during a job: the job is cancelled and the app leaves once the file
     /// being written is finished, never in the middle of it.
@@ -718,7 +718,8 @@ final class AppModel: ObservableObject {
             for album in albums { thumbnails[album.folder] = AppModel.thumbnail(for: album) }
             return (albums, thumbnails)
         }, completion: { [weak self] albums, thumbnails in
-            guard let self else { return }
+            // The drive pulled out, or another one opened, during the scan: its albums are nobody's.
+            guard let self, self.source == source else { return }
             self.albums = albums
             self.thumbnails = thumbnails
             if let wanted = select?(albums) { self.selection = wanted }

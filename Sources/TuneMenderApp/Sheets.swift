@@ -302,7 +302,8 @@ struct ConfirmationView: View {
                     confirmation.action()
                 } label: { Text(confirmation.confirmLabel).frame(maxWidth: .infinity) }
                     .buttonStyle(.pill(.primary))
-                    .keyboardShortcut(.defaultAction)
+                    // What cannot be undone is never one Return key away.
+                    .keyboardShortcut(confirmation.warning == nil ? .defaultAction : nil)
             }
             .controlSize(.large)
         }

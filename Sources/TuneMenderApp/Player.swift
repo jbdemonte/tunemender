@@ -50,7 +50,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func arrow(_ code: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         guard code == 123 || code == 124, audio != nil,
               flags.intersection([.command, .option, .control, .shift]).isEmpty,
-              let window = NSApp.mainWindow, window.windowNumber == windowNumber, window.attachedSheet == nil,
+              let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+              window.windowNumber == windowNumber, window.attachedSheet == nil,
               !(window.firstResponder is NSText) else { return false }
         seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
         return true
@@ -99,6 +100,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func isCurrent(_ url: URL) -> Bool { current?.url == url }
 
     private func start(at newIndex: Int) {
+        isScrubbing = false
         audio?.stop()
         audio = nil
         timer?.invalidate()
@@ -215,6 +217,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Stops and lets go of the file, so that it can be rewritten, deleted or the card ejected.
     func stop() {
+        isScrubbing = false
         timer?.invalidate()
         timer = nil
         audio?.stop()

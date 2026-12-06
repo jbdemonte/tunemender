@@ -139,7 +139,7 @@ public enum LibraryGrouper {
 
     /// "Album (Disc 2)", "Album [CD1]", "Album - Disque 3" → "Album".
     public static func stripDisc(_ title: String) -> String {
-        let pattern = #"\s*[\(\[\-–—,:]?\s*(cd|disc|disk|disque)\s*\.?\s*\d+\s*[\)\]]?\s*$"#
+        let pattern = #"\s*[\(\[\-–—,:]?\s*\b(cd|disc|disk|disque)\s*\.?\s*\d+\s*[\)\]]?\s*$"#
         let stripped = title.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
         return stripped.trimmingCharacters(in: .whitespaces).isEmpty ? title : stripped.trimmingCharacters(in: .whitespaces)
     }
@@ -562,6 +562,9 @@ public enum LibraryIndex {
             }
         }
 
+        // A file known before that cannot be read this time (a network hiccup, a file being copied)
+        // keeps what was known of it: it will be read again at the next pass.
+        for index in toRead where result[index] == nil { result[index] = old[files[index].url.path] }
         var tracks = result.compactMap { $0 }
         // A volume that went away while it was read: the files it no longer answers for are not gone.
         let lost = folders.indices.filter { !unreachable.contains($0) && !FileManager.default.fileExists(atPath: folders[$0].path) }
@@ -706,11 +709,20 @@ public enum LibrarySender {
         plan.freeBytes = freeBytes ?? Importer.freeSpace(at: root)
         var skipped: [LibraryAlbum] = []
         let profile = Profile.current
+        // Two albums whose names come to the same folder ("Live" twice, two editions) each get their own.
+        var folders: Set<String> = []
         for album in albums {
             if existing.contains(album.matchKey) { skipped.append(album); continue }
             let known = completions[album.matchKey]
             let year = album.year.count == 4 ? album.year : (known?.year ?? "")
-            let folder = root.appendingPathComponent(folderName(for: album, year: year), isDirectory: true)
+            let wanted = folderName(for: album, year: year)
+            var folderName = wanted
+            var edition = 2
+            while !folders.insert(folderName.lowercased()).inserted, edition < 1000 {
+                folderName = FATName.sanitize("\(wanted.prefix(180)) (\(edition))")
+                edition += 1
+            }
+            let folder = root.appendingPathComponent(folderName, isDirectory: true)
             if album.ownCoverHash.isEmpty, let data = picture(known?.pictureHash ?? "") { plan.covers[folder.path] = data }
             let positions = SendCompletion.positions(album)
             let various = album.isCompilation || album.artist == LibraryGrouper.variousArtists
@@ -734,9 +746,10 @@ public enum LibrarySender {
                 let ext = needsConversion ? "mp3" : (track.fileName as NSString).pathExtension
                 var name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title).\(ext)")
                 // Two files with the same number and title are both sent: the second says so in its name.
+                // The mark goes after a title cut short enough to keep it: a long name is cut at its end.
                 var copy = 2
-                while taken.contains(name.lowercased()) {
-                    name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title) (\(copy)).\(ext)")
+                while taken.contains(name.lowercased()), copy < 1000 {
+                    name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title.prefix(150)) (\(copy)).\(ext)")
                     copy += 1
                 }
                 taken.insert(name.lowercased())

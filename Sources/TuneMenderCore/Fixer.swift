@@ -192,14 +192,17 @@ public enum Fixer {
         try converter.convertToMP3(source: track.url, destination: converted, cover: cover)
 
         try backup.record(file: track.url, action: "convert", oldTags: [:], oldPictureHashes: track.pictures.map(\.hash))
+        // Copied under a hidden name and checked there: a copy cut short never takes the place of a track.
+        let staging = destination.deletingLastPathComponent().appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).mp3")
         do {
-            try FileManager.default.copyItem(at: converted, to: destination)
-            guard let check = TagFile(url: destination, readOnly: true) else { throw WriteError(L("MP3 unreadable on the drive")) }
+            try FileManager.default.copyItem(at: converted, to: staging)
+            guard let check = TagFile(url: staging, readOnly: true) else { throw WriteError(L("MP3 unreadable on the drive")) }
             let length = check.lengthMilliseconds
             check.close()
             guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError(L("MP3 incomplete on the drive")) }
+            try FileManager.default.moveItem(at: staging, to: destination)
         } catch {
-            try? FileManager.default.removeItem(at: destination)
+            try? FileManager.default.removeItem(at: staging)
             throw error
         }
         try FileManager.default.removeItem(at: track.url)
