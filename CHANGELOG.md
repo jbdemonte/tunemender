@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Albums of the same title.** Some cars play two albums that bear the same title ("Greatest Hits") as one, tracks mixed. They are now pointed out on a drive; "Fix" gives each an album name of its own ("Greatest Hits (Queen)"), which can be changed on the page of the album first. An album sent where its title is taken arrives under such a name. A setting of the player turns it off. Nothing changes in the collection, which still knows these albums on the drive.
+- **Albums of the same title.** Some cars play two albums that bear the same title ("Greatest Hits") as one, tracks mixed. They are now pointed out on a drive; "Fix" gives each an album name of its own ("Greatest Hits (Queen)"), which can be changed on the page of the album first. When an album is sent where its title is taken, a dialog offers such a name, or to keep the title. A setting of the player turns it off. Nothing changes in the collection, which still knows these albums on the drive.
 - "Refresh" on a drive (its "…" menu, and a right-click on its tile) reads it again: what was changed from the Finder shows.
 - Fixed: after a drive or the collection had been read, nothing in the window answered a click any more (the panel of the reading, gone from sight, still took them).
 - **Several drives.** With more than one drive plugged in, "Send to drive" asks which one, and albums can be dropped on any drive of the left column, open or not. Albums of the open drive can be copied to another drive ("Copy to…", or a drop on its tile): sorted out by album tag, converted for the player of the destination, nothing changed on the drive they come from.

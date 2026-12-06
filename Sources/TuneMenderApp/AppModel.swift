@@ -147,6 +147,13 @@ struct Confirmation: Identifiable {
     var destructive = false
     /// A plain remark under the lines, where a warning would cry wolf.
     var note: String?
+    /// A text to check or change before confirming: its first value, and what confirming does with it
+    /// in place of `action`.
+    var field: String?
+    var fieldAction: ((String) -> Void)?
+    /// The other button, when it is a choice of its own and not a way out; dismissing the dialog takes it.
+    var cancelLabel: String?
+    var cancelAction: (() -> Void)?
     let action: () -> Void
 }
 
@@ -257,6 +264,32 @@ final class AppModel: ObservableObject {
     /// Album names typed by the user for albums that share their title with another, not written yet, by album folder.
     @Published var chosenTitles: [URL: String] = [:]
     private var titlesMemo: (stamp: Int, value: [URL: String])?
+
+    /// Asked while albums are sent: the album bears the title of another album of its destination. The name
+    /// to write on the drive, or nil to keep the title. Waits for the dialog at hand to be answered first.
+    func askDistinctTitle(_ title: String, proposed: String, place: String) async -> String? {
+        while confirmation != nil || report != nil || progress != nil { try? await Task.sleep(nanoseconds: 300_000_000) }
+        return await withCheckedContinuation { continuation in
+            var answered = false
+            let answer: (String?) -> Void = { name in
+                guard !answered else { return }
+                answered = true
+                continuation.resume(returning: name)
+            }
+            var question = Confirmation(
+                title: L("“%1$@” already holds an album called “%2$@”", place, title),
+                summary: L("Some cars play albums of the same title as one, tracks mixed. This album can be sent under a name of its own; you can change it. Your collection is not changed."),
+                lines: [], warning: nil, confirmLabel: L("Send under this name"), symbol: "square.stack.fill") {}
+            question.field = proposed
+            question.fieldAction = { typed in
+                let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                answer(name.isEmpty ? proposed : name)
+            }
+            question.cancelLabel = L("Keep the title")
+            question.cancelAction = { answer(nil) }
+            confirmation = question
+        }
+    }
 
     /// The album name "Fix" writes on an album that shares its title: the one typed, else the one proposed.
     func distinctTitle(for album: Album) -> String? {

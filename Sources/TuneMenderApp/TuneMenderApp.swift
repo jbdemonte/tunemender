@@ -551,7 +551,7 @@ struct SheetsModifier: ViewModifier {
 
     private func dismiss() {
         guard model.progress == nil else { return }
-        if model.confirmation != nil { model.confirmation = nil }
+        if let asked = model.confirmation { model.confirmation = nil; asked.cancelAction?() }
         else if model.report != nil { model.report = nil }
         else if model.searchAlbum != nil { model.searchAlbum = nil }
         else if model.librarySearchAlbum != nil { model.librarySearchAlbum = nil }

@@ -292,6 +292,7 @@ struct LinesList: View {
 struct ConfirmationView: View {
     @EnvironmentObject var model: AppModel
     let confirmation: Confirmation
+    @State private var typed: String?
 
     var body: some View {
         VStack(spacing: 18) {
@@ -310,12 +311,18 @@ struct ConfirmationView: View {
             if let note = confirmation.note {
                 Text(note).font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let field = confirmation.field {
+                TextField(field, text: Binding(get: { typed ?? field }, set: { typed = $0 })).textFieldStyle(.field)
+            }
             HStack(spacing: 12) {
-                Button { model.confirmation = nil } label: { Text(L("Cancel")).frame(maxWidth: .infinity) }
+                Button {
+                    model.confirmation = nil
+                    confirmation.cancelAction?()
+                } label: { Text(confirmation.cancelLabel ?? L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
                 Button {
                     model.confirmation = nil
-                    confirmation.action()
+                    if let fieldAction = confirmation.fieldAction { fieldAction(typed ?? confirmation.field ?? "") } else { confirmation.action() }
                 } label: { Text(confirmation.confirmLabel).frame(maxWidth: .infinity) }
                     .buttonStyle(.pill(confirmation.destructive ? .destructive : .primary))
                     // What cannot be undone is never one Return key away.

@@ -362,11 +362,14 @@ extension AppModel {
                 // Another album of the destination bears this title: players that go by the title alone would
                 // play the two as one. This one arrives under a name of its own.
                 let title = LibraryGrouper.normalize(album.title)
-                if (profile ?? self.activeProfile).distinctTitles, !album.artist.isEmpty, !plan.items.isEmpty,
-                   !(there.titles[title] ?? []).subtracting([album.matchKey]).isEmpty {
-                    let name = "\(album.title) (\(album.artist))"
+                if (profile ?? self.activeProfile).distinctTitles, !plan.items.isEmpty,
+                   !(there.titles[title] ?? []).subtracting([album.matchKey]).isEmpty,
+                   let name = await self.askDistinctTitle(album.title, proposed: "\(album.title) (\(album.artist.isEmpty ? "2" : album.artist))", place: place.label) {
                     for index in plan.items.indices { plan.items[index].set["ALBUM"] = name }
-                    notes.append(L("“%1$@” is written as “%2$@”: another album of the drive has the same title.", album.title, name))
+                    // The collection still knows the album under the name it was sent with.
+                    var renamed = AppModel.renamedTitles
+                    renamed[LibraryGrouper.matchKey(title: name, artist: album.artist)] = album.title
+                    UserDefaults.standard.set(renamed, forKey: "renamedTitles")
                 }
                 if !result.alreadyThere.isEmpty { notes.append(ReportMark.skipped + L("%@: already on the drive", "\(album.title)")) }
                 if !plan.conflicts.isEmpty { notes.append("\(album.title) — " + counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
