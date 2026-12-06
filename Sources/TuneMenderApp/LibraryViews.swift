@@ -741,12 +741,20 @@ final class LibraryStore: ObservableObject {
         Set((model?.albums ?? []).map { LibraryGrouper.matchKey(title: $0.displayName, artist: $0.displayArtist) })
     }
 
+    /// How many albums a tab would show, within the genre, style and location chosen.
     func count(_ filter: LibraryFilter, onCard: Set<String>) -> Int {
+        let place = sourceFilter.flatMap { id in sources.first { $0.id == id } }.flatMap(root).map { $0.path + "/" }
+        let within = albums.filter { album in
+            if let place, !(album.root + "/").hasPrefix(place) { return false }
+            if let genreFilter, album.genre != genreFilter { return false }
+            if let detailFilter, album.genreDetail != detailFilter { return false }
+            return true
+        }
         switch filter {
-        case .all: return albums.count
-        case .toCheck: return albums.filter { !$0.isSure }.count
-        case .compilations: return albums.filter(\.isCompilation).count
-        case .notOnCard: return albums.filter { !onCard.contains($0.matchKey) }.count
+        case .all: return within.count
+        case .toCheck: return within.filter { !$0.isSure }.count
+        case .compilations: return within.filter(\.isCompilation).count
+        case .notOnCard: return within.filter { !onCard.contains($0.matchKey) }.count
         }
     }
 
@@ -1156,26 +1164,25 @@ struct LibraryBrowser: View {
     @EnvironmentObject var player: Player
     let library: LibraryInfo
 
-    /// Chips of the album grid: state filters, then genre and place.
-    private var filters: some View {
+    /// The head of the album grid: what is shown, in large, with the genre menus; under it, the states as tabs.
+    private func head(shown: Int) -> some View {
         let onCard = store.onCard
         let places = store.sources(of: library).filter { store.root($0) != nil }
         let details = store.genreFilter.map { family in
             Array(Set(store.albums.filter { $0.genre == family }.map(\.genreDetail).filter { !$0.isEmpty })).sorted()
         } ?? []
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(LibraryFilter.allCases) { filter in
-                    Chip(title: filter.label, count: store.count(filter, onCard: onCard),
-                         tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
+        let title = [store.genreFilter, store.detailFilter].compactMap { $0 }.joined(separator: " · ")
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(title.isEmpty ? L("Albums") : title).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                Text(counted(shown, "album", "albums")).font(.title3).foregroundStyle(.secondary).monospacedDigit()
+                Spacer(minLength: 12)
+                // One location only: chosen in the window of the collection, shown here while it holds.
+                if let place = places.first(where: { $0.id == store.sourceFilter }) {
+                    Button { store.sourceFilter = nil } label: { MenuChip(title: place.label, icon: "externaldrive", active: true, closes: true) }
+                        .buttonStyle(.plain).help(L("All locations"))
                 }
-                Divider().frame(height: 18)
-                PopMenu(items: [PopItem(title: L("All genres"), icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
-                        + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
-                            PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
-                        }) { MenuChip(title: store.genreFilter ?? L("Genre"), icon: "guitars", active: store.genreFilter != nil) }
-                    .buttonStyle(.plain)
-                // The precise genres written in the files of this family: one menu, not a row of chips that runs off the window.
+                // The precise genres written in the files of this family.
                 if details.count > 1 {
                     PopMenu(items: [PopItem(title: L("All styles"), icon: "music.note.list", checked: store.detailFilter == nil) { store.detailFilter = nil }]
                             + details.map { detail in
@@ -1183,18 +1190,26 @@ struct LibraryBrowser: View {
                             }) { MenuChip(title: store.detailFilter ?? L("Style"), icon: "tag", active: store.detailFilter != nil) }
                         .buttonStyle(.plain)
                 }
+                PopMenu(items: [PopItem(title: L("All genres"), icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
+                        + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
+                            PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
+                        }) { MenuChip(title: store.genreFilter ?? L("Genre"), icon: "guitars", active: store.genreFilter != nil) }
+                    .buttonStyle(.plain)
                 if store.genreFilter != nil {
-                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill").font(.body) }
+                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill").font(.title3) }
                         .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
                 }
-                // One location only: chosen in the window of the collection, shown here while it holds.
-                if let place = places.first(where: { $0.id == store.sourceFilter }) {
-                    Chip(title: place.label, count: nil, tint: Color.brand, selected: true) { store.sourceFilter = nil }
-                        .help(L("All locations"))
-                }
             }
-            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 12)
+            HStack(spacing: 26) {
+                ForEach(LibraryFilter.allCases) { filter in
+                    FilterTab(title: filter.label, count: store.count(filter, onCard: onCard),
+                              tint: filter == .toCheck ? .orange : Color.brand, selected: store.filter == filter) { store.filter = filter }
+                }
+                Spacer(minLength: 0)
+            }
+            .overlay(alignment: .bottom) { Divider() }
         }
+        .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
     }
 
     /// The top of the window: which view, how it is sorted, choosing several albums.
@@ -1322,7 +1337,7 @@ struct LibraryBrowser: View {
             } else if store.mode == .genres {
                 LibraryGenresGrid()
             } else {
-                filters
+                head(shown: albums.count)
                 grid(albums, onCard: onCard)
             }
             if store.selecting { selectionBar }

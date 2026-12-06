@@ -94,26 +94,57 @@ struct PopItem: Identifiable {
     let action: () -> Void
 }
 
-/// A chip that opens a menu: same shape as `Chip`, with a symbol and a chevron; tinted while it filters.
+/// A button of the head of a list that opens a menu or holds a filter; tinted while it filters.
 struct MenuChip: View {
     let title: String
     let icon: String
     var active = false
+    /// Shows a cross in place of the chevron: clicking removes the filter.
+    var closes = false
     @State private var hovered = false
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.caption.weight(.semibold))
+        HStack(spacing: 7) {
+            Image(systemName: icon).font(.callout.weight(.semibold))
             Text(title).lineLimit(1)
-            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.6)
+            Image(systemName: closes ? "xmark" : "chevron.down").font(.caption.weight(.bold)).opacity(0.6)
         }
-        .font(.callout.weight(.medium))
-        .padding(.horizontal, 11).padding(.vertical, 5)
+        .font(.body.weight(.medium))
+        .padding(.horizontal, 14).padding(.vertical, 8)
         .foregroundStyle(active ? Color.brand : .primary)
-        .background(active ? Color.brand.opacity(0.18) : Color.primary.opacity(hovered ? 0.14 : 0.09), in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.brand.opacity(active ? 0.6 : 0), lineWidth: 1) }
-        .contentShape(Capsule())
+        .background(active ? Color.brand.opacity(0.18) : Color.primary.opacity(hovered ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.brand.opacity(active ? 0.6 : 0), lineWidth: 1) }
+        .contentShape(RoundedRectangle(cornerRadius: 10))
         .onHover { hovered = $0 }
+    }
+}
+
+/// One tab of a row of states: its name, its count, and a line under the one shown.
+struct FilterTab: View {
+    let title: String
+    let count: Int
+    var tint = Color.brand
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 9) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title).font(.title3.weight(selected ? .semibold : .regular))
+                        .foregroundStyle(selected || hovered ? Color.primary : .secondary)
+                    Text("\(count)").font(.callout.weight(.medium)).monospacedDigit()
+                        .foregroundStyle(selected ? tint : Color.secondary.opacity(0.7))
+                }
+                Capsule().fill(selected ? tint : .clear).frame(height: 3)
+            }
+            .fixedSize()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
 
