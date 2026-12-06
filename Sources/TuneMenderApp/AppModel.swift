@@ -807,7 +807,9 @@ final class AppModel: ObservableObject {
                         deletesOriginals = true
                     }
                 }
-                lines.append("\(album.displayName) — \(parts.joined(separator: ", "))")
+                // Why: what the check found on this album, in its own words.
+                let reasons = album.diagnostics.filter { $0.code != .missingTags && $0.code != .albumTagInconsistent && $0.code != .unsupportedFiles }.map(\.message)
+                lines.append("\(album.displayName) — \(parts.joined(separator: ", "))" + (reasons.isEmpty ? "" : "\n" + reasons.joined(separator: " · ")))
                 plans.append(plan)
             } catch {
                 lines.append(ReportMark.failed + L("%1$@: %2$@", "\(album.displayName)", "\(error.localizedDescription)"))
