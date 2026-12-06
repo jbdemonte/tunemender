@@ -55,16 +55,35 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
             CommandGroup(replacing: .appInfo) {
-                Button(L("About TuneMender")) {
-                    NSApplication.shared.orderFrontStandardAboutPanel(options: [
-                        .applicationName: "TuneMender",
-                        .credits: NSAttributedString(string: "Fix your music. Enjoy the ride.",
-                                                     attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor]),
-                    ])
-                }
+                Button(L("About TuneMender")) { AboutCredits.show() }
             }
         }
         Settings { SettingsView().environmentObject(model) }
+    }
+}
+
+/// What the About window says under the name: the slogan, then who made it.
+enum AboutCredits {
+    @MainActor static func show() {
+        NSApplication.shared.orderFrontStandardAboutPanel(options: [.applicationName: "TuneMender", .credits: text])
+    }
+
+    static var text: NSAttributedString {
+        let centred = NSMutableParagraphStyle()
+        centred.alignment = .center
+        centred.paragraphSpacing = 6
+        func line(_ string: String, _ font: NSFont, _ colour: NSColor) -> NSAttributedString {
+            NSAttributedString(string: string + "\n", attributes: [.font: font, .foregroundColor: colour, .paragraphStyle: centred])
+        }
+        let text = NSMutableAttributedString()
+        text.append(line("Fix your music. Enjoy the ride.", .systemFont(ofSize: 12), .secondaryLabelColor))
+        text.append(line(" ", .systemFont(ofSize: 4), .clear))
+        text.append(line("Jean-Baptiste DEMONTE", .boldSystemFont(ofSize: 13), .labelColor))
+        text.append(line(L("AI agent babysitter"), .systemFont(ofSize: 12, weight: .medium), NSColor(Color.brand)))
+        text.append(line(L("Fed them specs, cleaned up after their bugs and sent them to bed once the tests passed."),
+                         .systemFont(ofSize: 11), .secondaryLabelColor))
+        text.append(line(L("Code written by AI agents, under close supervision."), .systemFont(ofSize: 11), .tertiaryLabelColor))
+        return text
     }
 }
 
@@ -314,6 +333,7 @@ struct ContentView: View {
                 UserDefaults.standard.set(String(wanted.dropFirst(9)), forKey: SettingsPane.key)
                 openSettings()
             }
+            if environment["TUNEMENDER_SHOW"] == "about" { AboutCredits.show() }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
