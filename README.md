@@ -78,4 +78,4 @@ Tags are read and written with [TagLib](https://taglib.org); conversions use [FF
 
 ## License
 
-Not chosen yet.
+Free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE); the notice of its author ([NOTICE](NOTICE)) goes with every copy. TagLib and FFmpeg are installed separately and keep their own licenses.
