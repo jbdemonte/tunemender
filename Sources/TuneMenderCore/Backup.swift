@@ -14,8 +14,7 @@ public final class BackupSession {
     private var savedPictures: Set<String> = []
 
     public static var defaultRoot: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("TuneMender/backups", isDirectory: true)
+        LibraryIndex.supportDirectory.appendingPathComponent("backups", isDirectory: true)
     }
 
     public init(root: URL = BackupSession.defaultRoot, date: Date = Date()) throws {

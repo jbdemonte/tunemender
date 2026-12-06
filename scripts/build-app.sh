@@ -4,7 +4,8 @@
 #   VERSION=<x.y>     marketing version (default: 0.1)
 #   BUILD=<n>         build number (default: 1)
 #   CONFIG=debug      a debug build, which keeps the screen-capture switches (default: release)
-#   STANDALONE=1      embeds TagLib, so that the application runs on a Mac without Homebrew
+#   STANDALONE=1      embeds TagLib and ffmpeg (scripts/build-ffmpeg.sh), so that the application
+#                     runs on a Mac where nothing else is installed
 set -eu
 cd "$(dirname "$0")/.."
 out=${OUT:-build}
@@ -56,6 +57,23 @@ if [ "${STANDALONE:-}" = 1 ]; then
     left=$(otool -L "$binary" "$app/Contents/Frameworks/$name" | grep -E "/opt/homebrew|/usr/local" || true)
     [ -z "$left" ] || { echo "Still tied to Homebrew:" >&2; echo "$left" >&2; exit 1; }
     codesign --force --sign - "$app/Contents/Frameworks/$name"
+    # ffmpeg, built by the project for what the application converts; and every license.
+    ffmpeg=$(./scripts/build-ffmpeg.sh)
+    mkdir -p "$app/Contents/Helpers" "$app/Contents/Resources/licenses"
+    cp "$ffmpeg" "$app/Contents/Helpers/ffmpeg"
+    codesign --force --sign - "$app/Contents/Helpers/ffmpeg"
+    cp "$(dirname "$ffmpeg")"/licenses/* "$app/Contents/Resources/licenses/"
+    taglib=$(cd "$(dirname "$(readlink -f "$library")")/.." && pwd)
+    cp "$taglib/COPYING.LGPL" "$app/Contents/Resources/licenses/TagLib-COPYING.LGPL.txt"
+    cp "$taglib/COPYING.MPL" "$app/Contents/Resources/licenses/TagLib-COPYING.MPL.txt"
+    cat > "$app/Contents/Resources/licenses/TagLib.txt" <<TEXT
+TuneMender reads and writes tags with TagLib (Contents/Frameworks/$name), unmodified.
+
+TagLib $(basename "$taglib") — https://taglib.org — GNU Lesser General Public License, version 2.1,
+or Mozilla Public License, version 1.1 (see TagLib-COPYING.LGPL.txt and TagLib-COPYING.MPL.txt).
+Source: https://github.com/taglib/taglib
+TEXT
+    ./scripts/check-ffmpeg.sh "$app" >&2
 fi
 codesign --force --sign - "$app"
 echo "$app"

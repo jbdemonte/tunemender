@@ -45,11 +45,14 @@ English and French are written by the author. The other translations were machin
 
 ## Requirements
 
-- macOS 14 or later
-- Xcode command line tools (Swift 6)
-- [Homebrew](https://brew.sh) packages: `brew install taglib ffmpeg`
+To use a release: macOS 14 or later on an Apple Silicon Mac. Nothing else to install: TagLib and ffmpeg are inside the application.
 
-`ffmpeg` (with `libmp3lame`) is only needed for conversions; without it files are copied as they are.
+To build it:
+
+- Xcode command line tools (Swift 6)
+- [Homebrew](https://brew.sh) packages: `brew install taglib`, and `brew install ffmpeg` for a development build
+
+A development build (`make build`) uses the ffmpeg of the Mac, with `libmp3lame`. It is only needed for conversions: without it, files that need converting are refused and listed.
 
 ## Build
 
@@ -59,7 +62,9 @@ open build/TuneMender.app
 make release                # output/TuneMender-<version>.zip and .dmg (needs: brew install create-dmg)
 ```
 
-A release embeds TagLib, so it runs on a Mac without Homebrew. It is signed ad hoc and not notarized: on another Mac, macOS asks to confirm the first opening.
+A release embeds TagLib and an ffmpeg built by [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh), so it runs on a Mac where nothing else is installed. That script downloads the sources of FFmpeg and LAME, checks them, and builds one static program limited to what TuneMender converts: MP3, FLAC, M4A (AAC, Apple Lossless), Ogg Vorbis and Opus in, MP3 out. `make release` then checks it (`scripts/check-ffmpeg.sh`). The first build takes about a minute and is kept in `vendor/`.
+
+A release is signed ad hoc and not notarized: on another Mac, macOS asks to confirm the first opening.
 
 ## Test
 
@@ -102,4 +107,14 @@ Tags are read and written with [TagLib](https://taglib.org); conversions use [FF
 
 ## License
 
-Free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE); the notice of its author ([NOTICE](NOTICE)) goes with every copy. TagLib and FFmpeg are installed separately and keep their own licenses.
+TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use it, change it and share it, as long as the license and the notice of its author ([NOTICE](NOTICE)) go with every copy. Commercial use is not allowed without a written agreement from the author.
+
+Required Notice: Copyright (c) 2026 Jean-Baptiste DEMONTE (https://github.com/jbdemonte/tunemender)
+
+A release also ships three pieces of free software, unmodified, each under its own license; their texts, versions and source addresses are in the application (`Contents/Resources/licenses`, or Settings › General › Licenses):
+
+- [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
+- [LAME](https://lame.sourceforge.io), inside that program: LGPL;
+- [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
+
+The ffmpeg of a release can be replaced by another one: give its path in Settings › General.

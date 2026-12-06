@@ -148,4 +148,42 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(tags(of: url)["ALBUM"], "Trois")
         XCTAssertEqual(tags(of: url)["TITLE"], "Quatre")
     }
+
+    /// A stand-in for ffmpeg: says its version, and lists the MP3 encoder or not.
+    private func fakeFFmpeg(_ name: String, version: String, encodesMP3: Bool = true) throws -> URL {
+        let url = scratch.folder("ffmpeg").appendingPathComponent(name)
+        let script = "#!/bin/sh\ncase \"$*\" in *-encoders*) echo ' A....D \(encodesMP3 ? "libmp3lame" : "aac")' ;; *) echo 'ffmpeg version \(version) Copyright' ;; esac\n"
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    func testFFmpegChosenThenShippedThenInstalled() throws {
+        let chosen = try fakeFFmpeg("chosen", version: "1.0")
+        let shipped = try fakeFFmpeg("shipped", version: "9.1")
+        let installed = try fakeFFmpeg("installed", version: "3.0")
+
+        var found = try XCTUnwrap(Converter.locate(preferred: chosen.path, bundled: shipped, system: [installed.path]))
+        XCTAssertEqual(found.origin, .chosen)
+        XCTAssertEqual(found.version, "1.0")
+
+        found = try XCTUnwrap(Converter.locate(preferred: "", bundled: shipped, system: [installed.path]))
+        XCTAssertEqual(found.origin, .bundled)
+        XCTAssertEqual(found.version, "9.1")
+        XCTAssertEqual(found.ffmpeg.path, shipped.path)
+
+        found = try XCTUnwrap(Converter.locate(preferred: "", bundled: nil, system: [installed.path]))
+        XCTAssertEqual(found.origin, .system)
+
+        XCTAssertNil(Converter.locate(preferred: "", bundled: nil, system: []))
+    }
+
+    func testFFmpegThatCannotEncodeMP3IsPassedOver() throws {
+        let chosen = try fakeFFmpeg("chosen", version: "1.0", encodesMP3: false)
+        let shipped = try fakeFFmpeg("shipped", version: "9.1")
+        let found = try XCTUnwrap(Converter.locate(preferred: chosen.path, bundled: shipped, system: []))
+        XCTAssertEqual(found.origin, .bundled)
+        // A path that leads nowhere is passed over too.
+        XCTAssertEqual(Converter.locate(preferred: "/nowhere/ffmpeg", bundled: shipped, system: [])?.origin, .bundled)
+    }
 }

@@ -18,29 +18,58 @@ public enum ConversionError: Error, LocalizedError {
     }
 }
 
-/// OGG, FLAC or MP3 to MP3, through an external ffmpeg.
+/// Any format the application handles to MP3, through ffmpeg: a separate program.
 public struct Converter: Sendable {
+    /// Where the ffmpeg in use comes from.
+    public enum Origin: Sendable { case chosen, bundled, system }
+
     public let ffmpeg: URL
+    public let origin: Origin
+    /// As ffmpeg names itself: "9.1"; empty when it does not say.
+    public let version: String
     public static let installHint = L("Install ffmpeg: brew install ffmpeg")
 
-    public init(ffmpeg: URL) { self.ffmpeg = ffmpeg }
+    public init(ffmpeg: URL, origin: Origin = .system, version: String = "") {
+        self.ffmpeg = ffmpeg
+        self.origin = origin
+        self.version = version
+    }
 
-    /// Finds an ffmpeg that can encode MP3, or nil.
-    /// `preferred` is the path set by the user, tried first; then Homebrew, MacPorts and the PATH.
-    public static func locate(preferred: String = "") -> Converter? {
-        var candidates = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
+    /// The ffmpeg shipped inside the application, when there is one (a release build).
+    public static var bundled: URL? {
+        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ffmpeg")
+        return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
+    }
+
+    /// The usual places of an ffmpeg installed on the Mac: Homebrew, MacPorts, then the PATH.
+    public static var systemPaths: [String] {
+        ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg"]
+            + (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map { "\($0)/ffmpeg" }
+    }
+
+    /// Finds an ffmpeg that can encode MP3, or nil: the path set by the user first, then the
+    /// one shipped inside the application, then the ones installed on the Mac.
+    public static func locate(preferred: String = "", bundled: URL? = Converter.bundled, system: [String] = Converter.systemPaths) -> Converter? {
+        var candidates: [(String, Origin)] = []
         let chosen = (preferred.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath
-        if !chosen.isEmpty { candidates.insert(chosen, at: 0) }
-        for directory in (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":") {
-            candidates.append("\(directory)/ffmpeg")
-        }
-        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
+        if !chosen.isEmpty { candidates.append((chosen, .chosen)) }
+        if let bundled { candidates.append((bundled.path, .bundled)) }
+        candidates += system.map { ($0, .system) }
+        for (path, origin) in candidates where FileManager.default.isExecutableFile(atPath: path) {
             let url = URL(fileURLWithPath: path)
             if let (status, output) = try? run(url, ["-hide_banner", "-encoders"]), status == 0, output.contains("libmp3lame") {
-                return Converter(ffmpeg: url)
+                return Converter(ffmpeg: url, origin: origin, version: version(of: url))
             }
         }
         return nil
+    }
+
+    /// "ffmpeg version 9.1 Copyright…" → "9.1".
+    static func version(of ffmpeg: URL) -> String {
+        guard let (status, output) = try? run(ffmpeg, ["-version"]), status == 0 else { return "" }
+        let words = output.split(whereSeparator: { $0 == " " || $0 == "\n" })
+        guard words.count > 2, words[0] == "ffmpeg", words[1] == "version" else { return "" }
+        return String(words[2])
     }
 
     static func run(_ executable: URL, _ arguments: [String]) throws -> (Int32, String) {

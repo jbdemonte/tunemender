@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Nothing to install.** A release now carries its own ffmpeg, built by the project for the formats TuneMender converts. Settings › General says which ffmpeg is used and its version; a path given there still comes first.
+- Collection: the precise genres of a family are in one "Style" menu instead of a row that ran off the window; menu rows no longer miss clicks while music plays; the album shown from the player is framed more visibly; the genre view no longer comes up empty before genres are read. "Fix all" says why each album is fixed.
 - **Players, not only cars.** A profile lists the formats the player reads; anything else is converted to MP3 on its way to the drive and pointed out when it is already there. Ready-made profiles: "Plays everywhere", "Recent car stereo", "Portable player". Each drive gets back the profile it was last prepared with.
 - **Music folder per drive.** An external disk asks which folder holds the music; nothing is read, cleaned or deleted outside it. Any drive can be given one from its menu.
 - **Safer cleanup**: only folders that hold music are cleaned; playlists, lyrics and cue sheets are kept.

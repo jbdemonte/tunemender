@@ -158,6 +158,11 @@ final class LibraryStore: ObservableObject {
         guard let album = albums.first(where: { album in album.tracks.contains { $0.path == path } }) else { return }
         let onGrid = wasShown && openAlbum == nil && openArtist == nil && search.isEmpty && mode == .albums
         if onGrid, pointedAlbum == album.id { pointedAlbum = nil; openAlbum = album.id; return }
+        point(album)
+    }
+
+    /// The whole grid, on this album, framed for a moment.
+    private func point(_ album: LibraryAlbum) {
         openAlbum = nil
         openArtist = nil
         search = ""
@@ -167,7 +172,7 @@ final class LibraryStore: ObservableObject {
         sourceFilter = nil
         pointedAlbum = album.id
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
             if self?.pointedAlbum == album.id { self?.pointedAlbum = nil }
         }
     }
@@ -654,6 +659,12 @@ final class LibraryStore: ObservableObject {
         case "album": openAlbum = albums.first { $0.title.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
+        case "genre": mode = .albums; genreFilter = parts[1]
+        case "point":
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let self, let album = self.albums.first(where: { $0.title == parts[1] }) { self.point(album) }
+            }
         default: break
         }
     }
@@ -1065,6 +1076,7 @@ struct LibraryTile: View {
 
     var body: some View {
         let isSelected = store.selected.contains(album.id)
+        let pointed = store.pointedAlbum == album.id
         VStack(alignment: .leading, spacing: 7) {
             LibraryCover(hash: album.coverHash)
                 .overlay(alignment: .topLeading) {
@@ -1097,10 +1109,12 @@ struct LibraryTile: View {
                         .padding(8)
                     }
                 }
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.brand, lineWidth: isSelected || store.pointedAlbum == album.id ? 3 : 0) }
-                .animation(.easeOut(duration: 0.25), value: store.pointedAlbum)
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.brand, lineWidth: pointed ? 5 : isSelected ? 3 : 0) }
+                // Pointed out from the player: a frame, a glow and a larger tile, so that it cannot be taken for another.
+                .shadow(color: Color.brand.opacity(pointed ? 0.9 : 0), radius: pointed ? 16 : 0)
                 .shadow(color: .black.opacity(hovered ? 0.5 : 0.3), radius: hovered ? 12 : 5, y: hovered ? 6 : 2)
-                .scaleEffect(hovered ? 1.025 : 1)
+                .scaleEffect(pointed ? 1.07 : hovered ? 1.025 : 1)
+                .animation(.spring(duration: 0.35, bounce: 0.4), value: pointed)
                 .animation(.easeOut(duration: 0.15), value: hovered)
             VStack(alignment: .leading, spacing: 1) {
                 Text(album.title).font(.callout.weight(.medium)).lineLimit(1)
@@ -1144,9 +1158,16 @@ struct LibraryBrowser: View {
                     Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
                 }
-                ForEach(details, id: \.self) { detail in
-                    Chip(title: detail, count: nil, tint: Color.brand, selected: store.detailFilter == detail) {
-                        store.detailFilter = store.detailFilter == detail ? nil : detail
+                // The precise genres written in the files of this family: one menu, not a row of chips that runs off the window.
+                if details.count > 1 {
+                    PopMenu(items: [PopItem(title: L("All styles"), icon: "music.note.list", checked: store.detailFilter == nil) { store.detailFilter = nil }]
+                            + details.map { detail in
+                                PopItem(title: detail, icon: "tag", checked: store.detailFilter == detail) { store.detailFilter = detail }
+                            }) { Label(store.detailFilter ?? L("Style"), systemImage: "tag") }
+                        .controlSize(.regular)
+                    if store.detailFilter != nil {
+                        Button { store.detailFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All styles"))
                     }
                 }
                 if places.count > 1 {

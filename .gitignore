@@ -6,3 +6,4 @@ output/
 .claude/
 *.xcuserstate
 __pycache__/
+vendor/

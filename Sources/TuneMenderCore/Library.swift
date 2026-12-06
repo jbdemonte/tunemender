@@ -356,7 +356,11 @@ public enum LibraryIndex {
     static let extensions: Set<String> = ["mp3", "flac", "m4a", "ogg", "opus"]
 
     public static var supportDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TuneMender", isDirectory: true)
+        #if DEBUG
+        // Trials while developing keep their data away from the real one.
+        if let folder = ProcessInfo.processInfo.environment["TUNEMENDER_DATA"] { return URL(fileURLWithPath: folder, isDirectory: true) }
+        #endif
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TuneMender", isDirectory: true)
     }
 
     public static var coverDirectory: URL {

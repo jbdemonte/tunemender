@@ -8,7 +8,10 @@ Thank you for helping. TuneMender is a small project: an issue describing what y
 brew install taglib ffmpeg
 make build     # build/TuneMender.app
 make test      # swift test, including the check of every translation
+make release   # the application to hand out: builds its own ffmpeg first (scripts/build-ffmpeg.sh), needs create-dmg
 ```
+
+To change what the shipped ffmpeg reads, edit the options at the top of `scripts/build-ffmpeg.sh`; never add `--enable-gpl` or `--enable-nonfree`, which `make release` refuses.
 
 The tests never touch a real drive or a real collection: they work in temporary folders, on the small files of `Tests/TuneMenderCoreTests/Fixtures`.
 

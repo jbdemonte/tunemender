@@ -307,6 +307,21 @@ struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(AppLanguage.key) private var language = ""
 
+    /// Where the ffmpeg in use comes from, in words.
+    private static func origin(_ converter: Converter) -> String {
+        switch converter.origin {
+        case .chosen: return L("the one you chose")
+        case .bundled: return L("supplied with TuneMender")
+        case .system: return L("the one on this Mac")
+        }
+    }
+
+    /// The licenses of what a release ships, when it ships something.
+    private static var licenses: URL? {
+        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/licenses")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     var body: some View {
         Form {
             Section {
@@ -327,8 +342,15 @@ struct GeneralSettings: View {
             }
             Section {
                 LabeledContent("ffmpeg") {
-                    Text(model.converter?.ffmpeg.path ?? L("not found")).foregroundStyle(model.converter == nil ? Color.orange : .secondary)
-                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                    if let converter = model.converter {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(Self.origin(converter) + (converter.version.isEmpty ? "" : " · " + L("version %@", converter.version)))
+                            Text(converter.ffmpeg.path).font(.caption).foregroundStyle(.secondary)
+                                .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        }
+                    } else {
+                        Text(L("not found")).foregroundStyle(.orange)
+                    }
                 }
                 HStack {
                     TextField(L("Path"), text: model.$ffmpegPath, prompt: Text(L("found by itself; otherwise its path")))
@@ -343,8 +365,17 @@ struct GeneralSettings: View {
                     }
                     Button(L("Look again")) { model.detectConverter() }
                 }
+                if let licenses = Self.licenses {
+                    HStack {
+                        Text(L("FFmpeg, LAME and TagLib are free software supplied with TuneMender."))
+                        Spacer()
+                        Button(L("Licenses…")) { NSWorkspace.shared.open(licenses) }
+                    }
+                }
             } header: { Text(L("Conversion")) } footer: {
-                note(L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
+                note(Converter.bundled != nil
+                     ? L("TuneMender converts to MP3 with ffmpeg, a separate program supplied with it: nothing to install. To use another ffmpeg, give its path.")
+                     : L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
             }
             Section {
                 Picker(L("Display time"), selection: model.$toastSeconds) {
