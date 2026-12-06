@@ -13,8 +13,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var cover: CGImage?
     @Published private(set) var albumName = ""
     @Published private(set) var isPlaying = false
-    @Published var position: Double = 0
-    @Published private(set) var duration: Double = 0
+    /// Where the track is: in its own object, so that the half-second tick redraws the slider and the
+    /// clocks, and nothing else of the window.
+    let playhead = Playhead()
+    var position: Double {
+        get { playhead.position }
+        set { playhead.position = newValue }
+    }
+    private(set) var duration: Double {
+        get { playhead.duration }
+        set { playhead.duration = newValue }
+    }
     @Published var error: String?
 
     /// True while the file of the track asked for is being fetched (a network share takes a moment).
@@ -189,6 +198,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let audio else { return }
         if audio.isPlaying { audio.pause() } else { audio.play() }
         isPlaying = audio.isPlaying
+        // Nothing moves in pause: no tick.
+        if isPlaying { startTimer() } else { timer?.invalidate(); timer = nil }
     }
 
     /// Jumps to a track of the list being played.
@@ -317,16 +328,38 @@ struct QueueList: View {
     }
 }
 
+/// The position and the length of the track being played. Published apart from the player.
+@MainActor
+final class Playhead: ObservableObject {
+    @Published var position: Double = 0
+    @Published var duration: Double = 0
+}
+
+/// Elapsed time and length, under the slider.
+struct PlayerClocks: View {
+    @EnvironmentObject var playhead: Playhead
+
+    var body: some View {
+        HStack {
+            Text(Player.clock(playhead.position))
+            Spacer()
+            Text(Player.clock(playhead.duration))
+        }
+        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+    }
+}
+
 /// The line of the track being played: a thin bar that thickens under the pointer, dragged to move in the track.
 struct Scrubber: View {
     @EnvironmentObject var player: Player
+    @EnvironmentObject var playhead: Playhead
     @State private var hovered = false
     @State private var dragging = false
 
     var body: some View {
         GeometryReader { geometry in
             let width = max(geometry.size.width, 1)
-            let fraction = player.duration > 0 ? min(max(player.position / player.duration, 0), 1) : 0
+            let fraction = playhead.duration > 0 ? min(max(playhead.position / playhead.duration, 0), 1) : 0
             let lively = hovered || dragging
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.14))
@@ -437,12 +470,7 @@ struct PlayerBar: View {
 
                 VStack(spacing: 2) {
                     Scrubber().help(L("← and →: 5 seconds back or forward"))
-                    HStack {
-                        Text(Player.clock(player.position))
-                        Spacer()
-                        Text(Player.clock(player.duration))
-                    }
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    PlayerClocks()
                 }
 
                 HStack(spacing: 2) {

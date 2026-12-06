@@ -224,24 +224,8 @@ extension AppModel {
 
                 // What the drive holds now, read off the main thread: the album shows "on the drive" at once.
                 let touched = Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path }
-                let read = await Task.detached(priority: .userInitiated) {
-                    touched.map { folder -> (URL, Album?, CGImage?) in
-                        let album = Scanner.scanAlbum(folder)
-                        return (folder, album, album.flatMap { AppModel.thumbnail(for: $0) })
-                    }
-                }.value
-                if self.source == source {
-                    for (folder, found, thumbnail) in read {
-                        let index = self.albums.firstIndex { $0.folder == folder }
-                        if let found {
-                            if let index { self.albums[index] = found } else { self.albums.append(found) }
-                            self.thumbnails[folder] = thumbnail
-                        } else if let index {
-                            self.albums.remove(at: index)
-                            self.thumbnails[folder] = nil
-                        }
-                    }
-                }
+                let read = await Task.detached(priority: .userInitiated) { AppModel.read(touched) }.value
+                if self.source == source { self.install(read) }
                 if report.cancelled || report.volumeLost {
                     notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(album.title)"))
                     break

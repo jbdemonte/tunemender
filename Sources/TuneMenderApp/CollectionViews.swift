@@ -185,7 +185,6 @@ struct LibraryGenresGrid: View {
 /// What the search field found, by kind.
 struct LibrarySearchResults: View {
     @EnvironmentObject var store: LibraryStore
-    @EnvironmentObject var player: Player
 
     private func title(_ text: String, _ count: Int) -> some View {
         HStack(spacing: 6) {

@@ -222,7 +222,10 @@ enum AlbumSort: String, CaseIterable, Identifiable {
 final class AppModel: ObservableObject {
     @Published var volumes: [VolumeInfo] = []
     @Published var source: URL?
-    @Published var albums: [Album] = []
+    @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
+    /// Changes with the albums of the drive: what is worked out from them is kept until then.
+    private(set) var albumsStamp = 0
+    private var listMemo: (key: String, value: [Album])?
     @Published var thumbnails: [URL: CGImage] = [:]
     @Published var selection: URL?
     /// The whole card by default; false keeps only the albums with something to fix.
@@ -503,6 +506,14 @@ final class AppModel: ObservableObject {
     @Published var searchText = ""
 
     var visibleAlbums: [Album] {
+        let key = "\(albumsStamp)-\(showAll)-\(sort.rawValue)-\(chosenCovers.count)-\(searchText)"
+        if let listMemo, listMemo.key == key { return listMemo.value }
+        let value = visibleAlbumsNow
+        listMemo = (key, value)
+        return value
+    }
+
+    private var visibleAlbumsNow: [Album] {
         let words = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace)
         return albums.filter { showAll || needsFixing($0) }
@@ -762,17 +773,31 @@ final class AppModel: ObservableObject {
     }
 
     /// Re-reads the given album folders after a write.
-    func refresh(_ folders: [URL]) {
-        for folder in folders {
-            let index = albums.firstIndex { $0.folder == folder }
-            if let album = Scanner.scanAlbum(folder) {
-                if let index { albums[index] = album } else { albums.append(album) }
-                thumbnails[folder] = AppModel.thumbnail(for: album)
+    func refresh(_ folders: [URL]) { install(AppModel.read(folders)) }
+
+    /// What album folders hold now, with their miniature. Reads the drive: called off the main thread
+    /// at the end of a job, so that the window does not wait for the card.
+    nonisolated static func read(_ folders: [URL]) -> [(URL, Album?, CGImage?)] {
+        folders.map { folder in
+            let album = Scanner.scanAlbum(folder)
+            return (folder, album, album.flatMap { thumbnail(for: $0) })
+        }
+    }
+
+    /// Puts what `read` found in the list of the drive.
+    func install(_ read: [(URL, Album?, CGImage?)]) {
+        var list = albums
+        for (folder, album, thumbnail) in read {
+            let index = list.firstIndex { $0.folder == folder }
+            if let album {
+                if let index { list[index] = album } else { list.append(album) }
+                thumbnails[folder] = thumbnail
             } else if let index {
-                albums.remove(at: index)
+                list.remove(at: index)
                 thumbnails[folder] = nil
             }
         }
+        albums = list
     }
 
     /// The sheet shown after a write: what was done, then only what went wrong.
@@ -898,11 +923,12 @@ final class AppModel: ObservableObject {
                 + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
         run(L("Fixing…"), work: { [self] progress, flag in
-            Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
-        }, completion: { [weak self] result in
+            let result = Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
+            return (result, AppModel.read(plans.map(\.album.folder)))
+        }, completion: { [weak self] result, read in
             guard let self else { return }
             for plan in plans { self.chosenCovers[plan.album.folder] = nil }
-            self.refresh(plans.map(\.album.folder))
+            self.install(read)
             // After the refresh: the covers shown are the corrected ones.
             let folders = Set(plans.map(\.album.folder))
             self.report = self.reportSheet(L("Fix finished"), result, subjects: self.albums.filter { folders.contains($0.folder) }.map { self.subject($0) })
@@ -978,12 +1004,13 @@ final class AppModel: ObservableObject {
             Step(folder: item.destinationFolder, file: item.destinationName, stage: item.needsConversion ? L("Tags and cover carried over") : L("Copy and cover"),
                  conversion: item.needsConversion ? item.source.pathExtension.uppercased() + " → MP3" : "")
         }
+        let folders = Set(plan.items.map(\.destinationFolder))
         run(L("Importing…"), keepsPlaying: true, work: { [self] progress, flag in
-            Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
-        }, completion: { [weak self] result in
+            let result = Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled })
+            return (result, AppModel.read(folders.sorted { $0.path < $1.path }))
+        }, completion: { [weak self] result, read in
             guard let self else { return }
-            let folders = Set(plan.items.map(\.destinationFolder))
-            self.refresh(folders.sorted { $0.path < $1.path })
+            self.install(read)
             let imported = self.albums.filter { folders.contains($0.folder) }
             self.selection = (imported.first { $0.has(.coverMissing) } ?? imported.first)?.id ?? self.selection
             self.report = self.reportSheet(L("Import finished"), result, subjects: imported.map { self.subject($0) })
@@ -1020,9 +1047,10 @@ final class AppModel: ObservableObject {
                      conversion: item.track.url.pathExtension.uppercased() + " → MP3")
             }
             self.run(L("Freeing up space…"), work: { progress, flag in
-                Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
-            }, completion: { result in
-                self.refresh(Array(Set(items.map(\.albumFolder))))
+                let result = Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled })
+                return (result, AppModel.read(Array(Set(items.map(\.albumFolder)))))
+            }, completion: { result, read in
+                self.install(read)
                 let touched = Set(items.map(\.albumFolder))
                 var sheet = self.reportSheet(L("Conversion finished"), result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })
                 sheet.message = counted(result.report.converted.count, "file converted", "files converted")

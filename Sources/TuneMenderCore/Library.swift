@@ -148,7 +148,22 @@ public enum LibraryGrouper {
 
     public static func normalize(_ title: String) -> String { fold(stripDisc(title)) }
 
-    public static func matchKey(title: String, artist: String) -> String { normalize(title) + "|" + fold(artist) }
+    public static func matchKey(title: String, artist: String) -> String {
+        // Asked for every album at every redraw of a list: worked out once per title and artist.
+        let asked = title + "\u{1}" + artist
+        keyLock.lock()
+        if let known = keys[asked] { keyLock.unlock(); return known }
+        keyLock.unlock()
+        let key = normalize(title) + "|" + fold(artist)
+        keyLock.lock()
+        if keys.count > 20_000 { keys.removeAll() }
+        keys[asked] = key
+        keyLock.unlock()
+        return key
+    }
+
+    private static let keyLock = NSLock()
+    nonisolated(unsafe) private static var keys: [String: String] = [:]
 
     /// "CD1", "Disc 2", "Disque 3 - Bonus", "Album [Disc1] (1979)", as Picard does; not "Vol. 2".
     public static func isDiscFolder(_ name: String) -> Bool { discNumber(inFolder: name) != nil }

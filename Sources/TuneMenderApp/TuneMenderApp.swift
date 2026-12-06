@@ -46,6 +46,7 @@ struct TuneMenderApp: App {
             ContentView()
                 .environmentObject(model)
                 .environmentObject(model.player)
+                .environmentObject(model.player.playhead)
                 .environmentObject(model.library)
                 .environmentObject(model.transfer)
                 .frame(minWidth: 1000, minHeight: 640)

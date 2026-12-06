@@ -108,7 +108,19 @@ final class LibraryStore: ObservableObject {
     /// The library on screen; nil shows the card.
     @Published var activeID: UUID? { didSet { if activeID != oldValue { activeChanged() } } }
     @Published private(set) var tracks: [LibraryTrack] = []
-    @Published private(set) var albums: [LibraryAlbum] = []
+    @Published private(set) var albums: [LibraryAlbum] = [] { didSet { memo.removeAll() } }
+    /// Lists and counts worked out from the albums, kept until what they come from changes: a page is
+    /// drawn again far more often than its albums change.
+    private var memo: [String: Any] = [:]
+    private func remembered<T>(_ key: String, _ make: () -> T) -> T {
+        if let known = memo[key] as? T { return known }
+        if memo.count > 60 { memo.removeAll() }
+        let value = make()
+        memo[key] = value
+        return value
+    }
+    /// Where each location is, asked of the disk once per change of volumes or locations, never while drawing.
+    private var rootCache: [UUID: URL?] = [:]
     @Published private(set) var overrides = LibraryOverrides()
     /// Album whose page is open.
     @Published var openAlbum: String?
@@ -184,8 +196,8 @@ final class LibraryStore: ObservableObject {
     static let defaultName = L("My music")
 
     /// The places that hold music, all collections together.
-    @Published private(set) var sources: [MusicSource] = [] { didSet { saveSources() } }
-    @Published private(set) var volumes: [MountedVolume] = MountedVolume.current()
+    @Published private(set) var sources: [MusicSource] = [] { didSet { saveSources(); rootCache.removeAll(); memo.removeAll() } }
+    @Published private(set) var volumes: [MountedVolume] = MountedVolume.current() { didSet { rootCache.removeAll(); memo.removeAll() } }
     /// One collection for everything (the default), or one per place.
     @Published private(set) var unified = UserDefaults.standard.object(forKey: "collectionUnified") as? Bool ?? true
     /// Only the albums of this place, when there are several.
@@ -215,7 +227,12 @@ final class LibraryStore: ObservableObject {
     // MARK: Places
 
     /// Where a place is right now, or nil if its medium is away.
-    func root(_ source: MusicSource) -> URL? { source.root(in: volumes) }
+    func root(_ source: MusicSource) -> URL? {
+        if let known = rootCache[source.id] { return known }
+        let url = source.root(in: volumes)
+        rootCache.updateValue(url, forKey: source.id)
+        return url
+    }
 
     func sources(of library: LibraryInfo) -> [MusicSource] { library.sources.compactMap { id in sources.first { $0.id == id } } }
 
@@ -524,12 +541,14 @@ final class LibraryStore: ObservableObject {
         var lastTitle = ""
     }
     @Published private(set) var coverJob: CoverJob?
-    @Published private(set) var onlineCovers: [String: String] = LibraryOnlineCovers.load()
+    @Published private(set) var onlineCovers: [String: String] = LibraryOnlineCovers.load() { didSet { memo.removeAll() } }
     private var coverTask: Task<Void, Never>?
 
     /// Albums with a title, no cover of their own and none fetched; `retry` includes those already searched in vain.
     func albumsWithoutCover(retry: Bool = false) -> [LibraryAlbum] {
-        albums.filter { $0.ownCoverHash.isEmpty && !$0.title.isEmpty && (retry ? (onlineCovers[$0.matchKey] ?? "").isEmpty : onlineCovers[$0.matchKey] == nil) }
+        remembered("nocover-\(retry)") {
+            albums.filter { $0.ownCoverHash.isEmpty && !$0.title.isEmpty && (retry ? (onlineCovers[$0.matchKey] ?? "").isEmpty : onlineCovers[$0.matchKey] == nil) }
+        }
     }
 
     /// Asks before anything leaves the Mac, then searches in the background: the window stays usable.
@@ -716,6 +735,11 @@ final class LibraryStore: ObservableObject {
         case "genre": mode = .albums; genreFilter = parts[1]
         case "mode": mode = parts[1] == "artists" ? .artists : .genres
         case "places": model?.editedCollection = active?.id
+        case "listen":
+            // "listen:Discovery": plays that album of the collection, the grid staying shown.
+            if let album = albums.first(where: { $0.title.localizedCaseInsensitiveContains(parts[1]) }) {
+                model?.player.play(in: album, cover: image(album.coverHash))
+            }
         case "send":
             // "send:2": the first two albums are sent, then the others one second later, to see the queue.
             Task { [weak self] in
@@ -780,6 +804,8 @@ final class LibraryStore: ObservableObject {
     /// Walks the folders again; only new or changed files are read.
     func refresh(_ scope: RefreshScope = .all) {
         guard let model, let library = active else { return }
+        // Asked of the disk again: a folder may have come back since the volumes last changed.
+        rootCache.removeAll()
         guard isConnected(library) else {
             model.message = L("“%@” is not connected: mount the volume, then refresh.", "\(library.name)")
             return
@@ -859,11 +885,22 @@ final class LibraryStore: ObservableObject {
 
     /// Albums of the open card, to tell which library albums are already on it.
     var onCard: Set<String> {
-        Set((model?.albums ?? []).map { LibraryGrouper.matchKey(title: $0.displayName, artist: $0.displayArtist) })
+        remembered("onCard-\(model?.albumsStamp ?? 0)") {
+            Set((model?.albums ?? []).map { LibraryGrouper.matchKey(title: $0.displayName, artist: $0.displayArtist) })
+        }
+    }
+
+    /// What the lists depend on besides the albums: the filters and the drive.
+    private var narrowingKey: String {
+        "\(genreFilter ?? "")\u{1}\(detailFilter ?? "")\u{1}\(sourceFilter?.uuidString ?? "")\u{1}\(model?.albumsStamp ?? 0)"
     }
 
     /// How many albums a tab would show, within the genre, style and location chosen.
     func count(_ filter: LibraryFilter, onCard: Set<String>) -> Int {
+        remembered("count-\(filter.rawValue)-\(narrowingKey)") { countNow(filter, onCard: onCard) }
+    }
+
+    private func countNow(_ filter: LibraryFilter, onCard: Set<String>) -> Int {
         let place = sourceFilter.flatMap { id in sources.first { $0.id == id } }.flatMap(root).map { $0.path + "/" }
         let within = albums.filter { album in
             if let place, !(album.root + "/").hasPrefix(place) { return false }
@@ -880,6 +917,10 @@ final class LibraryStore: ObservableObject {
     }
 
     func visible(onCard: Set<String>) -> [LibraryAlbum] {
+        remembered("visible-\(filter.rawValue)-\(sort.rawValue)-\(search)\u{1}\(narrowingKey)") { visibleNow(onCard: onCard) }
+    }
+
+    private func visibleNow(onCard: Set<String>) -> [LibraryAlbum] {
         let words = search.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(whereSeparator: \.isWhitespace)
         let place = sourceFilter.flatMap { id in sources.first { $0.id == id } }.flatMap(root).map { $0.path + "/" }
         return albums.filter { album in
