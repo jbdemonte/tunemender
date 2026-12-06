@@ -510,6 +510,7 @@
   "Numbered as several discs by mistake": "Numeroitu vahingossa usealle levylle",
   "Numbering corrected": "Numerointi korjattu",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Oletuksena pois. Keventää valitun bittinopeuden ylittäviä MP3-tiedostoja noin 40 % pakkaamalla ne toisen kerran, mikä voi heikentää äänenlaatua hieman. Kannattaa vain pienellä asemalla.",
   "On the drive": "Tallennusvälineellä",
   "One collection": "Yksi kokoelma",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Yksi kokoelma: kaikki musiikkisi kootaan yhteen tiedostojen sijainnista riippumatta; lisäät niin monta sijaintia kuin haluat. Erilliset kokoelmat: yksi kokoelma sijaintia kohden. Mielen muuttaminen ei lue tiedostoja uudelleen.",

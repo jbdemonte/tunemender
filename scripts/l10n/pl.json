@@ -572,6 +572,7 @@
   "Numbered as several discs by mistake": "Omyłkowo ponumerowany jako kilka płyt",
   "Numbering corrected": "Numeracja poprawiona",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Domyślnie wyłączone. Odchudza pliki MP3 powyżej wybranej przepływności o około 40 %, kompresując je po raz drugi, co może nieco obniżyć jakość dźwięku. Warto tylko na małym dysku.",
   "On the drive": "Na nośniku",
   "One collection": "Jedna kolekcja",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Jedna kolekcja: cała Twoja muzyka jest zebrana razem, niezależnie od położenia plików; dodajesz tyle lokalizacji, ile chcesz. Osobne kolekcje: jedna kolekcja na lokalizację. Zmiana decyzji nie powoduje ponownego odczytu żadnego pliku.",

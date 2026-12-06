@@ -479,6 +479,7 @@
   "Numbered as several discs by mistake": "실수로 여러 디스크로 번호가 매겨짐",
   "Numbering corrected": "번호 수정됨",
   "OK": "확인",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "기본값은 꺼짐입니다. 선택한 비트레이트를 넘는 MP3를 한 번 더 압축해 약 40 % 가볍게 만들지만, 음질이 조금 떨어질 수 있습니다. 용량이 작은 드라이브에서만 쓸 만합니다.",
   "On the drive": "드라이브에 있음",
   "One collection": "하나의 컬렉션",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "하나의 컬렉션: 파일이 어디에 있든 모든 음악을 한곳에 모으며, 위치는 원하는 만큼 추가할 수 있습니다. 별도 컬렉션: 위치마다 컬렉션을 하나씩 만듭니다. 설정을 바꿔도 파일을 다시 읽지 않습니다.",

@@ -479,6 +479,7 @@
   "Numbered as several discs by mistake": "ถูกใส่หมายเลขเป็นหลายแผ่นโดยผิดพลาด",
   "Numbering corrected": "แก้ไขหมายเลขแล้ว",
   "OK": "ตกลง",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "ปิดไว้เป็นค่าเริ่มต้น ทำให้ MP3 ที่สูงกว่าบิตเรตที่เลือกเบาลงราว 40 % ด้วยการบีบอัดซ้ำอีกครั้ง ซึ่งอาจทำให้คุณภาพเสียงลดลงเล็กน้อย คุ้มค่าเฉพาะกับไดรฟ์ขนาดเล็ก",
   "On the drive": "บนไดรฟ์",
   "One collection": "คอลเลกชันเดียว",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "คอลเลกชันเดียว: รวมเพลงทั้งหมดของคุณไม่ว่าไฟล์จะอยู่ที่ใด คุณเพิ่มตำแหน่งที่ตั้งได้ตามต้องการ แยกคอลเลกชัน: หนึ่งคอลเลกชันต่อหนึ่งตำแหน่งที่ตั้ง การเปลี่ยนใจไม่ต้องอ่านไฟล์ใหม่",

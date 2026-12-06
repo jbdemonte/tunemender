@@ -572,6 +572,7 @@
   "Numbered as several discs by mistake": "Помилково пронумеровано як кілька дисків",
   "Numbering corrected": "Нумерацію виправлено",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Типово вимкнено. Робить MP3 понад вибраний бітрейт приблизно на 40 % легшими, стискаючи їх удруге, що може трохи погіршити якість звуку. Має сенс лише на невеликому носії.",
   "On the drive": "На накопичувачі",
   "One collection": "Одна колекція",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Одна колекція: уся ваша музика зібрана разом, де б не були файли; ви додаєте стільки розташувань, скільки потрібно. Окремі колекції: одна колекція на розташування. Якщо передумаєте, жоден файл не читатиметься повторно.",

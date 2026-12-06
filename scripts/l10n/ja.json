@@ -479,6 +479,7 @@
   "Numbered as several discs by mistake": "誤って複数ディスクとして番号付けされています",
   "Numbering corrected": "番号を修正しました",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "既定ではオフです。選択したビットレートを超えるMP3をもう一度圧縮して約40 %軽くしますが、音質が少し落ちることがあります。容量の小さいドライブでのみ有用です。",
   "On the drive": "ドライブ上",
   "One collection": "1つのコレクション",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "1つのコレクション: ファイルの保存先に関係なく、すべての音楽がまとめられます。場所は好きなだけ追加できます。個別のコレクション: 場所ごとに1つのコレクションになります。設定を変更しても、ファイルは読み込み直されません。",

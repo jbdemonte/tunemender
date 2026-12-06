@@ -572,6 +572,7 @@
   "Numbered as several discs by mistake": "Omylem očíslováno jako více disků",
   "Numbering corrected": "Číslování opraveno",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Ve výchozím stavu vypnuto. Zmenší MP3 nad zvoleným datovým tokem asi o 40 % druhou kompresí, což může trochu zhoršit kvalitu zvuku. Vyplatí se jen na malém disku.",
   "On the drive": "Na médiu",
   "One collection": "Jedna sbírka",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Jedna sbírka: veškerá vaše hudba je pohromadě, ať jsou soubory kdekoli; přidáte tolik umístění, kolik chcete. Oddělené sbírky: jedna sbírka na umístění. Změna rozhodnutí žádné soubory znovu nenačítá.",

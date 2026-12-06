@@ -479,6 +479,7 @@
   "Numbered as several discs by mistake": "被誤編號為多張光碟",
   "Numbering corrected": "編號已修正",
   "OK": "好",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "預設關閉。透過再次壓縮，使高於所選位元率的 MP3 減輕約 40 %，但可能略微損失音質。僅在小容量磁碟上才值得。",
   "On the drive": "在儲存裝置上",
   "One collection": "單一收藏",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "單一收藏：無論檔案位於何處，您的所有音樂都會整合在一起；可新增任意數量的位置。分開的收藏：每個位置一個收藏。改變主意不會重新讀取任何檔案。",

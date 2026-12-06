@@ -217,6 +217,7 @@ struct CarSettings: View {
                         }
                     }
                     Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3)
+                    note(L("Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only."))
                     if profile.wrappedValue.shrinkMP3 {
                         Picker(L("From"), selection: profile.mp3ThresholdKbps) {
                             ForEach(choices([192, 224, 250, 256, 320], with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {

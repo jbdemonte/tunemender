@@ -510,6 +510,7 @@
   "Numbered as several discs by mistake": "Yanlışlıkla birden çok disk olarak numaralanmış",
   "Numbering corrected": "Numaralandırma düzeltildi",
   "OK": "Tamam",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Varsayılan olarak kapalı. Seçilen bit hızının üzerindeki MP3'leri ikinci kez sıkıştırarak yaklaşık % 40 hafifletir; bu, ses kalitesinden biraz götürebilir. Yalnızca küçük bir sürücüde değer.",
   "On the drive": "Sürücüde",
   "One collection": "Tek koleksiyon",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Tek koleksiyon: dosyalar nerede olursa olsun tüm müziğiniz bir araya getirilir; istediğiniz kadar konum eklersiniz. Ayrı koleksiyonlar: her konum için bir koleksiyon. Fikrinizi değiştirmek hiçbir dosyayı yeniden okutmaz.",

@@ -479,6 +479,7 @@
   "Numbered as several discs by mistake": "被误编号为多张光盘",
   "Numbering corrected": "编号已修正",
   "OK": "好",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "默认关闭。通过再次压缩，使高于所选比特率的 MP3 减轻约 40 %，但可能略微损失音质。仅在小容量驱动器上才值得。",
   "On the drive": "在存储设备上",
   "One collection": "单一收藏",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "单一收藏：无论文件在哪里，您的所有音乐都会汇集在一起；您可以添加任意多个位置。分开的收藏：每个位置一个收藏。更改选择不会重新读取任何文件。",

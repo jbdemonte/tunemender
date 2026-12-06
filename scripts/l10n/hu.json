@@ -510,6 +510,7 @@
   "Numbered as several discs by mistake": "Tévedésből több lemezként számozva",
   "Numbering corrected": "Számozás javítva",
   "OK": "OK",
+  "Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only.": "Alapértelmezés szerint kikapcsolva. A választott bitráta feletti MP3-akat mintegy 40 %-kal könnyebbé teszi egy második tömörítéssel, ami kissé ronthat a hangminőségen. Csak kis meghajtón éri meg.",
   "On the drive": "A meghajtón",
   "One collection": "Egyetlen gyűjtemény",
   "One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again.": "Egyetlen gyűjtemény: az összes zenéje egybe van gyűjtve, bárhol is vannak a fájlok; annyi helyet ad hozzá, amennyit szeretne. Külön gyűjtemények: helyenként egy gyűjtemény. Az elképzelés megváltoztatása nem olvas újra egyetlen fájlt sem.",
