@@ -79,10 +79,10 @@ enum AboutCredits {
         text.append(line("Fix your music. Enjoy the ride.", .systemFont(ofSize: 12), .secondaryLabelColor))
         text.append(line(" ", .systemFont(ofSize: 4), .clear))
         text.append(line("Jean-Baptiste DEMONTE", .boldSystemFont(ofSize: 13), .labelColor))
-        text.append(line(L("AI agent babysitter"), .systemFont(ofSize: 12, weight: .medium), NSColor(Color.brand)))
-        text.append(line(L("Fed them specs, cleaned up after their bugs and sent them to bed once the tests passed."),
+        // The project as a concert: one person holds the baton, the agents play.
+        text.append(line(L("Conductor"), .systemFont(ofSize: 12, weight: .medium), NSColor(Color.brand)))
+        text.append(line(L("AI agents played every note: none without a score, few on the first take."),
                          .systemFont(ofSize: 11), .secondaryLabelColor))
-        text.append(line(L("Code written by AI agents, under close supervision."), .systemFont(ofSize: 11), .tertiaryLabelColor))
         return text
     }
 }
