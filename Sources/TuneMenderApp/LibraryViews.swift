@@ -406,6 +406,26 @@ final class LibraryStore: ObservableObject {
         if let shown = active { if isConnected(shown) { reload() } else { activeID = nil; loadedID = nil } }
     }
 
+    /// Reads a place from another folder: the new one joins the collection, the old one is forgotten.
+    func replaceSource(_ id: UUID, with folder: URL) {
+        guard let home = libraries.first(where: { $0.sources.contains(id) }) else { return }
+        let before = sources.count
+        add([folder], to: home.id)
+        if sources.count > before { removeSource(id) }
+    }
+
+    /// Asks for the folder that takes the place of this one.
+    func chooseReplacement(for source: MusicSource) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.resolvesAliases = true
+        panel.directoryURL = root(source)?.deletingLastPathComponent() ?? URL(fileURLWithPath: "/Volumes")
+        panel.message = L("Choose the folder that replaces “%@”.", source.label)
+        panel.prompt = L("Replace")
+        if panel.runModal() == .OK, let folder = panel.url { replaceSource(source.id, with: folder) }
+    }
+
     func rename(_ id: UUID, to name: String) {
         guard let index = libraries.firstIndex(where: { $0.id == id }), !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         libraries[index].name = name.trimmingCharacters(in: .whitespaces)
@@ -660,6 +680,7 @@ final class LibraryStore: ObservableObject {
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
         case "genre": mode = .albums; genreFilter = parts[1]
+        case "places": model?.editedCollection = active?.id
         case "point":
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
@@ -1152,66 +1173,51 @@ struct LibraryBrowser: View {
                 PopMenu(items: [PopItem(title: L("All genres"), icon: "music.note.list", checked: store.genreFilter == nil) { store.genreFilter = nil }]
                         + (Genres.families + [Genres.none]).filter { family in store.albums.contains { $0.genre == family } }.map { family in
                             PopItem(title: family, icon: family == Genres.none ? "questionmark" : "guitars", checked: store.genreFilter == family) { store.genreFilter = family }
-                        }) { Label(store.genreFilter ?? L("Genre"), systemImage: "guitars") }
-                    .controlSize(.regular)
-                if store.genreFilter != nil {
-                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
-                }
+                        }) { MenuChip(title: store.genreFilter ?? L("Genre"), icon: "guitars", active: store.genreFilter != nil) }
+                    .buttonStyle(.plain)
                 // The precise genres written in the files of this family: one menu, not a row of chips that runs off the window.
                 if details.count > 1 {
                     PopMenu(items: [PopItem(title: L("All styles"), icon: "music.note.list", checked: store.detailFilter == nil) { store.detailFilter = nil }]
                             + details.map { detail in
                                 PopItem(title: detail, icon: "tag", checked: store.detailFilter == detail) { store.detailFilter = detail }
-                            }) { Label(store.detailFilter ?? L("Style"), systemImage: "tag") }
-                        .controlSize(.regular)
-                    if store.detailFilter != nil {
-                        Button { store.detailFilter = nil } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All styles"))
-                    }
+                            }) { MenuChip(title: store.detailFilter ?? L("Style"), icon: "tag", active: store.detailFilter != nil) }
+                        .buttonStyle(.plain)
                 }
-                if places.count > 1 {
-                    PopMenu(items: [PopItem(title: L("All locations"), icon: "square.stack.3d.up", checked: store.sourceFilter == nil) { store.sourceFilter = nil }]
-                            + places.map { place in
-                                PopItem(title: place.label, icon: "externaldrive", checked: store.sourceFilter == place.id) { store.sourceFilter = place.id }
-                            }) { Label(places.first { $0.id == store.sourceFilter }?.label ?? L("Location"), systemImage: "externaldrive") }
-                        .controlSize(.regular)
+                if store.genreFilter != nil {
+                    Button { store.genreFilter = nil } label: { Image(systemName: "xmark.circle.fill").font(.body) }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("All genres"))
+                }
+                // One location only: chosen in the window of the collection, shown here while it holds.
+                if let place = places.first(where: { $0.id == store.sourceFilter }) {
+                    Chip(title: place.label, count: nil, tint: Color.brand, selected: true) { store.sourceFilter = nil }
+                        .help(L("All locations"))
                 }
             }
-            .padding(.horizontal, 24).padding(.bottom, 10)
+            .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 12)
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
+    /// The top of the window: which view, how it is sorted, choosing several albums.
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
             Picker("", selection: $store.mode) {
-                ForEach(LibraryMode.allCases) { mode in Label(mode.label, systemImage: mode.icon).tag(mode) }
+                ForEach(LibraryMode.allCases) { mode in Text(mode.label).tag(mode) }
             }
-            .pickerStyle(.segmented).labelsHidden().frame(width: 300)
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
             .disabled(!store.search.isEmpty)
-            Spacer(minLength: 12)
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(L("Artist, album, track or genre"), text: $store.search).textFieldStyle(.plain)
-                if !store.search.isEmpty {
-                    Button { store.search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Color.primary.opacity(0.07), in: Capsule())
-            .frame(maxWidth: 300)
+        }
+        ToolbarItem(placement: .primaryAction) {
             PopMenu(items: LibrarySort.allCases.map { sort in
                 PopItem(title: sort.label, icon: sort.icon, checked: store.sort == sort) { store.sort = sort }
-            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down") }
-            .controlSize(.regular)
+            }) { Label(L("Sort"), systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly) }
+            .help(L("Sort") + " — " + store.sort.label)
+        }
+        ToolbarItem(placement: .primaryAction) {
             Button { store.selecting.toggle() } label: {
-                Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "xmark" : "checkmark.circle")
+                Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle").labelStyle(.iconOnly)
             }
-            .controlSize(.regular)
             .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
         }
-        .padding(.horizontal, 24).padding(.vertical, 12)
     }
 
     private func tap(_ album: LibraryAlbum) {
@@ -1304,11 +1310,10 @@ struct LibraryBrowser: View {
         let onCard = store.onCard
         let albums = store.visible(onCard: onCard)
         VStack(spacing: 0) {
-            header
             if !store.isConnected(library) {
                 Label(L("“%@” is not connected: you see its last known state. Mount the volume to listen or send.", "\(library.name)"), systemImage: "wifi.slash")
                     .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24).padding(.bottom, 8)
+                    .padding(.horizontal, 24).padding(.top, 12)
             }
             if !store.search.isEmpty {
                 LibrarySearchResults()
@@ -1322,6 +1327,10 @@ struct LibraryBrowser: View {
             }
             if store.selecting { selectionBar }
         }
+        .navigationTitle(library.name)
+        .navigationSubtitle(counted(store.albums.count, "album", "albums") + " · " + counted(store.artists.count, "artist", "artists"))
+        .toolbar { bar }
+        .searchable(text: $store.search, placement: .toolbar, prompt: L("Artist, album, track or genre"))
     }
 }
 

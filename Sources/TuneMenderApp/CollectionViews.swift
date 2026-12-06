@@ -389,3 +389,92 @@ struct CollectionSettings: View {
         }
     }
 }
+
+/// The window of a collection: its name and the folders it is read from, to see, change, remove and add.
+struct CollectionPlacesView: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    let libraryID: UUID
+    @State private var name = ""
+    @State private var removing: MusicSource?
+
+    private func symbol(_ place: MusicSource) -> String {
+        switch place.media.kind {
+        case "network": return "network"
+        case "mac": return "folder.fill"
+        default: return "externaldrive.fill"
+        }
+    }
+
+    private func row(_ place: MusicSource, alone: Bool) -> some View {
+        let root = store.root(place)
+        return HStack(spacing: 12) {
+            Image(systemName: symbol(place)).font(.title3).foregroundStyle(root == nil ? Color.orange : Color.brand).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(place.label).font(.headline).lineLimit(1)
+                Text(root?.path ?? place.lastPath).font(.callout).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                if root == nil { Text(L("not connected")).font(.caption).foregroundStyle(.orange) }
+            }
+            Spacer(minLength: 8)
+            if let root {
+                if !alone {
+                    RoundIconButton(icon: store.sourceFilter == place.id ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease",
+                                    help: store.sourceFilter == place.id ? L("All locations") : L("Show only its albums")) {
+                        store.sourceFilter = store.sourceFilter == place.id ? nil : place.id
+                        if store.sourceFilter != nil { store.activeID = libraryID; store.openAlbum = nil; store.mode = .albums; model.editedCollection = nil }
+                    }
+                }
+                RoundIconButton(icon: "magnifyingglass", help: L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+            } else if place.remount != nil {
+                Button(L("Connect")) { store.connect(place) }.controlSize(.small)
+            }
+            RoundIconButton(icon: "pencil", help: L("Change the folder…")) { store.chooseReplacement(for: place) }
+            RoundIconButton(icon: "trash", help: L("Remove this location")) { removing = place }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+    }
+
+    var body: some View {
+        let library = store.libraries.first { $0.id == libraryID }
+        let places = library.map { store.sources(of: $0) } ?? []
+        VStack(spacing: 18) {
+            DialogHeader(symbol: "music.note.house.fill", tint: .purple, title: L("Collection locations"),
+                         message: L("Your music collection, on the Mac or on a network volume. It is only read."))
+            HStack(spacing: 10) {
+                Text(L("Name")).foregroundStyle(.secondary)
+                TextField(L("Name"), text: $name).textFieldStyle(.roundedBorder)
+                    .onSubmit { store.rename(libraryID, to: name) }
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
+                    if index > 0 { Divider().padding(.leading, 54) }
+                    row(place, alone: places.count < 2)
+                }
+            }
+            .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
+            HStack(spacing: 12) {
+                PopMenu(items: store.mountedVolumes.map { volume in
+                    PopItem(title: volume.lastPathComponent, icon: "externaldrive.connected.to.line.below") { store.add([volume], to: libraryID) }
+                } + [PopItem(title: L("Choose one or more folders…"), icon: "folder", dividerBefore: !store.mountedVolumes.isEmpty) { store.addFolders(to: libraryID) }]) {
+                    Label(L("Add a location…"), systemImage: "plus")
+                }
+                Spacer()
+                Button(L("Done")) { store.rename(libraryID, to: name); model.editedCollection = nil }
+                    .buttonStyle(.pill(.primary)).keyboardShortcut(.defaultAction)
+            }
+            .controlSize(.large)
+        }
+        .padding(28)
+        .frame(width: 600)
+        .onAppear { name = library?.name ?? "" }
+        // The last location removed, the collection goes with it.
+        .onChange(of: library == nil) { _, gone in if gone { model.editedCollection = nil } }
+        .confirmationDialog(L("Remove this location"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { place in
+            Button(L("Remove this location"), role: .destructive) { store.removeSource(place.id); removing = nil }
+            Button(L("Cancel"), role: .cancel) { removing = nil }
+        } message: { place in
+            Text(place.label + "\n" + L("Nothing is deleted on its medium."))
+        }
+    }
+}

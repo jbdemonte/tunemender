@@ -94,6 +94,29 @@ struct PopItem: Identifiable {
     let action: () -> Void
 }
 
+/// A chip that opens a menu: same shape as `Chip`, with a symbol and a chevron; tinted while it filters.
+struct MenuChip: View {
+    let title: String
+    let icon: String
+    var active = false
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.caption.weight(.semibold))
+            Text(title).lineLimit(1)
+            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.6)
+        }
+        .font(.callout.weight(.medium))
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .foregroundStyle(active ? Color.brand : .primary)
+        .background(active ? Color.brand.opacity(0.18) : Color.primary.opacity(hovered ? 0.14 : 0.09), in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.brand.opacity(active ? 0.6 : 0), lineWidth: 1) }
+        .contentShape(Capsule())
+        .onHover { hovered = $0 }
+    }
+}
+
 /// A pill button opening a panel of large rows with icons, in place of the stock pull-down menu.
 struct PopMenu<Content: View>: View {
     let items: [PopItem]

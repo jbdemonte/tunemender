@@ -372,7 +372,7 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
         if library.active != nil {
-            ToolbarItem {
+            ToolbarItem(placement: .primaryAction) {
                 if let job = library.coverJob {
                     Button { library.stopCoverSearch() } label: {
                         Label(L("Covers %1$@ of %2$@ · Stop", "\(job.done)", "\(job.total)"), systemImage: "stop.circle").labelStyle(.titleAndIcon).monospacedDigit()
@@ -381,15 +381,20 @@ struct ContentView: View {
                 } else {
                     let missing = library.albumsWithoutCover(retry: true).count
                     Button { library.fetchMissingCovers() } label: {
-                        Label(missing > 0 ? L("Missing covers (%@)", "\(missing)") : L("Covers"), systemImage: "photo.on.rectangle.angled").labelStyle(.titleAndIcon)
+                        if missing > 0 {
+                            Label("\(missing)", systemImage: "photo.badge.magnifyingglass").labelStyle(.titleAndIcon).monospacedDigit()
+                        } else {
+                            Label(L("Covers"), systemImage: "photo.on.rectangle.angled").labelStyle(.iconOnly)
+                        }
                     }
                     .disabled(missing == 0)
-                    .help(L("Search online for a cover for the albums that have none; they are kept on this Mac"))
+                    .help((missing > 0 ? L("Missing covers (%@)", "\(missing)") + " — " : "")
+                          + L("Search online for a cover for the albums that have none; they are kept on this Mac"))
                 }
             }
-            ToolbarItem {
-                Button { library.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.titleAndIcon) }
-                    .help(L("Look for albums added or changed; only new files are read again"))
+            ToolbarItem(placement: .primaryAction) {
+                Button { library.refresh() } label: { Label(L("Refresh"), systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
+                    .help(L("Refresh") + " — " + L("Look for albums added or changed; only new files are read again"))
             }
         } else if model.source != nil {
             ToolbarItem {
@@ -477,6 +482,7 @@ enum ActiveSheet: Identifiable {
     case report(ReportSheet)
     case search(Album)
     case librarySearch(LibraryAlbum)
+    case places(UUID)
     case tagSearch(Album)
     case compress
 
@@ -486,6 +492,7 @@ enum ActiveSheet: Identifiable {
         case .report(let report): return "report-\(report.id)"
         case .search(let album): return "search-\(album.folder.path)"
         case .librarySearch(let album): return "library-search-\(album.id)"
+        case .places(let id): return "places-\(id)"
         case .tagSearch(let album): return "tags-\(album.folder.path)"
         case .compress: return "compress"
         }
@@ -503,6 +510,7 @@ struct SheetsModifier: ViewModifier {
         if let report = model.report { return .report(report) }
         if let album = model.searchAlbum { return .search(album) }
         if let album = model.librarySearchAlbum { return .librarySearch(album) }
+        if let id = model.editedCollection { return .places(id) }
         if let album = model.tagSearchAlbum { return .tagSearch(album) }
         if model.showCompress { return .compress }
         return nil
@@ -514,6 +522,7 @@ struct SheetsModifier: ViewModifier {
         else if model.report != nil { model.report = nil }
         else if model.searchAlbum != nil { model.searchAlbum = nil }
         else if model.librarySearchAlbum != nil { model.librarySearchAlbum = nil }
+        else if model.editedCollection != nil { model.editedCollection = nil }
         else if model.tagSearchAlbum != nil { model.tagSearchAlbum = nil }
         else { model.showCompress = false }
     }
@@ -537,6 +546,7 @@ struct SheetsModifier: ViewModifier {
                         // Typed by hand when the automatic search found nothing: the words can be changed.
                         CoverSearchView(title: album.title, artistName: album.artist, searchesAtOnce: true,
                                         pick: { model.library.setOnlineCover($0, for: album) }, close: { model.librarySearchAlbum = nil })
+                    case .places(let id): CollectionPlacesView(libraryID: id)
                     case .tagSearch(let album): TagSearchView(album: album)
                     case .compress: CompressView()
                     }
@@ -683,6 +693,7 @@ struct SidebarView: View {
     @State private var renaming: LibraryInfo?
     @State private var newName = ""
     @State private var cardTargeted = false
+    @State private var hoveredLibrary: UUID?
 
     private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
 
@@ -718,8 +729,17 @@ struct SidebarView: View {
         }
         .buttonStyle(.plain)
         .help(library.sources(of: item).map { $0.label + (library.root($0) == nil ? L(" — not connected") : "") }.joined(separator: "\n"))
+        // Under the pointer: its locations, its name, adding and removing.
+        .overlay(alignment: .trailing) {
+            if hoveredLibrary == item.id {
+                RoundIconButton(icon: "pencil", help: L("Edit the collection")) { model.editedCollection = item.id }
+                    .padding(.trailing, 10)
+            }
+        }
+        .onHover { inside in if inside { hoveredLibrary = item.id } else if hoveredLibrary == item.id { hoveredLibrary = nil } }
         .contextMenu {
             Button(L("Refresh")) { library.activeID = item.id; library.refresh() }
+            Button(L("Edit the collection")) { model.editedCollection = item.id }
             Button(L("Add a location…")) { library.addFolders(to: item.id) }
             Button(L("Rename…")) { newName = item.name; renaming = item }
             Divider()
@@ -842,6 +862,8 @@ struct SidebarView: View {
                 title(library.unified ? L("Collection") : L("Collections"))
                 ForEach(library.connected) { item in libraryCard(item) }
                 absentLine
+                // With a collection, adding is in its editing window: it is rarely done.
+                if library.libraries.isEmpty || !library.unified {
                 PopMenu(items: library.mountedVolumes.map { volume in
                     PopItem(title: volume.lastPathComponent, icon: model.volumes.contains { $0.url == volume } ? "sdcard" : "externaldrive.connected.to.line.below") {
                         library.add([volume])
@@ -853,6 +875,7 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
                 .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
+                }
 
                 title(L("Drive")).padding(.top, 8)
                 if model.volumes.isEmpty {

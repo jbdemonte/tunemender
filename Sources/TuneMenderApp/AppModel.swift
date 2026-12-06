@@ -244,6 +244,8 @@ final class AppModel: ObservableObject {
     @Published var searchAlbum: Album?
     /// Album of the collection whose cover is being chosen among what is found online.
     @Published var librarySearchAlbum: LibraryAlbum?
+    /// The collection whose locations are being edited.
+    @Published var editedCollection: UUID?
     /// True while the "free up space" sheet is open.
     @Published var showCompress = false
     /// Album whose text tags are being looked up online.
