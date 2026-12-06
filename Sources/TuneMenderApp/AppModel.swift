@@ -732,29 +732,25 @@ final class AppModel: ObservableObject {
     func rescan(select: (([Album]) -> URL?)? = nil) {
         guard let source else { return }
         run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage]) in
-            // Folder by folder, to show which one is being read, then the album found in it with its cover.
+            // Folder by folder: the album just read is shown with its cover and its full path, all three together.
             let folders = Scanner.albumFolders(under: source)
-            let base = MusicSource.slashed(source.path)
             var albums: [Album] = []
             var thumbnails: [URL: CGImage] = [:]
             for (index, folder) in folders.enumerated() {
                 guard !flag.isCancelled else { break }
-                let path = folder.path.hasPrefix(base) ? String(folder.path.dropFirst(base.count)) : ""
-                Task { @MainActor in
-                    guard self.progress != nil else { return }
-                    self.progress?.detail = path.isEmpty ? folder.lastPathComponent : path
-                }
-                if let album = Scanner.scanAlbum(folder) {
-                    let thumbnail = AppModel.thumbnail(for: album)
+                let album = Scanner.scanAlbum(folder)
+                let thumbnail = album.flatMap { AppModel.thumbnail(for: $0) }
+                if let album {
                     thumbnails[album.folder] = thumbnail
                     albums.append(album)
-                    let title = album.displayName, artist = album.displayArtist
-                    Task { @MainActor in
-                        guard self.progress != nil else { return }
-                        self.progress?.albumTitle = title
-                        self.progress?.albumArtist = artist
-                        self.progress?.coverImage = thumbnail
-                    }
+                }
+                let title = album?.displayName ?? folder.lastPathComponent, artist = album?.displayArtist ?? ""
+                Task { @MainActor in
+                    guard self.progress != nil else { return }
+                    self.progress?.albumTitle = title
+                    self.progress?.albumArtist = artist
+                    self.progress?.coverImage = thumbnail
+                    self.progress?.stage = folder.path
                 }
                 progress(index + 1, folders.count)
             }

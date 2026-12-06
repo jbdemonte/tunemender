@@ -41,7 +41,7 @@ struct ProgressCard: View {
                                 .padding(.top, 2)
                                 .help(L("The profile asks for lighter files: the copy on the drive is an MP3, the original is not touched"))
                         }
-                        if !progress.stage.isEmpty { Text(progress.stage).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                        if !progress.stage.isEmpty { Text(progress.stage).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                         if !progress.note.isEmpty {
                             Label(progress.note, systemImage: "sparkles").font(.caption.weight(.medium)).foregroundStyle(.green).lineLimit(2)
                         }
