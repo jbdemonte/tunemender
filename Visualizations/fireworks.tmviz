@@ -64,12 +64,19 @@ static float3 sky(Scene s, float2 p, float unit, thread float3 &smoke) {
             float n = float(j);
             // Thrown in every direction of space: seen from here, a globe, denser at its rim.
             float z = 1.0 - 2.0 * (n + 0.5) / float(count);
-            float around = n * 2.39996 + seed;
-            float2 way = float2(cos(around), sin(around)) * sqrt(1.0 - z * z);
-            float speed = 0.90 + 0.10 * chance(seed + n * 3.1);
+            float flat = sqrt(1.0 - z * z);
             // A double burst has a small globe of another colour inside.
-            if (kind < 0.35 && j % 3 == 0) { speed *= 0.5; }
+            float inner = (kind < 0.35 && j % 3 == 0) ? 0.5 : 1.0;
+            // A spark is somewhere on a ring round the middle of the burst: far from that ring,
+            // it lights nothing here, and where on the ring it is need not be worked out.
+            float ring = out * flat * inner;
+            float reach = unit * fat * 16.0;
+            if (away > ring + reach || away < ring * 0.9 - reach) { continue; }
+            float around = n * 2.39996 + seed;
+            float2 way = float2(cos(around), sin(around)) * flat;
+            float speed = (0.90 + 0.10 * chance(seed + n * 3.1)) * inner;
             float2 at = centre + way * out * speed;
+            if (dot(p - at, p - at) > reach * reach) { continue; }
             float dies = 0.55 + 0.45 * chance(seed + n * 1.7);
             float alive = smoothstep(dies, dies * 0.7, t);
             // Near their end they crackle.

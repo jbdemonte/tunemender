@@ -35,16 +35,18 @@ float4 scene(Scene s, float2 uv) {
 
     // Each sample is a point: left across, right up, turned by 45 degrees so that a mono
     // signal draws a vertical line. The points are joined into one supple ribbon.
+    // The page is turned the other way once, rather than each point of the ribbon the right way.
+    float2 q = turned(p, -mood * 2.0) / (1.8 * (1.0 + 0.3 * s.bass));
     float nearest = 10.0;
     float2 last = float2(0.0);
-    for (int i = 0; i < 64; i++) {
+    for (int i = 0; i < 28; i++) {
         // A short stretch of the signal, so that the ribbon bends instead of breaking.
-        float2 sample = curve(s, 0.3 + 0.25 * float(i) / 63.0);
-        float2 point = float2(sample.x - sample.y, sample.x + sample.y) * 1.8;
-        point = turned(point * (1.0 + 0.3 * s.bass), mood * 2.0);
-        if (i > 0) { nearest = min(nearest, segment(p, last, point)); }
+        float2 sample = curve(s, 0.3 + 0.25 * float(i) / 27.0);
+        float2 point = float2(sample.x - sample.y, sample.x + sample.y);
+        if (i > 0) { nearest = min(nearest, segment(q, last, point)); }
         last = point;
     }
+    nearest *= 1.8 * (1.0 + 0.3 * s.bass);
     float3 colour = hue(mood * 2.0 + length(p) * 0.25);
     return float4(max(trail, colour * glow(nearest, 0.007) * (0.8 + 0.6 * s.level)), 1.0);
 }

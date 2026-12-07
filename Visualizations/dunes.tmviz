@@ -45,7 +45,8 @@ float4 scene(Scene s, float2 uv) {
         float gap = at.y - land(s, at.xz);
         if (gap < 0.003 * far) { hit = true; break; }
         far += max(0.012, gap * 0.4);
-        if (far > 12.0) { break; }
+        // Above the highest dune and still climbing: the rest is sky.
+        if (far > 12.0 || (at.y > 1.9 && ray.y > 0.0)) { break; }
     }
     float3 tint = hue(0.36 + s.time * 0.012);
     result = result * 0.5 + tint * 0.05;

@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 121)
+        XCTAssertEqual(result.scenes.count, 122)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -272,7 +272,9 @@ final class SceneDocTests: XCTestCase {
 
 /// Each supplied scene is drawn for a few seconds on made-up music, without a window: it must show
 /// something, and nothing that is not a number. With TUNEMENDER_RENDER=<folder>, the last picture
-/// of each scene is written there, to look at them.
+/// of each scene is written there, to look at them. With TUNEMENDER_TIMES=<file>, the time the
+/// graphics card takes for one picture of each scene is written there, slowest first: with
+/// TUNEMENDER_RENDER_WIDTH=6016, that is what a 6K screen asks of it.
 final class SceneRenderTests: XCTestCase {
     private struct Uniforms {
         var time: Float = 0, position: Float = 0, duration: Float = 200, playing: Float = 1
@@ -285,7 +287,11 @@ final class SceneRenderTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("no Metal device") }
         // TUNEMENDER_RENDER_WIDTH=<points> draws larger pictures, to look at a scene closely.
         let width = ProcessInfo.processInfo.environment["TUNEMENDER_RENDER_WIDTH"].flatMap { Int($0) } ?? 640
-        let height = width * 5 / 8, bands = 64, waveLength = 1024, rows = 128, frames = 300
+        let timesFile = ProcessInfo.processInfo.environment["TUNEMENDER_TIMES"]
+        // When timing, the shape of a screen, and fewer pictures: each is waited for.
+        let height = timesFile == nil ? width * 5 / 8 : width * 9 / 16, bands = 64, waveLength = 1024, rows = 128
+        let frames = timesFile == nil ? 300 : 40
+        var times: [(String, Double)] = []
         func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, target: Bool = false) -> MTLTexture {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
             d.usage = target ? [.renderTarget, .shaderRead] : [.shaderRead]
@@ -301,6 +307,7 @@ final class SceneRenderTests: XCTestCase {
 
         let shipped = SceneFile.load(shipped: SceneFileTests.root.appendingPathComponent("Visualizations"), added: nil).scenes
         for scene in shipped {
+            var spent: [Double] = []
             let library = try device.makeLibrary(source: scene.metalSource, options: nil)
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = library.makeFunction(name: "tm_vertex")
@@ -312,7 +319,7 @@ final class SceneRenderTests: XCTestCase {
             uniforms.resolution = SIMD2(Float(width), Float(height))
 
             for frame in 0..<frames {
-                let t = Float(frame) / 60
+                let t = Float(frame) / 60 + (timesFile == nil ? 0 : 20)
                 // Made-up music: a beat twice a second, bands that swell in turn, two notes as the signal.
                 let beat = max(0, 1 - (t * 2).truncatingRemainder(dividingBy: 1) * 4)
                 var values = [Float](repeating: 0, count: bands * 2)
@@ -349,8 +356,11 @@ final class SceneRenderTests: XCTestCase {
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()
                 buffer.commit()
-                if frame == frames - 1 { buffer.waitUntilCompleted() }
+                if frame == frames - 1 || timesFile != nil { buffer.waitUntilCompleted() }
+                if timesFile != nil, frame >= 8 { spent.append(buffer.gpuEndTime - buffer.gpuStartTime) }
             }
+            // Timing is all that is asked: the picture is not read back, which would take longer than drawing it.
+            if !spent.isEmpty { times.append((scene.id, spent.sorted()[spent.count / 2])); continue }
 
             var halves = [Float16](repeating: 0, count: width * height * 4)
             targets[(frames - 1) % 2].getBytes(&halves, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
@@ -381,6 +391,10 @@ final class SceneRenderTests: XCTestCase {
                 CGImageDestinationAddImage(destination, image, nil)
                 CGImageDestinationFinalize(destination)
             }
+        }
+        if let timesFile {
+            let lines = times.sorted { $0.1 > $1.1 }.map { String(format: "%7.1f ms  %@", $0.1 * 1000, $0.0) }
+            try lines.joined(separator: "\n").write(toFile: timesFile, atomically: true, encoding: .utf8)
         }
     }
 }

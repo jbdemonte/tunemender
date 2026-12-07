@@ -1,17 +1,11 @@
 // tmviz 1
 // name: Gamepad
 // author: TuneMender
-// about: The game controllers of four generations, drawn one after the other in tubes of neon: the buttons light with the music, the cross and the sticks lean with the low end.
+// about: A game controller of the early 1990s, grey with four coloured buttons: each button lights with its part of the music, the cross follows the low end, and the beat presses the shoulders.
 
 constant float TAU = 6.2831853;
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
-
-// How far p is from the segment from a to b.
-static float segment(float2 p, float2 a, float2 b) {
-    float2 pa = p - a, ba = b - a;
-    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
-}
 
 // How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
 static float plate(float2 p, float2 size, float corner) {
@@ -19,96 +13,86 @@ static float plate(float2 p, float2 size, float corner) {
     return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
 }
 
-// The light of a glass tube at a distance d from its middle: a white core in a wide halo of its colour.
-static float3 tube(float d, float3 colour, float power) {
-    return (float3(1.0) * smoothstep(0.012, 0.005, d) * 0.9 + colour * (smoothstep(0.026, 0.008, d) + 0.5 * exp(-d * 16.0) + 0.15 * exp(-d * 4.5))) * power;
-}
-
-// A cross of four arms, as one outline.
-static float cross(float2 c, float reach) {
-    return min(plate(c, float2(reach, reach * 0.34), 0.02), plate(c, float2(reach * 0.34, reach), 0.02));
+// The outline of the controller: a bar, and a disc at each end that is taller than it.
+static float shell(float2 p) {
+    return min(plate(p - float2(0.0, 0.04), float2(0.80, 0.34), 0.05), min(length(p - float2(-0.80, -0.04)), length(p - float2(0.80, -0.04))) - 0.46);
 }
 
 float4 scene(Scene s, float2 uv) {
     float fit = min(1.0, s.aspect / 1.6);
     float2 p = centered(s, uv) / fit;
-    float3 result = float3(0.012, 0.01, 0.035);
-    // Square sparks in the dark, and small bars that jump above and below.
-    float2 grid = floor(p * 28.0);
-    result += hue(chance(grid + 5.0)) * step(0.985, chance(grid)) * (0.2 + 0.8 * step(0.5, chance(grid + floor(s.time * 3.0)))) * 0.5;
+    float point = 2.0 / (s.resolution.y * fit);
+    // The room: dark, with the light of the music behind the controller and bars of it above and below.
+    float3 result = float3(0.030, 0.026, 0.055) * (1.15 - 0.35 * length(p * float2(0.5, 0.8)));
+    result += hue(0.72 + s.time * 0.01) * exp(-dot(p * float2(0.55, 1.0), p * float2(0.55, 1.0)) * 1.6) * (0.10 + 0.30 * s.level);
     for (int side = 0; side < 2; side++) {
-        float2 q = float2(p.x, side == 0 ? p.y - 0.70 : -p.y - 0.70);
-        float bar = floor(q.x * 12.0 + 6.0);
-        if (bar >= 0.0 && bar < 12.0 && q.y > 0.0 && fract(q.x * 12.0) > 0.25) {
-            float loud = spectrum(s, 0.03 + 0.07 * (side == 0 ? bar : 11.0 - bar));
-            result += hue(0.5 + 0.03 * bar + 0.3 * float(side)) * step(floor(q.y * 40.0) / 40.0, loud * 0.22) * step(0.3, fract(q.y * 40.0)) * 0.8;
+        float2 q = float2(p.x, side == 0 ? p.y - 0.66 : -p.y - 0.66);
+        float bar = floor(q.x * 14.0 + 14.0);
+        if (bar >= 0.0 && bar < 28.0 && q.y > 0.0 && fract(q.x * 14.0) > 0.22) {
+            float loud = spectrum(s, 0.03 + 0.03 * (side == 0 ? bar : 27.0 - bar));
+            result += hue(0.55 + 0.012 * bar + 0.25 * float(side)) * step(floor(q.y * 44.0) / 44.0, loud * 0.26) * step(0.3, fract(q.y * 44.0)) * 0.55;
         }
     }
-    // Which controller: a new one every twenty seconds. 0 a flat brick with two buttons, 1 a bar
-    // with round ends and four, 2 one with two handles and two sticks, 3 a heavier one with its sticks askew.
-    int kind = int(fmod(floor(s.time / 20.0), 4.0));
-    float appear = smoothstep(0.0, 1.5, fmod(s.time, 20.0)) * smoothstep(20.0, 19.0, fmod(s.time, 20.0));
-    float body;
-    float2 crossAt, buttonsAt, leftStick = float2(9.0), rightStick = float2(9.0);
-    float crossReach = 0.20, spread = 0.19;
-    int buttons = 4;
-    if (kind == 0) {
-        body = plate(p, float2(1.10, 0.48), 0.05);
-        crossAt = float2(-0.72, -0.06); buttonsAt = float2(0.70, -0.12); buttons = 2; spread = 0.16;
-    } else if (kind == 1) {
-        // Two discs joined by a bar that is a little less tall than they are.
-        body = min(plate(p - float2(0.0, 0.05), float2(0.76, 0.33), 0.04), min(length(p - float2(-0.76, -0.04)), length(p - float2(0.76, -0.04))) - 0.44);
-        crossAt = float2(-0.78, -0.04); buttonsAt = float2(0.78, -0.04); spread = 0.20;
-    } else if (kind == 2) {
-        // A body and two long handles that come down from its ends.
-        body = min(plate(p - float2(0.0, 0.16), float2(0.88, 0.27), 0.14),
-                   min(segment(p, float2(-0.74, 0.10), float2(-0.96, -0.50)), segment(p, float2(0.74, 0.10), float2(0.96, -0.50))) - 0.25);
-        crossAt = float2(-0.70, 0.14); buttonsAt = float2(0.70, 0.14); crossReach = 0.17; spread = 0.17;
-        leftStick = float2(-0.30, -0.14); rightStick = float2(0.30, -0.14);
-    } else {
-        // Broad shoulders, short thick handles.
-        body = min(plate(p - float2(0.0, 0.14), float2(0.80, 0.33), 0.26),
-                   min(segment(p, float2(-0.70, 0.06), float2(-0.84, -0.40)), segment(p, float2(0.70, 0.06), float2(0.84, -0.40))) - 0.31);
-        crossAt = float2(-0.32, -0.20); buttonsAt = float2(0.66, 0.16); crossReach = 0.15; spread = 0.16;
-        leftStick = float2(-0.66, 0.16); rightStick = float2(0.32, -0.20);
-    }
-    float3 across = mix(hue(0.52 + s.time * 0.01), hue(0.86 + s.time * 0.01), smoothstep(-1.0, 1.0, p.x));
-    float3 light = tube(abs(body), across, 0.55 + 0.6 * s.level);
-    // A second line just inside the first, fainter: the thickness of the shell.
-    if (kind < 2) { light += tube(abs(body + 0.06), across, 0.10); }
-    // The cross: the arm the low end leans on is brighter.
-    float2 c = p - crossAt;
-    float way = floor(s.time * 1.5 + s.flow) * TAU / 4.0;
-    float lean = max(0.0, cos(atan2(c.y, c.x) - way));
-    light += tube(abs(cross(c, crossReach)), hue(0.48), 0.35 + 1.2 * s.bass * lean);
-    // The buttons, one for each part of the music; a lit one is full of light.
-    for (int i = 0; i < 4; i++) {
-        if (i >= buttons) { break; }
-        float angle = float(i) * TAU / 4.0;
-        float2 at = buttons == 2 ? float2((float(i) - 0.5) * 2.0 * spread, 0.0) : float2(cos(angle), sin(angle)) * spread;
-        float2 b = p - buttonsAt - at;
-        float loud = spectrum(s, 0.06 + (buttons == 2 ? 0.45 : 0.22) * float(i));
-        float3 colour = buttons == 2 ? hue(0.98) : hue(0.25 * float(i) + 0.08);
-        float size = buttons == 2 ? 0.11 : 0.085;
-        light += tube(abs(length(b) - size), colour, 0.35 + 0.9 * loud);
-        light += colour * smoothstep(size, size * 0.25, length(b)) * loud * loud * 1.2;
-    }
-    // The sticks, when it has them: a ring, and a cap that the music pushes about inside it.
+    float body = shell(p);
+    // Its shadow, and its cable, which leaves by the middle of the top.
+    result *= 0.40 + 0.60 * smoothstep(-0.03, 0.12, shell(p - float2(0.03, -0.05)));
+    float cable = abs(p.x - 0.03 * sin(p.y * 5.0)) - 0.022;
+    if (p.y > 0.36) { result = mix(result, float3(0.16, 0.16, 0.18) * (0.6 + 0.6 * smoothstep(0.02, -0.02, p.x - 0.03 * sin(p.y * 5.0))), smoothstep(point, -point, cable)); }
+    // The two shoulder keys: darker slabs that show above the ends; the beat pushes them in.
     for (int i = 0; i < 2; i++) {
-        float2 at = i == 0 ? leftStick : rightStick;
-        if (at.x > 8.0) { continue; }
-        float2 d = p - at;
-        float2 push = float2(cos(s.flow * 1.7 + float(i) * 2.0), sin(s.flow * 2.3 + float(i))) * 0.05 * (0.3 + (i == 0 ? s.bass : s.treble) * 1.5);
-        light += tube(abs(length(d) - 0.15), hue(0.75), 0.35 + 0.4 * s.level);
-        light += tube(abs(length(d - push) - 0.095), hue(0.52 + 0.3 * float(i)), 0.4 + 0.9 * (i == 0 ? s.bass : s.treble));
+        float2 q = p - float2(i == 0 ? -0.74 : 0.74, 0.385 - 0.02 * clamp((i == 0 ? s.beat : s.bass) * 1.3, 0.0, 1.0));
+        float slab = plate(q, float2(0.30, 0.07), 0.06);
+        result = mix(result, float3(0.42, 0.42, 0.46) * (0.8 + 0.4 * smoothstep(-0.06, 0.06, q.y)), smoothstep(point, -point, slab));
     }
-    // The small keys in the middle, which blink in turn.
-    for (int i = 0; i < 2; i++) {
-        float2 k = p - float2(i == 0 ? -0.13 : 0.13, kind >= 2 ? 0.16 : -0.10);
-        float slant = kind == 1 ? 0.34 : 0.0;
-        float pill = plate(float2(k.x * (1.0 - slant * 0.18) + k.y * slant, -k.x * slant + k.y * (1.0 - slant * 0.18)), float2(0.075, 0.028), 0.028);
-        light += tube(abs(pill), hue(0.75), 0.3 + 0.8 * step(0.5, fract(s.time * 0.5 + 0.5 * float(i))) * s.beat);
+    if (body < point) {
+        // The shell: light grey plastic, lit from above, darker towards its lower edge, with a fine grain.
+        float3 grey = float3(0.80, 0.80, 0.83) * (0.90 + 0.10 * smoothstep(-0.5, 0.4, p.y));
+        grey *= 0.97 + 0.03 * chance(floor(p * 420.0));
+        grey *= 0.72 + 0.28 * smoothstep(0.0, -0.07, body);                          // the rounded edge
+        grey += float3(0.10) * smoothstep(-0.035, -0.012, body) * smoothstep(0.0, -0.012, body) * smoothstep(0.0, 0.4, p.y);
+        float3 shellColour = grey;
+        // A darker grey disc on the right carries the buttons; a lighter one on the left, the cross.
+        float2 r = p - float2(0.80, -0.04);
+        float2 l = p - float2(-0.80, -0.04);
+        shellColour = mix(shellColour, float3(0.50, 0.50, 0.55) * (0.92 + 0.10 * smoothstep(-0.4, 0.4, r.y)), smoothstep(0.37 + point, 0.37 - point, length(r)));
+        shellColour = mix(shellColour, grey * 0.93, smoothstep(0.27 + point, 0.27 - point, length(l)));
+        // The four buttons, in a diamond: domed, each lit from inside by its part of the music.
+        for (int i = 0; i < 4; i++) {
+            float angle = float(i) * TAU / 4.0;
+            float2 b = r - float2(cos(angle), sin(angle)) * 0.20;
+            float loud = spectrum(s, 0.06 + 0.22 * float(i));
+            float3 colour = i == 0 ? float3(0.86, 0.14, 0.16) : (i == 1 ? float3(0.16, 0.36, 0.86) : (i == 2 ? float3(0.95, 0.76, 0.12) : float3(0.14, 0.62, 0.30)));
+            float d = length(b) / 0.105;
+            shellColour += colour * exp(-d * d * 0.55) * loud * loud * 0.9;                  // its light on the plastic round it
+            shellColour = mix(shellColour, float3(0.30, 0.30, 0.34), smoothstep(1.14 + point * 9.0, 1.14 - point * 9.0, d));
+            float pressed = smoothstep(0.55, 0.9, loud);
+            float3 dome = colour * (0.75 + 0.35 * smoothstep(0.6, -0.8, b.x * 6.0 - b.y * 9.0)) * (1.0 - 0.25 * d * d);
+            dome += float3(1.0) * smoothstep(0.30, 0.0, length(b - float2(-0.030, 0.038) * (1.0 - 0.5 * pressed)) / 0.105) * 0.45;
+            dome += colour * loud * 1.1;
+            shellColour = mix(shellColour, dome, smoothstep(1.0 + point * 9.0, 1.0 - point * 9.0, d));
+        }
+        // The cross: black, with a dimple in the middle; the arm the low end leans on catches the light.
+        float arms = min(plate(l, float2(0.20, 0.068), 0.016), plate(l, float2(0.068, 0.20), 0.016));
+        float way = floor(s.time * 1.5 + s.flow) * TAU / 4.0;
+        float pushed = max(0.0, dot(normalize(l + 0.0001), float2(cos(way), sin(way)))) * smoothstep(0.05, 0.14, length(l)) * s.bass;
+        shellColour = mix(shellColour, grey * 0.70, smoothstep(0.022 + point, 0.022 - point, arms));
+        float3 black = float3(0.085, 0.085, 0.095) * (1.0 + 0.5 * smoothstep(0.0, -0.03, arms) * smoothstep(-0.2, 0.2, l.y - l.x)) + hue(0.52) * pushed * 0.55;
+        black *= 1.0 - 0.45 * smoothstep(0.055, 0.035, length(l));
+        shellColour = mix(shellColour, black, smoothstep(point, -point, arms));
+        // Two long keys of dark rubber in the middle, on a slant; they blink in turn on the beat.
+        for (int i = 0; i < 2; i++) {
+            float2 k = p - float2(i == 0 ? -0.16 : 0.12, -0.10);
+            float2 turned = float2(k.x * 0.88 + k.y * 0.47, -k.x * 0.47 + k.y * 0.88);
+            float pill = plate(turned, float2(0.095, 0.034), 0.034);
+            float lit = step(0.5, fract(s.time * 0.5 + 0.5 * float(i))) * s.beat;
+            shellColour = mix(shellColour, grey * 0.78, smoothstep(0.016 + point, 0.016 - point, pill));
+            shellColour = mix(shellColour, float3(0.26, 0.26, 0.30) * (1.0 + 0.4 * smoothstep(0.03, -0.03, turned.y)) + hue(0.78) * lit * 0.5, smoothstep(point, -point, pill));
+        }
+        // A band of darker grey across the top of the bar, as on the real thing, and two thin lines of colour.
+        float band = plate(p - float2(0.0, 0.25), float2(0.36, 0.045), 0.045);
+        shellColour = mix(shellColour, float3(0.50, 0.50, 0.55), smoothstep(point, -point, band));
+        if (abs(p.x) < 0.26 && abs(abs(p.y - 0.25) - 0.012) < 0.004) { shellColour = mix(float3(0.50, 0.50, 0.55), hue(0.75 + 0.2 * step(p.y, 0.25)), 0.55 + 0.45 * s.level); }
+        result = mix(result, shellColour, smoothstep(point, -point, body));
     }
-    result += light * appear;
     return float4(result, 1.0);
 }

@@ -12,6 +12,8 @@ float4 scene(Scene s, float2 uv) {
         float k = float(i) / (lines - 1.0);               // 0 is now, 1 is the oldest
         float depth = 1.0 - k * 0.55;                     // far lines are smaller and higher
         float x = (uv.x - 0.5) / depth + 0.5;
+        // A line lights nothing far above its highest hill: it is not worked out there.
+        if (uv.y - (0.08 + k * 0.60) > 0.30 * depth + 0.06) { continue; }
         // The relief falls away towards both ends, so that the lines close like hills.
         // Beyond them each line runs on, flat, to the edge of the picture.
         float shape = smoothstep(0.0, 0.18, x) * smoothstep(1.0, 0.82, x);

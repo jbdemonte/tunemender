@@ -1,0 +1,77 @@
+// tmviz 1
+// name: Wide handheld
+// author: TuneMender
+// about: A wide black pocket console with a screen in colour, lit from behind: the music plays on the screen and presses the keys.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// What the screen shows at a place g (0 to 1): the spectrum as columns, a cap on each, and the sound
+// along the top. Returns how much is lit, and in "column" which column of the spectrum it belongs to.
+static float picture(Scene s, float2 g, float2 size, thread float &column, thread float &points) {
+    float2 cell = floor(g * size);
+    float2 inside = abs(fract(g * size) - 0.5);
+    points = smoothstep(0.5, 0.40, max(inside.x, inside.y));
+    float bars = floor(size.x / 3.0);
+    column = floor(cell.x / 3.0) / bars;
+    float band = 0.03 + 0.85 * (floor(cell.x / 3.0) + 0.5) / bars;
+    float top = size.y * 0.66;
+    float ink = step(cell.y, floor(spectrum(s, band) * top)) * step(fmod(cell.x, 3.0), 1.5);
+    ink = max(ink, step(abs(cell.y - floor(peak(s, band) * top) - 1.0), 0.5) * step(fmod(cell.x, 3.0), 1.5));
+    ink = max(ink, step(abs(cell.y - floor(size.y * 0.84) - floor(size.y * 0.10 * curve(s, (cell.x + 0.5) / size.x).x)), 0.5));
+    return ink;
+}
+
+// A flat round key with a thin dark rim; darker when pressed.
+static float3 key(float2 q, float3 colour, float pressed, float3 under, float point) {
+    float r = length(q);
+    float3 result = mix(under, colour * 0.45, smoothstep(1.12 + point, 1.12 - point, r));
+    return mix(result, colour * (1.0 - 0.35 * pressed), smoothstep(1.0 + point, 1.0 - point, r));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.05, 0.04, 0.08) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
+    float way = floor(s.time * 1.5 + s.flow);
+    float2 leanTo = float2(cos(way * 1.5707963), sin(way * 1.5707963));
+    // The wide one: a black shell with round ends, the screen in the middle, lit from behind and in colour.
+    float fit = min(1.0, s.aspect / 1.75);
+    float2 q = p / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float body = plate(q, float2(1.55, 0.74), 0.30);
+    result *= 0.45 + 0.55 * smoothstep(-0.02, 0.10, plate(q - float2(0.03, -0.03), float2(1.55, 0.74), 0.30));
+    if (body < 0.0) {
+        result = float3(0.075, 0.075, 0.085);
+        result = mix(result, float3(0.13, 0.13, 0.15), smoothstep(0.012 + point, 0.012 - point, abs(body + 0.05)));
+        float2 a = q - float2(0.0, 0.04);
+        float around = plate(a, float2(0.72, 0.56), 0.06);
+        if (around < 0.0) {
+            result = float3(0.03, 0.03, 0.035);
+            float2 g = (a + float2(0.58, 0.44)) / float2(1.16, 0.88);
+            if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+                float column, points;
+                float ink = picture(s, g, float2(54.0, 40.0), column, points);
+                float3 lit = hue(0.33 - 0.33 * g.y + 0.25 * column + s.time * 0.01);
+                result = mix(float3(0.02, 0.02, 0.05), mix(float3(0.03, 0.04, 0.10), lit, ink), points);
+            }
+        }
+        // A round pad for the thumb on the left, with the cross raised on it.
+        float2 c = q - float2(-1.12, 0.02);
+        result = mix(result, float3(0.04, 0.04, 0.045), smoothstep(0.27 + point, 0.27 - point, length(c)));
+        float arms = min(plate(c, float2(0.20, 0.065), 0.02), plate(c, float2(0.065, 0.20), 0.02));
+        float pushed = max(0.0, dot(normalize(c + 0.0001), leanTo)) * smoothstep(0.04, 0.14, length(c)) * s.bass;
+        result = mix(result, float3(0.14, 0.14, 0.16) * (1.0 + 1.5 * pushed), smoothstep(point, -point, arms));
+        // Two keys on the right, a small blue one above them, and a lamp.
+        result = key((q - float2(1.02, -0.08)) / 0.10, float3(0.20, 0.20, 0.23), clamp(s.beat * 1.3, 0.0, 1.0), result, point * 10.0);
+        result = key((q - float2(1.27, 0.06)) / 0.10, float3(0.20, 0.20, 0.23), clamp(s.treble * 1.6, 0.0, 1.0), result, point * 10.0);
+        float pill = plate(q - float2(1.12, 0.36), float2(0.085, 0.028), 0.028);
+        result = mix(result, float3(0.12, 0.30, 0.75), smoothstep(point, -point, pill));
+        result = mix(result, float3(1.0, 0.12, 0.08) * (0.35 + 0.65 * s.playing), smoothstep(0.016 + point, 0.016 - point, length(q - float2(-1.12, 0.44))));
+    }
+    return float4(result, 1.0);
+}

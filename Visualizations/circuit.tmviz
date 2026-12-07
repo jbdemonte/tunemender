@@ -20,10 +20,17 @@ float4 scene(Scene s, float2 uv) {
     float patch = sin(p.x * 0.7 + sin(p.y * 0.5)) * sin(p.y * 0.6 + 1.0);
     float3 board = float3(0.02, 0.17, 0.10) * (0.9 + 0.12 * patch);
     // Each square carries two tracks that cut its corners; which corners is left to chance.
-    // Every track leaves a square by the middle of a side, so it always meets the next one.
-    float flip = step(0.5, chance(cell));
-    float2 q = flip > 0.5 ? float2(1.0 - inside.x, inside.y) : inside;
-    float d = min(segment(q, float2(0.0, 0.5), float2(0.5, 0.0)), segment(q, float2(0.5, 1.0), float2(1.0, 0.5)));
+    // Every track leaves a square by the middle of a side, so it always meets the next one. The tracks
+    // of the squares around are measured too: a track and its glow never stop at the side of a square.
+    float d = 9.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 other = cell + float2(float(i), float(j));
+            float2 q = p - other;
+            if (chance(other) >= 0.5) { q.x = 1.0 - q.x; }
+            d = min(d, min(segment(q, float2(0.0, 0.5), float2(0.5, 0.0)), segment(q, float2(0.5, 1.0), float2(1.0, 0.5))));
+        }
+    }
     // Copper seen through the varnish is a lighter green; its edges catch a little light.
     float track = smoothstep(0.06 + point, 0.06 - point, d);
     float3 copper = float3(0.10, 0.36, 0.18) * (0.9 + 0.12 * patch) + float3(0.05, 0.10, 0.04) * smoothstep(0.03, 0.06, d);

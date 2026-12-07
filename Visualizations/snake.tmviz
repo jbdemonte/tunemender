@@ -24,11 +24,15 @@ float4 scene(Scene s, float2 uv) {
     float stepNow = floor(s.time * 14.0 + s.flow * 5.0);
     float longness = 30.0 + floor(60.0 * s.level);
     float found = -1.0;
+    // The snake moves by little more than a square at each step: when a ring of it is far from
+    // this square, as many of the next ones are too, and they are passed over.
+    float back = 0.0;
     for (int i = 0; i < 90; i++) {
-        float back = float(i);
         if (back > longness) { break; }
         float2 at = head(stepNow - back, columns, rows);
-        if (at.x == cell.x && at.y == cell.y) { found = back; break; }
+        float gap = max(abs(at.x - cell.x), abs(at.y - cell.y));
+        if (gap < 0.5) { found = back; break; }
+        back += max(1.0, floor((gap - 1.0) / (0.5 + columns * 0.0195)));
     }
     if (found >= 0.0) {
         float along = found / longness;

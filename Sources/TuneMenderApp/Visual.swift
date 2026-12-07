@@ -741,6 +741,12 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     private var fadeStart = CACurrentMediaTime() - 10
     private var scale: Double = 1
     private var slowFrames = 0
+    private var slowTime: Double = 0
+    /// Which scene at which size of view the scale in force was worked out for.
+    private var measuredFor = ""
+    /// The scale each scene was found to need at each size of view, so that a heavy scene is not
+    /// slow again every time it comes back.
+    private static var learned: [String: Double] = [:]
     private let began = CACurrentMediaTime()
 
     /// Scenes are drawn on at most this many points, then stretched: enough for a 6K screen at its
@@ -780,6 +786,12 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
 
         // The size the scene is drawn at: that of the view, within the budget, smaller when the scene is slow.
         let size = view.drawableSize
+        let key = "\(scene?.id ?? "")/\(Int(size.width))x\(Int(size.height))"
+        if key != measuredFor {
+            measuredFor = key
+            scale = SceneRenderer.learned[key] ?? 1
+            slowFrames = 0; slowTime = 0
+        }
         let fit = min(1, (SceneRenderer.budget / max(1, Double(size.width * size.height))).squareRoot()) * scale
         let width = max(16, Int(Double(size.width) * fit)), height = max(16, Int(Double(size.height) * fit))
         if targets.count != 2 || targets[0].width != width || targets[0].height != height {
@@ -803,8 +815,6 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             targets.forEach { clear($0, buffer) }
             shown = scene?.id
             fadeStart = CACurrentMediaTime()
-            slowFrames = 0
-            scale = 1
         }
 
         let target = targets[1 - current], previous = targets[current]
@@ -855,14 +865,21 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         buffer.commit()
     }
 
-    /// Two seconds of frames that take more than a frame's time: the scene is drawn a little smaller,
-    /// step by step down to half, then set aside.
+    /// A third of a second of pictures that each take most of a frame's time: the scene is drawn
+    /// smaller at once, by as much as the time measured says it needs, down to four tenths; a scene
+    /// still slow at that size is set aside. A picture's time goes with its number of points.
     private func measured(_ seconds: Double, scene id: String) {
         guard id == shown else { return }
-        slowFrames = seconds > 0.02 ? slowFrames + 1 : max(0, slowFrames - 2)
-        guard slowFrames > 120 else { return }
-        slowFrames = 0
-        if scale > 0.5 { scale = max(0.5, scale * 0.8) } else { visual.setAside(id) }
+        if seconds > 0.0125 { slowFrames += 1; slowTime += seconds } else { slowFrames = max(0, slowFrames - 2); if slowFrames == 0 { slowTime = 0 } }
+        guard slowFrames >= 20 else { return }
+        let usual = slowTime / Double(slowFrames)
+        slowFrames = 0; slowTime = 0
+        if scale > 0.4 {
+            scale = max(0.4, scale * min(0.9, (0.010 / usual).squareRoot()))
+            SceneRenderer.learned[measuredFor] = scale
+        } else {
+            visual.setAside(id)
+        }
     }
 }
 
