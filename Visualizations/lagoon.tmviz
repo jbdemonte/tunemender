@@ -1,0 +1,39 @@
+// tmviz 1
+// name: Lagoon
+// author: TuneMender
+// about: Veils of light that wave over still water at night, and their reflection.
+
+// The veils at a point: each is a wave made of the sound, bright on its edge and fading under it.
+static float3 veils(Scene s, float x, float y) {
+    float3 sum = float3(0.0);
+    float span = smoothstep(0.0, 0.25, x) * smoothstep(1.0, 0.75, x);
+    for (int i = 0; i < 5; i++) {
+        float k = float(i);
+        float wander = 0.07 * sin(x * (5.0 + 1.7 * k) + s.time * (0.5 + 0.13 * k) + k * 2.0) + 0.04 * sin(x * (11.0 + k) - s.time * 0.8 + k);
+        float sound = curve(s, fract(x * 0.55 + k * 0.19)).x * (0.20 + 0.10 * k) + spectrum(s, 0.05 + 0.15 * k) * 0.12;
+        float top = (wander + sound) * span * (0.6 + 0.9 * s.level);
+        float under = top - y;
+        float3 colour = hue(0.52 + 0.09 * k + 0.08 * sin(x * 3.0 + s.time * 0.2 + k));
+        // Above the edge: nothing. On it: a bright thread. Under it: a veil that thins out towards the line.
+        float veil = step(0.0, under * sign(top)) * step(abs(y), abs(top)) * exp(-abs(under) / 0.07) * 0.5;
+        sum += colour * (veil + glow(abs(under), 0.0025) * 0.7 * span);
+    }
+    return sum;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float water = 0.30;
+    float3 result = mix(float3(0.0, 0.01, 0.06), float3(0.02, 0.05, 0.22), smoothstep(0.0, 1.0, uv.y));
+    if (uv.y >= water) {
+        result += veils(s, uv.x, (uv.y - water - 0.26) * 1.6);
+        result += float3(0.2, 0.4, 1.0) * exp(-(uv.y - water) * 30.0) * 0.25;
+    } else {
+        // The water: the same veils upside down, broken by ripples, dimmer as they come nearer.
+        float depth = (water - uv.y) / water;
+        float ripple = sin(uv.y * 240.0 / (0.4 + depth) + s.time * 2.0) * 0.006 * (0.5 + depth * 2.0);
+        float3 mirror = veils(s, uv.x + ripple, (water - uv.y) * 1.25 * 1.6 - 0.26 * 1.6);
+        float streak = 0.6 + 0.4 * sin(uv.y * 170.0 / (0.3 + depth) - s.time * 1.5);
+        result = float3(0.0, 0.01, 0.07) + mirror * 0.85 * streak * (1.0 - 0.6 * depth);
+    }
+    return float4(result, 1.0);
+}

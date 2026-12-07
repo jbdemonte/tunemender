@@ -1,0 +1,35 @@
+// tmviz 1
+// name: LED equalizer
+// author: TuneMender
+// about: The equalizer of a hi-fi set: stacks of sharp coloured lamps, mirrored in a polished floor.
+
+float4 scene(Scene s, float2 uv) {
+    float count = 24.0;
+    float rows = 18.0;
+    float floorLine = 0.40;
+    // A margin on each side, as on the front of the set.
+    float along = (uv.x - 0.08) / 0.84;
+    if (along < 0.0 || along > 1.0) { return float4(0.0, 0.0, 0.0, 1.0); }
+    float column = floor(along * count);
+    float x = (column + 0.5) / count;
+    float level = spectrum(s, 0.02 + 0.9 * x);
+    float top = peak(s, 0.02 + 0.9 * x);
+    bool mirror = uv.y < floorLine;
+    float y = mirror ? (floorLine - uv.y) / 0.42 : (uv.y - floorLine) / 0.52;
+    if (y > 1.0) { return float4(0.0, 0.0, 0.0, 1.0); }
+    float row = floor(y * rows);
+    // Sharp lamps: their edges are one point of the picture wide, no more.
+    float2 inside = float2(fract(along * count), fract(y * rows));
+    float2 soft = float2(count / (0.84 * s.resolution.x), rows / (0.5 * s.resolution.y));
+    float lamp = smoothstep(0.08 - soft.x, 0.08 + soft.x, inside.x) * smoothstep(0.92 + soft.x, 0.92 - soft.x, inside.x)
+               * smoothstep(0.14 - soft.y, 0.14 + soft.y, inside.y) * smoothstep(0.86 + soft.y, 0.86 - soft.y, inside.y);
+    float lit = step((row + 0.5) / rows, level);
+    float cap = step(abs(row - floor(top * rows)), 0.5) * step(level, top);
+    float3 colour = hue(0.78 - 0.78 * x);
+    float3 result = colour * lamp * (lit * (0.75 + 0.25 * (row / rows)) + cap * 0.9 + 0.045);
+    if (mirror) {
+        // The floor: a dimmer picture that fades with the distance, on a grey sheen.
+        result = result * 0.38 * (1.0 - y) * (1.0 - y) + float3(0.09) * smoothstep(0.25, 0.0, floorLine - uv.y);
+    }
+    return float4(result, 1.0);
+}

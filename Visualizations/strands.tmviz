@@ -1,0 +1,43 @@
+// tmviz 1
+// name: Strands
+// author: TuneMender
+// about: Threads of sound hung from top to bottom, whose light spreads behind them like smoke.
+// feedback: true
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The light of the threads drifts away from a point that wanders, and turns a little.
+    float2 eye = float2(0.4 * s.aspect * sin(s.time * 0.13), 0.3 * cos(s.time * 0.1));
+    float3 trail = before(s, turned(p - eye, 0.006 * sin(s.time * 0.2)) * (0.968 - 0.012 * s.level) + eye, 0.965);
+
+    float3 tint = hue(0.78 + s.time * 0.005);
+    float3 ink = float3(0.0);
+    for (int i = 0; i < 6; i++) {
+        float k = float(i);
+        // Each thread reads a part of the sound from top to bottom, and sways.
+        float home = sin(s.time * (0.11 + 0.02 * k) + k * 1.7) * s.aspect * 0.55;
+        float sway = 0.10 * sin(uv.y * (5.0 + k) + s.time * (0.7 + 0.1 * k) + k);
+        float x = home + sway + 0.32 * curve(s, fract(uv.y * 0.6 + k * 0.17)).x;
+        ink += mix(tint, float3(1.0), 0.3) * glow(abs(p.x - x), 0.005) * (0.7 + 1.2 * s.level);
+    }
+    float3 result = max(trail, ink);
+    // A fine weave of dots under the light.
+    float2 weave = fract(uv * s.resolution / 6.0) - 0.5;
+    result *= 0.86 + 0.14 * smoothstep(0.45, 0.2, length(weave));
+    return float4(result, 1.0);
+}

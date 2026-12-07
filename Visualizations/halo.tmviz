@@ -1,0 +1,47 @@
+// tmviz 1
+// name: Halo
+// author: TuneMender
+// about: An oval of beaded rays around the sound itself, drawn as mirrored bars in the middle.
+
+constant float TAU = 6.2831853;
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.0);
+
+    // The oval: a circle stretched sideways. Around it, rays made of beads, as long as their band is loud.
+    float2 q = float2(p.x / 1.32, p.y);
+    float radius = length(q);
+    float around = atan2(q.y, q.x) / TAU + 0.5;
+    float size = 0.58 + 0.02 * s.bass;
+    float count = 120.0;
+    float ray = floor(around * count);
+    float level = spectrum(s, abs((ray + 0.5) / count * 2.0 - 1.0) * 0.85);
+    float outside = radius - size;
+    float beads = 26.0;
+    float bead = floor(outside * beads);
+    float2 inside = float2(fract(around * count) - 0.5, fract(outside * beads) - 0.5);
+    float lit = step(0.0, outside) * step((bead + 0.5) / beads, 0.04 + level * 0.34);
+    float shape = smoothstep(0.42, 0.22, length(inside * float2(1.0, 0.9)));
+    float3 colour = hue(around + s.time * 0.02);
+    float fade = 1.0 - clamp(outside / (0.05 + level * 0.34), 0.0, 1.0);
+    result += colour * shape * lit * (0.35 + 0.9 * fade);
+    result += mix(colour, float3(1.0), 0.4) * glow(abs(outside), 0.004) * (0.7 + 0.6 * s.level);
+
+    // In the middle: the sound as thin rounded bars, mirrored about a line.
+    float bars = 44.0;
+    float span = 0.60 * 1.32;
+    float along = p.x / span * 0.5 + 0.5;
+    if (along > 0.0 && along < 1.0 && radius < size - 0.04) {
+        float column = floor(along * bars);
+        float x = (column + 0.5) / bars;
+        float envelope = pow(sin(x * 3.14159265), 1.5);
+        float tall = (0.015 + abs(curve(s, x).x) * 0.55 + spectrum(s, abs(x - 0.5) * 1.6) * 0.30) * envelope;
+        float2 d = float2((fract(along * bars) - 0.5) * (2.0 * span / bars), max(abs(p.y) - tall, 0.0));
+        float bar = glow(length(d), 0.004);
+        float3 tone = hue(0.52 + 0.6 * x + s.time * 0.02);
+        result += mix(tone, float3(1.0), 0.25) * bar * (0.7 + 0.6 * s.level);
+        result += float3(0.8, 0.9, 1.0) * glow(abs(p.y), 0.0015) * 0.35;
+    }
+    return float4(result, 1.0);
+}

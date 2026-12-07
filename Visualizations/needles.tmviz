@@ -1,0 +1,26 @@
+// tmviz 1
+// name: Needles
+// author: TuneMender
+// about: Hundreds of fine needles of light standing on a line, in all the colours from one side to the other.
+
+float4 scene(Scene s, float2 uv) {
+    float count = floor(s.resolution.x / 5.0);
+    float column = floor(uv.x * count);
+    float x = (column + 0.5) / count;
+    float chance = fract(sin(column * 127.1) * 43758.5453);
+    float other = fract(sin(column * 311.7 + floor(s.time * 12.0)) * 43758.5453);
+    // Each needle has its own length, around that of its part of the music; it trembles.
+    float level = spectrum(s, 0.02 + 0.9 * x) * (0.35 + 0.65 * chance) * (0.85 + 0.15 * other) + 0.01;
+    float line = 0.46;
+    float away = uv.y - line;
+    float reach = away > 0.0 ? level * 0.50 : level * 0.30;
+    float along = abs(away) / max(reach, 0.0005);
+    float inside = abs(fract(uv.x * count) - 0.5);
+    float needle = smoothstep(0.34, 0.12, inside) * step(along, 1.0) * pow(1.0 - min(along, 1.0), 1.4);
+    float3 colour = hue(0.86 - 0.72 * x + s.time * 0.01);
+    float3 result = mix(colour, float3(1.0), 0.25 * (1.0 - min(along, 1.0))) * needle * 1.3;
+    // The light of the needles gathers on the line.
+    result += mix(colour, float3(1.0), 0.6) * glow(abs(away), 0.0025) * (0.5 + 0.8 * level);
+    result += colour * exp(-abs(away) * 26.0) * 0.22 * (0.4 + level * 2.0);
+    return float4(result, 1.0);
+}

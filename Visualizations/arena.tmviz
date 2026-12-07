@@ -1,0 +1,46 @@
+// tmviz 1
+// name: Arena
+// author: TuneMender
+// about: Two curved walls of lamps facing each other, as around a stage, under drifting lights.
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The hall: deep blue, with soft lights that drift and flare on the beat.
+    float3 result = float3(0.0, 0.02, 0.10) + float3(0.0, 0.05, 0.25) * (1.0 - abs(p.y));
+    for (int i = 0; i < 14; i++) {
+        float k = float(i);
+        float2 at = float2(sin(k * 3.7 + s.time * 0.05 * (1.0 + grain(float2(k, 1.0)))) * s.aspect, sin(k * 5.3 + s.time * 0.04) * 1.0);
+        float2 gap = p - at;
+        result += float3(0.15, 0.35, 1.0) * exp(-dot(gap, gap) / (0.004 + 0.01 * grain(float2(k, 2.0)))) * (0.25 + 0.6 * s.beat * grain(float2(k, 3.0)));
+    }
+
+    // A wall is a band of a cylinder seen from inside: its lamps crowd together at the sides.
+    float wide = 0.82 * s.aspect;
+    float u = p.x / wide;
+    if (abs(u) < 1.0) {
+        float angle = asin(u);
+        float curveUp = 0.10 * (1.0 - cos(angle));
+        bool upper = p.y > 0.0;
+        // Where this point is on its wall: 0 at the inner rim, growing away from the middle.
+        float v = (abs(p.y) - 0.22 + curveUp) / 0.52;
+        if (v > 0.0 && v < 1.0) {
+            float columns = 46.0, rows = 11.0;
+            float along = angle / 3.14159265 + 0.5;
+            float column = floor(along * columns);
+            float row = floor(v * rows);
+            float x = abs((column + 0.5) / columns - 0.5) * 2.0;
+            float level = spectrum(s, 0.03 + 0.8 * (upper ? x : 1.0 - x));
+            float2 inside = fract(float2(along * columns, v * rows)) - 0.5;
+            float lamp = smoothstep(0.42, 0.30, length(inside));
+            // Three rows always lit, in cyan; the music lights the others, in violet.
+            float base = step(row, 2.5);
+            float lit = step((row - 2.0) / (rows - 3.0), level) * (1.0 - base);
+            float3 colour = mix(float3(0.1, 0.85, 1.0), float3(0.85, 0.3, 1.0), clamp((row - 1.0) / 4.0, 0.0, 1.0));
+            float shade = 0.55 + 0.45 * cos(angle);
+            result += colour * lamp * (base * 0.9 + lit * 1.1 + 0.03) * shade;
+        }
+    }
+    return float4(result, 1.0);
+}

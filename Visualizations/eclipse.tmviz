@@ -1,0 +1,47 @@
+// tmviz 1
+// name: Eclipse
+// author: TuneMender
+// about: A black sun that wanders; the sound drawn on its edge is thrown outwards as long rays.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float2 centre = float2(0.55 * s.aspect * sin(s.flow * 0.3 + s.time * 0.07), 0.35 * cos(s.flow * 0.23 + s.time * 0.05));
+    float2 d = p - centre;
+    float radius = length(d);
+    float around = atan2(d.y, d.x) / TAU + 0.5;
+    // Everything flies away from the black sun, fast: a point of light becomes a ray.
+    float3 trail = before(s, centre + d * (0.92 - 0.04 * s.level), 0.978);
+
+    float size = 0.24 + 0.02 * s.bass;
+    float edge = size + 0.045 * curve(s, abs(around * 2.0 - 1.0)).x;
+    // Two colours that go round the edge, as in the light of an old screen.
+    float tint = s.time * 0.008;
+    float3 colour = mix(hue(0.36 + tint), hue(0.11 + tint), smoothstep(-0.3, 0.3, sin(around * TAU * 3.0 + s.time * 0.4)));
+    float loud = spectrum(s, abs(around * 2.0 - 1.0) * 0.8);
+    float3 ink = colour * glow(abs(radius - edge), 0.009) * (0.5 + 3.0 * loud + 0.8 * s.beat) * (0.35 + 0.65 * step(0.45, fract(sin(floor(around * 90.0) * 91.7 + floor(s.time * 3.0)) * 43758.5)));
+    float3 result = max(trail, ink);
+    // The sun itself stays black, with the faint lines of a globe.
+    float inside = smoothstep(size, size - 0.03, radius);
+    float bulge = sqrt(max(0.0, 1.0 - radius * radius / (size * size)));
+    float lines = glow(0.5 - abs(fract(atan2(d.x, bulge * size) * 3.0 + s.time * 0.05) - 0.5), 0.06);
+    result = mix(result, colour * lines * 0.22 * (0.4 + s.level), inside);
+    return float4(result, 1.0);
+}

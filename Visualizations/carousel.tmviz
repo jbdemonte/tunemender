@@ -1,0 +1,52 @@
+// tmviz 1
+// name: Carousel
+// author: TuneMender
+// about: A turning disc of spokes seen from the side; the spectrum stands on it as a ring of coloured blades.
+
+constant float TAU = 6.2831853;
+
+static float loudness(Scene s, float around) {
+    float count = 120.0;
+    float blade = (floor(around * count) + 0.5) / count;
+    return spectrum(s, abs(blade * 2.0 - 1.0) * 0.85);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 eye = float3(0.0, 1.0, -2.9);
+    float3 ahead = normalize(float3(0.0, 0.25, 0.0) - eye);
+    float3 right = float3(1.0, 0.0, 0.0);
+    float3 above = cross(ahead, right);
+    float3 ray = normalize(ahead * 1.9 + right * p.x + above * p.y);
+    float spin = s.time * 0.05;
+    float3 result = float3(0.0);
+
+    // The disc: thin spokes on the ground, from a black heart to the rim.
+    if (ray.y < 0.0) {
+        float t = -eye.y / ray.y;
+        float2 at = eye.xz + ray.xz * t;
+        float r = length(at);
+        float around = fract(atan2(at.y, at.x) / TAU + 0.5 + spin);
+        float spoke = glow(0.5 - abs(fract(around * 120.0) - 0.5), 0.10 / (1.0 + r * 1.5)) * smoothstep(0.42, 0.5, r) * smoothstep(2.3, 2.0, r);
+        result += hue(around + s.time * 0.02) * spoke * (0.7 + 0.9 * loudness(s, around));
+    }
+    // The ring of blades: where the ray crosses a cylinder, far side then near side.
+    float a = dot(ray.xz, ray.xz), b = dot(eye.xz, ray.xz), c = dot(eye.xz, eye.xz) - 1.0;
+    float root = b * b - a * c;
+    if (root > 0.0) {
+        for (int i = 0; i < 2; i++) {
+            float t = (-b + (i == 0 ? 1.0 : -1.0) * sqrt(root)) / a;
+            float3 at = eye + ray * t;
+            float around = fract(atan2(at.z, at.x) / TAU + 0.5 + spin);
+            float loud = loudness(s, around);
+            float tall = 0.03 + loud * 0.95;
+            if (at.y > 0.0 && at.y < tall) {
+                float blade = smoothstep(0.5, 0.30, abs(fract(around * 120.0) - 0.5));
+                float3 colour = hue(around + s.time * 0.02);
+                float3 body = mix(colour, float3(1.0), 0.5 * pow(at.y / tall, 3.0)) * blade * (0.45 + 0.75 * at.y / tall) * (i == 0 ? 0.55 : 1.0);
+                result = mix(result, body, blade * 0.92);
+            }
+        }
+    }
+    return float4(result * (0.9 + 0.25 * s.beat), 1.0);
+}

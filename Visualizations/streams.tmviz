@@ -1,0 +1,49 @@
+// tmviz 1
+// name: Streams
+// author: TuneMender
+// about: Currents of one colour that bend and wind, carrying drops of light: an old favourite, remade.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The whole picture is carried along a current that turns more or less with the distance
+    // from a wandering eye, and waves a little: what was drawn becomes long curved streams.
+    float2 eye = float2(0.7 * s.aspect * sin(s.time * 0.11), 0.6 * cos(s.time * 0.09));
+    float2 d = p - eye;
+    float bend = 0.035 * sin(length(d) * 2.2 - s.time * 0.4) + 0.012;
+    float2 from = turned(d, bend) * (0.985 - 0.01 * s.level) + eye
+                + 0.004 * float2(sin(p.y * 3.0 + s.time * 0.5), cos(p.x * 3.0 - s.time * 0.4));
+    float3 trail = before(s, from, 0.972);
+
+    // The sound itself, as a line of the colour of the day, feeds the streams.
+    float3 tint = hue(0.36 + s.time * 0.006);
+    float y = 0.55 * curve(s, uv.x).x + 0.25 * sin(s.time * 0.23);
+    float3 ink = tint * glow(abs(p.y - y), 0.004) * (0.35 + 0.9 * s.level);
+    // Drops of another colour drift across; they swell on the beat.
+    float3 other = hue(0.36 + s.time * 0.006 + 0.33);
+    for (int i = 0; i < 12; i++) {
+        float k = float(i);
+        float2 at = float2(sin(s.time * (0.13 + 0.021 * k) + k * 2.1) * s.aspect * 0.9, sin(s.time * (0.17 + 0.017 * k) + k * 1.3) * 0.85);
+        float size = 0.0006 + 0.0016 * spectrum(s, 0.05 + 0.07 * k) + 0.0006 * s.beat;
+        float2 gap = p - at;
+        ink += mix(other, float3(1.0), 0.35) * exp(-dot(gap, gap) / size);
+    }
+    return float4(max(trail, ink), 1.0);
+}
