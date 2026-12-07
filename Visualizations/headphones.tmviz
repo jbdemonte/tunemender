@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Headphones
 // author: TuneMender
-// version: 1.0
+// version: 1.1
 // date: 2026-12-07
 // about: Headphones drawn in neon, in a ring of marks that is the spectrum; the sound itself runs from one ear to the other.
 
@@ -35,13 +35,16 @@ float4 scene(Scene s, float2 uv) {
         float cup = plate(e, float2(0.105, 0.21), 0.09);
         light += tube(abs(cup), colour, 0.7 + 0.5 * s.level);
         float2 inner = e - float2(side == 0 ? 0.10 : -0.10, 0.0);
-        float cushion = plate(inner, float2(0.045 + 0.02 * s.bass, 0.16), 0.045);
-        light += tube(abs(cushion), hue(0.86 + s.time * 0.01), 0.35 + 0.9 * s.bass);
+        // Each ear hears its channel: what it gets of the sound, 1 when the two get the same.
+        float low = min(s.bass * (side == 0 ? s.left : s.right) / max(0.5 * (s.left + s.right), 0.02), 1.5);
+        float cushion = plate(inner, float2(0.045 + 0.02 * low, 0.16), 0.045);
+        light += tube(abs(cushion), hue(0.86 + s.time * 0.01), 0.35 + 0.9 * low);
     }
     // Between the ears: the sound, bright in the middle and thin at the cups.
     float along = clamp((p.x + 0.30) / 0.60, 0.0, 1.0);
     float swell = sin(along * 3.14159265);
-    float y = -0.22 + 0.16 * curve(s, along).x * swell;
+    float2 heard = curve(s, along);                                  // the left channel at the left ear, the right at the right
+    float y = -0.22 + 0.16 * mix(heard.x, heard.y, along) * swell;
     light += tube(length(float2(max(abs(p.x) - 0.30, 0.0), p.y - y)), hue(0.86 + s.time * 0.01), 0.3 + 0.8 * s.level);
     // Around it all, a ring of marks: each as long as its part of the music, the low notes at the bottom.
     float around = atan2(p.x, -p.y) / TAU;                           // 0 at the bottom, towards 0.5 on each side

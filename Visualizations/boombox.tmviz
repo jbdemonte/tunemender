@@ -1,9 +1,9 @@
 // tmviz 1
 // name: Boombox
 // author: TuneMender
-// version: 1.0
+// version: 1.1
 // date: 2026-12-07
-// about: A portable stereo from the 1980s: its two speakers thump, its lamps follow the music, its tape turns with the track.
+// about: A portable stereo from the 1980s: its two speakers thump, each with its channel, its lamps follow the music, its tape turns with the track.
 
 constant float TAU = 6.2831853;
 
@@ -137,7 +137,9 @@ float4 scene(Scene s, float2 uv) {
             float r = length(q);
             if (r > 1.12) { continue; }
             float hides;
-            float3 cone = driver(q / 0.93, low, point / 0.44, float3(1.0, 0.45, 0.2), hides);
+            // Each speaker plays its channel: what it gets of the sound, 1 when the two get the same.
+            float share = (i == 0 ? s.left : s.right) / max(0.5 * (s.left + s.right), 0.02);
+            float3 cone = driver(q / 0.93, min(low * share, 1.5), point / 0.44, float3(1.0, 0.45, 0.2), hides);
             // A grille in front: a sheet of black metal pierced with rows of small holes.
             float2 hole = float2(q.x * 26.0 + 0.5 * fmod(floor(q.y * 30.0), 2.0), q.y * 30.0);
             float open = smoothstep(0.40, 0.30, length(fract(hole) - 0.5));
