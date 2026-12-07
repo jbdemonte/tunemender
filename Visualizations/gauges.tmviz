@@ -133,8 +133,9 @@ float4 scene(Scene s, float2 uv) {
     float fit = min(1.0, s.aspect / 1.45);
     float2 left = (p + float2(0.72 * fit, 0.0)) / fit;
     float2 right = (p - float2(0.72 * fit, 0.0)) / fit;
-    float low = clamp(s.bass * 1.2 + 0.25 * s.beat, 0.0, 1.0);
-    float high = clamp((s.mid + s.treble) * 0.9, 0.0, 1.0);
+    // Loud music stays around the 0 of the scale; only its peaks go into the red.
+    float low = clamp(pow(s.bass, 1.25) * 0.78 + 0.12 * s.beat, 0.0, 1.0);
+    float high = clamp(pow((s.mid + s.treble) * 0.5, 1.15) * 1.25, 0.0, 1.0);
     float3 result = p.x < 0.0 ? meter(s, left, low) : meter(s, right, high);
     return float4(result, 1.0);
 }

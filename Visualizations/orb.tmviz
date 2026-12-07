@@ -22,16 +22,16 @@ float4 scene(Scene s, float2 uv) {
         float3 n = float3(p / size, sqrt(max(0.0, 1.0 - dot(p, p) / (size * size))));
         float tilt = 0.45;
         n = float3(n.x, n.y * cos(tilt) - n.z * sin(tilt), n.y * sin(tilt) + n.z * cos(tilt));
-        float spin = s.time * 0.25 + s.flow * 0.3;
+        float spin = s.time * 0.03 + s.flow * 0.02;
         float longitude = atan2(n.x, n.z) / TAU + spin;
         float latitude = asin(clamp(n.y, -1.0, 1.0)) / 3.14159265 + 0.5;
 
         // Each parallel is a band of the music; meridians turn with the globe.
         float level = spectrum(s, abs(latitude - 0.5) * 1.8);
         float parallels = glow(0.5 - abs(fract(latitude * 14.0) - 0.5), 0.05);
-        float meridians = glow(0.5 - abs(fract(longitude * 18.0) - 0.5), 0.05) * cos((latitude - 0.5) * 3.14159265);
+        float meridians = glow(0.5 - abs(fract(longitude * 16.0) - 0.5), 0.06) * cos((latitude - 0.5) * 3.14159265);
         float3 colour = hue(latitude * 0.6 + s.time * 0.03);
-        float3 globe = colour * (0.05 + parallels * (0.2 + 1.6 * level) + meridians * 0.35 * (0.4 + level));
+        float3 globe = colour * (0.05 + parallels * (0.2 + 1.6 * level) + meridians * 0.75 * (0.5 + level));
         // Lit from the upper left, with a bright rim.
         float lit = 0.45 + 0.55 * max(0.0, dot(float3(p / size, n.z), normalize(float3(-0.5, 0.6, 0.7))));
         float rim = pow(1.0 - sqrt(max(0.0, 1.0 - dot(p, p) / (size * size))), 3.0);

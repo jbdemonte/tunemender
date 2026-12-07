@@ -695,12 +695,11 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     private var fadeStart = CACurrentMediaTime() - 10
     private var scale: Double = 1
     private var slowFrames = 0
-    private var slow = false
     private let began = CACurrentMediaTime()
 
-    /// Scenes are drawn on at most this many points, then stretched: enough for the screen of a
-    /// large laptop at its own definition, so that fine lines stay sharp.
-    static let budget: Double = 3456 * 2234
+    /// Scenes are drawn on at most this many points, then stretched: enough for a 6K screen at its
+    /// own definition, so that fine lines stay sharp on it.
+    static let budget: Double = 6016 * 3384
 
     init(visual: Visual) { self.visual = visual }
 
@@ -733,7 +732,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         var uniforms = visual.tick()
         let scene = visual.scene(fixed)
 
-        // The size the scene is drawn at: that of the view, within the budget, halved when the scene is slow.
+        // The size the scene is drawn at: that of the view, within the budget, smaller when the scene is slow.
         let size = view.drawableSize
         let fit = min(1, (SceneRenderer.budget / max(1, Double(size.width * size.height))).squareRoot()) * scale
         let width = max(16, Int(Double(size.width) * fit)), height = max(16, Int(Double(size.height) * fit))
@@ -760,7 +759,6 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             fadeStart = CACurrentMediaTime()
             slowFrames = 0
             scale = 1
-            slow = false
         }
 
         let target = targets[1 - current], previous = targets[current]
@@ -810,13 +808,14 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         buffer.commit()
     }
 
-    /// Two seconds of frames that take more than a frame's time: the scene is drawn smaller, then set aside.
+    /// Two seconds of frames that take more than a frame's time: the scene is drawn a little smaller,
+    /// step by step down to half, then set aside.
     private func measured(_ seconds: Double, scene id: String) {
         guard id == shown else { return }
         slowFrames = seconds > 0.02 ? slowFrames + 1 : max(0, slowFrames - 2)
         guard slowFrames > 120 else { return }
         slowFrames = 0
-        if !slow { slow = true; scale = 0.5 } else { visual.setAside(id) }
+        if scale > 0.5 { scale = max(0.5, scale * 0.8) } else { visual.setAside(id) }
     }
 }
 

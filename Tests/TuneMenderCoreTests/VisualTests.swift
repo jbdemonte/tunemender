@@ -283,7 +283,9 @@ final class SceneRenderTests: XCTestCase {
 
     func testEverySuppliedSceneDrawsSomething() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("no Metal device") }
-        let width = 640, height = 400, bands = 64, waveLength = 1024, rows = 128, frames = 300
+        // TUNEMENDER_RENDER_WIDTH=<points> draws larger pictures, to look at a scene closely.
+        let width = ProcessInfo.processInfo.environment["TUNEMENDER_RENDER_WIDTH"].flatMap { Int($0) } ?? 640
+        let height = width * 5 / 8, bands = 64, waveLength = 1024, rows = 128, frames = 300
         func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, target: Bool = false) -> MTLTexture {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
             d.usage = target ? [.renderTarget, .shaderRead] : [.shaderRead]

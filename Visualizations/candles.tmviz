@@ -7,43 +7,53 @@ static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
 float4 scene(Scene s, float2 uv) {
     float count = floor(9.0 * clamp(s.aspect / 1.6, 0.6, 1.5));
-    float candle = floor(uv.x * count);
-    float wide = s.aspect / count;
-    float x = (fract(uv.x * count) - 0.5) * wide;
-    float loud = spectrum(s, 0.03 + 0.85 * (candle + 0.5) / count);
-    float top = 0.16 + 0.22 * chance(candle + 3.0);
-    float3 result = float3(0.0);
+    float wide = s.aspect / count;                        // from one candle to the next, in heights of the page
+    float here = floor(uv.x * count);
+    float point = 1.0 / s.resolution.y;
     float3 warm = float3(1.0, 0.55, 0.15);
+    float3 result = float3(0.0);
+    float3 halo = float3(0.0);
+    float room = 0.0;
 
-    // The flame: its height is the band, its tip leans and trembles.
-    float tall = 0.07 + 0.34 * loud;
-    float up = (uv.y - top - 0.025) / tall;
-    float lean = (0.012 + 0.02 * loud) * sin(s.time * (5.0 + 3.0 * chance(candle)) + candle * 2.0) * up * up
-               + 0.006 * sin(s.time * 17.0 + candle * 5.0) * up;
-    float fx = x - lean;
-    float girth = 0.030 * (0.8 + 0.5 * loud) * sqrt(clamp(up + 0.08, 0.0, 1.0)) * pow(clamp(1.0 - up, 0.0, 1.0), 0.65);
-    float flame = smoothstep(girth, girth * 0.35, abs(fx)) * step(-0.08, up) * step(up, 1.0);
-    float core = smoothstep(girth * 0.55, 0.0, abs(fx)) * smoothstep(0.75, 0.1, up) * step(-0.05, up);
-    float3 fire = mix(float3(1.0, 0.35, 0.05), float3(1.0, 0.85, 0.35), core);
-    fire = mix(fire, float3(0.2, 0.4, 1.0), smoothstep(0.12, -0.05, up) * 0.8);      // blue at the foot
-    result += fire * flame * (1.1 + 0.5 * loud);
-    // The light around the flame.
-    float2 d = float2(x, uv.y - top - 0.03 - tall * 0.4);
-    result += warm * exp(-dot(d, d) / (0.004 + 0.02 * loud)) * (0.25 + 0.5 * loud);
+    // The light of a candle reaches well past its neighbours: each point looks at the candles around it.
+    for (int near = -3; near <= 3; near++) {
+        float candle = here + float(near);
+        if (candle < 0.0 || candle >= count) { continue; }
+        float x = (uv.x * count - candle - 0.5) * wide;
+        float loud = spectrum(s, 0.03 + 0.85 * (candle + 0.5) / count);
+        float top = 0.16 + 0.22 * chance(candle + 3.0);
+        float tall = 0.07 + 0.34 * loud;
+        // The light around the flame, and what it throws on the room.
+        float2 d = float2(x, uv.y - top - 0.03 - tall * 0.4);
+        halo += warm * exp(-dot(d, d) / (0.004 + 0.02 * loud)) * (0.25 + 0.5 * loud);
+        halo += warm * 0.05 * (0.3 + loud) / (1.0 + dot(d, d) * 30.0);
+        room += (0.3 + loud) * exp(-x * x * 20.0);
+        if (near != 0) { continue; }
 
-    // The candle: wax lit from above by its own flame, a wick, a drip or two.
-    float waxWide = 0.026;
-    if (uv.y < top && abs(x) < waxWide) {
-        float round = sqrt(1.0 - x * x / (waxWide * waxWide));
+        // The flame: its height is the band, its tip leans and trembles.
+        float up = (uv.y - top - 0.025) / tall;
+        float lean = (0.012 + 0.02 * loud) * sin(s.time * (5.0 + 3.0 * chance(candle)) + candle * 2.0) * up * up
+                   + 0.006 * sin(s.time * 17.0 + candle * 5.0) * up;
+        float fx = x - lean;
+        float girth = 0.030 * (0.8 + 0.5 * loud) * sqrt(clamp(up + 0.08, 0.0, 1.0)) * pow(clamp(1.0 - up, 0.0, 1.0), 0.65);
+        float flame = smoothstep(girth, girth * 0.35, abs(fx)) * step(-0.08, up) * step(up, 1.0);
+        float core = smoothstep(girth * 0.55, 0.0, abs(fx)) * smoothstep(0.75, 0.1, up) * step(-0.05, up);
+        float3 fire = mix(float3(1.0, 0.35, 0.05), float3(1.0, 0.85, 0.35), core);
+        fire = mix(fire, float3(0.2, 0.4, 1.0), smoothstep(0.12, -0.05, up) * 0.8);      // blue at the foot
+        result += fire * flame * (1.1 + 0.5 * loud);
+
+        // The candle: wax lit from above by its own flame, round, with a wick.
+        float waxWide = 0.026;
+        float wax = smoothstep(waxWide + point, waxWide - point, abs(x)) * smoothstep(top + point, top - point, uv.y);
+        float round = sqrt(max(0.0, 1.0 - x * x / (waxWide * waxWide)));
         float lit = exp(-(top - uv.y) * 9.0) * (0.5 + loud);
-        result = float3(0.85, 0.80, 0.68) * (0.10 + 0.25 * round) * (0.35 + 1.6 * lit) + warm * 0.25 * lit * round;
+        float3 body = float3(0.85, 0.80, 0.68) * (0.10 + 0.25 * round) * (0.35 + 1.6 * lit) + warm * 0.25 * lit * round;
+        result = mix(result, body, wax);
+        float wick = smoothstep(0.0025 + point, 0.0025 - point, abs(x)) * step(top, uv.y) * step(uv.y, top + 0.03);
+        result = mix(result, float3(0.02), wick);
     }
-    float drip = chance(candle + 9.0);
-    if (uv.y < top && uv.y > top - 0.05 - 0.06 * drip && abs(x - (drip - 0.5) * 0.03) < 0.006 + waxWide * 0.0) {
-        result += float3(0.5, 0.45, 0.35) * 0.3 * exp(-(top - uv.y) * 9.0);
-    }
-    result = mix(result, float3(0.02), smoothstep(0.003, 0.0015, abs(x)) * step(top, uv.y) * step(uv.y, top + 0.03));
+    result += halo;
     // The table, lit where the candles stand.
-    result += warm * 0.10 * smoothstep(0.10, 0.0, uv.y) * (0.4 + s.level);
+    result += warm * 0.07 * smoothstep(0.10, 0.0, uv.y) * room;
     return float4(result, 1.0);
 }

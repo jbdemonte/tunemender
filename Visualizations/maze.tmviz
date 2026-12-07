@@ -16,8 +16,10 @@ float4 scene(Scene s, float2 uv) {
     float d = min(abs(length(inside) - 0.5), abs(length(inside - 1.0) - 0.5));
 
     // The pipes carry the music: lows make them thick, a wave of colour runs along them.
-    float along = (cell.x + cell.y) * 0.08;
-    float level = spectrum(s, fract(along * 0.7 + 0.05) * 0.8);
+    // Width and colour change little by little along the page, never from one tile to the next:
+    // two pipes that meet at the edge of a tile have the same width and the same colour there.
+    float along = (p.x + p.y) * 0.08;
+    float level = spectrum(s, abs(fract(along * 0.35) * 2.0 - 1.0) * 0.8);
     float wide = 0.05 + 0.10 * level + 0.03 * s.beat;
     float pipe = smoothstep(wide, wide * 0.55, d);
     float3 colour = hue(along + s.time * 0.05 + 0.25 * level);

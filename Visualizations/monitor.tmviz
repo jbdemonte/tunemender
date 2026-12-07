@@ -3,35 +3,58 @@
 // author: TuneMender
 // about: A hospital monitor: a point of light crosses the screen and draws the pulse of the music, which fades behind it.
 
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// The height of a trace at a place across the screen (0 on the left, 1 on the right).
+// The pulse: the difference between two moments of a band is a spike when a sound starts.
+static float trace(Scene s, float x, float sweep, float band, float home, float tall) {
+    float age = fract(sweep - x) * 0.5;
+    // Each moment is taken over a short while, so that the trace does not shiver.
+    float now = (history(s, band, age) + history(s, band, age + 0.004) + history(s, band, age + 0.008)) / 3.0;
+    float before = (history(s, band, age + 0.016) + history(s, band, age + 0.020) + history(s, band, age + 0.024)) / 3.0;
+    return home + clamp((now - before) * 4.0, -0.4, 0.5) * tall + 0.04 * (now - 0.3);
+}
+
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
-    // The screen: nearly black, with a fine grid, darker in its corners.
-    float2 grid = abs(fract(p * 5.0) - 0.5);
-    float2 fine = abs(fract(p * 25.0) - 0.5);
-    float3 result = float3(0.0, 0.035, 0.02);
-    result += float3(0.0, 0.16, 0.08) * max(glow(0.5 - max(grid.x, grid.y), 0.02), 0.3 * glow(0.5 - max(fine.x, fine.y), 0.05));
+    float point = 2.0 / s.resolution.y;
+    // The screen: nearly black, with a grid, fine lines between the heavy ones.
+    float2 grid = abs(fract(p * 5.0) - 0.5), fine = abs(fract(p * 25.0) - 0.5);
+    float3 result = float3(0.0, 0.03, 0.018);
+    result += float3(0.0, 0.11, 0.06) * smoothstep(0.012 + point * 5.0, 0.012, 0.5 - max(grid.x, grid.y)) ;
+    result += float3(0.0, 0.05, 0.03) * smoothstep(0.03 + point * 25.0, 0.03, 0.5 - max(fine.x, fine.y));
     // The point goes from left to right in four seconds; behind it the trace is older and older.
     float sweep = fract(s.time * 0.25);
     float age = fract(sweep - uv.x);
+    float fresh = pow(1.0 - age, 2.2);
+    // The trace is a line through its heights at places close together: where it climbs steeply it
+    // stays one unbroken line, as wide everywhere.
+    float gap = 1.0 / 400.0;
+    float start = floor(uv.x / gap) * gap;
     for (int i = 0; i < 2; i++) {
-        float low = i == 0 ? 1.0 : 0.0;
-        float home = i == 0 ? 0.36 : -0.44;
-        // The pulse: the difference between two moments of a band is a spike when a sound starts.
-        float band = i == 0 ? 0.06 : 0.45;
-        float now = history(s, band, age * 0.5);
-        float before = history(s, band, age * 0.5 + 0.012);
-        float y = home + clamp((now - before) * 4.0, -0.4, 0.5) * (i == 0 ? 1.0 : 0.6) + 0.04 * (now - 0.3);
-        float3 colour = low > 0.5 ? float3(0.3, 1.0, 0.5) : float3(0.3, 0.8, 1.0);
-        float fresh = pow(1.0 - age, 2.2);
-        result += colour * glow(abs(p.y - y), 0.007) * (0.35 + 1.8 * fresh);
+        float band = i == 0 ? 0.06 : 0.45, home = i == 0 ? 0.36 : -0.44, tall = i == 0 ? 1.0 : 0.6;
+        float d = 9.0;
+        float2 from = float2(0.0);
+        for (int k = -2; k <= 3; k++) {
+            float x = start + float(k) * gap;
+            float2 to = float2((x - 0.5) * 2.0 * s.aspect, trace(s, x, sweep, band, home, tall));
+            if (k > -2) { d = min(d, segment(p, from, to)); }
+            from = to;
+        }
+        float3 colour = i == 0 ? float3(0.3, 1.0, 0.5) : float3(0.3, 0.8, 1.0);
+        float line = smoothstep(0.006 + point, 0.006 - point, d);
+        result += colour * (line * (0.30 + 1.3 * fresh) + exp(-d * 55.0) * 0.30 * fresh);
         // The point itself.
-        float2 head = float2((uv.x - sweep) * 2.0 * s.aspect, p.y - y);
-        result += mix(colour, float3(1.0), 0.6) * exp(-dot(head, head) / 0.0012) * step(uv.x, sweep + 0.02);
+        float2 head = float2((uv.x - sweep) * 2.0 * s.aspect, p.y - trace(s, sweep, sweep, band, home, tall));
+        result += mix(colour, float3(1.0), 0.6) * exp(-dot(head, head) / 0.0012);
     }
     // A dark gap just ahead of the point, as on the real thing.
-    result *= 1.0 - 0.9 * smoothstep(0.035, 0.0, fract(uv.x - sweep)) ;
-    // The glass: scan lines and a dark edge.
-    result *= 0.9 + 0.1 * sin(uv.y * s.resolution.y * 1.5);
+    result *= 1.0 - 0.9 * smoothstep(0.035, 0.0, fract(uv.x - sweep)) * step(0.004, fract(uv.x - sweep));
+    // The glass: darker in its corners.
     result *= 1.0 - 0.5 * pow(length((uv - 0.5) * 1.9), 4.0);
     return float4(result, 1.0);
 }

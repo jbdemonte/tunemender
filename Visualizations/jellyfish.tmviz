@@ -1,49 +1,113 @@
 // tmviz 1
 // name: Jellyfish
 // author: TuneMender
-// about: Jellyfish of light in black water: their bells beat with the music, their arms trail and wave behind them.
+// about: Jellyfish in dark water, lit from above: their bells beat with the music, their arms trail and wave behind them.
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
-    float3 result = mix(float3(0.0, 0.0, 0.03), float3(0.0, 0.04, 0.09), uv.y);
-    // Dust in the water, drifting down.
-    float2 grid = float2(p.x * 30.0, p.y * 30.0 + s.time * 0.6);
-    result += float3(0.3, 0.6, 0.7) * step(0.97, chance(floor(grid.x) * 13.0 + floor(grid.y) * 7.0)) * smoothstep(0.3, 0.1, length(fract(grid) - 0.5)) * 0.3;
+    // The water: black below, a deep blue above, with shafts of light coming down through it.
+    float3 result = mix(float3(0.0, 0.004, 0.02), float3(0.0, 0.05, 0.11), pow(uv.y, 1.5));
+    float shaft = cloud(float2((p.x - p.y * 0.25) * 2.2 + s.time * 0.03, s.time * 0.05));
+    result += float3(0.02, 0.08, 0.11) * pow(shaft, 3.0) * uv.y * (0.6 + 0.6 * s.level);
+    // What floats in it: specks, out of focus, drifting.
+    for (int layer = 0; layer < 2; layer++) {
+        float size = layer == 0 ? 9.0 : 17.0;
+        float2 grid = float2(p.x * size + s.time * 0.05, p.y * size + s.time * (0.10 + 0.05 * float(layer)));
+        float2 cell = floor(grid);
+        float2 within = fract(grid) - 0.5 - (float2(grain(cell), grain(cell + 7.0)) - 0.5) * 0.7;
+        result += float3(0.25, 0.5, 0.6) * exp(-dot(within, within) * (layer == 0 ? 180.0 : 500.0)) * step(0.82, grain(cell + 3.0)) * 0.22;
+    }
 
     for (int j = 0; j < 5; j++) {
+        // The far ones first: smaller, dimmer, bluer.
         float k = float(j);
+        float near = (k + 1.0) / 5.0;
         float loud = spectrum(s, 0.04 + 0.18 * k);
-        // Each one rises slowly, then starts again from the bottom somewhere else.
-        float rise = fract(s.time * (0.022 + 0.006 * k) + chance(k) + 0.0);
-        float lap = floor(s.time * (0.022 + 0.006 * k) + chance(k));
-        float2 centre = float2((chance(k + lap * 3.0) - 0.5) * 1.6 * s.aspect + 0.08 * sin(s.time * 0.4 + k), -1.35 + 2.9 * rise);
-        float size = 0.15 + 0.10 * chance(k + 5.0);
-        // The beat of the bell: it closes when its band is loud.
-        float beat = 0.25 * loud + 0.08 * sin(s.time * 2.0 + k * 2.0);
+        float size = (0.10 + 0.16 * near) * (0.85 + 0.3 * chance(k + 5.0));
+        // It swims by beats: each stroke of the bell pushes it up, then it glides.
+        float pace = 0.5 + 0.15 * chance(k + 2.0);
+        float stroke = s.time * pace + s.flow * 0.25 + chance(k) * 6.0;
+        float phase = fract(stroke);
+        float squeeze = smoothstep(0.0, 0.18, phase) * smoothstep(0.62, 0.18, phase);        // 1 when the bell is closed
+        squeeze *= 0.55 + 0.6 * loud;
+        float travel = (floor(stroke) + smoothstep(0.05, 0.75, phase)) * 0.11 * (0.6 + near);
+        float lap = floor(travel / 3.2 + chance(k + 1.0));
+        float height = fract(travel / 3.2 + chance(k + 1.0)) * 3.2 - 1.6;
+        float2 centre = float2((chance(k + lap * 3.0) - 0.5) * 1.7 * s.aspect + 0.10 * sin(s.time * 0.21 + k * 2.0), height);
+        // It leans the way it drifts.
+        float lean = 0.22 * cos(s.time * 0.21 + k * 2.0);
         float2 d = (p - centre) / size;
-        d.x *= 1.0 + beat;
-        d.y *= 1.0 - beat * 0.6;
-        float3 colour = hue(0.5 + 0.12 * k + s.time * 0.01);
-        // The bell: a dome with a scalloped rim, clear in the middle and bright on its edge.
-        float dome = length(float2(d.x, max(d.y, 0.0) * 1.25));
-        float rim = -0.10 + 0.05 * abs(sin(d.x * 9.0));
-        if (dome < 1.0 && d.y > rim) {
-            float ribs = 0.6 + 0.4 * abs(sin(atan2(d.x, d.y + 0.9) * 14.0));
-            result += colour * (0.10 + 0.55 * pow(dome, 3.0) + 0.12 * ribs) * (0.5 + 1.1 * loud);
-            result += float3(1.0) * exp(-dot(d - float2(-0.3, 0.45), d - float2(-0.3, 0.45)) / 0.03) * 0.25;
+        d = float2(d.x * cos(lean) - d.y * sin(lean), d.x * sin(lean) + d.y * cos(lean));
+        if (abs(d.x) > 2.6 || d.y > 1.4 || d.y < -6.5) { continue; }
+        float3 colour = mix(hue(0.52 + 0.11 * k + s.time * 0.008), float3(0.75, 0.9, 1.0), 0.35);
+        float bright = (0.35 + 0.65 * near) * (0.55 + 0.9 * loud);
+        float3 light = float3(0.0);
+
+        // The arms come first: they are behind the bell. Four frilled ones in the middle, thick
+        // and soft; then a fringe of fine threads from the rim. All trail behind and sway.
+        float down = -d.y;
+        if (down > -0.1) {
+            for (int a = 0; a < 4; a++) {
+                float n = float(a);
+                float reach = 2.6 + 1.2 * chance(k * 3.0 + n) + 1.0 * loud;
+                float t = clamp(down / reach, 0.0, 1.0);
+                float sway = sin(down * 1.7 - stroke * 6.2831853 + n * 1.3) * 0.22 * t + sin(down * 4.1 + s.time * 0.9 + n * 2.1) * 0.05 * t;
+                float x = (n - 1.5) * 0.17 * (1.0 - 0.5 * t) + sway;
+                // A ribbon: its width swells and thins as it twists, its edge is frilled.
+                float girth = (0.085 + 0.055 * sin(down * 6.0 + n * 2.0 + s.time * 0.8)) * (1.0 - t) * (1.0 - 0.3 * squeeze) + 0.012 * sin(down * 31.0 + n);
+                girth = max(girth, 0.004);
+                float ribbon = smoothstep(girth, girth * 0.2, abs(d.x - x)) * step(down, reach) * smoothstep(-0.1, 0.1, down);
+                light += colour * ribbon * (0.20 + 0.25 * (1.0 - t)) * (0.7 + 0.3 * sin(down * 23.0 + n * 4.0));
+            }
+            for (int a = 0; a < 14; a++) {
+                float n = float(a);
+                float root = (n + 0.5) / 14.0 * 2.0 - 1.0;
+                float reach = 3.0 + 2.6 * chance(k * 7.0 + n) + 1.2 * loud;
+                float t = clamp(down / reach, 0.0, 1.0);
+                float open = 0.93 * (1.0 - 0.28 * squeeze);
+                float x = root * open * (1.0 - 0.45 * sqrt(t)) + sin(down * 1.5 - stroke * 6.2831853 + n * 0.9 + k) * 0.20 * t + sin(down * 5.0 + s.time + n * 2.7) * 0.03 * t;
+                float line = exp(-abs(d.x - x) * size * 520.0 / (1.0 + 2.0 * t));
+                light += colour * line * (1.0 - t) * step(down, reach) * smoothstep(-0.05, 0.1, down) * 0.30;
+            }
         }
-        // The arms: threads that hang from the rim and wave, longer when the band is loud.
-        for (int a = 0; a < 7; a++) {
-            float n = float(a);
-            float root = (n - 3.0) / 3.0 * 0.8;
-            float down = -(d.y - rim);
-            float reach = 1.6 + 2.4 * loud + 0.8 * chance(k * 7.0 + n);
-            if (down < 0.0 || down > reach) { continue; }
-            float x = root * (1.0 - 0.25 * down / reach) + 0.16 * sin(down * 3.2 - s.time * 2.2 + n * 1.7 + k) * down / reach * 2.0;
-            result += mix(colour, float3(1.0), 0.3) * glow(abs(d.x - x) * size, 0.0035) * (1.0 - down / reach) * (0.35 + 0.8 * loud);
+
+        // The bell: half a globe that closes at each stroke. It is clear jelly: we see through its
+        // middle, and its skin shows where we look along it, near the edge.
+        float2 b = float2(d.x / (1.0 - 0.28 * squeeze), (d.y + 0.05) / (0.78 + 0.30 * squeeze));
+        float r = length(b);
+        float under = -0.02 - 0.16 * (1.0 - b.x * b.x) * (1.0 - squeeze);                    // the rim sags a little in the middle
+        if (r < 1.0 && b.y > under - 0.06) {
+            float thick = sqrt(max(0.0, 1.0 - r * r));
+            float skin = pow(1.0 - thick, 2.2);
+            float inside = smoothstep(under - 0.06, under + 0.04, b.y);
+            // Fine canals run from the top to the rim.
+            float around = atan2(b.x, b.y + 0.25);
+            float canals = pow(0.5 + 0.5 * cos(around * 26.0), 6.0) * smoothstep(0.25, 0.9, r);
+            float3 jelly = colour * (0.10 + 0.95 * skin + 0.10 * canals) + float3(1.0) * 0.5 * pow(skin, 5.0);
+            // The four rings inside, as in a moon jelly, glowing with the music.
+            float2 g = float2(abs(abs(b.x) - 0.23) - 0.115, b.y - 0.44 + 0.22 * b.x * b.x);
+            float ring = abs(length(g * float2(1.0, 1.7)) - 0.10) + 0.25 * max(0.0, g.y);          // open at the top, like a horseshoe
+            jelly += mix(colour, float3(1.0, 0.85, 0.95), 0.5) * exp(-ring * 26.0) * (0.25 + 1.1 * loud);
+            // The light from above lies on the top of the bell.
+            jelly += float3(0.8, 0.95, 1.0) * 0.30 * exp(-dot(b - float2(-0.18, 0.72), b - float2(-0.18, 0.72)) * 9.0);
+            // The frilled rim.
+            jelly += colour * 0.5 * exp(-abs(b.y - under) * 30.0) * (0.6 + 0.4 * sin(b.x * 44.0)) * smoothstep(1.0, 0.8, r);
+            float edge = smoothstep(1.0, 0.985, r);
+            light = light * (1.0 - 0.5 * inside * edge) + jelly * inside * edge;
         }
+        // Its glow in the water around it.
+        light += colour * 0.10 * exp(-dot(d - float2(0.0, 0.3), d - float2(0.0, 0.3)) * 0.9) * (0.4 + loud);
+        result += light * bright;
     }
     return float4(result, 1.0);
 }

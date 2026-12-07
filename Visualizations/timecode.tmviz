@@ -29,9 +29,11 @@ static int strokesOf(int n) {
 }
 
 // One figure of the clock: its lit strokes bright, the others barely there, as on a real display.
-static float2 lamp(float2 q, int n) {
+// "point" is the size of one point of the screen here: the edge of a stroke is that thin, whatever the size of the page.
+static float3 lamp(float2 q, int n, float point) {
     q.x -= 0.16 * (q.y - 0.5);
-    return float2(smoothstep(0.075, 0.045, figure(strokesOf(n), q)), smoothstep(0.075, 0.045, figure(127, q)));
+    float d = figure(strokesOf(n), q);
+    return float3(smoothstep(0.06 + point, 0.06 - point, d), smoothstep(0.06 + point, 0.06 - point, figure(127, q)), exp(-max(d - 0.06, 0.0) * 9.0));
 }
 
 float4 scene(Scene s, float2 uv) {
@@ -49,20 +51,22 @@ float4 scene(Scene s, float2 uv) {
     int minutes = (whole / 60) % 100, seconds = whole % 60;
     float2 q = (p + float2(0.0, 0.02)) / tall + float2(0.0, 0.5);
     // Two figures, the two points, two figures.
-    float2 lit = lamp(q + float2(1.42, 0.0), minutes / 10) + lamp(q + float2(0.78, 0.0), minutes % 10)
-               + lamp(q - float2(0.28, 0.0), seconds / 10) + lamp(q - float2(0.92, 0.0), seconds % 10);
+    float point = 2.0 / (s.resolution.y * tall);
+    float3 lit = lamp(q + float2(1.42, 0.0), minutes / 10, point) + lamp(q + float2(0.78, 0.0), minutes % 10, point)
+               + lamp(q - float2(0.28, 0.0), seconds / 10, point) + lamp(q - float2(0.92, 0.0), seconds % 10, point);
     float2 points = float2(q.x - 0.0 - 0.16 * (q.y - 0.5), q.y);
     float blink = s.playing > 0.5 ? step(fract(s.position), 0.5) : 1.0;
-    float colon = (smoothstep(0.06, 0.035, length(points - float2(0.0, 0.3))) + smoothstep(0.06, 0.035, length(points - float2(0.0, 0.7)))) * blink;
+    float colon = (smoothstep(0.06 + point, 0.06 - point, length(points - float2(0.0, 0.3))) + smoothstep(0.06 + point, 0.06 - point, length(points - float2(0.0, 0.7)))) * blink;
     float on = clamp(lit.x + colon, 0.0, 1.0);
     result += colour * 0.045 * clamp(lit.y, 0.0, 1.0);
-    result += mix(colour, float3(1.0), 0.45) * on * (0.85 + 0.35 * s.beat);
+    result += colour * 0.22 * clamp(lit.z, 0.0, 1.0) * (0.6 + 0.6 * s.level);
+    result = mix(result, mix(colour, float3(1.0), 0.45) * (0.85 + 0.35 * s.beat), on);
     // The light of the figures spills around them.
     result += colour * 0.18 * exp(-abs(p.y) * 3.0) * (0.4 + s.level) * smoothstep(1.7 * tall, 0.6 * tall, abs(p.x));
     // Under the clock: how much of the track is done.
     float done = clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
     float along = (p.x / tall + 1.5) / 3.0;
-    float rail = smoothstep(0.012, 0.006, abs(p.y + 0.52 * tall + 0.08)) * step(0.0, along) * step(along, 1.0);
+    float rail = smoothstep(0.008 + 1.0 / s.resolution.y, 0.008 - 1.0 / s.resolution.y, abs(p.y + 0.52 * tall + 0.08)) * step(0.0, along) * step(along, 1.0);
     result += colour * rail * (along < done ? 1.0 : 0.15);
     return float4(result, 1.0);
 }

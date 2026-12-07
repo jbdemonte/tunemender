@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Boombox
 // author: TuneMender
-// about: A portable stereo from the 1980s: its two speakers thump, its lamps follow the music, its tape turns.
+// about: A portable stereo from the 1980s: its two speakers thump, its lamps follow the music, its tape turns with the track.
 
 constant float TAU = 6.2831853;
 
@@ -11,77 +11,214 @@ static float plate(float2 p, float2 size, float corner) {
     return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
 }
 
-static float3 cone(float2 p, float push, float3 tint) {
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// A loudspeaker of radius 1 seen from the front, lit from the upper left: a metal basket with
+// screws, a rubber surround, a paper cone that the music pushes, and a dust cap.
+// "point" is the size of one point of the screen here. Returns its colour, and in "cover" how much of it hides what is under.
+static float3 driver(float2 p, float push, float point, float3 tint, thread float &cover) {
     float r = length(p);
     float around = atan2(p.y, p.x);
-    float3 result = float3(0.05) + float3(0.20) * smoothstep(0.40, 0.44, r) * (0.6 + 0.4 * sin(around - 1.0));     // the chrome ring
-    if (r < 0.40) {
-        float depth = r / 0.40;
-        result = float3(0.17, 0.17, 0.18) * (0.25 + 0.5 * depth + 0.15 * sin(around - 1.2) * depth) * (0.92 + 0.08 * sin((r - push * 0.04) * 110.0)) * (1.0 + 0.5 * push);
-        // The cloth in front: a fine mesh.
-        float2 mesh = abs(fract(p * 40.0) - 0.5);
-        result *= 0.75 + 0.25 * smoothstep(0.2, 0.4, max(mesh.x, mesh.y));
+    cover = smoothstep(1.0 + point, 1.0 - point, r);
+    // The basket: brushed metal, brighter where it faces the light, with a thin bright edge.
+    float brushed = 0.85 + 0.15 * sin(around * 90.0 + sin(r * 40.0));
+    float3 result = float3(0.30, 0.31, 0.33) * brushed * (0.55 + 0.45 * sin(around * 2.0 + 2.2));
+    result += float3(0.5) * smoothstep(0.03, 0.0, abs(r - 0.985)) * (0.5 + 0.5 * sin(around + 2.4));
+    // Six screws, each with its slot.
+    float which = floor(around / TAU * 6.0 + 0.5) * TAU / 6.0;
+    float2 screw = p - float2(cos(which), sin(which)) * 0.915;
+    float head = smoothstep(0.042 + point, 0.042 - point, length(screw));
+    result = mix(result, float3(0.10, 0.10, 0.11) + float3(0.25) * smoothstep(0.03, -0.03, screw.x - screw.y), head);
+    result = mix(result, float3(0.02), head * smoothstep(0.008 + point, 0.008 - point, abs(screw.x * 0.6 + screw.y * 0.8)));
+    // The surround: a half tube of rubber. It catches the light on one side of its top, as a round thing does.
+    float across = (r - 0.70) / 0.14;
+    if (across < 1.0) {
+        float bulge = sin(clamp(across, 0.0, 1.0) * 3.14159265);
+        float facing = cos(around - 2.3) * cos(clamp(across, 0.0, 1.0) * 3.14159265);
+        result = float3(0.022) + float3(0.10) * bulge * (0.5 - 0.5 * facing) + float3(0.35) * pow(bulge, 6.0) * pow(max(0.0, cos(around - 2.3)), 3.0);
+        result *= smoothstep(1.0, 0.92, across) * 0.6 + 0.4;
     }
-    float cap = 0.12 * (1.0 + 0.1 * push);
-    if (r < cap) { result = float3(0.07) + float3(0.22) * sqrt(max(0.0, 1.0 - r * r / (cap * cap))) + tint * 0.3 * push; }
+    // The cone: it goes down towards the middle, so the side away from the light is the bright one.
+    // When the music pushes it, it comes forward and catches more light.
+    if (r < 0.70) {
+        float depth = r / 0.70;
+        float slope = 0.5 + 0.5 * cos(around + 0.85);
+        float fibre = 0.94 + 0.06 * sin(around * 140.0 + r * 30.0) * sin(r * 210.0);
+        result = float3(0.105, 0.10, 0.095) * fibre * (0.30 + 0.75 * slope * (0.4 + 0.6 * depth) + 0.25 * depth) * (1.0 + 0.35 * push);
+        // Two soft sheens across it, opposite each other, as on any cone.
+        result += float3(0.07) * pow(abs(cos(around - 0.75)), 14.0) * depth * (1.0 + push);
+        result *= smoothstep(0.70, 0.66, r) * 0.5 + 0.5;
+        result += tint * 0.035 * push * (1.0 - depth);
+    }
+    // The dust cap: a dome, with the light of the room on it.
+    float cap = 0.26 * (1.0 + 0.05 * push);
+    if (r < cap + 0.03) {
+        float shade = smoothstep(cap + 0.03, cap, r);
+        result *= 1.0 - 0.6 * shade;
+        float3 n = float3(p / cap, sqrt(max(0.0, 1.0 - r * r / (cap * cap))));
+        float lit = max(0.0, dot(n, normalize(float3(-0.5, 0.6, 0.62))));
+        float3 dome = float3(0.035) + float3(0.11) * lit + float3(0.7) * pow(lit, 26.0) + tint * 0.04 * push;
+        result = mix(result, dome, smoothstep(cap + point, cap - point, r));
+    }
     return result;
 }
 
+// Brushed aluminium, lit from above: fine horizontal scratches, a sheen that goes across.
+static float3 aluminium(float2 p, float tone) {
+    float scratch = cloud(float2(p.x * 6.0, p.y * 500.0)) * 0.5 + cloud(float2(p.x * 25.0, p.y * 900.0)) * 0.5;
+    return float3(0.62, 0.63, 0.66) * tone * (0.82 + 0.18 * scratch);
+}
+
+// A round knob of turned metal, of radius 1, with a mark; "turn" is its angle.
+static float3 knob(float2 q, float turn, float point, thread float &cover) {
+    float r = length(q);
+    cover = smoothstep(1.0 + point, 1.0 - point, r);
+    float around = atan2(q.y, q.x);
+    // Turned metal shines in four wedges.
+    float3 result = float3(0.25, 0.25, 0.27) + float3(0.45) * pow(abs(cos(around * 2.0 + 0.9)), 5.0);
+    result *= 0.75 + 0.25 * sin(r * 60.0) * 0.3;
+    result = mix(result, float3(0.10), smoothstep(0.86, 0.94, r));                       // the knurled side
+    result += float3(0.12) * step(0.86, r) * step(0.5, fract(around / TAU * 40.0));
+    float2 mark = float2(sin(turn), cos(turn));
+    float line = length(q - mark * clamp(dot(q, mark), 0.35, 0.8));
+    return mix(result, float3(0.95, 0.25, 0.1), smoothstep(0.07 + point, 0.07 - point, line));
+}
+
 float4 scene(Scene s, float2 uv) {
-    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.75);
-    float3 result = float3(0.02, 0.02, 0.035) + hue(0.8 + s.time * 0.01) * 0.06 * (1.0 - length(p) * 0.4);
-    float3 tint = hue(0.02 + s.time * 0.01);
-    // The handle.
-    float handle = abs(plate(p - float2(0.0, 0.62), float2(0.95, 0.20), 0.08)) - 0.03;
-    result = mix(result, float3(0.16, 0.16, 0.18), smoothstep(0.005, 0.0, handle) * step(0.5, p.y));
-    float body = plate(p - float2(0.0, -0.08), float2(1.55, 0.62), 0.06);
+    float fit = min(1.0, s.aspect / 1.8);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    // The place: a dark wall and a table that mirrors a little.
+    float3 result = float3(0.04, 0.035, 0.05) * (1.1 - 0.4 * length(p * float2(0.45, 0.7)));
+    float table = -0.74;
+    float done = clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
+    float low = clamp(s.bass * 1.2 + 0.5 * s.beat, 0.0, 1.5);
+
+    // The handle: a bar of black plastic on two arms, behind the box.
+    float handle = abs(plate(p - float2(0.0, 0.60), float2(1.02, 0.24), 0.10)) - 0.035;
+    float3 grip = float3(0.05, 0.05, 0.055) + float3(0.13) * smoothstep(0.035, -0.02, handle + 0.02 + 0.03 * (0.72 - p.y));
+    result = mix(result, grip, smoothstep(point, -point, handle) * step(0.40, p.y));
+
+    float2 b = p - float2(0.0, -0.10);
+    float body = plate(b, float2(1.62, 0.62), 0.05);
+    // Its shadow on the wall, and what the table shows of it.
+    result *= 0.5 + 0.5 * smoothstep(0.0, 0.18, plate(b - float2(0.04, -0.04), float2(1.62, 0.62), 0.05));
+    if (p.y < table) {
+        float under = table - p.y;
+        result = float3(0.05, 0.045, 0.05) + float3(0.20, 0.20, 0.22) * exp(-under * 9.0) * step(abs(p.x), 1.6) * (0.5 + 0.5 * low);
+        result *= 0.6 + 0.4 * cloud(float2(p.x * 2.0, p.y * 40.0));
+    }
+
     if (body < 0.0) {
-        result = float3(0.50, 0.51, 0.54) * (0.55 + 0.35 * uv.y) * (0.97 + 0.03 * sin(p.y * 260.0));
-        // The two speakers.
-        float low = clamp(s.bass * 1.3 + 0.5 * s.beat, 0.0, 1.5);
-        float2 left = p - float2(-1.02, -0.14), right = p - float2(1.02, -0.14);
-        if (length(left) < 0.46) { result = cone(left, low, tint); }
-        if (length(right) < 0.46) { result = cone(right, low, tint); }
-        // The middle: a dark panel with the lamps of the equalizer, the tape under it, and the keys.
-        float panel = plate(p - float2(0.0, 0.20), float2(0.48, 0.22), 0.02);
-        if (panel < 0.0) {
-            result = float3(0.03, 0.03, 0.04);
-            float2 q = (p - float2(-0.42, 0.03)) / float2(0.84, 0.34);
-            if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
-                float column = floor(q.x * 14.0), row = floor(q.y * 9.0);
-                float loud = spectrum(s, 0.03 + 0.85 * (column + 0.5) / 14.0);
-                float2 cell = abs(fract(q * float2(14.0, 9.0)) - 0.5);
-                float led = smoothstep(0.40, 0.30, max(cell.x, cell.y * 1.3));
-                float3 colour = row < 5.5 ? float3(0.2, 1.0, 0.4) : (row < 7.5 ? float3(1.0, 0.9, 0.2) : float3(1.0, 0.2, 0.15));
-                result += colour * led * (step((row + 0.5) / 9.0, loud * 1.1) + 0.05);
-            }
-        }
-        float door = plate(p - float2(0.0, -0.32), float2(0.48, 0.20), 0.02);
-        if (door < 0.0) {
-            result = float3(0.06, 0.06, 0.075);
-            float done = clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
-            for (int i = 0; i < 2; i++) {
-                float2 q = p - float2(i == 0 ? -0.22 : 0.22, -0.30);
-                float r = length(q);
-                float tape = i == 0 ? mix(0.15, 0.07, done) : mix(0.07, 0.15, done);
-                result = mix(result, float3(0.30, 0.18, 0.11) * (0.85 + 0.15 * sin(r * 500.0)), smoothstep(tape, tape - 0.005, r));
-                float teeth = smoothstep(0.25, 0.15, abs(fract((atan2(q.y, q.x) - s.position * 1.2) / TAU * 6.0) - 0.5));
-                result = mix(result, float3(0.9), smoothstep(0.055, 0.05, r) * (1.0 - teeth * smoothstep(0.02, 0.025, r)));
-            }
-            result += float3(1.0) * 0.05 * smoothstep(0.1, -0.2, p.y + 0.3 - p.x * 0.4);
-        }
-        // Six keys along the bottom of the door, and two knobs above the speakers.
-        float2 key = float2(fract((p.x + 0.48) / 0.16) - 0.5, (p.y + 0.60) / 0.05);
-        if (abs(p.x) < 0.48 && abs(key.y) < 1.0) { result = float3(0.75, 0.76, 0.78) * smoothstep(0.48, 0.40, abs(key.x)) * (0.7 + 0.3 * key.y); }
+        // The box: black plastic around, a face of brushed aluminium with a bevel all round.
+        float edge = smoothstep(0.0, -0.05, body);
+        result = float3(0.045, 0.045, 0.05) * (0.6 + 0.6 * edge);
+        float face = plate(b, float2(1.56, 0.56), 0.03);
+        float tone = 0.62 + 0.30 * (b.y + 0.6) / 1.2 + 0.10 * sin(b.x * 1.3 + 0.6);
+        float3 metal = aluminium(b, tone);
+        metal += float3(0.35) * smoothstep(0.012, 0.0, -face) * step(0.0, b.y - abs(b.x) * 0.3 + 0.2);     // the bevel catches the light on top
+        metal *= 1.0 - 0.45 * smoothstep(0.012, 0.0, -face) * step(b.y - abs(b.x) * 0.3 + 0.2, 0.0);
+        result = mix(result, metal, smoothstep(point, -point, face));
+
+        // Two speakers, each behind a black ring: the cone moves with the low end.
         for (int i = 0; i < 2; i++) {
-            float2 q = p - float2(i == 0 ? -1.02 : 1.02, 0.42);
-            float turn = (i == 0 ? s.bass : s.treble) * 4.0 - 2.0;
+            float2 q = (b - float2(i == 0 ? -1.04 : 1.04, -0.06)) / 0.47;
             float r = length(q);
-            if (r < 0.07) { result = float3(0.12) + float3(0.25) * (0.5 + 0.5 * sin(atan2(q.y, q.x) * 2.0 + 1.0)); }
-            float2 mark = float2(sin(turn), cos(turn));
-            result = mix(result, tint, smoothstep(0.012, 0.006, length(q - mark * clamp(dot(q, mark), 0.02, 0.065))));
+            if (r > 1.12) { continue; }
+            float hides;
+            float3 cone = driver(q / 0.93, low, point / 0.44, float3(1.0, 0.45, 0.2), hides);
+            // A grille in front: a sheet of black metal pierced with rows of small holes.
+            float2 hole = float2(q.x * 26.0 + 0.5 * fmod(floor(q.y * 30.0), 2.0), q.y * 30.0);
+            float open = smoothstep(0.40, 0.30, length(fract(hole) - 0.5));
+            float3 sheet = float3(0.035, 0.035, 0.04) + float3(0.10) * smoothstep(0.2, -0.2, fract(hole.y) - 0.5) * (1.0 - open);
+            float3 seen = mix(sheet, cone * 0.75, open * hides);
+            // The ring: chrome, bright above, dark below, with the room in it.
+            float ring = smoothstep(0.93, 0.95, r);
+            float around = atan2(q.y, q.x);
+            float3 chrome = float3(0.12) + float3(0.8) * pow(0.5 + 0.5 * sin(around * 2.0 + 2.0), 2.0) * (0.6 + 0.4 * sin(around * 5.0 + r * 30.0));
+            seen = mix(seen, chrome, ring);
+            result = mix(result * (0.6 + 0.4 * smoothstep(1.0, 1.12, r)), seen, smoothstep(1.0 + point * 2.0, 1.0 - point * 2.0, r));
         }
-        result *= 0.92 + 0.15 * s.beat;
+
+        // The middle. On top, the radio: a long glass with its scale, and a red needle that the music moves.
+        float2 d = b - float2(0.0, 0.36);
+        float dial = plate(d, float2(0.50, 0.10), 0.015);
+        if (dial < 0.0) {
+            result = mix(float3(0.10, 0.075, 0.03), float3(0.42, 0.30, 0.10), 0.5 + 0.5 * d.y / 0.10) * (0.7 + 0.4 * s.level);
+            float along = (d.x + 0.46) / 0.92;
+            float tick = step(abs(fract(along * 40.0) - 0.5), 0.08) * step(0.0, along) * step(along, 1.0);
+            float longer = step(abs(fract(along * 8.0 + 0.5) - 0.5), 0.016);
+            result = mix(result, float3(0.95, 0.9, 0.75), tick * step(abs(d.y + 0.02), longer > 0.5 ? 0.05 : 0.025));
+            float needle = 0.15 + 0.7 * (0.5 + 0.5 * sin(s.time * 0.05)) ;
+            result = mix(result, float3(1.0, 0.15, 0.05), smoothstep(0.006 + point, 0.006 - point, abs(along - needle) * 0.92));
+            result += float3(1.0) * 0.07 * smoothstep(0.02, 0.10, d.y + d.x * 0.1);                        // the glass
+            result *= 0.4 + 0.6 * smoothstep(0.0, -0.02, dial);
+        }
+        // Under it, the lamps of the equalizer in a black window.
+        float2 e = b - float2(0.0, 0.13);
+        float lamps = plate(e, float2(0.50, 0.10), 0.015);
+        if (lamps < 0.0) {
+            result = float3(0.012, 0.012, 0.016);
+            float2 q = (e + float2(0.46, 0.08)) / float2(0.92, 0.16);
+            if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+                float column = floor(q.x * 20.0), row = floor(q.y * 8.0);
+                float loud = spectrum(s, 0.03 + 0.85 * (column + 0.5) / 20.0);
+                float2 cell = abs(fract(q * float2(20.0, 8.0)) - 0.5);
+                float led = smoothstep(0.40, 0.32, cell.x) * smoothstep(0.34, 0.24, cell.y);
+                float3 colour = row < 4.5 ? float3(0.15, 1.0, 0.35) : (row < 6.5 ? float3(1.0, 0.8, 0.15) : float3(1.0, 0.15, 0.1));
+                result += colour * led * (step((row + 0.5) / 8.0, loud * 1.1) * 1.1 + 0.05);
+            }
+            result *= 0.4 + 0.6 * smoothstep(0.0, -0.02, lamps);
+        }
+        // The tape, behind a door of smoked plastic: two reels, and the tape going from one to the other.
+        float2 c = b - float2(0.0, -0.18);
+        float door = plate(c, float2(0.50, 0.19), 0.02);
+        if (door < 0.0) {
+            result = float3(0.02, 0.02, 0.026);
+            // The cassette inside: a pale label and its window.
+            float cassette = plate(c, float2(0.40, 0.14), 0.012);
+            float3 label = float3(0.62, 0.60, 0.54) * (0.8 + 0.2 * step(0.5, fract(c.y * 36.0)));
+            label = mix(label, float3(0.75, 0.2, 0.12), step(0.085, c.y) * step(c.y, 0.11));
+            result = mix(result, label * 0.55, smoothstep(point, -point, cassette));
+            float window = plate(c - float2(0.0, -0.01), float2(0.25, 0.07), 0.012);
+            if (window < 0.0) { result = float3(0.03, 0.025, 0.03); }
+            for (int i = 0; i < 2; i++) {
+                float2 q = c - float2(i == 0 ? -0.15 : 0.15, -0.01);
+                float r = length(q);
+                float tape = i == 0 ? mix(0.125, 0.055, done) : mix(0.055, 0.125, done);
+                if (window < 0.0) { result = mix(result, float3(0.20, 0.12, 0.08) * (0.8 + 0.2 * sin(r * 900.0)), smoothstep(tape + point, tape - point, r)); }
+                float turned = atan2(q.y, q.x) + s.position * 1.2 * 0.09 / tape;
+                float teeth = smoothstep(0.30, 0.20, abs(fract(turned / TAU * 6.0) - 0.5)) * step(0.022, r);
+                result = mix(result, float3(0.82, 0.82, 0.80) * (1.0 - 0.85 * teeth), smoothstep(0.045 + point, 0.045 - point, r));
+            }
+            // The smoked plastic over it all: darker, with a band of light across.
+            result = result * 0.75 + float3(1.0) * 0.07 * smoothstep(0.10, 0.0, abs(c.y - c.x * 0.5 - 0.05));
+            result *= 0.35 + 0.65 * smoothstep(0.0, -0.025, door);
+        }
+        // Six keys under the door: chrome, each catching the light on its upper half.
+        float2 k = b - float2(0.0, -0.455);
+        if (abs(k.x) < 0.50 && abs(k.y) < 0.045) {
+            float2 within = float2(fract((k.x + 0.50) / (1.0 / 6.0)) - 0.5, k.y / 0.045);
+            float key = smoothstep(0.47, 0.44, abs(within.x)) * smoothstep(1.0, 0.9, abs(within.y));
+            float3 chrome = mix(float3(0.18), float3(0.85, 0.86, 0.9), smoothstep(-0.2, 0.25, within.y)) * (0.9 + 0.1 * sin(within.x * 8.0));
+            chrome = mix(chrome, float3(0.30), smoothstep(0.75, 1.0, within.y));
+            result = mix(float3(0.02), chrome, key);
+        }
+        // Two knobs above the speakers: volume and tone, moved by the music.
+        for (int i = 0; i < 4; i++) {
+            float2 q = (b - float2((i < 2 ? -1.0 : 1.0) * (i % 2 == 0 ? 1.30 : 0.80), 0.47)) / 0.065;
+            if (length(q) > 1.5) { continue; }
+            float hides;
+            float value = i == 0 ? s.bass : (i == 1 ? s.mid : (i == 2 ? s.treble : s.level));
+            float3 turned = knob(q, value * 4.2 - 2.1, point / 0.065, hides);
+            result = mix(result * (0.55 + 0.45 * smoothstep(1.0, 1.4, length(q - float2(0.1, -0.15)))), turned, hides);
+        }
     }
     return float4(result, 1.0);
 }
