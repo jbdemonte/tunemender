@@ -26,19 +26,42 @@ static float figure(float n, float2 dot) {
     return float((bits >> (14 - (int(dot.y) * 3 + int(dot.x)))) & 1);
 }
 
-// The ball, as on a sloping table: a flipper sends it up, it slows, curls round the bumpers at the
-// top and rolls back down to the other flipper, which sends it up again. Returns where it is (x
-// across, y away) and, in z, which flipper is raised and how far: negative the left one, positive the right.
+static float luck(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
+
+// How far up the table a shot goes: nearly half of them to the top, round the bumpers, the others
+// short or middling, never the same twice.
+static float reach(float shot) { return luck(shot) < 0.45 ? 0.95 + 0.17 * luck(shot + 0.31) : 0.25 + 0.40 * luck(shot + 0.31); }
+// Which flipper a shot comes down to: -1 the left one, 1 the right one, by chance.
+static float landing(float shot) { return luck(shot * 1.7 + 5.0) < 0.5 ? -1.0 : 1.0; }
+
+// The ball, as on a sloping table: a flipper sends it up, it slows, curls to one side and rolls back
+// down to a flipper, which sends it up again. No two shots are alike: how high, how wide, to which
+// side and to which flipper are left to chance, and a high shot lasts longer than a short one.
+// Returns where the ball is (x across, y away) and, in z, which flipper is raised and how far:
+// negative the left one, positive the right.
 static float3 rolling(Scene s) {
-    float clock = s.time * 0.40 + s.flow * 0.8;
-    float turn = floor(clock), part = fract(clock);
-    float from = fmod(turn, 2.0) < 0.5 ? -1.0 : 1.0;
+    float clock = s.time * 0.55 + s.flow * 1.0;
+    // Shots are counted by eights, and the time of eight is shared out among them by their heights.
+    float first = floor(clock / 8.0) * 8.0, within = clock - first;
+    float total = 0.0;
+    for (int i = 0; i < 8; i++) { total += sqrt(reach(first + float(i))); }
+    float shot = first, part = 0.0, passed = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float lasts = sqrt(reach(first + float(i))) / total * 8.0;
+        if (within < passed + lasts || i == 7) { shot = first + float(i); part = clamp((within - passed) / lasts, 0.0, 1.0); break; }
+        passed += lasts;
+    }
+    float from = landing(shot - 1.0), to = landing(shot), far = reach(shot);
     float high = 1.0 - (2.0 * part - 1.0) * (2.0 * part - 1.0);
-    float x = from * (0.085 * (1.0 - 2.0 * part) + 0.38 * pow(sin(3.14159265 * part), 0.8));
+    // A high shot swings wide, outside the bumpers; a short one stays between the slingshots.
+    float wide = far > 0.9 ? (luck(shot + 0.57) < 0.5 ? -1.0 : 1.0) * (0.36 + 0.04 * luck(shot + 0.73)) : (luck(shot + 0.57) * 2.0 - 1.0) * 0.28;
+    float x = mix(from, to, part) * 0.085 + wide * high * sqrt(high);
+    // Near the bumpers it is knocked about a little.
+    if (far > 0.9) { x += 0.012 * sin(part * 70.0 + shot) * smoothstep(0.75, 1.0, high); }
     // The flipper under the ball swings as it arrives and stays up a moment after the blow.
     float blow = smoothstep(0.0, 0.015, part) * smoothstep(0.20, 0.06, part);
     float coming = smoothstep(0.955, 1.0, part);
-    return float3(x, 0.345 + 1.12 * high, blow > coming ? from * blow : -from * coming);
+    return float3(x, 0.345 + far * high, blow > coming ? from * blow : to * coming);
 }
 
 // Where each of the three bumpers stands on the table, and what part of the music fires it.
