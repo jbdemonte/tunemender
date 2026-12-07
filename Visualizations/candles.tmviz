@@ -22,8 +22,8 @@ float4 scene(Scene s, float2 uv) {
         float x = (uv.x * count - candle - 0.5) * wide;
         float loud = spectrum(s, 0.03 + 0.85 * (candle + 0.5) / count);
         float top = 0.16 + 0.22 * chance(candle + 3.0);
-        // The flame leaps with its part of the music, jumps on the beat and never stands still.
-        float tall = (0.05 + 0.50 * loud * sqrt(loud) + 0.05 * s.beat) * (1.0 + 0.10 * sin(s.time * 23.0 + candle * 7.0) * (0.4 + 2.0 * s.treble));
+        // The flame grows with its part of the music, jumps a little on the beat and never stands still.
+        float tall = (0.075 + 0.25 * loud * sqrt(loud) + 0.03 * s.beat) * (1.0 + 0.05 * sin(s.time * 19.0 + candle * 7.0) * (0.4 + 2.0 * s.treble));
         // The light around the flame, and what it throws on the room.
         float2 d = float2(x, uv.y - top - 0.03 - tall * 0.4);
         halo += warm * exp(-dot(d, d) / (0.004 + 0.02 * loud)) * (0.25 + 0.5 * loud);
@@ -31,17 +31,23 @@ float4 scene(Scene s, float2 uv) {
         room += (0.3 + loud) * exp(-x * x * 20.0);
         if (near != 0) { continue; }
 
-        // The flame: its height is the band, its tip leans and trembles.
-        float up = (uv.y - top - 0.025) / tall;
-        float lean = (0.014 + 0.05 * loud) * sin(s.time * (5.0 + 3.0 * chance(candle)) + candle * 2.0) * up * up
-                   + 0.006 * sin(s.time * 17.0 + candle * 5.0) * up;
-        float fx = x - lean;
-        float girth = 0.030 * (0.8 + 0.5 * loud) * sqrt(clamp(up + 0.08, 0.0, 1.0)) * pow(clamp(1.0 - up, 0.0, 1.0), 0.65);
-        float flame = smoothstep(girth, girth * 0.35, abs(fx)) * step(-0.08, up) * step(up, 1.0);
-        float core = smoothstep(girth * 0.55, 0.0, abs(fx)) * smoothstep(0.75, 0.1, up) * step(-0.05, up);
-        float3 fire = mix(float3(1.0, 0.35, 0.05), float3(1.0, 0.85, 0.35), core);
-        fire = mix(fire, float3(0.2, 0.4, 1.0), smoothstep(0.12, -0.05, up) * 0.8);      // blue at the foot
-        result += fire * flame * (1.1 + 0.5 * loud);
+        // The flame, as a real one: a drop of light with soft edges, widest low down and drawn out to
+        // a tip that thins away; white-yellow at its heart, orange outside, blue and dark round the wick.
+        float up = clamp((uv.y - top - 0.018) / tall + 0.06, 0.0, 1.0) / 1.06;
+        float inFlame = step(top + 0.018 - 0.06 * tall, uv.y) * step(uv.y, top + 0.018 + tall);
+        // It sways as a whole, slowly, more at the tip, and a ripple climbs it.
+        float sway = (0.008 + 0.030 * loud) * (sin(s.time * 3.1 + candle * 2.0) + 0.6 * sin(s.time * 7.3 + candle * 5.0) + 0.3 * sin(s.time * 13.7 + candle)) / 1.9 * up * up
+                   + 0.003 * sin(up * 7.0 - s.time * 11.0 + candle) * up;
+        float fx = x - sway;
+        float profile = 0.019 * (0.85 + 0.4 * loud) * sqrt(min(up * 5.0, 1.0)) * pow(1.0 - up, 0.85);
+        float inward = abs(fx) / max(profile, 0.0005);
+        float burning = smoothstep(1.0, 0.40, inward) * inFlame;
+        float3 fire = mix(float3(1.0, 0.36, 0.05), float3(1.0, 0.70, 0.20), smoothstep(0.95, 0.5, inward));
+        fire = mix(fire, float3(1.0, 0.96, 0.78), smoothstep(0.65, 0.1, inward) * smoothstep(0.95, 0.25, up));
+        float foot = smoothstep(0.24, 0.02, up);
+        fire = mix(fire, float3(0.12, 0.28, 0.95), foot * 0.9 * smoothstep(0.15, 0.75, inward));
+        fire *= 1.0 - 0.6 * foot * smoothstep(0.55, 0.0, inward);
+        result += fire * burning * (1.0 - 0.5 * smoothstep(0.55, 1.0, up)) * (1.05 + 0.5 * loud);
 
         // The candle: wax lit from above by its own flame, round, with a wick.
         float waxWide = 0.026;

@@ -1,113 +1,125 @@
 // tmviz 1
 // name: 3D pipes
 // author: TuneMender
-// about: Pipes that grow through space in every direction and join in round elbows, as screen savers of the 1990s drew them; light runs along each with its part of the music.
+// about: Pipes that build themselves through space, a length at a time, turning at random with a ball at each elbow, as a screen saver of the 1990s did. Loud music lays them faster and brighter.
+// feedback: true
 
-static float chance(float3 cell) { return fract(sin(dot(cell, float3(127.1, 311.7, 74.7))) * 43758.5453); }
+static float chance(float3 v) { return fract(sin(dot(v, float3(127.1, 311.7, 74.7))) * 43758.5453); }
 
-// Whether a pipe runs along an axis (0, 1 or 2) through a cube of space. A pipe is a long straight
-// run: a whole line of cubes has one or has none, and it is cut into stretches. "grown" is how much
-// of the plumbing is laid: the runs appear one after the other.
-static bool piped(float3 cube, int axis, float grown, thread float &run) {
-    float3 line = axis == 0 ? float3(0.0, cube.y, cube.z) : (axis == 1 ? float3(cube.x, 0.0, cube.z) : float3(cube.x, cube.y, 0.0));
-    float along = axis == 0 ? cube.x : (axis == 1 ? cube.y : cube.z);
-    run = chance(line + float(axis) * 17.0);
-    if (run > 0.30) { return false; }
-    if (chance(line + float3(floor(along / 6.0 + run * 9.0)) + 5.0) > 0.62) { return false; }
-    return fract(run * 13.7) < grown;
+// One of the six ways a pipe can go: 0 and 1 along x, 2 and 3 along y, 4 and 5 along z.
+static float3 way(float d) {
+    float side = fmod(d, 2.0) < 0.5 ? 1.0 : -1.0;
+    return d < 1.5 ? float3(side, 0.0, 0.0) : (d < 3.5 ? float3(0.0, side, 0.0) : float3(0.0, 0.0, side));
+}
+
+// Which way a pipe goes next from where it is: mostly straight on, sometimes a turn, never back
+// on itself and never out of the room.
+static float pick(float pipe, float n, float3 at, float before, float3 room) {
+    for (int k = 0; k < 6; k++) {
+        float d = floor(chance(float3(pipe, n, float(k) + 0.5)) * 5.999);
+        if (k == 0 && before < 5.5 && chance(float3(n, pipe, 9.0)) < 0.55) { d = before; }
+        if (before < 5.5 && floor(d / 2.0) == floor(before / 2.0) && d != before) { continue; }
+        float3 next = at + way(d);
+        if (abs(next.x) > room.x || abs(next.y) > room.y || next.z < 0.0 || next.z > room.z) { continue; }
+        return d;
+    }
+    return at.z > room.z * 0.5 ? 5.0 : 4.0;
+}
+
+// Where a ray from ro along rd meets a pipe from a to b of radius r with round ends; -1 if it does not.
+static float meets(float3 ro, float3 rd, float3 a, float3 b, float r) {
+    float3 ba = b - a, oa = ro - a;
+    float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
+    float qa = baba - bard * bard, qb = baba * rdoa - baoa * bard, qc = baba * oaoa - baoa * baoa - r * r * baba;
+    float h = qb * qb - qa * qc;
+    if (h < 0.0) { return -1.0; }
+    float t = (-qb - sqrt(h)) / qa;
+    float y = baoa + t * bard;
+    if (y > 0.0 && y < baba) { return t; }
+    float3 oc = y <= 0.0 ? oa : ro - b;
+    float sb = dot(rd, oc), sc = dot(oc, oc) - r * r;
+    h = sb * sb - sc;
+    return h > 0.0 ? -sb - sqrt(h) : -1.0;
 }
 
 float4 scene(Scene s, float2 uv) {
-    float2 p = centered(s, uv);
-    // The plumbing is laid in forty-five seconds, stays a while, then all is cleared and begins again elsewhere.
-    float age = fmod(s.time, 60.0);
-    float site = floor(s.time / 60.0);
-    float grown = 0.10 + 0.90 * clamp(age / 45.0, 0.0, 1.0);
-    float shown = smoothstep(0.0, 1.5, age) * smoothstep(60.0, 58.5, age);
-    // The eye stands at a corner of the cubes, where no pipe passes, and turns slowly.
-    float3 eye = float3(0.03, 0.04, 0.02) + site * float3(31.0, 17.0, 23.0);
-    float turn = s.time * 0.05 + 0.6;
-    float3 ahead = normalize(float3(sin(turn), 0.25 * sin(s.time * 0.03), cos(turn)));
-    float3 right = normalize(cross(float3(0.0, 1.0, 0.0), ahead));
-    float3 above = cross(ahead, right);
-    float3 ray = normalize(ahead * 1.3 + right * p.x + above * p.y);
-    ray += float3(0.00013, 0.00017, 0.00011);
+    float pipes = 4.0;
+    float3 room = float3(floor(4.6 * s.aspect), 4.0, 8.0);
+    // Loud music lays the pipes faster.
+    float clock = s.time * 4.0 + s.flow * 9.0;
+    float n = floor(clock), part = fract(clock);
+    float count = fmod(n, 16.0);
+    // After eighty seconds the room is full: it fades, is emptied, and the work begins again.
+    float age = fmod(s.time, 80.0);
+    if (age < 0.25) { return float4(0.0); }
 
-    float3 cube = floor(eye);
-    float3 stepWay = sign(ray);
-    float3 delta = abs(1.0 / ray);
-    float3 side = (stepWay * (cube - eye) + stepWay * 0.5 + 0.5) * delta;
-    float radius = 0.13;
-    // The dark it all hangs in: not quite black, a little lighter ahead.
-    float3 result = float3(0.010, 0.012, 0.022) * (1.2 - 0.5 * length(p));
-    bool hit = false;
-    float far = 0.0;
-    for (int i = 0; i < 15; i++) {
-        float3 middle = cube + 0.5;
-        float leave = min(side.x, min(side.y, side.z));
-        float nearest = leave;
-        float3 n = float3(0.0);
-        float tone = 0.0, alongPipe = 0.0;
-        bool joint = false;
-        int found = 0;
-        float3 oc = eye - middle;
-        for (int axis = 0; axis < 3; axis++) {
-            float run;
-            // Nothing is laid in the cubes round the eye: a pipe that close would fill the view.
-            if (i < 2 || !piped(cube, axis, grown, run)) { continue; }
-            found++;
-            // Where the ray meets a pipe that crosses the cube along this axis.
-            float3 keep = axis == 0 ? float3(0.0, 1.0, 1.0) : (axis == 1 ? float3(1.0, 0.0, 1.0) : float3(1.0, 1.0, 0.0));
-            float3 o = oc * keep, d = ray * keep;
-            float a = dot(d, d), b = dot(o, d), c = dot(o, o) - radius * radius;
-            float under = b * b - a * c;
-            if (under > 0.0) {
-                float t = (-b - sqrt(under)) / a;
-                float out = (-b + sqrt(under)) / a;
-                if (t > far - 0.001 && t < nearest) {
-                    nearest = t; hit = true; joint = false; tone = run;
-                    float3 at = oc + ray * t;
-                    n = normalize(at * keep);
-                    alongPipe = dot(eye + ray * t, float3(1.0) - keep);
-                } else if (t <= far - 0.001 && out > far && far < nearest) {
-                    // The ray comes into the cube already inside the pipe: it meets its cut end, which is flat.
-                    nearest = far; hit = true; joint = false; tone = run;
-                    n = -sign(ray) * (float3(1.0) - keep);
-                    alongPipe = dot(eye + ray * far, float3(1.0) - keep);
-                }
+    // The first points of the bottom row are not picture: each holds where a pipe has got to, the
+    // way it is going, the way it came, and the step that was counted last.
+    float2 px = floor(uv * s.resolution);
+    if (px.y < 0.5 && px.x < pipes) {
+        float4 note = previous(s, uv);
+        float code = floor(note.a - 1000.0 + 0.5);
+        float3 at = floor(note.rgb + 0.5);
+        float going = fmod(code, 7.0), before = fmod(floor(code / 7.0), 7.0), counted = floor(code / 49.0);
+        bool fresh = note.a < 999.5 || fmod(n + px.x * 11.0, 46.0) < 0.5;
+        if (note.a < 999.5 || counted != count) {
+            if (fresh) {
+                // A new pipe starts somewhere else, with a ball.
+                at = floor((float3(chance(float3(px.x, n, 1.0)), chance(float3(px.x, n, 2.0)), chance(float3(px.x, n, 3.0))) - float3(0.5, 0.5, 0.0)) * float3(2.0 * room.x, 2.0 * room.y, room.z) + 0.5);
+                before = 6.0;
+            } else {
+                at += way(going);
+                before = going;
             }
-            // A pipe that stops here, or turns, ends in a ball.
-            float3 unit = float3(1.0) - keep;
-            float other;
-            if (!piped(cube + unit, axis, grown, other) || !piped(cube - unit, axis, grown, other)) { found += 4; }
+            going = pick(px.x, n, at, before, room);
         }
-        if (found >= 2) {
-            // The elbow: a ball a little wider than the pipes.
-            float big = radius * 1.45;
-            float b = dot(oc, ray), c = dot(oc, oc) - big * big;
-            float under = b * b - c;
-            if (under > 0.0) {
-                float t = -b - sqrt(under);
-                if (t > far - 0.001 && t < nearest) { nearest = t; hit = true; joint = true; n = normalize(oc + ray * t); }
-            }
-        }
-        if (hit) {
-            far = nearest;
-            // Each run has its colour and its part of the music; light pulses along it.
-            float3 light = normalize(float3(0.5, 0.8, -0.4));
-            float lit = 0.22 + 0.78 * max(0.0, dot(n, light));
-            float shine = pow(max(0.0, dot(n, normalize(light - ray))), 30.0);
-            float loud = spectrum(s, fract(tone * 31.0) * 0.85);
-            float3 colour = joint ? float3(0.72, 0.74, 0.78) : hue(fract(tone * 47.0) + 0.02 * site);
-            float pulse = joint ? 0.0 : pow(0.5 + 0.5 * sin(alongPipe * 4.0 - s.time * 5.0 - tone * 40.0), 6.0);
-            result = colour * lit * (0.55 + 0.9 * loud) + float3(1.0) * shine * 0.7 + colour * pulse * loud * 1.6;
-            result *= 1.0 / (1.0 + far * far * 0.02);
-            break;
-        }
-        far = leave;
-        if (side.x < side.y && side.x < side.z) { side.x += delta.x; cube.x += stepWay.x; }
-        else if (side.y < side.z) { side.y += delta.y; cube.y += stepWay.y; }
-        else { side.z += delta.z; cube.z += stepWay.z; }
+        return float4(at, 1000.0 + going + 7.0 * before + 49.0 * count);
     }
-    return float4(result * shown * (0.9 + 0.2 * s.beat), 1.0);
+
+    // The picture so far, and how far each of its points is (kept as one over the distance; 0 is empty).
+    float4 last = previous(s, uv);
+    float3 colour = last.rgb;
+    float nearest = last.a > 0.0001 ? 1.0 / last.a : 1000.0;
+    if (age > 77.5) { colour *= 0.94; }
+
+    float2 p = centered(s, uv);
+    float3 eye = float3(0.0, 0.0, -10.5);
+    float3 ray = normalize(float3(p, 2.0));
+    float3 light = normalize(float3(-0.5, 0.8, -0.6));
+    float radius = 0.22;
+    for (int i = 0; i < 4; i++) {
+        float4 note = previous(s, (float2(float(i), 0.0) + 0.5) / s.resolution);
+        if (note.a < 999.5) { continue; }
+        float code = floor(note.a - 1000.0 + 0.5);
+        float3 at = floor(note.rgb + 0.5);
+        float going = fmod(code, 7.0), before = fmod(floor(code / 7.0), 7.0);
+        // The length laid last, whole; the one being laid, as far as it has got; a ball where the pipe starts or turns.
+        float3 hitAt = float3(0.0), n3 = float3(0.0);
+        float t = -1.0;
+        if (before < 5.5) {
+            float found = meets(eye, ray, at - way(before), at, radius);
+            if (found > 0.0) { t = found; float3 q = eye + ray * t - (at - way(before)); n3 = (q - way(before) * clamp(dot(q, way(before)), 0.0, 1.0)) / radius; }
+        }
+        float3 head = at + way(going) * max(part, 0.04);
+        float found = meets(eye, ray, at, head, radius);
+        if (found > 0.0 && (t < 0.0 || found < t)) { t = found; float3 q = eye + ray * t - at; n3 = (q - way(going) * clamp(dot(q, way(going)), 0.0, max(part, 0.04))) / radius; }
+        if (before != going) {
+            float3 oc = eye - at;
+            float sb = dot(ray, oc), sc = dot(oc, oc) - 0.33 * 0.33;
+            float h = sb * sb - sc;
+            if (h > 0.0 && (t < 0.0 || -sb - sqrt(h) < t)) { t = -sb - sqrt(h); n3 = normalize(oc + ray * t); }
+        }
+        if (t > 0.0 && t < nearest - 0.002) {
+            nearest = t;
+            // Shiny plastic, one colour to a pipe; what is laid while the music is loud is brighter.
+            float born = floor((n + float(i) * 11.0) / 46.0);
+            float3 paint = hue(chance(float3(float(i), born, 7.0)));
+            float loud = spectrum(s, 0.08 + 0.22 * float(i));
+            float lit = 0.20 + 0.80 * max(0.0, dot(n3, light));
+            float shine = pow(max(0.0, dot(n3, normalize(light - ray))), 40.0);
+            colour = paint * lit * (0.50 + 0.75 * loud) + float3(1.0) * shine * 0.8;
+            colour *= 1.0 - 0.45 * smoothstep(9.0, 20.0, t);
+        }
+    }
+    return float4(colour, nearest < 999.0 ? 1.0 / nearest : 0.0);
 }
