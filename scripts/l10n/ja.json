@@ -810,6 +810,17 @@
   "Keep this scene": "このシーンを残す",
   "See it larger": "大きく表示",
   "Leave without adding these scenes?": "これらのシーンを追加せずに閉じますか？",
-  "Change its name to keep both.": "両方を残すには名前を変更してください。"
+  "Change its name to keep both.": "両方を残すには名前を変更してください。",
+  "The file is too large (at most 12 MB).": "ファイルが大きすぎます（最大 12 MB）。",
+  "A block at the end of the file is malformed.": "ファイル末尾のブロックの書式が正しくありません。",
+  "A scene holds at most 4 images.": "1 つのシーンに含められる画像は最大 4 枚です。",
+  "Two images are named “%@”.": "「%@」という名前の画像が 2 つあります。",
+  "The image “%@” cannot be read.": "画像「%@」を読み込めません。",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "画像「%@」が大きすぎます（一辺最大 4096 ポイント、4 MB まで）。",
+  "Add an image…": "画像を追加…",
+  "Remove the image “%@”": "画像「%@」を削除",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "シーンの画像の合計が大きすぎます（合計で最大 16,777,216 ピクセル）。",
+  "Too much at once: this scene was left out.": "一度に多すぎます：このシーンは除外されました。",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "画像“%@”はファイル内のタグで回転されています。正しい向きで保存し直してください。"
  }
 }

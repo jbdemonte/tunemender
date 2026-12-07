@@ -810,6 +810,17 @@
   "Keep this scene": "Giữ cảnh này",
   "See it larger": "Xem lớn hơn",
   "Leave without adding these scenes?": "Thoát mà không thêm các cảnh này?",
-  "Change its name to keep both.": "Đổi tên để giữ cả hai."
+  "Change its name to keep both.": "Đổi tên để giữ cả hai.",
+  "The file is too large (at most 12 MB).": "Tệp quá lớn (tối đa 12 MB).",
+  "A block at the end of the file is malformed.": "Một khối ở cuối tệp bị sai định dạng.",
+  "A scene holds at most 4 images.": "Một cảnh chứa tối đa 4 hình ảnh.",
+  "Two images are named “%@”.": "Hai hình ảnh cùng tên “%@”.",
+  "The image “%@” cannot be read.": "Không thể đọc hình ảnh “%@”.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Hình ảnh “%@” quá lớn (tối đa 4096 điểm mỗi cạnh và 4 MB).",
+  "Add an image…": "Thêm hình ảnh…",
+  "Remove the image “%@”": "Xóa hình ảnh “%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Các hình ảnh của một cảnh cộng lại quá lớn (tổng cộng tối đa 16.777.216 điểm ảnh).",
+  "Too much at once: this scene was left out.": "Quá nhiều cùng lúc: cảnh này đã bị bỏ qua.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Hình ảnh “%@” bị xoay bởi một thẻ trong tệp: hãy lưu lại theo chiều thẳng."
  }
 }

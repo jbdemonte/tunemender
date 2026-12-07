@@ -810,6 +810,17 @@
   "Keep this scene": "保留此場景",
   "See it larger": "放大檢視",
   "Leave without adding these scenes?": "不加入這些場景就離開？",
-  "Change its name to keep both.": "更改名稱即可同時保留兩者。"
+  "Change its name to keep both.": "更改名稱即可同時保留兩者。",
+  "The file is too large (at most 12 MB).": "檔案過大（最多 12 MB）。",
+  "A block at the end of the file is malformed.": "檔案結尾的一個區塊格式有誤。",
+  "A scene holds at most 4 images.": "一個場景最多包含 4 張影像。",
+  "Two images are named “%@”.": "有兩張影像都名為「%@」。",
+  "The image “%@” cannot be read.": "無法讀取影像「%@」。",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "影像「%@」過大（每邊最多 4096 點，最大 4 MB）。",
+  "Add an image…": "加入影像…",
+  "Remove the image “%@”": "移除影像「%@」",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "場景中的影像合計過大（總共最多 16,777,216 像素）。",
+  "Too much at once: this scene was left out.": "一次內容過多：此場景已被略過。",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "影像「%@」被檔案中的標記旋轉：請以正向重新儲存。"
  }
 }

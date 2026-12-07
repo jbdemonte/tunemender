@@ -841,6 +841,17 @@
   "Keep this scene": "Deze scène behouden",
   "See it larger": "Groter bekijken",
   "Leave without adding these scenes?": "Afsluiten zonder deze scènes toe te voegen?",
-  "Change its name to keep both.": "Wijzig de naam om beide te behouden."
+  "Change its name to keep both.": "Wijzig de naam om beide te behouden.",
+  "The file is too large (at most 12 MB).": "Het bestand is te groot (maximaal 12 MB).",
+  "A block at the end of the file is malformed.": "Een blok aan het einde van het bestand is onjuist opgebouwd.",
+  "A scene holds at most 4 images.": "Een scène bevat maximaal 4 afbeeldingen.",
+  "Two images are named “%@”.": "Twee afbeeldingen heten ‘%@’.",
+  "The image “%@” cannot be read.": "De afbeelding ‘%@’ kan niet worden gelezen.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "De afbeelding ‘%@’ is te groot (maximaal 4096 punten per zijde en 4 MB).",
+  "Add an image…": "Afbeelding toevoegen…",
+  "Remove the image “%@”": "Afbeelding ‘%@’ verwijderen",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "De afbeeldingen van een scène zijn samen te groot (in totaal maximaal 16.777.216 pixels).",
+  "Too much at once: this scene was left out.": "Te veel in één keer: deze scène is weggelaten.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "De afbeelding “%@” wordt gedraaid door een markering in het bestand: sla deze opnieuw rechtop op."
  }
 }

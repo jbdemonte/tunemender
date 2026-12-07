@@ -810,6 +810,17 @@
   "Keep this scene": "เก็บฉากนี้ไว้",
   "See it larger": "ดูขนาดใหญ่ขึ้น",
   "Leave without adding these scenes?": "ออกโดยไม่เพิ่มฉากเหล่านี้หรือไม่",
-  "Change its name to keep both.": "เปลี่ยนชื่อเพื่อเก็บไว้ทั้งสองฉาก"
+  "Change its name to keep both.": "เปลี่ยนชื่อเพื่อเก็บไว้ทั้งสองฉาก",
+  "The file is too large (at most 12 MB).": "ไฟล์มีขนาดใหญ่เกินไป (สูงสุด 12 MB)",
+  "A block at the end of the file is malformed.": "บล็อกท้ายไฟล์มีรูปแบบไม่ถูกต้อง",
+  "A scene holds at most 4 images.": "ฉากหนึ่งมีรูปภาพได้สูงสุด 4 รูป",
+  "Two images are named “%@”.": "มีรูปภาพสองรูปชื่อ “%@”",
+  "The image “%@” cannot be read.": "ไม่สามารถอ่านรูปภาพ “%@” ได้",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "รูปภาพ “%@” มีขนาดใหญ่เกินไป (สูงสุดด้านละ 4096 จุด และ 4 MB)",
+  "Add an image…": "เพิ่มรูปภาพ…",
+  "Remove the image “%@”": "เอารูปภาพ “%@” ออก",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "รูปภาพของฉากรวมกันมีขนาดใหญ่เกินไป (รวมสูงสุด 16,777,216 พิกเซล)",
+  "Too much at once: this scene was left out.": "มากเกินไปในครั้งเดียว: ฉากนี้ถูกข้ามไป",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "รูปภาพ “%@” ถูกหมุนด้วยแท็กในไฟล์: โปรดบันทึกใหม่ในแนวตั้งตรง"
  }
 }

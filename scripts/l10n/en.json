@@ -189,6 +189,17 @@
   "Keep this scene": "Keep this scene",
   "See it larger": "See it larger",
   "Leave without adding these scenes?": "Leave without adding these scenes?",
-  "Change its name to keep both.": "Change its name to keep both."
+  "Change its name to keep both.": "Change its name to keep both.",
+  "The file is too large (at most 12 MB).": "The file is too large (at most 12 MB).",
+  "A block at the end of the file is malformed.": "A block at the end of the file is malformed.",
+  "A scene holds at most 4 images.": "A scene holds at most 4 images.",
+  "Two images are named “%@”.": "Two images are named “%@”.",
+  "The image “%@” cannot be read.": "The image “%@” cannot be read.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "The image “%@” is too large (at most 4096 points a side and 4 MB).",
+  "Add an image…": "Add an image…",
+  "Remove the image “%@”": "Remove the image “%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "The images of a scene are too large together (at most 16,777,216 pixels in all).",
+  "Too much at once: this scene was left out.": "Too much at once: this scene was left out.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "The image “%@” is turned by a tag in its file: save it again upright."
  }
 }

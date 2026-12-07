@@ -903,6 +903,17 @@
   "Keep this scene": "Залишити цю сцену",
   "See it larger": "Переглянути більшою",
   "Leave without adding these scenes?": "Вийти, не додаючи ці сцени?",
-  "Change its name to keep both.": "Змініть назву, щоб залишити обидві."
+  "Change its name to keep both.": "Змініть назву, щоб залишити обидві.",
+  "The file is too large (at most 12 MB).": "Файл завеликий (не більше 12 МБ).",
+  "A block at the end of the file is malformed.": "Блок у кінці файлу записано неправильно.",
+  "A scene holds at most 4 images.": "Сцена містить не більше 4 зображень.",
+  "Two images are named “%@”.": "Два зображення мають назву «%@».",
+  "The image “%@” cannot be read.": "Не вдається прочитати зображення «%@».",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Зображення «%@» завелике (не більше 4096 точок на сторону і 4 МБ).",
+  "Add an image…": "Додати зображення…",
+  "Remove the image “%@”": "Вилучити зображення «%@»",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Зображення сцени разом завеликі (не більше 16 777 216 пікселів загалом).",
+  "Too much at once: this scene was left out.": "Забагато за раз: цю сцену пропущено.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Зображення «%@» повернуте міткою у файлі: збережіть його знову в правильному положенні."
  }
 }

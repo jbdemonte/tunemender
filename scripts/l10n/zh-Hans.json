@@ -810,6 +810,17 @@
   "Keep this scene": "保留此场景",
   "See it larger": "放大查看",
   "Leave without adding these scenes?": "不添加这些场景就离开？",
-  "Change its name to keep both.": "更改名称即可同时保留两者。"
+  "Change its name to keep both.": "更改名称即可同时保留两者。",
+  "The file is too large (at most 12 MB).": "文件过大（最多 12 MB）。",
+  "A block at the end of the file is malformed.": "文件末尾的一个块格式有误。",
+  "A scene holds at most 4 images.": "一个场景最多包含 4 张图像。",
+  "Two images are named “%@”.": "有两张图像都名为“%@”。",
+  "The image “%@” cannot be read.": "无法读取图像“%@”。",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "图像“%@”过大（每边最多 4096 点，最大 4 MB）。",
+  "Add an image…": "添加图像…",
+  "Remove the image “%@”": "移除图像“%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "场景中的图像合计过大（总共最多 16,777,216 像素）。",
+  "Too much at once: this scene was left out.": "一次内容过多：此场景已被略过。",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "图像“%@”被文件中的标记旋转：请以正向重新存储。"
  }
 }

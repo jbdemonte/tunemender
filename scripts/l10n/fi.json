@@ -841,6 +841,17 @@
   "Keep this scene": "Pidä tämä näkymä",
   "See it larger": "Näytä suurempana",
   "Leave without adding these scenes?": "Poistutaanko lisäämättä näitä näkymiä?",
-  "Change its name to keep both.": "Muuta nimeä, jos haluat pitää molemmat."
+  "Change its name to keep both.": "Muuta nimeä, jos haluat pitää molemmat.",
+  "The file is too large (at most 12 MB).": "Tiedosto on liian suuri (enintään 12 Mt).",
+  "A block at the end of the file is malformed.": "Tiedoston lopussa oleva lohko on virheellinen.",
+  "A scene holds at most 4 images.": "Näkymässä voi olla enintään 4 kuvaa.",
+  "Two images are named “%@”.": "Kahden kuvan nimi on ”%@”.",
+  "The image “%@” cannot be read.": "Kuvaa ”%@” ei voi lukea.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Kuva ”%@” on liian suuri (enintään 4096 pistettä sivullaan ja 4 Mt).",
+  "Add an image…": "Lisää kuva…",
+  "Remove the image “%@”": "Poista kuva ”%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Näkymän kuvat ovat yhteensä liian suuria (enintään 16 777 216 pikseliä yhteensä).",
+  "Too much at once: this scene was left out.": "Liikaa kerralla: tämä näkymä jätettiin pois.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Kuva ”%@” on käännetty tiedostossaan olevalla merkinnällä: tallenna se uudelleen oikein päin."
  }
 }

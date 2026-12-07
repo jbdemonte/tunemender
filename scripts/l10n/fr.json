@@ -841,6 +841,17 @@
   "Keep this scene": "Garder cette scène",
   "See it larger": "La voir en grand",
   "Leave without adding these scenes?": "Quitter sans ajouter ces scènes ?",
-  "Change its name to keep both.": "Changez son nom pour garder les deux."
+  "Change its name to keep both.": "Changez son nom pour garder les deux.",
+  "The file is too large (at most 12 MB).": "Le fichier est trop lourd (12 Mo au plus).",
+  "A block at the end of the file is malformed.": "Un bloc en fin de fichier est mal formé.",
+  "A scene holds at most 4 images.": "Une scène contient au plus 4 images.",
+  "Two images are named “%@”.": "Deux images s'appellent « %@ ».",
+  "The image “%@” cannot be read.": "L'image « %@ » est illisible.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "L'image « %@ » est trop grande (4096 points de côté et 4 Mo au plus).",
+  "Add an image…": "Ajouter une image…",
+  "Remove the image “%@”": "Retirer l'image « %@ »",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Les images d'une scène sont trop grandes ensemble (16 777 216 pixels en tout au plus).",
+  "Too much at once: this scene was left out.": "Trop d'un coup : cette scène a été laissée de côté.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "L'image « %@ » est tournée par une marque dans son fichier : enregistrez-la de nouveau à l'endroit."
  }
 }

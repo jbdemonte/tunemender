@@ -16,7 +16,9 @@ public enum SceneImport {
     public static let mark = "incoming~"
     /// No more scenes than this in one go, and none heavier than this.
     public static let most = 200
-    public static let heaviest = 1 << 20
+    public static let heaviest = SceneFile.heaviestFile
+    /// All that one drop may bring, read into memory as it is.
+    public static let heaviestDrop = 96 << 20
 
     /// Whether a dropped file is one this reads: a scene, or an archive.
     public static func reads(_ url: URL) -> Bool {
@@ -25,12 +27,18 @@ public enum SceneImport {
     }
 
     /// The scenes found in the files given, in the order of their names, and the files set aside with the reason.
-    public static func gather(_ urls: [URL]) -> (candidates: [Candidate], failures: [SceneFile.Failure]) {
+    public static func gather(_ urls: [URL], atMost: Int = heaviestDrop) -> (candidates: [Candidate], failures: [SceneFile.Failure]) {
         var candidates: [Candidate] = []
         var failures: [SceneFile.Failure] = []
         var taken: Set<String> = []
+        var weight = 0
         func take(_ data: Data?, named url: URL) {
             guard candidates.count < most else { return }
+            weight += data?.count ?? 0
+            guard weight <= atMost else {
+                failures.append(SceneFile.Failure(url: url, message: L("Too much at once: this scene was left out.")))
+                return
+            }
             guard let data, data.count <= heaviest, let text = String(data: data, encoding: .utf8) else {
                 failures.append(SceneFile.Failure(url: url, message: L("The file cannot be read as text.")))
                 return

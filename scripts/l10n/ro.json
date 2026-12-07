@@ -872,6 +872,17 @@
   "Keep this scene": "Păstrează această scenă",
   "See it larger": "Vezi mai mare",
   "Leave without adding these scenes?": "Ieșiți fără a adăuga aceste scene?",
-  "Change its name to keep both.": "Schimbați-i numele pentru a le păstra pe amândouă."
+  "Change its name to keep both.": "Schimbați-i numele pentru a le păstra pe amândouă.",
+  "The file is too large (at most 12 MB).": "Fișierul este prea mare (cel mult 12 MB).",
+  "A block at the end of the file is malformed.": "Un bloc de la sfârșitul fișierului este scris greșit.",
+  "A scene holds at most 4 images.": "O scenă conține cel mult 4 imagini.",
+  "Two images are named “%@”.": "Două imagini se numesc „%@”.",
+  "The image “%@” cannot be read.": "Imaginea „%@” nu poate fi citită.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Imaginea „%@” este prea mare (cel mult 4096 de puncte pe latură și 4 MB).",
+  "Add an image…": "Adaugă o imagine…",
+  "Remove the image “%@”": "Elimină imaginea „%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Imaginile unei scene sunt prea mari împreună (cel mult 16.777.216 pixeli în total).",
+  "Too much at once: this scene was left out.": "Prea mult deodată: această scenă a fost lăsată deoparte.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Imaginea „%@” este rotită de un marcaj din fișierul ei: salvați-o din nou în poziție dreaptă."
  }
 }

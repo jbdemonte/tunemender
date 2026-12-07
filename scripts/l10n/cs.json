@@ -903,6 +903,17 @@
   "Keep this scene": "Ponechat tuto scénu",
   "See it larger": "Zobrazit větší",
   "Leave without adding these scenes?": "Odejít bez přidání těchto scén?",
-  "Change its name to keep both.": "Změňte její název, chcete-li zachovat obě."
+  "Change its name to keep both.": "Změňte její název, chcete-li zachovat obě.",
+  "The file is too large (at most 12 MB).": "Soubor je příliš velký (nejvýše 12 MB).",
+  "A block at the end of the file is malformed.": "Blok na konci souboru je chybně zapsán.",
+  "A scene holds at most 4 images.": "Scéna může obsahovat nejvýše 4 obrázky.",
+  "Two images are named “%@”.": "Dva obrázky se jmenují „%@“.",
+  "The image “%@” cannot be read.": "Obrázek „%@“ nelze přečíst.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Obrázek „%@“ je příliš velký (nejvýše 4096 bodů na stranu a 4 MB).",
+  "Add an image…": "Přidat obrázek…",
+  "Remove the image “%@”": "Odebrat obrázek „%@“",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Obrázky scény jsou dohromady příliš velké (celkem nejvýše 16 777 216 pixelů).",
+  "Too much at once: this scene was left out.": "Příliš mnoho najednou: tato scéna byla vynechána.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Obrázek „%@“ je otočen značkou ve svém souboru: uložte jej znovu ve správné orientaci."
  }
 }

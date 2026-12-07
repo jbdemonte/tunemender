@@ -552,7 +552,7 @@ final class Visual: ObservableObject {
 
     /// The scene in place that a dropped one would take the place of.
     /// A scene given another name is added beside the one in place, never over it.
-    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { renamed(dropped) == nil ? scenes.first { $0.id == dropped.stem } : nil }
+    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { renamed(dropped) == nil ? scenes.first { $0.id.lowercased() == dropped.stem.lowercased() } : nil }
 
     /// The name typed for a dropped scene, when it is one and not the name it came with.
     func renamed(_ dropped: SceneImport.Candidate) -> String? {
@@ -570,7 +570,8 @@ final class Visual: ObservableObject {
         // Names of files no renamed scene may take: those of the scenes in place, and of the others added with it.
         var taken = Set(scenes.map { $0.id.lowercased() }).union(kept.filter { renamed($0) == nil }.map { $0.stem.lowercased() })
         for dropped in kept {
-            var stem = dropped.stem, source = dropped.scene.source
+            // Capitals do not make another scene: the one in place gives the name of the file.
+            var stem = replaced(by: dropped)?.id ?? dropped.stem, source = dropped.scene.source
             if let name = renamed(dropped) {
                 // Its file is called after its new name, and its header says that name.
                 stem = SceneImport.stem(for: name, else: dropped.stem, taken: taken)
@@ -599,6 +600,57 @@ final class Visual: ObservableObject {
     static func openFolder() {
         try? FileManager.default.createDirectory(at: addedFolder, withIntermediateDirectories: true)
         NSWorkspace.shared.open(addedFolder)
+    }
+
+    /// Asks for an image file and puts it into a scene of the user, after its code.
+    func addImage(to scene: SceneFile) {
+        guard !scene.builtIn, scene.images.count < SceneFile.mostImages else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let chosen = panel.url, let read = try? Data(contentsOf: chosen),
+              let data = Visual.fitted(read, room: SceneFile.mostPoints - scene.images.reduce(0, { $0 + $1.width * $1.height })) else { say(L("Cannot get this picture."), seconds: 4); return }
+        // Called after its file, in plain letters, and unlike the pictures already there.
+        let plain = chosen.deletingPathExtension().lastPathComponent.folding(options: [.diacriticInsensitive], locale: nil)
+        var base = String(String(plain.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "_" }).prefix(28))
+        if base.allSatisfy({ $0 == "_" }) { base = "image" }
+        var name = base, number = 1
+        while scene.images.contains(where: { $0.name == name }) { number += 1; name = "\(base)_\(number)" }
+        write(SceneFile.attaching(data, named: name, to: scene.source), to: scene)
+    }
+
+    func removeImage(_ name: String, from scene: SceneFile) {
+        guard !scene.builtIn else { return }
+        write(SceneFile.removing(image: name, from: scene.source), to: scene)
+    }
+
+    private func write(_ text: String, to scene: SceneFile) {
+        do { try text.write(to: scene.url, atomically: true, encoding: .utf8); reload() }
+        catch { say(error.localizedDescription, seconds: 5) }
+    }
+
+    /// An image file as a scene may carry it: as it is when it fits, else drawn smaller and written again.
+    /// `room` is how many points the scene may still carry.
+    static func fitted(_ data: Data, room: Int) -> Data? {
+        guard let size = SceneFile.pixels(of: data), room >= 256 * 256 else { return nil }
+        let points = size.width * size.height
+        // A picture a camera marked as turned is written again upright: the graphics card reads no such mark.
+        if data.count <= SceneFile.heaviestImage, max(size.width, size.height) <= SceneFile.widestImage, points <= room, !SceneFile.turned(data) { return data }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        var side = min(SceneFile.widestImage, max(size.width, size.height))
+        if points > room { side = min(side, Int(Double(max(size.width, size.height)) * (Double(room) / Double(points)).squareRoot())) }
+        while side >= 256 {
+            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceCreateThumbnailWithTransform: true]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            let clear = ![CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+            let out = NSMutableData()
+            if let destination = CGImageDestinationCreateWithData(out, (clear ? UTType.png : UTType.jpeg).identifier as CFString, 1, nil) {
+                CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+                if CGImageDestinationFinalize(destination), out.length <= SceneFile.heaviestImage { return out as Data }
+            }
+            side = side * 3 / 4
+        }
+        return nil
     }
 
     /// Copies a scene into the folder of the user under a new name, ready to be changed, and shows it.
@@ -677,6 +729,48 @@ final class Graphics {
     static let wordsWidth = 2048, wordsHeight = 256
     private(set) var sampler: MTLSamplerState?
     private(set) var blit: MTLRenderPipelineState?
+    /// A picture of nothing, handed to a scene for each picture it does not carry.
+    private(set) var blankImage: MTLTexture?
+    /// The pictures of the scenes shown lately, ready for the graphics card; nil while one is being made ready.
+    private var pictures: [String: (source: String, textures: [MTLTexture?], used: Int, weight: Int)] = [:]
+    private var picturesUsed = 0
+    /// The memory the pictures kept at hand may take on the graphics card, in bytes.
+    static let picturesBudget = 256 << 20
+    private lazy var picturesQueue = device?.makeCommandQueue()
+
+    /// The pictures a scene carries, in their order. They are made ready the first time the scene is
+    /// drawn, away from the main thread, and those of a dozen scenes are kept at hand.
+    func images(for scene: SceneFile) -> [MTLTexture?] {
+        guard !scene.images.isEmpty else { return [] }
+        picturesUsed += 1
+        if let known = pictures[scene.id], known.source == scene.source {
+            pictures[scene.id]?.used = picturesUsed
+            return known.textures
+        }
+        // Kept at hand while they weigh little together on the card (four bytes a point, and a third more
+        // for the smaller copies); past that, those shown longest ago go first. Each is weighed as it comes
+        // in, a scene only offered like one in place.
+        let weight = scene.images.reduce(0) { $0 + $1.width * $1.height * 16 / 3 }
+        pictures[scene.id] = (scene.source, Array(repeating: nil, count: scene.images.count), picturesUsed, weight)
+        var held = pictures.values.reduce(0) { $0 + $1.weight }
+        while held > Graphics.picturesBudget, let oldest = pictures.filter({ $0.key != scene.id }).min(by: { $0.value.used < $1.value.used }) {
+            held -= oldest.value.weight
+            pictures[oldest.key] = nil
+        }
+        let id = scene.id, source = scene.source
+        for (number, picture) in scene.images.enumerated() {
+            guard let device, let queue = picturesQueue else { break }
+            nonisolated(unsafe) let card = device, line = queue
+            DispatchQueue.global(qos: .userInitiated).async {
+                nonisolated(unsafe) let made = picture.texture(on: card, with: line)
+                Task { @MainActor in
+                    guard let made, self.pictures[id]?.source == source else { return }
+                    self.pictures[id]?.textures[number] = made
+                }
+            }
+        }
+        return pictures[scene.id]?.textures ?? []
+    }
 
     private enum Compiled { case pending, ready(MTLRenderPipelineState), refused }
     private var compiled: [String: (source: String, state: Compiled)] = [:]
@@ -694,6 +788,8 @@ final class Graphics {
         waveTexture = texture(.rg32Float, Graphics.waveLength, 1)
         historyTexture = texture(.r32Float, Graphics.bands, Graphics.historyRows)
         coverTexture = texture(.rgba8Unorm, 1, 1)
+        blankImage = texture(.rgba8Unorm, 1, 1)
+        blankImage?.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: [UInt8](repeating: 0, count: 4), bytesPerRow: 4)
         wordsTexture = texture(.r8Unorm, Graphics.wordsWidth, Graphics.wordsHeight * 3)
         setWords(title: "", artist: "")
         let zeros = [Float](repeating: 0, count: Graphics.bands * Graphics.historyRows)
@@ -964,6 +1060,10 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
                 encoder.setFragmentTexture(graphics.coverTexture, index: 3)
                 encoder.setFragmentTexture(previous, index: 4)
                 encoder.setFragmentTexture(graphics.wordsTexture, index: 5)
+                let carried = graphics.images(for: scene)
+                for number in 0..<SceneFile.mostImages {
+                    encoder.setFragmentTexture((number < carried.count ? carried[number] : nil) ?? graphics.blankImage, index: 6 + number)
+                }
                 encoder.setFragmentSamplerState(graphics.sampler, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()

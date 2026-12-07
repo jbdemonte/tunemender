@@ -841,6 +841,17 @@
   "Keep this scene": "Behåll den här scenen",
   "See it larger": "Visa större",
   "Leave without adding these scenes?": "Lämna utan att lägga till de här scenerna?",
-  "Change its name to keep both.": "Byt namn för att behålla båda."
+  "Change its name to keep both.": "Byt namn för att behålla båda.",
+  "The file is too large (at most 12 MB).": "Filen är för stor (högst 12 MB).",
+  "A block at the end of the file is malformed.": "Ett block i slutet av filen är felaktigt utformat.",
+  "A scene holds at most 4 images.": "En scen kan innehålla högst 4 bilder.",
+  "Two images are named “%@”.": "Två bilder heter ”%@”.",
+  "The image “%@” cannot be read.": "Bilden ”%@” kan inte läsas.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "Bilden ”%@” är för stor (högst 4096 punkter per sida och 4 MB).",
+  "Add an image…": "Lägg till en bild…",
+  "Remove the image “%@”": "Ta bort bilden ”%@”",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Scenens bilder är för stora tillsammans (högst 16 777 216 pixlar totalt).",
+  "Too much at once: this scene was left out.": "För mycket på en gång: den här scenen utelämnades.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Bilden ”%@” är vriden av en markering i filen: spara den på nytt rättvänd."
  }
 }

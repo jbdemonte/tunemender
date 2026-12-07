@@ -841,6 +841,17 @@
   "Keep this scene": "Bu sahneyi tut",
   "See it larger": "Daha büyük gör",
   "Leave without adding these scenes?": "Bu sahneler eklenmeden çıkılsın mı?",
-  "Change its name to keep both.": "İkisini de tutmak için adını değiştirin."
+  "Change its name to keep both.": "İkisini de tutmak için adını değiştirin.",
+  "The file is too large (at most 12 MB).": "Dosya çok büyük (en fazla 12 MB).",
+  "A block at the end of the file is malformed.": "Dosyanın sonundaki bir blok hatalı biçimlendirilmiş.",
+  "A scene holds at most 4 images.": "Bir sahne en fazla 4 görsel içerebilir.",
+  "Two images are named “%@”.": "İki görselin adı “%@”.",
+  "The image “%@” cannot be read.": "“%@” görseli okunamıyor.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "“%@” görseli çok büyük (kenar başına en fazla 4096 nokta ve 4 MB).",
+  "Add an image…": "Görsel ekle…",
+  "Remove the image “%@”": "“%@” görselini kaldır",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Sahnenin görselleri birlikte çok büyük (toplamda en fazla 16.777.216 piksel).",
+  "Too much at once: this scene was left out.": "Bir seferde çok fazla: bu sahne dışarıda bırakıldı.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "“%@” görseli dosyasındaki bir etiketle döndürülmüş: düz olarak yeniden kaydedin."
  }
 }

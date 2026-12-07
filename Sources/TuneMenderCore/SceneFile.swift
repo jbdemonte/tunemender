@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 /// A visualisation: one text file, a header of comments then a drawing program run by the graphics card.
 /// The scenes shipped with the app and those a user adds are made the same way.
@@ -18,6 +19,27 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public var date = ""
     public var homepage = ""
     public var license = ""
+    /// The pictures the file carries after its code, in their order: the program reads them by number.
+    public var images: [Picture] = []
+    /// The text without what is attached to it: what the graphics card compiles.
+    public var code = ""
+
+    /// A picture carried by a scene: the bytes of an image file, as its author made it.
+    public struct Picture: Equatable, Sendable {
+        public let name: String
+        public let data: Data
+        public let width: Int
+        public let height: Int
+    }
+
+    /// What a scene may carry, and how much of it.
+    public static let mostImages = 4
+    public static let widestImage = 4096
+    public static let heaviestImage = 4 << 20
+    public static let heaviestFile = 12 << 20
+    /// All the pictures of a scene together cover at most this many points: what one of the widest covers.
+    /// It bounds the memory a scene takes on the graphics card, whatever the files weigh.
+    public static let mostPoints = widestImage * widestImage
     /// Whether the scene reads the picture it drew the frame before.
     public let feedback: Bool
     public let source: String
@@ -61,6 +83,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         guard text.range(of: #"\bscene\s*\("#, options: .regularExpression) != nil else {
             throw Failure(url: url, message: L("The function “float4 scene(Scene s, float2 uv)” is missing."))
         }
+        let parts = try detach(text, url: url)
         var scene = SceneFile(id: url.deletingPathExtension().lastPathComponent, name: name, author: fields["author"] ?? "",
                               summary: fields["about"] ?? "", feedback: ["true", "yes", "1"].contains((fields["feedback"] ?? "").lowercased()),
                               source: text, url: url, builtIn: builtIn)
@@ -68,6 +91,8 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         scene.date = fields["date"] ?? ""
         scene.homepage = fields["url"] ?? fields["homepage"] ?? fields["website"] ?? ""
         scene.license = fields["license"] ?? fields["licence"] ?? ""
+        scene.code = parts.code
+        scene.images = parts.images
         return scene
     }
 
@@ -80,6 +105,10 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
             where url.pathExtension.lowercased() == fileExtension && !url.lastPathComponent.hasPrefix(".") {
+                if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > heaviestFile {
+                    failures.append(Failure(url: url, message: L("The file is too large (at most 12 MB).")))
+                    continue
+                }
                 guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
                     failures.append(Failure(url: url, message: L("The file cannot be read as text.")))
                     continue
@@ -93,6 +122,85 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         }
         let scenes = byID.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return (scenes, failures)
+    }
+
+    // MARK: What a scene carries
+
+    /// What opens a block attached to a scene. After the code, a file may end with blocks
+    /// "/* tmviz <kind> <name>", a body in Base64, then "*/". Pictures are of kind "image";
+    /// a kind this version does not know is passed over, so that a file made for a later one still plays.
+    public static let blockOpening = "/* tmviz "
+
+    /// The code of a scene and the pictures that follow it.
+    static func detach(_ text: String, url: URL) throws -> (code: String, images: [Picture]) {
+        guard let first = text.range(of: blockOpening) else { return (text, []) }
+        let malformed = Failure(url: url, message: L("A block at the end of the file is malformed."))
+        var images: [Picture] = []
+        var rest = text[first.lowerBound...]
+        while true {
+            rest = rest.drop { $0.isWhitespace }
+            if rest.isEmpty { break }
+            // Blocks follow one another to the end: nothing else comes after the first.
+            guard rest.hasPrefix(blockOpening), let close = rest.range(of: "*/"), let line = rest[..<close.lowerBound].firstIndex(where: \.isNewline) else { throw malformed }
+            let words = rest[rest.index(rest.startIndex, offsetBy: blockOpening.count)..<line].split(separator: " ")
+            guard words.count == 2 else { throw malformed }
+            let name = String(words[1])
+            guard (1...32).contains(name.count), name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }) else { throw malformed }
+            if words[0] == "image" {
+                guard images.count < mostImages else { throw Failure(url: url, message: L("A scene holds at most 4 images.")) }
+                guard !images.contains(where: { $0.name == name }) else { throw Failure(url: url, message: L("Two images are named “%@”.", name)) }
+                let unreadable = Failure(url: url, message: L("The image “%@” cannot be read.", name))
+                let tooLarge = Failure(url: url, message: L("The image “%@” is too large (at most 4096 points a side and 4 MB).", name))
+                let body = rest[rest.index(after: line)..<close.lowerBound]
+                // The size is known from the length of the text: what is too heavy is not even decoded.
+                guard body.utf8.count / 4 * 3 <= heaviestImage + (1 << 16) else { throw tooLarge }
+                guard let data = Data(base64Encoded: String(body), options: .ignoreUnknownCharacters), !data.isEmpty else { throw unreadable }
+                guard data.count <= heaviestImage else { throw tooLarge }
+                // Its width and height are read from its first bytes, before anything is drawn from it.
+                guard let size = pixels(of: data) else { throw unreadable }
+                guard size.width <= widestImage, size.height <= widestImage else { throw tooLarge }
+                guard !turned(data) else { throw Failure(url: url, message: L("The image “%@” is turned by a tag in its file: save it again upright.", name)) }
+                images.append(Picture(name: name, data: data, width: size.width, height: size.height))
+                guard images.reduce(0, { $0 + $1.width * $1.height }) <= mostPoints else {
+                    throw Failure(url: url, message: L("The images of a scene are too large together (at most 16,777,216 pixels in all)."))
+                }
+            }
+            rest = rest[close.upperBound...]
+        }
+        return (String(text[..<first.lowerBound]), images)
+    }
+
+    /// The width and height an image file announces, or nil when it is not one this Mac reads.
+    public static func pixels(of data: Data) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0,
+              let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = facts[kCGImagePropertyPixelWidth] as? Int, let height = facts[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0 else { return nil }
+        return (width, height)
+    }
+
+    /// Whether an image file says it is to be shown turned or mirrored, as cameras write it. The graphics card
+    /// reads no such file: a scene carries its pictures upright.
+    public static func turned(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let way = facts[kCGImagePropertyOrientation] as? Int else { return false }
+        return way != 1
+    }
+
+    /// The text of a scene with one more picture after it, or with the one of that name replaced.
+    public static func attaching(_ data: Data, named name: String, to text: String) -> String {
+        let bare = removing(image: name, from: text)
+        let encoded = data.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed])
+        return bare.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n" + blockOpening + "image " + name + "\n" + encoded + "\n*/\n"
+    }
+
+    /// The text of a scene without the picture of that name.
+    public static func removing(image name: String, from text: String) -> String {
+        let opening = blockOpening + "image " + name + "\n"
+        guard let start = text.range(of: opening), let close = text.range(of: "*/", range: start.upperBound..<text.endIndex) else { return text }
+        let before = text[..<start.lowerBound], after = text[close.upperBound...].drop { $0.isWhitespace }
+        return before.trimmingCharacters(in: .whitespacesAndNewlines) + "\n" + (after.isEmpty ? "" : "\n" + after)
     }
 
     /// Who made it, which version and when, on one line: only what the header gives.
@@ -113,18 +221,37 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public static let contract: [String] = [
         "s.time", "s.resolution", "s.aspect", "s.position", "s.duration", "s.playing",
         "s.level", "s.bass", "s.mid", "s.treble", "s.beat", "s.flow",
-        "spectrum", "peak", "wave", "curve", "history", "cover", "title", "artist", "nameplate", "previous", "centered", "hue", "glow",
+        "spectrum", "peak", "wave", "curve", "history", "cover", "image", "imageAspect", "title", "artist", "nameplate", "previous", "centered", "hue", "glow",
     ]
 
     /// The number of lines put before the scene's own text.
     public static var preludeLines: Int { prelude.components(separatedBy: "\n").count - 1 }
 
     /// The scene wrapped in what feeds it and what calls it. Errors are reported with the scene's own line numbers.
-    public var metalSource: String { SceneFile.prelude + "#line 1\n" + source + "\n" + SceneFile.epilogue }
+    public var metalSource: String {
+        // Each picture has a constant of its name, so that the code does not depend on their order: IMG_plate.
+        let named = images.enumerated().map { "constant int IMG_\($0.element.name) = \($0.offset);\n" }.joined()
+        return SceneFile.prelude + named + "#line 1\n" + code + "\n" + SceneFile.epilogue
+    }
 
     public static let prelude = """
     #include <metal_stdlib>
     using namespace metal;
+
+    // A soft edge from a to b, whichever of the two is the larger: the language leaves the
+    // result open when a is above b, and scenes are written both ways. Every card now agrees.
+    static float tm_smoothstep(float a, float b, float x) {
+        float d = b - a;
+        float t = d == 0.0 ? step(a, x) : clamp((x - a) / d, 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
+    }
+    static float2 tm_smoothstep(float a, float b, float2 x) { return float2(tm_smoothstep(a, b, x.x), tm_smoothstep(a, b, x.y)); }
+    static float3 tm_smoothstep(float a, float b, float3 x) { return float3(tm_smoothstep(a, b, x.x), tm_smoothstep(a, b, x.y), tm_smoothstep(a, b, x.z)); }
+    static float4 tm_smoothstep(float a, float b, float4 x) { return float4(tm_smoothstep(a, b, x.x), tm_smoothstep(a, b, x.y), tm_smoothstep(a, b, x.z), tm_smoothstep(a, b, x.w)); }
+    static float2 tm_smoothstep(float2 a, float2 b, float2 x) { return float2(tm_smoothstep(a.x, b.x, x.x), tm_smoothstep(a.y, b.y, x.y)); }
+    static float3 tm_smoothstep(float3 a, float3 b, float3 x) { return float3(tm_smoothstep(a.x, b.x, x.x), tm_smoothstep(a.y, b.y, x.y), tm_smoothstep(a.z, b.z, x.z)); }
+    static float4 tm_smoothstep(float4 a, float4 b, float4 x) { return float4(tm_smoothstep(a.x, b.x, x.x), tm_smoothstep(a.y, b.y, x.y), tm_smoothstep(a.z, b.z, x.z), tm_smoothstep(a.w, b.w, x.w)); }
+    #define smoothstep tm_smoothstep
 
     struct Scene {
         float time;
@@ -145,6 +272,10 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         texture2d<float> tm_cover;
         texture2d<float> tm_previous;
         texture2d<float> tm_words;
+        texture2d<float> tm_image0;
+        texture2d<float> tm_image1;
+        texture2d<float> tm_image2;
+        texture2d<float> tm_image3;
         sampler tm_sampler;
         float tm_head;
         float tm_cover_there;
@@ -217,6 +348,32 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     static float4 cover(Scene s, float2 uv) {
         if (s.tm_cover_there < 0.5 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return float4(0.0); }
         return s.tm_cover.sample(s.tm_sampler, float2(uv.x, 1.0 - uv.y));
+    }
+
+    // A picture the scene carries: its colour at uv, from 0 to 1 across it, and how opaque it is there.
+    // n is its number, 0 for the first of the file. Nothing outside it, nor when there is no such picture.
+    constexpr sampler tm_smooth(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    static float4 image(Scene s, int n, float2 uv) {
+        // Read first, masked after: reading inside the test would leave the card unsure of how
+        // fine a copy of the picture to use along its edge, and draw a line there.
+        float2 at = float2(uv.x, 1.0 - uv.y);
+        float4 read = float4(0.0);
+        if (n == 0) { read = s.tm_image0.sample(tm_smooth, at); }
+        else if (n == 1) { read = s.tm_image1.sample(tm_smooth, at); }
+        else if (n == 2) { read = s.tm_image2.sample(tm_smooth, at); }
+        else if (n == 3) { read = s.tm_image3.sample(tm_smooth, at); }
+        float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+        // Kept multiplied by its opacity on the card (see Picture.bytes); given back apart from it.
+        return float4(read.a > 0.0 ? read.rgb / read.a : float3(0.0), read.a) * inside;
+    }
+
+    // Its width divided by its height; 1 when there is no such picture.
+    static float imageAspect(Scene s, int n) {
+        if (n == 0) { return float(s.tm_image0.get_width()) / float(s.tm_image0.get_height()); }
+        if (n == 1) { return float(s.tm_image1.get_width()) / float(s.tm_image1.get_height()); }
+        if (n == 2) { return float(s.tm_image2.get_width()) / float(s.tm_image2.get_height()); }
+        if (n == 3) { return float(s.tm_image3.get_width()) / float(s.tm_image3.get_height()); }
+        return 1.0;
     }
 
     // The name of the track, written by hand: how much ink there is at uv, from 0 to 1.
@@ -295,6 +452,10 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
                                 texture2d<float> coverTexture [[texture(3)]],
                                 texture2d<float> previousTexture [[texture(4)]],
                                 texture2d<float> wordsTexture [[texture(5)]],
+                                texture2d<float> image0 [[texture(6)]],
+                                texture2d<float> image1 [[texture(7)]],
+                                texture2d<float> image2 [[texture(8)]],
+                                texture2d<float> image3 [[texture(9)]],
                                 sampler linear [[sampler(0)]]) {
         Scene s;
         s.time = u.time;
@@ -315,6 +476,10 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         s.tm_cover = coverTexture;
         s.tm_previous = previousTexture;
         s.tm_words = wordsTexture;
+        s.tm_image0 = image0;
+        s.tm_image1 = image1;
+        s.tm_image2 = image2;
+        s.tm_image3 = image3;
         s.tm_sampler = linear;
         s.tm_head = u.head;
         s.tm_cover_there = u.coverThere;

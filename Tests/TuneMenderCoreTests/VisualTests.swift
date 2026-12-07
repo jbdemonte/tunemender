@@ -1,5 +1,6 @@
 import XCTest
 import Metal
+import MetalKit
 @testable import TuneMenderCore
 
 final class SpectrumTests: XCTestCase {
@@ -264,8 +265,9 @@ final class SceneDocTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneDocTests.docs.appendingPathComponent("examples"), added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback"])
-        XCTAssertEqual(result.scenes.count, 3)
+        XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback", "picture"])
+        XCTAssertEqual(result.scenes.count, 4)
+        XCTAssertEqual(result.scenes.first { $0.id == "picture" }?.images.map(\.name), ["ball"])
         for scene in result.scenes { XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id) }
     }
 }
@@ -304,6 +306,7 @@ final class SceneRenderTests: XCTestCase {
         look.minFilter = .linear; look.magFilter = .linear
         let sampler = device.makeSamplerState(descriptor: look)!
         let folder = ProcessInfo.processInfo.environment["TUNEMENDER_RENDER"].map { URL(fileURLWithPath: $0) }
+        let blank = texture(.rgba8Unorm, 1, 1)
 
         let shipped = SceneFile.load(shipped: SceneFileTests.root.appendingPathComponent("Visualizations"), added: nil).scenes
         for scene in shipped {
@@ -317,6 +320,7 @@ final class SceneRenderTests: XCTestCase {
             let targets = [texture(.rgba16Float, width, height, target: true), texture(.rgba16Float, width, height, target: true)]
             var uniforms = Uniforms()
             uniforms.resolution = SIMD2(Float(width), Float(height))
+            let carried = try scene.images.map { try XCTUnwrap($0.texture(on: device, with: queue)) }
 
             for frame in 0..<frames {
                 let t = Float(frame) / 60 + (timesFile == nil ? 0 : 20)
@@ -352,6 +356,7 @@ final class SceneRenderTests: XCTestCase {
                 encoder.setRenderPipelineState(pipeline)
                 encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
                 encoder.setFragmentTextures([spectrum, wave, history, cover, targets[(frame + 1) % 2], words], range: 0..<6)
+                for number in 0..<SceneFile.mostImages { encoder.setFragmentTexture(number < carried.count ? carried[number] : blank, index: 6 + number) }
                 encoder.setFragmentSamplerState(sampler, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()
@@ -396,6 +401,107 @@ final class SceneRenderTests: XCTestCase {
             let lines = times.sorted { $0.1 > $1.1 }.map { String(format: "%7.1f ms  %@", $0.1 * 1000, $0.0) }
             try lines.joined(separator: "\n").write(toFile: timesFile, atomically: true, encoding: .utf8)
         }
+    }
+
+    /// A PNG of the points given, row by row from the top, each as red, green, blue, opacity.
+    static func png(_ points: [[UInt8]], width: Int) -> Data {
+        let height = points.count / width
+        let provider = CGDataProvider(data: Data(points.flatMap { $0 }) as CFData)!
+        let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        let out = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationFinalize(destination)
+        return out as Data
+    }
+
+    /// One picture of a scene, on as many points as asked: red, green, blue, opacity of each, row by row from the top.
+    private func drawn(_ scene: SceneFile, width: Int, height: Int) throws -> [[Float]] {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("no Metal device") }
+        func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, target: Bool = false) -> MTLTexture {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
+            d.usage = target ? [.renderTarget, .shaderRead] : [.shaderRead]
+            d.storageMode = .shared
+            return device.makeTexture(descriptor: d)!
+        }
+        let library = try device.makeLibrary(source: scene.metalSource, options: nil)
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = library.makeFunction(name: "tm_vertex")
+        descriptor.fragmentFunction = library.makeFunction(name: "tm_fragment")
+        descriptor.colorAttachments[0].pixelFormat = .rgba16Float
+        let pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+        let target = texture(.rgba16Float, width, height, target: true), blank = texture(.rgba8Unorm, 1, 1)
+        let carried = try scene.images.map { try XCTUnwrap($0.texture(on: device, with: queue)) }
+        var uniforms = Uniforms()
+        uniforms.resolution = SIMD2(Float(width), Float(height))
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        let buffer = queue.makeCommandBuffer()!, encoder = buffer.makeRenderCommandEncoder(descriptor: pass)!
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+        encoder.setFragmentTextures([texture(.r32Float, 64, 2), texture(.rg32Float, 1024, 1), texture(.r32Float, 64, 128), blank, blank, texture(.r8Unorm, 2, 2)], range: 0..<6)
+        for number in 0..<SceneFile.mostImages { encoder.setFragmentTexture(number < carried.count ? carried[number] : blank, index: 6 + number) }
+        encoder.setFragmentSamplerState(device.makeSamplerState(descriptor: MTLSamplerDescriptor())!, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        buffer.commit()
+        buffer.waitUntilCompleted()
+        var halves = [Float16](repeating: 0, count: width * height * 4)
+        target.getBytes(&halves, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        return (0..<(width * height)).map { point in (0..<4).map { Float(halves[point * 4 + $0]) } }
+    }
+
+    func testASceneReadsThePicturesItCarries() throws {
+        // Four points: red and green above, blue and nothing below; then a second picture, twice as wide as tall.
+        let first = SceneRenderTests.png([[255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [0, 0, 0, 0]], width: 2)
+        let second = SceneRenderTests.png(Array(repeating: [255, 255, 255, 255], count: 8), width: 4)
+        let header = "// tmviz 1\n// name: Carried\n"
+        func scene(_ body: String) throws -> SceneFile {
+            let text = SceneFile.attaching(second, named: "wide", to: SceneFile.attaching(first, named: "four", to: header + body))
+            return try SceneFile.parse(text, url: URL(fileURLWithPath: "/x/carried.tmviz"), builtIn: false)
+        }
+        // The picture comes out as it went in: its top at the top, its left on the left, its hole a hole.
+        let seen = try drawn(try scene("float4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"), width: 2, height: 2)
+        let wanted: [[Float]] = [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1], [0, 0, 0, 0]]
+        for (point, colour) in wanted.enumerated() {
+            for channel in 0..<4 { XCTAssertEqual(seen[point][channel], colour[channel], accuracy: 0.02, "point \(point), channel \(channel)") }
+        }
+        // Their shapes are known; a picture that is not there is square and empty, and so is one asked beyond the last.
+        let facts = try drawn(try scene("float4 scene(Scene s, float2 uv) { return float4(imageAspect(s, 0), imageAspect(s, 1), imageAspect(s, 2) + image(s, 2, uv).a + image(s, 7, uv).a, imageAspect(s, 7)); }\n"), width: 2, height: 2)
+        XCTAssertEqual(facts[0], [1, 2, 1, 1])
+        // By name as by number; and a soft edge is the same whichever of its two ends is given first.
+        let named = try drawn(try scene("float4 scene(Scene s, float2 uv) { return float4(imageAspect(s, IMG_wide), smoothstep(0.75, 0.25, 0.375), smoothstep(0.25, 0.75, 0.375), smoothstep(0.5, 0.5, 0.6)); }\n"), width: 1, height: 1)[0]
+        XCTAssertEqual(named[0], 2)
+        XCTAssertEqual(named[1], 0.84375, accuracy: 0.001)
+        XCTAssertEqual(named[2], 0.15625, accuracy: 0.001)
+        XCTAssertEqual(named[3], 1)
+        // Between a point of a picture and a hole beside it, the colour of the picture, fainter: no dark line
+        // around what is cut out. And a point half there keeps its full colour.
+        let edge = SceneRenderTests.png([[255, 0, 0, 255], [0, 0, 0, 0]], width: 2), faint = SceneRenderTests.png([[128, 0, 0, 128]], width: 1)
+        let cut = SceneFile.attaching(faint, named: "faint", to: SceneFile.attaching(edge, named: "edge", to: header + "float4 scene(Scene s, float2 uv) { return uv.x < 0.5 ? image(s, 0, float2(0.5, 0.5)) : image(s, 1, float2(0.5, 0.5)); }\n"))
+        let border = try drawn(try SceneFile.parse(cut, url: URL(fileURLWithPath: "/x/cut.tmviz"), builtIn: false), width: 2, height: 1)
+        for (point, wanted) in [[1, 0, 0, 0.5], [1, 0, 0, 0.5]].enumerated() {
+            for channel in 0..<4 { XCTAssertEqual(border[point][channel], Float(wanted[channel]), accuracy: 0.02, "point \(point), channel \(channel)") }
+        }
+        // On vectors as on numbers, bound by bound.
+        let vectors = try drawn(try scene("float4 scene(Scene s, float2 uv) { float3 v = smoothstep(float3(0.75, 0.25, 0.5), float3(0.25, 0.75, 0.5), float3(0.375, 0.375, 0.4)); float2 w = smoothstep(0.75, 0.25, float2(0.375, 0.9)); return float4(v.x, v.y, v.z, w.x + w.y); }\n"), width: 1, height: 1)[0]
+        XCTAssertEqual(vectors[0], 0.84375, accuracy: 0.001)
+        XCTAssertEqual(vectors[1], 0.15625, accuracy: 0.001)
+        XCTAssertEqual(vectors[2], 0)
+        XCTAssertEqual(vectors[3], 0.84375, accuracy: 0.001)
+        // The recipe of the guide to show a whole picture: the wide one, in a square, leaves a band above and below.
+        let whole = try drawn(try scene("float4 scene(Scene s, float2 uv) { float a = imageAspect(s, IMG_wide); float h = min(1.0, s.aspect / a); return image(s, IMG_wide, centered(s, uv) / (2.0 * h * float2(a, 1.0)) + 0.5); }\n"), width: 4, height: 4)
+        XCTAssertEqual(whole.map { $0[3] }, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0])
+        let half = SceneRenderTests.png([[128, 128, 128, 128]], width: 1)
+        let veil = try SceneFile.parse(SceneFile.attaching(half, named: "veil", to: header + "float4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"), url: URL(fileURLWithPath: "/x/v.tmviz"), builtIn: false)
+        // Colour and opacity come apart: a white veil half there is white, and half opaque.
+        let through = try drawn(veil, width: 1, height: 1)[0]
+        XCTAssertEqual(through[0], 1, accuracy: 0.02)
+        XCTAssertEqual(through[3], 0.5, accuracy: 0.02)
     }
 }
 
@@ -454,6 +560,16 @@ final class SceneImportTests: XCTestCase {
 
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: folder) }
 
+    func testOneDropBringsOnlySoMuch() throws {
+        // What is read counts, archive or not: past the bound, the scenes that follow are left out and said so.
+        let files = try ["a", "b", "c"].map { try write(good, $0 + ".tmviz") }
+        let all = SceneImport.gather(files)
+        XCTAssertEqual(all.candidates.map(\.stem), ["a", "b", "c"])
+        let some = SceneImport.gather(files, atMost: good.utf8.count * 2)
+        XCTAssertEqual(some.candidates.map(\.stem), ["a", "b"])
+        XCTAssertEqual(some.failures.map(\.message), [L("Too much at once: this scene was left out.")])
+    }
+
     private func write(_ text: String, _ name: String, in sub: String = "") throws -> URL {
         let place = sub.isEmpty ? folder! : folder.appendingPathComponent(sub)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
@@ -491,6 +607,73 @@ final class SceneImportTests: XCTestCase {
         XCTAssertEqual(try SceneFile.parse("// tmviz 1\n// name: Mine\n" + body, url: here, builtIn: false).credit, "")
     }
 
+    func testPicturesFollowTheCodeOfAScene() throws {
+        let here = URL(fileURLWithPath: "/x/mine.tmviz")
+        let code = "// tmviz 1\n// name: Mine\nfloat4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"
+        let dot = SceneRenderTests.png([[255, 0, 0, 255]], width: 1)
+        let wide = SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 6), width: 3)
+        // None: the code is the whole text.
+        let bare = try SceneFile.parse(code, url: here, builtIn: false)
+        XCTAssertEqual(bare.code, code)
+        XCTAssertEqual(bare.images, [])
+        // Two, in their order, with their sizes; the code handed to the compiler stops before them, line for line.
+        let two = SceneFile.attaching(wide, named: "wide", to: SceneFile.attaching(dot, named: "dot", to: code))
+        let scene = try SceneFile.parse(two, url: here, builtIn: false)
+        XCTAssertEqual(scene.images.map(\.name), ["dot", "wide"])
+        XCTAssertEqual(scene.images.map(\.data), [dot, wide])
+        XCTAssertEqual([scene.images[1].width, scene.images[1].height], [3, 2])
+        XCTAssertFalse(scene.code.contains("tmviz image"))
+        XCTAssertTrue(scene.code.hasPrefix(code.trimmingCharacters(in: .newlines)))
+        XCTAssertFalse(scene.metalSource.contains(dot.base64EncodedString().prefix(40)))
+        XCTAssertEqual(scene.source, two)
+        // A picture of the same name takes the place of the first; one is taken away and the other stays.
+        let again = try SceneFile.parse(SceneFile.attaching(wide, named: "dot", to: two), url: here, builtIn: false)
+        XCTAssertEqual(again.images.map(\.name), ["wide", "dot"])
+        XCTAssertEqual(again.images.map(\.data), [wide, wide])
+        let less = try SceneFile.parse(SceneFile.removing(image: "dot", from: two), url: here, builtIn: false)
+        XCTAssertEqual(less.images.map(\.name), ["wide"])
+        XCTAssertEqual(try SceneFile.parse(SceneFile.removing(image: "wide", from: SceneFile.removing(image: "dot", from: two)), url: here, builtIn: false).images, [])
+        // A block of a kind made for a later version is passed over.
+        let later = try SceneFile.parse(code + "\n/* tmviz font title\nAAAA\n*/\n" + SceneFile.blockOpening + "image dot\n" + dot.base64EncodedString() + "\n*/\n", url: here, builtIn: false)
+        XCTAssertEqual(later.images.map(\.name), ["dot"])
+        // What is refused, and why.
+        func refusal(_ text: String) -> String? {
+            do { _ = try SceneFile.parse(text, url: here, builtIn: false); return nil } catch { return (error as? SceneFile.Failure)?.message }
+        }
+        func block(_ name: String, _ data: Data) -> String { SceneFile.blockOpening + "image " + name + "\n" + data.base64EncodedString() + "\n*/\n" }
+        XCTAssertEqual(refusal(code + block("a", dot) + block("a", dot)), L("Two images are named “%@”.", "a"))
+        XCTAssertEqual(refusal(code + (0..<5).map { block("p\($0)", dot) }.joined()), L("A scene holds at most 4 images."))
+        XCTAssertEqual(refusal(code + block("a", Data("not an image".utf8))), L("The image “%@” cannot be read.", "a"))
+        XCTAssertEqual(refusal(code + SceneFile.blockOpening + "image a\n!!!!\n*/\n"), L("The image “%@” cannot be read.", "a"))
+        XCTAssertEqual(refusal(code + block("a", SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 4097), width: 4097))),
+                       L("The image “%@” is too large (at most 4096 points a side and 4 MB).", "a"))
+        XCTAssertEqual(refusal(code + SceneFile.blockOpening + "image a\n" + String(repeating: "A", count: (SceneFile.heaviestImage + (1 << 17)) / 3 * 4) + "\n*/\n"),
+                       L("The image “%@” is too large (at most 4096 points a side and 4 MB).", "a"))
+        // Each picture may be wide, but not all of them at once: the memory of the card is what counts.
+        let large = SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 3000 * 3000), width: 3000)
+        XCTAssertNil(refusal(code + block("a", large)))
+        XCTAssertEqual(refusal(code + block("a", large) + block("b", large)), L("The images of a scene are too large together (at most 16,777,216 pixels in all)."))
+        // A picture a camera marked as turned is refused, with the way out: the graphics card reads no such file.
+        let turned = NSMutableData()
+        let written = CGImageDestinationCreateWithData(turned, "public.jpeg" as CFString, 1, nil)!
+        let upright = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithData(large as CFData, nil)!, 0, nil)!
+        CGImageDestinationAddImage(written, upright, [kCGImagePropertyOrientation: 6] as CFDictionary)
+        CGImageDestinationFinalize(written)
+        XCTAssertTrue(SceneFile.turned(turned as Data))
+        XCTAssertFalse(SceneFile.turned(large))
+        XCTAssertEqual(refusal(code + block("a", turned as Data)), L("The image “%@” is turned by a tag in its file: save it again upright.", "a"))
+        // The constants follow the names when the order of the pictures changes.
+        let swapped = try SceneFile.parse(code + block("wide", dot) + block("dot", dot), url: URL(fileURLWithPath: "/x/s.tmviz"), builtIn: false)
+        XCTAssertTrue(swapped.metalSource.contains("constant int IMG_wide = 0;\nconstant int IMG_dot = 1;\n"))
+        // Pictures are known to the code by their names too.
+        XCTAssertTrue(scene.metalSource.contains("constant int IMG_dot = 0;\nconstant int IMG_wide = 1;\n#line 1\n"))
+        let malformed = L("A block at the end of the file is malformed.")
+        XCTAssertEqual(refusal(code + block("a", dot) + "float more;\n"), malformed)
+        XCTAssertEqual(refusal(code + SceneFile.blockOpening + "image a\n" + dot.base64EncodedString()), malformed)
+        XCTAssertEqual(refusal(code + block("bad name!", dot)), malformed)
+        XCTAssertEqual(refusal(code + SceneFile.blockOpening + "image\nAAAA\n*/\n"), malformed)
+    }
+
     func testARenamedSceneTakesAFileOfItsOwn() throws {
         XCTAssertEqual(SceneImport.stem(for: "Course d'été 2", else: "x", taken: []), "course-d-ete-2")
         XCTAssertEqual(SceneImport.stem(for: "Racing 1995", else: "x", taken: ["racing-1995", "racing-1995-2"]), "racing-1995-3")
@@ -498,6 +681,9 @@ final class SceneImportTests: XCTestCase {
         let renamed = SceneImport.named(good + "// name: not this one\n", "Mine")
         XCTAssertEqual(try SceneFile.parse(renamed, url: URL(fileURLWithPath: "/a.tmviz"), builtIn: false).name, "Mine")
         XCTAssertTrue(renamed.hasSuffix("// name: not this one\n"))
+        // What a scene carries goes with it under its new name.
+        let carrying = SceneFile.attaching(SceneRenderTests.png([[255, 0, 0, 255]], width: 1), named: "dot", to: good)
+        XCTAssertEqual(try SceneFile.parse(SceneImport.named(carrying, "Mine"), url: URL(fileURLWithPath: "/a.tmviz"), builtIn: false).images.map(\.name), ["dot"])
         XCTAssertEqual(renamed.components(separatedBy: "\n").count, (good + "// name: not this one\n").components(separatedBy: "\n").count)
     }
 

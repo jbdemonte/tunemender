@@ -17,16 +17,19 @@ you will have something moving on the screen in ten minutes.
 - **Scenes someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
   window of TuneMender. Each one plays with the music before anything is added: untick those you
   do not want (the arrows at the corner of a picture show it in large, one scene at a time), then **Add** copies the others into the folder. A scene that bears the name of one you
-  already have takes its place, unless you change its name there: it is then added beside it. One that the graphics card refuses
-  is shown with its error and left out.
+  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another scene: `Bars.tmviz` takes the place of `bars.tmviz`. One that the graphics card refuses
+  is shown with its error and left out. One drop brings at most 96 MB of scenes: what is
+  beyond is left out, and said so.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
   choice of scenes (key `S` in full screen). Each time you save it, it is read again: keep
   TuneMender in full screen on one side, your editor on the other, and watch it change.
 - **What it can do.** Draw. It receives the music (levels, spectrum, signal, beat), the time,
-  the cover of the track and, if it asks, the picture it drew the frame before.
+  the cover of the track, the pictures it carries in its own file and, if it asks, the picture
+  it drew the frame before.
 - **What it cannot do.** Anything else. A scene runs on the graphics card: it cannot read or
-  write a file, reach the network, or run a program. A scene someone sent you can harm neither
-  your music nor your Mac. The worst it can do is be slow, and TuneMender then sets it aside.
+  write a file, reach the network, or run a program. A scene someone sent you has no way to
+  your music or your files. What it can do is ask too much of the graphics card: TuneMender
+  bounds what a scene may carry, draws a slow one smaller, then sets it aside.
 
 Any text editor will do: TextEdit (in plain text: **Format › Make Plain Text**), BBEdit, Visual
 Studio Code…
@@ -106,6 +109,7 @@ A disc now pumps with the low end.
 - `s.bass` is the level of the low frequencies, from 0 to 1.
 - `length(p)` is the distance to the centre. `smoothstep(a, b, x)` goes smoothly from 0 to 1
   as `x` goes from `a` to `b`: here it is 1 inside the disc and 0 outside, with a soft edge.
+  `a` may be the larger of the two, as here: TuneMender makes that work the same on every Mac.
 - `hue(h)` is a colour of the rainbow.
 
 ### Step 4: draw the spectrum
@@ -150,8 +154,9 @@ The header is the run of `//` lines at the top of the file, before the first lin
 | `// license: …` | no | The terms you share it under, in a few words: `CC BY 4.0`, `MIT`, `All rights reserved`. |
 | `// feedback: true` | no | Gives the scene the picture it drew the frame before, through `previous`. |
 
-The name of the file is the identity of the scene: two files named `bars.tmviz` are the same
-scene. A file of yours named like a supplied scene replaces it, so use your own names, or use
+The name of the file is the identity of the scene, not the name shown: two files named
+`bars.tmviz` are the same scene, whatever their `// name:` lines say, and the second replaces
+the first. A file of yours named like a supplied scene replaces it, so use your own names, or use
 **Duplicate to modify** in Settings to start from a supplied scene under a new name.
 
 After the header comes the code. It must contain this function, exactly:
@@ -185,7 +190,7 @@ You may write other functions above it and call them from `scene`; start them wi
 | Field | Type | Range | What it is |
 |---|---|---|---|
 | `s.time` | `float` | 0 and up | Seconds this scene has been playing. It stops while the music is paused. |
-| `s.resolution` | `float2` | points | Width and height of the picture being drawn. |
+| `s.resolution` | `float2` | pixels | Width and height of the picture being drawn: the pixels the graphics card really fills, which are fewer than those of the screen when the window is large or the scene slow. |
 | `s.aspect` | `float` | about 1.3 to 2.4 | Width divided by height. |
 | `s.position` | `float` | 0 to `s.duration` | Where the track is, in seconds. |
 | `s.duration` | `float` | seconds | Length of the track. |
@@ -212,6 +217,8 @@ A position must only ever grow: `s.flow` is that position, already added up for 
 | `curve(s, x)` | `float2`, -1 to 1 | The same signal with its roughness smoothed away: a supple line where `wave` gives a jagged one. |
 | `history(s, x, age)` | `float`, 0 to 1 | The spectrum of the recent past: `age` 0 is now, `age` 1 is about four seconds ago. |
 | `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
+| `image(s, n, uv)` | `float4` | The picture number `n` that the scene carries (0 for the first, or the constant of its name, `IMG_plate`) at `uv` (0 to 1). Its fourth number is how opaque the picture is there; 0 outside it, or when there is no such picture. See [Pictures](#pictures-carried-by-a-scene). |
+| `imageAspect(s, n)` | `float` | The width of that picture divided by its height; 1 when there is no such picture. |
 | `title(s, uv)` | `float`, 0 to 1 | The name of the track, written by hand: how much ink there is at `uv`. `uv` goes from 0 to 1 across a strip eight times as wide as it is tall, with the writing in the middle of it; 0 outside it or when nothing plays. |
 | `artist(s, uv)` | `float`, 0 to 1 | The name of who plays it, written the same way on a strip of the same shape. |
 | `nameplate(s, uv)` | `float`, 0 to 1 | The name of the track in printed capitals, heavy and slanted, as on the front of a machine; on a strip of the same shape. |
@@ -241,6 +248,11 @@ float line = glow(abs(uv.y - 0.5), 0.01);  // a lit horizontal line
 shown as 1. The fourth number is never shown, but it is kept and comes back in
 `previous(s, uv).a`: a scene with feedback can use it to remember one number per point (the
 supplied scene *Fire* keeps its heat there).
+
+What `previous` gives starts at zero everywhere, opacity included, when the scene comes on, and
+again each time the size it is drawn at changes: a window resized, or a slow scene drawn
+smaller. A change of track does not empty it. It keeps what you returned as it was, numbers
+above 1 and below 0 included (16 bits a channel): fade it, or it adds up.
 
 ## The language on one page
 
@@ -298,7 +310,7 @@ static float ring(float2 p, float radius) {
 |---|---|
 | `vec2`, `vec3`, `vec4` | `float2`, `float3`, `float4` |
 | `mat2` | `float2x2` |
-| `mod(a, b)` | `fmod(a, b)` |
+| `mod(a, b)` | `fmod(a, b)` when `a` is never negative and `b` is positive; otherwise `a - b * floor(a / b)`, which is what `mod` does (`fmod` keeps the sign of `a`) |
 | `atan(y, x)` | `atan2(y, x)` |
 | `void mainImage(out vec4 c, in vec2 fragCoord)` | `float4 scene(Scene s, float2 uv)`, and `return` the colour |
 | `fragCoord` | `uv * s.resolution` |
@@ -307,6 +319,13 @@ static float ring(float2 p, float radius) {
 | `texture(iChannel0, uv)` for audio | `spectrum(s, x)` and `wave(s, x)` |
 | a second buffer for feedback | `// feedback: true` and `previous(s, uv)` |
 | `const float X = …;` at the top of the file | `constant float X = …;` |
+
+**Names to leave alone.** The language already has functions called `step`, `round`, `sign`,
+`length`, `mix`, `clamp`, `fract`, `min`, `max`, `abs` and the like, and types called `half`,
+`sampler`, `texture`: a variable of one of those names hides it, and the error shows up lines
+further. `metal`, `kernel`, `thread`, `vertex` and `fragment` belong to the language too.
+The functions of the table above (`spectrum`, `cover`, `image`…), `Scene`, `scene`, and every
+name that starts with `tm_` or `IMG_` belong to TuneMender.
 
 ## Recipes
 
@@ -436,6 +455,27 @@ float4 scene(Scene s, float2 uv) {
 }
 ```
 
+### Light added as light
+
+The colours you read and return are those of the screen (sRGB), and adding two of them is not
+adding two lights: glows come out a little flat. For a lamp, a reflection or a glass, go to light, add there, and come back.
+Nothing obliges you to: every supplied scene mixes the colours of the screen directly.
+
+```tmviz
+// tmviz 1
+// name: Recipe - light added as light
+
+static float3 toLight(float3 c) { return pow(max(c, 0.0), float3(2.2)); }           // from the screen to light
+static float3 toScreen(float3 c) { return pow(max(c, 0.0), float3(1.0 / 2.2)); }    // and back
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 wall = toLight(hue(0.6) * 0.35);
+    float3 lamp = float3(1.0, 0.5, 0.1) * exp(-length(p) * 3.0) * (0.2 + s.bass);
+    return float4(toScreen(wall + lamp), 1.0);
+}
+```
+
 ## When it does not work
 
 **Where the error is shown.** Open **Settings › Visualizations**. A scene with a mistake stays
@@ -457,6 +497,15 @@ line 5:12: error: use of undeclared identifier 'nothing'
 |---|---|---|
 | The first line must be “// tmviz 1”. | The file starts with something else, even an empty line of code or a title. | Put `// tmviz 1` on the very first line. |
 | The line “// name: …” is missing from the header. | No name. | Add `// name: My scene` under the first line. |
+| A block at the end of the file is malformed. | A `/* tmviz …` block has no `*/`, a name with other signs than letters, figures and `_`, or something written after it. | Keep the blocks last in the file, each closed by `*/`; or take the picture out and put it back with **Add an image…**. |
+| The image “…” cannot be read. | The Base64 is damaged, or the file is not a PNG, JPEG, WebP or HEIC image. | Put the picture in again from its original file. |
+| The image “…” is too large (at most 4096 points a side and 4 MB). | The picture is beyond what a scene may carry. | Make it smaller, or add it with **Add an image…**, which does it for you. |
+| The image “…” is turned by a tag in its file: save it again upright. | A camera wrote the picture lying down, with a mark that says how to turn it; the graphics card reads no such mark. | Add it with **Add an image…**, which writes it upright, or export it again from an image editor. |
+| `use of undeclared identifier 'IMG_…'` | The code names a picture the file no longer carries, or carries under another name. | Put the picture back, or change the name in the code. |
+| A scene holds at most 4 images. / Two images are named “…”. | Too many blocks, or the same name twice. | Remove one, or rename it. |
+| The images of a scene are too large together (at most 16,777,216 pixels in all). | Their widths times their heights add up to too much memory on the graphics card. | Make the largest ones smaller. |
+| Too much at once: this scene was left out. | The scenes dropped together weigh more than 96 MB. | Drop the ones left out again, on their own. |
+| The file is too large (at most 12 MB). | Code and pictures together are too heavy. | Use JPEG or WebP for the pictures that need no transparency. |
 | `use of undeclared identifier 'vec3'` | A GLSL type. | Use `float3` (see the table above). |
 | `use of undeclared identifier 'x'` | A name that was never declared, or a typo. | Declare it (`float x = …;`) or correct it. |
 | `no matching function for call to 'mod'` / `'atan'` | A GLSL function. | `fmod(a, b)`, `atan2(y, x)`. |
@@ -479,19 +528,95 @@ the number of points: shorten the loops (64 turns is already a lot), and call `p
 any scene offers **Duplicate to modify**: it copies the scene into your folder under a new
 name. **Show the file** reveals any scene, supplied ones included, so that you can read it.
 
+## Pictures carried by a scene
+
+Some things are better shown than computed: the body of a machine, a texture, a drawing. A
+scene may carry up to four pictures, and draw over them only what lives with the music.
+
+A picture is written **after the code**, at the end of the file, as a block of comment:
+
+```
+/* tmviz image plate
+iVBORw0KGgoAAAANSUhEUgAA…        (the image file, in Base64, on as many lines as you like)
+*/
+```
+
+- `plate` is its name: letters, figures and `_`, 32 at most, each name once in a file.
+- The body is the image file as it is — PNG, JPEG, WebP or HEIC — in Base64.
+- You need not write it by hand: in **Settings › Visualizations**, the **…** menu of a scene of
+  yours has **Add an image…**, which writes the block (and makes the picture smaller if it is
+  beyond the limits), and **Remove the image**.
+- The code reads pictures by number, in the order of the file: `image(s, 0, uv)` is the first.
+  Each also has a constant of its name, `IMG_plate` here, so that `image(s, IMG_plate, uv)`
+  keeps working when you change their order.
+- Limits: four pictures; each image file at most 4 MB (4 × 1024 × 1024 bytes, before Base64,
+  which makes it a third longer) and 4096 pixels a side; all the pictures of a scene together
+  at most 16 777 216 pixels, width times height summed (one of 4096 × 4096, or four of
+  2048 × 2048: about 85 MB on the graphics card); the whole `.tmviz` at most 12 MB.
+- Colours are those of the file, in sRGB: a picture saved with another colour profile is
+  converted to it, one without a profile is taken as it is. A picture used as a mask (one light
+  per channel, say), saved without a profile or in sRGB, comes out as painted. Opacity is apart
+  from colour (not multiplied into it): `mix(behind, picture.rgb, picture.a)` lays a picture
+  over what is behind, with no dark line around what is cut out. Where a picture is fully
+  transparent it has no colour: do not hide numbers there. The numbers you read are the
+  sRGB ones of the file, not made linear, and what you return is shown as it is, as sRGB:
+  nothing is converted on the way in or out, and mixing is done on those numbers. A picture is read smoothly, with
+  smaller copies of itself that keep it clean when drawn small. Its top is at `uv.y = 1`.
+- A picture must be upright in its file. A photograph a camera marked as turned is refused
+  when written by hand; **Add an image…** writes it upright for you.
+- Nothing may follow the blocks. The compiler never sees them: the line numbers of errors do
+  not change.
+
+```tmviz
+// tmviz 1
+// name: Recipe - picture
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float2 inside = p / float2(0.8 * imageAspect(s, 0), 0.8) + 0.5;   // the picture keeps its shape
+    float4 plate = image(s, 0, inside);
+    float3 back = hue(s.time * 0.02) * 0.3 * s.level;
+    float3 lamp = float3(1.0, 0.5, 0.1) * exp(-length(p) * 4.0) * s.bass;  // drawn over it
+    return float4(mix(back, plate.rgb, plate.a) + lamp, 1.0);
+}
+```
+
+The recipe above gives the picture a height of 0.8 in the units of `centered`, where the window
+is 2 tall (so 40 % of its height), whatever its width: a very wide one goes past the edges. To show a whole picture, as large as the window allows:
+
+```tmviz
+// tmviz 1
+// name: Recipe - whole picture
+
+float4 scene(Scene s, float2 uv) {
+    float a = imageAspect(s, 0);
+    float h = min(1.0, s.aspect / a);      // max instead of min fills the window, and crops
+    float4 plate = image(s, 0, centered(s, uv) / (2.0 * h * float2(a, 1.0)) + 0.5);
+    return float4(plate.rgb * plate.a, 1.0);
+}
+```
+
+The picture travels with the scene: only put in pictures you have the right to share, and say
+where they come from in the header (`// license: …`).
+
 ## Sharing a scene
 
 A scene is its one file: send it, and whoever receives it drops it in their folder of
-visualizations. Nothing else is needed, and nothing in it can harm their Mac.
+visualizations, or on the window of TuneMender. Nothing else is needed, and a scene has no
+way to their files or to the network.
 
 `// tmviz 1` is a promise: everything in this guide keeps working in later versions of
-TuneMender. If the format ever gains features that an older TuneMender cannot draw, scenes
-that use them will say `// tmviz 2`, and an older TuneMender will set them aside with a clear
-message instead of drawing them wrong.
+TuneMender. Blocks `/* tmviz <kind> <name>` at the end of a file are how the format grows: a
+kind that a TuneMender does not know is passed over, and the scene still plays. That holds
+for what a scene carries, not for what its code calls: a scene that calls a function a
+TuneMender does not have is refused by it with the error of the compiler, and set aside. The line is this: an addition that an older TuneMender refuses by itself stays in `tmviz 1`.
+A change that an older TuneMender would accept and draw wrong, or that would make a scene of
+today draw otherwise, is what `// tmviz 2` is for: an older TuneMender sets such scenes aside
+with a clear message.
 
 ## Examples to read
 
-Three scenes written to be read, each line explained, are in
-[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The hundred and forty-one
+Four scenes written to be read, each line explained, are in
+[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz`, `feedback.tmviz` and `picture.tmviz`. The hundred and forty-one
 supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
 are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

@@ -563,6 +563,13 @@ private struct SceneRow: View {
                 Menu {
                     Button(L("Show the file")) { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) }
                     Button(L("Duplicate to modify")) { visual.duplicate(scene) }
+                    if !scene.builtIn {
+                        Divider()
+                        Button(L("Add an image…")) { visual.addImage(to: scene) }.disabled(scene.images.count >= SceneFile.mostImages)
+                        ForEach(scene.images, id: \.name) { picture in
+                            Button(L("Remove the image “%@”", picture.name)) { visual.removeImage(picture.name, from: scene) }
+                        }
+                    }
                 } label: { Image(systemName: "ellipsis") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 Toggle("", isOn: Binding(get: { !visual.hidden.contains(scene.id) },
@@ -582,10 +589,14 @@ struct SceneCredit: View {
     let scene: SceneFile
 
     var body: some View {
-        if !scene.credit.isEmpty || !scene.license.isEmpty || scene.link != nil {
+        if !scene.credit.isEmpty || !scene.license.isEmpty || scene.link != nil || !scene.images.isEmpty {
             HStack(spacing: 8) {
                 if !scene.credit.isEmpty { Text(scene.credit).lineLimit(1) }
                 if !scene.license.isEmpty { Text(scene.license).lineLimit(1).padding(.horizontal, 5).padding(.vertical, 1).background(Color.primary.opacity(0.10), in: Capsule()) }
+                if !scene.images.isEmpty {
+                    Label("\(scene.images.count) · " + ByteCountFormatter.string(fromByteCount: Int64(scene.images.reduce(0) { $0 + $1.data.count }), countStyle: .file), systemImage: "photo")
+                        .lineLimit(1).help(scene.images.map(\.name).joined(separator: ", "))
+                }
                 if let link = scene.link { Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }.buttonStyle(.plain).foregroundStyle(Color.brand) }
             }
             .font(.caption).foregroundStyle(.secondary)

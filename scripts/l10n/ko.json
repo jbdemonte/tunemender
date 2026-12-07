@@ -810,6 +810,17 @@
   "Keep this scene": "이 장면 유지",
   "See it larger": "크게 보기",
   "Leave without adding these scenes?": "이 장면들을 추가하지 않고 나갈까요?",
-  "Change its name to keep both.": "둘 다 유지하려면 이름을 바꾸세요."
+  "Change its name to keep both.": "둘 다 유지하려면 이름을 바꾸세요.",
+  "The file is too large (at most 12 MB).": "파일이 너무 큽니다(최대 12MB).",
+  "A block at the end of the file is malformed.": "파일 끝의 블록 형식이 잘못되었습니다.",
+  "A scene holds at most 4 images.": "장면에는 이미지를 최대 4개까지 넣을 수 있습니다.",
+  "Two images are named “%@”.": "이름이 “%@”인 이미지가 두 개 있습니다.",
+  "The image “%@” cannot be read.": "이미지 “%@”을(를) 읽을 수 없습니다.",
+  "The image “%@” is too large (at most 4096 points a side and 4 MB).": "이미지 “%@”이(가) 너무 큽니다(한 변 최대 4096포인트, 4MB).",
+  "Add an image…": "이미지 추가…",
+  "Remove the image “%@”": "이미지 “%@” 제거",
+  "The images of a scene are too large together (at most 16,777,216 pixels in all).": "장면의 이미지 전체가 너무 큽니다(합계 최대 16,777,216픽셀).",
+  "Too much at once: this scene was left out.": "한 번에 너무 많습니다. 이 장면은 제외되었습니다.",
+  "The image “%@” is turned by a tag in its file: save it again upright.": "이미지 “%@”은(는) 파일의 태그로 회전되어 있습니다. 똑바로 다시 저장하세요."
  }
 }
