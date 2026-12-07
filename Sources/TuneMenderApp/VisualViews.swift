@@ -351,6 +351,18 @@ struct VisualStage: View {
 /// Every scene offered, each one moving: a click chooses.
 struct ScenePicker: View {
     @EnvironmentObject var visual: Visual
+    @State private var search = ""
+
+    /// The scenes whose name, author or description holds every word typed, whatever the case and the accents.
+    private var found: [SceneFile] {
+        func plain(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let words = plain(search).split(separator: " ")
+        guard !words.isEmpty else { return visual.offered }
+        return visual.offered.filter { item in
+            let text = plain([item.name, item.author, item.summary, item.id].joined(separator: " "))
+            return words.allSatisfy { text.contains($0) }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -359,6 +371,7 @@ struct ScenePicker: View {
                 HStack {
                     Text(L("Choose the scene")).font(.title2.weight(.bold))
                     Spacer()
+                    SearchField(text: $search, prompt: L("Search")).frame(width: 240)
                     CoverButton(symbol: "xmark", side: 30) { visual.picker = false }.help(L("Close"))
                 }
                 // One row of choices, the one in force lit: nothing to unfold.
@@ -371,8 +384,13 @@ struct ScenePicker: View {
             .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 6)
             .environment(\.colorScheme, .dark)
         ScrollView {
+            if found.isEmpty {
+                EmptyState(symbol: "magnifyingglass", title: L("Nothing matches “%@”.", search), actionTitle: L("Clear the search")) { search = "" }
+                    .padding(.top, 60)
+                    .environment(\.colorScheme, .dark)
+            }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300), spacing: 18)], spacing: 18) {
-                ForEach(visual.offered) { item in
+                ForEach(found) { item in
                     let chosen = item.id == visual.scene(nil)?.id
                     Button {
                         visual.show(item.id)
