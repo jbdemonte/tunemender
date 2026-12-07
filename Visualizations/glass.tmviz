@@ -1,0 +1,38 @@
+// tmviz 1
+// name: Stained glass
+// author: TuneMender
+// about: A window of coloured panes that drift; each one lights up with its own part of the music.
+
+static float2 chance2(float2 cell) {
+    return fract(sin(float2(dot(cell, float2(127.1, 311.7)), dot(cell, float2(269.5, 183.3)))) * 43758.5453);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) * 3.2 + float2(s.time * 0.05, 0.0);
+    float2 cell = floor(p);
+    float2 inside = fract(p);
+
+    // The nearest moving point owns the pane; the second nearest tells how far the lead is.
+    float nearest = 8.0, second = 8.0;
+    float2 owner = float2(0.0);
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            float2 other = float2(float(i), float(j));
+            float2 seed = chance2(cell + other);
+            float2 point = other + 0.5 + 0.38 * sin(s.time * 0.35 + seed * 6.2831853 + s.flow * 0.2);
+            float d = length(point - inside);
+            if (d < nearest) { second = nearest; nearest = d; owner = cell + other; }
+            else if (d < second) { second = d; }
+        }
+    }
+    float2 seed = chance2(owner);
+    float level = spectrum(s, 0.03 + 0.85 * seed.x);
+    float3 colour = hue(seed.y + s.time * 0.01);
+    // Light through glass: brighter in the middle of the pane, and with the music.
+    float3 result = colour * (0.12 + 1.5 * level * level + 0.25 * s.beat * seed.x) * (1.0 - 0.45 * nearest);
+    // The lead between the panes, with a thin shine along it.
+    float lead = second - nearest;
+    result *= smoothstep(0.03, 0.09, lead);
+    result += float3(1.0, 0.95, 0.85) * glow(lead - 0.09, 0.012) * 0.10 * (0.5 + level);
+    return float4(result, 1.0);
+}

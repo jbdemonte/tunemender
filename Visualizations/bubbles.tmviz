@@ -1,0 +1,39 @@
+// tmviz 1
+// name: Bubbles
+// author: TuneMender
+// about: Bubbles rising through deep water, swelling with the low end.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = float2((uv.x - 0.5) * s.aspect, uv.y);
+    // The water: dark below, lit from above, with slow shafts of light.
+    float3 result = mix(float3(0.0, 0.03, 0.10), float3(0.02, 0.25, 0.40), uv.y * uv.y);
+    float shaft = sin(p.x * 5.0 + p.y * 1.5 + s.time * 0.3) * sin(p.x * 11.0 - s.time * 0.2);
+    result += float3(0.1, 0.4, 0.5) * max(shaft, 0.0) * 0.18 * uv.y * (0.6 + s.level);
+
+    // Four depths of bubbles: the near ones are large and fast.
+    for (int layer = 0; layer < 4; layer++) {
+        float depth = float(layer);
+        float scale = 3.0 + depth * 2.2;
+        float column = floor(p.x * scale);
+        float rise = s.time * (0.10 + 0.05 * chance(float2(column, depth))) * (5.0 - depth) * 0.45 + s.flow * 0.12;
+        float2 q = float2(p.x * scale, p.y * scale - rise * scale * 0.25);
+        float2 cell = float2(column, floor(q.y));
+        if (chance(cell + depth * 17.0) < 0.45) { continue; }
+        float seed = chance(cell + 3.0 + depth);
+        float2 local = fract(q) - 0.5;
+        local.x += 0.18 * sin(s.time * (1.0 + seed) + seed * 20.0);
+        local.y += (seed - 0.5) * 0.4;
+        float radius = (0.10 + 0.16 * seed) * (0.8 + 0.9 * s.bass + 0.3 * spectrum(s, seed));
+        float d = length(local);
+        float near = 1.0 - depth * 0.2;
+        float3 tint = mix(float3(0.6, 0.9, 1.0), hue(0.5 + 0.2 * seed + s.time * 0.01), 0.4);
+        // A bubble is a thin skin, a faint body and a spot of light.
+        result += tint * glow(abs(d - radius), 0.012) * 0.75 * near;
+        result += tint * smoothstep(radius, 0.0, d) * 0.06 * near;
+        float2 spot = local - float2(-0.35, 0.35) * radius;
+        result += float3(1.0) * exp(-dot(spot, spot) / (0.02 * radius * radius + 0.00002)) * 0.55 * near * step(d, radius);
+    }
+    return float4(result, 1.0);
+}

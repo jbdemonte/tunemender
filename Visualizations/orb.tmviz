@@ -1,0 +1,41 @@
+// tmviz 1
+// name: Orb
+// author: TuneMender
+// about: A turning globe of light whose parallels are the spectrum, in a halo drawn by the sound.
+
+constant float TAU = 6.2831853;
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float size = 0.55 + 0.05 * s.bass;
+    float radius = length(p);
+    float around = atan2(p.y, p.x) / TAU + 0.5;
+    float3 result = float3(0.0);
+
+    // The halo: the sound itself, bent into a circle around the globe.
+    float edge = size + 0.16 + 0.14 * curve(s, abs(around * 2.0 - 1.0)).x;
+    result += hue(around + s.time * 0.03) * glow(abs(radius - edge), 0.006) * (0.5 + 0.9 * s.level);
+    result += hue(0.6 + s.time * 0.02) * 0.25 * exp(-max(radius - size, 0.0) * 6.0) * (0.4 + s.level);
+
+    if (radius < size) {
+        // The point of the globe seen here, then the globe is turned.
+        float3 n = float3(p / size, sqrt(max(0.0, 1.0 - dot(p, p) / (size * size))));
+        float tilt = 0.45;
+        n = float3(n.x, n.y * cos(tilt) - n.z * sin(tilt), n.y * sin(tilt) + n.z * cos(tilt));
+        float spin = s.time * 0.25 + s.flow * 0.3;
+        float longitude = atan2(n.x, n.z) / TAU + spin;
+        float latitude = asin(clamp(n.y, -1.0, 1.0)) / 3.14159265 + 0.5;
+
+        // Each parallel is a band of the music; meridians turn with the globe.
+        float level = spectrum(s, abs(latitude - 0.5) * 1.8);
+        float parallels = glow(0.5 - abs(fract(latitude * 14.0) - 0.5), 0.05);
+        float meridians = glow(0.5 - abs(fract(longitude * 18.0) - 0.5), 0.05) * cos((latitude - 0.5) * 3.14159265);
+        float3 colour = hue(latitude * 0.6 + s.time * 0.03);
+        float3 globe = colour * (0.05 + parallels * (0.2 + 1.6 * level) + meridians * 0.35 * (0.4 + level));
+        // Lit from the upper left, with a bright rim.
+        float lit = 0.45 + 0.55 * max(0.0, dot(float3(p / size, n.z), normalize(float3(-0.5, 0.6, 0.7))));
+        float rim = pow(1.0 - sqrt(max(0.0, 1.0 - dot(p, p) / (size * size))), 3.0);
+        result = globe * lit + colour * rim * (0.5 + s.beat);
+    }
+    return float4(result, 1.0);
+}

@@ -1,0 +1,52 @@
+// tmviz 1
+// name: Terrain
+// author: TuneMender
+// about: A flight over a land of wire whose hills are the music coming towards you.
+
+static float ground(Scene s, float2 at) {
+    // Across: the spectrum, mirrored, low sounds in the middle left flat as a valley to fly in.
+    float across = clamp(abs(at.x) / 3.2, 0.0, 1.0);
+    // Away: time. What is far is what was just played; it comes nearer as it gets older.
+    float age = clamp(1.0 - at.y / 7.0, 0.0, 1.0);
+    return history(s, 0.03 + 0.8 * across, age) * 1.3 * smoothstep(0.05, 0.45, across);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 eye = float3(0.25 * sin(s.time * 0.2), 0.75, 0.0);
+    float3 ray = normalize(float3(p.x, p.y - 0.28, 1.5));
+
+    // The sky: night above, a glow on the horizon.
+    float3 sky = mix(float3(0.55, 0.12, 0.45), float3(0.02, 0.01, 0.08), smoothstep(-0.05, 0.6, ray.y));
+    sky += hue(0.08 + s.time * 0.01) * 0.5 * exp(-abs(ray.y) * 14.0) * (0.5 + s.level);
+    float3 result = sky;
+
+    // Walk along the ray until it goes under the ground.
+    float far = 0.25;
+    float last = far;
+    bool hit = false;
+    for (int i = 0; i < 44; i++) {
+        float3 at = eye + ray * far;
+        if (at.z > 7.0) { break; }
+        if (at.y < ground(s, at.xz)) { hit = true; break; }
+        last = far;
+        far += 0.05 + far * 0.055;
+    }
+    if (hit) {
+        // Once more between the last two steps, for a clean edge.
+        for (int i = 0; i < 5; i++) {
+            float middle = (last + far) * 0.5;
+            float3 at = eye + ray * middle;
+            if (at.y < ground(s, at.xz)) { far = middle; } else { last = middle; }
+        }
+        float3 at = eye + ray * far;
+        float height = ground(s, at.xz);
+        float2 cell = abs(fract(at.xz * float2(3.0, 3.0) + float2(0.0, s.time * 0.6)) - 0.5);
+        float wide = 0.012 + far * 0.008;
+        float wire = max(glow(0.5 - cell.x, wide), glow(0.5 - cell.y, wide));
+        float3 colour = hue(0.75 - height * 0.55 + s.time * 0.015);
+        float3 land = colour * (0.04 + 0.10 * height) + colour * wire * (0.35 + 1.1 * height);
+        result = mix(land, sky, smoothstep(2.5, 7.0, at.z));
+    }
+    return float4(result, 1.0);
+}

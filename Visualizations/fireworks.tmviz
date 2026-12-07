@@ -1,0 +1,47 @@
+// tmviz 1
+// name: Fireworks
+// author: TuneMender
+// about: Rockets bursting over the night, bigger when the music is loud.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // What was there fades and falls a little: the sparks leave trails.
+    float2 from = float2(uv.x, uv.y + 0.0015);
+    float3 trail = previous(s, from).rgb * 0.93;
+
+    float3 ink = float3(0.0);
+    for (int b = 0; b < 5; b++) {
+        float k = float(b);
+        // Each launcher fires again and again, out of step with the others.
+        float clock = s.time * (0.55 + 0.06 * k) + k * 0.37;
+        float shot = floor(clock);
+        float life = fract(clock);
+        float seed = shot * 7.3 + k * 31.7;
+        float2 centre = float2((chance(seed) - 0.5) * 1.5 * s.aspect, 0.05 + 0.65 * chance(seed + 1.0));
+        float power = 0.35 + 0.9 * spectrum(s, 0.05 + 0.18 * k);
+        float3 colour = mix(hue(chance(seed + 2.0)), float3(1.0, 0.95, 0.8), 0.25);
+        // The sparks fly out fast then slow down, and fall.
+        float reach = (1.0 - exp(-life * 3.5)) * power * 0.75;
+        float fade = pow(1.0 - life, 1.8);
+        for (int j = 0; j < 26; j++) {
+            float n = float(j);
+            float angle = (n + chance(seed + n)) / 26.0 * TAU;
+            float speed = 0.55 + 0.45 * chance(seed + n * 3.1);
+            float2 at = centre + float2(cos(angle), sin(angle)) * reach * speed - float2(0.0, 0.35 * life * life);
+            float2 d = p - at;
+            float twinkle = 0.6 + 0.4 * sin(s.time * 30.0 + n * 5.0);
+            ink += colour * exp(-dot(d, d) / 0.00012) * fade * twinkle * 1.6;
+        }
+        // The flash of the burst.
+        float2 d = p - centre;
+        ink += colour * exp(-dot(d, d) / (0.02 * power)) * exp(-life * 14.0) * 0.8;
+    }
+    // A sky that is not quite black, and lit by the beat.
+    float3 sky = float3(0.01, 0.01, 0.04) * (1.0 + 2.0 * s.beat) * (1.0 - uv.y * 0.5);
+    return float4(max(max(trail, ink), sky), 1.0);
+}

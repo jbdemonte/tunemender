@@ -1,0 +1,52 @@
+// tmviz 1
+// name: VU meters
+// author: TuneMender
+// about: Two needle meters as on an old amplifier: the low end on the left, the high end on the right.
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+static float3 meter(Scene s, float2 p, float value) {
+    // The pivot is under the face; the needle swings from the left to the right.
+    float2 pivot = float2(0.0, -0.42);
+    float2 d = p - pivot;
+    float radius = length(d);
+    float angle = atan2(d.x, d.y);            // 0 upwards
+    float swing = 0.85;
+    float inside = step(abs(p.x), 0.62) * step(abs(p.y), 0.40);
+    // The face: warm paper lit from behind, darker towards its corners.
+    float3 face = float3(1.0, 0.86, 0.55) * (0.55 + 0.25 * s.level) * (1.0 - 0.9 * dot(p, p));
+    // The scale: an arc, ticks, and a red part at the loud end.
+    float on = step(abs(angle), swing);
+    float arc = glow(abs(radius - 0.66), 0.004) * on;
+    float ticks = glow(0.5 - abs(fract((angle / swing * 0.5 + 0.5) * 20.0) - 0.5), 0.06) * step(0.60, radius) * step(radius, 0.72) * on;
+    float red = step(swing * 0.45, angle) * on;
+    float3 marks = mix(float3(0.1, 0.07, 0.03), float3(0.75, 0.05, 0.03), red);
+    face = mix(face, marks, clamp(arc + ticks, 0.0, 1.0));
+    face = mix(face, float3(0.75, 0.05, 0.03), red * step(0.60, radius) * step(radius, 0.63) * 0.9);
+    // The needle and its shadow.
+    float turn = mix(-swing, swing, clamp(value * 1.15, 0.0, 1.0));
+    float2 tip = pivot + float2(sin(turn), cos(turn)) * 0.74;
+    face *= 1.0 - 0.35 * smoothstep(0.02, 0.0, segment(p - float2(0.012, -0.012), pivot, tip));
+    face = mix(face, float3(0.05, 0.03, 0.02), smoothstep(0.007, 0.003, segment(p, pivot, tip)));
+    // The frame.
+    float2 border = abs(p) - float2(0.62, 0.40);
+    float frame = smoothstep(0.0, 0.004, max(border.x, border.y));
+    float3 metal = float3(0.10, 0.10, 0.12) * (1.0 - smoothstep(0.0, 0.08, max(border.x, border.y)));
+    return mix(face * inside, metal, frame);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // Two meters side by side, as large as the page allows.
+    float fit = min(1.0, s.aspect / 1.45);
+    float2 left = (p + float2(0.72 * fit, 0.0)) / fit;
+    float2 right = (p - float2(0.72 * fit, 0.0)) / fit;
+    float low = clamp(s.bass * 1.2 + 0.25 * s.beat, 0.0, 1.0);
+    float high = clamp((s.mid + s.treble) * 0.9, 0.0, 1.0);
+    float3 result = p.x < 0.0 ? meter(s, left, low) : meter(s, right, high);
+    return float4(result, 1.0);
+}

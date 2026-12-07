@@ -1,0 +1,34 @@
+// tmviz 1
+// name: Dance floor
+// author: TuneMender
+// about: A floor of lit tiles to the horizon, and its twin above: each tile flashes with a part of the music.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The room rolls slowly from side to side.
+    float roll = 0.18 * sin(s.time * 0.17);
+    p = float2(p.x * cos(roll) - p.y * sin(roll), p.x * sin(roll) + p.y * cos(roll));
+    float height = abs(p.y) + 0.0015;
+    // How far the tile under this point is, and where it is on the floor.
+    float depth = 0.55 / height;
+    float2 at = float2(p.x * depth * 1.4, depth + s.time * 0.8 + s.flow * 1.2);
+    float2 cell = floor(at);
+    float2 inside = abs(fract(at) - 0.5);
+
+    // A tile changes its band of music now and then, and is lit as loud as that band.
+    float turn = floor(s.time * 0.5 + chance(cell) * 4.0);
+    float band = chance(cell + turn * 7.0);
+    float level = spectrum(s, 0.03 + 0.85 * band);
+    float lit = pow(level, 2.0) * 1.8 + 0.04;
+    float tile = smoothstep(0.5, 0.44, max(inside.x, inside.y));
+    float3 colour = hue(band * 0.9 + s.time * 0.02 + (p.y > 0.0 ? 0.5 : 0.0));
+    float3 result = colour * tile * lit * (1.0 - 0.35 * (inside.x + inside.y));
+    result += colour * glow(0.5 - max(inside.x, inside.y), 0.03) * 0.12;
+    // Far away everything melts into a line of light.
+    float fog = smoothstep(0.0, 0.35, height);
+    result *= fog;
+    result += hue(s.time * 0.02 + 0.85) * exp(-height * 16.0) * (0.3 + 0.9 * s.level + 0.5 * s.beat);
+    return float4(result, 1.0);
+}
