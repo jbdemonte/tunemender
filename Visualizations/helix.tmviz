@@ -1,0 +1,42 @@
+// tmviz 1
+// name: Double helix
+// author: TuneMender
+// about: Two strands that wind round each other and turn; the rungs between them are the bands of the music.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.0, 0.01, 0.04) + float3(0.0, 0.04, 0.10) * (1.0 - abs(p.y));
+    float wide = 0.42 * (1.0 + 0.25 * s.bass);
+    float twist = 2.6;
+    float turning = s.time * 0.6 + s.flow * 0.5;
+
+    // The rungs first: one for each band, at regular steps along the helix.
+    float count = floor(34.0 * s.aspect / 1.6);
+    float rung = floor(uv.x * count);
+    float x = ((rung + 0.5) / count - 0.5) * 2.0 * s.aspect;
+    float phase = x * twist + turning;
+    float top = wide * sin(phase), depth = cos(phase);
+    float loud = spectrum(s, abs((rung + 0.5) / count - 0.5) * 1.7);
+    float inside = abs(p.x - x);
+    float between = step(abs(p.y), abs(top));
+    float3 colour = hue(0.5 + 0.35 * (rung + 0.5) / count + s.time * 0.01);
+    // Each half of a rung has its own colour, as the two letters of a pair.
+    float3 pair = p.y * top > 0.0 ? colour : hue(0.5 + 0.35 * (rung + 0.5) / count + s.time * 0.01 + 0.5);
+    result += pair * glow(inside, 0.006) * between * (0.15 + 1.6 * loud * loud) * (0.5 + 0.5 * abs(depth));
+
+    // The two strands, the one behind dimmer and thinner. Beads where the rungs meet them.
+    for (int i = 0; i < 2; i++) {
+        float way = i == 0 ? 1.0 : -1.0;
+        float here = p.x * twist + turning;
+        float y = way * wide * sin(here);
+        float front = 0.5 + 0.5 * way * cos(here);
+        float slope = wide * twist * cos(here);
+        float away = abs(p.y - y) / sqrt(1.0 + slope * slope);
+        float3 strand = mix(float3(0.2, 0.6, 1.0), float3(0.9, 0.3, 1.0), i == 0 ? 0.0 : 1.0);
+        result += mix(strand, float3(1.0), 0.3 * front) * glow(away, 0.006 + 0.008 * front) * (0.35 + 0.75 * front);
+        float2 bead = p - float2(x, way * top);
+        float size = 0.016 + 0.018 * (0.5 + 0.5 * way * depth) + 0.012 * loud;
+        result += mix(strand, float3(1.0), 0.5) * smoothstep(size, size * 0.5, length(bead)) * (0.4 + 0.6 * (0.5 + 0.5 * way * depth));
+    }
+    return float4(result, 1.0);
+}

@@ -174,7 +174,7 @@ private struct FloatingQueue: View {
     /// Where the list is, kept inside the page whatever was stored and whatever the window became.
     private var frame: CGRect {
         // Until it is moved, the list leaves the title of the track readable in a narrow window.
-        let most = left < 0 ? max(260, page.width * 0.4) : page.width - 16
+        let most = left < 0 ? max(260, page.width * 0.33) : page.width - 16
         let w = min(max(width, 260), most)
         let wanted = height > 0 ? height : min(CGFloat(player.queue.count) * 44 + 60, 460)
         let h = min(max(wanted, 150), page.height - top - 16)
@@ -250,6 +250,11 @@ struct SceneControls: View {
                 .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
                 .help(L("Darken the list over the scene"))
             }
+            // One scene back or forward without opening the whole choice.
+            CoverButton(symbol: "chevron.left", side: 30) { visual.step(-1) }
+                .help(L("Previous scene") + (fullScreen ? " (↑)" : " (⌘←)"))
+            CoverButton(symbol: "chevron.right", side: 30) { visual.step(1) }
+                .help(L("Next scene") + (fullScreen ? " (↓)" : " (⌘→)"))
             Button { visual.picker = true } label: {
                 Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
                     .foregroundStyle(.white)

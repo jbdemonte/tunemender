@@ -23,9 +23,10 @@ float4 scene(Scene s, float2 uv) {
         if (chance(cell + depth * 17.0) < 0.45) { continue; }
         float seed = chance(cell + 3.0 + depth);
         float2 local = fract(q) - 0.5;
-        local.x += 0.18 * sin(s.time * (1.0 + seed) + seed * 20.0);
-        local.y += (seed - 0.5) * 0.4;
-        float radius = (0.10 + 0.16 * seed) * (0.8 + 0.9 * s.bass + 0.3 * spectrum(s, seed));
+        local.x += 0.10 * sin(s.time * (1.0 + seed) + seed * 20.0);
+        local.y += (seed - 0.5) * 0.2;
+        // A bubble never grows past the edge of its own cell: it would be cut there.
+        float radius = min((0.10 + 0.16 * seed) * (0.8 + 0.9 * s.bass + 0.3 * spectrum(s, seed)), 0.27);
         float d = length(local);
         float near = 1.0 - depth * 0.2;
         float3 tint = mix(float3(0.6, 0.9, 1.0), hue(0.5 + 0.2 * seed + s.time * 0.01), 0.4);

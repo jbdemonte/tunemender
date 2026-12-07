@@ -1,0 +1,32 @@
+// tmviz 1
+// name: Sunflower
+// author: TuneMender
+// about: Seeds laid out as in the heart of a sunflower; each one swells and lights up with its part of the music.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float turn = s.time * 0.03;
+    p = float2(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn));
+    float radius = length(p);
+    float seeds = 520.0;
+    float spacing = 1.02 / sqrt(seeds) * (1.0 + 0.05 * s.bass);
+    float golden = 2.39996323;
+    // The seeds near this point have numbers near this one: only those are looked at.
+    float guess = floor(radius * radius / (spacing * spacing));
+    float3 result = float3(0.0);
+    for (int i = -22; i <= 22; i++) {
+        float n = guess + float(i);
+        if (n < 0.0 || n >= seeds) { continue; }
+        float far = spacing * sqrt(n + 0.5);
+        float2 at = far * float2(cos(n * golden), sin(n * golden));
+        float part = n / seeds;
+        float loud = spectrum(s, 0.02 + 0.9 * part);
+        float size = spacing * (0.22 + 0.55 * loud) * (0.7 + 0.5 * sqrt(part) * 1.2);
+        float d = length(p - at);
+        float3 colour = hue(0.10 + 0.55 * part + s.time * 0.01 + 0.15 * loud);
+        result += colour * smoothstep(size, size * 0.6, d) * (0.25 + 1.3 * loud);
+        result += colour * exp(-d * d / (size * size * 3.0)) * 0.25 * loud;
+    }
+    result += hue(0.1 + s.time * 0.01) * exp(-radius * radius / 0.004) * (0.3 + s.beat);
+    return float4(result, 1.0);
+}

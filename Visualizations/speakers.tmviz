@@ -1,0 +1,53 @@
+// tmviz 1
+// name: Speakers
+// author: TuneMender
+// about: Two loudspeakers whose cones are pushed by the music, the low end on the left, the rest on the right.
+
+constant float TAU = 6.2831853;
+
+static float3 speaker(float2 p, float push, float3 tint) {
+    float r = length(p);
+    float around = atan2(p.y, p.x);
+    float3 result = float3(0.0);
+    // The frame, with eight screws.
+    if (r < 0.80) {
+        result = float3(0.09, 0.09, 0.10) * (0.8 + 0.4 * (p.y + 0.8) / 1.6);
+        float2 screw = float2(cos(floor(around / TAU * 8.0 + 0.5) * TAU / 8.0), sin(floor(around / TAU * 8.0 + 0.5) * TAU / 8.0)) * 0.73;
+        result = mix(result, float3(0.4), smoothstep(0.028, 0.022, length(p - screw)));
+    }
+    // The rubber edge: a ring that bulges, lit from above.
+    if (r < 0.66) {
+        float across = (r - 0.56) / 0.10;
+        float bulge = sin(clamp(across, 0.0, 1.0) * 3.14159265);
+        result = float3(0.03) + float3(0.16) * bulge * (0.5 + 0.5 * sin(around - 1.2)) ;
+    }
+    // The cone: it moves in and out; its rings of light move with it.
+    if (r < 0.56) {
+        float depth = r / 0.56;
+        float shade = 0.20 + 0.45 * depth + 0.18 * sin(around - 1.2) * depth;
+        float rings = 0.92 + 0.08 * sin((r - push * 0.05) * 90.0);
+        result = float3(0.20, 0.19, 0.18) * shade * rings * (1.0 + 0.6 * push);
+        result += tint * 0.10 * push * (1.0 - depth);
+    }
+    // The cap in the middle: a shiny dome.
+    float cap = 0.17 * (1.0 + 0.08 * push);
+    if (r < cap) {
+        float dome = sqrt(max(0.0, 1.0 - r * r / (cap * cap)));
+        float2 spot = p - float2(-0.3, 0.3) * cap;
+        result = float3(0.05) + float3(0.25) * dome + float3(1.0) * exp(-dot(spot, spot) / (0.05 * cap * cap)) * 0.6 + tint * 0.25 * push;
+    }
+    // The air it pushes: rings of light that leave the frame.
+    float wave = fract(r * 1.4 - push * 0.3);
+    result += tint * glow(abs(wave - 0.5) * 0.3, 0.012) * smoothstep(0.8, 0.9, r) * smoothstep(1.5, 0.9, r) * push * 0.6;
+    return result;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float fit = min(1.0, s.aspect / 1.75);
+    float low = clamp(s.bass * 1.3 + 0.5 * s.beat, 0.0, 1.5);
+    float rest = clamp((s.mid + s.treble) * 1.1, 0.0, 1.5);
+    float3 result = p.x < 0.0 ? speaker((p + float2(0.85 * fit, 0.0)) / fit, low, hue(0.02 + s.time * 0.01))
+                              : speaker((p - float2(0.85 * fit, 0.0)) / fit, rest, hue(0.55 + s.time * 0.01));
+    return float4(result, 1.0);
+}

@@ -1,0 +1,26 @@
+// tmviz 1
+// name: Moiré
+// author: TuneMender
+// about: Two families of rings slide over each other; where they cross, shapes appear that neither of them has.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The two centres circle each other; the music brings them closer or apart.
+    float t = s.time * 0.17 + s.flow * 0.25;
+    float apart = 0.35 + 0.30 * sin(s.time * 0.07) + 0.15 * s.bass;
+    float2 one = apart * float2(cos(t), sin(t * 1.3));
+    float2 two = -apart * float2(cos(t * 0.8 + 1.0), sin(t));
+    float fine = 46.0 + 14.0 * sin(s.time * 0.05);
+    float a = length(p - one), b = length(p - two);
+    // Each family is a set of thin rings that move outwards; a point is lit where both are.
+    float first = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(a * fine - s.time * 1.5));
+    float second = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(b * fine + s.time * 1.1));
+    float both = first * second;
+    float either = first + second - 2.0 * both;
+    float3 warm = hue(0.95 + s.time * 0.008 + 0.15 * (a - b));
+    float3 cool = hue(0.55 + s.time * 0.008 + 0.15 * (a + b));
+    float3 result = warm * both * (0.5 + 0.9 * s.level) + cool * either * 0.22;
+    result *= 0.75 + 0.5 * spectrum(s, clamp(abs(a - b) * 0.8, 0.0, 1.0));
+    result *= 1.0 - 0.35 * dot(p, p) / (1.0 + s.aspect * s.aspect);
+    return float4(result, 1.0);
+}

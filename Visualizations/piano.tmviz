@@ -1,0 +1,46 @@
+// tmviz 1
+// name: Piano
+// author: TuneMender
+// about: A keyboard played by the music: each key is a part of the spectrum, and the notes rise from it as on a roll.
+
+float4 scene(Scene s, float2 uv) {
+    float keys = 36.0;
+    float keyboard = 0.20;
+    float column = floor(uv.x * keys);
+    float inside = fract(uv.x * keys);
+    float band = 0.02 + 0.9 * (column + 0.5) / keys;
+    float3 result = float3(0.0);
+
+    if (uv.y > keyboard) {
+        // The roll: what each key played, the newest just above it. A note is drawn where the key was loud.
+        float age = (uv.y - keyboard) / (1.0 - keyboard);
+        float loud = history(s, band, age * 0.9);
+        float note = smoothstep(0.42, 0.50, loud) * smoothstep(0.08, 0.16, inside) * smoothstep(0.92, 0.84, inside);
+        float3 colour = hue(0.75 - 0.75 * (column + 0.5) / keys + s.time * 0.01);
+        result = colour * note * (0.35 + 0.9 * loud) * (1.0 - 0.55 * age);
+        result += colour * 0.035 * smoothstep(0.03, 0.0, abs(inside - 0.5) - 0.47);      // faint rails
+        result += colour * glow(uv.y - keyboard, 0.01) * 0.5 * spectrum(s, band);
+    } else {
+        // The white keys: lit in their colour when their band is loud, pressed down a little.
+        float loud = spectrum(s, band);
+        float pressed = smoothstep(0.4, 0.6, loud);
+        float y = uv.y / keyboard;
+        float3 colour = hue(0.75 - 0.75 * (column + 0.5) / keys + s.time * 0.01);
+        float3 ivory = float3(0.93, 0.92, 0.88) * (0.75 + 0.25 * y) * (1.0 - 0.18 * pressed);
+        result = mix(ivory, mix(ivory, colour, 0.75), pressed);
+        result *= smoothstep(0.0, 0.05, inside) * smoothstep(1.0, 0.95, inside);
+        // The black keys, between two white ones except after the third and the seventh of each group.
+        float nearest = floor(uv.x * keys + 0.5);
+        float place = fmod(nearest, 7.0);
+        bool there = place != 0.0 && place != 3.0 && nearest > 0.5 && nearest < keys - 0.5;
+        if (there && abs(uv.x * keys - nearest) < 0.30 && y > 0.38) {
+            float sharp = spectrum(s, 0.02 + 0.9 * nearest / keys);
+            float down = smoothstep(0.45, 0.65, sharp);
+            float3 other = hue(0.75 - 0.75 * nearest / keys + s.time * 0.01);
+            result = mix(float3(0.06, 0.06, 0.07) * (0.6 + 0.8 * (y - 0.38)), other * 0.8, down * 0.8);
+            result += float3(0.25) * smoothstep(0.03, 0.0, abs(abs(uv.x * keys - nearest) - 0.22)) * 0.4;
+        }
+        result *= smoothstep(1.0, 0.96, y) * 0.9 + 0.1;
+    }
+    return float4(result, 1.0);
+}

@@ -1,0 +1,64 @@
+// tmviz 1
+// name: Cube
+// author: TuneMender
+// about: A cube that tumbles in the dark; each of its faces is a small equalizer, and its edges glow.
+
+static float3 tumble(float3 q, float a, float b) {
+    q = float3(q.x * cos(a) - q.z * sin(a), q.y, q.x * sin(a) + q.z * cos(a));
+    return float3(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
+}
+
+// How far q is from a cube with round edges.
+static float solid(float3 q, float size) {
+    float3 d = abs(q) - size + 0.06;
+    return length(max(d, float3(0.0))) + min(max(d.x, max(d.y, d.z)), 0.0) - 0.06;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 eye = float3(0.0, 0.0, -3.6);
+    float3 ray = normalize(float3(p, 2.0));
+    float a = s.time * 0.31 + s.flow * 0.3, b = s.time * 0.23;
+    float size = 0.78 + 0.06 * s.bass;
+    // Far away, a few stars and a breath of light on the beat.
+    float2 cell = floor(uv * float2(80.0 * s.aspect, 80.0));
+    float2 within = fract(uv * float2(80.0 * s.aspect, 80.0)) - 0.5;
+    float3 result = float3(step(0.99, fract(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453)) * 0.5 * smoothstep(0.3, 0.1, length(within)))
+                  + hue(0.6 + s.time * 0.01) * 0.10 * exp(-dot(p, p) * 0.8) * (0.5 + s.beat);
+
+    float far = 2.0;
+    bool hit = false;
+    float nearest = 9.0;
+    for (int i = 0; i < 48; i++) {
+        float gap = solid(tumble(eye + ray * far, a, b), size);
+        nearest = min(nearest, gap);
+        if (gap < 0.002) { hit = true; break; }
+        far += gap;
+        if (far > 6.0) { break; }
+    }
+    if (hit) {
+        float3 q = tumble(eye + ray * far, a, b);
+        float3 m = abs(q);
+        // Which face this is, and where we are on it, from 0 to 1 each way.
+        float2 on;
+        float face;
+        if (m.x > m.y && m.x > m.z) { on = q.zy; face = q.x > 0.0 ? 0.0 : 1.0; }
+        else if (m.y > m.z) { on = q.xz; face = q.y > 0.0 ? 2.0 : 3.0; }
+        else { on = q.xy; face = q.z > 0.0 ? 4.0 : 5.0; }
+        on = on / size * 0.5 + 0.5;
+        float3 colour = hue(face / 6.0 + s.time * 0.012);
+        // The equalizer of this face: eight columns of eight lamps, each face its own part of the music.
+        float column = floor(on.x * 8.0), row = floor(on.y * 8.0);
+        float loud = spectrum(s, clamp((face + (column + 0.5) / 8.0) / 6.0, 0.0, 1.0) * 0.9);
+        float2 lamp = abs(fract(on * 8.0) - 0.5);
+        float lit = step((row + 0.5) / 8.0, loud * 1.15) * smoothstep(0.42, 0.34, max(lamp.x, lamp.y));
+        float2 border = abs(on - 0.5);
+        float edge = smoothstep(0.42, 0.5, max(border.x, border.y));
+        float shade = 0.55 + 0.45 * max(0.0, -ray.z * 0.0 + (face < 1.5 ? 0.6 : (face < 3.5 ? 1.0 : 0.8)));
+        result = colour * (0.05 + lit * (0.5 + 0.9 * loud)) * shade + mix(colour, float3(1.0), 0.6) * edge * (0.5 + 0.8 * s.level);
+    } else {
+        // A halo round the cube.
+        result += hue(0.6 + s.time * 0.012) * exp(-nearest * 5.0) * 0.25 * (0.5 + s.level);
+    }
+    return float4(result, 1.0);
+}

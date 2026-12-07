@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Radar
+// author: TuneMender
+// about: A beam turns on a round screen and wakes an echo for each part of the music, which fades until it comes back.
+
+constant float TAU = 6.2831853;
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / 0.94;
+    float radius = length(p);
+    float around = fract(atan2(p.y, p.x) / TAU);
+    float3 green = mix(float3(0.2, 1.0, 0.45), hue(0.36 + s.time * 0.004), 0.3);
+    float3 result = float3(0.0);
+    if (radius < 1.0) {
+        // The screen, its rings and its cross.
+        result = float3(0.0, 0.05, 0.03) * (1.0 - 0.5 * radius);
+        result += green * 0.16 * glow(0.5 - abs(fract(radius * 4.0) - 0.5), 0.03);
+        result += green * 0.12 * glow(min(abs(p.x), abs(p.y)), 0.003);
+        result += green * 0.10 * glow(0.5 - abs(fract(around * 36.0) - 0.5), 0.03) * smoothstep(0.92, 0.96, radius);
+        // The beam: bright at its edge, with a long afterglow behind it.
+        float beam = fract(s.time * 0.22);
+        float behind = fract(beam - around);
+        result += green * (pow(1.0 - behind, 9.0) * 0.55 + glow(behind * radius, 0.004) * 0.6);
+        // The echoes: one for each band, further out for higher sounds. An echo is as bright
+        // as its band was when the beam passed over it, then fades.
+        for (int i = 0; i < 28; i++) {
+            float k = float(i);
+            float spot = floor(s.time * 0.22 - chance(k)) ;
+            float where = fract(chance(k) + 0.31 * chance(k + spot * 7.0));
+            float far = 0.14 + 0.80 * (k + 0.5) / 28.0;
+            float2 at = far * float2(cos(where * TAU), sin(where * TAU));
+            float since = fract(beam - where);
+            float loud = history(s, 0.03 + 0.85 * k / 28.0, clamp(since * 0.45, 0.0, 1.0));
+            float2 d = p - at;
+            float size = 0.0004 + 0.0022 * loud;
+            result += mix(green, float3(1.0), 0.4) * exp(-dot(d, d) / size) * pow(1.0 - since, 2.0) * (0.2 + 1.8 * loud);
+        }
+    }
+    // The rim of the instrument.
+    result += float3(0.25, 0.27, 0.26) * smoothstep(0.03, 0.0, abs(radius - 1.02)) + green * 0.2 * glow(abs(radius - 1.0), 0.004);
+    return float4(result, 1.0);
+}

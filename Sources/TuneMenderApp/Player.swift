@@ -77,7 +77,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             guard !flags.contains(.command) else { return false }
             toggle()
         } else if flags.contains(.command) {
-            if code == 123 { previous() } else if hasNext { next() }
+            // In the large player these two keys go from scene to scene: the tracks have the up and
+            // down arrows there, and the list on the page.
+            if visual.expanded, !visual.stage {
+                if !visual.picker { visual.step(code == 123 ? -1 : 1) }
+            } else if code == 123 { previous() } else if hasNext { next() }
         } else {
             seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
         }
@@ -462,10 +466,11 @@ struct PlayerButton: View {
 /// Previous, play or pause, next: in the bar of the player and in the large player.
 struct Transport: View {
     @EnvironmentObject var player: Player
+    @EnvironmentObject var visual: Visual
 
     var body: some View {
         HStack(spacing: 4) {
-            PlayerButton(icon: "backward.fill", help: L("Previous track") + " (⌘←)") { player.previous() }
+            PlayerButton(icon: "backward.fill", help: L("Previous track") + (visual.expanded ? " (↑)" : " (⌘←)")) { player.previous() }
             Button { player.toggle() } label: {
                 ZStack {
                     Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
@@ -482,7 +487,7 @@ struct Transport: View {
             .keyboardShortcut("p")
             .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
             .padding(.horizontal, 4)
-            PlayerButton(icon: "forward.fill", help: L("Next track") + " (⌘→)") { player.next() }
+            PlayerButton(icon: "forward.fill", help: L("Next track") + (visual.expanded ? " (↓)" : " (⌘→)")) { player.next() }
                 .disabled(!player.hasNext)
         }
     }
