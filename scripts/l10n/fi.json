@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Poista kuva ”%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Näkymän kuvat ovat yhteensä liian suuria (enintään 16 777 216 pikseliä yhteensä).",
   "Too much at once: this scene was left out.": "Liikaa kerralla: tämä näkymä jätettiin pois.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Kuva ”%@” on käännetty tiedostossaan olevalla merkinnällä: tallenna se uudelleen oikein päin."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Kuva ”%@” on käännetty tiedostossaan olevalla merkinnällä: tallenna se uudelleen oikein päin.",
+  "Delete this scene…": "Poista tämä näkymä…",
+  "Delete the scene “%@”?": "Poistetaanko näkymä ”%@”?",
+  "Its file goes to the Trash.": "Sen tiedosto siirretään roskakoriin."
  }
 }

@@ -852,6 +852,9 @@
   "Remove the image “%@”": "“%@” görselini kaldır",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Sahnenin görselleri birlikte çok büyük (toplamda en fazla 16.777.216 piksel).",
   "Too much at once: this scene was left out.": "Bir seferde çok fazla: bu sahne dışarıda bırakıldı.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "“%@” görseli dosyasındaki bir etiketle döndürülmüş: düz olarak yeniden kaydedin."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "“%@” görseli dosyasındaki bir etiketle döndürülmüş: düz olarak yeniden kaydedin.",
+  "Delete this scene…": "Bu sahneyi sil…",
+  "Delete the scene “%@”?": "“%@” sahnesi silinsin mi?",
+  "Its file goes to the Trash.": "Dosyası Çöp Sepeti'ne taşınır."
  }
 }

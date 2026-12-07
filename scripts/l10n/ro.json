@@ -883,6 +883,9 @@
   "Remove the image “%@”": "Elimină imaginea „%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Imaginile unei scene sunt prea mari împreună (cel mult 16.777.216 pixeli în total).",
   "Too much at once: this scene was left out.": "Prea mult deodată: această scenă a fost lăsată deoparte.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Imaginea „%@” este rotită de un marcaj din fișierul ei: salvați-o din nou în poziție dreaptă."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Imaginea „%@” este rotită de un marcaj din fișierul ei: salvați-o din nou în poziție dreaptă.",
+  "Delete this scene…": "Șterge această scenă…",
+  "Delete the scene “%@”?": "Ștergeți scena „%@”?",
+  "Its file goes to the Trash.": "Fișierul ei este mutat în Coș."
  }
 }

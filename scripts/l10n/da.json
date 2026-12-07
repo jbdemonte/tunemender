@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Fjern billedet “%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Scenens billeder er for store tilsammen (højst 16.777.216 pixels i alt).",
   "Too much at once: this scene was left out.": "For meget på én gang: denne scene blev udeladt.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Billedet “%@” er drejet af et mærke i filen: gem det igen retvendt."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Billedet “%@” er drejet af et mærke i filen: gem det igen retvendt.",
+  "Delete this scene…": "Slet denne scene…",
+  "Delete the scene “%@”?": "Slet scenen “%@”?",
+  "Its file goes to the Trash.": "Dens fil flyttes til papirkurven."
  }
 }

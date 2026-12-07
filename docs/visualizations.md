@@ -17,7 +17,7 @@ you will have something moving on the screen in ten minutes.
 - **Scenes someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
   window of TuneMender. Each one plays with the music before anything is added: untick those you
   do not want (the arrows at the corner of a picture show it in large, one scene at a time), then **Add** copies the others into the folder. A scene that bears the name of one you
-  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another scene: `Bars.tmviz` takes the place of `bars.tmviz`. One that the graphics card refuses
+  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another scene: `Bars.tmviz` takes the place of `bars.tmviz`. Nor does what a browser adds to a second download: `bars (1).tmviz` is `bars.tmviz`, newer. A dropped scene that says the same name by the same author as one you have takes its place too, whatever its file is called. To take away a scene of yours, **Delete this scene…** in its menu in Settings puts its file in the Trash. One that the graphics card refuses
   is shown with its error and left out. One drop brings at most 96 MB of scenes: what is
   beyond is left out, and said so.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the

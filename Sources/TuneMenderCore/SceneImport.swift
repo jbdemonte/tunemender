@@ -43,7 +43,7 @@ public enum SceneImport {
                 failures.append(SceneFile.Failure(url: url, message: L("The file cannot be read as text.")))
                 return
             }
-            var stem = String(url.deletingPathExtension().lastPathComponent.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "-" })
+            var stem = String(original(url.deletingPathExtension().lastPathComponent).map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "-" })
             if stem.isEmpty { stem = "scene" }
             var free = stem, number = 1
             while taken.contains(free.lowercased()) { number += 1; free = "\(stem)-\(number)" }
@@ -63,6 +63,28 @@ public enum SceneImport {
             }
         }
         return (candidates, failures)
+    }
+
+    /// The name a file had before a browser or the Finder marked it as one more copy: "bars (1)", "bars 2",
+    /// "bars copy" are "bars". A scene downloaded again is the same scene, newer.
+    public static func original(_ stem: String) -> String {
+        var name = stem
+        for pattern in [#"\s*\(\d+\)$"#, #"\s+(copy|copie)(\s+\d+)?$"#, #"\s+\d{1,2}$"#] {
+            if let found = name.range(of: pattern, options: [.regularExpression, .caseInsensitive]), found.lowerBound > name.startIndex {
+                name.removeSubrange(found)
+                break
+            }
+        }
+        return name
+    }
+
+    /// The scene in place that a dropped one is a newer state of: the one whose file bears its name, capitals
+    /// aside, or else one that says the same name by the same author. Among several, one of the user first.
+    public static func place(of dropped: Candidate, among scenes: [SceneFile]) -> SceneFile? {
+        func plain(_ text: String) -> String { text.trimmingCharacters(in: .whitespaces).lowercased() }
+        if let same = scenes.first(where: { $0.id.lowercased() == dropped.stem.lowercased() }) { return same }
+        let alike = scenes.filter { plain($0.name) == plain(dropped.scene.name) && plain($0.author) == plain(dropped.scene.author) }
+        return alike.first { !$0.builtIn } ?? alike.first
     }
 
     /// The name of the file of a scene called `name`: plain small letters and figures, and never one of `taken`.

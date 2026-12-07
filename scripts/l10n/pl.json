@@ -914,6 +914,9 @@
   "Remove the image “%@”": "Usuń obraz „%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Obrazy sceny są łącznie za duże (najwyżej 16 777 216 pikseli razem).",
   "Too much at once: this scene was left out.": "Za dużo naraz: ta scena została pominięta.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Obraz „%@” jest obrócony przez znacznik w pliku: zapisz go ponownie w prawidłowej orientacji."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Obraz „%@” jest obrócony przez znacznik w pliku: zapisz go ponownie w prawidłowej orientacji.",
+  "Delete this scene…": "Usuń tę scenę…",
+  "Delete the scene “%@”?": "Usunąć scenę „%@”?",
+  "Its file goes to the Trash.": "Jej plik trafi do Kosza."
  }
 }

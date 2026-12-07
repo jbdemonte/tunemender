@@ -544,6 +544,7 @@ struct VisualSettings: View {
 private struct SceneRow: View {
     @EnvironmentObject var visual: Visual
     let scene: SceneFile
+    @State private var deleting = false
 
     var body: some View {
         let refusal = visual.refused[scene.id]
@@ -569,9 +570,15 @@ private struct SceneRow: View {
                         ForEach(scene.images, id: \.name) { picture in
                             Button(L("Remove the image “%@”", picture.name)) { visual.removeImage(picture.name, from: scene) }
                         }
+                        Divider()
+                        Button(L("Delete this scene…"), role: .destructive) { deleting = true }
                     }
                 } label: { Image(systemName: "ellipsis") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .confirmationDialog(L("Delete the scene “%@”?", scene.name), isPresented: $deleting) {
+                    Button(L("Delete"), role: .destructive) { visual.delete(scene) }
+                    Button(L("Cancel"), role: .cancel) {}
+                } message: { Text(L("Its file goes to the Trash.")) }
                 Toggle("", isOn: Binding(get: { !visual.hidden.contains(scene.id) },
                                          set: { on in if on { visual.hidden.remove(scene.id) } else { visual.hidden.insert(scene.id) } }))
                     .labelsHidden().toggleStyle(.switch).disabled(refusal != nil)

@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Ta bort bilden ”%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Scenens bilder är för stora tillsammans (högst 16 777 216 pixlar totalt).",
   "Too much at once: this scene was left out.": "För mycket på en gång: den här scenen utelämnades.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Bilden ”%@” är vriden av en markering i filen: spara den på nytt rättvänd."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Bilden ”%@” är vriden av en markering i filen: spara den på nytt rättvänd.",
+  "Delete this scene…": "Radera den här scenen…",
+  "Delete the scene “%@”?": "Radera scenen ”%@”?",
+  "Its file goes to the Trash.": "Dess fil flyttas till papperskorgen."
  }
 }

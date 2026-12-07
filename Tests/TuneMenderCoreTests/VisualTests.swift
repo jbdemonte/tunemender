@@ -590,6 +590,29 @@ final class SceneImportTests: XCTestCase {
 
     override func tearDownWithError() throws { try? FileManager.default.removeItem(at: folder) }
 
+    func testASceneDownloadedAgainIsTheSameScene() throws {
+        // What a browser adds to the name of a second download is taken off.
+        XCTAssertEqual(SceneImport.original("bars (1)"), "bars")
+        XCTAssertEqual(SceneImport.original("bars copy"), "bars")
+        XCTAssertEqual(SceneImport.original("bars copie 2"), "bars")
+        XCTAssertEqual(SceneImport.original("bars 2"), "bars")
+        XCTAssertEqual(SceneImport.original("racing1995"), "racing1995")
+        XCTAssertEqual(SceneImport.original("(1)"), "(1)")
+        let again = SceneImport.gather([try write(good, "dropped (1).tmviz")]).candidates[0]
+        XCTAssertEqual(again.stem, "dropped")
+        // It takes the place of the file of its name, capitals aside; or of the scene that says the same
+        // name by the same author, one of the user before a supplied one.
+        func scene(_ file: String, _ name: String, _ author: String, builtIn: Bool = false) throws -> SceneFile {
+            try SceneFile.parse("// tmviz 1\n// name: \(name)\n// author: \(author)\nfloat4 scene(Scene s, float2 uv) { return float4(0.0); }\n", url: URL(fileURLWithPath: "/x/\(file).tmviz"), builtIn: builtIn)
+        }
+        let supplied = try scene("first", "Dropped", "Someone", builtIn: true), mine = try scene("second", "dropped ", "someone")
+        let other = try scene("third", "Dropped", "Someone else"), named = try scene("Dropped", "Else", "Else")
+        XCTAssertEqual(SceneImport.place(of: again, among: [supplied, mine, other, named])?.id, "Dropped")
+        XCTAssertEqual(SceneImport.place(of: again, among: [supplied, mine, other])?.id, "second")
+        XCTAssertEqual(SceneImport.place(of: again, among: [supplied, other])?.id, "first")
+        XCTAssertNil(SceneImport.place(of: again, among: [other]))
+    }
+
     func testOneDropBringsOnlySoMuch() throws {
         // What is read counts, archive or not: past the bound, the scenes that follow are left out and said so.
         let files = try ["a", "b", "c"].map { try write(good, $0 + ".tmviz") }

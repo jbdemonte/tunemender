@@ -914,6 +914,9 @@
   "Remove the image “%@”": "Вилучити зображення «%@»",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Зображення сцени разом завеликі (не більше 16 777 216 пікселів загалом).",
   "Too much at once: this scene was left out.": "Забагато за раз: цю сцену пропущено.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Зображення «%@» повернуте міткою у файлі: збережіть його знову в правильному положенні."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Зображення «%@» повернуте міткою у файлі: збережіть його знову в правильному положенні.",
+  "Delete this scene…": "Видалити цю сцену…",
+  "Delete the scene “%@”?": "Видалити сцену «%@»?",
+  "Its file goes to the Trash.": "Її файл буде переміщено до Смітника."
  }
 }

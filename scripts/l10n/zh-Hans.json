@@ -821,6 +821,9 @@
   "Remove the image “%@”": "移除图像“%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "场景中的图像合计过大（总共最多 16,777,216 像素）。",
   "Too much at once: this scene was left out.": "一次内容过多：此场景已被略过。",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "图像“%@”被文件中的标记旋转：请以正向重新存储。"
+  "The image “%@” is turned by a tag in its file: save it again upright.": "图像“%@”被文件中的标记旋转：请以正向重新存储。",
+  "Delete this scene…": "删除此场景…",
+  "Delete the scene “%@”?": "删除场景“%@”？",
+  "Its file goes to the Trash.": "其文件将移到废纸篓。"
  }
 }

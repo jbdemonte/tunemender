@@ -821,6 +821,9 @@
   "Remove the image “%@”": "Hapus gambar “%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Gambar-gambar adegan terlalu besar bila digabung (maksimal 16.777.216 piksel seluruhnya).",
   "Too much at once: this scene was left out.": "Terlalu banyak sekaligus: adegan ini dilewati.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Gambar “%@” diputar oleh tanda dalam berkasnya: simpan lagi dalam posisi tegak."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Gambar “%@” diputar oleh tanda dalam berkasnya: simpan lagi dalam posisi tegak.",
+  "Delete this scene…": "Hapus adegan ini…",
+  "Delete the scene “%@”?": "Hapus adegan “%@”?",
+  "Its file goes to the Trash.": "Berkasnya dipindahkan ke Tong Sampah."
  }
 }

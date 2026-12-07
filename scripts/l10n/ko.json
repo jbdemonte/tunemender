@@ -821,6 +821,9 @@
   "Remove the image “%@”": "이미지 “%@” 제거",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "장면의 이미지 전체가 너무 큽니다(합계 최대 16,777,216픽셀).",
   "Too much at once: this scene was left out.": "한 번에 너무 많습니다. 이 장면은 제외되었습니다.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "이미지 “%@”은(는) 파일의 태그로 회전되어 있습니다. 똑바로 다시 저장하세요."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "이미지 “%@”은(는) 파일의 태그로 회전되어 있습니다. 똑바로 다시 저장하세요.",
+  "Delete this scene…": "이 장면 삭제…",
+  "Delete the scene “%@”?": "장면 “%@”을(를) 삭제할까요?",
+  "Its file goes to the Trash.": "파일은 휴지통으로 이동됩니다."
  }
 }

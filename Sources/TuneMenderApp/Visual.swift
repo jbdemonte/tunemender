@@ -556,7 +556,7 @@ final class Visual: ObservableObject {
 
     /// The scene in place that a dropped one would take the place of.
     /// A scene given another name is added beside the one in place, never over it.
-    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { renamed(dropped) == nil ? scenes.first { $0.id.lowercased() == dropped.stem.lowercased() } : nil }
+    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { renamed(dropped) == nil ? SceneImport.place(of: dropped, among: scenes) : nil }
 
     /// The name typed for a dropped scene, when it is one and not the name it came with.
     func renamed(_ dropped: SceneImport.Candidate) -> String? {
@@ -626,6 +626,17 @@ final class Visual: ObservableObject {
     func removeImage(_ name: String, from scene: SceneFile) {
         guard !scene.builtIn else { return }
         write(SceneFile.removing(image: name, from: scene.source), to: scene)
+    }
+
+    /// Takes a scene of the user away: its file goes to the Trash, from where it can be put back. A supplied
+    /// scene it stood for comes back in its place.
+    func delete(_ scene: SceneFile) {
+        guard !scene.builtIn else { return }
+        do {
+            try FileManager.default.trashItem(at: scene.url, resultingItemURL: nil)
+            hidden.remove(scene.id)
+            reload()
+        } catch { say(error.localizedDescription, seconds: 5) }
     }
 
     private func write(_ text: String, to scene: SceneFile) {
@@ -1127,6 +1138,25 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     }
 }
 
+/// The view a scene is drawn in. One made while its sheet is still opening gets its size and its window
+/// late, and would stay undrawn: it takes the size it is given each time it is laid out, and starts
+/// drawing when it reaches a window.
+final class SceneSurface: MTKView {
+    override func layout() {
+        super.layout()
+        let size = convertToBacking(bounds).size
+        if size.width >= 1, size.height >= 1, drawableSize != size { drawableSize = size }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        isPaused = false
+        needsLayout = true
+        needsDisplay = true
+    }
+}
+
 /// A scene, drawn by the graphics card.
 struct SceneView: NSViewRepresentable {
     @EnvironmentObject var visual: Visual
@@ -1140,7 +1170,7 @@ struct SceneView: NSViewRepresentable {
     func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
 
     func makeNSView(context: Context) -> MTKView {
-        let view = MTKView(frame: .zero, device: visual.graphics.device)
+        let view = SceneSurface(frame: .zero, device: visual.graphics.device)
         view.colorPixelFormat = .bgra8Unorm
         view.framebufferOnly = true
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)

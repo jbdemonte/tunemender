@@ -20,7 +20,11 @@ scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
   celles dont vous ne voulez pas (les flèches au coin d'une image la montrent en grand, une scène à la fois), puis **Ajouter** copie les autres dans le dossier. Une scène qui porte le nom d'une
   scène que vous avez déjà la remplace, sauf si vous changez son nom sur place : elle est alors
   ajoutée à côté, dans un fichier au nouveau nom. Les majuscules ne font pas une autre scène :
-  `Bars.tmviz` prend la place de `bars.tmviz`. Celle que la
+  `Bars.tmviz` prend la place de `bars.tmviz`. Ni ce qu'un navigateur ajoute à un second
+  téléchargement : `bars (1).tmviz` est `bars.tmviz`, en plus récent. Une scène déposée qui dit
+  le même nom du même auteur qu'une scène que vous avez prend aussi sa place, quel que soit le
+  nom de son fichier. Pour retirer une scène à vous, **Supprimer cette scène…** dans son menu
+  des Réglages met son fichier à la corbeille. Celle que la
   carte graphique refuse est montrée avec son erreur et laissée de côté. Un dépôt apporte au
   plus 96 Mo de scènes : ce qui dépasse est laissé de côté, et c'est dit.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages

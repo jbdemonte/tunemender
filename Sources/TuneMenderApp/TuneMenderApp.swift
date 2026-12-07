@@ -410,7 +410,13 @@ struct ContentView: View {
                 if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
             }
             // Files handed over as if they had been dropped on the window, to check what a drop shows.
-            if let dropped = environment["TUNEMENDER_OFFER"] { _ = model.player.visual.offer(dropped.split(separator: ":").map { URL(fileURLWithPath: String($0)) }) }
+            if let dropped = environment["TUNEMENDER_OFFER"] {
+                // TUNEMENDER_OFFER_AFTER=<seconds> hands them over once the window is settled, as a real drop does.
+                let files = dropped.split(separator: ":").map { URL(fileURLWithPath: String($0)) }
+                if let late = environment["TUNEMENDER_OFFER_AFTER"].flatMap({ UInt64($0) }) {
+                    Task { try? await Task.sleep(nanoseconds: late * 1_000_000_000); _ = model.player.visual.offer(files) }
+                } else { _ = model.player.visual.offer(files) }
+            }
             if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("stage") || wanted.hasPrefix("large") || wanted.hasPrefix("panel") {
                 // "stage:<scene>" plays the first album and shows that scene over the window (not in full
                 // screen); "stage+" opens the choice of scenes; "large" opens the large player.

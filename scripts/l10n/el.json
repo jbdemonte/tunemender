@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Αφαίρεση της εικόνας «%@»",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Οι εικόνες μιας σκηνής είναι πολύ μεγάλες συνολικά (έως 16.777.216 pixel συνολικά).",
   "Too much at once: this scene was left out.": "Πάρα πολλά μαζί: αυτή η σκηνή παραλείφθηκε.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Η εικόνα «%@» περιστρέφεται από μια ένδειξη στο αρχείο της: αποθηκεύστε την ξανά όρθια."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Η εικόνα «%@» περιστρέφεται από μια ένδειξη στο αρχείο της: αποθηκεύστε την ξανά όρθια.",
+  "Delete this scene…": "Διαγραφή αυτής της σκηνής…",
+  "Delete the scene “%@”?": "Διαγραφή της σκηνής «%@»;",
+  "Its file goes to the Trash.": "Το αρχείο της μεταφέρεται στον Κάδο."
  }
 }

@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Afbeelding ‘%@’ verwijderen",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "De afbeeldingen van een scène zijn samen te groot (in totaal maximaal 16.777.216 pixels).",
   "Too much at once: this scene was left out.": "Te veel in één keer: deze scène is weggelaten.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "De afbeelding “%@” wordt gedraaid door een markering in het bestand: sla deze opnieuw rechtop op."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "De afbeelding “%@” wordt gedraaid door een markering in het bestand: sla deze opnieuw rechtop op.",
+  "Delete this scene…": "Deze scène verwijderen…",
+  "Delete the scene “%@”?": "Scène “%@” verwijderen?",
+  "Its file goes to the Trash.": "Het bestand gaat naar de prullenmand."
  }
 }

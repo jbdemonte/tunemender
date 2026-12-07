@@ -852,6 +852,9 @@
   "Remove the image “%@”": "Bild „%@“ entfernen",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Die Bilder einer Szene sind zusammen zu groß (insgesamt höchstens 16.777.216 Pixel).",
   "Too much at once: this scene was left out.": "Zu viel auf einmal: Diese Szene wurde ausgelassen.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Das Bild „%@“ wird durch eine Markierung in seiner Datei gedreht: Speichern Sie es aufrecht neu."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Das Bild „%@“ wird durch eine Markierung in seiner Datei gedreht: Speichern Sie es aufrecht neu.",
+  "Delete this scene…": "Diese Szene löschen …",
+  "Delete the scene “%@”?": "Szene „%@“ löschen?",
+  "Its file goes to the Trash.": "Ihre Datei wird in den Papierkorb gelegt."
  }
 }

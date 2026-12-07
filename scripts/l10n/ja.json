@@ -821,6 +821,9 @@
   "Remove the image “%@”": "画像「%@」を削除",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "シーンの画像の合計が大きすぎます（合計で最大 16,777,216 ピクセル）。",
   "Too much at once: this scene was left out.": "一度に多すぎます：このシーンは除外されました。",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "画像“%@”はファイル内のタグで回転されています。正しい向きで保存し直してください。"
+  "The image “%@” is turned by a tag in its file: save it again upright.": "画像“%@”はファイル内のタグで回転されています。正しい向きで保存し直してください。",
+  "Delete this scene…": "このシーンを削除…",
+  "Delete the scene “%@”?": "シーン“%@”を削除しますか？",
+  "Its file goes to the Trash.": "ファイルはゴミ箱に移動されます。"
  }
 }

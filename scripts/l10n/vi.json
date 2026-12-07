@@ -821,6 +821,9 @@
   "Remove the image “%@”": "Xóa hình ảnh “%@”",
   "The images of a scene are too large together (at most 16,777,216 pixels in all).": "Các hình ảnh của một cảnh cộng lại quá lớn (tổng cộng tối đa 16.777.216 điểm ảnh).",
   "Too much at once: this scene was left out.": "Quá nhiều cùng lúc: cảnh này đã bị bỏ qua.",
-  "The image “%@” is turned by a tag in its file: save it again upright.": "Hình ảnh “%@” bị xoay bởi một thẻ trong tệp: hãy lưu lại theo chiều thẳng."
+  "The image “%@” is turned by a tag in its file: save it again upright.": "Hình ảnh “%@” bị xoay bởi một thẻ trong tệp: hãy lưu lại theo chiều thẳng.",
+  "Delete this scene…": "Xóa cảnh này…",
+  "Delete the scene “%@”?": "Xóa cảnh “%@”?",
+  "Its file goes to the Trash.": "Tệp của cảnh sẽ được chuyển vào Thùng rác."
  }
 }
