@@ -1,0 +1,97 @@
+// tmviz 1
+// name: Marquee
+// author: TuneMender
+// about: The front of a theatre at night: the name of the track in lights on the board, bulbs that chase round it, an arrow of lamps, a star of neon, and under them a wall of bulbs that plays the music.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float plate(float2 p, float2 size, float corner) {
+    float2 away = abs(p) - size + corner;
+    return length(max(away, float2(0.0))) + min(max(away.x, away.y), 0.0) - corner;
+}
+
+// A bulb: q goes from -0.5 to 0.5 across its place. Returns its light: a hot middle and a halo.
+static float bulb(float2 q) { return smoothstep(0.34, 0.12, length(q)) + 0.35 * exp(-dot(q, q) * 9.0); }
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.6);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float turn = s.time * 0.02 + s.flow * 0.05;
+    float tick = floor(s.time * 5.0 + s.flow * 3.0);
+    // The night, and a wall of dark brick that the lights colour.
+    float2 brick = float2(p.x * 7.0 + 0.5 * floor(p.y * 16.0), p.y * 16.0);
+    float3 result = float3(0.045, 0.028, 0.03) * (0.6 + 0.5 * chance(floor(brick))) * smoothstep(0.0, 0.08, min(fract(brick.x), fract(brick.y) * 0.5));
+    float3 cast = float3(0.0);
+
+    // The board: black, in a frame of gold, with two rows of bulbs that chase round it.
+    float2 b = p - float2(0.0, 0.30);
+    float board = plate(b, float2(1.10, 0.27), 0.03);
+    float3 gold = float3(0.75, 0.52, 0.18);
+    cast += float3(1.0, 0.8, 0.45) * exp(-max(board, 0.0) * 5.0) * (0.10 + 0.20 * s.level);
+    if (board < 0.075) {
+        float3 shown = gold * (0.25 + 0.5 * smoothstep(0.075, 0.0, board) * (0.6 + 0.4 * sin(board * 260.0)));
+        // Bulbs along the frame: measured along its outline.
+        float along = abs(b.y) > 0.27 - 0.0 + (abs(b.x) - 1.10) ? b.x * (b.y > 0.0 ? 1.0 : -1.0) : b.y * (b.x > 0.0 ? -1.0 : 1.0);
+        float place = along * 16.0;
+        if (board > 0.012 && board < 0.062) {
+            float on = step(0.5, fract((floor(place) - tick) / 3.0 + 0.01));
+            float2 q = float2(fract(place) - 0.5, (board - 0.037) * 16.0);
+            shown = mix(shown, float3(0.20, 0.12, 0.05), smoothstep(0.42, 0.36, length(q)));
+            shown += float3(1.0, 0.85, 0.5) * bulb(q) * max(on, 0.9 * s.beat) * 1.3;
+        }
+        if (board < 0.0) {
+            shown = float3(0.015, 0.012, 0.015);
+            // The name of the track, in tubes of neon: a white core, a coloured glow, and a flicker now and then.
+            float2 strip = float2(b.x / 2.0 + 0.5, b.y / 0.25 + 0.5);
+            float ink = nameplate(s, strip);
+            float around = nameplate(s, strip + float2(0.0015, 0.0)) + nameplate(s, strip - float2(0.0015, 0.0)) + nameplate(s, strip + float2(0.0, 0.012)) + nameplate(s, strip - float2(0.0, 0.012));
+            float flicker = 0.85 + 0.15 * step(0.08, chance(float2(floor(s.time * 13.0), 2.0)));
+            float3 neon = mix(hue(turn + 0.9), float3(1.0, 0.25, 0.55), 0.5);
+            shown += (neon * (around * 0.30 + ink * 0.7) + float3(1.0) * smoothstep(0.55, 0.95, ink) * 0.8) * flicker * (0.75 + 0.6 * s.level);
+            // With no name to show, the board plays the sound itself.
+            shown += neon * exp(-abs(b.y - curve(s, strip.x).x * 0.16) * 60.0) * 0.5 * step(around + ink, 0.0);
+        }
+        result = mix(result, shown, smoothstep(0.075 + point, 0.075 - point, board));
+    }
+    // Over the board: an arrow of lamps that points down at it and lights in steps, and a star of neon on each side.
+    float2 a = p - float2(0.0, 0.80);
+    float shaft = max(abs(a.x) - 0.07, abs(a.y - 0.03) - 0.10);
+    float tip = max(abs(a.x) - (a.y + 0.20) * 1.3, -a.y - 0.20) ;
+    float arrow = min(shaft, max(tip, a.y + 0.07));
+    if (arrow < 0.0) {
+        float2 q = float2(fract(a.x * 22.0) - 0.5, fract(a.y * 22.0) - 0.5);
+        float row = floor(a.y * 22.0);
+        float on = step(0.5, fract((row + tick) / 4.0 + 0.01));
+        result = float3(0.10, 0.03, 0.02) + float3(1.0, 0.30, 0.15) * bulb(q) * (0.25 + 1.2 * on);
+    }
+    cast += float3(1.0, 0.3, 0.15) * exp(-max(arrow, 0.0) * 9.0) * 0.20;
+    for (int i = 0; i < 2; i++) {
+        float2 st = p - float2(i == 0 ? -0.80 : 0.80, 0.80);
+        float spin = atan2(st.y, st.x) + s.time * 0.3 * (i == 0 ? 1.0 : -1.0);
+        float ray = length(st) * (1.0 + 0.45 * cos(spin * 5.0)) - (0.11 + 0.04 * (i == 0 ? s.bass : s.treble));
+        float3 neon = hue(turn + 0.55 + 0.25 * float(i));
+        result += neon * (smoothstep(0.012, 0.0, abs(ray)) * 1.2 + exp(-abs(ray) * 26.0) * 0.5) * (0.5 + 0.9 * (i == 0 ? s.bass : s.treble));
+        result += float3(1.0) * smoothstep(0.004, 0.0, abs(ray)) * 0.6;
+    }
+    // Under the board: the wall of bulbs. Each column is its part of the music; the colours go from red at the foot to white at the top.
+    float2 g = float2((p.x + 1.10) / 2.20 * 30.0, (p.y + 0.86) / 0.76 * 11.0);
+    if (g.x >= 0.0 && g.x < 30.0 && g.y >= 0.0 && g.y < 11.0) {
+        float2 q = fract(g) - 0.5;
+        float column = floor(g.x), row = floor(g.y);
+        float loud = spectrum(s, column / 30.0 * 0.88);
+        float held = peak(s, column / 30.0 * 0.88);
+        float on = step(row / 11.0, loud * 1.05);
+        float top = step(abs(row - floor(held * 11.0)), 0.5);
+        float3 colour = hue(turn + 0.02 + row * 0.014 + column * 0.006);
+        colour = mix(colour, float3(1.0, 0.95, 0.8), row / 11.0 * 0.7);
+        result = mix(result, float3(0.07, 0.05, 0.04), smoothstep(0.44, 0.36, length(q)));
+        result += colour * bulb(q) * (0.04 + 1.1 * on + 0.9 * top);
+        cast += colour * 0.004 * on;
+    }
+    result += cast * (0.6 + 0.4 * chance(floor(brick)));
+    result *= 1.0 - 0.40 * dot(uv - 0.5, uv - 0.5) * 2.0;
+    return float4(result, 1.0);
+}

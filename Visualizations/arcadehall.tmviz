@@ -1,0 +1,141 @@
+// tmviz 1
+// name: Arcade hall
+// author: TuneMender
+// about: A row of games machines in a dark hall: each screen plays its own small game in time with the music, the signs glow, and their colours lie on the polished floor.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float plate(float2 p, float2 size, float corner) {
+    float2 away = abs(p) - size + corner;
+    return length(max(away, float2(0.0))) + min(max(away.x, away.y), 0.0) - corner;
+}
+
+// What a machine shows: q goes from 0 to 1 across its screen, in big square points.
+static float3 game(Scene s, int which, float2 q) {
+    float2 cell = floor(q * float2(32.0, 28.0));
+    float2 inside = fract(q * float2(32.0, 28.0)) - 0.5;
+    float3 colour = hue(float(which) * 0.19 + 0.05);
+    float3 shown = colour * 0.03;
+    float t = s.time * 1.2 + s.flow;
+    if (which == 0) {
+        // Columns of the music, with a cap that falls.
+        float loud = spectrum(s, cell.x / 32.0 * 0.85);
+        if (cell.y < floor(loud * 26.0)) { shown = hue(0.33 - cell.y * 0.012) * 0.9; }
+        if (cell.y == floor(peak(s, cell.x / 32.0 * 0.85) * 26.0)) { shown = float3(1.0); }
+    } else if (which == 1) {
+        // A ship at the foot of the screen, rows of things that come down, and its shots on the beat.
+        float sway = floor(sin(t * 0.7) * 3.0);
+        float down = floor(fract(t * 0.03) * 8.0);
+        float2 them = cell - float2(sway, -down);
+        if (them.y > 14.0 && them.y < 26.0 && fmod(them.x, 4.0) < 2.0 && fmod(them.y, 3.0) < 2.0 && them.x > 3.0 && them.x < 28.0 && spectrum(s, them.x / 32.0) > 0.12) { shown = hue(them.y * 0.05) ; }
+        float ship = floor(16.0 + 11.0 * sin(t * 0.9));
+        if (cell.y < 3.0 && abs(cell.x - ship) <= 2.0 - cell.y) { shown = float3(0.4, 1.0, 0.5); }
+        if (cell.x == ship && cell.y > 2.0 && fmod(cell.y - floor(t * 20.0), 9.0) < 2.0 * step(0.2, s.beat) + 0.0 && cell.y < 15.0) { shown = float3(1.0); }
+    } else if (which == 2) {
+        // A road at night: the lines come at us, the car leans into the bends.
+        float far = 1.0 - q.y / 0.62;
+        float bendTo = sin(t * 0.3) * 0.25 * far * far;
+        float roadHalf = 0.06 + 0.42 * (1.0 - far);
+        if (q.y < 0.62) {
+            shown = abs(q.x - 0.5 - bendTo) < roadHalf ? float3(0.10, 0.10, 0.13) : float3(0.02, 0.12, 0.05) * (0.6 + 0.4 * step(0.5, fract(1.0 / (far + 0.05) - t * 2.0)));
+            if (abs(abs(q.x - 0.5 - bendTo) - roadHalf) < 0.012) { shown = step(0.5, fract(1.0 / (far + 0.05) - t * 2.0)) > 0.5 ? float3(1.0, 0.2, 0.2) : float3(1.0); }
+        } else { shown = mix(float3(0.9, 0.3, 0.5), float3(0.1, 0.05, 0.3), (q.y - 0.62) / 0.38) * (0.6 + 0.6 * s.level); }
+        float2 car = cell - float2(floor(16.0 + 5.0 * sin(t * 0.3)), 3.0);
+        if (abs(car.x) < 3.0 && car.y >= 0.0 && car.y < 3.0) { shown = car.y == 1.0 && abs(car.x) < 2.0 ? float3(0.2, 0.9, 1.0) : float3(1.0, 0.25, 0.2); }
+    } else if (which == 3) {
+        // A wall of bricks, a bat, a ball: the bricks are there where the music is loud.
+        if (cell.y > 17.0 && cell.y < 26.0 && fmod(cell.x, 4.0) < 3.0 && fmod(cell.y, 2.0) < 1.0 && peak(s, floor(cell.x / 4.0) / 8.0 * 0.8) * 9.0 > cell.y - 17.0) { shown = hue(cell.y * 0.07); }
+        float2 ball = floor(float2(2.0 + abs(fract(t * 0.21) * 2.0 - 1.0) * 27.0, 3.0 + abs(fract(t * 0.33 + 0.2) * 2.0 - 1.0) * 14.0));
+        if (cell.x == ball.x && cell.y == ball.y) { shown = float3(1.0); }
+        if (cell.y == 1.0 && abs(cell.x - ball.x) < 4.0) { shown = float3(0.3, 0.8, 1.0); }
+    } else {
+        // Stars that come at us, faster when it is loud, and a sight in the middle.
+        float2 c = q - 0.5;
+        float around = floor((atan2(c.y, c.x) / TAU + 0.5) * 40.0);
+        float out = fract(chance(float2(around, 3.0)) + t * (0.15 + 0.3 * chance(float2(around, 5.0))));
+        if (abs(length(c) - out * 0.7) < 0.012 + 0.02 * out) { shown = float3(0.8, 0.9, 1.0) * out * 1.5; }
+        if ((abs(cell.x - 16.0) < 1.0 && abs(cell.y - 14.0) < 4.0) || (abs(cell.y - 14.0) < 1.0 && abs(cell.x - 16.0) < 4.0)) { shown = float3(1.0, 0.3, 0.2) * (0.5 + s.beat); }
+    }
+    // The points of the screen, its lines, and its curved glass.
+    shown *= 0.75 + 0.25 * smoothstep(0.5, 0.3, max(abs(inside.x), abs(inside.y)));
+    shown *= 1.0 - 0.5 * dot(q - 0.5, q - 0.5) * 2.0;
+    return shown * (0.9 + 0.3 * s.beat);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float point = 2.0 / s.resolution.y;
+    float wide = 0.62;
+    // The hall: dark, a carpet of small figures far back, a strip of neon along the ceiling that beats.
+    float3 result = float3(0.02, 0.018, 0.03);
+    result += hue(0.80 + s.time * 0.01) * exp(-abs(p.y - 0.88) * 26.0) * (0.35 + 0.9 * s.beat);
+    result += hue(0.80 + s.time * 0.01) * exp(-abs(p.y - 0.88) * 3.0) * 0.06 * (0.5 + s.beat);
+    float which = floor(p.x / wide + 0.5);
+    float2 m = float2(p.x - which * wide, p.y);
+    int game_ = int(fmod(which + 50.0, 5.0));
+    float3 colour = hue(float(game_) * 0.19 + 0.05);
+    // The machine: a tall cabinet, black, with coloured sides; a sign on top, the screen leaning back, a desk with a stick and buttons.
+    float cabinet = max(plate(m - float2(0.0, -0.05), float2(0.265, 0.72), 0.02), -m.y - 0.70);
+    float3 light = game(s, game_, float2(0.5, 0.5)) * 0.5 + game(s, game_, float2(0.3, 0.3)) * 0.25 + game(s, game_, float2(0.7, 0.6)) * 0.25;
+    if (cabinet < point) {
+        float3 shown = float3(0.022, 0.022, 0.028) * (0.7 + 0.6 * smoothstep(-0.7, 0.7, m.y));
+        if (abs(m.x) > 0.235) { shown = colour * (0.10 + 0.10 * step(0.5, fract(m.y * 6.0 + abs(m.x) * 9.0))) * (0.5 + 0.8 * s.level); }
+        // The sign: lit from behind, with a row of lamps for letters.
+        float sign_ = plate(m - float2(0.0, 0.565), float2(0.225, 0.075), 0.012);
+        if (sign_ < 0.0) {
+            shown = colour * (0.45 + 0.55 * s.level) * (0.7 + 0.3 * smoothstep(0.0, -0.05, sign_));
+            float2 letter = float2((m.x + 0.18) / 0.045, (m.y - 0.565) / 0.045);
+            if (letter.x > 0.0 && letter.x < 8.0 && abs(letter.y) < 0.5 && chance(float2(floor(letter.x), float(game_))) > 0.2) {
+                float2 dot_ = floor(float2(fract(letter.x) * 4.0, (letter.y + 0.5) * 5.0));
+                if (chance(dot_ + floor(letter.x) * 7.0 + float(game_) * 3.0) > 0.42 && dot_.x < 3.0) { shown = float3(1.0, 0.97, 0.9) * (0.8 + 0.5 * s.beat); }
+            }
+        }
+        // The screen, in a black hood.
+        float2 sc = m - float2(0.0, 0.20);
+        float hood = plate(sc, float2(0.225, 0.235), 0.02);
+        if (hood < 0.0) {
+            shown = float3(0.008);
+            float glassEdge = plate(sc, float2(0.19, 0.195), 0.03);
+            if (glassEdge < 0.0) {
+                float2 q = sc / float2(0.38, 0.39) + 0.5;
+                q = (q - 0.5) * (1.0 + 0.10 * dot(q - 0.5, q - 0.5)) + 0.5;
+                shown = game(s, game_, q) * (0.75 + 0.25 * sin(q.y * 3.14159 * 110.0)) + float3(0.02);
+                shown += float3(0.08) * smoothstep(0.10, 0.0, abs(sc.y - 0.10 - sc.x * 0.4)) * step(sc.x, 0.0);
+            }
+            shown += light * 0.10 * smoothstep(-0.04, 0.0, glassEdge) * step(glassEdge, 0.02);
+        }
+        // The desk: it catches the light of the screen; a stick with a red ball, three buttons that the music presses.
+        float2 desk = m - float2(0.0, -0.115);
+        if (abs(desk.y) < 0.065) {
+            shown = float3(0.05, 0.05, 0.06) * (0.6 + 1.2 * smoothstep(-0.065, 0.065, desk.y)) + light * 0.30 * smoothstep(-0.065, 0.065, desk.y);
+            float lean = 0.03 * sin(s.time * 2.0 + which);
+            float stick = abs(desk.x + 0.13 - lean * (desk.y + 0.03) * 12.0) - 0.008;
+            if (stick < 0.0 && desk.y > -0.03 && desk.y < 0.05) { shown = float3(0.5); }
+            float ball = length(desk - float2(-0.13 + lean * 0.9, 0.055));
+            if (ball < 0.028) { shown = float3(0.9, 0.12, 0.10) * (0.6 + 0.8 * smoothstep(0.03, 0.0, length(desk - float2(-0.138 + lean * 0.9, 0.063)))); }
+            for (int i = 0; i < 3; i++) {
+                float2 button = desk - float2(0.03 + 0.065 * float(i), 0.0);
+                float loud = spectrum(s, 0.1 + 0.3 * float(i));
+                if (length(button * float2(1.0, 1.8)) < 0.022) { shown = hue(0.0 + 0.3 * float(i) + float(game_) * 0.1) * (0.35 + 1.3 * loud); }
+            }
+        }
+        // Under the desk: the coin door, with two slots that glow.
+        float2 door = m - float2(0.0, -0.42);
+        if (plate(door, float2(0.10, 0.12), 0.01) < 0.0) {
+            shown = float3(0.04, 0.04, 0.045) * (0.7 + 0.5 * smoothstep(-0.12, 0.12, door.y));
+            if (abs(abs(door.x) - 0.04) < 0.014 && abs(door.y - 0.04) < 0.028) { shown = float3(1.0, 0.35, 0.08) * (0.6 + 0.7 * s.beat); }
+        }
+        result = mix(result, shown, smoothstep(point, -point, cabinet));
+    }
+    // The light of each screen on the floor, in front of its machine; the floor shines.
+    if (p.y < -0.70) {
+        float depth = (-0.70 - p.y) / 0.30;
+        float3 ground = float3(0.018, 0.016, 0.024) * (0.6 + 0.4 * step(0.5, fract(p.x * 3.0 / (0.6 + depth) + 0.5 * floor(depth * 5.0))));
+        ground += (light * 0.75 + colour * 0.25 * (0.5 + s.level)) * exp(-abs(m.x) * 7.0) * (1.0 - depth * 0.8) * (0.55 + 0.25 * sin(p.y * 300.0));
+        result = ground;
+    }
+    result *= 1.0 - 0.45 * dot(uv - 0.5, uv - 0.5) * 2.0;
+    return float4(result, 1.0);
+}

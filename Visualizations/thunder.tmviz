@@ -1,0 +1,83 @@
+// tmviz 1
+// name: City storm
+// author: TuneMender
+// about: A storm over the city, seen through a window: heavy clouds roll, lightning strikes on the beat and shows the towers, and the rain runs down the glass.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(chance(i), chance(i + float2(1.0, 0.0)), f.x), mix(chance(i + float2(0.0, 1.0)), chance(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+static float heavy(float2 p) { return cloud(p) * 0.5 + cloud(p * 2.1 + 3.0) * 0.3 + cloud(p * 4.7 + 7.0) * 0.2; }
+
+// What is outside, at p.
+static float3 outside(Scene s, float2 p) {
+    // A strike lasts as long as the beat: where it falls changes from one to the next.
+    float strike = floor(s.time * 2.2);
+    float power = s.beat * step(0.35, chance(float2(strike, 1.0)) + s.bass * 0.6);
+    float where = (chance(float2(strike, 2.0)) - 0.5) * 2.6;
+    // The clouds: lit from inside round the strike, and from below by the city.
+    float mass = heavy(float2(p.x * 1.2 + s.time * 0.04, p.y * 2.2 - s.time * 0.015));
+    float3 result = mix(float3(0.035, 0.03, 0.06), float3(0.16, 0.13, 0.20), mass) * (0.55 + 0.6 * smoothstep(1.0, -0.4, p.y));
+    result += float3(0.30, 0.16, 0.10) * smoothstep(0.3, -0.5, p.y) * mass * 0.5;
+    result += float3(0.75, 0.80, 1.0) * power * mass * exp(-abs(p.x - where) * 1.1) * 1.6;
+    // The bolt: a broken line from the cloud to the roofs, with a branch.
+    float path = where + (cloud(float2(p.y * 7.0, strike * 3.0)) - 0.5) * 0.45 + (cloud(float2(p.y * 23.0, strike)) - 0.5) * 0.10;
+    float bolt = smoothstep(0.012, 0.0, abs(p.x - path)) + 0.35 * exp(-abs(p.x - path) * 30.0);
+    float twig = where + 0.25 * (p.y - 0.2) * (chance(float2(strike, 5.0)) - 0.5) * 4.0 + (cloud(float2(p.y * 15.0, strike + 9.0)) - 0.5) * 0.2;
+    bolt += (smoothstep(0.007, 0.0, abs(p.x - twig)) * 0.6) * step(p.y, 0.2) * step(-0.25, p.y);
+    result += float3(0.85, 0.88, 1.0) * bolt * power * step(-0.45, p.y) * smoothstep(1.1, 0.7, p.y) * 2.0;
+    // The towers: black against the sky, a few windows lit, their sides shown by the lightning.
+    for (int row = 0; row < 2; row++) {
+        float k = float(row);
+        float wide = 0.16 - 0.04 * k;
+        float tower = floor((p.x + 5.0 + 0.07 * k) / wide);
+        float inTower = fract((p.x + 5.0 + 0.07 * k) / wide);
+        float top = -0.62 + 0.50 * chance(float2(tower, 3.0 + k)) * (1.0 - 0.45 * k) + 0.12 * k - 0.1;
+        if (p.y < top && inTower > 0.06) {
+            float3 wall = float3(0.012, 0.012, 0.02) * (1.0 + k);
+            wall += float3(0.55, 0.6, 0.8) * power * (0.10 + 0.25 * step(inTower, 0.5)) * exp(-abs(p.x - where) * 1.4);
+            float2 pane = float2(inTower * 5.0, (top - p.y) * 46.0);
+            float lit = step(0.93 - 0.30 * spectrum(s, fract(tower * 0.173) * 0.8), chance(floor(pane) + tower * 13.0)) * step(0.25, fract(pane.x)) * step(0.35, fract(pane.y)) * step(1.0, pane.y);
+            wall += mix(float3(1.0, 0.75, 0.35), float3(0.6, 0.8, 1.0), chance(floor(pane) + tower)) * lit * 0.55;
+            result = wall;
+        }
+    }
+    // Rain in the air: grey streaks, slanted by the wind.
+    float2 fall = float2(p.x * 60.0 + p.y * 9.0, p.y * 3.0 + s.time * 5.0);
+    result += float3(0.5, 0.55, 0.7) * step(0.93, chance(float2(floor(fall.x), floor(fall.y)))) * smoothstep(0.5, 0.2, abs(fract(fall.x) - 0.5)) * (0.07 + 0.20 * power);
+    return result;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // Drops on the glass: each bends what is behind it; some run down, leaving a wet line.
+    float2 bent = float2(0.0);
+    float shine = 0.0;
+    for (int size = 0; size < 2; size++) {
+        float cells = size == 0 ? 9.0 : 22.0;
+        float2 g = float2(p.x * cells, p.y * cells * 0.6);
+        float column = floor(g.x);
+        float speed = chance(float2(column, 7.0 + float(size)));
+        g.y += s.time * (speed > 0.6 ? (0.25 + 1.4 * (speed - 0.6)) * (1.0 + s.level) : 0.0) + speed * 10.0;
+        float2 id = floor(g);
+        float2 inCell = fract(g) - 0.5 - (float2(chance(id), chance(id + 3.0)) - 0.5) * 0.5;
+        inCell.y *= 0.6;
+        float big = 0.10 + 0.18 * chance(id + 11.0);
+        float drop = smoothstep(big, big * 0.7, length(inCell)) * step(0.45, chance(id + 5.0));
+        bent += inCell * drop * 0.9 / cells * 6.0;
+        shine += drop * smoothstep(0.06, 0.0, length(inCell - float2(-0.04, 0.05))) ;
+        // The wet line behind a drop that runs.
+        if (speed > 0.6) { bent.x += (fract(g.x) - 0.5) * smoothstep(0.12, 0.0, abs(fract(g.x) - 0.5 - (chance(float2(column, 1.0)) - 0.5) * 0.4)) * 0.02 * step(0.0, inCell.y); }
+    }
+    float3 result = outside(s, p - bent * 2.2);
+    result += float3(0.8, 0.85, 1.0) * shine * (0.25 + 0.6 * s.beat);
+    // The frame of the window, dark, with one bar across.
+    float bars = min(abs(p.x), abs(p.y - 0.15));
+    result = mix(result, float3(0.012, 0.010, 0.012), smoothstep(0.022, 0.016, bars));
+    result *= 1.0 - 0.45 * dot(uv - 0.5, uv - 0.5) * 2.0;
+    return float4(result, 1.0);
+}

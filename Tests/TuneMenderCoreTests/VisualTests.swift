@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 129)
+        XCTAssertEqual(result.scenes.count, 139)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -265,7 +265,7 @@ final class SceneDocTests: XCTestCase {
         let result = SceneFile.load(shipped: SceneDocTests.docs.appendingPathComponent("examples"), added: nil)
         XCTAssertEqual(result.failures, [])
         XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback"])
-        XCTAssertEqual(result.scenes.count, 3)
+        XCTAssertEqual(result.scenes.count, 139)
         for scene in result.scenes { XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id) }
     }
 }

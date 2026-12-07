@@ -1,0 +1,123 @@
+// tmviz 1
+// name: Turntable
+// author: TuneMender
+// about: A record deck seen from above, as in a photograph: the record turns with the cover of the track for a label, the arm moves in as the track goes on, the strobe dots run round the platter and a row of lamps follows the music.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(chance(i), chance(i + float2(1.0, 0.0)), f.x), mix(chance(i + float2(0.0, 1.0)), chance(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+static float plate(float2 p, float2 size, float corner) {
+    float2 away = abs(p) - size + corner;
+    return length(max(away, float2(0.0))) + min(max(away.x, away.y), 0.0) - corner;
+}
+
+// How far p is from the stretch between a and b.
+static float stick(float2 p, float2 a, float2 b) {
+    float2 along = b - a;
+    return length(p - a - along * clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.6);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    // The shelf it stands on, dark, under a lamp on the left.
+    float3 result = float3(0.05, 0.045, 0.045) * (0.6 + 0.4 * cloud(p * float2(3.0, 90.0)));
+    result *= 0.35 + 0.9 * exp(-dot(p - float2(-0.7, 0.5), p - float2(-0.7, 0.5)) * 0.4);
+    float deck = plate(p, float2(1.36, 0.86), 0.05);
+    result *= 0.35 + 0.65 * smoothstep(-0.02, 0.16, plate(p - float2(0.05, -0.06), float2(1.36, 0.86), 0.05));
+    if (deck < point) {
+        // The plinth: a frame of walnut round a top of brushed black metal.
+        float fibre = cloud(float2(p.x * 3.0, p.y * 190.0)) * 0.6 + cloud(float2(p.x * 9.0, p.y * 500.0)) * 0.4;
+        float3 shown = mix(float3(0.20, 0.105, 0.052), float3(0.31, 0.17, 0.085), cloud(float2(p.x * 1.1, p.y * 7.0))) * (0.86 + 0.2 * fibre);
+        shown *= 0.6 + 0.4 * smoothstep(0.0, -0.04, deck);
+        float top = plate(p, float2(1.29, 0.79), 0.03);
+        float3 metal = float3(0.075, 0.075, 0.08) * (0.8 + 0.25 * cloud(float2(p.x * 400.0, p.y * 3.0))) * (0.7 + 0.5 * exp(-dot(p - float2(-0.7, 0.5), p - float2(-0.7, 0.5)) * 0.5));
+        shown = mix(shown, metal, smoothstep(point, -point, top));
+        // The platter: a ring of aluminium with four rows of strobe dots, lit red from the side.
+        float2 c = p - float2(-0.38, 0.0);
+        float r = length(c);
+        float angle = atan2(c.y, c.x);
+        float turned = angle - s.time * 3.49 * s.playing - s.flow * 0.2;
+        shown *= 0.45 + 0.55 * smoothstep(0.74, 0.80, length(c - float2(0.02, -0.025)));
+        if (r < 0.76) {
+            float3 rim = float3(0.62, 0.63, 0.66) * (0.45 + 0.55 * pow(abs(cos(angle - 0.9)), 6.0) + 0.25 * pow(abs(cos(angle + 0.9)), 12.0));
+            for (int row = 0; row < 4; row++) {
+                float at = 0.748 - 0.011 * float(row);
+                float dots = step(0.5, fract(turned / TAU * (176.0 + 4.0 * float(row))));
+                if (abs(r - at) < 0.0038) { rim = mix(rim * 0.35, rim * 1.1, dots); }
+            }
+            rim += float3(1.0, 0.15, 0.08) * exp(-length(c - float2(0.62, -0.42)) * 9.0) * 0.9;
+            shown = rim;
+        }
+        if (r < 0.70) {
+            // The mat, then the record: black, with grooves that catch the lamp along two lines, and bands between the tracks.
+            float3 vinyl = float3(0.012, 0.012, 0.014);
+            float grooves = 0.6 + 0.4 * sin(r * 2600.0) * 0.5 + 0.2 * cloud(float2(r * 300.0, turned * 3.0));
+            float lobe = pow(abs(cos(angle - 0.85 + 0.03 * sin(turned))), 26.0) + 0.55 * pow(abs(cos(angle + 0.75)), 40.0);
+            vinyl += float3(0.42, 0.42, 0.46) * lobe * grooves * (0.75 + 0.5 * s.level);
+            vinyl += hue(r * 6.0 + angle * 0.3) * lobe * 0.05;
+            float gap = smoothstep(0.004, 0.0, abs(fract(r * 9.0 + 0.3) - 0.5) * 0.11);
+            vinyl *= 1.0 - 0.55 * gap * step(0.26, r) * step(r, 0.66);
+            if (r > 0.685) { vinyl = float3(0.03); }
+            shown = r < 0.68 ? vinyl : float3(0.02);
+            if (r < 0.235) {
+                // The label: the cover of the track, going round; a plain label when there is none.
+                float2 spun = float2(c.x * cos(-turned + angle) - c.y * sin(-turned + angle), c.x * sin(-turned + angle) + c.y * cos(-turned + angle));
+                float4 art = cover(s, spun / 0.47 + 0.5);
+                float3 label = mix(mix(float3(0.75, 0.18, 0.12), float3(0.95, 0.85, 0.6), step(0.5, fract(turned / TAU * 4.0)) * step(0.12, r) * 0.5), art.rgb, art.a);
+                shown = label * (0.75 + 0.35 * lobe);
+            }
+            if (r < 0.020) { shown = float3(0.75, 0.76, 0.80) * (0.5 + 0.6 * smoothstep(0.02, -0.02, c.x - c.y)); }
+        }
+        // The arm: from its pivot, upper right, to the head over the record; it moves in as the track goes on.
+        float done = s.duration > 0.0 ? clamp(s.position / s.duration, 0.0, 1.0) : 0.3;
+        float2 pivot = float2(0.98, 0.52);
+        float swing = mix(-2.31, -2.676, done) + 0.004 * sin(s.time * 3.5) * s.level;
+        float2 head = pivot + float2(cos(swing), sin(swing)) * 1.22;
+        float2 back = pivot - float2(cos(swing), sin(swing)) * 0.22;
+        shown *= 0.55 + 0.45 * smoothstep(0.012, 0.05, stick(p - float2(0.03, -0.04), pivot, head));
+        shown *= 0.5 + 0.5 * smoothstep(0.10, 0.15, length(p - pivot - float2(0.02, -0.03)));
+        float tube = stick(p, back, head) - 0.013;
+        float2 acrossArm = float2(-sin(swing), cos(swing));
+        float3 chromed = float3(0.80, 0.81, 0.85) * (0.30 + 0.9 * smoothstep(0.012, -0.008, dot(p - pivot, acrossArm)) * smoothstep(-0.014, 0.0, dot(p - pivot, acrossArm)));
+        shown = mix(shown, chromed, smoothstep(point, -point, tube));
+        // The base of the arm, the weight at its back, and the head with its finger lift.
+        float base = length(p - pivot);
+        shown = mix(shown, float3(0.10, 0.10, 0.11) * (0.7 + 0.8 * smoothstep(0.1, -0.1, p.x - pivot.x - (p.y - pivot.y))), smoothstep(0.11 + point, 0.11 - point, base));
+        shown = mix(shown, float3(0.70, 0.71, 0.75) * (0.4 + 0.7 * pow(abs(cos(atan2(p.y - pivot.y, p.x - pivot.x) - 0.9)), 4.0)), smoothstep(0.055 + point, 0.055 - point, base));
+        float weight = stick(p, back, back - float2(cos(swing), sin(swing)) * 0.07) - 0.045;
+        shown = mix(shown, float3(0.16, 0.16, 0.17) * (0.5 + 1.0 * smoothstep(0.05, -0.05, dot(p - back, acrossArm))), smoothstep(point, -point, weight));
+        float2 h = p - head;
+        float2 inHead = float2(dot(h, float2(cos(swing), sin(swing))), dot(h, acrossArm));
+        float shell = plate(inHead - float2(0.03, 0.0), float2(0.075, 0.032), 0.008);
+        shown = mix(shown, float3(0.06, 0.06, 0.065) * (0.8 + 0.9 * smoothstep(0.03, -0.03, inHead.y)), smoothstep(point, -point, shell));
+        shown = mix(shown, float3(0.8, 0.81, 0.85), smoothstep(point, -point, stick(inHead, float2(0.0, 0.03), float2(0.02, 0.085)) - 0.006));
+        // Bottom right: a row of lamps for the music, and two keys, one of them lit.
+        for (int i = 0; i < 2; i++) {
+            float2 key = p - float2(0.82 + 0.20 * float(i), -0.60);
+            float square = plate(key, float2(0.075, 0.045), 0.012);
+            float on = i == 0 ? 1.0 : 0.0;
+            float3 cap = float3(0.14, 0.14, 0.15) * (0.7 + 0.6 * smoothstep(-0.05, 0.05, key.y));
+            cap += float3(1.0, 0.45, 0.1) * on * smoothstep(0.012, 0.004, length(key - float2(-0.045, 0.02))) * (0.8 + 0.6 * s.beat);
+            shown = mix(shown, cap, smoothstep(point, -point, square));
+        }
+        float lamp = floor((p.x - 0.72) / 0.036);
+        float2 inLamp = float2(fract((p.x - 0.72) / 0.036) - 0.5, (p.y + 0.42) / 0.036);
+        if (lamp >= 0.0 && lamp < 12.0 && length(inLamp) < 0.32) {
+            float lit = step(lamp / 12.0, s.level * 1.25);
+            shown = mix(float3(0.04), (lamp < 8.0 ? float3(0.2, 1.0, 0.4) : (lamp < 10.0 ? float3(1.0, 0.8, 0.2) : float3(1.0, 0.2, 0.15))) * 1.2, lit);
+        }
+        result = mix(result, shown, smoothstep(point, -point, deck));
+    }
+    result *= 1.0 - 0.35 * dot(uv - 0.5, uv - 0.5) * 2.0;
+    result += (chance(uv * s.resolution + fract(s.time) * 61.0) - 0.5) * 0.014;
+    return float4(result, 1.0);
+}

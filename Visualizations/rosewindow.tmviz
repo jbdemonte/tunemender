@@ -1,0 +1,92 @@
+// tmviz 1
+// name: Rose window
+// author: TuneMender
+// about: The round window of a cathedral, seen from the dark inside: every piece of glass, in its lead, is lit by its part of the music, the sun moves behind it, and its colours fall on the stone.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(chance(i), chance(i + float2(1.0, 0.0)), f.x), mix(chance(i + float2(0.0, 1.0)), chance(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// The glass at p (the window has a radius of 1): its colour and light in rgb, and in a how much of it is lead or stone.
+static float4 glass(Scene s, float2 p) {
+    float r = length(p);
+    float around = atan2(p.y, p.x) / TAU + 0.5;
+    if (r > 1.0) { return float4(0.0, 0.0, 0.0, 1.0); }
+    float lead = 0.0;
+    float2 pane;
+    float colour;
+    if (r < 0.16) {
+        // The heart: a flower of eight petals.
+        pane = float2(floor(around * 8.0), 0.0);
+        lead = max(smoothstep(0.012, 0.006, abs(fract(around * 8.0) - 0.5) * r * TAU / 8.0 * 2.0 - 0.0) , smoothstep(0.012, 0.004, abs(r - 0.07)));
+        if (r < 0.07) { pane = float2(0.0, 9.0); }
+        colour = 0.10 + 0.04 * pane.x;
+    } else if (r < 0.52) {
+        // Twelve long petals: each ends in a pointed arch; between two arches, a small piece.
+        float petal = fract(around * 12.0) - 0.5;
+        float crown = 0.52 - 0.10 * abs(petal) * 2.0 - 0.06 * petal * petal * 4.0;
+        pane = float2(floor(around * 12.0), r < crown ? (r < 0.33 ? 1.0 : 2.0) : 3.0);
+        lead = max(smoothstep(0.010, 0.004, abs(petal) * r * TAU / 12.0), max(smoothstep(0.010, 0.004, abs(r - crown)), smoothstep(0.008, 0.003, abs(r - 0.33))));
+        colour = pane.y == 1.0 ? 0.60 + 0.03 * fmod(pane.x, 2.0) : (pane.y == 2.0 ? 0.98 + 0.05 * fmod(pane.x, 3.0) : 0.14);
+    } else if (r < 0.80) {
+        // A ring of twelve round medallions, each in a frame of four pieces.
+        float turned = around + 1.0 / 24.0;
+        float cellAround = fract(turned * 12.0) - 0.5;
+        float2 local = float2(cellAround * TAU / 12.0 * r, r - 0.66);
+        float disc = length(local);
+        pane = float2(floor(turned * 12.0), disc < 0.085 ? 4.0 : (disc < 0.125 ? 5.0 : 6.0 + step(0.0, local.y)));
+        lead = max(max(smoothstep(0.010, 0.004, abs(disc - 0.085)), smoothstep(0.010, 0.004, abs(disc - 0.125))), smoothstep(0.010, 0.004, abs(cellAround) * r * TAU / 12.0) * step(0.125, disc));
+        lead = max(lead, smoothstep(0.008, 0.003, abs(local.y)) * step(0.125, disc));
+        colour = pane.y == 4.0 ? 0.0 + 0.5 * fmod(pane.x, 2.0) * 0.16 : (pane.y == 5.0 ? 0.13 : 0.62 + 0.10 * (pane.y - 6.0));
+    } else {
+        // The rim: twenty-four pieces, two colours in turn.
+        pane = float2(floor(around * 24.0), 8.0);
+        lead = smoothstep(0.010, 0.004, abs(fract(around * 24.0) - 0.5) * r * TAU / 24.0);
+        colour = fmod(pane.x, 2.0) < 0.5 ? 0.66 : 0.02;
+    }
+    // The stone that parts the rings.
+    lead = max(lead, max(smoothstep(0.022, 0.012, abs(r - 0.16)), max(smoothstep(0.030, 0.018, abs(r - 0.52)), max(smoothstep(0.030, 0.018, abs(r - 0.80)), smoothstep(0.96, 0.975, r)))));
+    // Each piece is as bright as its part of the music; the glass is uneven, with bubbles in it.
+    float loud = spectrum(s, fract(pane.x * 0.083 + pane.y * 0.11) * 0.85);
+    float3 tint = mix(hue(colour + 0.03 * sin(s.time * 0.1 + pane.y)), float3(1.0, 0.9, 0.7), pane.y == 9.0 ? 0.6 : 0.08);
+    float uneven = 0.65 + 0.35 * cloud(p * 26.0 + pane * 7.0) + 0.25 * smoothstep(0.75, 0.95, cloud(p * 90.0));
+    // The sun, behind, goes slowly across.
+    float2 sun = float2(0.45 * sin(s.time * 0.07), 0.25 + 0.2 * cos(s.time * 0.05));
+    float day = 0.45 + 1.1 * exp(-dot(p - sun, p - sun) * 3.5);
+    float3 light = tint * tint * uneven * day * (0.22 + 1.5 * loud + 0.5 * s.beat * step(pane.y, 0.5));
+    return float4(light, lead);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float2 centre = float2(0.0, 0.14);
+    float size = 0.80;
+    float2 w = (p - centre) / size;
+    float4 pane = glass(s, w);
+    // The wall: blocks of stone in the dark, which take the colours of the window round it and under it.
+    float2 block = float2(p.x * 3.2 + 0.5 * floor(p.y * 6.4), p.y * 6.4);
+    float3 stone = float3(0.050, 0.047, 0.045) * (0.7 + 0.5 * chance(floor(block))) * (0.8 + 0.2 * cloud(p * 60.0));
+    stone *= 0.55 + 0.45 * smoothstep(0.0, 0.05, min(fract(block.x), fract(block.y)));
+    float3 spill = glass(s, w * 0.72).rgb + glass(s, w * 0.72 + float2(0.21, 0.13)).rgb + glass(s, w * 0.72 - float2(0.17, 0.19)).rgb;
+    float3 result = stone * (1.0 + 2.0 * exp(-max(length(w) - 1.0, 0.0) * 3.0) * (spill * 0.6 + 0.05));
+    // The mouldings of stone round the window.
+    float rim = length(w);
+    if (rim > 1.0 && rim < 1.10) { result = float3(0.085, 0.080, 0.075) * (0.5 + 0.9 * smoothstep(1.10, 1.0, rim) * (0.6 + 0.4 * sin((rim - 1.0) * 190.0))) + spill * 0.05; }
+    if (rim <= 1.0) { result = mix(pane.rgb, float3(0.012, 0.011, 0.010), pane.a); }
+    // The light that falls on the floor: the window again, long and soft, moving with the sun.
+    if (p.y < -0.72) {
+        float2 fallen = float2((p.x - 0.25 * sin(s.time * 0.07)) / 1.15, (p.y + 0.86) / 0.11);
+        float3 pool = glass(s, fallen).rgb + glass(s, fallen + float2(0.04, 0.03)).rgb;
+        result = float3(0.03, 0.028, 0.027) * (0.6 + 0.4 * step(0.04, fract(p.x * 2.0 + 0.5 * floor(p.y * 14.0)))) + pool * 0.30 * step(length(fallen), 1.0);
+    }
+    // A haze of light in the air in front of it.
+    result += spill * 0.035 * exp(-max(rim - 1.0, 0.0) * 1.5) * (0.6 + s.level);
+    result *= 1.0 - 0.40 * dot(uv - 0.5, uv - 0.5) * 2.0;
+    return float4(result, 1.0);
+}
