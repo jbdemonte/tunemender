@@ -582,6 +582,22 @@ struct SceneImportView: View {
     @EnvironmentObject var visual: Visual
     /// The scene looked at in large; nil shows them all.
     @State private var focused: String?
+    /// Asked before the sheet closes on several scenes: what was ticked would be lost.
+    @State private var leaving = false
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var player: Player
+
+    /// Scenes are judged with music: this plays or pauses what the player holds, or starts an album
+    /// taken at random when it holds nothing.
+    private var music: some View {
+        let nothing = player.current == nil && model.library.albums.isEmpty && model.visibleAlbums.isEmpty
+        return Button {
+            if player.current != nil { player.toggle() }
+            else if let album = model.library.albums.randomElement() { player.play(in: album, cover: model.library.image(album.coverHash)) }
+            else if let album = model.visibleAlbums.randomElement() { player.play(in: album) }
+        } label: { Label(player.isPlaying ? L("Pause") : L("Play"), systemImage: player.isPlaying ? "pause.fill" : "play.fill") }
+            .disabled(nothing)
+    }
 
     private var candidates: [SceneImport.Candidate] { visual.incoming?.candidates ?? [] }
     private func sound(_ dropped: SceneImport.Candidate) -> Bool { visual.incomingRefused[dropped.id] == nil }
@@ -615,6 +631,7 @@ struct SceneImportView: View {
                     Button(L("Select all")) { visual.incoming?.chosen = Set(candidates.filter(sound).map(\.id)) }
                     Button(L("Deselect all")) { visual.incoming?.chosen = [] }
                     Spacer()
+                    music
                     Text("\(count) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .controlSize(.small)
@@ -639,10 +656,23 @@ struct SceneImportView: View {
                 }
                 .frame(height: candidates.count > 3 ? 470 : 300)
             }
+            if leaving {
+                Text(L("Leave without adding these scenes?")).font(.headline)
+            }
             HStack(spacing: 12) {
-                Button { visual.dropIncoming() } label: { Text(candidates.isEmpty && batch?.reading == nil ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
+                // Escape goes one step back, never straight out: from a scene in large to all of them,
+                // from all of them to a question, and from the question back to them.
+                Button {
+                    if leaving { leaving = false }
+                    else if focused != nil, candidates.count > 1 { focused = nil }
+                    else if candidates.count > 1 { leaving = true }
+                    else { visual.dropIncoming() }
+                } label: { Text(leaving || (focused != nil && candidates.count > 1) ? L("Back") : candidates.isEmpty && batch?.reading == nil ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
-                if !candidates.isEmpty {
+                if leaving {
+                    Button { visual.dropIncoming() } label: { Text(L("Close")).frame(maxWidth: .infinity) }
+                        .buttonStyle(.pill(.destructive))
+                } else if !candidates.isEmpty {
                     Button { visual.addIncoming() } label: { Text(count > 1 ? "\(L("Add")) (\(count))" : L("Add")).frame(maxWidth: .infinity) }
                         .buttonStyle(.pill(.primary))
                         .disabled(count == 0)
@@ -663,9 +693,11 @@ struct SceneImportView: View {
         let several = candidates.count > 1
         let place = (candidates.firstIndex { $0.id == dropped.id } ?? 0) + 1
         return VStack(alignment: .leading, spacing: 12) {
+            if !several { music.controlSize(.small) }
             if several {
                 HStack(spacing: 10) {
                     Button { focused = nil } label: { Label(L("Back"), systemImage: "square.grid.2x2") }
+                    music
                     Spacer()
                     Text("\(place) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                     Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(.leftArrow, modifiers: []).help(L("Previous scene"))
