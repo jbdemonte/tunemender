@@ -409,7 +409,7 @@ struct ContentView: View {
                 model.fixAll()
                 if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
             }
-            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("stage") || wanted.hasPrefix("large") {
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("stage") || wanted.hasPrefix("large") || wanted.hasPrefix("panel") {
                 // "stage:<scene>" plays the first album and shows that scene over the window (not in full
                 // screen); "stage+" opens the choice of scenes; "large" opens the large player.
                 for _ in 0..<60 where model.library.albums.isEmpty && model.albums.isEmpty { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -419,7 +419,12 @@ struct ContentView: View {
                 model.player.seek(to: 40)
                 let parts = wanted.split(separator: ":")
                 if parts.count > 1 { model.player.visual.sceneID = String(parts[1]) }
-                if wanted.hasPrefix("large") { model.player.visual.expanded = true }
+                // "panel" opens a panel beside the window, "panel+" a second one in full screen.
+                if wanted.hasPrefix("panel") {
+                    model.player.visual.newPanel()
+                    if wanted.hasPrefix("panel+") { model.player.visual.newPanel(); if let id = model.player.visual.panels.last?.id { model.player.visual.setFull(id, true) } }
+                }
+                else if wanted.hasPrefix("large") { model.player.visual.expanded = true }
                 else { model.player.visual.setStage(true, windowed: true) }
                 if wanted.hasPrefix("stage+") { model.player.visual.picker = true }
             }

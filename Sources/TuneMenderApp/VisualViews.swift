@@ -266,6 +266,7 @@ struct SceneControls: View {
             }
             .buttonStyle(.plain)
             .help(L("Choose the scene (S)"))
+            CoverButton(symbol: "rectangle.on.rectangle", side: 30) { visual.newPanel() }.help(L("New panel (⇧P)"))
             if fullScreen {
                 CoverButton(symbol: "arrow.down.right.and.arrow.up.left", side: 34) { visual.setStage(false) }.help(L("Leave full screen (Esc)"))
             } else {
@@ -353,6 +354,11 @@ struct VisualStage: View {
 struct ScenePicker: View {
     @EnvironmentObject var visual: Visual
     @State private var search = ""
+    /// In a panel: the scene it shows, what to do with the one picked, and how to close the choice.
+    /// Left out, the choice is that of the player.
+    var current: String? = nil
+    var pick: ((String) -> Void)? = nil
+    var close: (() -> Void)? = nil
 
     /// The scenes whose name, author or description holds every word typed, whatever the case and the accents.
     private var found: [SceneFile] {
@@ -373,12 +379,14 @@ struct ScenePicker: View {
                     Text(L("Choose the scene")).font(.title2.weight(.bold))
                     Spacer()
                     SearchField(text: $search, prompt: L("Search")).frame(width: 240)
-                    CoverButton(symbol: "xmark", side: 30) { visual.picker = false }.help(L("Close"))
+                    CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
                 }
                 // One row of choices, the one in force lit: nothing to unfold.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { Text(L("Change of scene")).font(.callout).opacity(0.7); cycles; order }
-                    VStack(alignment: .leading, spacing: 8) { cycles; order }
+                if pick == nil {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { Text(L("Change of scene")).font(.callout).opacity(0.7); cycles; order }
+                        VStack(alignment: .leading, spacing: 8) { cycles; order }
+                    }
                 }
             }
             .foregroundStyle(.white)
@@ -392,13 +400,16 @@ struct ScenePicker: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300), spacing: 18)], spacing: 18) {
                 ForEach(found) { item in
-                    let chosen = item.id == visual.scene(nil)?.id
+                    let chosen = item.id == (current ?? visual.scene(nil)?.id)
                     Button {
-                        visual.show(item.id)
-                        visual.picker = false
+                        if let pick { pick(item.id) } else {
+                            visual.show(item.id)
+                            visual.picker = false
+                        }
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            SceneView(scene: item.id, framesPerSecond: 20)
+                            // With two panels open the thumbnails all but stand still: the graphics card is for the screens.
+                            SceneView(scene: item.id, framesPerSecond: visual.panels.count >= 2 ? 1 : 20)
                                 .aspectRatio(16 / 9, contentMode: .fit)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(chosen ? Color.brand : .white.opacity(0.15), lineWidth: chosen ? 3 : 1) }

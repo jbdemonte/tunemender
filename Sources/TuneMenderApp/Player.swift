@@ -77,11 +77,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// of the Mac. Keys are left alone
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
     private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
+        // Shift with P opens a panel, with F closes the panels or brings them back.
+        let panels = flags.intersection([.option, .control, .command, .shift]) == .shift && (code == 35 || code == 3)
         guard audio != nil,
-              flags.intersection([.option, .control, .shift]).isEmpty,
+              panels || flags.intersection([.option, .control, .shift]).isEmpty,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil,
               !(window.firstResponder is NSText) else { return false }
+        if panels {
+            if code == 35 { visual.newPanel() } else { visual.togglePanels() }
+            return true
+        }
         // The large player and the scenes have their own keys: V, F, S, up, down, Escape.
         if !flags.contains(.command), visual.key(typed, code: code) { return true }
         guard code == 123 || code == 124 || code == 49 else { return false }
@@ -192,7 +198,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             player.volume = volume
             #if DEBUG
             // Screen captures of the player make no sound.
-            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown == "play" || shown.hasPrefix("stage") || shown.hasPrefix("large") { player.volume = 0 }
+            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown == "play" || shown.hasPrefix("stage") || shown.hasPrefix("large") || shown.hasPrefix("panel") { player.volume = 0 }
             #endif
             guard player.play() else { throw CocoaError(.fileReadCorruptFile) }
             audio = player
@@ -453,6 +459,24 @@ struct Scrubber: View {
 }
 
 /// A round button of the player: an icon that lights up under the pointer.
+/// Opens a panel: a floating window that shows the scene, to drag to another screen. Its menu
+/// closes the panels or brings back those of last time.
+struct PanelsButton: View {
+    @EnvironmentObject var visual: Visual
+
+    var body: some View {
+        PlayerButton(icon: "rectangle.on.rectangle", size: 13, tint: visual.panels.isEmpty ? .primary : .brand, help: L("New panel (⇧P)")) { visual.newPanel() }
+            .contextMenu {
+                Button(L("New panel (⇧P)")) { visual.newPanel() }
+                if visual.panels.isEmpty {
+                    if visual.hasSavedPanels { Button(L("Reopen the panels (⇧F)")) { visual.togglePanels() } }
+                } else {
+                    Button(L("Close all the panels (⇧F)")) { visual.closePanels() }
+                }
+            }
+    }
+}
+
 /// The volume of the player: the loudspeaker cuts the sound, the slider sets it.
 struct PlayerVolume: View {
     @EnvironmentObject var player: Player
@@ -571,6 +595,7 @@ struct PlayerBar: View {
                     PlayerVolume()
                     PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
                     PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
+                    PanelsButton()
                     PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
                         .keyboardShortcut("l")
                         .popover(isPresented: $showsQueue, arrowEdge: .top) {

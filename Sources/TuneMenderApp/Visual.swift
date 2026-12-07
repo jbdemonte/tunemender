@@ -197,6 +197,16 @@ final class Visual: ObservableObject {
     /// Said over the stage for a few seconds: the name of the scene, or why one was set aside.
     @Published private(set) var notice: String?
 
+    /// The panels that are open: floating windows that show a scene (see Panels.swift).
+    @Published var panels: [ScenePanel] = []
+    /// The panel in which a scene is being chosen.
+    @Published var panelPicker: UUID?
+    var panelWindows: [UUID: PanelWindow] = [:]
+    var panelWatches: [UUID: [NSObjectProtocol]] = [:]
+    var panelCycled: [UUID: Date] = [:]
+    var panelAwake: NSObjectProtocol?
+    var screensWatch: NSObjectProtocol?
+
     weak var player: Player?
     /// The cover of the track being played, asked now and then.
     var coverSource: (() -> CGImage?)?
@@ -296,7 +306,8 @@ final class Visual: ObservableObject {
 
     /// A scene too heavy for this Mac leaves the stage.
     func setAside(_ id: String) {
-        guard let scene = scenes.first(where: { $0.id == id }), id != Visual.fallback else { return }
+        // Only the scene of the player is set aside: a panel with a scene of its own keeps it, drawn smaller.
+        guard let scene = scenes.first(where: { $0.id == id }), id != Visual.fallback, id == sceneID else { return }
         sceneID = Visual.fallback
         say(L("“%@” is too heavy for this Mac: back to the bars.", scene.name), seconds: 6)
     }
@@ -360,6 +371,8 @@ final class Visual: ObservableObject {
     func key(_ characters: String, code: UInt16) -> Bool {
         guard player?.current != nil else { return false }
         if code == 53 {         // Escape
+            if panelPicker != nil { showPanelPicker(nil); return true }
+            if leaveFullUnderPointer() { return true }
             if picker { picker = false; cycled = Date() } else if stage { setStage(false) } else if expanded { expanded = false } else { return false }
             return true
         }
@@ -397,7 +410,8 @@ final class Visual: ObservableObject {
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
             }
         }
-        if stage || expanded, cycle == .track { step(1, random: shuffles) }
+        if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
+        panelsTrackStarted()
     }
 
     func trackEnded() {
@@ -405,6 +419,7 @@ final class Visual: ObservableObject {
         outline = nil
         expanded = false
         setStage(false)
+        closePanels()
     }
 
     // MARK: The instant
@@ -469,7 +484,8 @@ final class Visual: ObservableObject {
             if words != shownWords { shownWords = words; graphics.setWords(title: words[0], artist: words[1]) }
         }
         // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
-        if stage || expanded, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
+        if !panels.isEmpty, coverCheck % 30 == 2 { panelsTick(playing: playing) }
+        if stage || expanded || panelFollows, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
 
         graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(player?.currentTime ?? 0), duration: Float(player?.playhead.duration ?? 0),
                                               playing: playing ? 1 : 0, level: levels[0], bass: levels[1], mid: levels[2], treble: levels[3],
@@ -731,6 +747,9 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     private let visual: Visual
     /// The scene of this view; nil follows the one chosen.
     var fixed: String?
+    /// Whether a fixed scene runs on the clock of the music, as the scene of the player does, and
+    /// not on one of its own: two panels that show the same scene are then in step.
+    var sharesClock = false
     /// Whether this view watches how long the scene takes, and sets a heavy one aside.
     var guarded = false
 
@@ -820,7 +839,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         let target = targets[1 - current], previous = targets[current]
         if let scene, let pipeline = graphics.pipeline(for: scene) {
             uniforms.resolution = SIMD2(Float(width), Float(height))
-            uniforms.time = fixed == nil ? uniforms.time : Float(CACurrentMediaTime() - began)
+            uniforms.time = fixed == nil || sharesClock ? uniforms.time : Float(CACurrentMediaTime() - began)
             let pass = MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture = target
             pass.colorAttachments[0].loadAction = .dontCare
@@ -890,6 +909,7 @@ struct SceneView: NSViewRepresentable {
     var scene: String?
     var framesPerSecond = 60
     var guarded = false
+    var sharesClock = false
 
     func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
 
@@ -902,12 +922,14 @@ struct SceneView: NSViewRepresentable {
         view.delegate = context.coordinator
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
+        context.coordinator.sharesClock = sharesClock
         return view
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
+        context.coordinator.sharesClock = sharesClock
         view.preferredFramesPerSecond = framesPerSecond
     }
 }

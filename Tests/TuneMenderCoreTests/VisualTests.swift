@@ -398,3 +398,47 @@ final class SceneRenderTests: XCTestCase {
         }
     }
 }
+
+final class ScenePanelTests: XCTestCase {
+    private let main = ScenePanel.Screen(id: "main", frame: CGRect(x: 0, y: 0, width: 1728, height: 1117), visible: CGRect(x: 0, y: 60, width: 1728, height: 1020))
+    private let second = ScenePanel.Screen(id: "second", frame: CGRect(x: 1728, y: 0, width: 1920, height: 1080), visible: CGRect(x: 1728, y: 0, width: 1920, height: 1080))
+
+    func testAPanelIsKeptAndReadBackAsItWas() throws {
+        let panel = ScenePanel(frame: CGRect(x: 1900, y: 200, width: 800, height: 450), screen: "second", full: true, mode: .fixed, scene: "pinball", showsTrack: true)
+        let read = try JSONDecoder().decode([ScenePanel].self, from: JSONEncoder().encode([panel]))
+        XCTAssertEqual(read, [panel])
+        XCTAssertEqual(read[0].shownScene, "pinball")
+        XCTAssertNil(ScenePanel(frame: .zero, screen: nil, mode: .follow, scene: "pinball").shownScene)
+    }
+
+    func testOnItsOwnScreenAPanelStaysAsItWas() {
+        let panel = ScenePanel(frame: CGRect(x: 1900, y: 200, width: 800, height: 450), screen: "second", full: true)
+        XCTAssertEqual(panel.placed(on: [main, second]), panel)
+    }
+
+    func testAPanelWhoseScreenIsGoneComesBackAsAWindowOnTheMainOne() {
+        let panel = ScenePanel(frame: CGRect(x: 1900, y: 200, width: 800, height: 450), screen: "second", full: true, mode: .own, scene: "bars")
+        let placed = panel.placed(on: [main])
+        XCTAssertFalse(placed.full)
+        XCTAssertEqual(placed.screen, "main")
+        XCTAssertEqual(placed.frame.size, CGSize(width: 800, height: 450))
+        XCTAssertTrue(main.visible.contains(placed.frame))
+        XCTAssertEqual(placed.mode, .own)
+        XCTAssertEqual(placed.scene, "bars")
+    }
+
+    func testAWindowLargerThanTheMainScreenIsCutToIt() {
+        let panel = ScenePanel(frame: CGRect(x: 4000, y: 0, width: 3000, height: 2000), screen: "gone")
+        XCTAssertTrue(main.visible.contains(panel.placed(on: [main]).frame))
+    }
+
+    func testAPanelThatChangesByItselfAvoidsWhatTheOthersShow() {
+        var generator = SystemRandomNumberGenerator()
+        for _ in 0..<50 {
+            XCTAssertEqual(ScenePanel.pick(among: ["a", "b", "c"], current: "a", elsewhere: ["b"], using: &generator), "c")
+        }
+        // Nothing free: any other scene than its own.
+        XCTAssertEqual(ScenePanel.pick(among: ["a", "b"], current: "a", elsewhere: ["b"], using: &generator), "b")
+        XCTAssertNil(ScenePanel.pick(among: ["a"], current: "a", elsewhere: [], using: &generator))
+    }
+}
