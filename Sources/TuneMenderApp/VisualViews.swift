@@ -33,8 +33,12 @@ struct OutlineScrubber: View {
                 }
             }
             .overlay(alignment: .leading) {
-                Rectangle().fill(.white).frame(width: 2).shadow(color: .black.opacity(0.5), radius: 2)
-                    .offset(x: width * fraction - 1).opacity(hovered || dragging ? 1 : 0)
+                // The line follows the sound itself, at the pace of the screen: it glides instead of
+                // jumping each time the clock of the player ticks.
+                TimelineView(.animation(paused: !player.isPlaying || dragging)) { _ in
+                    Rectangle().fill(.white).frame(width: 2).shadow(color: .black.opacity(0.5), radius: 2)
+                        .offset(x: width * (dragging || !player.isPlaying ? fraction : player.liveFraction(dragging: dragging)) - 1).opacity(hovered || dragging ? 1 : 0)
+                }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
@@ -64,37 +68,60 @@ struct NowPlayingView: View {
         if let track = player.current {
             let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
             GeometryReader { geometry in
-                VStack(alignment: .leading, spacing: 18) {
-                    BackLink(title: L("Now playing"), large: true) { visual.expanded = false }
-                        .help(L("Close the large player (V)"))
-                    HStack(alignment: .top, spacing: 22) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(spacing: 16) {
-                                CoverThumbnail(image: cover, side: 132)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title)
-                                        .font(.system(size: 24, weight: .bold)).lineLimit(2)
-                                    if !track.artist.isEmpty { Text(track.artist).font(.title3).foregroundStyle(.secondary).lineLimit(1) }
-                                    if !player.albumName.isEmpty { Text(player.albumName).font(.callout).foregroundStyle(.tertiary).lineLimit(1) }
+                ZStack {
+                    // The scene is the page itself; what is said of the track is written over it,
+                    // as in full screen.
+                    Color.black
+                    SceneView()
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) { visual.setStage(true) }
+                    // Darker at the top and at the bottom, where the words are.
+                    LinearGradient(stops: [.init(color: .black.opacity(0.55), location: 0), .init(color: .clear, location: 0.22),
+                                           .init(color: .clear, location: 0.55), .init(color: .black.opacity(0.75), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .allowsHitTesting(false)
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .top, spacing: 12) {
+                            BackLink(title: L("Now playing"), large: true) { visual.expanded = false }
+                                .help(L("Close the large player (V)"))
+                            Spacer()
+                            SceneControls(fullScreen: false)
+                        }
+                        HStack(alignment: .bottom, spacing: 22) {
+                            VStack(alignment: .leading) {
+                                Spacer(minLength: 0)
+                                HStack(spacing: 16) {
+                                    CoverThumbnail(image: cover, side: 112)
+                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .shadow(color: .black.opacity(0.6), radius: 12, y: 6)
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title)
+                                            .font(.system(size: 26, weight: .bold)).lineLimit(2)
+                                        if !track.artist.isEmpty { Text(track.artist).font(.title3).opacity(0.85).lineLimit(1) }
+                                        if !player.albumName.isEmpty { Text(player.albumName).font(.callout).opacity(0.6).lineLimit(1) }
+                                    }
+                                    .foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.8), radius: 6)
+                                    Spacer(minLength: 0)
                                 }
+                                .allowsHitTesting(false)
                             }
-                            scene
+                            // The list floats over the scene when the window is wide enough; it is in the bar otherwise.
+                            if geometry.size.width >= 960 {
+                                QueueList(shown: .constant(true))
+                                    .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.1)) }
+                            }
                         }
-                        // The list sits beside the scene when the window is wide enough; it is in the bar otherwise.
-                        if geometry.size.width >= 960 {
-                            QueueList(shown: .constant(true))
-                                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        VStack(spacing: 4) {
+                            if let outline = visual.outline { OutlineScrubber(outline: outline, height: 56) }
+                            else { Scrubber() }
+                            PlayerClocks()
                         }
                     }
-                    VStack(spacing: 4) {
-                        if let outline = visual.outline { OutlineScrubber(outline: outline, height: 72) }
-                        else { Scrubber() }
-                        PlayerClocks()
-                    }
+                    .padding(24)
+                    .environment(\.colorScheme, .dark)
                 }
-                .padding(24)
             }
             // The choice of scenes covers the page, as it covers the full screen.
             .overlay { if visual.picker, !visual.stage { ScenePicker().transition(.opacity) } }
@@ -103,29 +130,31 @@ struct NowPlayingView: View {
             .onDisappear { visual.watch(false); if !visual.stage { visual.picker = false } }
         }
     }
+}
 
-    private var scene: some View {
-        SceneView()
-            .contentShape(Rectangle())
-            .onTapGesture(count: 2) { visual.setStage(true) }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(alignment: .topTrailing) {
-                HStack(spacing: 6) {
-                    Button { visual.picker = true } label: {
-                        Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(.black.opacity(0.45), in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .help(L("Choose the scene (S)"))
-                    CoverButton(symbol: "arrow.up.left.and.arrow.down.right", side: 30) { visual.setStage(true) }
-                        .help(L("Full screen (F)"))
-                }
-                .padding(10)
+/// The name of the scene, which opens the choice of scenes, and the way in or out of full screen.
+struct SceneControls: View {
+    @EnvironmentObject var visual: Visual
+    let fullScreen: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { visual.picker = true } label: {
+                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(.black.opacity(0.5), in: Capsule())
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
+                    .contentShape(Capsule())
             }
-            .frame(minHeight: 180)
+            .buttonStyle(.plain)
+            .help(L("Choose the scene (S)"))
+            if fullScreen {
+                CoverButton(symbol: "arrow.down.right.and.arrow.up.left", side: 34) { visual.setStage(false) }.help(L("Leave full screen (Esc)"))
+            } else {
+                CoverButton(symbol: "arrow.up.left.and.arrow.down.right", side: 34) { visual.setStage(true) }.help(L("Full screen (F)"))
+            }
+        }
     }
 }
 
@@ -177,8 +206,7 @@ struct VisualStage: View {
         VStack {
             HStack(spacing: 8) {
                 Spacer()
-                CoverButton(symbol: "square.grid.2x2.fill", side: 34) { visual.picker = true }.help(L("Choose the scene (S)"))
-                CoverButton(symbol: "arrow.down.right.and.arrow.up.left", side: 34) { visual.setStage(false) }.help(L("Leave full screen (Esc)"))
+                SceneControls(fullScreen: true)
             }
             Spacer()
             if let track = player.current {

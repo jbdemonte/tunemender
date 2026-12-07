@@ -280,12 +280,20 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func startTimer() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, let audio = self.audio, !self.isScrubbing else { return }
                 self.position = audio.currentTime
             }
         }
+    }
+
+    /// Where the track is, from 0 to 1, read from the sound at this very instant; while the slider
+    /// is dragged or the music paused, where the slider says.
+    func liveFraction(dragging: Bool) -> Double {
+        guard duration > 0 else { return 0 }
+        let seconds = dragging || isScrubbing || !isPlaying ? position : (audio?.currentTime ?? position)
+        return min(max(seconds / duration, 0), 1)
     }
 
     /// True while the user drags the slider: the timer then leaves the position alone.
@@ -393,14 +401,18 @@ struct Scrubber: View {
             let width = max(geometry.size.width, 1)
             let fraction = playhead.duration > 0 ? min(max(playhead.position / playhead.duration, 0), 1) : 0
             let lively = hovered || dragging
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.14))
-                Capsule().fill(Color.brand.gradient).frame(width: width * fraction)
-            }
-            .frame(height: lively ? 7 : 4)
-            .overlay(alignment: .leading) {
-                Circle().fill(.white).frame(width: 13, height: 13).shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                    .offset(x: width * fraction - 6.5).opacity(lively ? 1 : 0)
+            // Drawn at the pace of the screen from the sound itself: the bar glides.
+            TimelineView(.animation(paused: !player.isPlaying || dragging)) { _ in
+                let live = dragging || !player.isPlaying ? fraction : player.liveFraction(dragging: dragging)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.14))
+                    Capsule().fill(Color.brand.gradient).frame(width: width * live)
+                }
+                .frame(height: lively ? 7 : 4)
+                .overlay(alignment: .leading) {
+                    Circle().fill(.white).frame(width: 13, height: 13).shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                        .offset(x: width * live - 6.5).opacity(lively ? 1 : 0)
+                }
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
