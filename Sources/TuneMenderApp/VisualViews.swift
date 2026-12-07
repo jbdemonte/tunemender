@@ -647,6 +647,8 @@ struct SceneCard: View {
     var close: () -> Void = {}
     @State private var deleting = false
 
+    private func said(_ value: String) -> String { value.isEmpty ? "—" : value }
+
     /// One thing the header says: its title small above, what it says under it, never cut short.
     private func fact(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -660,7 +662,12 @@ struct SceneCard: View {
 
     var body: some View {
         let weight = (try? scene.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? scene.source.utf8.count
-        let facts: [(String, String)] = [(L("Author"), scene.author), (L("Version"), scene.version), (L("Date"), scene.date), (L("License"), scene.license)].filter { !$0.1.isEmpty }
+        // Always the same cases at the same places, whatever the header says: what it does not say is a dash.
+        // Without a date in the header, the day the file was last written.
+        let written = (try? scene.url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        // A date written as 2026-12-07 is shown as dates are here; written otherwise, as it is written.
+        let given = try? Date(scene.date, strategy: .iso8601.year().month().day())
+        let date = (given ?? (scene.date.isEmpty ? written : nil)).map { $0.formatted(date: .numeric, time: .omitted) } ?? scene.date
         VStack(alignment: .leading, spacing: 14) {
             // The scene itself, playing: what the card is about.
             SceneView(scene: scene.id, framesPerSecond: 30)
@@ -676,20 +683,30 @@ struct SceneCard: View {
                     Spacer(minLength: 0)
                 }
                 if !scene.summary.isEmpty { Text(scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-                if let link = scene.link {
-                    Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }
-                        .buttonStyle(.plain).foregroundStyle(Color.brand).font(.callout)
-                }
             }
             VStack(spacing: 8) {
-                if !facts.isEmpty {
-                    HStack(alignment: .top, spacing: 8) { ForEach(facts, id: \.0) { fact($0.0, $0.1) } }
+                HStack(alignment: .top, spacing: 8) {
+                    fact(L("Author"), said(scene.author))
+                    fact(L("Version"), said(scene.version))
+                    fact(L("Date"), said(date))
                 }
-                if !scene.images.isEmpty {
-                    fact(L("Pictures"), scene.images.map { "\($0.name) (\($0.width) × \($0.height))" }.joined(separator: ", ") + " · "
-                         + ByteCountFormatter.string(fromByteCount: Int64(scene.images.reduce(0) { $0 + $1.data.count }), countStyle: .file))
+                HStack(alignment: .top, spacing: 8) {
+                    fact(L("License"), said(scene.license))
+                    fact(L("Size"), ByteCountFormatter.string(fromByteCount: Int64(weight), countStyle: .file))
+                    fact(L("Pictures"), scene.images.isEmpty ? "—" : scene.images.map { "\($0.name) (\($0.width) × \($0.height))" }.joined(separator: ", "))
                 }
-                fact(L("File"), scene.url.lastPathComponent + " · " + ByteCountFormatter.string(fromByteCount: Int64(weight), countStyle: .file))
+                // The page of the scene: the one place a card leads out of the app.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Website")).font(.caption2.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+                    if let link = scene.link {
+                        Link(destination: link) { Text(link.absoluteString).font(.callout).lineLimit(1).truncationMode(.middle) }
+                            .buttonStyle(.plain).foregroundStyle(Color.brand)
+                    } else { Text("—").font(.callout) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                fact(L("File"), scene.url.lastPathComponent)
             }
             HStack(spacing: 8) {
                 Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down").fixedSize() }
