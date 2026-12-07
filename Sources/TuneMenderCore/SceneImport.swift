@@ -57,6 +57,27 @@ public enum SceneImport {
         return (candidates, failures)
     }
 
+    /// The name of the file of a scene called `name`: plain small letters and figures, and never one of `taken`.
+    public static func stem(for name: String, else fallback: String, taken: Set<String>) -> String {
+        let plain = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        let slug = String(plain.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" }).split(separator: "-").joined(separator: "-")
+        let base = slug.isEmpty ? fallback : slug
+        var stem = base, number = 1
+        while taken.contains(stem.lowercased()) { number += 1; stem = "\(base)-\(number)" }
+        return stem
+    }
+
+    /// The text of a scene with another name in its header.
+    public static func named(_ source: String, _ name: String) -> String {
+        var done = false
+        return source.components(separatedBy: "\n").map { line -> String in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !done, trimmed.hasPrefix("//"), trimmed.dropFirst(2).trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("name:") else { return line }
+            done = true
+            return "// name: " + name.components(separatedBy: .newlines).joined(separator: " ")
+        }.joined(separator: "\n")
+    }
+
     /// The scenes an archive names, leaving out what the Finder adds to archives and hidden files.
     static func entries(of archive: URL) -> [String] {
         guard let listed = run("/usr/bin/zipinfo", ["-1", archive.path], atMost: 4 << 20), let text = String(data: listed, encoding: .utf8) else { return [] }

@@ -809,6 +809,7 @@
   "Select all": "すべて選択",
   "Keep this scene": "このシーンを残す",
   "See it larger": "大きく表示",
-  "Leave without adding these scenes?": "これらのシーンを追加せずに閉じますか？"
+  "Leave without adding these scenes?": "これらのシーンを追加せずに閉じますか？",
+  "Change its name to keep both.": "両方を残すには名前を変更してください。"
  }
 }

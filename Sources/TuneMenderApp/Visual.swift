@@ -190,6 +190,8 @@ final class Visual: ObservableObject {
         var chosen: Set<String>
         /// The name of what is being read, while it is: the sheet is up at once, with something turning.
         var reading: String?
+        /// The names typed in place of those the scenes came with, by scene.
+        var names: [String: String] = [:]
     }
     @Published var incoming: Incoming?
     /// What the graphics card said of the scenes dropped that it refused.
@@ -549,7 +551,14 @@ final class Visual: ObservableObject {
     }
 
     /// The scene in place that a dropped one would take the place of.
-    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { scenes.first { $0.id == dropped.stem } }
+    /// A scene given another name is added beside the one in place, never over it.
+    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { renamed(dropped) == nil ? scenes.first { $0.id == dropped.stem } : nil }
+
+    /// The name typed for a dropped scene, when it is one and not the name it came with.
+    func renamed(_ dropped: SceneImport.Candidate) -> String? {
+        guard let typed = incoming?.names[dropped.id]?.trimmingCharacters(in: .whitespacesAndNewlines), !typed.isEmpty, typed != dropped.scene.name else { return nil }
+        return typed
+    }
 
     /// Writes the scenes ticked into the folder of the user, and shows the first of them.
     func addIncoming() {
@@ -557,10 +566,20 @@ final class Visual: ObservableObject {
         let folder = Visual.addedFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var first: String?
-        for dropped in batch.candidates where batch.chosen.contains(dropped.id) && incomingRefused[dropped.id] == nil {
+        let kept = batch.candidates.filter { batch.chosen.contains($0.id) && incomingRefused[$0.id] == nil }
+        // Names of files no renamed scene may take: those of the scenes in place, and of the others added with it.
+        var taken = Set(scenes.map { $0.id.lowercased() }).union(kept.filter { renamed($0) == nil }.map { $0.stem.lowercased() })
+        for dropped in kept {
+            var stem = dropped.stem, source = dropped.scene.source
+            if let name = renamed(dropped) {
+                // Its file is called after its new name, and its header says that name.
+                stem = SceneImport.stem(for: name, else: dropped.stem, taken: taken)
+                taken.insert(stem.lowercased())
+                source = SceneImport.named(source, name)
+            }
             do {
-                try dropped.scene.source.write(to: folder.appendingPathComponent(dropped.fileName), atomically: true, encoding: .utf8)
-                if first == nil { first = dropped.stem }
+                try source.write(to: folder.appendingPathComponent(stem + "." + SceneFile.fileExtension), atomically: true, encoding: .utf8)
+                if first == nil { first = stem }
             } catch { say(error.localizedDescription, seconds: 5) }
         }
         incoming = nil

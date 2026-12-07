@@ -477,6 +477,16 @@ final class SceneImportTests: XCTestCase {
         XCTAssertEqual(found.failures.map(\.url.lastPathComponent), ["broken.tmviz"])
     }
 
+    func testARenamedSceneTakesAFileOfItsOwn() throws {
+        XCTAssertEqual(SceneImport.stem(for: "Course d'été 2", else: "x", taken: []), "course-d-ete-2")
+        XCTAssertEqual(SceneImport.stem(for: "Racing 1995", else: "x", taken: ["racing-1995", "racing-1995-2"]), "racing-1995-3")
+        XCTAssertEqual(SceneImport.stem(for: "夜", else: "night", taken: ["night"]), "night-2")
+        let renamed = SceneImport.named(good + "// name: not this one\n", "Mine")
+        XCTAssertEqual(try SceneFile.parse(renamed, url: URL(fileURLWithPath: "/a.tmviz"), builtIn: false).name, "Mine")
+        XCTAssertTrue(renamed.hasSuffix("// name: not this one\n"))
+        XCTAssertEqual(renamed.components(separatedBy: "\n").count, (good + "// name: not this one\n").components(separatedBy: "\n").count)
+    }
+
     func testAnArchiveIsReadWithoutBeingUnpacked() throws {
         _ = try write(good, "first.tmviz", in: "pack")
         _ = try write(good.replacingOccurrences(of: "Dropped", with: "Second"), "first.tmviz", in: "pack/deeper")

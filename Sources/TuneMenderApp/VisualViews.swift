@@ -584,6 +584,16 @@ struct SceneImportView: View {
     @State private var focused: String?
     /// Asked before the sheet closes on several scenes: what was ticked would be lost.
     @State private var leaving = false
+    /// While a name is being typed, the arrows and the space bar belong to the field.
+    @FocusState private var naming: Bool
+
+    /// The name of a dropped scene, to be changed: under another name it is added beside the one in place.
+    private func name(_ dropped: SceneImport.Candidate) -> some View {
+        TextField(dropped.scene.name, text: Binding(get: { visual.incoming?.names[dropped.id] ?? dropped.scene.name },
+                                                    set: { visual.incoming?.names[dropped.id] = $0 }))
+            .focused($naming)
+            .onSubmit { naming = false }
+    }
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
 
@@ -700,8 +710,8 @@ struct SceneImportView: View {
                     music
                     Spacer()
                     Text("\(place) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                    Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(.leftArrow, modifiers: []).help(L("Previous scene"))
-                    Button { step(1) } label: { Image(systemName: "chevron.right") }.keyboardShortcut(.rightArrow, modifiers: []).help(L("Next scene"))
+                    Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.leftArrow, modifiers: [])).help(L("Previous scene"))
+                    Button { step(1) } label: { Image(systemName: "chevron.right") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.rightArrow, modifiers: [])).help(L("Next scene"))
                 }
                 .controlSize(.small)
             }
@@ -713,7 +723,7 @@ struct SceneImportView: View {
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.15), lineWidth: 1) }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(dropped.scene.name).font(.title3.weight(.bold)).lineLimit(1)
+                    name(dropped).textFieldStyle(.field).font(.title3.weight(.bold)).frame(maxWidth: 420)
                     if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
                     if !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                     if let refusal {
@@ -726,7 +736,7 @@ struct SceneImportView: View {
                     // Space ticks and unticks, the arrows go on: a pack is gone through without the mouse.
                     Toggle(L("Keep this scene"), isOn: Binding(get: { ticked(dropped) }, set: { _ in toggle(dropped) }))
                         .toggleStyle(.switch)
-                        .keyboardShortcut(.space, modifiers: [])
+                        .keyboardShortcut(naming ? nil : KeyboardShortcut(.space, modifiers: []))
                 }
             }
         }
@@ -736,6 +746,7 @@ struct SceneImportView: View {
         if let replaced = visual.replaced(by: dropped) {
             Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the scene of the same name"), systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption).foregroundStyle(.orange)
+            if replaced.source != dropped.scene.source { Text(L("Change its name to keep both.")).font(.caption).foregroundStyle(.secondary) }
         }
     }
 
@@ -761,7 +772,10 @@ struct SceneImportView: View {
                     CoverButton(symbol: "arrow.up.left.and.arrow.down.right", side: 28) { focused = dropped.id }
                         .help(L("See it larger")).padding(6)
                 }
-            Text(dropped.scene.name).font(.headline).lineLimit(1)
+            HStack(spacing: 5) {
+                name(dropped).textFieldStyle(.plain).font(.headline)
+                Image(systemName: "pencil").font(.caption).foregroundStyle(.tertiary)
+            }
             if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             if let refusal {
                 Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
