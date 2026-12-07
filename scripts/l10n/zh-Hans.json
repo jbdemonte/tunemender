@@ -805,6 +805,9 @@
   "They play here with the music. Untick those you do not want.": "它们在这里随音乐播放。取消勾选不想要的。",
   "Replaces the scene of the same name": "替换同名场景",
   "Already there": "已存在",
-  "No scene in what was dropped.": "拖入的内容中没有场景。"
+  "No scene in what was dropped.": "拖入的内容中没有场景。",
+  "Select all": "全选",
+  "Keep this scene": "保留此场景",
+  "See it larger": "放大查看"
  }
 }

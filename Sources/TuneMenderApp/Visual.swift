@@ -188,6 +188,8 @@ final class Visual: ObservableObject {
         var candidates: [SceneImport.Candidate]
         var failures: [SceneFile.Failure]
         var chosen: Set<String>
+        /// The name of what is being read, while it is: the sheet is up at once, with something turning.
+        var reading: String?
     }
     @Published var incoming: Incoming?
     /// What the graphics card said of the scenes dropped that it refused.
@@ -521,12 +523,20 @@ final class Visual: ObservableObject {
     func offer(_ urls: [URL]) -> Bool {
         let mine = urls.filter(SceneImport.reads)
         guard !mine.isEmpty else { return false }
+        // Shown at once: a large archive takes a moment to read.
+        let waiting = Incoming(candidates: [], failures: [], chosen: [], reading: mine.count == 1 ? mine[0].lastPathComponent : "…")
+        incoming = waiting
+        incomingRefused = [:]
         Task {
             let found = await Task.detached { SceneImport.gather(mine) }.value
-            incomingRefused = [:]
+            // Closed meanwhile, or another drop took its place.
+            guard incoming?.id == waiting.id else { return }
             // What is already in place, to the letter, is shown but not ticked.
             let fresh = found.candidates.filter { dropped in !scenes.contains { $0.id == dropped.stem && $0.source == dropped.scene.source } }
-            incoming = Incoming(candidates: found.candidates, failures: found.failures, chosen: Set(fresh.map(\.id)))
+            incoming?.candidates = found.candidates
+            incoming?.failures = found.failures
+            incoming?.chosen = Set(fresh.map(\.id))
+            incoming?.reading = nil
             for dropped in found.candidates {
                 graphics.prepare(dropped.scene) { id, error in
                     guard let error, self.incoming?.candidates.contains(where: { $0.id == id }) == true else { return }

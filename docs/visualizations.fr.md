@@ -17,7 +17,7 @@ scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
   `~/Library/Application Support/TuneMender/Visualizations`.
 - **Les scènes qu'on vous a données.** Déposez les fichiers `.tmviz`, ou un `.zip` qui en
   contient, sur la fenêtre de TuneMender. Chacune joue avec la musique avant tout ajout : décochez
-  celles dont vous ne voulez pas, puis **Ajouter** copie les autres dans le dossier. Celle que la
+  celles dont vous ne voulez pas (les flèches au coin d'une image la montrent en grand, une scène à la fois), puis **Ajouter** copie les autres dans le dossier. Celle que la
   carte graphique refuse est montrée avec son erreur et laissée de côté.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages
   et dans le choix des scènes (touche `S` en plein écran). À chaque enregistrement il est relu :

@@ -16,7 +16,7 @@ you will have something moving on the screen in ten minutes.
   `~/Library/Application Support/TuneMender/Visualizations`.
 - **Scenes someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
   window of TuneMender. Each one plays with the music before anything is added: untick those you
-  do not want, then **Add** copies the others into the folder. One that the graphics card refuses
+  do not want (the arrows at the corner of a picture show it in large, one scene at a time), then **Add** copies the others into the folder. One that the graphics card refuses
   is shown with its error and left out.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
   choice of scenes (key `S` in full screen). Each time you save it, it is read again: keep

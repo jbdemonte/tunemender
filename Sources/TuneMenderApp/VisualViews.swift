@@ -576,92 +576,166 @@ private struct SceneRow: View {
     }
 }
 
-/// The scenes dropped on the app, each playing with the music, before any is added.
+/// The scenes dropped on the app, each playing with the music, before any is added:
+/// all of them at a glance, or one at a time in large.
 struct SceneImportView: View {
     @EnvironmentObject var visual: Visual
+    /// The scene looked at in large; nil shows them all.
+    @State private var focused: String?
+
+    private var candidates: [SceneImport.Candidate] { visual.incoming?.candidates ?? [] }
+    private func sound(_ dropped: SceneImport.Candidate) -> Bool { visual.incomingRefused[dropped.id] == nil }
+    private func ticked(_ dropped: SceneImport.Candidate) -> Bool { visual.incoming?.chosen.contains(dropped.id) == true && sound(dropped) }
+    private func toggle(_ dropped: SceneImport.Candidate) {
+        guard sound(dropped) else { return }
+        if ticked(dropped) { visual.incoming?.chosen.remove(dropped.id) } else { visual.incoming?.chosen.insert(dropped.id) }
+    }
+    /// Goes to the scene before or after the one in large, round and round.
+    private func step(_ by: Int) {
+        guard let index = candidates.firstIndex(where: { $0.id == focused }), !candidates.isEmpty else { return }
+        focused = candidates[(index + by + candidates.count) % candidates.count].id
+    }
 
     var body: some View {
         let batch = visual.incoming
-        let candidates = batch?.candidates ?? []
-        let ticked = candidates.filter { batch?.chosen.contains($0.id) == true && visual.incomingRefused[$0.id] == nil }.count
+        let count = candidates.filter(ticked).count
+        let large = candidates.first { $0.id == focused } ?? (candidates.count == 1 ? candidates.first : nil)
         VStack(spacing: 18) {
-            if candidates.isEmpty {
+            if let reading = batch?.reading {
+                DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Reading “%@”…", reading))
+                ProgressView().controlSize(.large).padding(.vertical, 30)
+            } else if candidates.isEmpty {
                 DialogHeader(symbol: "sparkles.tv.fill", tint: .orange, title: L("No scene in what was dropped."))
+            } else if let large {
+                one(large)
             } else {
                 DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Add these scenes?"),
                              message: L("They play here with the music. Untick those you do not want."))
+                HStack(spacing: 10) {
+                    Button(L("Select all")) { visual.incoming?.chosen = Set(candidates.filter(sound).map(\.id)) }
+                    Button(L("Deselect all")) { visual.incoming?.chosen = [] }
+                    Spacer()
+                    Text("\(count) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                .controlSize(.small)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    LazyVGrid(columns: candidates.count == 1 ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 16, alignment: .top)], spacing: 16) {
-                        ForEach(candidates) { dropped in card(dropped, alone: candidates.count == 1) }
-                    }
-                    if let failures = batch?.failures, !failures.isEmpty {
-                        Text(L("Files set aside")).font(.headline)
-                        ForEach(failures, id: \.url) { failure in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Label(failure.url.lastPathComponent, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                                Text(failure.message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            if large == nil, batch?.reading == nil {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 16, alignment: .top)], spacing: 16) {
+                            ForEach(candidates) { dropped in card(dropped) }
+                        }
+                        if let failures = batch?.failures, !failures.isEmpty {
+                            Text(L("Files set aside")).font(.headline)
+                            ForEach(failures, id: \.url) { failure in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Label(failure.url.lastPathComponent, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                                    Text(failure.message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                                }
                             }
                         }
                     }
+                    .padding(2)
                 }
-                .padding(2)
+                .frame(height: candidates.count > 3 ? 470 : 300)
             }
-            .frame(maxHeight: candidates.count == 1 ? 460 : 520)
             HStack(spacing: 12) {
-                Button { visual.dropIncoming() } label: { Text(candidates.isEmpty ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
+                Button { visual.dropIncoming() } label: { Text(candidates.isEmpty && batch?.reading == nil ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
                 if !candidates.isEmpty {
-                    Button { visual.addIncoming() } label: { Text(ticked > 1 ? "\(L("Add")) (\(ticked))" : L("Add")).frame(maxWidth: .infinity) }
+                    Button { visual.addIncoming() } label: { Text(count > 1 ? "\(L("Add")) (\(count))" : L("Add")).frame(maxWidth: .infinity) }
                         .buttonStyle(.pill(.primary))
-                        .disabled(ticked == 0)
+                        .disabled(count == 0)
                         .keyboardShortcut(.defaultAction)
                 }
             }
             .controlSize(.large)
         }
         .padding(28)
-        .frame(width: candidates.count > 2 ? 820 : 620)
+        .frame(width: 860)
         .onAppear { visual.watch(true) }
         .onDisappear { visual.watch(false) }
     }
 
-    private func card(_ dropped: SceneImport.Candidate, alone: Bool) -> some View {
+    /// One scene in large, with what it says of itself, and the way to the next.
+    private func one(_ dropped: SceneImport.Candidate) -> some View {
         let refusal = visual.incomingRefused[dropped.id]
-        let ticked = visual.incoming?.chosen.contains(dropped.id) == true && refusal == nil
-        let replaced = visual.replaced(by: dropped)
-        return Button {
-            guard refusal == nil else { return }
-            if ticked { visual.incoming?.chosen.remove(dropped.id) } else { visual.incoming?.chosen.insert(dropped.id) }
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                SceneView(scene: dropped.id, framesPerSecond: alone ? 60 : 20, small: !alone)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ticked ? Color.brand : Color.primary.opacity(0.15), lineWidth: ticked ? 3 : 1) }
-                    .overlay(alignment: .topLeading) {
-                        Image(systemName: refusal != nil ? "exclamationmark.triangle.fill" : ticked ? "checkmark.circle.fill" : "circle")
-                            .font(.title2).symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, refusal != nil ? Color.orange : ticked ? Color.brand : Color.black.opacity(0.35))
-                            .shadow(radius: 3).padding(8)
-                    }
-                    .opacity(ticked ? 1 : 0.55)
-                    .allowsHitTesting(false)
-                Text(dropped.scene.name).font(.headline).lineLimit(1)
-                if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                if alone, !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-                if let refusal {
-                    Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
-                    Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(alone ? 12 : 4).textSelection(.enabled)
-                } else if let replaced {
-                    Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the scene of the same name"), systemImage: "arrow.triangle.2.circlepath")
-                        .font(.caption).foregroundStyle(.orange)
+        let several = candidates.count > 1
+        let place = (candidates.firstIndex { $0.id == dropped.id } ?? 0) + 1
+        return VStack(alignment: .leading, spacing: 12) {
+            if several {
+                HStack(spacing: 10) {
+                    Button { focused = nil } label: { Label(L("Back"), systemImage: "square.grid.2x2") }
+                    Spacer()
+                    Text("\(place) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                    Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(.leftArrow, modifiers: []).help(L("Previous scene"))
+                    Button { step(1) } label: { Image(systemName: "chevron.right") }.keyboardShortcut(.rightArrow, modifiers: []).help(L("Next scene"))
+                }
+                .controlSize(.small)
+            }
+            SceneView(scene: dropped.id)
+                .id(dropped.id)
+                // A size said outright: a sheet that grows after it opened leaves a view of no size undrawn.
+                .frame(width: 804, height: 452)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.15), lineWidth: 1) }
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(dropped.scene.name).font(.title3.weight(.bold)).lineLimit(1)
+                    if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                    if !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                    if let refusal {
+                        Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
+                        Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(8).textSelection(.enabled)
+                    } else { note(dropped) }
+                }
+                Spacer(minLength: 0)
+                if several, refusal == nil {
+                    // Space ticks and unticks, the arrows go on: a pack is gone through without the mouse.
+                    Toggle(L("Keep this scene"), isOn: Binding(get: { ticked(dropped) }, set: { _ in toggle(dropped) }))
+                        .toggleStyle(.switch)
+                        .keyboardShortcut(.space, modifiers: [])
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func note(_ dropped: SceneImport.Candidate) -> some View {
+        if let replaced = visual.replaced(by: dropped) {
+            Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the scene of the same name"), systemImage: "arrow.triangle.2.circlepath")
+                .font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+    private func card(_ dropped: SceneImport.Candidate) -> some View {
+        let refusal = visual.incomingRefused[dropped.id]
+        let on = ticked(dropped)
+        return VStack(alignment: .leading, spacing: 6) {
+            SceneView(scene: dropped.id, framesPerSecond: 20, small: true)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .allowsHitTesting(false)
+                .opacity(on ? 1 : 0.55)
+                .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? Color.brand : Color.primary.opacity(0.15), lineWidth: on ? 3 : 1) }
+                .overlay(alignment: .topLeading) {
+                    Image(systemName: refusal != nil ? "exclamationmark.triangle.fill" : on ? "checkmark.circle.fill" : "circle")
+                        .font(.title2).symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, refusal != nil ? Color.orange : on ? Color.brand : Color.black.opacity(0.35))
+                        .shadow(radius: 3).padding(8)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { toggle(dropped) }
+                .overlay(alignment: .topTrailing) {
+                    CoverButton(symbol: "arrow.up.left.and.arrow.down.right", side: 28) { focused = dropped.id }
+                        .help(L("See it larger")).padding(6)
+                }
+            Text(dropped.scene.name).font(.headline).lineLimit(1)
+            if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if let refusal {
+                Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
+                Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(4).textSelection(.enabled)
+            } else { note(dropped) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

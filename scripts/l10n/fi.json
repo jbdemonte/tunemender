@@ -836,6 +836,9 @@
   "They play here with the music. Untick those you do not want.": "Ne toistuvat tässä musiikin tahdissa. Poista valinta niistä, joita et halua.",
   "Replaces the scene of the same name": "Korvaa samannimisen näkymän",
   "Already there": "On jo olemassa",
-  "No scene in what was dropped.": "Pudotetussa sisällössä ei ole näkymiä."
+  "No scene in what was dropped.": "Pudotetussa sisällössä ei ole näkymiä.",
+  "Select all": "Valitse kaikki",
+  "Keep this scene": "Pidä tämä näkymä",
+  "See it larger": "Näytä suurempana"
  }
 }

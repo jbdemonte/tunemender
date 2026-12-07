@@ -805,6 +805,9 @@
   "They play here with the music. Untick those you do not want.": "ฉากจะเล่นที่นี่พร้อมกับเพลง ยกเลิกการเลือกฉากที่คุณไม่ต้องการ",
   "Replaces the scene of the same name": "แทนที่ฉากที่มีชื่อเดียวกัน",
   "Already there": "มีอยู่แล้ว",
-  "No scene in what was dropped.": "ไม่มีฉากในสิ่งที่วางมา"
+  "No scene in what was dropped.": "ไม่มีฉากในสิ่งที่วางมา",
+  "Select all": "เลือกทั้งหมด",
+  "Keep this scene": "เก็บฉากนี้ไว้",
+  "See it larger": "ดูขนาดใหญ่ขึ้น"
  }
 }
