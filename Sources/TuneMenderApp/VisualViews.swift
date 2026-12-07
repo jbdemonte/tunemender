@@ -583,7 +583,7 @@ struct SceneImportView: View {
     /// The scene looked at in large; nil shows them all.
     @State private var focused: String?
     /// Asked before the sheet closes on several scenes: what was ticked would be lost.
-    @State private var leaving = false
+    @State private var leaving = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] == "leaving"
     /// While a name is being typed, the arrows and the space bar belong to the field.
     @FocusState private var naming: Bool
 
@@ -666,33 +666,52 @@ struct SceneImportView: View {
                 }
                 .frame(height: candidates.count > 3 ? 470 : 300)
             }
-            if leaving {
-                Text(L("Leave without adding these scenes?")).font(.headline)
-            }
             HStack(spacing: 12) {
                 // Escape goes one step back, never straight out: from a scene in large to all of them,
                 // from all of them to a question, and from the question back to them.
                 Button {
-                    if leaving { leaving = false }
-                    else if focused != nil, candidates.count > 1 { focused = nil }
+                    if focused != nil, candidates.count > 1 { focused = nil }
                     else if candidates.count > 1 { leaving = true }
                     else { visual.dropIncoming() }
-                } label: { Text(leaving || (focused != nil && candidates.count > 1) ? L("Back") : candidates.isEmpty && batch?.reading == nil ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
-                    .keyboardShortcut(.cancelAction)
-                if leaving {
-                    Button { visual.dropIncoming() } label: { Text(L("Close")).frame(maxWidth: .infinity) }
-                        .buttonStyle(.pill(.destructive))
-                } else if !candidates.isEmpty {
+                } label: { Text(focused != nil && candidates.count > 1 ? L("Back") : candidates.isEmpty && batch?.reading == nil ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
+                    .keyboardShortcut(leaving ? nil : .cancelAction)
+                if !candidates.isEmpty {
                     Button { visual.addIncoming() } label: { Text(count > 1 ? "\(L("Add")) (\(count))" : L("Add")).frame(maxWidth: .infinity) }
                         .buttonStyle(.pill(.primary))
                         .disabled(count == 0)
-                        .keyboardShortcut(.defaultAction)
+                        .keyboardShortcut(leaving ? nil : .defaultAction)
                 }
             }
             .controlSize(.large)
         }
         .padding(28)
         .frame(width: 860)
+        .disabled(leaving)
+        // The question lies over the sheet, which keeps its size and its place under it.
+        .overlay {
+            if leaving {
+                ZStack {
+                    Color.black.opacity(0.55).onTapGesture { leaving = false }
+                    VStack(spacing: 20) {
+                        DialogHeader(symbol: "questionmark.circle.fill", tint: .orange, title: L("Leave without adding these scenes?"))
+                        HStack(spacing: 12) {
+                            Button { leaving = false } label: { Text(L("Back")).frame(maxWidth: .infinity) }
+                                .keyboardShortcut(.cancelAction)
+                            Button { visual.dropIncoming() } label: { Text(L("Close")).frame(maxWidth: .infinity) }
+                                .buttonStyle(.pill(.destructive))
+                        }
+                        .controlSize(.large)
+                    }
+                    .padding(26)
+                    .frame(width: 420)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1) }
+                    .shadow(color: .black.opacity(0.4), radius: 30, y: 12)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: leaving)
         .onAppear { visual.watch(true) }
         .onDisappear { visual.watch(false) }
     }
