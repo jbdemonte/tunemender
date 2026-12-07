@@ -1,0 +1,23 @@
+// tmviz 1
+// name: Rotozoom
+// author: TuneMender
+// about: A classic of the home computer demos: one square pattern that turns and comes nearer and goes away, in big points.
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 120.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows)) - floor(float2(columns, rows) * 0.5);
+    float turn = s.time * 0.25 + s.flow * 0.15;
+    float zoom = 1.3 + 0.9 * sin(s.time * 0.37) - 0.25 * s.bass;
+    float2 at = float2(cell.x * cos(turn) - cell.y * sin(turn), cell.x * sin(turn) + cell.y * cos(turn)) * zoom
+              + float2(s.time * 20.0, 64.0 * sin(s.time * 0.21));
+    // The pattern: each point is its two places combined bit by bit, which draws squares within squares.
+    int x = int(floor(at.x)) & 255, y = int(floor(at.y)) & 255;
+    float value = float(x ^ y) / 255.0;
+    float loud = spectrum(s, value * 0.85);
+    float3 result = hue(value * 0.75 + s.time * 0.03) * (0.25 + 0.55 * value + 0.9 * loud * loud);
+    // Larger squares laid over it, dark and light.
+    result *= 0.6 + 0.4 * float(((x >> 5) ^ (y >> 5)) & 1);
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.2 + 0.8;
+    return float4(result, 1.0);
+}

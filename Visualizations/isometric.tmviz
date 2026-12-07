@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Block city
+// author: TuneMender
+// about: A town of blocks seen from a corner, as in the old strategy games: each street is a part of the music, and the music of a moment ago moves away to the back.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float count = 18.0;
+    // A block is a lozenge on the page, twice as wide as tall.
+    float wide = min(s.aspect, 1.9) * 0.98 / count, tall = wide * 0.5;
+    float2 q = float2(p.x, p.y + 0.80);
+    float3 result = mix(float3(0.02, 0.01, 0.06), float3(0.0, 0.0, 0.02), uv.y);
+    // From the front to the back: the first block that covers this point is the one we see.
+    for (int n = 0; n < 36; n++) {
+        float row = float(n);
+        // Which block of this row is under the point.
+        float across = q.x / wide;
+        float d = floor((across - fmod(row, 2.0)) / 2.0 + 0.5) * 2.0 + fmod(row, 2.0);
+        float i = (row + d) * 0.5, j = (row - d) * 0.5;
+        if (i < 0.0 || j < 0.0 || i >= count || j >= count) { continue; }
+        float lx = (across - d);                                    // -1 on the left corner of the block, 1 on the right
+        float loud = history(s, 0.02 + 0.9 * i / count, j / count * 0.6);
+        float height = 0.02 + 0.55 * loud * loud * (1.0 - 0.3 * j / count);
+        float base = row * tall;
+        float slope = tall * (1.0 - abs(lx));
+        float3 colour = hue(0.55 + 0.45 * i / count + s.time * 0.01);
+        float fade = 1.0 - 0.55 * j / count;
+        // The top: a lozenge at the height of the block.
+        if (abs(q.y - base - height) <= slope) {
+            result = colour * (0.55 + 0.9 * loud) * fade;
+            // A line of light round the roof.
+            if (abs(q.y - base - height) > slope - 0.006) { result += float3(0.35) * fade; }
+            break;
+        }
+        // Its two walls, under the lower edges of the top: the left one in the light, the right one in the shade.
+        if (q.y < base + height - slope && q.y > base - slope) {
+            float up = (q.y - (base - slope)) / max(height, 0.001);
+            float windows = step(0.35, fract(up * height * 28.0)) * step(0.3, fract(abs(lx) * 3.0));
+            result = colour * (lx < 0.0 ? 0.42 : 0.20) * fade * (0.7 + 0.3 * up) + float3(1.0, 0.85, 0.5) * windows * 0.10 * loud * step(0.12, height);
+            break;
+        }
+    }
+    return float4(result, 1.0);
+}

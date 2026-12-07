@@ -1,0 +1,37 @@
+// tmviz 1
+// name: Light curtain
+// author: TuneMender
+// about: Sheets of coloured light that fall straight down and run out over the floor towards us; each is a part of the music.
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // Above the floor the light falls straight; on the floor it comes towards us and spreads out.
+    float floorAt = -0.35;
+    float under = max(floorAt - p.y, 0.0);
+    float spread = 1.0 + 2.6 * pow(under, 1.4);
+    float x = p.x / spread;
+    float3 result = float3(0.0, 0.0, 0.015);
+    // Two layers of sheets, of different widths, that drift a little.
+    for (int layer = 0; layer < 2; layer++) {
+        float many = layer == 0 ? 9.0 : 21.0;
+        float at = x * many / s.aspect + 0.15 * sin(s.time * 0.2 + float(layer)) + float(layer) * 0.37;
+        float sheet = floor(at);
+        float within = fract(at) - 0.5;
+        float band = abs(fract(sheet / many * 0.5 + 0.25) * 2.0 - 1.0);
+        float loud = spectrum(s, band * 0.85);
+        // A sheet has a bright edge and a soft body; its neighbours differ in strength.
+        float strength = 0.25 + 0.75 * chance(sheet + float(layer) * 40.0);
+        float body = pow(max(0.0, 1.0 - abs(within) * 2.0), 2.5) + 0.8 * exp(-abs(within - 0.18) * 60.0);
+        // It is as tall as its part of the music is loud, and fades out at its top.
+        float top = -0.2 + 1.3 * loud;
+        float height = smoothstep(top + 0.35, top - 0.3, p.y);
+        float3 colour = hue(0.55 + 0.42 * band + 0.05 * float(layer) + s.time * 0.01);
+        result += colour * body * strength * height * (0.20 + 1.0 * loud) * (layer == 0 ? 0.8 : 0.5);
+    }
+    // The floor shines where the light lands on it, and dims towards us.
+    result *= 1.0 + 1.2 * exp(-abs(p.y - floorAt) * 9.0) * (0.5 + s.beat);
+    result *= 1.0 - 0.45 * smoothstep(0.0, 0.65, under);
+    return float4(result, 1.0);
+}

@@ -1,0 +1,63 @@
+// tmviz 1
+// name: Test card
+// author: TuneMender
+// about: The picture a television showed when there was nothing on: bars of colour that the music lights, on a set that is not quite tuned.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// The card at a place of the screen.
+static float3 card(Scene s, float2 uv) {
+    float3 result;
+    if (uv.y > 0.36) {
+        // Seven bars: white, yellow, cyan, green, magenta, red, blue. Each is as bright as its part of the music.
+        float bar = floor(clamp(uv.x, 0.0, 0.999) * 7.0);
+        float3 colour = float3(fmod(floor((7.0 - bar) / 2.0), 2.0), floor((7.0 - bar) / 4.0), fmod(7.0 - bar, 2.0));
+        float loud = spectrum(s, 0.03 + 0.85 * (bar + 0.5) / 7.0);
+        result = colour * (0.30 + 0.75 * loud);
+    } else if (uv.y > 0.26) {
+        // A band of greys, from black to white in twelve steps.
+        result = float3(floor(uv.x * 12.0) / 11.0) * 0.8;
+    } else {
+        // Black, with the sound drawn on it.
+        result = float3(0.02);
+        float y = 0.13 + 0.09 * curve(s, uv.x).x;
+        result += float3(0.4, 1.0, 0.6) * smoothstep(0.006, 0.002, abs(uv.y - y));
+    }
+    // The circle in the middle, with a hand that goes round once for the whole track.
+    float2 q = float2((uv.x - 0.5) * s.aspect, uv.y - 0.56);
+    float r = length(q);
+    result = mix(result, float3(0.9), smoothstep(0.006, 0.003, abs(r - 0.27)));
+    if (r < 0.10) {
+        result = float3(0.03);
+        float turn = 6.2831853 * clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
+        result = mix(result, float3(1.0), smoothstep(0.006, 0.003, segment(q, float2(0.0), float2(sin(turn), cos(turn)) * 0.085)));
+        result = mix(result, float3(0.9), smoothstep(0.005, 0.002, abs(r - 0.097)));
+    }
+    return result;
+}
+
+float4 scene(Scene s, float2 uv) {
+    // The glass bulges: the picture is pushed out a little towards the corners.
+    float2 q = uv - 0.5;
+    q *= 1.0 + 0.10 * dot(q, q);
+    float2 at = q * 1.04 + 0.5;
+    if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) { return float4(0.0, 0.0, 0.0, 1.0); }
+    // The set loses its grip on the beat: a band of the picture slips sideways.
+    float band = fract(at.y * 1.0 - s.time * 0.13);
+    float slip = (0.004 + 0.03 * s.beat) * smoothstep(0.10, 0.0, band) * sin(s.time * 50.0);
+    at.x += slip;
+    // The three colours do not fall quite on the same place.
+    float apart = 0.0015 + 0.004 * s.bass;
+    float3 result = float3(card(s, at + float2(apart, 0.0)).r, card(s, at).g, card(s, at - float2(apart, 0.0)).b);
+    // Snow, a brighter band that climbs, and dark corners.
+    result += (chance(floor(at * float2(320.0 * s.aspect, 320.0)) + fract(s.time) * 91.0) - 0.5) * (0.06 + 0.10 * s.treble);
+    result *= 1.0 + 0.15 * smoothstep(0.10, 0.0, band);
+    result *= 1.0 - 0.6 * pow(length(q * 1.9), 5.0);
+    return float4(max(result, float3(0.0)), 1.0);
+}

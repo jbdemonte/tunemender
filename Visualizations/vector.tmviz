@@ -1,0 +1,66 @@
+// tmviz 1
+// name: Vector space
+// author: TuneMender
+// about: Lines of light on a black tube, as in the arcades of 1980: a ship turns among drifting rocks, one for each part of the music.
+
+constant float TAU = 6.2831853;
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// The light of a line at a distance d: thin and white-hot, with a halo.
+static float beam(float d, float point) {
+    return smoothstep(0.0035 + point, 0.0035 - point, d) + 0.35 * exp(-d * 60.0);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float point = 1.0 / s.resolution.y;
+    float lit = 0.0;
+    float3 result = float3(0.0, 0.01, 0.02);
+    // The rocks: uneven shapes of nine corners that drift and turn, and come back on the other side.
+    for (int i = 0; i < 8; i++) {
+        float k = float(i);
+        float loud = spectrum(s, 0.04 + 0.11 * k);
+        float size = 0.10 + 0.07 * chance(k + 3.0) + 0.10 * loud;
+        float2 span = float2(2.0 * s.aspect + 0.8, 2.8);
+        float2 at = fmod(float2(chance(k) * span.x + s.time * (chance(k + 1.0) - 0.5) * 0.25, chance(k + 2.0) * span.y + s.time * (chance(k + 5.0) - 0.5) * 0.2) + span * 100.0, span) - span * 0.5;
+        float2 d = p - at;
+        if (length(d) > size * 1.5) { continue; }
+        float turn = s.time * (chance(k + 7.0) - 0.5) * 1.2;
+        float nearest = 9.0;
+        float2 from = float2(0.0);
+        for (int c = 0; c <= 9; c++) {
+            float corner = float(c % 9);
+            float angle = corner / 9.0 * TAU + turn;
+            float2 to = float2(cos(angle), sin(angle)) * size * (0.65 + 0.35 * chance(k * 13.0 + corner));
+            if (c > 0) { nearest = min(nearest, segment(d, from, to)); }
+            from = to;
+        }
+        lit += beam(nearest, point) * (0.45 + 0.9 * loud);
+    }
+    // The ship in the middle: an arrow that turns towards the music, with a flame when the low end kicks.
+    float heading = s.time * 0.4 + s.flow * 0.5;
+    float2 q = float2(p.x * cos(heading) + p.y * sin(heading), -p.x * sin(heading) + p.y * cos(heading)) / 0.085;
+    float ship = min(min(segment(q, float2(0.0, 1.0), float2(-0.7, -0.8)), segment(q, float2(0.0, 1.0), float2(0.7, -0.8))),
+                     min(segment(q, float2(-0.7, -0.8), float2(0.0, -0.45)), segment(q, float2(0.7, -0.8), float2(0.0, -0.45))));
+    lit += beam(ship * 0.085, point) * 1.1;
+    float thrust = 0.5 + 1.6 * s.bass;
+    float flame = min(segment(q, float2(-0.3, -0.62), float2(0.0, -0.62 - thrust)), segment(q, float2(0.3, -0.62), float2(0.0, -0.62 - thrust)));
+    lit += beam(flame * 0.085, point) * step(0.25, s.bass) * (0.5 + 0.5 * step(0.5, fract(s.time * 15.0)));
+    // Its shots: short dashes that fly off ahead.
+    float2 ahead = float2(sin(-heading), cos(heading));
+    for (int i = 0; i < 3; i++) {
+        float flight = fract(s.time * 1.2 + float(i) / 3.0);
+        float2 from = float2(sin(-(heading - flight * 0.5)), cos(heading - flight * 0.5)) * (0.12 + flight * 1.4);
+        lit += beam(segment(p, from, from * 1.03 + ahead * 0.0), point) * (1.0 - flight);
+    }
+    result += mix(float3(0.45, 0.85, 1.0), float3(1.0), 0.3) * lit * (0.9 + 0.3 * s.beat);
+    result *= 1.0 - 0.4 * pow(length((uv - 0.5) * 1.9), 4.0);
+    return float4(result, 1.0);
+}

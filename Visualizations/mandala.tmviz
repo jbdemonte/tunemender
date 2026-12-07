@@ -1,0 +1,46 @@
+// tmviz 1
+// name: Mandala
+// author: TuneMender
+// about: Rings of small frames that turn one inside the other, each ring a part of the music, round a star that beats.
+
+constant float TAU = 6.2831853;
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float r = length(p);
+    float point = 1.5 / s.resolution.y;
+    float3 result = float3(0.0, 0.0, 0.02);
+    // Six rings from the middle outwards. Each has more frames than the one inside it and turns the other way.
+    for (int i = 0; i < 6; i++) {
+        float k = float(i);
+        float radius = 0.20 + 0.155 * k;
+        float count = 10.0 + 6.0 * k;
+        float loud = spectrum(s, 0.04 + 0.15 * k);
+        float turn = (fmod(k, 2.0) < 0.5 ? 1.0 : -1.0) * (s.time * 0.06 + s.flow * 0.04) / (1.0 + 0.3 * k);
+        float around = atan2(p.y, p.x) / TAU + turn;
+        float which = floor(around * count);
+        // The frame under this point, laid flat: across is along the ring, up is away from the middle.
+        float2 q = float2((fract(around * count) - 0.5) * TAU * radius / count, r - radius);
+        float2 size = float2(TAU * radius / count * 0.36, 0.052 + 0.012 * loud);
+        float frame = plate(q, size, 0.012);
+        float3 colour = fmod(k, 3.0) < 0.5 ? float3(1.0) : hue(0.62 + 0.09 * k + s.time * 0.01);
+        // Every frame takes its turn to light up as the music goes round the ring.
+        float chase = pow(0.5 + 0.5 * cos((which / count - s.time * 0.25 * (fmod(k, 2.0) < 0.5 ? 1.0 : -1.0)) * TAU * 2.0), 3.0);
+        float bright = 0.20 + 1.1 * loud * (0.4 + 0.6 * chase);
+        result += colour * smoothstep(0.010 + point, 0.010 - point, abs(frame)) * bright;
+        result += colour * smoothstep(point, -point, frame + 0.022) * bright * 0.55 * step(0.5, fmod(which + k, 2.0));
+        result += colour * exp(-abs(frame) * 40.0) * 0.12 * bright;
+    }
+    // The star in the middle: four long rays and four short ones, and a glow that beats.
+    float rays = pow(abs(cos(atan2(p.y, p.x) * 2.0)), 40.0) + 0.5 * pow(abs(sin(atan2(p.y, p.x) * 2.0)), 60.0);
+    float3 heart = hue(0.78 + s.time * 0.01);
+    result += mix(heart, float3(1.0), 0.6) * exp(-r * (26.0 - 10.0 * s.beat)) * (1.0 + 2.0 * rays) * (0.7 + s.bass);
+    result += heart * 0.25 * exp(-r * 6.0) * (0.4 + s.level);
+    return float4(result, 1.0);
+}

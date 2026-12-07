@@ -1,0 +1,91 @@
+// tmviz 1
+// name: Handheld
+// author: TuneMender
+// about: A pocket console with a screen of grey-green points: the music plays on it, and presses the keys.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// A round key of radius 1, lit from the upper left; "pressed" from 0 to 1 sinks it.
+static float3 key(float2 q, float3 colour, float pressed) {
+    float r = length(q);
+    float3 n = normalize(float3(q * 0.8, sqrt(max(0.05, 1.0 - r * r))));
+    float lit = max(0.0, dot(n, normalize(float3(-0.5, 0.6, 0.65))));
+    return colour * (0.35 + 0.75 * lit) * (1.0 - 0.35 * pressed) + float3(1.0) * pow(lit, 20.0) * 0.45 * (1.0 - pressed);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.75);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float3 result = float3(0.05, 0.035, 0.07) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
+    float body = plate(p, float2(1.58, 0.80), 0.16);
+    result *= 0.35 + 0.65 * smoothstep(-0.02, 0.16, plate(p - float2(0.04, -0.05), float2(1.58, 0.80), 0.16));
+    if (body < 0.0) {
+        // The shell: pale plastic with a fine grain, a light rim above and a dark one below.
+        float3 shell = float3(0.10, 0.36, 0.42) * (0.94 + 0.06 * chance(floor(p * 400.0))) * (0.82 + 0.18 * (p.y + 0.8) / 1.6);
+        shell += float3(0.25) * smoothstep(0.02, 0.0, -body) * smoothstep(-0.3, 0.4, p.y - p.x * 0.2);
+        shell *= 1.0 - 0.4 * smoothstep(0.03, 0.0, -body) * smoothstep(0.4, -0.3, p.y - p.x * 0.2);
+        result = shell;
+        // The screen: a dark surround, and the glass of grey-green points.
+        float around = plate(p - float2(0.0, 0.04), float2(0.74, 0.60), 0.05);
+        if (around < 0.0) {
+            result = float3(0.16, 0.16, 0.20) * (0.8 + 0.4 * smoothstep(0.0, -0.05, around));
+            float2 g = (p - float2(0.0, 0.06) + float2(0.60, 0.44)) / float2(1.20, 0.88);
+            if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+                float columns = 48.0, rows = 36.0;
+                float2 cell = floor(g * float2(columns, rows));
+                float2 inside = abs(fract(g * float2(columns, rows)) - 0.5);
+                // What it shows: the spectrum as columns three points wide, a cap on each, and the sound along the top.
+                float bar = floor(cell.x / 3.0);
+                float loud = spectrum(s, 0.03 + 0.85 * (bar + 0.5) / 16.0);
+                float ink = step(cell.y, floor(loud * 24.0)) * step(fmod(cell.x, 3.0), 1.5);
+                ink = max(ink, step(abs(cell.y - floor(peak(s, 0.03 + 0.85 * (bar + 0.5) / 16.0) * 24.0) - 1.0), 0.5) * step(fmod(cell.x, 3.0), 1.5));
+                ink = max(ink, step(abs(cell.y - 30.0 - floor(4.0 * curve(s, (cell.x + 0.5) / columns).x)), 0.5));
+                float3 pale = float3(0.60, 0.68, 0.42), dark = float3(0.10, 0.20, 0.12);
+                float lcd = smoothstep(0.5, 0.40, max(inside.x, inside.y));
+                result = mix(pale * 0.93, mix(pale, dark, ink), lcd);
+                // The shadow of the lit points on the back of the glass, and the light of the room on its front.
+                result *= 0.92 + 0.08 * smoothstep(0.0, 0.06, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
+                result += float3(1.0) * 0.06 * smoothstep(0.25, 0.0, abs(g.y - g.x * 0.6 - 0.45));
+            }
+            // A small lamp beside the screen, lit while the music plays.
+            float2 lamp = p - float2(-0.67, 0.50);
+            result += float3(1.0, 0.15, 0.1) * exp(-dot(lamp, lamp) * 2500.0) * (0.3 + 1.2 * s.playing);
+        }
+        // On the left, the cross: black, sunk where the low end leans on it.
+        float2 c = p - float2(-1.16, 0.02);
+        float cross = min(plate(c, float2(0.26, 0.085), 0.02), plate(c, float2(0.085, 0.26), 0.02));
+        result *= 0.55 + 0.45 * smoothstep(0.0, 0.05, cross);
+        if (cross < 0.0) {
+            float way = floor(s.time * 1.5 + s.flow);
+            float2 pressed = float2(cos(way * 1.5707963), sin(way * 1.5707963));
+            float lean = max(0.0, dot(normalize(c + 0.0001), pressed)) * smoothstep(0.05, 0.2, length(c)) * s.bass;
+            result = float3(0.09, 0.09, 0.10) * (0.8 + 0.5 * smoothstep(0.0, -0.04, cross) + 0.4 * smoothstep(0.2, -0.2, c.x - c.y)) * (1.0 - 0.6 * lean);
+            result = mix(result, float3(0.04), smoothstep(0.045, 0.035, length(c)));
+        }
+        // On the right, two keys, pressed by the beat and by the high notes.
+        for (int i = 0; i < 2; i++) {
+            float2 q = (p - float2(i == 0 ? 1.04 : 1.32, i == 0 ? -0.10 : 0.12)) / 0.115;
+            float r = length(q);
+            result *= 0.6 + 0.4 * smoothstep(1.0, 1.35, length(q - float2(0.1, -0.15)));
+            float pressed = clamp(i == 0 ? s.beat * 1.2 : s.treble * 1.5, 0.0, 1.0);
+            result = mix(result, key(q, float3(0.95, 0.62, 0.10), pressed), smoothstep(1.0 + point * 9.0, 1.0 - point * 9.0, r));
+        }
+        // Two long keys under the screen, and the slots of the speaker.
+        for (int i = 0; i < 2; i++) {
+            float2 k = p - float2(i == 0 ? 1.04 : 1.30, -0.50);
+            float pill = plate(float2(k.x * 0.92 + k.y * 0.38, -k.x * 0.38 + k.y * 0.92), float2(0.10, 0.03), 0.03);
+            result = mix(result * (0.7 + 0.3 * smoothstep(0.0, 0.03, pill)), float3(0.05, 0.17, 0.20) * (0.8 + 0.4 * smoothstep(0.02, -0.02, k.y)), smoothstep(point, -point, pill));
+        }
+        float2 slot = p - float2(-1.16, -0.52);
+        float slots = step(abs(slot.x), 0.16) * step(abs(slot.y), 0.11) * step(abs(fract(slot.x * 12.0 - slot.y * 4.0) - 0.5), 0.2);
+        result = mix(result, float3(0.10, 0.10, 0.11) * (1.0 + 2.0 * s.bass), slots);
+    }
+    return float4(result, 1.0);
+}

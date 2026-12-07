@@ -1,0 +1,77 @@
+// tmviz 1
+// name: Joystick
+// author: TuneMender
+// about: A poster from the first days of video games: a stick that the music throws about, on a burst of rays.
+
+constant float TAU = 6.2831853;
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.4);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    // The burst: rays of two colours that wave as they go out, turning slowly; each is lit by a part of the music.
+    float2 from = p - float2(0.0, -0.30);
+    float r = length(from);
+    float around = atan2(from.y, from.x) / TAU + 0.02 * sin(r * 5.0 - s.time * 1.5) + s.time * 0.01;
+    float ray = floor(around * 28.0);
+    float loud = spectrum(s, abs(fract(ray / 28.0) * 2.0 - 1.0) * 0.85);
+    float3 teal = float3(0.20, 0.55, 0.55), cream = float3(0.88, 0.82, 0.66);
+    float3 result = (fmod(ray + 100.0, 2.0) < 0.5 ? teal : cream) * (0.45 + 0.75 * loud);
+    result *= 1.0 - 0.25 * smoothstep(0.6, 1.8, r);
+
+    // The base: a black box seen a little from above — a top face and a front face — with its shadow.
+    float2 b = p - float2(0.0, -0.52);
+    result *= 0.55 + 0.45 * smoothstep(0.0, 0.10, plate(b - float2(0.05, -0.08), float2(0.70, 0.22), 0.05));
+    float box = plate(b, float2(0.70, 0.22), 0.05);
+    if (box < 0.0) {
+        float top = smoothstep(-0.06, -0.04, b.y);
+        result = mix(float3(0.035, 0.035, 0.04), float3(0.10, 0.10, 0.115), top);          // front, then top
+        result += float3(0.18) * smoothstep(0.012, 0.0, abs(b.y + 0.05));                  // the edge between them
+        // The button: red, sunk on the beat.
+        float2 k = (b - float2(-0.42, 0.07)) / float2(0.13, 0.07);
+        float sunk = 0.5 * clamp(s.beat * 1.3, 0.0, 1.0);
+        if (length(k + float2(0.0, 0.35)) < 1.0) { result = float3(0.30, 0.04, 0.02); }                     // its side
+        if (length(k + float2(0.0, 0.35 * sunk)) < 1.0) { result = float3(0.95, 0.30, 0.08) * (0.75 + 0.35 * smoothstep(0.5, -0.8, k.x - k.y)); }
+    }
+    // The boot: a cone of ribbed rubber where the stick goes into the box.
+    float2 c = p - float2(0.0, -0.30);
+    float lean = 0.42 * sin(s.time * 1.1 + s.flow * 0.8) * (0.4 + 0.9 * s.bass) + 0.12 * sin(s.time * 3.7);
+    float coneWide = 0.30 - 0.9 * c.y;
+    if (c.y > -0.10 && c.y < 0.16 && abs(c.x - lean * c.y * 0.8) < coneWide) {
+        float across = (c.x - lean * c.y * 0.8) / coneWide;
+        result = float3(0.05, 0.05, 0.055) * (0.6 + 0.6 * sqrt(max(0.0, 1.0 - across * across))) * (0.8 + 0.3 * step(0.5, fract(c.y * 22.0)));
+    }
+    // The stick, and the ball on its end.
+    float2 foot = float2(0.0, -0.22), tip = foot + float2(sin(lean), cos(lean)) * 0.80;
+    float shaft = segment(p, foot, tip) - 0.045;
+    if (shaft < 0.0) {
+        float2 along = normalize(tip - foot);
+        float across = ((p.x - foot.x) * along.y - (p.y - foot.y) * along.x) / 0.045;
+        result = float3(0.06, 0.06, 0.07) + float3(0.45) * exp(-(across + 0.4) * (across + 0.4) * 9.0);
+    }
+    float2 d = (p - tip) / 0.15;
+    float ball = length(d);
+    result *= 0.75 + 0.25 * smoothstep(1.0, 1.25, length(d - float2(0.1, -0.12)));
+    if (ball < 1.0) {
+        float3 n = float3(d, sqrt(1.0 - ball * ball));
+        float lit = max(0.0, dot(n, normalize(float3(-0.5, 0.6, 0.62))));
+        result = float3(0.75, 0.10, 0.06) * (0.25 + 0.85 * lit) + float3(1.0) * pow(lit, 22.0) * 0.7;
+    }
+    result = mix(result, result * 0.0, smoothstep(point, -point, abs(ball - 1.0) - 0.004) * 0.0);
+    // The print is old: a grain over it all, and darker corners.
+    result *= 0.93 + 0.07 * fract(sin(dot(floor(p * 300.0), float2(12.9898, 78.233))) * 43758.5453);
+    result *= 1.0 - 0.35 * pow(length((uv - 0.5) * 1.8), 3.0);
+    return float4(result, 1.0);
+}

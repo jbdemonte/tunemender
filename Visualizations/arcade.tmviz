@@ -1,0 +1,104 @@
+// tmviz 1
+// name: Arcade
+// author: TuneMender
+// about: A games machine in a dark room: its screen plays the music in big points, its sign glows, its buttons blink.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.2);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float3 tint = hue(0.55 + s.time * 0.01);
+    // The room: dark, a carpet with a faint pattern, and the glow of the machine on the wall behind it.
+    float3 result = float3(0.02, 0.015, 0.04) + tint * 0.10 * exp(-dot(p - float2(0.0, 0.3), p - float2(0.0, 0.3)) * 0.9) * (0.5 + s.level);
+    if (p.y < -0.86) { result = float3(0.05, 0.02, 0.07) * (0.6 + 0.4 * step(0.5, fract(p.x * 3.0 + p.y * 9.0))) + tint * 0.10 * exp(-abs(p.x) * 2.0) * (0.4 + s.level); }
+
+    // The cabinet, seen from the front: wide at the sign, narrower at the screen, wider again at the controls.
+    float halfWide = p.y > 0.60 ? 0.62 : (p.y > -0.20 ? 0.56 : (p.y > -0.36 ? 0.56 + (-0.20 - p.y) * 0.5 : 0.60));
+    if (abs(p.x) < halfWide + 0.045 && p.y > -0.90 && p.y < 0.93) {
+        // Its two sides: thick boards with a stripe of colour painted down them.
+        result = float3(0.05, 0.05, 0.06);
+        float board = abs(p.x) - halfWide;
+        if (board > 0.0) { result = mix(float3(0.07, 0.07, 0.085), hue(0.95 + 0.2 * p.y + s.time * 0.01) * 0.6, step(0.012, board) * step(board, 0.03)); }
+        else if (p.y > 0.62) {
+            // The sign: a box of light with bars of colour that run across it.
+            float2 q = float2(p.x / 0.60, (p.y - 0.775) / 0.13);
+            float glassIn = step(abs(q.x), 1.0) * step(abs(q.y), 1.0);
+            float run = fract(q.x * 1.5 - s.time * 0.15);
+            float3 sign = mix(hue(0.9 + 0.5 * floor(run * 5.0) / 5.0 + s.time * 0.01), float3(1.0), 0.25) * (0.55 + 0.6 * s.level + 0.4 * s.beat);
+            // Three big square marks in the middle of the sign, lit in turn by the three parts of the music.
+            for (int i = 0; i < 3; i++) {
+                float2 m = float2(q.x * 0.60 / 0.13 - (float(i) - 1.0) * 1.9, q.y);
+                float amount = i == 0 ? s.bass : (i == 1 ? s.mid : s.treble);
+                if (max(abs(m.x), abs(m.y)) < 0.62) { sign = mix(float3(0.05, 0.02, 0.10), float3(1.0, 0.95, 0.6), clamp(amount * 1.4, 0.0, 1.0)) ; }
+            }
+            result = mix(float3(0.03), sign, glassIn);
+        } else if (p.y > -0.20) {
+            // The screen: black surround, glass, and the picture in big points.
+            float2 q = float2(p.x / 0.47, (p.y - 0.21) / 0.35);
+            result = float3(0.025, 0.025, 0.03) * (0.8 + 0.4 * (p.y + 0.2));
+            float tube = plate(q, float2(1.0, 1.0), 0.12);
+            if (tube < 0.0) {
+                float columns = 40.0, rows = 30.0;
+                float2 g = q * 0.5 + 0.5;
+                float2 cell = floor(g * float2(columns, rows));
+                float2 inside = abs(fract(g * float2(columns, rows)) - 0.5);
+                float bar = floor(cell.x / 2.0);
+                float loud = spectrum(s, abs((bar + 0.5) / 20.0 - 0.5) * 1.8);
+                float on = step(cell.y, 2.0 + floor(loud * 22.0)) * step(2.0, cell.y);
+                float3 picture = float3(0.0, 0.01, 0.04);
+                picture = mix(picture, hue(0.33 - 0.33 * cell.y / rows + 0.0) * (0.6 + 0.6 * loud), on);
+                // A small craft that flies over the bars, and stars.
+                float2 craft = cell - float2(floor(columns * fract(s.time * 0.12)), 26.0 + floor(1.5 * sin(s.time * 2.0)));
+                if (abs(craft.x) <= 2.0 - abs(craft.y) && abs(craft.y) <= 1.0) { picture = float3(1.0); }
+                picture += step(0.985, chance(cell + floor(s.time))) * step(24.0, cell.y) * 0.6;
+                picture *= smoothstep(0.5, 0.38, max(inside.x, inside.y)) * 0.35 + 0.65;
+                picture *= 1.0 - 0.5 * pow(length(q) * 0.75, 4.0);
+                picture += float3(1.0) * 0.05 * smoothstep(0.3, 0.0, abs(q.y - q.x * 0.5 - 0.5));
+                result = picture * smoothstep(0.0, -0.05, tube);
+            }
+        } else if (p.y > -0.36) {
+            // The controls: a sloping board, a stick and three buttons.
+            result = float3(0.10, 0.10, 0.12) * (0.7 + 2.0 * (p.y + 0.36));
+            float2 stick = p - float2(-0.28, -0.26);
+            float lean = 0.05 * sin(s.time * 2.0 + s.flow);
+            result = mix(result, float3(0.02), smoothstep(0.045, 0.04, length(stick * float2(1.0, 2.0))));
+            float shaft = abs(stick.x - lean * (stick.y / 0.10)) - 0.012;
+            if (shaft < 0.0 && stick.y > 0.0 && stick.y < 0.10) { result = float3(0.5); }
+            float2 knob = stick - float2(lean, 0.11);
+            if (length(knob) < 0.04) { result = float3(0.9, 0.12, 0.10) * (0.6 + 0.7 * smoothstep(0.03, -0.03, knob.x - knob.y)); }
+            for (int i = 0; i < 3; i++) {
+                float2 b = (p - float2(0.10 + 0.14 * float(i), -0.27 + 0.02 * float(i % 2))) * float2(1.0, 2.0);
+                float amount = i == 0 ? s.bass : (i == 1 ? s.mid : s.treble);
+                float3 colour = hue(0.12 + 0.3 * float(i));
+                if (length(b) < 0.045) { result = colour * (0.30 + 1.0 * amount) * (0.7 + 0.5 * smoothstep(0.03, -0.03, b.x - b.y)); }
+                result += colour * exp(-dot(b, b) * 300.0) * amount * 0.4;
+            }
+        } else {
+            // The front: a panel with the two slots for coins, lit from inside, and a grille low down.
+            result = float3(0.045, 0.045, 0.055) * (0.6 + 0.5 * (p.y + 0.9));
+            float door = plate(p - float2(0.0, -0.56), float2(0.22, 0.13), 0.01);
+            result = mix(result, float3(0.09, 0.09, 0.10), smoothstep(point, -point, door));
+            result = mix(result, float3(0.0), smoothstep(0.006, 0.0, abs(door)));
+            for (int i = 0; i < 2; i++) {
+                float2 slot = p - float2(i == 0 ? -0.10 : 0.10, -0.55);
+                float lit = plate(slot, float2(0.045, 0.06), 0.008);
+                float3 lamp = float3(1.0, 0.35, 0.1) * (0.45 + 0.8 * step(0.5, fract(s.time * 0.8 + 0.5 * float(i))) * (0.4 + s.level));
+                result = mix(result, lamp, smoothstep(point, -point, lit));
+                result = mix(result, float3(0.0), smoothstep(0.005, 0.003, abs(slot.x)) * step(abs(slot.y), 0.03));
+                result += float3(1.0, 0.35, 0.1) * exp(-max(lit, 0.0) * 30.0) * 0.12;
+            }
+            if (p.y < -0.76 && abs(p.x) < 0.4) { result *= 0.5 + 0.5 * step(0.5, fract(p.y * 60.0)); }
+        }
+        // The screen and the sign light the front of the machine.
+        result += tint * 0.03 * (0.5 + s.level) * step(p.y, -0.20);
+    }
+    return float4(result, 1.0);
+}

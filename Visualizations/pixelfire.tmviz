@@ -1,0 +1,41 @@
+// tmviz 1
+// name: Pixel fire
+// author: TuneMender
+// about: The fire of the old demos, in big square points: the music feeds the embers along the bottom and the flames climb from them.
+// feedback: true
+
+static float chance(float2 cell) {
+    float3 q = fract(float3(cell.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+// From heat to colour: black, red, yellow, white. The three parts add up to three times the heat,
+// so the heat can be read back from the picture.
+static float3 flame(float heat) { return clamp(float3(heat * 3.0, heat * 3.0 - 1.0, heat * 3.0 - 2.0), 0.0, 1.0); }
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 90.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float heat;
+    if (cell.y < 1.0) {
+        // The embers: each as hot as its part of the music, and never quite still.
+        // The loudest the music was lately, which changes slowly: a fire that followed every beat would rise in flat layers.
+        float loud = peak(s, abs((cell.x + 0.5) / columns - 0.5) * 1.8);
+        // Embers come in clumps three points wide that flare and die down, so the flames rise in tongues.
+        float moment = fmod(s.time * 1.5, 500.0);
+        float clump = mix(chance(float2(floor(cell.x / 3.0), floor(moment))), chance(float2(floor(cell.x / 3.0), floor(moment) + 1.0)), smoothstep(0.0, 1.0, fract(moment)));
+        heat = clamp((0.15 + 1.2 * loud) * (0.25 + 0.75 * clump), 0.0, 1.0);
+    } else {
+        // Each point takes the heat of a point under it, a little to one side, and loses some of it.
+        float roll = chance(cell + floor(fract(s.time) * 977.0));
+        // Now and then from two points under: some flames climb faster than others.
+        float2 from = cell + float2(floor(roll * 3.0) - 1.0, -1.0 - step(0.55, fract(roll * 7.0)));
+        from.y = max(from.y, 0.0);
+        float3 below = previous(s, (from + 0.5) / float2(columns, rows)).rgb;
+        // Most points lose almost nothing, a few lose a lot: that is what tears the flames.
+        float loss = chance(cell + floor(fract(s.time * 1.7) * 613.0) + 211.0);
+        heat = max(0.0, (below.r + below.g + below.b) / 3.0 - 0.055 * loss * loss * loss);
+    }
+    return float4(flame(heat), 1.0);
+}

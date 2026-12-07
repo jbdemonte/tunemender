@@ -1,0 +1,65 @@
+// tmviz 1
+// name: Side scroller
+// author: TuneMender
+// about: A small robot runs through a night of neon, under platforms that the music lifts, and jumps on every beat.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 96.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float run = floor(s.time * 22.0 + s.flow * 8.0);          // how far the world has gone by, in points
+    // The sky: bands of night, stars, a moon cut into steps.
+    float3 result = mix(float3(0.10, 0.03, 0.20), float3(0.01, 0.01, 0.07), floor(uv.y * 8.0) / 7.0);
+    result += float3(0.8, 0.8, 1.0) * step(0.993, chance(cell + float2(floor(run * 0.02), 0.0))) * step(0.5, uv.y);
+    float2 moon = cell - float2(floor(columns * 0.78), 74.0);
+    if (length(moon) < 9.0) { result = float3(0.95, 0.9, 0.7); }
+    if (length(moon - float2(4.0, 3.0)) < 7.0 && length(moon) < 9.0) { result = float3(0.80, 0.74, 0.55); }
+    // Far hills, then nearer ones, in flat colours; each goes by slower than what is in front of it.
+    float far = 30.0 + floor(10.0 * sin((cell.x + floor(run * 0.15)) * 0.045) + 5.0 * sin((cell.x + floor(run * 0.15)) * 0.11));
+    if (cell.y < far) { result = float3(0.10, 0.06, 0.28); }
+    float nearer = 22.0 + floor(7.0 * sin((cell.x + floor(run * 0.4)) * 0.07 + 2.0) + 3.0 * sin((cell.x + floor(run * 0.4)) * 0.19));
+    if (cell.y < nearer) { result = float3(0.06, 0.10, 0.30); }
+
+    // Platforms: slabs eighteen points long that hang in the air, each lifted by its part of the music.
+    float x = cell.x + run;
+    float slab = floor(x / 26.0);
+    float loud = spectrum(s, fract(slab * 0.137) * 0.85);
+    float lift = 34.0 + floor(chance(float2(slab, 2.0)) * 12.0) + floor(loud * 26.0);
+    float within = x - slab * 26.0;
+    if (within < 18.0) {
+        float3 colour = hue(fract(slab * 0.137) + s.time * 0.01);
+        if (cell.y <= lift && cell.y > lift - 4.0) {
+            result = cell.y == lift ? mix(colour, float3(1.0), 0.6) : colour * (0.35 + 0.4 * fmod(floor(within / 3.0) + cell.y, 2.0)) * (0.6 + 0.8 * loud);
+        }
+        // A coin over each: it turns, so it is wide, then thin, then wide.
+        float2 coin = float2(within - 8.5, cell.y - lift - 7.0);
+        float wide = abs(cos(s.time * 4.0 + slab)) * 2.6 + 0.5;
+        if (abs(coin.x) < wide && abs(coin.y) < 3.0 && abs(coin.x) + abs(coin.y) * 0.4 < wide + 0.6) { result = float3(1.0, 0.85, 0.2) * (0.7 + 0.6 * s.treble); }
+    }
+    // The ground: tiles with a bright top, and a pit now and then.
+    float tile = floor(x / 8.0);
+    float pit = step(0.88, chance(float2(floor(tile / 3.0), 7.0)));
+    if (cell.y < 14.0 && pit < 0.5) {
+        float2 in = float2(x - tile * 8.0, cell.y);
+        result = cell.y >= 12.0 ? float3(0.2, 1.0, 0.7) * (0.6 + 0.5 * s.level)
+               : float3(0.10, 0.20, 0.32) * (in.x < 1.0 || fmod(in.y, 6.0) < 1.0 ? 0.5 : 1.0);
+    }
+    // The robot: a head with an aerial and two eyes, a body, two legs that run. It jumps on the beat.
+    float jump = floor(22.0 * s.beat);
+    float2 r = cell - float2(floor(columns * 0.28), 14.0 + jump);
+    float stride = fmod(floor(run / 3.0), 2.0);
+    if (r.x >= 0.0 && r.x < 9.0 && r.y >= 0.0 && r.y < 14.0) {
+        float lit = 0.0;
+        if (r.y >= 7.0 && r.y < 12.0 && r.x >= 1.0 && r.x < 8.0) { lit = 1.0; }                         // head
+        if (r.y >= 12.0 && r.x == 4.0) { lit = 1.0; }                                                    // aerial
+        if (r.y >= 3.0 && r.y < 7.0 && r.x >= 2.0 && r.x < 7.0) { lit = 0.75; }                          // body
+        if (r.y < 3.0 && (r.x == (jump > 0.0 ? 2.0 : 2.0 + stride) || r.x == (jump > 0.0 ? 6.0 : 6.0 - stride))) { lit = 0.75; }     // legs
+        float3 robot = float3(0.95, 0.95, 1.0) * lit;
+        if (r.y >= 9.0 && r.y < 11.0 && (r.x == 5.0 || r.x == 7.0)) { robot = float3(1.0, 0.2, 0.5); }   // eyes, looking ahead
+        if (lit > 0.0) { result = robot; }
+    }
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.2 + 0.8;
+    return float4(result, 1.0);
+}

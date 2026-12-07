@@ -1,0 +1,63 @@
+// tmviz 1
+// name: Gamepad
+// author: TuneMender
+// about: A game controller drawn in tubes of neon: its four buttons light with four parts of the music, its cross with the low end.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// The light of a glass tube at a distance d from its middle: a white core in a wide halo of its colour.
+static float3 tube(float d, float3 colour, float power) {
+    return (float3(1.0) * smoothstep(0.012, 0.005, d) * 0.9 + colour * (smoothstep(0.026, 0.008, d) + 0.5 * exp(-d * 16.0) + 0.15 * exp(-d * 4.5))) * power;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.6);
+    float2 p = centered(s, uv) / fit;
+    float3 result = float3(0.012, 0.01, 0.035);
+    // Square sparks in the dark, and small bars that jump above and below.
+    float2 grid = floor(p * 28.0);
+    result += hue(chance(grid + 5.0)) * step(0.985, chance(grid)) * (0.2 + 0.8 * step(0.5, chance(grid + floor(s.time * 3.0)))) * 0.5;
+    for (int side = 0; side < 2; side++) {
+        float2 q = float2(p.x, side == 0 ? p.y - 0.62 : -p.y - 0.62);
+        float bar = floor(q.x * 12.0 + 6.0);
+        if (bar >= 0.0 && bar < 12.0 && q.y > 0.0 && fract(q.x * 12.0) > 0.25) {
+            float loud = spectrum(s, 0.03 + 0.07 * (side == 0 ? bar : 11.0 - bar));
+            result += hue(0.5 + 0.03 * bar + 0.3 * float(side)) * step(floor(q.y * 40.0) / 40.0, loud * 0.26) * step(0.3, fract(q.y * 40.0)) * 0.8;
+        }
+    }
+    // The shape: a bar with a round grip at each end, as one line.
+    float body = min(plate(p, float2(0.95, 0.30), 0.28), min(length(p - float2(-0.80, -0.10)), length(p - float2(0.80, -0.10))) - 0.44);
+    float3 across = mix(hue(0.52 + s.time * 0.01), hue(0.86 + s.time * 0.01), smoothstep(-1.0, 1.0, p.x));
+    float3 light = tube(abs(body), across, 0.55 + 0.6 * s.level);
+    light += tube(abs(body + 0.07), across, 0.12);
+    // The cross on the left: the arm the low end leans on is brighter.
+    float2 c = p - float2(-0.74, -0.04);
+    float cross = min(plate(c, float2(0.20, 0.065), 0.02), plate(c, float2(0.065, 0.20), 0.02));
+    float lean = max(0.0, cos(atan2(c.y, c.x) - floor(s.time * 1.5 + s.flow) * TAU / 4.0));
+    light += tube(abs(cross), hue(0.48), 0.35 + 1.2 * s.bass * lean);
+    // Four buttons on the right, one for each part of the music; a lit one is full of light.
+    for (int i = 0; i < 4; i++) {
+        float angle = float(i) * TAU / 4.0;
+        float2 b = p - float2(0.74, -0.04) - float2(cos(angle), sin(angle)) * 0.19;
+        float loud = spectrum(s, 0.06 + 0.22 * float(i));
+        float3 colour = hue(0.0 + 0.25 * float(i) + 0.08);
+        light += tube(abs(length(b) - 0.085), colour, 0.35 + 0.9 * loud);
+        light += colour * smoothstep(0.08, 0.02, length(b)) * loud * loud * 1.2;
+    }
+    // Two small keys in the middle, which blink in turn.
+    for (int i = 0; i < 2; i++) {
+        float2 k = p - float2(i == 0 ? -0.14 : 0.14, -0.10);
+        float pill = plate(float2(k.x * 0.94 + k.y * 0.34, -k.x * 0.34 + k.y * 0.94), float2(0.085, 0.03), 0.03);
+        light += tube(abs(pill), hue(0.75), 0.3 + 0.8 * step(0.5, fract(s.time * 0.5 + 0.5 * float(i))) * s.beat);
+    }
+    result += light;
+    return float4(result, 1.0);
+}

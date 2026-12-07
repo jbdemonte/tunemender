@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Neon frame
+// author: TuneMender
+// about: A frame of light round the page: the spectrum runs all the way along it and makes it bristle.
+
+constant float TAU = 6.2831853;
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float2 size = float2(s.aspect * 0.70, 0.66);
+    float d = plate(p, size, 0.06);
+    // Where we are along the frame: the angle seen from the middle is enough, the low notes at the bottom.
+    float around = abs(atan2(p.x, -p.y) / TAU) * 2.0;
+    float loud = spectrum(s, around * 0.85);
+    float3 colour = mix(hue(0.62 + s.time * 0.008), hue(0.82 + s.time * 0.008), smoothstep(-0.7, 0.7, p.y));
+    float3 result = float3(0.0, 0.0, 0.02);
+    // The frame itself: a thin bright line, steady.
+    result += mix(colour, float3(1.0), 0.5) * smoothstep(0.006, 0.002, abs(d)) * 0.9;
+    result += colour * exp(-abs(d) * 22.0) * (0.25 + 0.5 * s.level);
+    // The bristles: fine spikes that grow outwards, as long as the music at that place is loud.
+    float fine = fract(around * 220.0);
+    float spike = smoothstep(0.5, 0.2, abs(fine - 0.5));
+    float reach = 0.02 + 0.26 * loud * (0.6 + 0.4 * fract(sin(floor(around * 220.0) * 91.7) * 43758.5));
+    float out = clamp(d / reach, 0.0, 1.0);
+    result += mix(colour, hue(0.52), out) * spike * step(0.0, d) * step(d, reach) * (1.0 - out) * (0.5 + 1.2 * loud);
+    // Inside, its light on a dark floor, and the sound across the middle, faint.
+    if (d < 0.0) {
+        result += colour * 0.10 * exp(d * 5.0) * (0.5 + s.level);
+        float y = 0.22 * curve(s, uv.x).x * smoothstep(0.0, -0.3, d);
+        result += colour * glow(abs(p.y - y), 0.004) * 0.35;
+    }
+    // A spark that runs round the frame.
+    float runner = fract(s.time * 0.12 + s.flow * 0.03);
+    float where = fract(atan2(p.x, -p.y) / TAU + 0.5);
+    float gapTo = abs(fract(where - runner + 0.5) - 0.5);
+    result += float3(1.0) * exp(-gapTo * 60.0) * exp(-abs(d) * 30.0) * (0.8 + s.beat);
+    return float4(result, 1.0);
+}

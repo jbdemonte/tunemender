@@ -1,0 +1,57 @@
+// tmviz 1
+// name: Star fighter
+// author: TuneMender
+// about: A small ship of square points flies up through the stars and fires at the drones that come down, one lane for each part of the music.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 110.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float3 result = float3(0.0, 0.0, 0.03);
+    // Three depths of stars going by, the near ones fast and bright.
+    for (int depth = 0; depth < 3; depth++) {
+        float k = float(depth);
+        float2 at = float2(cell.x, cell.y + floor(s.time * (6.0 + 14.0 * k) + s.flow * 4.0 * (k + 1.0)));
+        result += float3(0.5, 0.6, 1.0) * step(0.996 - 0.002 * k, chance(at + k * 31.0)) * (0.3 + 0.35 * k);
+    }
+    // The drones: one lane each, coming down by steps; a drone is as big and bright as its lane is loud.
+    float lanes = floor(columns / 16.0);
+    float lane = floor(cell.x / 16.0);
+    if (lane < lanes) {
+        float loud = spectrum(s, 0.03 + 0.85 * (lane + 0.5) / lanes);
+        float fall = s.time * (0.10 + 0.07 * chance(float2(lane, 1.0))) + chance(float2(lane, 2.0));
+        float which = floor(fall);
+        float y = floor(rows + 8.0 - fract(fall) * (rows * 0.72));
+        float2 d = float2(cell.x - lane * 16.0 - 7.5, cell.y - y);
+        float size = 2.0 + floor(loud * 4.0);
+        // A drone: a diamond with a dark heart and two horns.
+        float body = step(abs(d.x) + abs(d.y), size + 0.5);
+        float horns = step(abs(abs(d.x) - size), 0.5) * step(abs(d.y - 1.0), size * 0.5 + 1.0);
+        float heart = step(abs(d.x) + abs(d.y), size * 0.35);
+        float3 colour = hue(chance(float2(lane, which)) + s.time * 0.01);
+        result = mix(result, colour * (0.45 + 0.9 * loud), max(body, horns));
+        result = mix(result, float3(1.0, 1.0, 0.8) * loud, heart * body);
+    }
+    // The ship: it slides from side to side, and leans on its wings.
+    float shipX = floor(columns * (0.5 + 0.33 * sin(s.time * 0.5) + 0.05 * sin(s.time * 1.7)));
+    float2 f = cell - float2(shipX, 10.0);
+    float hull = step(abs(f.x), 1.0 + max(0.0, 5.0 - f.y) * 0.4) * step(0.0, f.y) * step(f.y, 11.0);
+    float wings = step(abs(f.x), 8.0 - abs(f.y - 2.0) * 1.6) * step(0.0, f.y) * step(f.y, 5.0);
+    float guns = step(abs(abs(f.x) - 6.0), 0.5) * step(2.0, f.y) * step(f.y, 7.0);
+    result = mix(result, float3(0.75, 0.8, 0.9), max(hull, max(wings, guns)));
+    if (abs(f.x) < 1.0 && f.y >= 6.0 && f.y < 9.0) { result = float3(0.2, 0.8, 1.0); }                       // the canopy
+    // Its engine: a flame that the low end feeds.
+    float flame = floor(2.0 + 5.0 * s.bass + 2.0 * chance(float2(floor(s.time * 20.0), 3.0)));
+    if (abs(f.x) <= 1.0 && f.y < 0.0 && f.y >= -flame) { result = mix(float3(1.0, 0.9, 0.4), float3(1.0, 0.3, 0.1), -f.y / flame); }
+    // Its shots: two lines of bolts that climb, closer together when the music is loud.
+    float pace = s.time * 60.0;
+    float gap = 14.0 - floor(8.0 * s.level);
+    for (int side = 0; side < 2; side++) {
+        float2 b = cell - float2(shipX + (side == 0 ? -6.0 : 6.0), 18.0);
+        if (b.x == 0.0 && b.y >= 0.0 && fmod(b.y - fmod(floor(pace), gap) + gap, gap) < 3.0) { result = float3(1.0, 0.4, 0.5) * (1.0 - 0.6 * b.y / rows); }
+    }
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.25 + 0.75;
+    return float4(result, 1.0);
+}

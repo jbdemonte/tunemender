@@ -1,0 +1,45 @@
+// tmviz 1
+// name: Brick wall
+// author: TuneMender
+// about: A wall of coloured bricks as thick as the music is loud, and a ball that keeps knocking at it.
+
+static float bounce(float t) { return abs(fract(t * 0.5) * 2.0 - 1.0); }
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 90.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float3 result = float3(0.015, 0.01, 0.04);
+    // The wall hangs from the top: ten courses of bricks, each brick eight points by three.
+    float across = floor(columns / 8.0);
+    float margin = floor((columns - across * 8.0) * 0.5);
+    float brick = floor((cell.x - margin) / 8.0), course = floor((rows - 6.0 - cell.y) / 4.0);
+    float lowest = 10.0;
+    if (brick >= 0.0 && brick < across && course >= 0.0 && course < 10.0) {
+        float loud = peak(s, abs((brick + 0.5) / across - 0.5) * 1.8);
+        // Loud music builds the wall down; quiet, it is only two courses thick.
+        float there = step(course, 1.0 + floor(loud * 9.5));
+        float2 in = float2(cell.x - margin - brick * 8.0, rows - 6.0 - cell.y - course * 4.0);
+        float body = step(in.x, 6.5) * step(in.y, 2.5);
+        float3 colour = hue(0.0 + 0.085 * course + s.time * 0.01);
+        // Lit from the upper left: a bright top and left edge, a dark bottom.
+        float shade = in.y == 0.0 || in.x == 0.0 ? 1.35 : (in.y == 2.0 ? 0.6 : 1.0);
+        result = mix(result, colour * shade * (0.55 + 0.6 * spectrum(s, abs((brick + 0.5) / across - 0.5) * 1.8)), there * body);
+    }
+    // The ball goes between the bat and the wall; the bat is always under it.
+    float t = s.time * 0.8 + s.flow * 0.5;
+    float under = rows - 6.0 - 4.0 * (2.0 + floor(s.level * 6.0));
+    float2 ball = floor(float2(3.0 + bounce(t * 0.71) * (columns - 8.0), 9.0 + bounce(t * 1.9) * (under - 12.0)));
+    for (int i = 0; i < 5; i++) {
+        float back = float(i) * 0.03;
+        float2 was = floor(float2(3.0 + bounce((t - back) * 0.71) * (columns - 8.0), 9.0 + bounce((t - back) * 1.9) * (under - 12.0)));
+        float2 b = cell - was;
+        if (b.x >= 0.0 && b.x < 2.0 && b.y >= 0.0 && b.y < 2.0) { result = max(result, float3(1.0, 0.95, 0.8) * (i == 0 ? 1.2 : 0.45 - 0.08 * float(i))); }
+    }
+    float2 bat = cell - float2(ball.x + 1.0, 6.0);
+    if (abs(bat.x) <= 7.0 && bat.y >= 0.0 && bat.y < 2.0) { result = mix(float3(0.3, 0.9, 1.0), float3(1.0), bat.y) * (0.8 + 0.4 * s.beat); }
+    // The walls of the court.
+    if (cell.x < 1.0 || cell.x >= columns - 1.0 || cell.y >= rows - 2.0) { result = float3(0.25, 0.25, 0.4); }
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.25 + 0.75;
+    return float4(result, 1.0);
+}

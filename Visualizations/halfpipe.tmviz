@@ -1,0 +1,45 @@
+// tmviz 1
+// name: Wall and floor
+// author: TuneMender
+// about: A wall of lamps that goes on across the floor towards us: each column of the spectrum starts at our feet and climbs the wall.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float bend = -0.28;
+    // Along a column: 0 at our feet, 0.4 at the foot of the wall, 1 at its top. Across: the floor is
+    // seen in perspective, so its columns fan out towards us.
+    float along, x, shade;
+    if (p.y > bend) {
+        along = 0.4 + 0.6 * (p.y - bend) / (1.0 - bend);
+        x = p.x;
+        shade = 1.0;
+    } else {
+        float depth = 0.30 / (bend - p.y + 0.30);                     // 1 at the wall, smaller towards us
+        along = 0.4 * (depth - 0.29) / 0.71;
+        x = p.x * depth;
+        shade = 0.45 + 0.4 * depth;
+    }
+    float columns = floor(22.0 * min(s.aspect, 1.9) / 1.6);
+    float at = x / (min(s.aspect, 1.9) * 1.02) * columns * 0.5 + columns * 0.5;
+    float column = floor(at);
+    float3 result = float3(0.0);
+    if (column >= 0.0 && column < columns && along > 0.0) {
+        float band = (column + 0.5) / columns;
+        float loud = spectrum(s, 0.03 + 0.85 * band);
+        float cells = 34.0;
+        float cell = floor(along * cells);
+        float2 inside = float2(fract(at), fract(along * cells)) - 0.5;
+        float lamp = smoothstep(0.46, 0.40, abs(inside.x)) * smoothstep(0.40, 0.30, abs(inside.y));
+        float on = step((cell + 0.5) / cells, 0.06 + 0.94 * loud);
+        float3 colour = hue(0.90 - 0.9 * band + s.time * 0.01);
+        result = colour * lamp * (on * (0.55 + 0.6 * loud) + 0.035) * shade;
+        // The floor is polished: it also shows the wall above it, faintly.
+        if (p.y < bend) {
+            float mirrored = 0.4 + 0.6 * (bend - p.y) * 1.4 / (1.0 - bend);
+            result += colour * step(mirrored, 0.06 + 0.94 * loud) * smoothstep(0.5, 0.2, abs(inside.x)) * 0.10 * step(0.06 + 0.94 * loud, along + 0.4);
+        }
+    }
+    // A line of light where the wall meets the floor.
+    result += float3(1.0, 0.9, 0.95) * exp(-abs(p.y - bend) * 70.0) * 0.12 * (0.5 + s.beat);
+    return float4(result, 1.0);
+}

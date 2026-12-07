@@ -1,0 +1,62 @@
+// tmviz 1
+// name: Pixel critters
+// author: TuneMender
+// about: Rows of small square-point creatures march across the screen and dance, each column to its part of the music.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// Whether a point of a creature is lit. Each kind is drawn by chance, the same on the left and on
+// the right, full in the middle and ragged at the edges; its legs change from one step to the next.
+static float creature(float kind, float2 at, float stepping) {
+    if (at.x < 0.0 || at.x > 7.0 || at.y < 0.0 || at.y > 7.0) { return 0.0; }
+    float mirrored = min(at.x, 7.0 - at.x);
+    float legs = at.y < 2.0 ? stepping : 0.0;
+    float full = 0.25 + 0.2 * mirrored - (at.y < 2.0 ? 0.25 : 0.0) - (at.y > 6.0 ? 0.2 : 0.0);
+    float lit = step(1.0 - full, chance(float2(mirrored + kind * 17.0 + legs * 5.0, at.y + kind * 3.0)));
+    // Two eyes, always.
+    if (at.y == 4.0 && mirrored == 2.0) { return 0.0; }
+    if (at.y >= 3.0 && at.y <= 5.0 && mirrored >= 1.0) { lit = 1.0; }
+    return lit;
+}
+
+float4 scene(Scene s, float2 uv) {
+    // The screen is 108 points high.
+    float rows = 108.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float3 result = float3(0.0, 0.0, 0.02);
+    // Stars, a few of them blinking.
+    float star = step(0.994, chance(cell)) * step(0.3, chance(cell + floor(s.time * 2.0)));
+    result += float3(0.5, 0.5, 0.7) * star;
+
+    // The troop: five rows of eleven, which goes from side to side by steps and comes down a little.
+    float stepNow = floor(s.time * 2.5 + s.flow * 0.5);
+    float room = columns - 11.0 * 12.0;
+    float sway = abs(fmod(stepNow * 2.0, max(room * 2.0, 2.0)) - room);
+    float2 troop = cell - float2(floor(sway), 44.0);
+    float column = floor(troop.x / 12.0), row = floor(troop.y / 11.0);
+    if (column >= 0.0 && column < 11.0 && row >= 0.0 && row < 5.0) {
+        float loud = spectrum(s, 0.03 + 0.85 * (column + 0.5) / 11.0);
+        // A creature jumps by whole points when its column is loud.
+        float2 at = float2(troop.x - column * 12.0 - 2.0, troop.y - row * 11.0 - 1.0 - floor(loud * 3.5));
+        float lit = creature(row, at, fmod(stepNow, 2.0));
+        float3 colour = hue(0.95 - 0.16 * row + s.time * 0.01);
+        result = mix(result, colour * (0.45 + 0.9 * loud), lit);
+    }
+    // Under them, a small gun that slides and fires on the beat; its shots climb.
+    float gun = floor(columns * (0.5 + 0.35 * sin(s.time * 0.7)));
+    float2 g = cell - float2(gun, 8.0);
+    if (abs(g.x) <= 5.0 - max(g.y - 2.0, 0.0) * 2.0 && g.y >= 0.0 && g.y < 5.0) { result = float3(0.3, 1.0, 0.4); }
+    for (int i = 0; i < 3; i++) {
+        float k = float(i);
+        float flight = fract(s.time * 0.9 + k / 3.0);
+        float from = floor(columns * (0.5 + 0.35 * sin((s.time - flight / 0.9) * 0.7)));
+        float2 shot = cell - float2(from, 13.0 + floor(flight * 34.0));
+        if (shot.x == 0.0 && shot.y >= 0.0 && shot.y < 3.0) { result = float3(1.0, 1.0, 0.6) * (0.6 + s.beat); }
+    }
+    // The ground: one line of light.
+    if (cell.y == 4.0) { result = float3(0.3, 1.0, 0.4) * (0.5 + 0.5 * s.level); }
+    // The points of the screen, with a thin dark line between them.
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.25 + 0.75;
+    return float4(result, 1.0);
+}

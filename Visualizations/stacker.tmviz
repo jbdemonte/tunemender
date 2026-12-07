@@ -1,0 +1,43 @@
+// tmviz 1
+// name: Falling blocks
+// author: TuneMender
+// about: Blocks fall into a well and pile up, each column as high as its part of the music; a full row flashes on the beat.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 24.0;
+    float columns = clamp(floor(rows * s.aspect * 0.62 / 2.0) * 2.0, 10.0, 24.0);
+    // The well stands in the middle of the page; a block is a square.
+    float2 q = float2((uv.x - 0.5) * s.aspect * rows + columns * 0.5, uv.y * rows - 1.0);
+    float2 cell = floor(q);
+    float2 inside = fract(q) - 0.5;
+    float3 result = float3(0.02, 0.02, 0.05) + hue(0.65 + s.time * 0.01) * 0.05 * (1.0 - uv.y);
+    if (cell.x < 0.0 || cell.x >= columns || cell.y < 0.0) {
+        // The wall of the well: grey blocks.
+        if (cell.x >= -1.0 && cell.x <= columns && cell.y >= -1.0 && cell.y < rows - 2.0) {
+            result = float3(0.20, 0.21, 0.26) * (0.8 + 0.5 * smoothstep(0.3, -0.3, inside.x - inside.y)) * smoothstep(0.5, 0.44, max(abs(inside.x), abs(inside.y)));
+        }
+        return float4(result, 1.0);
+    }
+    result = float3(0.01, 0.01, 0.025) + float3(0.03) * smoothstep(0.46, 0.5, max(abs(inside.x), abs(inside.y)));
+    float band = abs((cell.x + 0.5) / columns - 0.5) * 1.8;
+    float loud = spectrum(s, band);
+    float pile = floor(peak(s, band) * (rows - 6.0) * 0.95) + 1.0;
+    // A block: a face, a bright top and left edge, a dark bottom and right edge, as cut from a gem.
+    float edge = max(abs(inside.x), abs(inside.y));
+    float bevel = edge > 0.34 ? (inside.y > abs(inside.x) || -inside.x > abs(inside.y) ? 1.45 : 0.55) : 1.0;
+    float block = smoothstep(0.5, 0.46, edge);
+    float3 colour = hue(chance(float2(cell.x, 1.0)) * 0.2 + 0.07 * cell.y + s.time * 0.01);
+    if (cell.y < pile) {
+        result = colour * bevel * (0.40 + 0.75 * loud) * block;
+        // The top row of the loudest flashes white on the beat.
+        result = mix(result, float3(1.0), 0.6 * s.beat * step(pile - 1.5, cell.y) * block);
+    } else {
+        // Above the pile, the next block is on its way down, by whole steps.
+        float fall = fract(s.time * (0.25 + 0.2 * chance(float2(cell.x, 5.0))) + chance(float2(cell.x, 9.0)));
+        float at = floor(mix(rows - 3.0, pile, fall));
+        if (cell.y == at) { result = hue(chance(float2(cell.x, floor(s.time * 0.3))) + 0.5) * bevel * 0.9 * block; }
+    }
+    return float4(result, 1.0);
+}

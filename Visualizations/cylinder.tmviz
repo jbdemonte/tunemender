@@ -1,0 +1,43 @@
+// tmviz 1
+// name: LED drum
+// author: TuneMender
+// about: A round wall of small lamps seen from the front: the spectrum goes round it, and its lamps crowd together where the wall turns away.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = min(s.aspect * 0.88, 1.7);
+    float3 result = float3(0.01, 0.01, 0.02);
+    float x = p.x / radius;
+    // The floor under the drum takes a little of its light.
+    float floorGlow = 0.0;
+    if (abs(x) < 1.0) {
+        // Where on the drum this point is: the angle round it, and the height. Seen a little from
+        // above, its top and bottom edges bow.
+        float angle = asin(x);
+        float facing = cos(angle);
+        float bow = 0.07 * facing;
+        float y = (p.y + 0.10 - bow * (p.y > 0.0 ? -0.4 : 1.0)) / 0.62;
+        if (abs(y) < 1.0) {
+            float columns = 46.0, rows = 22.0;
+            float turn = angle / 3.14159265 + 0.5 + s.time * 0.01;
+            float column = floor(turn * columns), row = floor((y * 0.5 + 0.5) * rows);
+            float2 inside = float2(fract(turn * columns), fract((y * 0.5 + 0.5) * rows)) - 0.5;
+            float band = abs(fract(column / columns) * 2.0 - 1.0);
+            float loud = spectrum(s, band * 0.85);
+            float held = peak(s, band * 0.85);
+            // A lamp: a round dot, a little brighter in its middle.
+            float dot = smoothstep(0.42, 0.30, length(inside));
+            float on = step((row + 0.5) / rows, loud);
+            float cap = step(abs((row + 0.5) / rows - held), 0.5 / rows);
+            float3 colour = hue(0.0 + 0.85 * fract(column / columns) + s.time * 0.01);
+            result = float3(0.035) * dot;
+            result += colour * dot * (on * (0.6 + 0.6 * (1.0 - length(inside) * 2.0)) + cap * 0.9);
+            // The wall turns away at the sides: darker there.
+            result *= 0.25 + 0.75 * facing;
+        } else if (y < -1.0) {
+            floorGlow = exp((y + 1.0) * 3.0) * facing;
+        }
+    }
+    result += hue(0.6 + 0.3 * x + s.time * 0.01) * floorGlow * 0.18 * (0.4 + s.level);
+    return float4(result, 1.0);
+}

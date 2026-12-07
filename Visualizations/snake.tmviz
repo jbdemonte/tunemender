@@ -1,0 +1,49 @@
+// tmviz 1
+// name: Snake
+// author: TuneMender
+// about: A snake of square points winds over a board; it grows when the music is loud and its scales carry the spectrum.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// Where the head is at a step of the game.
+static float2 head(float n, float columns, float rows) {
+    return floor(float2(columns * 0.5 + (columns * 0.5 - 3.0) * sin(n * 0.031 + 0.9 * sin(n * 0.0071)),
+                        rows * 0.5 + (rows * 0.5 - 3.0) * sin(n * 0.047 + 1.3)));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 40.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float2 inside = fract(uv * float2(columns, rows)) - 0.5;
+    // The board: dark squares, every other one a little lighter.
+    float3 result = float3(0.02, 0.05, 0.04) * (1.0 + 0.5 * fmod(cell.x + cell.y, 2.0));
+    // Things to eat lie here and there; they shine with the high notes.
+    float food = step(0.993, chance(cell + floor(s.time * 0.1)));
+    result = mix(result, float3(1.0, 0.25, 0.2) * (0.6 + 1.2 * s.treble), food * smoothstep(0.42, 0.30, length(inside)));
+
+    float stepNow = floor(s.time * 14.0 + s.flow * 5.0);
+    float longness = 30.0 + floor(60.0 * s.level);
+    float found = -1.0;
+    for (int i = 0; i < 90; i++) {
+        float back = float(i);
+        if (back > longness) { break; }
+        float2 at = head(stepNow - back, columns, rows);
+        if (at.x == cell.x && at.y == cell.y) { found = back; break; }
+    }
+    if (found >= 0.0) {
+        float along = found / longness;
+        float loud = spectrum(s, along * 0.85);
+        float3 colour = hue(0.30 + 0.35 * along + s.time * 0.02);
+        float square = smoothstep(0.50, 0.44, max(abs(inside.x), abs(inside.y)));
+        // A scale: lit from the upper left.
+        float shade = 0.75 + 0.5 * smoothstep(0.3, -0.3, inside.x - inside.y);
+        result = mix(result, colour * shade * (0.45 + 1.0 * loud) * (1.0 - 0.5 * along), square);
+        if (found == 0.0) {
+            // The head: brighter, with two eyes.
+            result = mix(result, float3(0.9, 1.0, 0.6), square);
+            float eyes = min(length(inside - float2(-0.2, 0.15)), length(inside - float2(0.2, 0.15)));
+            result = mix(result, float3(0.0), smoothstep(0.12, 0.08, eyes));
+        }
+    }
+    return float4(result, 1.0);
+}
