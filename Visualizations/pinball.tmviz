@@ -1,0 +1,175 @@
+// tmviz 1
+// name: Pinball
+// author: TuneMender
+// about: A pinball machine of the 1990s seen from above, under its display of orange dots: the bumpers flash with the music, the flippers kick on the beat and the score climbs with the sound.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// A figure of three dots by five: whether the dot at (x, y) is lit, y counted from the top.
+static float figure(float n, float2 dot) {
+    if (dot.x < 0.0 || dot.x > 2.5 || dot.y < 0.0 || dot.y > 4.5) { return 0.0; }
+    int which = int(n);
+    int bits = which == 0 ? 31599 : which == 1 ? 9362 : which == 2 ? 29671 : which == 3 ? 29391 : which == 4 ? 23497
+             : which == 5 ? 31183 : which == 6 ? 31215 : which == 7 ? 29257 : which == 8 ? 31727 : 31695;
+    return float((bits >> (14 - (int(dot.y) * 3 + int(dot.x)))) & 1);
+}
+
+// A wave that goes from -1 to 1 and back at an even pace: a ball between two walls.
+static float bounce(float t) { return abs(fract(t) * 4.0 - 2.0) - 1.0; }
+
+static float2 ballAt(float t) {
+    return float2(bounce(t * 0.37) * 0.50, 0.05 + bounce(t * 0.53 + 0.2) * 0.52);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.25);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float3 result = float3(0.035, 0.03, 0.045) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
+    float3 amber = float3(1.0, 0.42, 0.04);
+
+    // The display, in its black box above the table: rows of round orange dots.
+    float2 b = p - float2(0.0, 0.76);
+    float box = plate(b, float2(0.84, 0.21), 0.03);
+    result *= 0.5 + 0.5 * smoothstep(-0.02, 0.10, plate(b - float2(0.02, -0.04), float2(0.84, 0.21), 0.03));
+    if (box < 0.0) {
+        result = float3(0.05, 0.05, 0.055) + float3(0.04) * smoothstep(-0.02, 0.0, box);
+        float2 g = (b + float2(0.76, 0.155)) / float2(1.52, 0.31);
+        if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+            float2 size = float2(98.0, 20.0);
+            float2 cell = floor(g * size);
+            float lit = 0.0;
+            // Twelve seconds of score, then six of the music itself, over and over.
+            float turn = fmod(s.time, 18.0);
+            if (turn < 12.0) {
+                // The score climbs with the music; eight figures, each dot of a figure three dots wide.
+                float score = floor(s.flow * 7000.0) * 10.0;
+                float place = floor((cell.x - 5.0) / 11.0);
+                float2 inFigure = float2(cell.x - 5.0 - place * 11.0, 17.0 - cell.y);
+                if (place >= 0.0 && place < 8.0 && inFigure.x < 9.0) {
+                    float n = fmod(floor(score / pow(10.0, 7.0 - place)), 10.0);
+                    lit = figure(n, floor(inFigure / 3.0));
+                }
+                // A line of the spectrum under it.
+                if (cell.y < 2.0) { lit = step(0.25 + 0.3 * cell.y, spectrum(s, 0.03 + 0.85 * cell.x / size.x) * 1.4); }
+            } else {
+                // The spectrum as columns that meet in the middle, and the beat as a frame.
+                float loud = spectrum(s, 0.03 + 0.85 * abs(cell.x - 48.5) / 49.0);
+                lit = step(abs(cell.y - 9.5), loud * 10.0) * step(0.5, fmod(cell.x, 3.0));
+                float edge = min(min(cell.x, size.x - 1.0 - cell.x), min(cell.y, size.y - 1.0 - cell.y));
+                if (edge < 0.5) { lit = step(0.5, s.beat); }
+            }
+            float2 inside = fract(g * size) - 0.5;
+            float dots = smoothstep(0.46, 0.30, length(inside));
+            result = float3(0.03, 0.012, 0.0) + amber * dots * (0.07 + lit * (1.1 + 0.4 * s.beat)) + amber * lit * 0.10;
+        }
+    }
+
+    // The table, seen from straight above.
+    float2 q = p - float2(0.0, -0.24);
+    float table = plate(q, float2(0.64, 0.74), 0.20);
+    result *= 0.5 + 0.5 * smoothstep(-0.02, 0.10, plate(q - float2(0.02, -0.04), float2(0.64, 0.74), 0.20));
+    if (table < 0.0) {
+        // The playfield: painted wood, a night sky in blues, with rays that turn slowly from the middle.
+        float2 art = q - float2(0.0, 0.1);
+        float rays = step(0.5, fract(atan2(art.y, art.x) / TAU * 12.0 + s.time * 0.01));
+        float3 field = mix(float3(0.03, 0.05, 0.16), float3(0.06, 0.09, 0.26), rays) * (0.8 + 0.5 * smoothstep(0.9, 0.0, length(art)));
+        field += float3(0.9, 0.9, 1.0) * step(0.985, chance(floor(q * 60.0))) * smoothstep(0.22, 0.08, length(fract(q * 60.0) - 0.5)) * 0.6;
+        // The wooden rail round it, and the steel wall inside the rail.
+        field = mix(field, float3(0.55, 0.57, 0.62) * (0.7 + 0.3 * sin(atan2(q.y, q.x) * 2.0 + 1.0)), smoothstep(-0.050, -0.050 + point, table));
+        field = mix(field, float3(0.20, 0.10, 0.05), smoothstep(-0.030, -0.030 + point, table));
+        float3 lights = float3(0.0);
+
+        // Four lanes at the top, each with its lamp: one for each part of the music.
+        for (int i = 0; i < 4; i++) {
+            float2 d = q - float2(-0.27 + 0.18 * float(i), 0.56);
+            float loud = spectrum(s, 0.06 + 0.24 * float(i));
+            float3 colour = hue(0.02 + 0.14 * float(i));
+            field = mix(field, colour * (0.16 + 1.4 * loud), smoothstep(0.036 + point, 0.036 - point, length(d)));
+            lights += colour * exp(-dot(d, d) * 110.0) * loud * 0.5;
+            float guide = segment(q, float2(-0.36 + 0.18 * float(i), 0.50), float2(-0.36 + 0.18 * float(i), 0.62)) - 0.010;
+            field = mix(field, float3(0.75, 0.77, 0.80), smoothstep(point, -point, guide));
+        }
+        field = mix(field, float3(0.75, 0.77, 0.80), smoothstep(point, -point, segment(q, float2(0.36, 0.50), float2(0.36, 0.62)) - 0.010));
+
+        // Three bumpers: a cap with a star, a skirt that the low, middle and high notes kick.
+        for (int i = 0; i < 3; i++) {
+            float2 c = i == 0 ? float2(-0.24, 0.30) : (i == 1 ? float2(0.24, 0.30) : float2(0.0, 0.10));
+            float loud = i == 0 ? s.bass : (i == 1 ? s.treble * 1.5 : s.mid * 1.3);
+            float3 colour = i == 0 ? float3(1.0, 0.15, 0.10) : (i == 1 ? float3(0.15, 0.55, 1.0) : float3(1.0, 0.80, 0.10));
+            float2 d = q - c;
+            float r = length(d);
+            float kick = clamp(loud, 0.0, 1.0);
+            lights += colour * exp(-r * r * 30.0) * kick * 0.8;
+            field = mix(field, float3(0.85, 0.86, 0.90) * (0.6 + 0.4 * sin(atan2(d.y, d.x) * 16.0)), smoothstep(0.118 + 0.012 * kick + point, 0.118 + 0.012 * kick - point, r));
+            float3 cap = colour * (0.35 + 1.3 * kick) * (1.0 - 0.3 * r / 0.095);
+            float star = cos(atan2(d.y, d.x) * 5.0 + s.time * 0.5) * 0.018 + 0.045;
+            cap = mix(cap, float3(1.0, 1.0, 0.92) * (0.5 + 0.9 * kick), smoothstep(star + point, star - point, r));
+            cap += float3(1.0) * smoothstep(0.03, 0.0, length(d - float2(-0.035, 0.04))) * 0.35;
+            field = mix(field, cap, smoothstep(0.095 + point, 0.095 - point, r));
+        }
+
+        // A row of round lamps down the middle, lit one after the other as the music goes.
+        for (int i = 0; i < 5; i++) {
+            float2 d = q - float2(0.0, -0.10 - 0.075 * float(i));
+            float on = step(fmod(floor(s.time * 4.0 + s.flow * 6.0), 5.0), float(4 - i) + 0.5) * step(float(4 - i) - 0.5, fmod(floor(s.time * 4.0 + s.flow * 6.0), 5.0));
+            float3 colour = hue(0.10 + 0.05 * float(i));
+            field = mix(field, colour * (0.14 + 1.3 * on * (0.5 + s.level)), smoothstep(0.026 + point, 0.026 - point, length(d)));
+            lights += colour * exp(-dot(d, d) * 160.0) * on * 0.35;
+        }
+
+        // The two slingshots above the flippers: triangles of rubber that flash on the beat.
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? -1.0 : 1.0;
+            float2 a = float2(side * 0.44, -0.20), c = float2(side * 0.44, -0.44), d2 = float2(side * 0.27, -0.47);
+            float rubber = min(segment(q, a, c), min(segment(q, c, d2), segment(q, d2, a)));
+            field = mix(field, float3(0.9, 0.9, 0.92) * (0.5 + 1.2 * s.beat), smoothstep(0.012 + point, 0.012 - point, rubber));
+            lights += float3(1.0, 0.3, 0.6) * exp(-rubber * 40.0) * s.beat * 0.25;
+            // The lanes on the outside of them.
+            field = mix(field, float3(0.75, 0.77, 0.80), smoothstep(point, -point, segment(q, float2(side * 0.52, -0.16), float2(side * 0.52, -0.46)) - 0.010));
+        }
+
+        // The flippers: they rest pointing down and kick up on the beat.
+        for (int i = 0; i < 2; i++) {
+            float side = i == 0 ? -1.0 : 1.0;
+            float2 pivot = float2(side * 0.27, -0.53);
+            float angle = -0.50 + 1.05 * clamp(s.beat * 1.4, 0.0, 1.0);
+            float2 tip = pivot + float2(-side * cos(angle), sin(angle)) * 0.21;
+            float2 pa = q - pivot, ba = tip - pivot;
+            float along = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+            float flipper = length(pa - ba * along) - mix(0.040, 0.022, along);
+            field = mix(field, float3(0.80, 0.10, 0.08), smoothstep(point, -point, flipper));
+            field = mix(field, float3(0.95, 0.94, 0.90) * (0.75 + 0.25 * smoothstep(0.02, -0.02, pa.y - ba.y * along)), smoothstep(-0.010 + point, -0.010 - point, flipper));
+            field = mix(field, float3(0.55, 0.57, 0.62), smoothstep(0.014 + point, 0.014 - point, length(pa)));
+        }
+
+        // The ball: polished steel, with the short blur of where it has just been.
+        float t = s.time * 0.55 + s.flow * 1.2;
+        for (int i = 4; i >= 1; i--) {
+            float2 d = q - ballAt(t - 0.012 * float(i));
+            field += float3(0.6, 0.7, 0.9) * smoothstep(0.034, 0.0, length(d)) * 0.10;
+        }
+        float2 d = q - ballAt(t);
+        float r = length(d) / 0.034;
+        float3 steel = float3(0.55, 0.58, 0.64) * (0.35 + 0.9 * smoothstep(1.0, -0.6, (d.x - d.y) / 0.034 * 0.7)) + float3(1.0) * smoothstep(0.35, 0.0, length(d - float2(-0.011, 0.012)) / 0.034);
+        field += lights;
+        field = mix(field, field * 0.45, smoothstep(1.5, 0.9, length((d - float2(0.008, -0.012)) / 0.034)));
+        field = mix(field, steel, smoothstep(1.0 + point * 30.0, 1.0 - point * 30.0, r));
+        // The glass over it all.
+        field += float3(1.0) * 0.03 * smoothstep(0.25, 0.0, abs(q.y - q.x * 0.6 - 0.2));
+        result = mix(result, field, smoothstep(point, -point, table));
+    }
+    return float4(result, 1.0);
+}

@@ -1,0 +1,113 @@
+// tmviz 1
+// name: 3D pipes
+// author: TuneMender
+// about: Pipes that grow through space in every direction and join in round elbows, as screen savers of the 1990s drew them; light runs along each with its part of the music.
+
+static float chance(float3 cell) { return fract(sin(dot(cell, float3(127.1, 311.7, 74.7))) * 43758.5453); }
+
+// Whether a pipe runs along an axis (0, 1 or 2) through a cube of space. A pipe is a long straight
+// run: a whole line of cubes has one or has none, and it is cut into stretches. "grown" is how much
+// of the plumbing is laid: the runs appear one after the other.
+static bool piped(float3 cube, int axis, float grown, thread float &run) {
+    float3 line = axis == 0 ? float3(0.0, cube.y, cube.z) : (axis == 1 ? float3(cube.x, 0.0, cube.z) : float3(cube.x, cube.y, 0.0));
+    float along = axis == 0 ? cube.x : (axis == 1 ? cube.y : cube.z);
+    run = chance(line + float(axis) * 17.0);
+    if (run > 0.30) { return false; }
+    if (chance(line + float3(floor(along / 6.0 + run * 9.0)) + 5.0) > 0.62) { return false; }
+    return fract(run * 13.7) < grown;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The plumbing is laid in forty-five seconds, stays a while, then all is cleared and begins again elsewhere.
+    float age = fmod(s.time, 60.0);
+    float site = floor(s.time / 60.0);
+    float grown = 0.10 + 0.90 * clamp(age / 45.0, 0.0, 1.0);
+    float shown = smoothstep(0.0, 1.5, age) * smoothstep(60.0, 58.5, age);
+    // The eye stands at a corner of the cubes, where no pipe passes, and turns slowly.
+    float3 eye = float3(0.03, 0.04, 0.02) + site * float3(31.0, 17.0, 23.0);
+    float turn = s.time * 0.05 + 0.6;
+    float3 ahead = normalize(float3(sin(turn), 0.25 * sin(s.time * 0.03), cos(turn)));
+    float3 right = normalize(cross(float3(0.0, 1.0, 0.0), ahead));
+    float3 above = cross(ahead, right);
+    float3 ray = normalize(ahead * 1.3 + right * p.x + above * p.y);
+    ray += float3(0.00013, 0.00017, 0.00011);
+
+    float3 cube = floor(eye);
+    float3 stepWay = sign(ray);
+    float3 delta = abs(1.0 / ray);
+    float3 side = (stepWay * (cube - eye) + stepWay * 0.5 + 0.5) * delta;
+    float radius = 0.13;
+    // The dark it all hangs in: not quite black, a little lighter ahead.
+    float3 result = float3(0.010, 0.012, 0.022) * (1.2 - 0.5 * length(p));
+    bool hit = false;
+    float far = 0.0;
+    for (int i = 0; i < 15; i++) {
+        float3 middle = cube + 0.5;
+        float leave = min(side.x, min(side.y, side.z));
+        float nearest = leave;
+        float3 n = float3(0.0);
+        float tone = 0.0, alongPipe = 0.0;
+        bool joint = false;
+        int found = 0;
+        float3 oc = eye - middle;
+        for (int axis = 0; axis < 3; axis++) {
+            float run;
+            // Nothing is laid in the cubes round the eye: a pipe that close would fill the view.
+            if (i < 2 || !piped(cube, axis, grown, run)) { continue; }
+            found++;
+            // Where the ray meets a pipe that crosses the cube along this axis.
+            float3 keep = axis == 0 ? float3(0.0, 1.0, 1.0) : (axis == 1 ? float3(1.0, 0.0, 1.0) : float3(1.0, 1.0, 0.0));
+            float3 o = oc * keep, d = ray * keep;
+            float a = dot(d, d), b = dot(o, d), c = dot(o, o) - radius * radius;
+            float under = b * b - a * c;
+            if (under > 0.0) {
+                float t = (-b - sqrt(under)) / a;
+                float out = (-b + sqrt(under)) / a;
+                if (t > far - 0.001 && t < nearest) {
+                    nearest = t; hit = true; joint = false; tone = run;
+                    float3 at = oc + ray * t;
+                    n = normalize(at * keep);
+                    alongPipe = dot(eye + ray * t, float3(1.0) - keep);
+                } else if (t <= far - 0.001 && out > far && far < nearest) {
+                    // The ray comes into the cube already inside the pipe: it meets its cut end, which is flat.
+                    nearest = far; hit = true; joint = false; tone = run;
+                    n = -sign(ray) * (float3(1.0) - keep);
+                    alongPipe = dot(eye + ray * far, float3(1.0) - keep);
+                }
+            }
+            // A pipe that stops here, or turns, ends in a ball.
+            float3 unit = float3(1.0) - keep;
+            float other;
+            if (!piped(cube + unit, axis, grown, other) || !piped(cube - unit, axis, grown, other)) { found += 4; }
+        }
+        if (found >= 2) {
+            // The elbow: a ball a little wider than the pipes.
+            float big = radius * 1.45;
+            float b = dot(oc, ray), c = dot(oc, oc) - big * big;
+            float under = b * b - c;
+            if (under > 0.0) {
+                float t = -b - sqrt(under);
+                if (t > far - 0.001 && t < nearest) { nearest = t; hit = true; joint = true; n = normalize(oc + ray * t); }
+            }
+        }
+        if (hit) {
+            far = nearest;
+            // Each run has its colour and its part of the music; light pulses along it.
+            float3 light = normalize(float3(0.5, 0.8, -0.4));
+            float lit = 0.22 + 0.78 * max(0.0, dot(n, light));
+            float shine = pow(max(0.0, dot(n, normalize(light - ray))), 30.0);
+            float loud = spectrum(s, fract(tone * 31.0) * 0.85);
+            float3 colour = joint ? float3(0.72, 0.74, 0.78) : hue(fract(tone * 47.0) + 0.02 * site);
+            float pulse = joint ? 0.0 : pow(0.5 + 0.5 * sin(alongPipe * 4.0 - s.time * 5.0 - tone * 40.0), 6.0);
+            result = colour * lit * (0.55 + 0.9 * loud) + float3(1.0) * shine * 0.7 + colour * pulse * loud * 1.6;
+            result *= 1.0 / (1.0 + far * far * 0.02);
+            break;
+        }
+        far = leave;
+        if (side.x < side.y && side.x < side.z) { side.x += delta.x; cube.x += stepWay.x; }
+        else if (side.y < side.z) { side.y += delta.y; cube.y += stepWay.y; }
+        else { side.z += delta.z; cube.z += stepWay.z; }
+    }
+    return float4(result * shown * (0.9 + 0.2 * s.beat), 1.0);
+}

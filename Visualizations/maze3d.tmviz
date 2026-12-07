@@ -1,0 +1,94 @@
+// tmviz 1
+// name: 3D maze
+// author: TuneMender
+// about: A walk through a maze of brick walls, as screen savers of the 1990s did: straight on, a turn, straight on. The music is painted on the walls in bars of light.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// Whether a square of the maze is a wall. Squares with two even numbers are pillars, those with
+// two odd numbers are open; the others are walls by chance, except along the way that is walked.
+static bool wall(float2 c) {
+    float evenX = step(fmod(abs(c.x), 2.0), 0.5), evenZ = step(fmod(abs(c.y), 2.0), 0.5);
+    if (evenX > 0.5 && evenZ > 0.5) { return true; }
+    if (evenX < 0.5 && evenZ < 0.5) { return false; }
+    bool onWay = (fmod(c.x - 1.0, 4.0) == 0.0 && c.y >= c.x && c.y <= c.x + 4.0) || (fmod(c.y - 1.0, 4.0) == 0.0 && c.x >= c.y - 4.0 && c.x <= c.y);
+    if (onWay) { return false; }
+    return chance(c) > 0.42;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The walk: four squares forward, a quarter turn, four squares forward, the other way round, for ever.
+    float clock = s.time * 0.22 + s.flow * 0.10;
+    float leg = floor(clock), part = fract(clock);
+    float going = min(part / 0.78, 1.0);
+    float turning = smoothstep(0.78, 1.0, part);
+    float pair = floor(leg / 2.0);
+    bool alongZ = fmod(leg, 2.0) < 0.5;
+    float2 corner = float2(1.5 + 4.0 * pair, 1.5 + 4.0 * pair) + (alongZ ? float2(0.0) : float2(0.0, 4.0));
+    float2 at = corner + (alongZ ? float2(0.0, 4.0 * going) : float2(4.0 * going, 0.0));
+    // Facing: 0 looks along the lines of squares, a quarter turn looks along the rows.
+    float facing = (alongZ ? turning : 1.0 - turning) * TAU / 4.0;
+    float bob = 0.012 * sin(going * TAU * 4.0) * step(part, 0.78);
+    float2 ahead = float2(sin(facing), cos(facing)), right = float2(ahead.y, -ahead.x);
+    float3 ray = normalize(float3(ahead * 1.15 + right * p.x, p.y + bob));
+
+    // From square to square along the ray, until a wall.
+    float2 dir = ray.xy;
+    float2 cell = floor(at);
+    float2 stepWay = float2(dir.x < 0.0 ? -1.0 : 1.0, dir.y < 0.0 ? -1.0 : 1.0);
+    float2 delta = abs(1.0 / (dir + 0.00001 * stepWay));
+    float2 side = (stepWay * (cell - at) + stepWay * 0.5 + 0.5) * delta;
+    float far = 30.0;
+    bool hit = false, sideX = false;
+    for (int i = 0; i < 26; i++) {
+        if (side.x < side.y) { far = side.x; side.x += delta.x; cell.x += stepWay.x; sideX = true; }
+        else { far = side.y; side.y += delta.y; cell.y += stepWay.y; sideX = false; }
+        if (wall(cell)) { hit = true; break; }
+    }
+    float height = 0.5;                                         // the eye is half way up the walls
+    float3 colour;
+    float toFloor = abs(ray.z) > 0.0001 ? height / abs(ray.z) : 99.0;
+    if (!hit || toFloor < far) {
+        // The floor or the ceiling.
+        far = toFloor;
+        float2 where = at + dir * far;
+        if (ray.z < 0.0) {
+            // A floor of square tiles, two colours, that shine a little under the lamps.
+            float2 tile = floor(where * 2.0);
+            float2 inTile = abs(fract(where * 2.0) - 0.5);
+            colour = mix(float3(0.30, 0.20, 0.12), float3(0.42, 0.30, 0.18), fmod(tile.x + tile.y, 2.0));
+            colour *= 0.85 + 0.15 * chance(tile);
+            colour *= smoothstep(0.5, 0.47, max(inTile.x, inTile.y)) * 0.6 + 0.4;
+        } else {
+            // A ceiling of panels, with a lamp in every open square.
+            float2 inPanel = abs(fract(where) - 0.5);
+            colour = float3(0.22, 0.22, 0.25) * (smoothstep(0.5, 0.46, max(inPanel.x, inPanel.y)) * 0.5 + 0.5);
+            float lamp = smoothstep(0.16, 0.12, max(inPanel.x, inPanel.y)) * (wall(floor(where)) ? 0.0 : 1.0);
+            colour = mix(colour, float3(1.0, 0.95, 0.85) * (0.9 + 1.2 * s.level), lamp);
+        }
+    } else {
+        // A wall: red bricks in rows, each row shifted by half a brick, and mortar between them.
+        float2 where = at + dir * far;
+        float u = sideX ? where.y : where.x;
+        float v = height + ray.z * far;                         // 0 at the floor, 1 at the ceiling
+        float row = floor(v * 8.0);
+        float2 brick = float2(u * 4.0 + 0.5 * fmod(row, 2.0), v * 8.0);
+        float2 inBrick = abs(fract(brick) - 0.5);
+        float mortar = smoothstep(0.5, 0.44, inBrick.x) * smoothstep(0.5, 0.40, inBrick.y);
+        float tone = chance(floor(brick) + cell * 3.0);
+        colour = mix(float3(0.52, 0.50, 0.46), float3(0.50, 0.14, 0.09) * (0.75 + 0.5 * tone), mortar);
+        colour *= sideX ? 1.0 : 0.72;                          // the walls that face the side are in shade
+        // The music on the wall: bars of light that stand on the floor, one colour to a wall.
+        float band = floor(fract(u) * 12.0);
+        float loud = spectrum(s, 0.04 + 0.07 * band + 0.1 * chance(cell));
+        float bar = step(v, 0.08 + 0.8 * loud) * step(0.18, fract(fract(u) * 12.0)) * step(0.25, fract(v * 16.0));
+        colour += hue(chance(cell + 7.0) + s.time * 0.02) * bar * (0.35 + 0.9 * loud);
+    }
+    // Light falls off with distance, and the beat brightens the whole place.
+    colour *= (0.25 + 1.0 / (1.0 + far * far * 0.10)) * (0.9 + 0.25 * s.beat);
+    colour = mix(colour, float3(0.02, 0.02, 0.03), smoothstep(6.0, 16.0, far));
+    return float4(colour, 1.0);
+}

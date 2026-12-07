@@ -31,6 +31,18 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private var audio: AVAudioPlayer?
     private var timer: Timer?
+    /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
+    @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
+        didSet {
+            audio?.volume = volume
+            UserDefaults.standard.set(volume, forKey: "playerVolume")
+            if volume > 0 { audible = volume }
+        }
+    }
+    /// The volume to come back to when the sound is cut then put back.
+    private var audible: Float = 1
+    /// Cuts the sound, or puts it back where it was.
+    func toggleMute() { volume = volume > 0 ? 0 : max(0.1, audible) }
     /// What the music looks like: the scenes and the shape of the track.
     let visual = Visual()
     /// Where the track is at this very instant; `position` follows it twice a second.
@@ -177,6 +189,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
             else { player = try AVAudioPlayer(contentsOf: url) }
             player.delegate = self
+            player.volume = volume
             #if DEBUG
             // Screen captures of the player make no sound.
             if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown == "play" || shown.hasPrefix("stage") || shown.hasPrefix("large") { player.volume = 0 }
@@ -440,6 +453,21 @@ struct Scrubber: View {
 }
 
 /// A round button of the player: an icon that lights up under the pointer.
+/// The volume of the player: the loudspeaker cuts the sound, the slider sets it.
+struct PlayerVolume: View {
+    @EnvironmentObject var player: Player
+
+    var body: some View {
+        HStack(spacing: 0) {
+            let icon = player.volume == 0 ? "speaker.slash.fill" : (player.volume < 0.34 ? "speaker.wave.1.fill" : (player.volume < 0.67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
+            PlayerButton(icon: icon, size: 13, tint: player.volume == 0 ? .secondary : .primary, help: player.volume == 0 ? L("Unmute") : L("Mute")) { player.toggleMute() }
+            Slider(value: $player.volume, in: 0...1).controlSize(.mini).frame(width: 72)
+                .help(L("Volume of the player"))
+        }
+        .padding(.trailing, 6)
+    }
+}
+
 struct PlayerButton: View {
     let icon: String
     var size: CGFloat = 15
@@ -540,6 +568,7 @@ struct PlayerBar: View {
                 }
 
                 HStack(spacing: 2) {
+                    PlayerVolume()
                     PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
                     PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
                     PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }

@@ -119,6 +119,7 @@ struct NowPlayingView: View {
                             }
                             if !model.isBusy {
                                 HStack(spacing: 2) {
+                                    PlayerVolume()
                                     if geometry.size.width < 720 {
                                         PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
                                             .keyboardShortcut("l")
