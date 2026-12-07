@@ -1,33 +1,33 @@
 // tmviz 1
 // name: Waterfall
 // author: TuneMender
-// about: The spectrum flowing away into the distance, like a landscape seen from above.
+// about: Every note leaves its mark and flows upwards: the last seconds of music at a glance.
 
 static float3 heat(float v) {
-    float3 cold = float3(0.02, 0.02, 0.12);
-    float3 warm = float3(0.85, 0.12, 0.35);
-    float3 hot = float3(1.0, 0.9, 0.5);
-    return v < 0.5 ? mix(cold, warm, v * 2.0) : mix(warm, hot, v * 2.0 - 1.0);
+    float3 a = float3(0.0, 0.0, 0.05), b = float3(0.1, 0.2, 0.9), c = float3(0.9, 0.1, 0.7);
+    float3 d = float3(1.0, 0.6, 0.1), e = float3(1.0, 1.0, 0.8);
+    v = clamp(v, 0.0, 1.0) * 4.0;
+    return v < 1.0 ? mix(a, b, v) : v < 2.0 ? mix(b, c, v - 1.0) : v < 3.0 ? mix(c, d, v - 2.0) : mix(d, e, v - 3.0);
 }
 
 float4 scene(Scene s, float2 uv) {
-    // The ground runs to a horizon: near the bottom is now, towards the top is the past,
-    // and the far end is narrower, as on a road.
-    float horizon = 0.78;
-    float3 sky = float3(0.02, 0.02, 0.08) + heat(0.5) * 0.25 * s.bass * smoothstep(0.3, 0.0, abs(uv.y - horizon));
-    if (uv.y > horizon) { return float4(sky * smoothstep(1.0, horizon, uv.y), 1.0); }
+    // The lows in the middle, the highs at both ends: the picture is symmetric.
+    float x = 0.10 + 0.90 * abs(uv.x - 0.5) * 2.0;
+    float line = 0.12;                                    // where the present is
+    float now = spectrum(s, x);
 
-    float depth = uv.y / horizon;                         // 0 near, 1 at the horizon
-    float age = depth * depth;                            // the past is squeezed towards the horizon
-    float wide = mix(1.0, 0.35, depth);
-    float x = (uv.x - 0.5) / wide + 0.5;
-    if (x < 0.0 || x > 1.0) { return float4(sky * 0.5, 1.0); }
+    // Above the line, the past flows away; quiet passages go dark, loud notes burn.
+    float age = max(uv.y - line, 0.0) / (1.0 - line);
+    float level = history(s, x, age * age * 0.9 + age * 0.1);
+    float3 colour = heat(pow(level, 1.7) * 1.25) * (1.0 - 0.5 * age);
 
-    float level = history(s, x, age);
-    float3 colour = heat(pow(level, 1.2));
-    // Lines across, one for each moment, and the haze of the distance.
-    float lines = 0.75 + 0.25 * smoothstep(0.35, 0.5, abs(fract(age * 40.0 + s.time * 1.2) - 0.5) * 2.0);
-    colour *= lines * (1.0 - depth * 0.55);
-    float edge = smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.97, x);
-    return float4(mix(sky * 0.5, colour, edge), 1.0);
+    // The present: a lit curve standing on the line, mirrored under it.
+    float top = line + now * 0.22;
+    float under = uv.y < line ? 1.0 : 0.0;
+    float curve = glow(abs(uv.y - (under > 0.5 ? line - now * 0.10 : top)), 0.004);
+    float fill = smoothstep(top, top - 0.01, uv.y) * step(line, uv.y);
+    colour = mix(colour, heat(0.25 + 0.75 * now) * 0.55, fill);
+    colour = mix(colour, heat(now) * 0.25 * smoothstep(line - now * 0.10, line, uv.y), under);
+    colour += mix(float3(1.0), heat(0.4 + 0.6 * now), 0.5) * curve * (0.6 + 0.6 * s.level);
+    return float4(colour, 1.0);
 }

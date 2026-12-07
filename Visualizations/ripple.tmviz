@@ -1,0 +1,36 @@
+// tmviz 1
+// name: Ripple
+// author: TuneMender
+// about: Each instant of music is a ring that widens, as when a stone falls in water.
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = turned(centered(s, uv), s.time * 0.05);
+    float radius = length(p);
+    // Around the circle: the spectrum, mirrored four times; outwards: the past.
+    float around = abs(fract(atan2(p.y, p.x) / TAU * 2.0) - 0.5) * 2.0;
+    float age = clamp(radius / 1.5, 0.0, 1.0);
+    float level = history(s, 0.10 + around * 0.75, age);
+
+    float3 colour = hue(0.55 + age * 0.6 + s.time * 0.03) * pow(level, 1.6) * 1.6 * (1.0 - 0.6 * age);
+    // Fine rings, as on water, and a heart that beats.
+    colour *= 0.75 + 0.25 * sin(radius * 90.0 - s.time * 6.0);
+    colour += float3(1.0, 0.95, 0.85) * exp(-radius * radius / 0.006) * (0.3 + 0.8 * s.beat);
+    return float4(colour, 1.0);
+}

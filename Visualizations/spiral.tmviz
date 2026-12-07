@@ -1,0 +1,44 @@
+// tmviz 1
+// name: Spiral
+// author: TuneMender
+// about: The signal wound on a spiral that turns like a galaxy of sound.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float mood = s.time * 0.05;
+    float3 trail = before(s, turned(p, -0.012) * 0.992, 0.955);
+    trail = mix(trail, trail.gbr, 0.02);
+
+    // A spiral of three turns. For a point, find the turn it is nearest to, then how far
+    // along the whole spiral that is: there the signal is read.
+    float2 r = turned(p, s.time * 0.3);
+    float radius = length(r);
+    float angle = atan2(r.y, r.x) / TAU + 0.5;            // 0 … 1
+    float spacing = 0.30;
+    float turn = clamp(floor(radius / spacing - angle + 0.5), 0.0, 3.0);
+    float along = (turn + angle) / 4.0;                   // 0 at the heart, 1 at the end
+    float2 signal = curve(s, along);
+    float where = (turn + angle) * spacing + (signal.x + signal.y) * 0.06 * (0.3 + along);
+    float line = glow(abs(radius - where), 0.006) * smoothstep(0.0, 0.06, along) * smoothstep(1.0, 0.94, along);
+
+    float3 ink = hue(mood * 3.0 + along * 0.9) * line * (0.7 + 0.9 * s.level + 0.4 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

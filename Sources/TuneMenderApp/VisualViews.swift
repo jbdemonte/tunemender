@@ -103,6 +103,8 @@ struct NowPlayingView: View {
 
     private var scene: some View {
         SceneView()
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { visual.setStage(true) }
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 6) {
@@ -142,6 +144,8 @@ struct VisualStage: View {
             Color.black
             SceneView(guarded: true)
                 .contentShape(Rectangle())
+                // Two clicks leave the full screen, as two clicks on the scene of the large player enter it.
+                .onTapGesture(count: 2) { visual.setStage(false) }
                 .onTapGesture { if visual.picker { visual.picker = false } else { visual.step(1) } }
             if visual.picker { ScenePicker() }
             overlay.opacity(shown && !visual.picker ? 1 : 0)

@@ -25,7 +25,9 @@ float4 scene(Scene s, float2 uv) {
         // A star is a point of light, not a ball: a tiny core and a faint halo. It keeps about
         // the same size on screen as it comes closer.
         float size = (0.004 + 0.006 * chance(cell + 4.4)) * scale;
-        float star = glow(length(local - place * 0.6), size);
+        // The halo dies out before the edge of the cell: cut there, it would show as a square.
+        float away = length(local - place * 0.6);
+        float star = glow(away, size) * smoothstep(0.2, 0.04, away);
 
         float fade = smoothstep(0.0, 0.2, travel) * smoothstep(1.0, 0.85, travel);
         float3 tint = mix(float3(0.8, 0.9, 1.0), hue(chance(cell + 2.2)), 0.45);

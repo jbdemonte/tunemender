@@ -27,7 +27,8 @@ float4 scene(Scene s, float2 uv) {
 
     // Each point takes its colour from nearer the centre: the whole picture flies outwards,
     // faster on the low end, and turns slowly one way then the other.
-    float2 centre = 0.12 * float2(sin(mood * 1.7), cos(mood * 1.3));
+    // The far end wanders, carried by the music: it travels when the music is loud and rests when it is quiet.
+    float2 centre = float2(0.45 * s.aspect * sin(s.flow * 0.55 + mood * 1.7), 0.42 * cos(s.flow * 0.43 + mood * 1.3));
     float2 q = turned(p - centre, 0.025 * sin(mood)) * (0.94 - 0.03 * s.bass) + centre;
     float3 trail = before(s, q, 0.972);
     trail = mix(trail, trail.gbr, 0.02);                 // rings change colour as they fly away

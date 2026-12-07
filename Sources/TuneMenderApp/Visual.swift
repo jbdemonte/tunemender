@@ -296,6 +296,9 @@ final class Visual: ObservableObject {
 
     private var window: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true } }
 
+    private var clearedTitle = false
+    private var left: NSObjectProtocol?
+
     /// `windowed` keeps the window as it is: for screen captures while developing.
     func setStage(_ on: Bool, windowed: Bool = false) {
         guard on != stage, !on || player?.current != nil else { return }
@@ -306,6 +309,13 @@ final class Visual: ObservableObject {
             // The toolbar would stay over the scene: it is put away for the time of the show.
             hidToolbar = window?.toolbar?.isVisible == true
             if hidToolbar { window?.toolbar?.isVisible = false }
+            // So would the bar of the title, when the window is not in full screen.
+            clearedTitle = window?.titlebarAppearsTransparent == false
+            if clearedTitle { window?.titlebarAppearsTransparent = true; window?.titleVisibility = .hidden }
+            // Leaving full screen by the green button or the menu ends the show with it.
+            left = NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.setStage(false) }
+            }
             if !windowed, let window, !window.styleMask.contains(.fullScreen) {
                 enteredFullScreen = true
                 window.toggleFullScreen(nil)
@@ -317,6 +327,10 @@ final class Visual: ObservableObject {
             enteredFullScreen = false
             if hidToolbar { window?.toolbar?.isVisible = true }
             hidToolbar = false
+            if clearedTitle { window?.titlebarAppearsTransparent = false; window?.titleVisibility = .visible }
+            clearedTitle = false
+            if let left { NotificationCenter.default.removeObserver(left) }
+            left = nil
             if let awake { ProcessInfo.processInfo.endActivity(awake) }
             awake = nil
             NSCursor.setHiddenUntilMouseMoves(false)
@@ -580,7 +594,7 @@ final class Graphics {
         guard let device else { done(scene.id, L("This Mac has no graphics card that can draw the scenes.")); return }
         if let entry = compiled[scene.id], entry.source == scene.source { return }
         compiled[scene.id] = (scene.source, .pending)
-        let id = scene.id, source = scene.source
+        let id = scene.id, source = scene.source, format = Graphics.sceneFormat
         device.makeLibrary(source: scene.metalSource, options: nil) { library, error in
             var state: MTLRenderPipelineState?
             var words: String?
@@ -588,7 +602,7 @@ final class Graphics {
                 let descriptor = MTLRenderPipelineDescriptor()
                 descriptor.vertexFunction = vertex
                 descriptor.fragmentFunction = fragment
-                descriptor.colorAttachments[0].pixelFormat = Graphics.sceneFormat
+                descriptor.colorAttachments[0].pixelFormat = format
                 do { state = try device.makeRenderPipelineState(descriptor: descriptor) } catch { words = error.localizedDescription }
             } else {
                 words = Graphics.readable(error?.localizedDescription ?? "")

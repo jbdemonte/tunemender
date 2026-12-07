@@ -1,0 +1,22 @@
+// tmviz 1
+// name: Strings
+// author: TuneMender
+// about: Six strings, from the lowest to the highest, each plucked by its part of the music.
+// feedback: true
+
+float4 scene(Scene s, float2 uv) {
+    float2 from = (uv - 0.5) * float2(1.0, 0.985) + 0.5;
+    float3 result = previous(s, from).rgb * 0.90;
+
+    for (int i = 0; i < 6; i++) {
+        float k = float(i) / 5.0;
+        float base = 0.14 + 0.72 * k;
+        // A string is held at both ends and swings most in the middle; the louder its band, the wider.
+        float band = spectrum(s, 0.04 + 0.8 * k);
+        float held = sin(uv.x * 3.14159265);
+        float swing = curve(s, uv.x * 0.5 + 0.08 * float(i)).x * held * (0.02 + 0.16 * band);
+        float line = glow(abs(uv.y - base - swing), 0.0035 + 0.004 * band);
+        result = max(result, hue(0.05 + 0.75 * k + s.time * 0.02) * line * (0.45 + 1.1 * band));
+    }
+    return float4(result, 1.0);
+}

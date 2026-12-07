@@ -1,0 +1,46 @@
+// tmviz 1
+// name: Laser
+// author: TuneMender
+// about: A fan of beams from the bottom of the stage, each one fired by its part of the music.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 trail = before(s, p, 0.86);                    // a short afterglow, as in smoke
+
+    float2 source = float2(0.0, -1.05);
+    float2 d = p - source;
+    float reach = length(d);
+    float angle = atan2(d.x, d.y);                        // 0 straight up
+    float3 ink = float3(0.0);
+    float sweep = 0.25 * sin(s.flow * 0.8 + s.time * 0.3);
+    for (int i = 0; i < 12; i++) {
+        float k = float(i) / 11.0;
+        float level = spectrum(s, 0.03 + 0.85 * k);
+        // The beams fan out, sweep together, and each sways a little on its own.
+        float aim = (k - 0.5) * 1.9 + sweep + 0.06 * sin(s.time * (0.7 + k) + float(i));
+        float off = abs(angle - aim) * reach;             // distance to the beam
+        float beam = glow(off, 0.004 + 0.006 * level) * smoothstep(0.02, 0.15, reach);
+        ink += hue(0.33 + 0.5 * k + s.time * 0.02) * beam * level * level * 1.8;
+    }
+    // Haze near the source.
+    ink += float3(0.3, 1.0, 0.6) * exp(-reach * reach / 0.02) * (0.3 + 0.7 * s.level);
+    return float4(max(trail, min(ink, float3(1.6))), 1.0);
+}

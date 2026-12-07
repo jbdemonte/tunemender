@@ -1,0 +1,29 @@
+// tmviz 1
+// name: Wall
+// author: TuneMender
+// about: A wall of lamps: the spectrum climbs it, and the last second lingers above.
+
+float4 scene(Scene s, float2 uv) {
+    float columns = 32.0;
+    float rows = floor(columns / s.aspect * 1.0);
+    float2 grid = float2(uv.x * columns, uv.y * rows);
+    float2 cell = floor(grid);
+    float2 local = fract(grid) - 0.5;
+
+    float x = (cell.x + 0.5) / columns;
+    float y = (cell.y + 0.5) / rows;
+    float level = spectrum(s, x);
+    float top = peak(s, x);
+
+    // A lamp is fully lit under the level of its column, and still warm under the peak.
+    float lit = smoothstep(level + 0.5 / rows, level - 0.5 / rows, y);
+    float warm = smoothstep(top + 0.5 / rows, top - 0.5 / rows, y) * 0.22;
+    float power = max(lit, warm);
+
+    // Round lamps with a halo; unlit ones are barely seen.
+    float d = length(local);
+    float lamp = smoothstep(0.40, 0.30, d) + 0.35 * exp(-d * d * 14.0);
+    float3 colour = hue(0.58 - 0.55 * y + 0.12 * x + s.time * 0.01);
+    float3 result = colour * lamp * (0.035 + power * (0.8 + 0.5 * s.beat));
+    return float4(result, 1.0);
+}

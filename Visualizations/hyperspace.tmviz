@@ -1,0 +1,45 @@
+// tmviz 1
+// name: Hyperspace
+// author: TuneMender
+// about: Streaks of light rushing past: the louder the music, the faster the jump.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    // Everything rushes away from the middle; what is far goes faster, as when you fly through.
+    float3 trail = before(s, p * (0.93 - 0.05 * s.level), 0.93);
+
+    // Sparks are born on a small ring, a few hundred directions around it, each on its own rhythm.
+    float around = atan2(p.y, p.x) / TAU + 0.5;
+    float count = 240.0;
+    float ray = floor(around * count);
+    float inside = abs(fract(around * count) - 0.5) * 2.0;
+    float born = step(0.86 - 0.25 * s.level, chance(ray + floor(s.time * 9.0 + chance(ray) * 9.0) * 13.0));
+    float ring = exp(-pow((radius - 0.10) / 0.035, 2.0));
+    float spark = born * ring * smoothstep(1.0, 0.3, inside);
+
+    float3 tint = mix(float3(0.75, 0.88, 1.0), hue(chance(ray + 3.0)), 0.4);
+    float3 ink = tint * spark * (0.8 + 1.2 * spectrum(s, chance(ray + 7.0)));
+    ink += float3(0.5, 0.7, 1.0) * exp(-radius * radius / 0.004) * (0.2 + 0.8 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

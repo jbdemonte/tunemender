@@ -14,11 +14,11 @@ float4 scene(Scene s, float2 uv) {
     float centre = (column + 0.5) / count;
     float inside = step(0.2, fract(x * count));
 
-    float core = 0.42 + 0.03 * s.beat;
-    float height = spectrum(s, centre) * 0.5;
+    float core = 0.34 + 0.03 * s.beat;
+    float height = spectrum(s, centre) * 0.85;
     float lit = step(core, radius) * step(radius, core + height) * inside;
 
-    float3 colour = hue(centre * 0.6 + s.time * 0.03) * (0.6 + 0.4 * (radius - core) / 0.5);
+    float3 colour = hue(centre * 0.6 + s.time * 0.03) * (0.6 + 0.4 * (radius - core) / 0.85);
     float3 result = colour * lit;
 
     // The cover in the middle, round; a soft disc when the track has none.

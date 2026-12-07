@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 21)
+        XCTAssertEqual(result.scenes.count, 30)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -267,5 +267,118 @@ final class SceneDocTests: XCTestCase {
         XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback"])
         XCTAssertEqual(result.scenes.count, 3)
         for scene in result.scenes { XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id) }
+    }
+}
+
+/// Each supplied scene is drawn for a few seconds on made-up music, without a window: it must show
+/// something, and nothing that is not a number. With TUNEMENDER_RENDER=<folder>, the last picture
+/// of each scene is written there, to look at them.
+final class SceneRenderTests: XCTestCase {
+    private struct Uniforms {
+        var time: Float = 0, position: Float = 0, duration: Float = 200, playing: Float = 1
+        var level: Float = 0, bass: Float = 0, mid: Float = 0, treble: Float = 0
+        var beat: Float = 0, flow: Float = 0, head: Float = 0, coverThere: Float = 0
+        var resolution: SIMD2<Float> = .zero
+    }
+
+    func testEverySuppliedSceneDrawsSomething() throws {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("no Metal device") }
+        let width = 640, height = 400, bands = 64, waveLength = 1024, rows = 128, frames = 300
+        func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, target: Bool = false) -> MTLTexture {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: w, height: h, mipmapped: false)
+            d.usage = target ? [.renderTarget, .shaderRead] : [.shaderRead]
+            d.storageMode = .shared
+            return device.makeTexture(descriptor: d)!
+        }
+        let spectrum = texture(.r32Float, bands, 2), wave = texture(.rg32Float, waveLength, 1)
+        let history = texture(.r32Float, bands, rows), cover = texture(.rgba8Unorm, 2, 2)
+        let look = MTLSamplerDescriptor()
+        look.minFilter = .linear; look.magFilter = .linear
+        let sampler = device.makeSamplerState(descriptor: look)!
+        let folder = ProcessInfo.processInfo.environment["TUNEMENDER_RENDER"].map { URL(fileURLWithPath: $0) }
+
+        let shipped = SceneFile.load(shipped: SceneFileTests.root.appendingPathComponent("Visualizations"), added: nil).scenes
+        for scene in shipped {
+            let library = try device.makeLibrary(source: scene.metalSource, options: nil)
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: "tm_vertex")
+            descriptor.fragmentFunction = library.makeFunction(name: "tm_fragment")
+            descriptor.colorAttachments[0].pixelFormat = .rgba16Float
+            let pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+            let targets = [texture(.rgba16Float, width, height, target: true), texture(.rgba16Float, width, height, target: true)]
+            var uniforms = Uniforms()
+            uniforms.resolution = SIMD2(Float(width), Float(height))
+
+            for frame in 0..<frames {
+                let t = Float(frame) / 60
+                // Made-up music: a beat twice a second, bands that swell in turn, two notes as the signal.
+                let beat = max(0, 1 - (t * 2).truncatingRemainder(dividingBy: 1) * 4)
+                var values = [Float](repeating: 0, count: bands * 2)
+                for band in 0..<bands {
+                    let x = Float(band) / Float(bands - 1)
+                    let v = max(0, min(1, 0.55 * (1 - x) + 0.3 * sin(t * 3 + x * 9) + 0.25 * beat * (1 - x)))
+                    values[band] = v
+                    values[bands + band] = min(1, v + 0.08)
+                }
+                spectrum.replace(region: MTLRegionMake2D(0, 0, bands, 2), mipmapLevel: 0, withBytes: values, bytesPerRow: bands * 4)
+                history.replace(region: MTLRegionMake2D(0, frame / 2 % rows, bands, 1), mipmapLevel: 0, withBytes: values, bytesPerRow: bands * 4)
+                var signal = [Float](repeating: 0, count: waveLength * 2)
+                for i in 0..<waveLength {
+                    let x = Float(i) / Float(waveLength)
+                    signal[i * 2] = 0.5 * sin(x * 40 + t * 7) + 0.2 * sin(x * 190 + t * 3)
+                    signal[i * 2 + 1] = 0.5 * sin(x * 44 + t * 6) + 0.2 * sin(x * 170 - t * 4)
+                }
+                wave.replace(region: MTLRegionMake2D(0, 0, waveLength, 1), mipmapLevel: 0, withBytes: signal, bytesPerRow: waveLength * 8)
+                uniforms.time = t; uniforms.position = t
+                uniforms.level = 0.5 + 0.3 * sin(t * 2); uniforms.bass = 0.4 + 0.5 * beat
+                uniforms.mid = 0.4 + 0.2 * sin(t * 3); uniforms.treble = 0.3 + 0.2 * cos(t * 5)
+                uniforms.beat = beat; uniforms.flow += uniforms.level / 60
+                uniforms.head = Float(frame / 2 % rows)
+
+                let pass = MTLRenderPassDescriptor()
+                pass.colorAttachments[0].texture = targets[frame % 2]
+                pass.colorAttachments[0].loadAction = .clear
+                pass.colorAttachments[0].storeAction = .store
+                let buffer = queue.makeCommandBuffer()!, encoder = buffer.makeRenderCommandEncoder(descriptor: pass)!
+                encoder.setRenderPipelineState(pipeline)
+                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+                encoder.setFragmentTextures([spectrum, wave, history, cover, targets[(frame + 1) % 2]], range: 0..<5)
+                encoder.setFragmentSamplerState(sampler, index: 0)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                encoder.endEncoding()
+                buffer.commit()
+                if frame == frames - 1 { buffer.waitUntilCompleted() }
+            }
+
+            var halves = [Float16](repeating: 0, count: width * height * 4)
+            targets[(frames - 1) % 2].getBytes(&halves, bytesPerRow: width * 8, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            var brightest: Float = 0, lit = 0, sound = true
+            var bytes = [UInt8](repeating: 255, count: width * height * 4)
+            for pixel in 0..<(width * height) {
+                var most: Float = 0
+                for channel in 0..<3 {
+                    let value = Float(halves[pixel * 4 + channel])
+                    if !value.isFinite { sound = false }
+                    most = max(most, value)
+                    bytes[pixel * 4 + channel] = UInt8(max(0, min(1, value.isFinite ? value : 0)) * 255)
+                }
+                brightest = max(brightest, most)
+                if most > 0.08 { lit += 1 }
+            }
+            XCTAssertTrue(sound, "\(scene.id) draws something that is not a number")
+            XCTAssertGreaterThan(brightest, 0.3, "\(scene.id) stays dark")
+            XCTAssertGreaterThan(lit, width * height / 400, "\(scene.id) lights almost nothing")
+
+            if let folder {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let provider = CGDataProvider(data: Data(bytes) as CFData)!
+                let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                    provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+                let destination = CGImageDestinationCreateWithURL(folder.appendingPathComponent("\(scene.id).png") as CFURL, "public.png" as CFString, 1, nil)!
+                CGImageDestinationAddImage(destination, image, nil)
+                CGImageDestinationFinalize(destination)
+            }
+        }
     }
 }

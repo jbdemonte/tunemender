@@ -1,0 +1,21 @@
+// tmviz 1
+// name: Silk
+// author: TuneMender
+// about: A veil of fine threads lifted by the music, like silk in the wind.
+
+float4 scene(Scene s, float2 uv) {
+    float3 result = float3(0.01, 0.01, 0.03);
+    float t = s.time * 0.4 + s.flow * 0.6;
+    float held = sin(uv.x * 3.14159265);
+    float2 signal = curve(s, uv.x * 0.6 + 0.2);
+    for (int i = 0; i < 24; i++) {
+        float k = float(i) / 23.0;
+        // Each thread is the one before, a little further into the fold: together they make a surface.
+        float fold = sin(uv.x * 5.0 + t + k * 2.4) * 0.10 + sin(uv.x * 2.3 - t * 0.7 + k * 4.0) * 0.12;
+        float y = 0.5 + (k - 0.5) * 0.30 + fold * (0.5 + 0.9 * s.level)
+                + mix(signal.x, signal.y, k) * 0.10 * held * (0.4 + s.mid);
+        float line = glow(abs(uv.y - y), 0.0022);
+        result += hue(0.55 + 0.35 * k + s.time * 0.02) * line * (0.25 + 0.5 * spectrum(s, k * 0.8));
+    }
+    return float4(result, 1.0);
+}

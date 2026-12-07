@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Visualizations.** While a track plays, the bar of the player shows the shape of the whole track; `V` opens a large player (cover, the scene, the queue), `F` a full screen of visualization as players of the 2000s had. Twenty-one scenes are supplied (bars, oscilloscope, tunnel, vortex, fire, aurora…); in full screen `S` shows them all, the up and down arrows go from one to the next, and they can follow one another by themselves at each track or every 30 seconds.
+- **Visualizations.** While a track plays, the bar of the player shows the shape of the whole track; `V` opens a large player (cover, the scene, the queue), `F`, or two clicks on the scene, a full screen of visualization as players of the 2000s had (two clicks again, or Escape, leave it). Thirty scenes are supplied (bars, oscilloscope, tunnel, vortex, fire, aurora…); in full screen `S` shows them all, the up and down arrows go from one to the next, and they can follow one another by themselves at each track or every 30 seconds.
 - **Scenes are plug-ins.** Each scene is one text file (`.tmviz`) that only draws; files dropped in the folder of visualizations show up at once and are read again each time they are saved, a mistake is shown with its line in Settings › Visualizations. A guide with a ten-minute tutorial, the full reference, recipes and three commented examples is in `docs/visualizations.md` (French: `docs/visualizations.fr.md`) and opens from the settings.
 - Player: the space bar pauses and resumes; Command with the left or right arrow goes to the previous or next track.
 - A click outside a text field ends the typing: the search field no longer keeps the keyboard.

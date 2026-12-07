@@ -1,0 +1,40 @@
+// tmviz 1
+// name: Pulse
+// author: TuneMender
+// about: A hexagon struck on every beat, whose echoes fly out turning.
+// feedback: true
+
+constant float TAU = 6.2831853;
+
+// The picture before, read at a point given in centred units, slightly blurred and dimmed:
+// the blur keeps trails smooth as they stretch, "keep" is how long they last.
+static float3 before(Scene s, float2 q, float keep) {
+    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
+    float2 pixel = 1.5 / s.resolution;
+    float3 sharp = previous(s, from).rgb;
+    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
+                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
+    return mix(sharp, soft, 0.4) * keep;
+}
+
+static float2 turned(float2 p, float angle) {
+    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float mood = s.time * 0.05;
+    float3 trail = before(s, turned(p, 0.018 * sin(mood * 2.0) + 0.008) * (0.976 - 0.012 * s.bass), 0.948);
+
+    // The distance to a hexagon: fold the angle into one sixth of a turn.
+    float2 r = turned(p, s.time * 0.2);
+    float angle = atan2(r.y, r.x);
+    float sixth = TAU / 6.0;
+    float folded = fmod(angle + TAU, sixth) - sixth * 0.5;
+    float edge = length(r) * cos(folded);
+    float size = 0.22 + 0.14 * s.bass + 0.06 * s.beat;
+    float line = glow(abs(edge - size), 0.010 + 0.008 * s.beat);
+
+    float3 ink = hue(mood * 5.0 + 0.1 * s.flow) * line * (0.35 + 0.6 * s.level + 1.0 * s.beat);
+    return float4(max(trail, ink), 1.0);
+}

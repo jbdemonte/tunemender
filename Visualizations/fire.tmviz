@@ -18,7 +18,7 @@ static float cloud(float2 p) {
 
 static float3 flame(float heat) {
     float3 colour = float3(1.5, 0.45, 0.08) * heat * heat * 1.3;
-    colour += float3(1.2, 1.0, 0.4) * max(heat - 0.5, 0.0) * 1.8;
+    colour += float3(1.2, 1.0, 0.4) * smoothstep(0.35, 1.0, heat) * heat;
     return colour;
 }
 
@@ -33,7 +33,9 @@ float4 scene(Scene s, float2 uv) {
     heat += previous(s, below - float2(pixel.x * 3.0, 0.0)).a * 0.2;
     heat += previous(s, below - float2(0.0, pixel.y * 3.0)).a * 0.2;
     // Flames cool unevenly: that is what tears them into tongues.
-    heat = heat * 0.990 - 0.007 * cloud(float2(uv.x * 22.0, uv.y * 9.0 - s.time * 3.0));
+    // Here slowly, there fast, and the places move: flames reach different heights and no line shows where they end.
+    float cooling = cloud(float2(uv.x * 9.0 + s.time * 0.7, uv.y * 4.0 - s.time * 1.8));
+    heat = heat * (0.970 + 0.028 * cooling) - 0.003 * cloud(float2(uv.x * 22.0, uv.y * 9.0 - s.time * 3.0));
 
     // The embers at the bottom: one for each band.
     // Each ember is a tongue of its own, taller where its band is louder.
