@@ -147,13 +147,23 @@ final class Analyser: @unchecked Sendable {
 
 /// How scenes follow one another on their own.
 enum SceneCycle: String, CaseIterable {
-    case never, track, seconds
+    case never, track, seconds, minute
 
     var title: String {
         switch self {
         case .never: return L("Never")
         case .track: return L("At each track")
         case .seconds: return L("Every 30 seconds")
+        case .minute: return L("Every minute")
+        }
+    }
+
+    /// How long a scene stays, when the clock decides.
+    var interval: TimeInterval? {
+        switch self {
+        case .seconds: return 30
+        case .minute: return 60
+        case .never, .track: return nil
         }
     }
 }
@@ -207,7 +217,8 @@ final class Visual: ObservableObject {
         sceneID = defaults.string(forKey: "visualScene") ?? Visual.fallback
         hidden = Set(defaults.stringArray(forKey: "visualHidden") ?? [])
         cycle = SceneCycle(rawValue: defaults.string(forKey: "visualCycle") ?? "") ?? .never
-        shuffles = defaults.bool(forKey: "visualShuffle")
+        // At random unless told otherwise: the same order every time would soon be known by heart.
+        shuffles = defaults.object(forKey: "visualShuffle") as? Bool ?? true
         Analyser.sweep()
         reload()
     }
@@ -341,7 +352,7 @@ final class Visual: ObservableObject {
     func key(_ characters: String, code: UInt16) -> Bool {
         guard player?.current != nil else { return false }
         if code == 53 {         // Escape
-            if picker { picker = false } else if stage { setStage(false) } else if expanded { expanded = false } else { return false }
+            if picker { picker = false; cycled = Date() } else if stage { setStage(false) } else if expanded { expanded = false } else { return false }
             return true
         }
         switch characters.lowercased() {
@@ -351,7 +362,7 @@ final class Visual: ObservableObject {
         case "f":
             setStage(!stage)
             return true
-        case "s" where stage:
+        case "s" where stage || expanded:
             picker.toggle()
             return true
         default: break
@@ -373,7 +384,7 @@ final class Visual: ObservableObject {
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
             }
         }
-        if stage, cycle == .track { step(1, random: shuffles) }
+        if stage || expanded, cycle == .track { step(1, random: shuffles) }
     }
 
     func trackEnded() {
@@ -439,7 +450,8 @@ final class Visual: ObservableObject {
             let image = coverSource?()
             if image !== shownCover { shownCover = image; graphics.setCover(image) }
         }
-        if stage, playing, cycle == .seconds, Date().timeIntervalSince(cycled) >= 30 { step(1, random: shuffles) }
+        // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
+        if stage || expanded, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
 
         graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(player?.currentTime ?? 0), duration: Float(player?.playhead.duration ?? 0),
                                               playing: playing ? 1 : 0, level: levels[0], bass: levels[1], mid: levels[2], treble: levels[3],

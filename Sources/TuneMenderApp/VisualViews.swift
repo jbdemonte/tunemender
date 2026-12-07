@@ -96,8 +96,11 @@ struct NowPlayingView: View {
                 }
                 .padding(24)
             }
+            // The choice of scenes covers the page, as it covers the full screen.
+            .overlay { if visual.picker, !visual.stage { ScenePicker().transition(.opacity) } }
+            .animation(.easeInOut(duration: 0.2), value: visual.picker)
             .onAppear { visual.watch(true) }
-            .onDisappear { visual.watch(false) }
+            .onDisappear { visual.watch(false); if !visual.stage { visual.picker = false } }
         }
     }
 
@@ -108,19 +111,15 @@ struct NowPlayingView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 6) {
-                    Menu {
-                        ForEach(visual.offered) { item in
-                            Button { visual.show(item.id) } label: {
-                                if item.id == visual.scene(nil)?.id { Label(item.name, systemImage: "checkmark") } else { Text(item.name) }
-                            }
-                        }
-                    } label: {
-                        Label(visual.scene(nil)?.name ?? "", systemImage: "sparkles").font(.callout.weight(.medium))
+                    Button { visual.picker = true } label: {
+                        Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
+                            .foregroundStyle(.white)
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(.black.opacity(0.45), in: Capsule())
+                            .contentShape(Capsule())
                     }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .help(L("Choose the scene"))
+                    .buttonStyle(.plain)
+                    .help(L("Choose the scene (S)"))
                     CoverButton(symbol: "arrow.up.left.and.arrow.down.right", side: 30) { visual.setStage(true) }
                         .help(L("Full screen (F)"))
                 }
@@ -210,8 +209,24 @@ struct ScenePicker: View {
     @EnvironmentObject var visual: Visual
 
     var body: some View {
+        VStack(spacing: 0) {
+            // How scenes follow one another, decided where they are chosen.
+            HStack(spacing: 14) {
+                Text(L("Choose the scene")).font(.title2.weight(.bold)).foregroundStyle(.white)
+                Spacer()
+                Picker(L("Change of scene"), selection: $visual.cycle) {
+                    ForEach(SceneCycle.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .fixedSize()
+                Toggle(L("In a random order"), isOn: $visual.shuffles).toggleStyle(.switch).controlSize(.small).fixedSize()
+                    .disabled(visual.cycle == .never).opacity(visual.cycle == .never ? 0.5 : 1)
+                CoverButton(symbol: "xmark", side: 30) { visual.picker = false }.help(L("Close"))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 6)
+            .environment(\.colorScheme, .dark)
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: 18)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300), spacing: 18)], spacing: 18) {
                 ForEach(visual.offered) { item in
                     let chosen = item.id == visual.scene(nil)?.id
                     Button {
@@ -232,9 +247,10 @@ struct ScenePicker: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(40)
+            .padding(.horizontal, 40).padding(.vertical, 20)
         }
-        .background(.black.opacity(0.78))
+        }
+        .background(.black.opacity(0.86))
     }
 }
 
@@ -249,7 +265,7 @@ struct VisualSettings: View {
                     ForEach(SceneCycle.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 if visual.cycle != .never { Toggle(L("In a random order"), isOn: $visual.shuffles) }
-            } header: { Text(L("In full screen")) } footer: {
+            } footer: {
                 note(L("While a track plays: V opens the large player, F the full screen. In full screen, S shows every scene, the up and down arrows go from one to the next, Escape leaves."))
             }
             Section {
