@@ -628,6 +628,15 @@ final class Visual: ObservableObject {
         write(SceneFile.removing(image: name, from: scene.source), to: scene)
     }
 
+    /// Writes the file of a scene where the user says: to keep it, or to hand it to someone.
+    func saveCopy(of scene: SceneFile) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = scene.id + "." + SceneFile.fileExtension
+        guard panel.runModal() == .OK, let place = panel.url else { return }
+        do { try (try Data(contentsOf: scene.url)).write(to: place, options: .atomic) }
+        catch { say(error.localizedDescription, seconds: 5) }
+    }
+
     /// Takes a scene of the user away: its file goes to the Trash, from where it can be put back. A supplied
     /// scene it stood for comes back in its place.
     func delete(_ scene: SceneFile) {

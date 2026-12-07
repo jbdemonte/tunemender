@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "“%@” görseli dosyasındaki bir etiketle döndürülmüş: düz olarak yeniden kaydedin.",
   "Delete this scene…": "Bu sahneyi sil…",
   "Delete the scene “%@”?": "“%@” sahnesi silinsin mi?",
-  "Its file goes to the Trash.": "Dosyası Çöp Sepeti'ne taşınır."
+  "Its file goes to the Trash.": "Dosyası Çöp Sepeti'ne taşınır.",
+  "About this scene": "Bu sahne hakkında",
+  "Author": "Yazar",
+  "Version": "Sürüm",
+  "Date": "Tarih",
+  "License": "Lisans",
+  "Pictures": "Görseller",
+  "File": "Dosya",
+  "Save a copy…": "Bir kopyasını kaydet…"
  }
 }

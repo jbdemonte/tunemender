@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Kuva ”%@” on käännetty tiedostossaan olevalla merkinnällä: tallenna se uudelleen oikein päin.",
   "Delete this scene…": "Poista tämä näkymä…",
   "Delete the scene “%@”?": "Poistetaanko näkymä ”%@”?",
-  "Its file goes to the Trash.": "Sen tiedosto siirretään roskakoriin."
+  "Its file goes to the Trash.": "Sen tiedosto siirretään roskakoriin.",
+  "About this scene": "Tietoja tästä näkymästä",
+  "Author": "Tekijä",
+  "Version": "Versio",
+  "Date": "Päiväys",
+  "License": "Lisenssi",
+  "Pictures": "Kuvat",
+  "File": "Tiedosto",
+  "Save a copy…": "Tallenna kopio…"
  }
 }

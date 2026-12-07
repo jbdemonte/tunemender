@@ -917,6 +917,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Obraz „%@” jest obrócony przez znacznik w pliku: zapisz go ponownie w prawidłowej orientacji.",
   "Delete this scene…": "Usuń tę scenę…",
   "Delete the scene “%@”?": "Usunąć scenę „%@”?",
-  "Its file goes to the Trash.": "Jej plik trafi do Kosza."
+  "Its file goes to the Trash.": "Jej plik trafi do Kosza.",
+  "About this scene": "O tej scenie",
+  "Author": "Autor",
+  "Version": "Wersja",
+  "Date": "Data",
+  "License": "Licencja",
+  "Pictures": "Obrazy",
+  "File": "Plik",
+  "Save a copy…": "Zachowaj kopię…"
  }
 }

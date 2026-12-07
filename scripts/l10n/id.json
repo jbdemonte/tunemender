@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Gambar “%@” diputar oleh tanda dalam berkasnya: simpan lagi dalam posisi tegak.",
   "Delete this scene…": "Hapus adegan ini…",
   "Delete the scene “%@”?": "Hapus adegan “%@”?",
-  "Its file goes to the Trash.": "Berkasnya dipindahkan ke Tong Sampah."
+  "Its file goes to the Trash.": "Berkasnya dipindahkan ke Tong Sampah.",
+  "About this scene": "Tentang adegan ini",
+  "Author": "Pembuat",
+  "Version": "Versi",
+  "Date": "Tanggal",
+  "License": "Lisensi",
+  "Pictures": "Gambar",
+  "File": "Berkas",
+  "Save a copy…": "Simpan salinan…"
  }
 }

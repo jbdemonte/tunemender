@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "影像「%@」被檔案中的標記旋轉：請以正向重新儲存。",
   "Delete this scene…": "刪除此場景…",
   "Delete the scene “%@”?": "刪除場景「%@」？",
-  "Its file goes to the Trash.": "其檔案將移至垃圾桶。"
+  "Its file goes to the Trash.": "其檔案將移至垃圾桶。",
+  "About this scene": "關於此場景",
+  "Author": "作者",
+  "Version": "版本",
+  "Date": "日期",
+  "License": "授權",
+  "Pictures": "影像",
+  "File": "檔案",
+  "Save a copy…": "儲存副本…"
  }
 }

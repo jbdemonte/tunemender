@@ -5,7 +5,7 @@
 - Player: the progress bar glides with the sound instead of moving twice a second.
 - **Panels.** A button in the player (or ⇧P) opens a floating window that shows nothing but the scene: drag it to another screen or a projector, two clicks put it in full screen there, two more bring it back. Each panel follows the scene of the player, keeps one of its own, or changes by itself; the main window keeps the keyboard, the collection and the player. ⇧F closes the panels or brings them back as they were.
 - **List of the tracks.** Over the large player it is resized by any edge or corner, hidden and shown again with the list button, and sent to a floating window of its own that can sit on another screen. A click on the collection in the sidebar, or the waveform button, leaves the large player.
-- **Scenes of yours can be deleted** from their menu in Settings: the file goes to the Trash.
+- **The card of a scene.** In the choice of scenes, a “?” under the pointer shows who made a scene, its version, date and license, and lets you save a copy of its file or, for a scene of yours, delete it (to the Trash). The same from its menu in Settings.
 - **A scene dropped again updates the one in place**: same name by the same author, or a file a browser renamed “(1)”.
 - Fixed: a single `.tmviz` dropped on the window showed an empty preview.
 - **Each channel and the time between two pictures, for scenes.** `s.left`, `s.right` and their crests `s.peakLeft`, `s.peakRight` for meters; `s.delta` for what must last the same on every screen. The two meters of *Valve amplifier* now follow the left and the right; each box of *Speakers*, each speaker of *Boombox* and each ear of *Headphones* plays its own channel.

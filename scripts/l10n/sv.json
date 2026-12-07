@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Bilden ”%@” är vriden av en markering i filen: spara den på nytt rättvänd.",
   "Delete this scene…": "Radera den här scenen…",
   "Delete the scene “%@”?": "Radera scenen ”%@”?",
-  "Its file goes to the Trash.": "Dess fil flyttas till papperskorgen."
+  "Its file goes to the Trash.": "Dess fil flyttas till papperskorgen.",
+  "About this scene": "Om den här scenen",
+  "Author": "Upphovsperson",
+  "Version": "Version",
+  "Date": "Datum",
+  "License": "Licens",
+  "Pictures": "Bilder",
+  "File": "Fil",
+  "Save a copy…": "Spara en kopia…"
  }
 }

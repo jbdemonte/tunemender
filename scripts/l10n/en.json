@@ -203,6 +203,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "The image “%@” is turned by a tag in its file: save it again upright.",
   "Delete this scene…": "Delete this scene…",
   "Delete the scene “%@”?": "Delete the scene “%@”?",
-  "Its file goes to the Trash.": "Its file goes to the Trash."
+  "Its file goes to the Trash.": "Its file goes to the Trash.",
+  "About this scene": "About this scene",
+  "Author": "Author",
+  "Version": "Version",
+  "Date": "Date",
+  "License": "License",
+  "Pictures": "Pictures",
+  "File": "File",
+  "Save a copy…": "Save a copy…"
  }
 }

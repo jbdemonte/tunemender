@@ -23,8 +23,11 @@ scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
   `Bars.tmviz` prend la place de `bars.tmviz`. Ni ce qu'un navigateur ajoute à un second
   téléchargement : `bars (1).tmviz` est `bars.tmviz`, en plus récent. Une scène déposée qui dit
   le même nom du même auteur qu'une scène que vous avez prend aussi sa place, quel que soit le
-  nom de son fichier. Pour retirer une scène à vous, **Supprimer cette scène…** dans son menu
-  des Réglages met son fichier à la corbeille. Celle que la
+  nom de son fichier. Dans le choix des scènes, le **?** qui apparaît sur une scène
+  sous le pointeur ouvre sa fiche : qui l'a faite, sa version, sa date, sa licence, ce qu'elle
+  embarque, et des boutons pour enregistrer une copie de son fichier, l'afficher dans le Finder
+  ou, pour une scène à vous, la supprimer (son fichier part à la corbeille). Le menu d'une scène
+  dans les Réglages fait de même. Celle que la
   carte graphique refuse est montrée avec son erreur et laissée de côté. Un dépôt apporte au
   plus 96 Mo de scènes : ce qui dépasse est laissé de côté, et c'est dit.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages

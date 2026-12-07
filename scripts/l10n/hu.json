@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "A(z) „%@” képet a fájljában lévő jelölés elforgatja: mentse újra álló helyzetben.",
   "Delete this scene…": "Jelenet törlése…",
   "Delete the scene “%@”?": "Törli a(z) „%@” jelenetet?",
-  "Its file goes to the Trash.": "A fájlja a Kukába kerül."
+  "Its file goes to the Trash.": "A fájlja a Kukába kerül.",
+  "About this scene": "A jelenet névjegye",
+  "Author": "Szerző",
+  "Version": "Verzió",
+  "Date": "Dátum",
+  "License": "Licenc",
+  "Pictures": "Képek",
+  "File": "Fájl",
+  "Save a copy…": "Másolat mentése…"
  }
 }

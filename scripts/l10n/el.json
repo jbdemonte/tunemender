@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Η εικόνα «%@» περιστρέφεται από μια ένδειξη στο αρχείο της: αποθηκεύστε την ξανά όρθια.",
   "Delete this scene…": "Διαγραφή αυτής της σκηνής…",
   "Delete the scene “%@”?": "Διαγραφή της σκηνής «%@»;",
-  "Its file goes to the Trash.": "Το αρχείο της μεταφέρεται στον Κάδο."
+  "Its file goes to the Trash.": "Το αρχείο της μεταφέρεται στον Κάδο.",
+  "About this scene": "Πληροφορίες για τη σκηνή",
+  "Author": "Δημιουργός",
+  "Version": "Έκδοση",
+  "Date": "Ημερομηνία",
+  "License": "Άδεια",
+  "Pictures": "Εικόνες",
+  "File": "Αρχείο",
+  "Save a copy…": "Αποθήκευση αντιγράφου…"
  }
 }

@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "รูปภาพ “%@” ถูกหมุนด้วยแท็กในไฟล์: โปรดบันทึกใหม่ในแนวตั้งตรง",
   "Delete this scene…": "ลบฉากนี้…",
   "Delete the scene “%@”?": "ลบฉาก “%@” หรือไม่",
-  "Its file goes to the Trash.": "ไฟล์ของฉากจะถูกย้ายไปที่ถังขยะ"
+  "Its file goes to the Trash.": "ไฟล์ของฉากจะถูกย้ายไปที่ถังขยะ",
+  "About this scene": "เกี่ยวกับฉากนี้",
+  "Author": "ผู้สร้าง",
+  "Version": "เวอร์ชัน",
+  "Date": "วันที่",
+  "License": "สัญญาอนุญาต",
+  "Pictures": "รูปภาพ",
+  "File": "ไฟล์",
+  "Save a copy…": "บันทึกสำเนา…"
  }
 }

@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Hình ảnh “%@” bị xoay bởi một thẻ trong tệp: hãy lưu lại theo chiều thẳng.",
   "Delete this scene…": "Xóa cảnh này…",
   "Delete the scene “%@”?": "Xóa cảnh “%@”?",
-  "Its file goes to the Trash.": "Tệp của cảnh sẽ được chuyển vào Thùng rác."
+  "Its file goes to the Trash.": "Tệp của cảnh sẽ được chuyển vào Thùng rác.",
+  "About this scene": "Giới thiệu về cảnh này",
+  "Author": "Tác giả",
+  "Version": "Phiên bản",
+  "Date": "Ngày",
+  "License": "Giấy phép",
+  "Pictures": "Hình ảnh",
+  "File": "Tệp",
+  "Save a copy…": "Lưu bản sao…"
  }
 }

@@ -917,6 +917,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Зображення «%@» повернуте міткою у файлі: збережіть його знову в правильному положенні.",
   "Delete this scene…": "Видалити цю сцену…",
   "Delete the scene “%@”?": "Видалити сцену «%@»?",
-  "Its file goes to the Trash.": "Її файл буде переміщено до Смітника."
+  "Its file goes to the Trash.": "Її файл буде переміщено до Смітника.",
+  "About this scene": "Про цю сцену",
+  "Author": "Автор",
+  "Version": "Версія",
+  "Date": "Дата",
+  "License": "Ліцензія",
+  "Pictures": "Зображення",
+  "File": "Файл",
+  "Save a copy…": "Зберегти копію…"
  }
 }

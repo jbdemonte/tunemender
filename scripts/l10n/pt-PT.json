@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "A imagem “%@” está rodada por uma marca no ficheiro: guarde-a de novo na posição correta.",
   "Delete this scene…": "Apagar esta cena…",
   "Delete the scene “%@”?": "Apagar a cena “%@”?",
-  "Its file goes to the Trash.": "O ficheiro dela vai para o Lixo."
+  "Its file goes to the Trash.": "O ficheiro dela vai para o Lixo.",
+  "About this scene": "Acerca desta cena",
+  "Author": "Autor",
+  "Version": "Versão",
+  "Date": "Data",
+  "License": "Licença",
+  "Pictures": "Imagens",
+  "File": "Ficheiro",
+  "Save a copy…": "Guardar uma cópia…"
  }
 }

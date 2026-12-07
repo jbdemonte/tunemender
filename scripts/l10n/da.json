@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Billedet “%@” er drejet af et mærke i filen: gem det igen retvendt.",
   "Delete this scene…": "Slet denne scene…",
   "Delete the scene “%@”?": "Slet scenen “%@”?",
-  "Its file goes to the Trash.": "Dens fil flyttes til papirkurven."
+  "Its file goes to the Trash.": "Dens fil flyttes til papirkurven.",
+  "About this scene": "Om denne scene",
+  "Author": "Forfatter",
+  "Version": "Version",
+  "Date": "Dato",
+  "License": "Licens",
+  "Pictures": "Billeder",
+  "File": "Fil",
+  "Save a copy…": "Gem en kopi…"
  }
 }

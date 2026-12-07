@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "이미지 “%@”은(는) 파일의 태그로 회전되어 있습니다. 똑바로 다시 저장하세요.",
   "Delete this scene…": "이 장면 삭제…",
   "Delete the scene “%@”?": "장면 “%@”을(를) 삭제할까요?",
-  "Its file goes to the Trash.": "파일은 휴지통으로 이동됩니다."
+  "Its file goes to the Trash.": "파일은 휴지통으로 이동됩니다.",
+  "About this scene": "이 장면 정보",
+  "Author": "제작자",
+  "Version": "버전",
+  "Date": "날짜",
+  "License": "라이선스",
+  "Pictures": "이미지",
+  "File": "파일",
+  "Save a copy…": "사본 저장…"
  }
 }

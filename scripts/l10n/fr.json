@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "L'image « %@ » est tournée par une marque dans son fichier : enregistrez-la de nouveau à l'endroit.",
   "Delete this scene…": "Supprimer cette scène…",
   "Delete the scene “%@”?": "Supprimer la scène « %@ » ?",
-  "Its file goes to the Trash.": "Son fichier est mis à la corbeille."
+  "Its file goes to the Trash.": "Son fichier est mis à la corbeille.",
+  "About this scene": "À propos de cette scène",
+  "Author": "Auteur",
+  "Version": "Version",
+  "Date": "Date",
+  "License": "Licence",
+  "Pictures": "Images",
+  "File": "Fichier",
+  "Save a copy…": "Enregistrer une copie…"
  }
 }

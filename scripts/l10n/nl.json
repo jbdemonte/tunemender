@@ -855,6 +855,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "De afbeelding “%@” wordt gedraaid door een markering in het bestand: sla deze opnieuw rechtop op.",
   "Delete this scene…": "Deze scène verwijderen…",
   "Delete the scene “%@”?": "Scène “%@” verwijderen?",
-  "Its file goes to the Trash.": "Het bestand gaat naar de prullenmand."
+  "Its file goes to the Trash.": "Het bestand gaat naar de prullenmand.",
+  "About this scene": "Over deze scène",
+  "Author": "Auteur",
+  "Version": "Versie",
+  "Date": "Datum",
+  "License": "Licentie",
+  "Pictures": "Afbeeldingen",
+  "File": "Bestand",
+  "Save a copy…": "Bewaar een kopie…"
  }
 }

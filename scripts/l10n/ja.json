@@ -824,6 +824,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "画像“%@”はファイル内のタグで回転されています。正しい向きで保存し直してください。",
   "Delete this scene…": "このシーンを削除…",
   "Delete the scene “%@”?": "シーン“%@”を削除しますか？",
-  "Its file goes to the Trash.": "ファイルはゴミ箱に移動されます。"
+  "Its file goes to the Trash.": "ファイルはゴミ箱に移動されます。",
+  "About this scene": "このシーンについて",
+  "Author": "作者",
+  "Version": "バージョン",
+  "Date": "日付",
+  "License": "ライセンス",
+  "Pictures": "画像",
+  "File": "ファイル",
+  "Save a copy…": "コピーを保存…"
  }
 }

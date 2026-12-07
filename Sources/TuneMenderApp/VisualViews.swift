@@ -435,26 +435,12 @@ struct ScenePicker: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300), spacing: 18)], spacing: 18) {
                 ForEach(found) { item in
-                    let chosen = item.id == (current ?? visual.scene(nil)?.id)
-                    Button {
+                    SceneTile(scene: item, chosen: item.id == (current ?? visual.scene(nil)?.id)) {
                         if let pick { pick(item.id) } else {
                             visual.show(item.id)
                             visual.picker = false
                         }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            // Thumbnails are drawn on few points: a grid of them stays fluid beside panels on other screens.
-                            SceneView(scene: item.id, framesPerSecond: 20, small: true)
-                                .aspectRatio(16 / 9, contentMode: .fit)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(chosen ? Color.brand : .white.opacity(0.15), lineWidth: chosen ? 3 : 1) }
-                                .allowsHitTesting(false)
-                            Text(item.name).font(.headline).foregroundStyle(.white).lineLimit(1)
-                            if !item.author.isEmpty { Text(item.author).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1) }
-                        }
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 40).padding(.vertical, 20)
@@ -564,6 +550,7 @@ private struct SceneRow: View {
                 Menu {
                     Button(L("Show the file")) { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) }
                     Button(L("Duplicate to modify")) { visual.duplicate(scene) }
+                    Button(L("Save a copy…")) { visual.saveCopy(of: scene) }
                     if !scene.builtIn {
                         Divider()
                         Button(L("Add an image…")) { visual.addImage(to: scene) }.disabled(scene.images.count >= SceneFile.mostImages)
@@ -608,6 +595,110 @@ struct SceneCredit: View {
             }
             .font(.caption).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// One scene among those to choose from: its picture, its name, and under the pointer a "?" that opens its card.
+private struct SceneTile: View {
+    let scene: SceneFile
+    let chosen: Bool
+    let choose: () -> Void
+    @State private var over = false
+    /// TUNEMENDER_CARD=<scene> opens that card at once, for screen captures.
+    @State private var card: Bool
+
+    init(scene: SceneFile, chosen: Bool, choose: @escaping () -> Void) {
+        self.scene = scene; self.chosen = chosen; self.choose = choose
+        _card = State(initialValue: ProcessInfo.processInfo.environment["TUNEMENDER_CARD"] == scene.id)
+    }
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(alignment: .leading, spacing: 6) {
+                // Thumbnails are drawn on few points: a grid of them stays fluid beside panels on other screens.
+                SceneView(scene: scene.id, framesPerSecond: 20, small: true)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(chosen ? Color.brand : .white.opacity(0.15), lineWidth: chosen ? 3 : 1) }
+                    .allowsHitTesting(false)
+                Text(scene.name).font(.headline).foregroundStyle(.white).lineLimit(1)
+                if !scene.author.isEmpty { Text(scene.author).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            // Kept while its card is open, so that the card has something to hang from.
+            if over || card {
+                CoverButton(symbol: "questionmark", side: 26) { card = true }
+                    .help(L("About this scene"))
+                    .padding(8)
+                    .popover(isPresented: $card, arrowEdge: .bottom) { SceneCard(scene: scene) { card = false } }
+            }
+        }
+        .onHover { over = $0 }
+    }
+}
+
+/// The card of a scene: what its header says, what it carries, and what can be done with its file.
+struct SceneCard: View {
+    @EnvironmentObject var visual: Visual
+    let scene: SceneFile
+    var close: () -> Void = {}
+    @State private var deleting = false
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(title).foregroundStyle(.secondary).frame(width: 78, alignment: .trailing)
+            Text(value).textSelection(.enabled).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+
+    var body: some View {
+        let weight = (try? scene.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? scene.source.utf8.count
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text(scene.name).font(.title3.weight(.bold)).lineLimit(2)
+                Text(scene.builtIn ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
+                Spacer(minLength: 0)
+            }
+            if !scene.summary.isEmpty { Text(scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 5) {
+                if !scene.author.isEmpty { row(L("Author"), scene.author) }
+                if !scene.version.isEmpty { row(L("Version"), scene.version) }
+                if !scene.date.isEmpty { row(L("Date"), scene.date) }
+                if !scene.license.isEmpty { row(L("License"), scene.license) }
+                if !scene.images.isEmpty {
+                    row(L("Pictures"), scene.images.map(\.name).joined(separator: ", ") + " · "
+                        + ByteCountFormatter.string(fromByteCount: Int64(scene.images.reduce(0) { $0 + $1.data.count }), countStyle: .file))
+                }
+                row(L("File"), scene.url.lastPathComponent + " · " + ByteCountFormatter.string(fromByteCount: Int64(weight), countStyle: .file))
+            }
+            .font(.callout)
+            if let link = scene.link {
+                Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }
+                    .buttonStyle(.plain).foregroundStyle(Color.brand).font(.callout)
+            }
+            HStack(spacing: 8) {
+                Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down") }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) } label: { Label(L("Show the file"), systemImage: "folder") }
+                Spacer(minLength: 0)
+                if !scene.builtIn {
+                    Button(role: .destructive) { deleting = true } label: { Label(L("Delete"), systemImage: "trash") }
+                }
+            }
+            .controlSize(.small)
+            .padding(.top, 2)
+        }
+        .padding(18)
+        .frame(width: 380, alignment: .leading)
+        .confirmationDialog(L("Delete the scene “%@”?", scene.name), isPresented: $deleting) {
+            Button(L("Delete"), role: .destructive) { close(); visual.delete(scene) }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { Text(L("Its file goes to the Trash.")) }
     }
 }
 

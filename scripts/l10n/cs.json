@@ -917,6 +917,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Obrázek „%@“ je otočen značkou ve svém souboru: uložte jej znovu ve správné orientaci.",
   "Delete this scene…": "Smazat tuto scénu…",
   "Delete the scene “%@”?": "Smazat scénu „%@“?",
-  "Its file goes to the Trash.": "Její soubor se přesune do koše."
+  "Its file goes to the Trash.": "Její soubor se přesune do koše.",
+  "About this scene": "O této scéně",
+  "Author": "Autor",
+  "Version": "Verze",
+  "Date": "Datum",
+  "License": "Licence",
+  "Pictures": "Obrázky",
+  "File": "Soubor",
+  "Save a copy…": "Uložit kopii…"
  }
 }

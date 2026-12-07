@@ -886,6 +886,14 @@
   "The image “%@” is turned by a tag in its file: save it again upright.": "Imaginea „%@” este rotită de un marcaj din fișierul ei: salvați-o din nou în poziție dreaptă.",
   "Delete this scene…": "Șterge această scenă…",
   "Delete the scene “%@”?": "Ștergeți scena „%@”?",
-  "Its file goes to the Trash.": "Fișierul ei este mutat în Coș."
+  "Its file goes to the Trash.": "Fișierul ei este mutat în Coș.",
+  "About this scene": "Despre această scenă",
+  "Author": "Autor",
+  "Version": "Versiune",
+  "Date": "Dată",
+  "License": "Licență",
+  "Pictures": "Imagini",
+  "File": "Fișier",
+  "Save a copy…": "Salvează o copie…"
  }
 }
