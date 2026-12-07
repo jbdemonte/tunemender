@@ -14,12 +14,12 @@ float4 scene(Scene s, float2 uv) {
         float sway = 0.07 * sin(uv.x * (3.0 + k) + s.time * (0.6 + 0.2 * k) + k * 1.9);
         float y = (curve(s, fract(uv.x * 0.7 + k * 0.21)).x * (0.75 - 0.08 * k) + sway) * (0.5 + 0.9 * s.level);
         // A measure of the slope, so that a steep part of the arc is not thinner than a flat one.
-        float ahead = (curve(s, fract((uv.x + 0.004) * 0.7 + k * 0.21)).x * (0.75 - 0.08 * k)) * (0.5 + 0.9 * s.level);
-        float slope = (ahead - (y - sway * (0.5 + 0.9 * s.level))) / (0.004 * 2.0 * s.aspect);
+        float ahead = (curve(s, fract((uv.x + 0.012) * 0.7 + k * 0.21)).x * (0.75 - 0.08 * k)) * (0.5 + 0.9 * s.level);
+        float slope = (ahead - (y - sway * (0.5 + 0.9 * s.level))) / (0.012 * 2.0 * s.aspect);
         float apart = abs(p.y - y);
         float away = apart / sqrt(1.0 + min(slope * slope, 9.0));
         result += float3(1.0) * smoothstep(0.006, 0.002, away) * strength * 0.9;
-        result += blue * exp(-mix(away, apart, 0.5) * 38.0) * 0.75 * strength;
+        result += blue * exp(-apart * 30.0) * 0.75 * strength;
         result += blue * exp(-apart * 9.0) * 0.16 * strength * (0.6 + s.beat);
     }
     // The wire itself.

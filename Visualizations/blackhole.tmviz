@@ -7,23 +7,21 @@ constant float TAU = 6.2831853;
 
 static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 
-static float cloud(float2 p) {
+// A cloud that comes back to itself every "wrap" units across: it can go round a circle without a seam.
+static float cloud(float2 p, float wrap) {
     float2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+    float here = fmod(fmod(i.x, wrap) + wrap, wrap), next = fmod(here + 1.0, wrap);
+    return mix(mix(grain(float2(here, i.y)), grain(float2(next, i.y)), f.x), mix(grain(float2(here, i.y + 1.0)), grain(float2(next, i.y + 1.0)), f.x), f.y);
 }
 
 // The gas at a distance r from the hole and an angle round it, counted in turns: streaks that turn,
-// faster near the hole. The streaks are worked out twice, a turn apart, and blended, so that they
-// meet where the turn closes.
-static float3 gas(Scene s, float r, float around, float inner, float outer) {
+// faster near the hole, "fine" times as many of them. They close on themselves after a turn.
+static float3 gas(Scene s, float r, float around, float inner, float outer, float fine) {
     if (r < inner || r > outer) { return float3(0.0); }
     float part = (r - inner) / (outer - inner);
     float turn = around + s.time * 0.05 / (0.3 + part) + s.flow * 0.03;
-    float a = fract(turn);
-    float one = cloud(float2(a * 26.0, part * 9.0)) * 0.6 + cloud(float2(a * 60.0, part * 22.0)) * 0.4;
-    float other = cloud(float2((a - 1.0) * 26.0, part * 9.0)) * 0.6 + cloud(float2((a - 1.0) * 60.0, part * 22.0)) * 0.4;
-    float streaks = mix(one, other, a);
+    float streaks = cloud(float2(turn * 26.0 * fine, part * 9.0), 26.0 * fine) * 0.6 + cloud(float2(turn * 60.0 * fine, part * 22.0), 60.0 * fine) * 0.4;
     float loud = spectrum(s, part * 0.85);
     float3 heat = mix(float3(1.0, 0.95, 0.85), float3(1.0, 0.35, 0.05), smoothstep(0.0, 0.8, part));
     heat = mix(heat, hue(0.05 + s.time * 0.004), 0.25);
@@ -41,9 +39,9 @@ float4 scene(Scene s, float2 uv) {
     // The far half of the disc, seen over the top of the hole: its light is bent into an arch.
     float arch = r / (1.0 + 0.9 * smoothstep(0.0, 1.0, p.y / max(r, 0.001)));
     float archAround = atan2(p.y, p.x) / TAU;
-    if (p.y > -0.02) { result += gas(s, arch, archAround, hole * 1.15, hole * 2.3) * 0.75 * smoothstep(-0.02, 0.05, p.y); }
+    if (p.y > -0.02) { result += gas(s, arch, archAround, hole * 1.15, hole * 2.3, 0.5) * 0.75 * smoothstep(-0.02, 0.05, p.y); }
     // And under it, fainter.
-    if (p.y < 0.02) { result += gas(s, r, archAround + 0.3, hole * 1.12, hole * 1.7) * 0.35 * smoothstep(0.02, -0.05, p.y); }
+    if (p.y < 0.02) { result += gas(s, r, archAround + 0.3, hole * 1.12, hole * 1.7, 0.5) * 0.35 * smoothstep(0.02, -0.05, p.y); }
 
     // The hole itself, and the thin ring of light that grazes it.
     result *= smoothstep(hole * 0.98, hole * 1.06, r);
@@ -53,7 +51,7 @@ float4 scene(Scene s, float2 uv) {
     float2 flat = float2(p.x, (p.y + 0.02) / 0.16);
     float fr = length(flat);
     float fa = atan2(flat.y, flat.x) / TAU;
-    float3 front = gas(s, fr, fa, hole * 1.5, 1.25) * (0.55 + 0.6 * smoothstep(0.6, -0.6, p.x / max(fr, 0.001)));
+    float3 front = gas(s, fr, fa, hole * 1.5, 1.25, 1.0) * (0.55 + 0.6 * smoothstep(0.6, -0.6, p.x / max(fr, 0.001)));
     bool before = flat.y < 0.0 || fr > hole * 1.0 / 0.16 * 0.16 + 0.0 && r > hole;
     if (before) { result = max(result, front) + front * 0.3; }
     return float4(result, 1.0);

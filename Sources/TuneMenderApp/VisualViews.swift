@@ -460,7 +460,8 @@ struct ScenePicker: View {
             .padding(.horizontal, 40).padding(.vertical, 20)
         }
         }
-        .background(.black.opacity(0.86))
+        // Nearly solid: the buttons of the page under it must not read through the search field.
+        .background(.black.opacity(0.96))
     }
 
     private var cycles: some View {

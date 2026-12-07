@@ -1,14 +1,26 @@
 // tmviz 1
 // name: Side scroller
 // author: TuneMender
-// about: A small robot runs through a night of neon, under platforms that the music lifts, and jumps on every beat.
+// about: A small robot runs through a night of neon, under platforms that the music lifts. It jumps over the pits in its way, and now and then it stops to dance to the beat.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// Whether the ground is missing over a group of three tiles. There is never a pit where the hero stops to dance:
+// it stops every 264 points, eleven groups, so the groups round those places are kept whole.
+static float hole(float group, float heroX) {
+    float place = fmod(fmod(group - floor(heroX / 24.0), 11.0) + 11.0, 11.0);
+    if (place < 1.5 || place > 9.5) { return 0.0; }
+    return step(0.80, chance(float2(group, 7.0)));
+}
 
 float4 scene(Scene s, float2 uv) {
     float rows = 96.0, columns = floor(rows * s.aspect);
     float2 cell = floor(uv * float2(columns, rows));
-    float run = floor(s.time * 22.0 + s.flow * 8.0);          // how far the world has gone by, in points
+    // The hero runs for twelve seconds, then dances for four; "run" is how far the world has gone by, in points.
+    float lap = floor(s.time / 16.0), sinceLap = s.time - lap * 16.0;
+    float run = floor((lap * 12.0 + min(sinceLap, 12.0)) * 22.0);
+    float dancing = step(12.0, sinceLap);
+    float heroX = floor(columns * 0.28);
     // The sky: bands of night, stars, a moon cut into steps.
     float3 result = mix(float3(0.10, 0.03, 0.20), float3(0.01, 0.01, 0.07), floor(uv.y * 8.0) / 7.0);
     result += float3(0.8, 0.8, 1.0) * step(0.993, chance(cell + float2(floor(run * 0.02), 0.0))) * step(0.5, uv.y);
@@ -39,35 +51,67 @@ float4 scene(Scene s, float2 uv) {
     }
     // The ground: tiles with a bright top, and a pit now and then.
     float tile = floor(x / 8.0);
-    float pit = step(0.88, chance(float2(floor(tile / 3.0), 7.0)));
+    float pit = hole(floor(tile / 3.0), heroX);
     if (cell.y < 14.0 && pit < 0.5) {
         float2 in = float2(x - tile * 8.0, cell.y);
         result = cell.y >= 12.0 ? float3(0.2, 1.0, 0.7) * (0.6 + 0.5 * s.level)
                : float3(0.10, 0.20, 0.32) * (in.x < 1.0 || fmod(in.y, 6.0) < 1.0 ? 0.5 : 1.0);
     }
-    // The hero changes every twenty seconds: drawn by chance, the same on the left and on the right,
-    // always with two eyes and two legs that run. It jumps on the beat.
-    float hero = floor(s.time / 20.0);
-    float jump = floor(22.0 * s.beat);
-    float2 r = cell - float2(floor(columns * 0.28), 14.0 + jump);
-    float stride = fmod(floor(run / 3.0), 2.0);
+    // The hero changes every lap: drawn by chance, the same on the left and on the right, always
+    // with two eyes and two legs. It jumps over the pits: the leap starts before the edge and ends past the other.
+    float hero = lap;
+    float at = heroX + run;
+    float jump = 0.0;
+    for (int i = -1; i <= 1; i++) {
+        float group = floor(at / 24.0) + float(i);
+        if (hole(group, heroX) > 0.5) {
+            float along = (at - (group * 24.0 - 15.0)) / 43.0;
+            if (along > 0.0 && along < 1.0) { jump = max(jump, floor(4.0 * 21.0 * along * (1.0 - along))); }
+        }
+    }
+    // When it dances it hops on the beat, sways, and throws its arms up in turn.
+    float measure = floor(s.time * 4.0);
+    float sway = dancing * (fmod(floor(measure / 2.0), 2.0) * 2.0 - 1.0);
+    float hop = dancing * floor(5.0 * s.beat);
+    float2 r = cell - float2(heroX + sway, 14.0 + jump + hop);
+    float stride = dancing > 0.5 ? fmod(measure, 2.0) : fmod(floor(run / 3.0), 2.0);
+    float tall = 9.0 + floor(chance(float2(hero, 1.0)) * 5.0);                     // some are short, some tall
+    float3 coat = mix(hue(chance(float2(hero, 4.0))), float3(1.0), 0.55);
     if (r.x >= 0.0 && r.x < 9.0 && r.y >= 0.0 && r.y < 15.0) {
         float mirrored = min(r.x, 8.0 - r.x);                                          // 0 at the sides, 4 in the middle
-        float tall = 9.0 + floor(chance(float2(hero, 1.0)) * 5.0);                     // some are short, some tall
         float wide = 2.0 + floor(chance(float2(hero, 2.0)) * 2.5);                     // how far the body goes from the middle
         float lit = 0.0;
-        // Legs, then a body filled by chance from the middle outwards, then a head.
-        if (r.y < 3.0) { lit = step(abs(mirrored - (jump > 0.0 ? 2.0 : 2.0 + (r.x < 4.0 ? stride : 1.0 - stride))), 0.5) * 0.7; }
+        // Legs, tucked in the air; then a body filled by chance from the middle outwards, then a head.
+        if (r.y < 3.0) { lit = step(abs(mirrored - (jump > 0.0 ? 3.0 : 2.0 + (r.x < 4.0 ? stride : 1.0 - stride))), 0.5) * 0.7 * step(jump > 0.0 ? 1.0 : 0.0, r.y); }
         else if (r.y < tall - 4.0) { lit = step(4.0 - mirrored, wide) * step(0.25, chance(float2(mirrored + hero * 7.0, r.y))) * 0.75; }
         else if (r.y < tall) { lit = step(4.0 - mirrored, wide + 1.0 - step(tall - 1.5, r.y) * chance(float2(hero, 5.0)) * 2.0); }
         // What it wears on its head: an aerial, two ears, or nothing.
         float hat = floor(chance(float2(hero, 3.0)) * 3.0);
         if (r.y >= tall && r.y < tall + 2.0) { lit = hat < 0.5 ? step(4.0, mirrored) : (hat < 1.5 ? step(abs(mirrored - 4.0 + wide), 0.5) : 0.0); }
-        float3 coat = mix(hue(chance(float2(hero, 4.0))), float3(1.0), 0.55);
         float3 body = coat * lit;
-        // The eyes look ahead.
-        if (r.y >= tall - 3.0 && r.y < tall - 1.0 && (r.x == 5.0 || r.x == 7.0)) { body = float3(0.05, 0.02, 0.10); lit = 1.0; }
+        // The eyes look ahead; when it dances, at us.
+        float eye = dancing > 0.5 ? 6.0 : 7.0;
+        if (r.y >= tall - 3.0 && r.y < tall - 1.0 && (r.x == eye - 2.0 - 2.0 * dancing || r.x == eye)) { body = float3(0.05, 0.02, 0.10); lit = 1.0; }
         if (lit > 0.0) { result = body; }
+    }
+    if (dancing > 0.5) {
+        // Its arms: one up, one down, and they change places on the beat.
+        for (int i = 0; i < 2; i++) {
+            float up = fmod(measure + float(i), 2.0);
+            float ax = i == 0 ? -1.0 - r.x : r.x - 9.0;
+            float ay = r.y - (tall - 6.0);
+            if (ax >= 0.0 && ax < 3.0 && ay == (up > 0.5 ? ax + 1.0 : -ax)) { result = coat * 0.8; }
+        }
+        // Notes of music rise round it, and the ground under it lights up in squares.
+        for (int i = 0; i < 4; i++) {
+            float k = float(i);
+            float rise = fract(s.time * 0.5 + k * 0.25);
+            float2 note = cell - floor(float2(heroX + 4.0 + (k - 1.5) * 9.0 + 3.0 * sin(s.time * 2.0 + k * 2.0), 32.0 + rise * 26.0));
+            float3 ink = hue(k * 0.23 + s.time * 0.1) * (1.0 - rise);
+            if ((note.x == 2.0 && note.y >= 0.0 && note.y < 6.0) || (note.x >= 0.0 && note.x < 2.0 && note.y >= 0.0 && note.y < 2.0) || (note.x == 3.0 && note.y >= 4.0 && note.y < 6.0)) { result = mix(result, ink + 0.2, 1.0 - rise); }
+        }
+        float floorTile = floor((cell.x - heroX + 20.0) / 8.0);
+        if (cell.y >= 12.0 && cell.y < 14.0 && floorTile >= 0.0 && floorTile < 6.0) { result = hue(floorTile * 0.17 + floor(s.time * 4.0) * 0.21) * (0.6 + 0.8 * s.beat); }
     }
     float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
     result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.2 + 0.8;

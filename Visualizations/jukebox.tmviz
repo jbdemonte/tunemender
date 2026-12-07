@@ -1,0 +1,205 @@
+// tmviz 1
+// name: Jukebox
+// author: TuneMender
+// about: A jukebox of the 1940s in a dark bar: an arch of coloured light with tubes of rising bubbles, a record turning behind the glass, a row of keys that the music presses and a chrome grille over a cloth that glows with the low end.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(chance(i), chance(i + float2(1.0, 0.0)), f.x), mix(chance(i + float2(0.0, 1.0)), chance(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 away = abs(p) - size + corner;
+    return length(max(away, float2(0.0))) + min(max(away.x, away.y), 0.0) - corner;
+}
+
+// The outline of the machine: straight sides under a round top. "wide" is half its width; the
+// round top starts at "spring" and the foot is at "foot".
+static float arch(float2 p, float wide, float spring, float foot) {
+    float above = length(float2(p.x, max(p.y - spring, 0.0))) - wide;
+    return max(above, foot - p.y);
+}
+
+// Chrome: it shows the room, dark below, bright above, with a hard line between. "tilt" is where it faces, -1 to 1.
+static float3 chrome(float tilt) {
+    float3 sky = mix(float3(0.55, 0.60, 0.70), float3(1.0, 0.98, 0.94), smoothstep(0.1, 0.9, tilt));
+    float3 ground = mix(float3(0.05, 0.04, 0.04), float3(0.35, 0.26, 0.18), smoothstep(-1.0, -0.05, tilt));
+    return mix(ground, sky, smoothstep(-0.04, 0.06, tilt));
+}
+
+static float3 walnut(float2 p) {
+    float rings = cloud(float2(p.x * 9.0, p.y * 1.3)) * 3.0 + p.x * 14.0 + cloud(float2(p.x * 2.0, p.y * 0.6)) * 5.0;
+    float3 wood = mix(float3(0.17, 0.08, 0.04), float3(0.38, 0.20, 0.09), 0.5 + 0.5 * sin(rings * 2.2));
+    return wood * (0.80 + 0.30 * cloud(float2(p.x * 240.0, p.y * 6.0)));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float point = 2.0 / s.resolution.y;
+    float wide = 0.60, spring = 0.24, foot = -0.80;
+    float outer = arch(p, wide, spring, foot);
+    float turn = s.time * 0.04 + s.flow * 0.03;
+    // How far along the arch a point is, from the foot of a side up to the top: the same on both sides.
+    float along = p.y < spring ? p.y - foot : (spring - foot) + wide * atan2(p.y - spring, abs(p.x));
+    float whole = (spring - foot) + wide * TAU / 4.0;
+    float3 lightColour = hue(turn + along * 0.22) * 0.6 + hue(turn + 0.5) * 0.4;
+
+    // The bar: a dark wall of boards, a floor of black and cream squares seen at an angle, and the
+    // colours of the machine on both.
+    float3 result = float3(0.075, 0.050, 0.040) * (0.8 + 0.2 * step(0.06, fract(p.x * 3.2))) * (0.75 + 0.25 * cloud(float2(p.x * 3.2, p.y * 30.0)));
+    result *= 0.30 + 0.5 * exp(-dot(p - float2(0.0, 0.6), p - float2(0.0, 0.6)) * 0.5);
+    result += lightColour * exp(-max(outer, 0.0) * 3.2) * (0.16 + 0.34 * s.level);
+    if (p.y < -0.84) {
+        float depth = 0.10 / (-0.82 - p.y);
+        float2 tile = float2(p.x * depth * 2.2, depth * 2.6);
+        float check = fmod(floor(tile.x) + floor(tile.y), 2.0);
+        float3 ground = mix(float3(0.035), float3(0.42, 0.38, 0.30), check < 0.0 ? -check : check) * smoothstep(9.0, 1.0, depth);
+        // The machine is seen in the polished floor.
+        ground *= 0.45 + 0.55 * exp(-abs(p.x) * 1.2);
+        ground += hue(turn + 0.1 * p.x) * 0.5 * exp(-abs(p.x) * 2.4) * smoothstep(-1.0, -0.84, p.y) * (0.25 + 0.6 * s.level);
+        result = ground;
+    }
+    // Its shadow on the wall.
+    result *= 0.55 + 0.45 * smoothstep(-0.02, 0.16, arch(p - float2(0.06, -0.03), wide, spring, foot));
+    // The plinth it stands on: black, with a chrome band.
+    float plinth = plate(p - float2(0.0, -0.82), float2(0.66, 0.04), 0.012);
+    float3 base = float3(0.035, 0.03, 0.03) * (0.6 + 1.0 * smoothstep(-0.86, -0.78, p.y));
+    if (abs(p.y + 0.80) < 0.012) { base = chrome((p.y + 0.80) / 0.012) * 0.9; }
+    result = mix(result, base, smoothstep(point, -point, plinth));
+
+    if (outer < point) {
+        float inward = -outer;
+        float3 shown;
+        // From the outside in: a cabinet of walnut, a chrome bead, the arch of coloured plastic, another bead, then the front.
+        if (inward < 0.050) {
+            float across = inward / 0.050;
+            shown = walnut(p) * (0.35 + 0.95 * sin(across * 3.14159) * (0.6 + 0.4 * smoothstep(-0.8, 0.9, p.y)));
+            shown += float3(0.5, 0.35, 0.2) * pow(sin(across * 3.14159), 8.0) * 0.25 * smoothstep(0.2, 0.9, p.y);
+        } else if (inward < 0.066) {
+            shown = chrome(1.0 - (inward - 0.050) / 0.008 + 0.3 * sin(along * 3.0)) ;
+        } else if (inward < 0.196) {
+            // The plastic: lit from behind, each stretch of the arch in its own colour that slowly goes round;
+            // it is ribbed across, and brighter where its lamps are.
+            float across = (inward - 0.066) / 0.13;                         // 0 outside, 1 inside
+            float stretch = floor(along / whole * 5.0);
+            float within = fract(along / whole * 5.0);
+            float loud = spectrum(s, 0.08 + 0.16 * stretch);
+            float3 colour = hue(turn * 2.0 + stretch * 0.17 + 0.05 * sin(s.time * 0.7 + stretch));
+            colour = mix(colour, float3(1.0, 0.85, 0.5), 0.18);
+            float lamps = 0.55 + 0.45 * sin(within * 3.14159);
+            shown = colour * (0.35 + 0.55 * lamps + 1.0 * loud) * (0.70 + 0.30 * sin(across * 3.14159));
+            shown *= 0.86 + 0.14 * sin(along * 260.0);
+            // A chrome clasp between two stretches.
+            if (within < 0.035 || within > 0.965) { shown = chrome(sin(across * 9.0)) * 0.85; }
+            // Two tubes of liquid run the length of it, with bubbles that rise faster when the music is loud.
+            for (int i = 0; i < 2; i++) {
+                float tube = (across - (0.30 + 0.40 * float(i))) / 0.085;
+                if (abs(tube) < 1.0) {
+                    float3 liquid = mix(colour, float3(1.0), 0.45) * (0.75 + 0.5 * sqrt(1.0 - tube * tube));
+                    liquid += float3(1.0) * smoothstep(0.25, 0.0, abs(tube + 0.45)) * 0.5;       // the glass shines along one side
+                    float rising = along * 26.0 - s.time * (2.2 + 1.0 * float(i)) - s.flow * 4.0;
+                    float bubble = chance(float2(floor(rising), float(i) + 3.0 * step(0.0, p.x)));
+                    float2 inBubble = float2(tube - (bubble - 0.5) * 0.9, (fract(rising) - 0.5) * 2.2);
+                    float ball = length(inBubble) / (0.22 + 0.25 * bubble);
+                    if (bubble > 0.35 && ball < 1.0) { liquid = mix(liquid * 0.75, float3(1.0), smoothstep(0.6, 1.0, ball) * 0.8 + 0.15); }
+                    shown = mix(shown, liquid, smoothstep(1.0, 0.85, abs(tube)));
+                }
+            }
+        } else if (inward < 0.212) {
+            shown = chrome(1.0 - (inward - 0.196) / 0.008);
+        } else {
+            // The front, inside the arch.
+            float inner = arch(p, wide - 0.212, spring, foot + 0.05);
+            shown = float3(0.03, 0.022, 0.02);
+            if (p.y > 0.20) {
+                // The window: the record on its table, seen from the front and a little above, under a warm lamp.
+                float3 back = float3(0.20, 0.07, 0.04) * (0.5 + 0.8 * smoothstep(0.2, 0.75, p.y)) + lightColour * 0.10;
+                // A fan of pleated cloth behind.
+                back *= 0.75 + 0.25 * sin(atan2(p.x, p.y - 0.15) * 40.0);
+                // The other records wait in a row, on edge.
+                if (p.y < 0.335 && p.y > 0.29 && abs(p.x) < 0.33) { back = float3(0.02) + float3(0.25, 0.22, 0.20) * step(0.75, fract(p.x * 60.0)); }
+                float2 disc = float2(p.x, (p.y - 0.44) / 0.34);
+                float far = length(disc);
+                if (far < 0.215) { back = chrome(-disc.y / 0.215 * 0.8 - 0.1) * 0.55; }                     // the rim of the table
+                if (far < 0.20) {
+                    float spin = atan2(disc.y, disc.x) + s.time * 3.5;
+                    float3 vinyl = float3(0.012) + float3(0.10, 0.10, 0.11) * pow(abs(sin(atan2(disc.y, disc.x) - 0.6)), 14.0) * (0.6 + 0.4 * sin(far * 900.0));
+                    vinyl += lightColour * 0.10 * pow(abs(sin(atan2(disc.y, disc.x) + 1.2)), 10.0);
+                    if (far < 0.075) { vinyl = mix(float3(0.80, 0.16, 0.10), float3(0.95, 0.85, 0.6), step(0.55, fract(spin / TAU * 3.0)) * step(0.03, far) * 0.6) * (0.7 + 0.4 * disc.y / 0.075); }
+                    if (far < 0.012) { vinyl = chrome(0.6); }
+                    back = vinyl;
+                }
+                // The arm, from its pivot on the right to the record; it trembles with the music.
+                float2 pivot = float2(0.27, 0.50), needle = float2(0.11 + 0.01 * s.level, 0.43);
+                float2 reach = needle - pivot;
+                float where = clamp(dot(p - pivot, reach) / dot(reach, reach), 0.0, 1.0);
+                float arm = length(p - pivot - reach * where) - 0.010;
+                back = mix(back, chrome(0.5 - (p.y - pivot.y - reach.y * where) / 0.010), smoothstep(point, -point, arm));
+                back = mix(back, chrome(0.3 + (p.y - pivot.y) * 20.0), smoothstep(point, -point, length(p - pivot) - 0.03));
+                back = mix(back, float3(0.75, 0.10, 0.08), smoothstep(point, -point, plate(p - needle, float2(0.028, 0.016), 0.005)));
+                // The glass over it all: a pale sheen across the upper left.
+                back += float3(0.20, 0.20, 0.22) * smoothstep(0.10, 0.0, abs(p.y - 0.62 - p.x * 0.5)) * smoothstep(0.1, -0.3, p.x) * 0.35;
+                back *= 0.45 + 0.55 * smoothstep(0.0, 0.06, -inner);
+                shown = back;
+            } else if (p.y > 0.02) {
+                // The desk: a strip of title cards under glass, and a row of keys, each lit by its part of the music.
+                shown = chrome((p.y - 0.11) / 0.09 * 0.9);
+                float2 card = float2(fract((p.x + 0.36) / 0.09), (p.y - 0.135) / 0.045);
+                if (abs(p.x) < 0.36 && abs(card.y) < 1.0 && card.x > 0.06 && card.x < 0.94) {
+                    float written = step(0.5, fract(card.y * 2.0 + 0.5)) * step(0.3, chance(floor(float2((p.x + 0.36) / 0.09, card.y * 2.0 + 7.0)))) * step(0.15, card.x) * step(card.x, 0.5 + 0.4 * chance(floor(float2((p.x + 0.36) / 0.09, card.y * 2.0))));
+                    shown = mix(float3(0.92, 0.86, 0.70), float3(0.55, 0.12, 0.10), written * step(abs(fract(card.y * 2.0 + 0.5) - 0.75), 0.12)) * (0.85 + 0.25 * s.level);
+                }
+                float key = floor((p.x + 0.36) / 0.045);
+                float2 inKey = float2(fract((p.x + 0.36) / 0.045) - 0.5, (p.y - 0.055) / 0.022);
+                if (abs(p.x) < 0.36 && abs(inKey.y) < 1.0 && abs(inKey.x) < 0.38) {
+                    float loud = spectrum(s, key / 16.0 * 0.9);
+                    float pressed = smoothstep(0.5, 0.8, loud);
+                    shown = mix(float3(0.90, 0.84, 0.70), hue(turn + key * 0.06), 0.25 + 0.75 * pressed) * (0.55 + 0.25 * inKey.y * (1.0 - 2.0 * pressed) + 0.9 * pressed);
+                }
+            } else {
+                // The grille: a gold cloth lit from behind by the low end, under bars of chrome that fan
+                // out from a medallion, and a chrome frame.
+                float2 g = p - float2(0.0, -0.36);
+                float weave = 0.75 + 0.25 * sin(p.x * 700.0) * sin(p.y * 700.0);
+                float3 cloth = float3(0.42, 0.27, 0.09) * weave * (0.30 + 0.5 * exp(-dot(g, g) * 5.0));
+                cloth += hue(turn + 0.08) * exp(-dot(g, g) * (9.0 - 5.0 * s.bass)) * (0.15 + 1.1 * s.bass) * weave;
+                cloth += float3(1.0, 0.7, 0.3) * 0.25 * s.beat * exp(-dot(g, g) * 14.0);
+                shown = cloth;
+                // The bars: straight down the middle, and curving out to each side like the ribs of a shell.
+                float fan = atan2(abs(g.x), g.y + 0.62);
+                float rib = abs(fract(fan * 9.5 + 0.5) - 0.5) / 9.5 * length(float2(g.x, g.y + 0.62));
+                shown *= 0.55 + 0.45 * smoothstep(0.008, 0.024, rib + 0.006);                      // their shadow on the cloth
+                shown = mix(shown, chrome(0.9 - rib / 0.009 * 1.4 + 0.3 * g.y), smoothstep(0.009 + point, 0.009 - point, rib));
+                float medal = length(g - float2(0.0, 0.02));
+                shown *= 0.5 + 0.5 * smoothstep(0.10, 0.14, length(g - float2(0.012, 0.005)));
+                if (medal < 0.105) {
+                    shown = chrome(g.y / 0.105 + 0.25 * sin(atan2(g.y - 0.02, g.x) * 12.0) * step(0.07, medal));
+                    if (medal < 0.07) { shown = mix(float3(0.55, 0.08, 0.07), float3(0.95, 0.35, 0.15), smoothstep(0.07, 0.0, medal)) * (0.6 + 1.0 * s.level) + float3(1.0) * smoothstep(0.03, 0.0, length(g - float2(-0.02, 0.045))) * 0.4; }
+                }
+                // Each side of the grille, a column of chrome with lit steps.
+                if (abs(abs(p.x) - 0.345) < 0.028) {
+                    shown = chrome(sin((abs(p.x) - 0.345) / 0.028 * 1.5) * 0.9);
+                    float stair = floor((p.y + 0.74) / 0.06);
+                    if (fract((p.y + 0.74) / 0.06) > 0.25 && abs(abs(p.x) - 0.345) < 0.016) { shown = hue(turn + 0.3 + stair * 0.05) * (0.25 + 1.2 * step(stair / 12.0, peak(s, 0.1 + 0.3 * step(0.0, p.x)))); }
+                }
+                shown *= 0.5 + 0.5 * smoothstep(0.0, 0.05, -inner);
+            }
+            // Chrome bars part the window, the desk and the grille.
+            if (abs(p.y - 0.20) < 0.012 || abs(p.y - 0.02) < 0.012) { shown = chrome(((p.y > 0.11 ? p.y - 0.20 : p.y - 0.02)) / 0.012); }
+        }
+        // The light of the arch on what is beside it.
+        shown += lightColour * 0.05 * smoothstep(0.35, 0.2, inward) * step(0.212, inward) * (0.5 + s.level);
+        result = mix(result, shown, smoothstep(point, -point, outer));
+    }
+    // A camera in a dark bar: the lights bloom a little, the corners are darker, and there is grain.
+    result += lightColour * 0.05 * exp(-abs(outer + 0.13) * 14.0) * (0.5 + s.level);
+    result *= 1.0 - 0.9 * dot(uv - 0.5, uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 4.0;
+    result += (chance(uv * s.resolution + fract(s.time) * 61.0) - 0.5) * 0.018;
+    return float4(result, 1.0);
+}

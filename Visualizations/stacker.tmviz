@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Falling blocks
 // author: TuneMender
-// about: A game of falling pieces that plays itself: each piece turns, slides and drops into its place, full lines flash and go, and the next piece waits in its box. Under the well, ten columns of blocks rise and fall with the music, which also sets the pace.
+// about: A game of falling pieces that plays itself: each piece turns, slides and drops into its place, full lines flash and go, and the next piece waits in its box. At the bottom of the well, ten columns of blocks rise and fall with the music, which also sets the pace; the game is played on top of them.
 
 constant int LAYOUTS = 8;
 constant int layout[320] = { 3, 0, 0, 0, 0, 6, 5, 5, 1, 1, 3, 2, 2, 2, 6, 6, 6, 5, 5, 1, 3, 3, 4, 2, 7, 7, 8, 8, 9, 1, 4, 4, 4, 7, 7, 8, 8, 9, 9, 9, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 1, 3, 3, 3, 6, 6, 4, 4, 4, 9, 1, 5, 5, 3, 7, 6, 6, 8, 4, 9, 5, 5, 7, 7, 7, 8, 8, 8, 9, 9, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 3, 3, 3, 5, 5, 5, 5, 7, 7, 0, 4, 4, 3, 6, 6, 8, 7, 7, 9, 0, 4, 4, 6, 6, 8, 8, 8, 9, 9, 9, 6, 6, 3, 3, 4, 0, 0, 0, 2, 1, 7, 6, 3, 4, 4, 0, 2, 2, 2, 1, 7, 6, 3, 4, 5, 5, 5, 9, 9, 1, 7, 7, 8, 8, 8, 8, 5, 9, 9, 1, 6, 7, 7, 2, 1, 1, 0, 0, 0, 0, 6, 9, 7, 2, 1, 1, 3, 3, 3, 5, 6, 9, 7, 2, 4, 4, 8, 3, 5, 5, 6, 9, 9, 2, 4, 4, 8, 8, 8, 5, 1, 8, 3, 2, 2, 2, 2, 0, 0, 0, 1, 8, 3, 3, 3, 4, 4, 5, 5, 0, 1, 8, 8, 9, 4, 4, 5, 5, 6, 6, 1, 9, 9, 9, 7, 7, 7, 7, 6, 6, 2, 1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2, 1, 5, 5, 0, 4, 4, 3, 8, 8, 8, 5, 5, 7, 4, 4, 6, 6, 8, 9, 9, 9, 9, 7, 7, 7, 6, 6, 0, 0, 3, 2, 2, 2, 1, 1, 1, 6, 0, 3, 3, 3, 2, 5, 4, 4, 1, 6, 0, 7, 7, 5, 5, 5, 8, 4, 4, 6, 7, 7, 9, 9, 9, 9, 8, 8, 8, 6 };
@@ -28,10 +28,11 @@ static int piece(int which, int x, int y) {
 
 float4 scene(Scene s, float2 uv) {
     float rows = 28.0;
-    float2 q = float2((uv.x - 0.5) * s.aspect * rows + 5.0, uv.y * rows - 9.0);
+    float2 q = float2((uv.x - 0.5) * s.aspect * rows + 5.0, uv.y * rows - 1.5);
     float2 cell = floor(q);
     float2 inside = fract(q) - 0.5;
-    int cx = int(cell.x), cy = int(cell.y);
+    // The seven rows at the bottom of the well are the columns of the music; the game is played over them.
+    int cx = int(cell.x), cy = int(cell.y) - 7;
     float3 result = float3(0.02, 0.02, 0.05) + hue(0.65 + s.time * 0.01) * 0.05 * (1.0 - uv.y);
 
     // The game: twelve steps to a game, ten pieces then the lines that flash and go.
@@ -44,13 +45,14 @@ float4 scene(Scene s, float2 uv) {
     int after = int(chance(float2(game + 1.0, 3.0)) * float(LAYOUTS)) % LAYOUTS;
     bool afterMirrored = chance(float2(game + 1.0, 5.0)) > 0.5;
 
-    // Under the well, the columns of the music.
-    if (cx >= 0 && cx < 10 && cy <= -2) {
+    // At the bottom of the well, the columns of the music.
+    if (cx >= 0 && cx < 10 && cy < 0 && cy >= -7) {
         float band = (float(cx) + 0.5) / 10.0 * 0.85;
         float loud = spectrum(s, band);
         float tall = floor(peak(s, band) * 6.99);
-        float up = cell.y + 9.0;
-        if (up >= 0.0 && up <= tall) {
+        float up = cell.y;
+        result = float3(0.01, 0.01, 0.025) + float3(0.03) * smoothstep(0.46, 0.5, max(abs(inside.x), abs(inside.y)));
+        if (up <= tall) {
             float3 colour = hue(0.55 + 0.045 * float(cx) + 0.03 * up + s.time * 0.02);
             result = block(inside, colour) * (0.45 + 0.9 * loud);
             if (up == tall) { result = mix(result, block(inside, float3(1.0)), 0.6 * s.beat); }
@@ -58,7 +60,7 @@ float4 scene(Scene s, float2 uv) {
         return float4(result, 1.0);
     }
     // The box of the next piece, right of the well.
-    float2 box = q - float2(14.5, 12.5);
+    float2 box = q - float2(14.5, 20.5);
     if (abs(box.x) < 3.0 && abs(box.y) < 3.0) {
         result = float3(0.01, 0.01, 0.025);
         if (max(abs(box.x), abs(box.y)) > 2.82) { result = float3(0.20, 0.21, 0.26); }
@@ -73,7 +75,7 @@ float4 scene(Scene s, float2 uv) {
     }
     if (cx < 0 || cx > 9 || cy < 0 || cy > 17) {
         // The wall of the well: grey blocks on its sides and under it.
-        if (cx >= -1 && cx <= 10 && cy >= -1 && cy <= 17) { result = block(inside, float3(0.20, 0.21, 0.26)); }
+        if (cx >= -1 && cx <= 10 && cy >= -8 && cy <= 17) { result = block(inside, float3(0.20, 0.21, 0.26)); }
         return float4(result, 1.0);
     }
     result = float3(0.01, 0.01, 0.025) + float3(0.03) * smoothstep(0.46, 0.5, max(abs(inside.x), abs(inside.y)));

@@ -20,8 +20,8 @@ static float blend(float a, float b, float k) {
 
 // The outline of the controller: a bar, and a round grip at each end that is taller than it.
 static float shell(float2 p) {
-    float grips = min(length(p - float2(-0.80, -0.04)), length(p - float2(0.80, -0.04))) - 0.46;
-    return blend(plate(p - float2(0.0, 0.04), float2(0.80, 0.34), 0.06), grips, 0.08);
+    float grips = min(length(p - float2(-0.74, -0.04)), length(p - float2(0.74, -0.04))) - 0.52;
+    return blend(plate(p - float2(0.0, 0.03), float2(0.74, 0.40), 0.06), grips, 0.06);
 }
 
 static float2 turnedKey(float2 k) { return float2(k.x * 0.88 + k.y * 0.47, -k.x * 0.47 + k.y * 0.88); }
@@ -34,18 +34,18 @@ static float relief(float2 p, float4 press, float2 lean) {
     // The shell: its edge is a quarter of a circle, its top almost flat, a little domed.
     float edge = clamp(-body / 0.075, 0.0, 1.0);
     float h = 0.075 * sqrt(1.0 - (1.0 - edge) * (1.0 - edge)) + 0.012 * (1.0 - dot(p * float2(0.5, 1.2), p * float2(0.5, 1.2)));
-    float2 r = p - float2(0.80, -0.04), l = p - float2(-0.80, -0.04);
+    float2 r = p - float2(0.74, -0.04), l = p - float2(-0.74, -0.04);
     // The round dish of the buttons, sunk a little.
-    h -= 0.008 * smoothstep(0.375, 0.36, length(r));
+    h -= 0.008 * smoothstep(0.435, 0.42, length(r));
     for (int i = 0; i < 4; i++) {
         float angle = float(i) * TAU / 4.0 + TAU / 8.0;
-        float far = length(r - float2(cos(angle), sin(angle)) * 0.205) / 0.098;
+        float far = length(r - float2(cos(angle), sin(angle)) * 0.235) / 0.098;
         // A ring sunk round each button, then the button: a low dome with a soft edge.
         h -= 0.006 * smoothstep(1.22, 1.10, far) * smoothstep(0.98, 1.06, far);
         if (far < 1.0) { h += (0.030 * (1.0 - press[i] * 0.7)) * (0.55 + 0.45 * sqrt(1.0 - far * far)) * smoothstep(1.0, 0.90, far); }
     }
     // The cross: sunk in a round dish, a plateau with soft edges that tips the way it is pushed.
-    h -= 0.006 * smoothstep(0.29, 0.275, length(l));
+    h -= 0.006 * smoothstep(0.33, 0.315, length(l));
     float arms = min(plate(l, float2(0.205, 0.070), 0.018), plate(l, float2(0.070, 0.205), 0.018));
     float up = smoothstep(0.0, -0.022, arms);
     h += up * (0.026 - 0.05 * dot(l, lean) - 0.010 * smoothstep(0.075, 0.03, length(l)));
@@ -64,7 +64,7 @@ float4 scene(Scene s, float2 uv) {
     // What the music does to it.
     float4 press;
     float3 glowing = float3(0.0);
-    float2 r = p - float2(0.80, -0.04), l = p - float2(-0.80, -0.04);
+    float2 r = p - float2(0.74, -0.04), l = p - float2(-0.74, -0.04);
     for (int i = 0; i < 4; i++) { press[i] = smoothstep(0.45, 0.85, spectrum(s, 0.06 + 0.22 * float(i))); }
     float way = floor(s.time * 1.5 + s.flow) * TAU / 4.0;
     float2 lean = float2(cos(way), sin(way)) * smoothstep(0.15, 0.6, s.bass);
@@ -74,22 +74,22 @@ float4 scene(Scene s, float2 uv) {
     float3 desk = float3(0.105, 0.070, 0.050) * (0.86 + 0.10 * fibre + 0.04 * chance(floor(p * 500.0)));
     desk *= 0.35 + 0.95 * exp(-dot(p - float2(-0.5, 0.35), p - float2(-0.5, 0.35)) * 0.45);
     float body = shell(p);
-    float under = shell(p * float2(0.94, 0.90));
+    float under = shell(p * float2(0.94, 0.92));
     desk += hue(0.70 + s.time * 0.015 + 0.10 * p.x) * exp(-max(under, 0.0) * 9.0) * (0.10 + 0.55 * s.level + 0.35 * s.beat);
     // Its shadow: close and dark under it, long and soft away from the lamp.
     desk *= 0.25 + 0.75 * smoothstep(-0.02, 0.20, shell(p - float2(0.07, -0.08)));
     desk *= 0.55 + 0.45 * smoothstep(0.0, 0.035, body);
     float3 result = desk;
     // The cable leaves by the middle of the top and lies in a curve on the desk.
-    float bend = 0.05 * sin(p.y * 4.0 + 0.6) + 0.10 * (p.y - 0.38) * (p.y - 0.38);
+    float bend = 0.05 * sin(p.y * 4.0 + 0.6) + 0.10 * (p.y - 0.44) * (p.y - 0.44);
     float cable = abs(p.x - bend) - 0.020;
-    if (p.y > 0.36) {
+    if (p.y > 0.42) {
         result *= 0.6 + 0.4 * smoothstep(0.0, 0.05, abs(p.x - bend - 0.03) - 0.02);
         float across = (p.x - bend) / 0.020;
         float3 rubber = float3(0.075, 0.075, 0.080) * (0.6 + 0.9 * smoothstep(1.0, -0.6, across)) * sqrt(max(0.0, 1.0 - across * across * 0.8));
         result = mix(result, rubber, smoothstep(point, -point, cable));
     }
-    float collar = plate(p - float2(0.03, 0.40), float2(0.045, 0.035), 0.012);
+    float collar = plate(p - float2(0.03, 0.455), float2(0.045, 0.035), 0.012);
     result = mix(result, float3(0.10, 0.10, 0.11) * (0.8 + 0.5 * smoothstep(0.04, -0.04, p.x - 0.03)), smoothstep(point, -point, collar));
 
     if (body < point) {
@@ -109,15 +109,15 @@ float4 scene(Scene s, float2 uv) {
         float rough = 0.10;
         colour *= 0.97 + 0.03 * chance(floor(p * 520.0));         // its grain
         // A band of darker grey over the middle, with the two halves of the shell meeting below it.
-        float band = plate(p - float2(0.0, 0.215), float2(0.40, 0.085), 0.03);
+        float band = plate(p - float2(0.0, 0.27), float2(0.36, 0.10), 0.03);
         colour = mix(colour, float3(0.40, 0.40, 0.43), smoothstep(point, -point, band));
-        colour = mix(colour, float3(0.36, 0.36, 0.39), smoothstep(0.365 + point, 0.365 - point, length(r)));
-        colour = mix(colour, colour * 0.90, smoothstep(0.282 + point, 0.282 - point, length(l)));
+        colour = mix(colour, float3(0.36, 0.36, 0.39), smoothstep(0.425 + point, 0.425 - point, length(r)));
+        colour = mix(colour, colour * 0.90, smoothstep(0.322 + point, 0.322 - point, length(l)));
         float lit = 0.0;
         float3 inner = float3(0.0);
         for (int i = 0; i < 4; i++) {
             float angle = float(i) * TAU / 4.0 + TAU / 8.0;
-            float2 b = r - float2(cos(angle), sin(angle)) * 0.205;
+            float2 b = r - float2(cos(angle), sin(angle)) * 0.235;
             float far = length(b) / 0.098;
             float3 paint = i == 0 ? float3(0.70, 0.10, 0.13) : (i == 1 ? float3(0.80, 0.60, 0.08) : (i == 2 ? float3(0.10, 0.42, 0.22) : float3(0.12, 0.24, 0.62)));
             float loud = spectrum(s, 0.06 + 0.22 * float(i));
