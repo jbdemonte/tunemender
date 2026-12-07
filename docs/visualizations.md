@@ -203,7 +203,7 @@ A position must only ever grow: `s.flow` is that position, already added up for 
 | `curve(s, x)` | `float2`, -1 to 1 | The same signal with its roughness smoothed away: a supple line where `wave` gives a jagged one. |
 | `history(s, x, age)` | `float`, 0 to 1 | The spectrum of the recent past: `age` 0 is now, `age` 1 is about four seconds ago. |
 | `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
-| `title(s, uv)` | `float`, 0 to 1 | The name of the track, written by hand: how much ink there is at `uv`. `uv` goes from 0 to 1 across a strip eight times as wide as it is tall; 0 outside it or when nothing plays. |
+| `title(s, uv)` | `float`, 0 to 1 | The name of the track, written by hand: how much ink there is at `uv`. `uv` goes from 0 to 1 across a strip eight times as wide as it is tall, with the writing in the middle of it; 0 outside it or when nothing plays. |
 | `artist(s, uv)` | `float`, 0 to 1 | The name of who plays it, written the same way on a strip of the same shape. |
 | `previous(s, uv)` | `float4` | What this scene drew the frame before, at `uv`. Needs `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` with the origin in the middle and square units. |

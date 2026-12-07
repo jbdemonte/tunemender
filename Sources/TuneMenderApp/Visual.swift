@@ -682,7 +682,7 @@ final class Graphics {
         historyTexture?.replace(region: MTLRegionMake2D(0, head, Graphics.bands, 1), mipmapLevel: 0, withBytes: &row, bytesPerRow: Graphics.bands * 4)
     }
 
-    /// Writes the two names in a hand, each on its strip, as large as fits.
+    /// Writes the two names in a hand, each in the middle of its strip, as large as fits.
     func setWords(title: String, artist: String) {
         let width = Graphics.wordsWidth, strip = Graphics.wordsHeight, height = strip * 2
         var bytes = [UInt8](repeating: 0, count: width * height)
@@ -703,7 +703,8 @@ final class Graphics {
                     }
                 }
                 // The first row of the bytes is the top of the picture: the title goes in the upper strip.
-                context.textPosition = CGPoint(x: 20, y: CGFloat(index == 0 ? strip : 0) + CGFloat(strip) * 0.30)
+                let across = (Double(width) - CTLineGetTypographicBounds(line, nil, nil, nil)) / 2
+                context.textPosition = CGPoint(x: max(20, across), y: CGFloat(index == 0 ? strip : 0) + CGFloat(strip) * 0.30)
                 CTLineDraw(line, context)
             }
         }

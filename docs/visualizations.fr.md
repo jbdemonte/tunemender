@@ -209,7 +209,7 @@ vous.
 | `curve(s, x)` | `float2`, -1 à 1 | Le même signal, débarrassé de ses aspérités : une ligne souple là où `wave` donne une ligne hérissée. |
 | `history(s, x, age)` | `float`, 0 à 1 | Le spectre du passé récent : `age` 0 est maintenant, `age` 1 il y a environ quatre secondes. |
 | `cover(s, uv)` | `float4` | La pochette du morceau en `uv` (0 à 1). Son quatrième nombre (`.a`) vaut 0 hors de la pochette ou quand le morceau n'en a pas. |
-| `title(s, uv)` | `float`, 0 à 1 | Le titre du morceau, écrit à la main : la quantité d'encre en `uv`. `uv` va de 0 à 1 sur une bande huit fois plus large que haute ; 0 en dehors ou quand rien ne joue. |
+| `title(s, uv)` | `float`, 0 à 1 | Le titre du morceau, écrit à la main : la quantité d'encre en `uv`. `uv` va de 0 à 1 sur une bande huit fois plus large que haute, l'écriture au milieu ; 0 en dehors ou quand rien ne joue. |
 | `artist(s, uv)` | `float`, 0 à 1 | Le nom de l'interprète, écrit de la même façon sur une bande de même forme. |
 | `previous(s, uv)` | `float4` | Ce que la scène a dessiné à l'image d'avant, en `uv`. Demande `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` avec l'origine au milieu et des unités carrées. |

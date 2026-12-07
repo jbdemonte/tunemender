@@ -197,7 +197,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     }
 
     // The name of the track, written by hand: how much ink there is at uv, from 0 to 1.
-    // uv goes from 0 to 1 across a strip eight times as wide as it is tall; the writing starts on the left.
+    // uv goes from 0 to 1 across a strip eight times as wide as it is tall; the writing is in the middle of it.
     static float title(Scene s, float2 uv) {
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
         return s.tm_words.sample(s.tm_sampler, float2(uv.x, (1.0 - uv.y) * 0.5)).r;
