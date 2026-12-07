@@ -595,26 +595,35 @@ final class Graphics {
         if let entry = compiled[scene.id], entry.source == scene.source { return }
         compiled[scene.id] = (scene.source, .pending)
         let id = scene.id, source = scene.source, format = Graphics.sceneFormat
+        // The pipeline is not built inside the answer of the compiler: that answer comes on the
+        // compiler's own queue, and building there while the main thread also waits for the
+        // compiler locks both for good.
+        let building = Graphics.building
         device.makeLibrary(source: scene.metalSource, options: nil) { library, error in
-            var state: MTLRenderPipelineState?
-            var words: String?
-            if let library, let vertex = library.makeFunction(name: "tm_vertex"), let fragment = library.makeFunction(name: "tm_fragment") {
-                let descriptor = MTLRenderPipelineDescriptor()
-                descriptor.vertexFunction = vertex
-                descriptor.fragmentFunction = fragment
-                descriptor.colorAttachments[0].pixelFormat = format
-                do { state = try device.makeRenderPipelineState(descriptor: descriptor) } catch { words = error.localizedDescription }
-            } else {
-                words = Graphics.readable(error?.localizedDescription ?? "")
-            }
-            let result = state, said = words
-            Task { @MainActor in
-                guard self.compiled[id]?.source == source else { return }
-                if let result { self.compiled[id] = (source, .ready(result)) } else { self.compiled[id] = (source, .refused) }
-                done(id, result == nil ? (said ?? "") : nil)
+            let failure = error?.localizedDescription
+            building.async {
+                var state: MTLRenderPipelineState?
+                var words: String?
+                if let library, let vertex = library.makeFunction(name: "tm_vertex"), let fragment = library.makeFunction(name: "tm_fragment") {
+                    let descriptor = MTLRenderPipelineDescriptor()
+                    descriptor.vertexFunction = vertex
+                    descriptor.fragmentFunction = fragment
+                    descriptor.colorAttachments[0].pixelFormat = format
+                    do { state = try device.makeRenderPipelineState(descriptor: descriptor) } catch { words = error.localizedDescription }
+                } else {
+                    words = Graphics.readable(failure ?? "")
+                }
+                let result = state, said = words
+                Task { @MainActor in
+                    guard self.compiled[id]?.source == source else { return }
+                    if let result { self.compiled[id] = (source, .ready(result)) } else { self.compiled[id] = (source, .refused) }
+                    done(id, result == nil ? (said ?? "") : nil)
+                }
             }
         }
     }
+
+    private nonisolated static let building = DispatchQueue(label: "tunemender.scenes", qos: .userInitiated)
 
     /// The compiler's message, without what it says of our own wrapping.
     nonisolated static func readable(_ text: String) -> String {
@@ -710,14 +719,16 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             clear(before, buffer)
             shown = scene?.id
         }
-        guard let before else { return }
+        guard var before else { return }
 
         // Another scene: the last picture of the old one stays under the new one while it fades in.
         if scene?.id != shown {
-            if let copy = buffer.makeBlitCommandEncoder() {
-                copy.copy(from: targets[current], to: before)
-                copy.endEncoding()
-            }
+            // The textures change roles; nothing is copied (a copy makes the driver build a
+            // program of its own, on this thread, the first time).
+            let last = targets[current]
+            targets[current] = before
+            before = last
+            self.before = last
             targets.forEach { clear($0, buffer) }
             shown = scene?.id
             fadeStart = CACurrentMediaTime()
