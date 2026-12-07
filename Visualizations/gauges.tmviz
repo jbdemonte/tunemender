@@ -36,15 +36,29 @@ static float word(float2 p, float2 at, float tall, int a, int b, int c) {
     return smoothstep(0.11, 0.06, d);
 }
 
-// The two letters of the maker's plate, leaning, in full strokes with round ends.
-static float letters(float2 p, float2 at, float tall) {
-    float2 q = (p - at) / tall + float2(0.0, 0.5);
-    q.x -= 0.22 * (q.y - 0.5);
-    float d = min(segment(q, float2(-0.62, 1.0), float2(-0.36, 0.0)), segment(q, float2(-0.10, 1.0), float2(-0.36, 0.0)));
-    d = min(d, min(segment(q, float2(0.12, 1.0), float2(0.12, 0.26)), segment(q, float2(0.62, 1.0), float2(0.62, 0.26))));
-    float2 bowl = q - float2(0.37, 0.26);
-    if (bowl.y < 0.0) { d = min(d, abs(length(bowl) - 0.25)); }
-    return smoothstep(0.085, 0.055, d);
+// The strokes of a figure from 0 to 9.
+static int strokesOf(int n) {
+    const int all[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+    return all[clamp(n, 0, 9)];
+}
+
+// What the needle shows, written out as a display does: a sign, one or two figures, and "db", leaning.
+static float readout(float2 p, float2 at, float tall, float decibels) {
+    int whole = int(round(abs(decibels)));
+    int mark = decibels < -0.5 ? 64 : (decibels > 0.5 ? 192 : 0);
+    float2 q = (p - at) / tall + float2(2.2, 0.5);
+    q.x -= 0.2 * (q.y - 0.5);
+    float d = 9.0;
+    if (mark != 0) { d = min(d, figure(mark, q)); }
+    q.x -= 0.84;
+    if (whole >= 10) { d = min(d, figure(strokesOf(whole / 10), q)); }
+    q.x -= 0.84;
+    d = min(d, figure(strokesOf(whole % 10), q));
+    q.x -= 1.15;
+    d = min(d, figure(94, q));       // d
+    q.x -= 0.84;
+    d = min(d, figure(124, q));      // b
+    return smoothstep(0.11, 0.06, d);
 }
 
 static float3 meter(Scene s, float2 p, float value) {
@@ -83,11 +97,26 @@ static float3 meter(Scene s, float2 p, float value) {
     marksInk += word(p, a3, tall, 64, 109, 0);          // -5
     marksInk += word(p, a4, tall, 64, 79, 0);          // -3
     float redInk = word(p, a5, tall, 63, 0, 0) + word(p, a6, tall, 192, 79, 0);   // 0  +3
-    marksInk += letters(p, float2(0.0, -0.17), 0.13) * 0.85;                      // VU
+    // Under the scale, the measure itself: where the needle is, in decibels, on the same scale.
+    float where = clamp(value * 1.15, 0.0, 1.0);
+    float decibels = where < 0.25 ? mix(-20.0, -10.0, where / 0.25)
+                   : where < 0.40 ? mix(-10.0, -7.0, (where - 0.25) / 0.15)
+                   : where < 0.52 ? mix(-7.0, -5.0, (where - 0.40) / 0.12)
+                   : where < 0.64 ? mix(-5.0, -3.0, (where - 0.52) / 0.12)
+                   : where < 0.80 ? mix(-3.0, 0.0, (where - 0.64) / 0.16)
+                   : mix(0.0, 3.0, (where - 0.80) / 0.20);
+    float measure = readout(p, float2(0.0, -0.17), 0.075, decibels);
     face = mix(face, float3(0.1, 0.07, 0.03), clamp(marksInk, 0.0, 1.0));
     face = mix(face, float3(0.75, 0.05, 0.03), clamp(redInk, 0.0, 1.0));
+    // It is shown as on a digital display let into the face: leaning figures of light on a dark glass.
+    float2 glass = abs(p - float2(0.0, -0.17)) - float2(0.26, 0.062);
+    float window = smoothstep(0.006, 0.0, max(glass.x, glass.y));
+    float3 light = decibels > 0.5 ? float3(1.0, 0.25, 0.15) : float3(0.3, 1.0, 0.8);
+    face = mix(face, float3(0.02, 0.035, 0.035), window);
+    face = mix(face, float3(0.0), smoothstep(0.012, 0.006, abs(max(glass.x, glass.y))) * 0.6);
+    face = mix(face, light, measure * window);
     // The needle and its shadow.
-    float turn = mix(-swing, swing, clamp(value * 1.15, 0.0, 1.0));
+    float turn = mix(-swing, swing, where);
     float2 tip = pivot + float2(sin(turn), cos(turn)) * 0.74;
     face *= 1.0 - 0.35 * smoothstep(0.02, 0.0, segment(p - float2(0.012, -0.012), pivot, tip));
     face = mix(face, float3(0.05, 0.03, 0.02), smoothstep(0.007, 0.003, segment(p, pivot, tip)));
