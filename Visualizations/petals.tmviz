@@ -1,0 +1,49 @@
+// tmviz 1
+// name: Petals
+// author: TuneMender
+// about: Fans of coloured rays opening around a dark globe, one for each part of the music, with loose threads around.
+
+constant float TAU = 6.2831853;
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float around = atan2(p.y, p.x) / TAU + 0.5;
+    float size = 0.24 + 0.02 * s.bass;
+    float3 result = float3(0.0);
+
+    // A faint web of rays over the whole page.
+    float web = glow(0.5 - abs(fract(around * 96.0) - 0.5), 0.05) * smoothstep(size, size + 0.4, radius) * smoothstep(1.6, 0.5, radius);
+    result += hue(around + s.time * 0.01) * web * 0.10;
+
+    // Four fans. Each opens in its own direction, as far as its band of the music is loud,
+    // and is made of fine rays.
+    for (int i = 0; i < 4; i++) {
+        float k = float(i);
+        float heading = fract(0.13 + 0.27 * k + s.time * 0.012 * (k < 1.5 ? 1.0 : -1.0));
+        float aside = abs(fract(around - heading + 0.5) - 0.5);
+        float loud = spectrum(s, 0.04 + 0.22 * k);
+        float wide = 0.10 + 0.06 * sin(s.time * 0.3 + k * 2.0);
+        float reach = size + (0.25 + 1.0 * loud) * pow(max(0.0, cos(min(aside / wide, 1.0) * 1.5708)), 0.7);
+        float body = smoothstep(reach, reach - 0.06, radius) * step(size, radius) * step(aside, wide);
+        float rays = 0.55 + 0.45 * smoothstep(0.5, 0.2, abs(fract(around * 240.0) - 0.5));
+        float3 colour = hue(0.95 + 0.17 * k + s.time * 0.008);
+        result += colour * body * rays * (0.7 + 1.0 * loud) * (1.0 - 0.55 * (radius - size) / max(reach - size, 0.01));
+        result += mix(colour, float3(1.0), 0.5) * glow(abs(radius - reach), 0.004) * step(aside, wide) * 0.6;
+    }
+    // Loose threads: the sound bent into wide loops that drift.
+    for (int j = 0; j < 3; j++) {
+        float k = float(j);
+        float2 q = p - 0.25 * float2(sin(s.time * 0.2 + k * 2.0), cos(s.time * 0.17 + k));
+        float a = atan2(q.y, q.x) / TAU + 0.5;
+        float edge = 0.62 + 0.14 * k + 0.12 * curve(s, abs(fract(a + k * 0.3) * 2.0 - 1.0) * 0.5).x + 0.08 * sin(a * TAU * 2.0 + s.time * 0.4 + k);
+        result += hue(0.2 + 0.2 * k + s.time * 0.01) * glow(abs(length(q) - edge), 0.004) * 0.8;
+    }
+    // The globe: dark, with a bright rim and a few specks.
+    float rim = glow(abs(radius - size), 0.006);
+    result = mix(result, float3(0.0), smoothstep(size, size - 0.01, radius));
+    result += float3(0.6, 0.9, 1.0) * rim * (0.7 + 0.8 * s.beat);
+    float2 cell = floor(p * 60.0);
+    result += step(0.97, fract(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453)) * 0.4 * smoothstep(size, size - 0.05, radius);
+    return float4(result, 1.0);
+}

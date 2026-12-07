@@ -1,0 +1,29 @@
+// tmviz 1
+// name: Chroma ring
+// author: TuneMender
+// about: Three rings of red, green and blue light that the music pulls apart; where they agree, the ring is white.
+
+constant float TAU = 6.2831853;
+
+// How much of one ring there is at a point: the ring is a circle that the sound bends in its own way.
+static float band(Scene s, float2 p, float phase, float part) {
+    float2 q = float2(p.x / 1.25, p.y);
+    float around = atan2(q.y, q.x);
+    float loud = spectrum(s, part);
+    float wobble = 0.05 * sin(around * 2.0 + s.time * 0.7 + phase) + 0.035 * sin(around * 3.0 - s.time * 0.9 + phase * 2.0)
+                 + 0.10 * loud * sin(around * (2.0 + floor(phase)) + s.flow + phase * 3.0);
+    float size = 0.58 + wobble * (0.5 + 1.2 * s.level);
+    float thick = 0.055 + 0.03 * loud + 0.015 * s.beat;
+    return smoothstep(thick, thick - 0.012, abs(length(q) - size));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float turn = s.time * 0.05;
+    float2 q = float2(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn));
+    float3 result = float3(band(s, q, 0.0, 0.06), band(s, q, 2.1, 0.30), band(s, q, 4.2, 0.65));
+    // The colours themselves turn over the minutes: red, green and blue become their neighbours.
+    float shift = s.time * 0.01;
+    float3 mixed = result.r * hue(shift) + result.g * hue(shift + 0.3333) + result.b * hue(shift + 0.6667);
+    return float4(min(mixed, float3(1.0)), 1.0);
+}

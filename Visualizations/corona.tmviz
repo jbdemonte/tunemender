@@ -1,0 +1,58 @@
+// tmviz 1
+// name: Corona
+// author: TuneMender
+// about: A ring of neon, cold on one side and warm on the other, bristling with the spectrum, in drifting smoke.
+
+constant float TAU = 6.2831853;
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+static float billow(float2 p) {
+    float sum = 0.0, weight = 0.5;
+    for (int i = 0; i < 4; i++) {
+        sum += cloud(p) * weight;
+        p = float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + 1.9;
+        weight *= 0.5;
+    }
+    return sum;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float around = atan2(p.y, p.x) / TAU + 0.5;
+    // Cold on the left, warm on the right; the two colours turn slowly round the ring.
+    float side = smoothstep(-0.5, 0.5, sin((around + s.time * 0.01) * TAU + 1.5708));
+    float tint = s.time * 0.004;
+    float3 cold = hue(0.52 + tint), warm = hue(0.88 + tint);
+    float3 colour = mix(cold, warm, side);
+
+    // Smoke that streams past the ring: wisps drawn along a bent flow, brighter with the music.
+    float t = s.time * 0.05 + s.flow * 0.08;
+    float2 flow = float2(billow(p * 0.9 + float2(t, 0.0)), billow(p * 0.9 + float2(3.1, t)));
+    float wisps = billow(float2(p.x * 0.7 - t * 2.0, p.y * 3.2) + flow * 2.4);
+    float threads = pow(1.0 - abs(wisps * 2.0 - 1.0), 6.0);
+    float3 result = colour * (pow(wisps, 3.0) * 0.5 + threads * 0.35) * (0.35 + 1.1 * s.level) * smoothstep(0.35, 0.8, radius);
+
+    // The ring, its glow, and the needles of the spectrum outside it.
+    float size = 0.52 + 0.02 * s.bass;
+    float count = 150.0;
+    float ray = (floor(around * count) + 0.5) / count;
+    float loud = spectrum(s, abs(ray * 2.0 - 1.0) * 0.85);
+    float outside = radius - size;
+    float needle = smoothstep(0.5, 0.2, abs(fract(around * count) - 0.5)) * step(0.0, outside) * smoothstep(0.02 + loud * 0.30, 0.0, outside);
+    result += mix(colour, float3(1.0), 0.35) * needle * (0.6 + 0.8 * loud);
+    result += mix(colour, float3(1.0), 0.6) * glow(abs(outside), 0.007) * (0.9 + 0.6 * s.beat);
+    result += colour * exp(-abs(outside) * 9.0) * 0.35 * (0.6 + s.level);
+    // Inside: a dark globe with faint veins of light.
+    float inside = smoothstep(size, size - 0.03, radius);
+    float veins = pow(1.0 - abs(billow(p * 5.0 + s.time * 0.03) * 2.0 - 1.0), 10.0);
+    result = mix(result, colour * veins * 0.18 * (0.5 + s.level), inside);
+    return float4(result, 1.0);
+}

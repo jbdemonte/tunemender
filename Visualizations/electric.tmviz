@@ -1,0 +1,29 @@
+// tmviz 1
+// name: Electric
+// author: TuneMender
+// about: The sound as arcs of blue electricity along a wire: white at the core, with a wide cold glow.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 blue = mix(float3(0.1, 0.55, 1.0), hue(0.55 + s.time * 0.004), 0.4);
+    float3 result = float3(0.0);
+    // Five arcs: the sound read at five places, each with its own slow sway. The first is the strongest.
+    for (int i = 0; i < 5; i++) {
+        float k = float(i);
+        float strength = 1.0 - 0.16 * k;
+        float sway = 0.07 * sin(uv.x * (3.0 + k) + s.time * (0.6 + 0.2 * k) + k * 1.9);
+        float y = (curve(s, fract(uv.x * 0.7 + k * 0.21)).x * (0.75 - 0.08 * k) + sway) * (0.5 + 0.9 * s.level);
+        // A measure of the slope, so that a steep part of the arc is not thinner than a flat one.
+        float ahead = (curve(s, fract((uv.x + 0.004) * 0.7 + k * 0.21)).x * (0.75 - 0.08 * k)) * (0.5 + 0.9 * s.level);
+        float slope = (ahead - (y - sway * (0.5 + 0.9 * s.level))) / (0.004 * 2.0 * s.aspect);
+        float apart = abs(p.y - y);
+        float away = apart / sqrt(1.0 + min(slope * slope, 9.0));
+        result += float3(1.0) * smoothstep(0.006, 0.002, away) * strength * 0.9;
+        result += blue * exp(-mix(away, apart, 0.5) * 38.0) * 0.75 * strength;
+        result += blue * exp(-apart * 9.0) * 0.16 * strength * (0.6 + s.beat);
+    }
+    // The wire itself.
+    result += float3(0.85, 0.95, 1.0) * smoothstep(0.004, 0.0015, abs(p.y)) * 0.9;
+    result += blue * exp(-abs(p.y) * 30.0) * 0.5;
+    return float4(result, 1.0);
+}

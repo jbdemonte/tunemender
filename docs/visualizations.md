@@ -1,6 +1,6 @@
 # Writing a visualization for TuneMender
 
-A visualization (a *scene*) is one small text file. TuneMender ships with sixty-three of them, and
+A visualization (a *scene*) is one small text file. TuneMender ships with sixty-eight of them, and
 they are made exactly like the one you are about to write: nothing here is reserved to the app.
 
 You do not need to have written a line of graphics code before. Follow "Your first scene" and
@@ -480,6 +480,6 @@ message instead of drawing them wrong.
 ## Examples to read
 
 Three scenes written to be read, each line explained, are in
-[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The sixty-three
+[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The sixty-eight
 supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
 are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

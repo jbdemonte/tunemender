@@ -9,23 +9,42 @@ static float segment(float2 p, float2 a, float2 b) {
     return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
 }
 
-// A sign of three points by five, from its fifteen dots written as a number; q goes from 0 to 1 in its box.
-static float sign5(int dots, float2 q) {
-    if (q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) { return 0.0; }
-    int place = int(floor((1.0 - q.y) * 5.0)) * 3 + int(floor(q.x * 3.0));
-    return float((dots >> (14 - place)) & 1);
+// How far q is from a figure drawn with the strokes of a pocket calculator; q is in a box 0.5 wide and 1 tall.
+// "strokes" says which are drawn: 1 top, 2 upper right, 4 lower right, 8 bottom, 16 lower left,
+// 32 upper left, 64 middle, 128 a short upright in the middle (for a plus).
+static float figure(int strokes, float2 q) {
+    float d = 9.0;
+    if ((strokes & 1) != 0) { d = min(d, segment(q, float2(0.0, 1.0), float2(0.5, 1.0))); }
+    if ((strokes & 2) != 0) { d = min(d, segment(q, float2(0.5, 1.0), float2(0.5, 0.5))); }
+    if ((strokes & 4) != 0) { d = min(d, segment(q, float2(0.5, 0.5), float2(0.5, 0.0))); }
+    if ((strokes & 8) != 0) { d = min(d, segment(q, float2(0.0, 0.0), float2(0.5, 0.0))); }
+    if ((strokes & 16) != 0) { d = min(d, segment(q, float2(0.0, 0.5), float2(0.0, 0.0))); }
+    if ((strokes & 32) != 0) { d = min(d, segment(q, float2(0.0, 1.0), float2(0.0, 0.5))); }
+    if ((strokes & 64) != 0) { d = min(d, segment(q, float2(0.05, 0.5), float2(0.45, 0.5))); }
+    if ((strokes & 128) != 0) { d = min(d, segment(q, float2(0.25, 0.28), float2(0.25, 0.72))); }
+    return d;
 }
 
-// Up to three signs side by side, centred on a point; 0 for none.
+// Up to three figures side by side, centred on a point; 0 for none. Thin round strokes, as printed.
 static float word(float2 p, float2 at, float tall, int a, int b, int c) {
-    float wide = tall * 0.6;
     float count = (a != 0 ? 1.0 : 0.0) + (b != 0 ? 1.0 : 0.0) + (c != 0 ? 1.0 : 0.0);
-    float2 q = (p - at) / float2(wide, tall) + float2(count * 0.62, 0.5);
-    float ink = 0.0;
-    if (a != 0) { ink += sign5(a, q); q.x -= 1.25; }
-    if (b != 0) { ink += sign5(b, q); q.x -= 1.25; }
-    if (c != 0) { ink += sign5(c, q); }
-    return ink;
+    float2 q = (p - at) / tall + float2(count * 0.42 - 0.08, 0.5);
+    float d = 9.0;
+    if (a != 0) { d = min(d, figure(a, q)); q.x -= 0.84; }
+    if (b != 0) { d = min(d, figure(b, q)); q.x -= 0.84; }
+    if (c != 0) { d = min(d, figure(c, q)); }
+    return smoothstep(0.11, 0.06, d);
+}
+
+// The two letters of the maker's plate, leaning, in full strokes with round ends.
+static float letters(float2 p, float2 at, float tall) {
+    float2 q = (p - at) / tall + float2(0.0, 0.5);
+    q.x -= 0.22 * (q.y - 0.5);
+    float d = min(segment(q, float2(-0.62, 1.0), float2(-0.36, 0.0)), segment(q, float2(-0.10, 1.0), float2(-0.36, 0.0)));
+    d = min(d, min(segment(q, float2(0.12, 1.0), float2(0.12, 0.26)), segment(q, float2(0.62, 1.0), float2(0.62, 0.26))));
+    float2 bowl = q - float2(0.37, 0.26);
+    if (bowl.y < 0.0) { d = min(d, abs(length(bowl) - 0.25)); }
+    return smoothstep(0.085, 0.055, d);
 }
 
 static float3 meter(Scene s, float2 p, float value) {
@@ -50,7 +69,7 @@ static float3 meter(Scene s, float2 p, float value) {
     face = mix(face, float3(0.75, 0.05, 0.03), red * step(0.60, radius) * step(radius, 0.63) * 0.9);
     // The values of the scale, in decibels as on a real one: -20 -10 -7 -5 -3 0 +3, and the two letters.
     float marksInk = 0.0;
-    float tall = 0.045;
+    float tall = 0.042;
     float2 a0 = pivot + float2(sin(-swing), cos(-swing)) * 0.53;
     float2 a1 = pivot + float2(sin(-swing * 0.5), cos(-swing * 0.5)) * 0.53;
     float2 a2 = pivot + float2(sin(-swing * 0.2), cos(-swing * 0.2)) * 0.53;
@@ -58,13 +77,13 @@ static float3 meter(Scene s, float2 p, float value) {
     float2 a4 = pivot + float2(sin(swing * 0.28), cos(swing * 0.28)) * 0.53;
     float2 a5 = pivot + float2(sin(swing * 0.6), cos(swing * 0.6)) * 0.53;
     float2 a6 = pivot + float2(sin(swing), cos(swing)) * 0.53;
-    marksInk += word(p, a0, tall, 448, 29671, 31599);      // -20
-    marksInk += word(p, a1, tall, 448, 11415, 31599);      // -10
-    marksInk += word(p, a2, tall, 448, 29330, 0);          // -7
-    marksInk += word(p, a3, tall, 448, 31183, 0);          // -5
-    marksInk += word(p, a4, tall, 448, 29647, 0);          // -3
-    float redInk = word(p, a5, tall, 31599, 0, 0) + word(p, a6, tall, 1488, 29647, 0);   // 0  +3
-    marksInk += word(p, float2(0.0, -0.20), 0.10, 23402, 23407, 0);                       // VU
+    marksInk += word(p, a0, tall, 64, 91, 63);      // -20
+    marksInk += word(p, a1, tall, 64, 6, 63);      // -10
+    marksInk += word(p, a2, tall, 64, 7, 0);          // -7
+    marksInk += word(p, a3, tall, 64, 109, 0);          // -5
+    marksInk += word(p, a4, tall, 64, 79, 0);          // -3
+    float redInk = word(p, a5, tall, 63, 0, 0) + word(p, a6, tall, 192, 79, 0);   // 0  +3
+    marksInk += letters(p, float2(0.0, -0.17), 0.13) * 0.85;                      // VU
     face = mix(face, float3(0.1, 0.07, 0.03), clamp(marksInk, 0.0, 1.0));
     face = mix(face, float3(0.75, 0.05, 0.03), clamp(redInk, 0.0, 1.0));
     // The needle and its shadow.
