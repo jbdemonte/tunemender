@@ -30,3 +30,7 @@ The texts of the interface are English in the code; each language has one catalo
 
 - Keep changes small and tested; say in the pull request what you ran and what you could not check.
 - Add a line to `CHANGELOG.md`.
+
+## License of what you send
+
+TuneMender is under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for any noncommercial use, with the notice of its author ([NOTICE](NOTICE)) kept on every copy. By sending a change you agree that it is offered under the same license, and that the author of TuneMender may also offer it under other terms, as they do for the rest of the code.
