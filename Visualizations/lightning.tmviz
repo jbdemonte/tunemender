@@ -1,0 +1,38 @@
+// tmviz 1
+// name: Storm
+// author: TuneMender
+// about: Lightning between sky and ground: a bolt for each part of the music, struck when it is loud.
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // Heavy clouds, lit from inside on the beat.
+    float sky = cloud(p * 1.5 + float2(s.time * 0.05, 0.0)) * 0.6 + cloud(p * 3.7 - float2(s.time * 0.08, 0.0)) * 0.4;
+    float3 result = float3(0.05, 0.05, 0.12) * (0.4 + sky) * (1.0 + 2.5 * s.beat * smoothstep(-0.2, 1.0, p.y));
+
+    for (int i = 0; i < 6; i++) {
+        float k = float(i) / 5.0;
+        float level = spectrum(s, 0.04 + 0.8 * k);
+        // A bolt changes shape a dozen times a second, and shows only when its band is loud.
+        float shape = floor(s.time * 11.0 + float(i) * 3.3);
+        float power = smoothstep(0.25, 0.65, level);
+        if (power <= 0.0) { continue; }
+        float home = (k - 0.5) * 1.7 * s.aspect + 0.3 * (grain(float2(shape, float(i))) - 0.5);
+        // The path wanders more and more as it goes down, in large then in small zigzags.
+        float down = (1.0 - uv.y);
+        float path = home + (cloud(float2(uv.y * 5.0, shape)) - 0.5) * 0.7 * down
+                          + (cloud(float2(uv.y * 17.0, shape + 9.0)) - 0.5) * 0.22 * down
+                          + (cloud(float2(uv.y * 47.0, shape + 5.0)) - 0.5) * 0.07;
+        float bolt = glow(abs(p.x - path), 0.007 + 0.010 * power);
+        float3 tint = mix(float3(0.75, 0.85, 1.0), hue(0.6 + 0.25 * k), 0.45);
+        result += tint * bolt * power * (1.2 + 0.8 * s.beat);
+    }
+    return float4(min(result, float3(1.6)), 1.0);
+}

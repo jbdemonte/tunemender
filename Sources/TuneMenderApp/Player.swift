@@ -516,7 +516,7 @@ struct PlayerBar: View {
                 VStack(spacing: 2) {
                     // The shape of the track once it is read; the plain bar until then.
                     Group {
-                        if let outline = visual.outline { OutlineScrubber(outline: outline) } else { Scrubber().frame(height: 26) }
+                        OutlineScrubber(outline: visual.outline ?? Visual.flat)
                     }
                     .help(L("← and →: 5 seconds back or forward"))
                     PlayerClocks()

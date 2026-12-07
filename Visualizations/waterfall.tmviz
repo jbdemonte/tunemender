@@ -18,7 +18,16 @@ float4 scene(Scene s, float2 uv) {
 
     // Above the line, the past flows away; quiet passages go dark, loud notes burn.
     float age = max(uv.y - line, 0.0) / (1.0 - line);
-    float level = history(s, x, age * age * 0.9 + age * 0.1);
+    // Water does not flow in straight rows: each moment is bent by slow eddies, more as it gets
+    // older, and blurred with the moments around it.
+    float eddy = sin(uv.x * 9.0 + s.time * 0.7 + age * 5.0) * 0.5 + sin(uv.x * 23.0 - s.time * 1.1 + age * 11.0) * 0.3
+               + sin(uv.x * 4.0 + s.time * 0.3) * 0.6;
+    float bent = clamp(age * age * 0.9 + age * 0.1 + eddy * 0.035 * smoothstep(0.0, 0.25, age), 0.0, 1.0);
+    float sway = sin(age * 14.0 - s.time * 1.5 + uv.x * 3.0) * 0.012 * age;
+    float level = 0.0;
+    for (int tap = -2; tap <= 2; tap++) {
+        level += history(s, x + sway, clamp(bent + float(tap) * 0.012, 0.0, 1.0)) * (tap == 0 ? 0.3 : (abs(tap) == 1 ? 0.22 : 0.13));
+    }
     float3 colour = heat(pow(level, 1.7) * 1.25) * (1.0 - 0.5 * age);
 
     // The present: a lit curve standing on the line, mirrored under it.

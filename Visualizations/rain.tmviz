@@ -1,0 +1,37 @@
+// tmviz 1
+// name: Digital rain
+// author: TuneMender
+// about: Columns of signs falling down the screen, each at the speed of its part of the music.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float columns = floor(56.0 * s.aspect / 1.6);
+    float rows = columns / s.aspect * 0.62;
+    float column = floor(uv.x * columns);
+    float x = (column + 0.5) / columns;
+    float level = spectrum(s, abs(x - 0.5) * 1.8);
+
+    // Each column has its own speed and start; the music hurries it.
+    float speed = 0.12 + 0.25 * chance(float2(column, 1.0));
+    float fall = s.time * speed + s.flow * (0.15 + 0.5 * chance(float2(column, 4.0))) + chance(float2(column, 2.0));
+    float row = floor(uv.y * rows);
+    // Where this cell is behind the head of its drop: 0 at the head, 1 at the end of the tail.
+    float behind = fract(row / rows + fall);
+    float tail = pow(1.0 - behind, 3.0 + 4.0 * chance(float2(column, 3.0)));
+    float head = smoothstep(0.03, 0.0, behind);
+
+    // A sign: a small grid of dots, on or off, which changes now and then.
+    float2 inside = fract(float2(uv.x * columns, uv.y * rows));
+    float2 dot = floor(inside * float2(4.0, 6.0));
+    float change = floor(s.time * (2.0 + 6.0 * chance(float2(column, row))) + chance(float2(row, column)) * 10.0);
+    float on = step(0.45, chance(dot + float2(column * 7.0 + change, row * 13.0)));
+    float2 soft = abs(fract(inside * float2(4.0, 6.0)) - 0.5);
+    on *= smoothstep(0.5, 0.25, max(soft.x, soft.y)) * step(0.5, dot.x) * step(0.5, dot.y);
+
+    float3 green = mix(float3(0.1, 1.0, 0.45), hue(0.33 + 0.25 * level + s.time * 0.01), 0.5);
+    float3 result = green * on * tail * (0.35 + 1.4 * level);
+    result += float3(0.85, 1.0, 0.9) * on * head * (0.8 + 0.8 * s.beat);
+    result += green * 0.03 * level;
+    return float4(result, 1.0);
+}

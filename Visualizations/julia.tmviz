@@ -1,0 +1,35 @@
+// tmviz 1
+// name: Fractal
+// author: TuneMender
+// about: A Julia set, the lace of mathematics, reshaped all the time by the music.
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float turn = s.time * 0.05;
+    float2 z = float2(p.x * cos(turn) - p.y * sin(turn), p.x * sin(turn) + p.y * cos(turn)) * (1.05 - 0.12 * s.bass);
+
+    // The whole figure depends on one point c, which walks round a circle; the music pushes it.
+    float angle = s.time * 0.11 + s.flow * 0.35;
+    float2 c = (0.7885 + 0.03 * s.beat) * float2(cos(angle), sin(angle));
+
+    // z becomes z*z + c again and again; how soon it escapes gives the colour.
+    float count = 0.0;
+    float size = 0.0;
+    for (int i = 0; i < 64; i++) {
+        z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+        size = dot(z, z);
+        if (size > 64.0) { break; }
+        count += 1.0;
+    }
+    if (size <= 64.0) {
+        // Inside the set: a dark heart that glows with the low end.
+        return float4(hue(s.time * 0.03 + 0.6) * 0.10 * (0.4 + 2.0 * s.bass), 1.0);
+    }
+    // A smooth count, without the steps of the whole numbers.
+    float smooth = count + 1.0 - log2(log2(size) * 0.5);
+    float shade = smooth / 64.0;
+    // Far from the figure the picture stays dark: the lace stands out.
+    float3 colour = hue(shade * 2.2 + s.time * 0.04) * (0.06 + 1.8 * pow(shade, 0.6)) * smoothstep(0.0, 0.12, shade);
+    colour *= 0.6 + 0.7 * s.level + 0.3 * spectrum(s, clamp(shade * 1.5, 0.0, 1.0));
+    return float4(colour, 1.0);
+}

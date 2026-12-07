@@ -25,7 +25,9 @@ float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
     float3 trail = before(s, p, 0.86);                    // a short afterglow, as in smoke
 
-    float2 source = float2(0.0, -1.05);
+    // The projector rolls along the edge of the stage, one way then the other, never quite the same.
+    float roll = sin(s.flow * 0.5 + 1.7 * sin(s.time * 0.23)) * 0.7 + sin(s.time * 0.61 + s.flow * 0.2) * 0.25;
+    float2 source = float2(roll * s.aspect * 0.8, -1.05);
     float2 d = p - source;
     float reach = length(d);
     float angle = atan2(d.x, d.y);                        // 0 straight up

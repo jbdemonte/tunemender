@@ -1,50 +1,50 @@
 // tmviz 1
 // name: Nebula
 // author: TuneMender
-// about: Three lights, one for the lows, one for the mids, one for the highs, trailing smoke.
-// feedback: true
+// about: Clouds of gas in three colours, one for the lows, one for the mids, one for the highs.
 
-constant float TAU = 6.2831853;
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 
-// The picture before, read at a point given in centred units, slightly blurred and dimmed:
-// the blur keeps trails smooth as they stretch, "keep" is how long they last.
-static float3 before(Scene s, float2 q, float keep) {
-    float2 from = q / float2(2.0 * s.aspect, 2.0) + 0.5;
-    float2 pixel = 1.5 / s.resolution;
-    float3 sharp = previous(s, from).rgb;
-    float3 soft = (previous(s, from + float2(pixel.x, 0.0)).rgb + previous(s, from - float2(pixel.x, 0.0)).rgb
-                 + previous(s, from + float2(0.0, pixel.y)).rgb + previous(s, from - float2(0.0, pixel.y)).rgb) * 0.25;
-    return mix(sharp, soft, 0.4) * keep;
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
-static float2 turned(float2 p, float angle) {
-    return float2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
-}
-
-static float light(float2 p, float2 place, float size) {
-    float d = length(p - place);
-    return size * size / (d * d + size * size * 0.25) * 0.25;
+// Clouds within clouds: five sizes added up.
+static float billow(float2 p) {
+    float sum = 0.0, weight = 0.5;
+    for (int i = 0; i < 5; i++) {
+        sum += cloud(p) * weight;
+        p = float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + 3.7;
+        weight *= 0.5;
+    }
+    return sum;
 }
 
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
-    float mood = s.time * 0.05;
+    float t = s.time * 0.03 + s.flow * 0.05;
 
-    // The smoke drifts along slow waves that never repeat quite the same.
-    float2 q = p * 0.994;
-    q += 0.010 * float2(sin(p.y * 3.1 + mood * 4.0) + sin(p.y * 6.7 - mood * 2.3),
-                        cos(p.x * 2.9 - mood * 3.1) + cos(p.x * 7.3 + mood * 1.7));
-    float3 trail = before(s, q, 0.984);
-    // Old smoke slowly changes colour.
-    trail = mix(trail, trail.gbr, 0.012);
+    // The gas is stirred by itself: one layer of clouds bends the next.
+    float2 stir = float2(billow(p * 1.2 + float2(t, -t * 0.7)), billow(p * 1.2 + float2(-t * 0.6, t) + 5.2));
+    float low = billow(p * 1.0 + stir * 1.8 + float2(t * 0.5, 0.0));
+    float mid = billow(p * 1.7 - stir * 1.4 + float2(0.0, t * 0.8) + 11.0);
+    float high = billow(p * 2.8 + stir * 1.0 - float2(t, t) + 23.0);
 
-    float t = s.flow * 0.6 + s.time * 0.2;
-    float2 a = float2(cos(t * 1.0), sin(t * 1.3)) * float2(0.9, 0.55);
-    float2 b = float2(cos(t * 1.7 + 2.0), sin(t * 1.1 + 1.0)) * float2(0.7, 0.6);
-    float2 c = float2(cos(t * 2.3 + 4.0), sin(t * 1.9 + 3.0)) * float2(0.5, 0.45);
+    float3 result = float3(0.9, 0.15, 0.35) * pow(low, 2.5) * (0.5 + 3.0 * s.bass)
+                  + float3(0.15, 0.35, 1.0) * pow(mid, 2.5) * (0.5 + 3.0 * s.mid)
+                  + float3(0.2, 0.95, 0.75) * pow(high, 3.0) * (0.4 + 3.5 * s.treble);
 
-    float3 ink = hue(mood + 0.00) * light(p, a, 0.03 + 0.10 * s.bass)
-               + hue(mood + 0.33) * light(p, b, 0.02 + 0.09 * s.mid)
-               + hue(mood + 0.66) * light(p, c, 0.02 + 0.09 * s.treble);
-    return float4(min(max(trail, ink), float3(1.5)), 1.0);
+    // Stars behind the gas; they flare on the beat.
+    float2 cell = floor(p * 26.0);
+    float2 local = fract(p * 26.0) - 0.5;
+    float2 place = float2(grain(cell + 1.3), grain(cell + 7.9)) - 0.5;
+    float there = step(0.86, grain(cell));
+    float away = length(local - place * 0.6);
+    float star = glow(away, 0.035 + 0.03 * s.beat) * smoothstep(0.2, 0.05, away) * there;
+    result += float3(0.9, 0.95, 1.0) * star * (0.4 + 0.6 * grain(cell + 3.1)) * (1.0 - min(1.0, low * 1.2));
+
+    result *= 1.0 - 0.3 * dot(p, p) / (1.0 + s.aspect * s.aspect);
+    return float4(result, 1.0);
 }

@@ -184,6 +184,10 @@ final class Visual: ObservableObject {
     @Published var sceneID: String { didSet { UserDefaults.standard.set(sceneID, forKey: "visualScene") } }
     @Published var hidden: Set<String> { didSet { UserDefaults.standard.set(hidden.sorted(), forKey: "visualHidden") } }
     @Published var cycle: SceneCycle { didSet { UserDefaults.standard.set(cycle.rawValue, forKey: "visualCycle") } }
+    /// How dark the list of tracks is over the scene in the large player, from 0 to 1.
+    @Published var dim: Double { didSet { UserDefaults.standard.set(dim, forKey: "visualDim") } }
+    /// The shape shown while that of a track is being read: the bar keeps its place and its height.
+    static let flat = [Float](repeating: 0.02, count: 8)
     @Published var shuffles: Bool { didSet { UserDefaults.standard.set(shuffles, forKey: "visualShuffle") } }
     /// The shape of the track being played, once read.
     @Published private(set) var outline: [Float]?
@@ -219,6 +223,7 @@ final class Visual: ObservableObject {
         cycle = SceneCycle(rawValue: defaults.string(forKey: "visualCycle") ?? "") ?? .never
         // At random unless told otherwise: the same order every time would soon be known by heart.
         shuffles = defaults.object(forKey: "visualShuffle") as? Bool ?? true
+        dim = defaults.object(forKey: "visualDim") as? Double ?? 0.5
         Analyser.sweep()
         reload()
     }
@@ -369,6 +374,11 @@ final class Visual: ObservableObject {
         }
         if stage, !picker, code == 126 || code == 125 {         // up, down
             step(code == 126 ? -1 : 1)
+            return true
+        }
+        // In the large player the list of tracks is on the page: the same arrows walk it.
+        if expanded, !stage, !picker, code == 126 || code == 125 {
+            if code == 126 { player?.previous() } else { player?.next() }
             return true
         }
         return false
@@ -685,8 +695,9 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     private var slow = false
     private let began = CACurrentMediaTime()
 
-    /// Scenes are drawn on at most this many points, then stretched: a trail does not need more.
-    static let budget: Double = 1920 * 1080
+    /// Scenes are drawn on at most this many points, then stretched: enough for the screen of a
+    /// large laptop at its own definition, so that fine lines stay sharp.
+    static let budget: Double = 3456 * 2234
 
     init(visual: Visual) { self.visual = visual }
 

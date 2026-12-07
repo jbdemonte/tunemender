@@ -76,8 +76,8 @@ struct NowPlayingView: View {
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { visual.setStage(true) }
                     // Darker at the top and at the bottom, where the words are.
-                    LinearGradient(stops: [.init(color: .black.opacity(0.55), location: 0), .init(color: .clear, location: 0.22),
-                                           .init(color: .clear, location: 0.55), .init(color: .black.opacity(0.75), location: 1)],
+                    LinearGradient(stops: [.init(color: .black.opacity(0.3 + 0.4 * visual.dim), location: 0), .init(color: .clear, location: 0.22),
+                                           .init(color: .clear, location: 0.55), .init(color: .black.opacity(0.5 + 0.45 * visual.dim), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                         .allowsHitTesting(false)
                     VStack(alignment: .leading, spacing: 16) {
@@ -109,13 +109,13 @@ struct NowPlayingView: View {
                             // The list floats over the scene when the window is wide enough; it is in the bar otherwise.
                             if geometry.size.width >= 960 {
                                 QueueList(shown: .constant(true))
-                                    .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .background(.black.opacity(0.1 + 0.85 * visual.dim), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.1)) }
                             }
                         }
                         VStack(spacing: 4) {
-                            if let outline = visual.outline { OutlineScrubber(outline: outline, height: 56) }
-                            else { Scrubber() }
+                            // Flat while the shape of a new track is being read: nothing moves on the page.
+                            OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 56)
                             PlayerClocks()
                         }
                     }
@@ -139,6 +139,18 @@ struct SceneControls: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            if !fullScreen {
+                // How dark the list and the words are over the scene: some scenes are bright.
+                HStack(spacing: 6) {
+                    Image(systemName: "circle.lefthalf.filled").font(.callout)
+                    Slider(value: $visual.dim, in: 0...1).controlSize(.mini).frame(width: 84)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(.black.opacity(0.5), in: Capsule())
+                .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
+                .help(L("Darken the list over the scene"))
+            }
             Button { visual.picker = true } label: {
                 Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
                     .foregroundStyle(.white)
