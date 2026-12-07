@@ -282,16 +282,17 @@ struct ScenePicker: View {
     var body: some View {
         VStack(spacing: 0) {
             // How scenes follow one another, decided where they are chosen.
-            HStack(spacing: 14) {
-                Text(L("Choose the scene")).font(.title2.weight(.bold)).foregroundStyle(.white)
-                Spacer()
-                Picker(L("Change of scene"), selection: $visual.cycle) {
-                    ForEach(SceneCycle.allCases, id: \.self) { Text($0.title).tag($0) }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(L("Choose the scene")).font(.title2.weight(.bold))
+                    Spacer()
+                    CoverButton(symbol: "xmark", side: 30) { visual.picker = false }.help(L("Close"))
                 }
-                .fixedSize()
-                Toggle(L("In a random order"), isOn: $visual.shuffles).toggleStyle(.switch).controlSize(.small).fixedSize()
-                    .disabled(visual.cycle == .never).opacity(visual.cycle == .never ? 0.5 : 1)
-                CoverButton(symbol: "xmark", side: 30) { visual.picker = false }.help(L("Close"))
+                // One row of choices, the one in force lit: nothing to unfold.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { Text(L("Change of scene")).font(.callout).opacity(0.7); cycles; order }
+                    VStack(alignment: .leading, spacing: 8) { cycles; order }
+                }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 6)
@@ -322,6 +323,38 @@ struct ScenePicker: View {
         }
         }
         .background(.black.opacity(0.86))
+    }
+
+    private var cycles: some View {
+        HStack(spacing: 2) {
+            ForEach(SceneCycle.allCases, id: \.self) { choice in
+                let chosen = visual.cycle == choice
+                Button { visual.cycle = choice } label: {
+                    Text(choice.title).font(.callout.weight(chosen ? .semibold : .regular)).lineLimit(1).fixedSize()
+                        .foregroundStyle(.white.opacity(chosen ? 1 : 0.75))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(chosen ? Color.brand : .clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(.white.opacity(0.1), in: Capsule())
+        .animation(.easeOut(duration: 0.15), value: visual.cycle)
+    }
+
+    private var order: some View {
+        let on = visual.shuffles && visual.cycle != .never
+        return Button { visual.shuffles.toggle() } label: {
+            Label(L("In a random order"), systemImage: "shuffle").font(.callout.weight(on ? .semibold : .regular)).lineLimit(1).fixedSize()
+                .foregroundStyle(.white.opacity(on ? 1 : 0.75))
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(on ? Color.brand : .white.opacity(0.1), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(visual.cycle == .never).opacity(visual.cycle == .never ? 0.4 : 1)
     }
 }
 

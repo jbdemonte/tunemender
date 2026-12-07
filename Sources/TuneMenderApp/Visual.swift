@@ -147,14 +147,14 @@ final class Analyser: @unchecked Sendable {
 
 /// How scenes follow one another on their own.
 enum SceneCycle: String, CaseIterable {
-    case never, track, seconds, minute
+    case never, track, seconds, minute, two, five, ten
 
+    /// Short enough for a row of choices: a word, or the time a scene stays, written as the system writes it.
     var title: String {
         switch self {
         case .never: return L("Never")
         case .track: return L("At each track")
-        case .seconds: return L("Every 30 seconds")
-        case .minute: return L("Every minute")
+        default: return Duration.seconds(interval ?? 0).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated))
         }
     }
 
@@ -163,6 +163,9 @@ enum SceneCycle: String, CaseIterable {
         switch self {
         case .seconds: return 30
         case .minute: return 60
+        case .two: return 120
+        case .five: return 300
+        case .ten: return 600
         case .never, .track: return nil
         }
     }
