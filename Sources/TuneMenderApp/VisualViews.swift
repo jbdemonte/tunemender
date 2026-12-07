@@ -63,6 +63,7 @@ struct NowPlayingView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
+    @State private var showsQueue = false
 
     var body: some View {
         if let track = player.current {
@@ -113,22 +114,52 @@ struct NowPlayingView: View {
                                     .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.1)) }
                             }
                         }
-                        VStack(spacing: 4) {
-                            // Flat while the shape of a new track is being read: nothing moves on the page.
-                            OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 56)
-                            PlayerClocks()
+                        // The controls of the player are here, on the scene: the bar below is put away.
+                        HStack(spacing: 16) {
+                            if !model.isBusy { Transport() }
+                            VStack(spacing: 4) {
+                                // Flat while the shape of a new track is being read: nothing moves on the page.
+                                OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 56)
+                                    .help(L("← and →: 5 seconds back or forward"))
+                                PlayerClocks()
+                            }
+                            if !model.isBusy {
+                                HStack(spacing: 2) {
+                                    if geometry.size.width < 960 {
+                                        PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
+                                            .keyboardShortcut("l")
+                                            .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                                                QueueList(shown: $showsQueue).environmentObject(player)
+                                            }
+                                    }
+                                    PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                                }
+                            }
                         }
                     }
                     .padding(24)
+                    // The words stay under the buttons of the window.
+                    .padding(.top, max(0, geometry.safeAreaInsets.top - 14))
                     .environment(\.colorScheme, .dark)
                 }
+                // The scene goes up to the top of the window: no bar, no title over it.
+                .ignoresSafeArea(.container, edges: .top)
             }
+            .toolbarBackground(.hidden, for: .windowToolbar)
+            .modifier(WithoutTitle())
             // The choice of scenes covers the page, as it covers the full screen.
             .overlay { if visual.picker, !visual.stage { ScenePicker().transition(.opacity) } }
             .animation(.easeInOut(duration: 0.2), value: visual.picker)
             .onAppear { visual.watch(true) }
             .onDisappear { visual.watch(false); if !visual.stage { visual.picker = false } }
         }
+    }
+}
+
+/// Takes the title of the window away from over the page, where the system knows how to.
+private struct WithoutTitle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) { content.toolbar(removing: .title) } else { content }
     }
 }
 

@@ -457,6 +457,35 @@ struct PlayerButton: View {
     }
 }
 
+/// Previous, play or pause, next: in the bar of the player and in the large player.
+struct Transport: View {
+    @EnvironmentObject var player: Player
+
+    var body: some View {
+        HStack(spacing: 4) {
+            PlayerButton(icon: "backward.fill", help: L("Previous track") + " (⌘←)") { player.previous() }
+            Button { player.toggle() } label: {
+                ZStack {
+                    Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
+                    if player.isLoading { ProgressView().controlSize(.small).tint(.white) }
+                    else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
+                            .offset(x: player.isPlaying ? 0 : 1.5)
+                    }
+                }
+                .frame(width: 46, height: 46)
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("p")
+            .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
+            .padding(.horizontal, 4)
+            PlayerButton(icon: "forward.fill", help: L("Next track") + " (⌘→)") { player.next() }
+                .disabled(!player.hasNext)
+        }
+    }
+}
+
 /// The player, floating at the bottom of the window while something is loaded: cover, track, controls and the line of the track.
 struct PlayerBar: View {
     @EnvironmentObject var model: AppModel
@@ -465,7 +494,9 @@ struct PlayerBar: View {
     @State private var showsQueue = false
 
     var body: some View {
-        if let track = player.current {
+        // The large player has the same controls on its page: the bar would say it all twice. It
+        // comes back during a job, when the page under the panel is frozen.
+        if let track = player.current, !visual.expanded || model.isBusy {
             let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
             let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             HStack(spacing: 18) {
@@ -491,27 +522,7 @@ struct PlayerBar: View {
                 .disabled(model.isBusy)
                 .help(L("Show the album in the grid; a second click opens its page"))
 
-                HStack(spacing: 4) {
-                    PlayerButton(icon: "backward.fill", help: L("Previous track") + " (⌘←)") { player.previous() }
-                    Button { player.toggle() } label: {
-                        ZStack {
-                            Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
-                            if player.isLoading { ProgressView().controlSize(.small).tint(.white) }
-                            else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
-                                    .offset(x: player.isPlaying ? 0 : 1.5)
-                            }
-                        }
-                        .frame(width: 46, height: 46)
-                        .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut("p")
-                    .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
-                    .padding(.horizontal, 4)
-                    PlayerButton(icon: "forward.fill", help: L("Next track") + " (⌘→)") { player.next() }
-                        .disabled(!player.hasNext)
-                }
+                Transport()
 
                 VStack(spacing: 2) {
                     // The shape of the track once it is read; the plain bar until then.
