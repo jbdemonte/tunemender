@@ -205,6 +205,7 @@ A position must only ever grow: `s.flow` is that position, already added up for 
 | `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
 | `title(s, uv)` | `float`, 0 to 1 | The name of the track, written by hand: how much ink there is at `uv`. `uv` goes from 0 to 1 across a strip eight times as wide as it is tall, with the writing in the middle of it; 0 outside it or when nothing plays. |
 | `artist(s, uv)` | `float`, 0 to 1 | The name of who plays it, written the same way on a strip of the same shape. |
+| `nameplate(s, uv)` | `float`, 0 to 1 | The name of the track in printed capitals, heavy and slanted, as on the front of a machine; on a strip of the same shape. |
 | `previous(s, uv)` | `float4` | What this scene drew the frame before, at `uv`. Needs `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` with the origin in the middle and square units. |
 | `hue(h)` | `float3` | A colour of the rainbow: 0 is red, 0.33 green, 0.66 blue, 1 red again. |

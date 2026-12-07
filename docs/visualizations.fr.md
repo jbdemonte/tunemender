@@ -211,6 +211,7 @@ vous.
 | `cover(s, uv)` | `float4` | La pochette du morceau en `uv` (0 à 1). Son quatrième nombre (`.a`) vaut 0 hors de la pochette ou quand le morceau n'en a pas. |
 | `title(s, uv)` | `float`, 0 à 1 | Le titre du morceau, écrit à la main : la quantité d'encre en `uv`. `uv` va de 0 à 1 sur une bande huit fois plus large que haute, l'écriture au milieu ; 0 en dehors ou quand rien ne joue. |
 | `artist(s, uv)` | `float`, 0 à 1 | Le nom de l'interprète, écrit de la même façon sur une bande de même forme. |
+| `nameplate(s, uv)` | `float`, 0 à 1 | Le titre du morceau en capitales d'imprimerie, grasses et penchées, comme sur la façade d'un appareil ; sur une bande de même forme. |
 | `previous(s, uv)` | `float4` | Ce que la scène a dessiné à l'image d'avant, en `uv`. Demande `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` avec l'origine au milieu et des unités carrées. |
 | `hue(h)` | `float3` | Une couleur de l'arc-en-ciel : 0 rouge, 0,33 vert, 0,66 bleu, 1 rouge de nouveau. |

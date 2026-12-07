@@ -44,7 +44,9 @@ float4 scene(Scene s, float2 uv) {
     float point = 2.0 / s.resolution.y;
     float wide = 0.60, spring = 0.24, foot = -0.80;
     float outer = arch(p, wide, spring, foot);
-    float turn = s.time * 0.04 + s.flow * 0.03;
+    float turn = s.time * 0.03 + s.flow * 0.09;
+    // A light runs up the arch from both feet, a step on each quarter of a second, faster when it is loud.
+    float chase = fract(s.time * 0.9 + s.flow * 0.8);
     // How far along the arch a point is, from the foot of a side up to the top: the same on both sides.
     float along = p.y < spring ? p.y - foot : (spring - foot) + wide * atan2(p.y - spring, abs(p.x));
     float whole = (spring - foot) + wide * TAU / 4.0;
@@ -52,9 +54,9 @@ float4 scene(Scene s, float2 uv) {
 
     // The bar: a dark wall of boards, a floor of black and cream squares seen at an angle, and the
     // colours of the machine on both.
-    float3 result = float3(0.075, 0.050, 0.040) * (0.8 + 0.2 * step(0.06, fract(p.x * 3.2))) * (0.75 + 0.25 * cloud(float2(p.x * 3.2, p.y * 30.0)));
+    float3 result = float3(0.070, 0.047, 0.038) * (0.86 + 0.14 * smoothstep(0.0, 0.02, abs(fract(p.x * 2.4) - 0.5) - 0.47 + 0.03));
     result *= 0.30 + 0.5 * exp(-dot(p - float2(0.0, 0.6), p - float2(0.0, 0.6)) * 0.5);
-    result += lightColour * exp(-max(outer, 0.0) * 3.2) * (0.16 + 0.34 * s.level);
+    result += lightColour * exp(-max(outer, 0.0) * (3.6 - 1.6 * s.beat)) * (0.10 + 0.55 * s.level + 0.45 * s.beat);
     if (p.y < -0.84) {
         float depth = 0.10 / (-0.82 - p.y);
         float2 tile = float2(p.x * depth * 2.2, depth * 2.6);
@@ -93,7 +95,9 @@ float4 scene(Scene s, float2 uv) {
             float3 colour = hue(turn * 2.0 + stretch * 0.17 + 0.05 * sin(s.time * 0.7 + stretch));
             colour = mix(colour, float3(1.0, 0.85, 0.5), 0.18);
             float lamps = 0.55 + 0.45 * sin(within * 3.14159);
-            shown = colour * (0.35 + 0.55 * lamps + 1.0 * loud) * (0.70 + 0.30 * sin(across * 3.14159));
+            float running = exp(-abs(fract(along / whole - chase + 0.5) - 0.5) * 9.0);
+            shown = colour * (0.16 + 0.30 * lamps + 1.7 * loud * loud + 0.9 * running * (0.3 + s.level)) * (0.70 + 0.30 * sin(across * 3.14159));
+            shown = mix(shown, float3(1.0, 0.95, 0.85) * (0.6 + 0.4 * lamps), 0.45 * s.beat);
             shown *= 0.86 + 0.14 * sin(along * 260.0);
             // A chrome clasp between two stretches.
             if (within < 0.035 || within > 0.965) { shown = chrome(sin(across * 9.0)) * 0.85; }
@@ -113,6 +117,11 @@ float4 scene(Scene s, float2 uv) {
             }
         } else if (inward < 0.212) {
             shown = chrome(1.0 - (inward - 0.196) / 0.008);
+            // Small bulbs all along this bead: they light in turn, as round a fairground mirror.
+            float bulb = along * 34.0;
+            float2 inBulb = float2(fract(bulb) - 0.5, (inward - 0.204) / 0.016 * 0.55);
+            float on = step(0.5, fract(floor(bulb) * 0.25 - floor(s.time * 4.0 + s.flow * 3.0) * 0.25 + 0.01));
+            if (length(inBulb) < 0.30) { shown = mix(float3(0.25, 0.12, 0.05), float3(1.0, 0.86, 0.50) * (1.0 + 0.8 * s.beat), max(on, s.beat)); }
         } else {
             // The front, inside the arch.
             float inner = arch(p, wide - 0.212, spring, foot + 0.05);

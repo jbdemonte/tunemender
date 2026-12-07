@@ -72,10 +72,12 @@ static float cloud(float2 p) {
 
 // Veneer: long fibres, with the darker rings of the tree wandering through them.
 static float3 walnut(float2 p) {
-    float rings = cloud(float2(p.x * 1.3, p.y * 9.0)) * 3.0 + p.y * 14.0 + cloud(float2(p.x * 0.6, p.y * 2.0)) * 5.0;
-    float fibre = cloud(float2(p.x * 6.0, p.y * 240.0));
-    float3 wood = mix(float3(0.19, 0.095, 0.045), float3(0.40, 0.22, 0.10), 0.5 + 0.5 * sin(rings * 2.2));
-    return wood * (0.80 + 0.30 * fibre);
+    // Straight grain: fine fibres, slow changes of shade along the board, a few darker pores. No loud rings.
+    float fibre = cloud(float2(p.x * 3.0, p.y * 190.0)) * 0.6 + cloud(float2(p.x * 9.0, p.y * 520.0)) * 0.4;
+    float shade = cloud(float2(p.x * 1.1, p.y * 7.0));
+    float pores = smoothstep(0.80, 0.95, cloud(float2(p.x * 14.0, p.y * 300.0)));
+    float3 wood = mix(float3(0.20, 0.105, 0.052), float3(0.31, 0.17, 0.085), shade);
+    return wood * (0.86 + 0.20 * fibre) * (1.0 - 0.25 * pores);
 }
 
 float4 scene(Scene s, float2 uv) {
@@ -84,7 +86,7 @@ float4 scene(Scene s, float2 uv) {
     float point = 2.0 / (s.resolution.y * fit);
     float3 light = picture(s, float2(0.0, 0.3)) * 0.5 + picture(s, float2(-0.5, -0.4)) * 0.25 + picture(s, float2(0.5, -0.1)) * 0.25;
     light = mix(light, float3(dot(light, float3(0.33))), 0.3);
-    float2 mid = float2(-0.22, 0.03);                 // the middle of the screen
+    float2 mid = float2(-0.25, -0.02);                // the middle of the screen
     float2 box = p - float2(0.0, -0.02);
     float cabinet = plate(box, float2(1.16, 0.70), 0.07);
 
@@ -130,21 +132,26 @@ float4 scene(Scene s, float2 uv) {
     }
     if (cabinet < point) {
         // The cabinet: walnut veneer, its edge rounded: the top of it catches the lamp, the bottom is in shade.
-        float3 wood = walnut(p * float2(1.0, 1.0));
+        // A frame of four boards, mitred at the corners: the grain runs along each of them.
+        bool upright = 1.16 - abs(box.x) < 0.70 - abs(box.y);
+        float3 wood = walnut(upright ? float2(box.y, box.x + 3.0) : float2(box.x, box.y + (box.y > 0.0 ? 0.0 : 5.0)));
+        wood *= 1.0 - 0.45 * smoothstep(0.006, 0.0, abs((1.16 - abs(box.x)) - (0.70 - abs(box.y)))) * step(-0.10, cabinet);
+        wood *= upright ? 0.88 : 1.0;
         float round = smoothstep(0.0, -0.06, cabinet);
         wood *= 0.50 + 0.50 * round;
         wood *= 0.80 + 0.30 * smoothstep(-0.7, 0.7, box.y) + 0.10 * smoothstep(1.2, -1.2, box.x);
-        wood += float3(0.55, 0.40, 0.26) * smoothstep(0.035, 0.008, -cabinet) * smoothstep(0.35, 0.72, box.y - 0.25 * box.x) * 0.55;
+        // A satin varnish: a soft band of light along the top board.
+        wood += float3(0.50, 0.38, 0.26) * smoothstep(0.030, 0.012, abs(-cabinet - 0.022)) * smoothstep(0.45, 0.70, box.y) * 0.22;
         // The front: a panel of dull black set back into the wood, which shades its top and its left.
-        float front = plate(box, float2(1.08, 0.62), 0.05);
+        float front = plate(box, float2(1.115, 0.655), 0.035);
         float3 panel = float3(0.060, 0.058, 0.062) * (0.75 + 0.5 * cloud(p * float2(40.0, 400.0)) * 0.3 + 0.25 * smoothstep(-0.7, 0.7, p.y));
-        panel *= 0.35 + 0.65 * smoothstep(0.0, 0.07, -plate(box - float2(0.02, -0.03), float2(1.08, 0.62), 0.05));
+        panel *= 0.35 + 0.65 * smoothstep(0.0, 0.07, -plate(box - float2(0.02, -0.03), float2(1.115, 0.655), 0.035));
         float3 shown = mix(wood, panel, smoothstep(point, -point, front));
         shown = mix(shown, float3(0.30, 0.20, 0.11), smoothstep(0.006, 0.0, abs(front)) * 0.6 * smoothstep(-0.3, 0.6, box.x * -0.3 + box.y * -1.0 + 0.2));
         // The frame of the tube: a wide moulding of brushed metal, bright on the edge that faces the lamp,
         // dark on the other, with a black mask between it and the picture.
         float2 t = p - mid;
-        float tube = plate(t, float2(0.74, 0.55), 0.16);
+        float tube = plate(t, float2(0.72, 0.52), 0.16);
         float2 towards = normalize(float2(-0.6, 0.8));
         float2 outward = normalize(t / float2(0.74, 0.55) * float2(0.55, 0.74) + 0.0001);
         float facing = dot(outward, towards);
@@ -152,11 +159,11 @@ float4 scene(Scene s, float2 uv) {
         float3 metal = float3(0.62, 0.60, 0.56) * (0.40 + 0.25 * facing * (across * 2.0 - 1.0) + 0.30 * sin(across * 3.14159));
         metal *= 0.92 + 0.08 * cloud(float2(t.x * 300.0, t.y * 300.0) + outward * 40.0);
         metal += light * 0.55 * (1.0 - across) * (1.0 - across);
-        shown *= 0.5 + 0.5 * smoothstep(0.055, 0.11, plate(t - float2(0.015, -0.02), float2(0.74, 0.55), 0.16));
+        shown *= 0.5 + 0.5 * smoothstep(0.055, 0.11, plate(t - float2(0.015, -0.02), float2(0.72, 0.52), 0.16));
         shown = mix(shown, metal, smoothstep(0.055 + point, 0.055 - point, tube));
         if (tube < point) {
             // The glass bulges: the picture is stretched towards its corners, and dims there.
-            float2 g = t / float2(0.74, 0.55);
+            float2 g = t / float2(0.72, 0.52);
             float bulge = dot(g, g);
             float2 q = g * (1.0 + 0.10 * bulge) * 1.06;
             float3 glass = float3(0.0);
@@ -184,7 +191,7 @@ float4 scene(Scene s, float2 uv) {
         }
         // On the right: the dial of the channels, that of the sound, and the grille of the loudspeaker.
         for (int i = 0; i < 2; i++) {
-            float2 k = p - float2(0.83, 0.36 - 0.36 * float(i));
+            float2 k = p - float2(0.82, 0.36 - 0.36 * float(i));
             float far = length(k);
             float size = i == 0 ? 0.125 : 0.095;
             float turned = i == 0 ? floor(s.time / 11.0) * 0.8 + smoothstep(0.0, 0.25, fract(s.time / 11.0) * 11.0) * 0.8 : -2.2 + 3.6 * s.level;
@@ -215,8 +222,8 @@ float4 scene(Scene s, float2 uv) {
             shown = mix(shown, cloth, slot);
         }
         // A small plate of brass under the screen, and the lamp that says the set is on.
-        float badge = plate(p - float2(-0.22, -0.585), float2(0.10, 0.014), 0.004);
-        shown = mix(shown, float3(0.62, 0.48, 0.22) * (0.5 + 0.8 * smoothstep(-0.60, -0.57, p.y) + 0.3 * sin(p.x * 160.0)), smoothstep(point, -point, badge));
+        float badge = plate(p - float2(-0.25, -0.625), float2(0.10, 0.012), 0.004);
+        shown = mix(shown, float3(0.62, 0.48, 0.22) * (0.5 + 0.8 * smoothstep(-0.637, -0.613, p.y) + 0.3 * sin(p.x * 160.0)), smoothstep(point, -point, badge));
         float lamp = length(p - float2(0.83, -0.16));
         shown = mix(shown, float3(0.75, 0.75, 0.78) * 0.5, smoothstep(0.024 + point, 0.024 - point, lamp));
         shown = mix(shown, float3(0.25, 0.03, 0.02), smoothstep(0.017 + point, 0.017 - point, lamp));

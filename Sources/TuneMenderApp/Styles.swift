@@ -64,6 +64,8 @@ struct PopItem: Identifiable {
 struct SearchField: View {
     @Binding var text: String
     let prompt: String
+    /// Where the field is what one came for: it takes the keyboard as soon as it shows.
+    var focusOnAppear = false
     @State private var active = false
     @FocusState private var focused: Bool
 
@@ -93,6 +95,11 @@ struct SearchField: View {
             DispatchQueue.main.async { focused = true }
         }
         .onChange(of: focused) { _, now in if !now, text.isEmpty { active = false } }
+        .onAppear {
+            guard focusOnAppear else { return }
+            active = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { focused = true }
+        }
     }
 }
 

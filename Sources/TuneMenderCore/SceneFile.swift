@@ -90,7 +90,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public static let contract: [String] = [
         "s.time", "s.resolution", "s.aspect", "s.position", "s.duration", "s.playing",
         "s.level", "s.bass", "s.mid", "s.treble", "s.beat", "s.flow",
-        "spectrum", "peak", "wave", "curve", "history", "cover", "title", "artist", "previous", "centered", "hue", "glow",
+        "spectrum", "peak", "wave", "curve", "history", "cover", "title", "artist", "nameplate", "previous", "centered", "hue", "glow",
     ]
 
     /// The number of lines put before the scene's own text.
@@ -200,13 +200,20 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     // uv goes from 0 to 1 across a strip eight times as wide as it is tall; the writing is in the middle of it.
     static float title(Scene s, float2 uv) {
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
-        return s.tm_words.sample(s.tm_sampler, float2(uv.x, (1.0 - uv.y) * 0.5)).r;
+        return s.tm_words.sample(s.tm_sampler, float2(uv.x, (1.0 - uv.y) / 3.0)).r;
     }
 
     // The name of who plays it, written the same way on a strip of the same shape.
     static float artist(Scene s, float2 uv) {
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
-        return s.tm_words.sample(s.tm_sampler, float2(uv.x, 0.5 + (1.0 - uv.y) * 0.5)).r;
+        return s.tm_words.sample(s.tm_sampler, float2(uv.x, (2.0 - uv.y) / 3.0)).r;
+    }
+
+    // The name of the track once more, in printed capitals, heavy and slanted, as on the front of a machine;
+    // on a strip of the same shape.
+    static float nameplate(Scene s, float2 uv) {
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
+        return s.tm_words.sample(s.tm_sampler, float2(uv.x, (3.0 - uv.y) / 3.0)).r;
     }
 
     // What this scene drew the frame before (needs "// feedback: true").

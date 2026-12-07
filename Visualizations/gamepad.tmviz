@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Gamepad
 // author: TuneMender
-// about: A game controller of the early 1990s lying on a desk, lit from the side like a photograph: matt grey plastic, a black cross, two rubber keys and four coloured buttons that the music presses and lights from inside.
+// about: A game controller of the early 1990s lying on a desk, lit from the side like a photograph: matt grey plastic, a black cross, two rubber keys and four coloured buttons that the music presses and lights from inside. The name of the track is printed on it, and the light under it changes colour with the beat.
 
 constant float TAU = 6.2831853;
 
@@ -75,7 +75,9 @@ float4 scene(Scene s, float2 uv) {
     desk *= 0.35 + 0.95 * exp(-dot(p - float2(-0.5, 0.35), p - float2(-0.5, 0.35)) * 0.45);
     float body = shell(p);
     float under = shell(p * float2(0.94, 0.92));
-    desk += hue(0.70 + s.time * 0.015 + 0.10 * p.x) * exp(-max(under, 0.0) * 9.0) * (0.10 + 0.55 * s.level + 0.35 * s.beat);
+    // The light under it: two colours, one from each end, that go round the rainbow as the music flows and jump on the beat.
+    float3 underLight = mix(hue(s.flow * 0.11 + 0.20 * s.bass), hue(s.flow * 0.11 + 0.45 + 0.25 * s.treble), smoothstep(-0.9, 0.9, p.x + 0.4 * sin(s.time * 0.7)));
+    desk += underLight * exp(-max(under, 0.0) * (9.0 - 4.0 * s.beat)) * (0.12 + 0.75 * s.level + 0.55 * s.beat);
     // Its shadow: close and dark under it, long and soft away from the lamp.
     desk *= 0.25 + 0.75 * smoothstep(-0.02, 0.20, shell(p - float2(0.07, -0.08)));
     desk *= 0.55 + 0.45 * smoothstep(0.0, 0.035, body);
@@ -111,6 +113,10 @@ float4 scene(Scene s, float2 uv) {
         // A band of darker grey over the middle, with the two halves of the shell meeting below it.
         float band = plate(p - float2(0.0, 0.27), float2(0.36, 0.10), 0.03);
         colour = mix(colour, float3(0.40, 0.40, 0.43), smoothstep(point, -point, band));
+        // The name of the track is printed on that band, in pale capitals, with a line of colour under it.
+        float2 strip = float2((p.x + 0.33) / 0.66, (p.y - 0.285) / 0.0825 + 0.5);
+        colour = mix(colour, float3(0.86, 0.86, 0.90), nameplate(s, strip) * 0.9);
+        if (abs(p.x) < 0.30 && abs(p.y - 0.205) < 0.006) { colour = mix(hue(s.flow * 0.11), hue(s.flow * 0.11 + 0.45), p.x / 0.6 + 0.5) * (0.35 + 0.9 * step(abs(p.x) / 0.30, s.level * 1.4)); rough = 0.0; }
         colour = mix(colour, float3(0.36, 0.36, 0.39), smoothstep(0.425 + point, 0.425 - point, length(r)));
         colour = mix(colour, colour * 0.90, smoothstep(0.322 + point, 0.322 - point, length(l)));
         float lit = 0.0;
@@ -146,7 +152,10 @@ float4 scene(Scene s, float2 uv) {
         shellColour *= 0.80 + 0.20 * smoothstep(0.0, 0.05, h);
         shellColour += inner + glowing * (0.35 + 0.65 * facing);
         // The light of the music from under it climbs its edge.
-        shellColour += hue(0.70 + s.time * 0.015 + 0.10 * p.x) * smoothstep(-0.05, 0.0, body) * (0.05 + 0.30 * s.level) * 0.5;
+        shellColour += underLight * smoothstep(-0.07, 0.0, body) * (0.06 + 0.40 * s.level + 0.30 * s.beat) * 0.6;
+        // A ring of light round the dish of the buttons and round that of the cross, each with its end of the music.
+        shellColour += hue(s.flow * 0.11 + 0.45) * smoothstep(0.012, 0.0, abs(length(r) - 0.432)) * (0.10 + 1.3 * s.treble + 0.5 * s.beat);
+        shellColour += hue(s.flow * 0.11) * smoothstep(0.012, 0.0, abs(length(l) - 0.328)) * (0.10 + 1.3 * s.bass + 0.5 * s.beat);
         result = mix(result, shellColour, smoothstep(point, -point, body));
     }
     // A camera, not a drawing: darker corners and a little grain.

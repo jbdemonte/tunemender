@@ -603,7 +603,7 @@ final class Graphics {
         waveTexture = texture(.rg32Float, Graphics.waveLength, 1)
         historyTexture = texture(.r32Float, Graphics.bands, Graphics.historyRows)
         coverTexture = texture(.rgba8Unorm, 1, 1)
-        wordsTexture = texture(.r8Unorm, Graphics.wordsWidth, Graphics.wordsHeight * 2)
+        wordsTexture = texture(.r8Unorm, Graphics.wordsWidth, Graphics.wordsHeight * 3)
         setWords(title: "", artist: "")
         let zeros = [Float](repeating: 0, count: Graphics.bands * Graphics.historyRows)
         historyTexture?.replace(region: MTLRegionMake2D(0, 0, Graphics.bands, Graphics.historyRows), mipmapLevel: 0, withBytes: zeros, bytesPerRow: Graphics.bands * 4)
@@ -709,31 +709,40 @@ final class Graphics {
 
     /// Writes the two names in a hand, each in the middle of its strip, as large as fits.
     func setWords(title: String, artist: String) {
-        let width = Graphics.wordsWidth, strip = Graphics.wordsHeight, height = strip * 2
+        let width = Graphics.wordsWidth, strip = Graphics.wordsHeight, height = strip * 3
         var bytes = [UInt8](repeating: 0, count: width * height)
         bytes.withUnsafeMutableBytes { raw in
             guard let context = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
                                           space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
-            for (index, text) in [title, artist].enumerated() where !text.isEmpty {
-                var size = CGFloat(strip) * 0.62
-                var line = CTLineCreateWithAttributedString(Graphics.written(text, size: size))
+            // Three strips, from the top: the title and the artist written by hand, then the title in printed capitals.
+            for (index, text) in [title, artist, title.uppercased()].enumerated() where !text.isEmpty {
+                let written: (String, CGFloat) -> NSAttributedString = index == 2 ? Graphics.printed : Graphics.written
+                var size = CGFloat(strip) * (index == 2 ? 0.50 : 0.62)
+                var line = CTLineCreateWithAttributedString(written(text, size))
                 let wide = CTLineGetTypographicBounds(line, nil, nil, nil)
                 if wide > Double(width - 40) {
                     size *= max(0.45, CGFloat(Double(width - 40) / wide))
-                    line = CTLineCreateWithAttributedString(Graphics.written(text, size: size))
+                    line = CTLineCreateWithAttributedString(written(text, size))
                     // Still too long: the end is cut, with three dots.
                     if CTLineGetTypographicBounds(line, nil, nil, nil) > Double(width - 40) {
-                        let dots = CTLineCreateWithAttributedString(Graphics.written("…", size: size))
+                        let dots = CTLineCreateWithAttributedString(written("…", size))
                         line = CTLineCreateTruncatedLine(line, Double(width - 40), .end, dots) ?? line
                     }
                 }
                 // The first row of the bytes is the top of the picture: the title goes in the upper strip.
                 let across = (Double(width) - CTLineGetTypographicBounds(line, nil, nil, nil)) / 2
-                context.textPosition = CGPoint(x: max(20, across), y: CGFloat(index == 0 ? strip : 0) + CGFloat(strip) * 0.30)
+                context.textPosition = CGPoint(x: max(20, across), y: CGFloat((2 - index) * strip) + CGFloat(strip) * 0.30)
                 CTLineDraw(line, context)
             }
         }
         wordsTexture?.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: bytes, bytesPerRow: width)
+    }
+
+    /// Capitals as they are printed on the front of a machine: heavy, slanted, set a little apart.
+    private static func printed(_ text: String, size: CGFloat) -> NSAttributedString {
+        let name = ["HelveticaNeue-BoldItalic", "Helvetica-BoldOblique", "HelveticaNeue-CondensedBlack"].first { NSFont(name: $0, size: size) != nil }
+        let font = name.flatMap { NSFont(name: $0, size: size) } ?? NSFont.boldSystemFont(ofSize: size)
+        return NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white, .kern: size * 0.06])
     }
 
     private static func written(_ text: String, size: CGFloat) -> NSAttributedString {

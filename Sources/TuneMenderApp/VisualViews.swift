@@ -293,7 +293,7 @@ struct SceneControls: View {
                 Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
                     // One width for every name: the buttons beside it stay where they are from scene to scene.
-                    .frame(width: 150, alignment: .leading)
+                    .frame(width: 130, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(.black.opacity(0.5), in: Capsule())
                     .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
@@ -413,7 +413,7 @@ struct ScenePicker: View {
                 HStack {
                     Text(L("Choose the scene")).font(.title2.weight(.bold))
                     Spacer()
-                    SearchField(text: $search, prompt: L("Search")).frame(width: 240)
+                    SearchField(text: $search, prompt: L("Search"), focusOnAppear: true).frame(width: 240)
                     CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
                 }
                 // One row of choices, the one in force lit: nothing to unfold.
