@@ -7,12 +7,17 @@ float4 scene(Scene s, float2 uv) {
     float horizon = 0.46;
     float2 p = float2((uv.x - 0.5) * s.aspect, uv.y - horizon);
     float3 result;
+    // The road is not always straight: now and then it bends one way or the other, and the land turns with it.
+    float wheel = sin(s.time * 0.11 + 1.3 * sin(s.time * 0.037));
+    float turn = sign(wheel) * smoothstep(0.25, 1.0, abs(wheel));
+    float heading = 2.0 * sin(s.time * 0.11 + 1.3 * sin(s.time * 0.037) - 1.5708);
 
     if (p.y > 0.0) {
         // The sky, from orange at the horizon to night.
         result = mix(float3(0.95, 0.35, 0.45), float3(0.06, 0.02, 0.18), smoothstep(0.0, 0.45, p.y));
         // The sun: a disc cut by dark bands that rise, swelling with the low end.
-        float2 d = p - float2(0.0, 0.16);
+        float sunAt = -heading * 0.22;
+        float2 d = p - float2(sunAt, 0.16);
         float size = 0.21 + 0.02 * s.bass;
         float disc = smoothstep(size, size - 0.005, length(d));
         float bands = smoothstep(0.35, 0.45, abs(fract(d.y * 22.0 - s.time * 0.25) - 0.5) * 2.0 + smoothstep(-0.02, 0.12, d.y));
@@ -20,8 +25,19 @@ float4 scene(Scene s, float2 uv) {
         result = mix(result, sun, disc * bands);
         result += float3(1.0, 0.4, 0.5) * 0.35 * exp(-dot(d, d) / 0.08) * (0.6 + 0.8 * s.level);
         // The mountains: the spectrum, mirrored, as a black ridge with a lit crest.
-        float x = clamp(abs(p.x) / (s.aspect * 0.5), 0.0, 1.0);
-        float ridge = 0.02 + 0.20 * spectrum(s, 0.05 + 0.85 * x) * smoothstep(0.08, 0.35, x);
+        float xs = p.x - sunAt;
+        float x = clamp(abs(xs) / (s.aspect * 0.55), 0.0, 1.0);
+        // A far range first, soft and violet, that slides past as the road turns.
+        float range = 0.05 + 0.11 * (0.5 + 0.3 * sin(xs * 2.3 + heading * 1.2 + 2.0) + 0.2 * sin(xs * 5.1 + heading * 2.5));
+        result = mix(result, float3(0.22, 0.06, 0.32), smoothstep(range + 0.004, range, p.y) * 0.85);
+        result += float3(1.0, 0.4, 0.7) * glow(abs(p.y - range), 0.0025) * 0.3;
+        // The near one is the music. Its outline changes over the minutes and with the way we go:
+        // rounded hills, then sharp peaks, then hills again.
+        float hills = 0.5 + 0.25 * sin(xs * 5.0 + heading * 3.0) + 0.15 * sin(xs * 11.3 - heading * 5.0 + 1.0) + 0.1 * sin(xs * 23.7 + heading * 9.0);
+        float peaks = abs(fract(xs * 3.0 + heading * 1.5) - 0.5) * 2.0;
+        float form = 0.5 + 0.5 * sin(s.time * 0.05);
+        float outline = mix(1.0, mix(hills * 1.5, peaks * hills * 2.4, form), 0.65);
+        float ridge = 0.02 + (0.24 * spectrum(s, 0.05 + 0.85 * x) * outline + 0.04 * hills) * smoothstep(0.06, 0.33, x);
         result = mix(result, float3(0.03, 0.0, 0.08), smoothstep(ridge + 0.004, ridge, p.y));
         result += float3(0.2, 0.9, 1.0) * glow(abs(p.y - ridge), 0.0035) * 0.9;
         // A few stars high up.
@@ -32,7 +48,10 @@ float4 scene(Scene s, float2 uv) {
     } else {
         // The ground: a grid seen in perspective, rolling towards us at the speed of the music.
         float depth = 0.12 / (-p.y + 0.0015);
-        float across = p.x * depth * 2.2;
+        // The bend: the further a point of the road, the more it is pushed to the side.
+        float nearness = clamp(-p.y / horizon, 0.0, 1.0);
+        float bend = turn * 0.5 * pow(1.0 - nearness, 2.5);
+        float across = (p.x - bend) * depth * 2.2;
         float along = depth + s.time * 0.7 + s.flow * 1.6;
         float thick = 0.03 + depth * 0.012;
         // How far a point is from the nearest line of the grid, across and along.
@@ -40,7 +59,7 @@ float4 scene(Scene s, float2 uv) {
         float fade = smoothstep(0.0, 0.06, -p.y);
         result = float3(0.05, 0.0, 0.10) + float3(1.0, 0.15, 0.75) * lines * fade * (0.55 + 0.6 * s.level + 0.5 * s.beat);
         // The glow of the sun on the road.
-        result += float3(1.0, 0.35, 0.3) * 0.35 * exp(-p.x * p.x / 0.03) * exp(p.y * 7.0);
+        result += float3(1.0, 0.35, 0.3) * 0.35 * exp(-(p.x - bend) * (p.x - bend) / 0.03) * exp(p.y * 7.0);
     }
     return float4(result, 1.0);
 }

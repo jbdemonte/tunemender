@@ -28,10 +28,15 @@ float4 scene(Scene s, float2 uv) {
         float floors = 46.0;
         float level = spectrum(s, abs(x - 0.5) * 1.9) * tall * 1.25;
         float floorIndex = floor(uv.y * floors);
-        float2 pane = float2(fract(inside * (layer == 0 ? 3.0 : 4.0)), fract(uv.y * floors));
-        float window = step(0.25, pane.x) * step(pane.x, 0.8) * step(0.25, pane.y) * step(pane.y, 0.75);
-        float lit = step(floorIndex / floors, level) * step(0.25, chance(float2(column * 3.0 + floor(inside * 4.0), floorIndex)));
-        float always = step(0.93, chance(float2(column * 5.0 + floor(inside * 4.0), floorIndex + 40.0)));
+        // The windows keep away from the corners of the wall and from the roof.
+        float across = (inside - 0.06) / 0.88;
+        float inner = (across - 0.14) / 0.72;
+        float panes = layer == 0 ? 3.0 : 4.0;
+        float2 pane = float2(fract(inner * panes), fract(uv.y * floors));
+        float window = step(0.0, inner) * step(inner, 1.0) * step(0.2, pane.x) * step(pane.x, 0.8) * step(0.25, pane.y) * step(pane.y, 0.75)
+                     * step((floorIndex + 1.6) / floors, tall);
+        float lit = step(floorIndex / floors, level) * step(0.25, chance(float2(column * 3.0 + floor(inner * panes), floorIndex)));
+        float always = step(0.93, chance(float2(column * 5.0 + floor(inner * panes), floorIndex + 40.0)));
         float3 body = layer == 0 ? float3(0.05, 0.04, 0.11) : float3(0.015, 0.012, 0.04);
         float3 light = mix(float3(1.0, 0.8, 0.4), hue(0.5 + 0.4 * x + s.time * 0.01), 0.55) * (layer == 0 ? 0.55 : 1.0);
         result = body + light * window * max(lit, always * 0.5) * (0.7 + 0.5 * s.beat);

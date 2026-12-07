@@ -11,7 +11,8 @@ static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
     // What was there fades and falls a little: the sparks leave trails.
-    float2 from = float2(uv.x, uv.y + 0.0015);
+    // Read exactly one point of the picture higher: between two points the picture would blur.
+    float2 from = float2(uv.x, uv.y + 1.0 / s.resolution.y);
     float3 trail = previous(s, from).rgb * 0.93;
 
     float3 ink = float3(0.0);
@@ -28,6 +29,8 @@ float4 scene(Scene s, float2 uv) {
         // The sparks fly out fast then slow down, and fall.
         float reach = (1.0 - exp(-life * 3.5)) * power * 0.75;
         float fade = pow(1.0 - life, 1.8);
+        // Nothing of this burst can reach a point further than its sparks: it is not worked out there.
+        if (length(p - centre + float2(0.0, 0.17 * life * life)) > reach + 0.2 * life * life + 0.25) { continue; }
         for (int j = 0; j < 26; j++) {
             float n = float(j);
             float angle = (n + chance(seed + n)) / 26.0 * TAU;
@@ -35,7 +38,7 @@ float4 scene(Scene s, float2 uv) {
             float2 at = centre + float2(cos(angle), sin(angle)) * reach * speed - float2(0.0, 0.35 * life * life);
             float2 d = p - at;
             float twinkle = 0.6 + 0.4 * sin(s.time * 30.0 + n * 5.0);
-            ink += colour * exp(-dot(d, d) / 0.00012) * fade * twinkle * 1.6;
+            ink += colour * smoothstep(0.011, 0.004, length(d)) * fade * twinkle * 1.5;
         }
         // The flash of the burst.
         float2 d = p - centre;
