@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 140)
+        XCTAssertEqual(result.scenes.count, 141)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -440,5 +440,65 @@ final class ScenePanelTests: XCTestCase {
         // Nothing free: any other scene than its own.
         XCTAssertEqual(ScenePanel.pick(among: ["a", "b"], current: "a", elsewhere: ["b"], using: &generator), "b")
         XCTAssertNil(ScenePanel.pick(among: ["a"], current: "a", elsewhere: [], using: &generator))
+    }
+}
+
+final class SceneImportTests: XCTestCase {
+    private var folder: URL!
+    private let good = "// tmviz 1\n// name: Dropped\n// author: Someone\nfloat4 scene(Scene s, float2 uv) { return float4(uv, 0.0, 1.0); }\n"
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("scene-import-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws { try? FileManager.default.removeItem(at: folder) }
+
+    private func write(_ text: String, _ name: String, in sub: String = "") throws -> URL {
+        let place = sub.isEmpty ? folder! : folder.appendingPathComponent(sub)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let url = place.appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    func testFilesAreTakenUnderAnIdOfTheirOwn() throws {
+        let one = try write(good, "My scene!.tmviz")
+        let broken = try write("// name: No first line\n", "broken.tmviz")
+        let other = try write("music", "song.mp3")
+        XCTAssertTrue(SceneImport.reads(one))
+        XCTAssertFalse(SceneImport.reads(other))
+        let found = SceneImport.gather([one, broken, other])
+        XCTAssertEqual(found.candidates.map(\.stem), ["My-scene-"])
+        XCTAssertEqual(found.candidates.first?.id, SceneImport.mark + "My-scene-")
+        XCTAssertEqual(found.candidates.first?.fileName, "My-scene-.tmviz")
+        XCTAssertEqual(found.candidates.first?.scene.name, "Dropped")
+        XCTAssertEqual(found.candidates.first?.scene.source, good)
+        XCTAssertEqual(found.failures.map(\.url.lastPathComponent), ["broken.tmviz"])
+    }
+
+    func testAnArchiveIsReadWithoutBeingUnpacked() throws {
+        _ = try write(good, "first.tmviz", in: "pack")
+        _ = try write(good.replacingOccurrences(of: "Dropped", with: "Second"), "first.tmviz", in: "pack/deeper")
+        _ = try write(good, "odd [name]*.tmviz", in: "pack")
+        _ = try write(good, ".hidden.tmviz", in: "pack")
+        _ = try write("not a scene", "notes.txt", in: "pack")
+        _ = try write(String(repeating: "x", count: SceneImport.heaviest + 10), "heavy.tmviz", in: "pack")
+        let archive = folder.appendingPathComponent("pack.zip")
+        let zip = Process()
+        zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        zip.currentDirectoryURL = folder
+        zip.arguments = ["-q", "-r", archive.path, "pack"]
+        zip.standardOutput = FileHandle.nullDevice
+        try zip.run()
+        zip.waitUntilExit()
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("pack"))
+        let found = SceneImport.gather([archive])
+        // Two files of the same name in two folders both come, under two names; odd names are read to the letter.
+        XCTAssertEqual(Set(found.candidates.map(\.stem)), ["first", "first-2", "odd--name--"])
+        XCTAssertEqual(Set(found.candidates.map(\.scene.name)), ["Dropped", "Second"])
+        XCTAssertEqual(found.failures.map(\.url.lastPathComponent), ["heavy.tmviz"])
+        // Nothing was written beside the archive.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["pack.zip"])
     }
 }

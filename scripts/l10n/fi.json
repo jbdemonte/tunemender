@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "”%@” ei lähetetty kokonaan.",
   "“%@”: nothing reliable enough online.": "”%@”: verkosta ei löytynyt tarpeeksi varmaa.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "”Korjaa” pienentää suurempia tai painavampia kansikuvia. Normalisoinnin kanssa ”Korjaa kaikki” kirjoittaa uudelleen myös jo näkyvät kansikuvat turvallisimpaan muotoon.",
-  "← and →: 5 seconds back or forward": "← ja →: 5 sekuntia taakse tai eteen"
+  "← and →: 5 seconds back or forward": "← ja →: 5 sekuntia taakse tai eteen",
+  "Add these scenes?": "Lisätäänkö nämä näkymät?",
+  "They play here with the music. Untick those you do not want.": "Ne toistuvat tässä musiikin tahdissa. Poista valinta niistä, joita et halua.",
+  "Replaces the scene of the same name": "Korvaa samannimisen näkymän",
+  "Already there": "On jo olemassa",
+  "No scene in what was dropped.": "Pudotetussa sisällössä ei ole näkymiä."
  }
 }

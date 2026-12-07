@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "“%@”이(가) 전부 보내지지 않았습니다.",
   "“%@”: nothing reliable enough online.": "“%@”: 온라인에서 충분히 신뢰할 만한 결과가 없습니다.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“수정”은 더 크거나 용량이 큰 커버를 줄입니다. 표준화를 켜면 “모두 수정”이 이미 표시되는 커버도 가장 안전한 형식으로 다시 씁니다.",
-  "← and →: 5 seconds back or forward": "← 및 →: 5초 뒤로 또는 앞으로"
+  "← and →: 5 seconds back or forward": "← 및 →: 5초 뒤로 또는 앞으로",
+  "Add these scenes?": "이 장면들을 추가할까요?",
+  "They play here with the music. Untick those you do not want.": "여기에서 음악에 맞춰 재생됩니다. 원하지 않는 것은 선택을 해제하세요.",
+  "Replaces the scene of the same name": "같은 이름의 장면을 대체합니다",
+  "Already there": "이미 있음",
+  "No scene in what was dropped.": "놓은 항목에 장면이 없습니다."
  }
 }

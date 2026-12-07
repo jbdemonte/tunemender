@@ -71,8 +71,9 @@ float4 scene(Scene s, float2 uv) {
     float4 pane = glass(s, w);
     // The wall: blocks of stone in the dark, which take the colours of the window round it and under it.
     float2 block = float2(p.x * 3.2 + 0.5 * floor(p.y * 6.4), p.y * 6.4);
-    float3 stone = float3(0.050, 0.047, 0.045) * (0.7 + 0.5 * chance(floor(block))) * (0.8 + 0.2 * cloud(p * 60.0));
-    stone *= 0.55 + 0.45 * smoothstep(0.0, 0.05, min(fract(block.x), fract(block.y)));
+    // The wall: dressed stone in the dark, its joints barely seen.
+    float3 stone = float3(0.050, 0.047, 0.045) * (0.86 + 0.08 * chance(floor(block)) + 0.14 * cloud(p * 9.0)) * (0.85 + 0.15 * cloud(p * 70.0));
+    stone *= 0.88 + 0.12 * smoothstep(0.0, 0.03, min(fract(block.x), fract(block.y)));
     float3 spill = glass(s, w * 0.72).rgb + glass(s, w * 0.72 + float2(0.21, 0.13)).rgb + glass(s, w * 0.72 - float2(0.17, 0.19)).rgb;
     float3 result = stone * (1.0 + 2.0 * exp(-max(length(w) - 1.0, 0.0) * 3.0) * (spill * 0.6 + 0.05));
     // The mouldings of stone round the window.
@@ -83,7 +84,7 @@ float4 scene(Scene s, float2 uv) {
     if (p.y < -0.72) {
         float2 fallen = float2((p.x - 0.25 * sin(s.time * 0.07)) / 1.15, (p.y + 0.86) / 0.11);
         float3 pool = glass(s, fallen).rgb + glass(s, fallen + float2(0.04, 0.03)).rgb;
-        result = float3(0.03, 0.028, 0.027) * (0.6 + 0.4 * step(0.04, fract(p.x * 2.0 + 0.5 * floor(p.y * 14.0)))) + pool * 0.30 * step(length(fallen), 1.0);
+        result = float3(0.03, 0.028, 0.027) * (0.8 + 0.2 * cloud(p * 12.0)) + pool * 0.30 * step(length(fallen), 1.0);
     }
     // A haze of light in the air in front of it.
     result += spill * 0.035 * exp(-max(rim - 1.0, 0.0) * 1.5) * (0.6 + s.level);

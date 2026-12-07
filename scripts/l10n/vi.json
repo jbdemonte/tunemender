@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "“%@” chưa được gửi đầy đủ.",
   "“%@”: nothing reliable enough online.": "“%@”: không có gì đủ tin cậy trực tuyến.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Sửa” thu nhỏ các ảnh bìa lớn hơn hoặc nặng hơn. Với chuẩn hóa, “Sửa tất cả” còn ghi lại cả những ảnh bìa đang hiển thị được, theo định dạng an toàn nhất.",
-  "← and →: 5 seconds back or forward": "← và →: lùi hoặc tới 5 giây"
+  "← and →: 5 seconds back or forward": "← và →: lùi hoặc tới 5 giây",
+  "Add these scenes?": "Thêm các cảnh này?",
+  "They play here with the music. Untick those you do not want.": "Chúng chạy ở đây theo nhạc. Bỏ chọn những cảnh bạn không muốn.",
+  "Replaces the scene of the same name": "Thay thế cảnh cùng tên",
+  "Already there": "Đã có",
+  "No scene in what was dropped.": "Không có cảnh nào trong những gì được thả."
  }
 }

@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "Το «%@» δεν στάλθηκε ολόκληρο.",
   "“%@”: nothing reliable enough online.": "«%@»: τίποτα αρκετά αξιόπιστο online.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "Η «Διόρθωση» μειώνει τα εξώφυλλα που είναι μεγαλύτερα ή βαρύτερα. Με την κανονικοποίηση, η «Διόρθωση όλων» ξαναγράφει και όσα εμφανίζονται ήδη, στην ασφαλέστερη μορφή.",
-  "← and →: 5 seconds back or forward": "← και →: 5 δευτερόλεπτα πίσω ή μπροστά"
+  "← and →: 5 seconds back or forward": "← και →: 5 δευτερόλεπτα πίσω ή μπροστά",
+  "Add these scenes?": "Προσθήκη αυτών των σκηνών;",
+  "They play here with the music. Untick those you do not want.": "Παίζουν εδώ με τη μουσική. Αποεπιλέξτε όσες δεν θέλετε.",
+  "Replaces the scene of the same name": "Αντικαθιστά τη σκηνή με το ίδιο όνομα",
+  "Already there": "Υπάρχει ήδη",
+  "No scene in what was dropped.": "Καμία σκηνή σε ό,τι αφέθηκε."
  }
 }

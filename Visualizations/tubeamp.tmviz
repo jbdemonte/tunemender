@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Valve amplifier
 // author: TuneMender
-// about: A hi-fi amplifier of the 1970s on its shelf: four valves that glow with their part of the music, two needle meters, knobs of brushed metal and a front of aluminium that takes the light.
+// about: A hi-fi amplifier of the 1970s on its shelf: four valves whose heaters burn with their part of the music behind their glass, two needle meters, knobs of turned metal and a thick front of brushed aluminium.
 
 constant float TAU = 6.2831853;
 
@@ -38,35 +38,68 @@ float4 scene(Scene s, float2 uv) {
         float3 iron = float3(0.035, 0.035, 0.04) * (0.6 + 1.4 * smoothstep(0.3, -0.3, t.x * (i == 0 ? -1.0 : 1.0))) + float3(1.0, 0.45, 0.12) * 0.10 * warm * smoothstep(0.2, -0.2, t.x * (i == 0 ? 1.0 : -1.0) + 0.1);
         result = mix(result, iron, smoothstep(point, -point, box) * step(-0.06, p.y));
     }
-    // The valves: a glass bulb on a base, a grey plate inside, a filament that burns orange, and a silver cap.
+    // The top of the chassis, seen from a little above: grey hammered metal on which the valves stand,
+    // each in a socket with a bright ring, and on which their glow lies.
+    if (p.y > -0.115 && p.y < 0.02 && abs(p.x) < 1.22 - (p.y + 0.115) * 0.35) {
+        float back = (p.y + 0.115) / 0.135;
+        float3 topPlate = float3(0.085, 0.088, 0.095) * (0.55 + 0.35 * chance(floor(p * float2(260.0, 520.0))) * 0.4 + 0.3 * (1.0 - back));
+        for (int i = 0; i < 4; i++) {
+            float k = float(i);
+            float2 socket = (p - float2(-0.57 + 0.38 * k, -0.05)) * float2(1.0, 3.2);
+            float loud = spectrum(s, 0.06 + 0.24 * k);
+            topPlate += float3(1.0, 0.45, 0.10) * exp(-dot(socket, socket) * 20.0) * (0.10 + 0.9 * loud) * 0.8;
+            float ring = abs(length(socket) - 0.135);
+            topPlate = mix(topPlate, float3(0.72, 0.73, 0.76) * (0.4 + 0.7 * smoothstep(0.1, -0.1, socket.x + socket.y)), smoothstep(0.016, 0.010, ring));
+        }
+        result = topPlate;
+    }
+    // The valves. Through the glass: a grey plate with ribs, two discs of mica that hold it, thin rods,
+    // the heater that burns orange at both ends of the plate, and the silver that coats the inside of the dome.
     for (int i = 0; i < 4; i++) {
         float k = float(i);
         float loud = spectrum(s, 0.06 + 0.24 * k);
-        float big = (i == 0 || i == 3) ? 1.0 : 0.82;
-        float2 v = (p - float2(-0.57 + 0.38 * k, -0.06)) / big;
-        float glass = max(length(float2(v.x, max(v.y - 0.42, 0.0))) - 0.115, max(-v.y, v.y - 0.56));
-        float2 burn = v - float2(0.0, 0.22);
-        result += float3(1.0, 0.45, 0.10) * exp(-dot(burn * float2(1.0, 0.55), burn * float2(1.0, 0.55)) * 26.0) * (0.10 + 0.9 * loud) * 0.6;
+        bool power = i == 1 || i == 2;
+        float big = power ? 1.0 : 0.74;
+        float2 v = (p - float2(-0.57 + 0.38 * k, -0.045)) / big;
+        float girth = power ? 0.120 : 0.095;
+        float glass = max(length(float2(v.x, max(v.y - 0.44, 0.0))) - girth, max(-v.y, v.y - 0.60));
+        // The small ones end in a point of glass.
+        if (!power) { glass = min(glass, max(abs(v.x) - 0.018 * (1.0 - (v.y - 0.52) / 0.08), max(0.52 - v.y, v.y - 0.60))); }
+        float2 burn = v - float2(0.0, 0.24);
+        result += float3(1.0, 0.45, 0.10) * exp(-dot(burn * float2(1.0, 0.55), burn * float2(1.0, 0.55)) * 24.0) * (0.06 + 0.9 * loud) * 0.5;
         if (glass < point) {
-            float3 inside = float3(0.035, 0.03, 0.03);
-            // The plate: a grey box with slots, through which the filament shows.
-            float box = plate(v - float2(0.0, 0.24), float2(0.062, 0.15), 0.01);
-            float3 grey = float3(0.20, 0.20, 0.21) * (0.5 + 0.6 * smoothstep(0.07, -0.07, v.x)) * (0.75 + 0.25 * step(0.3, fract(v.y * 40.0)));
-            float slot = smoothstep(0.014, 0.008, abs(v.x)) * step(abs(v.y - 0.24), 0.11);
-            grey = mix(grey, float3(1.0, 0.50, 0.12) * (0.25 + 2.2 * loud) * (0.7 + 0.3 * sin(v.y * 160.0 + s.time * 6.0)), slot);
-            inside = mix(inside, grey, smoothstep(point, -point, box));
-            inside += float3(1.0, 0.40, 0.08) * (0.10 + 0.9 * loud) * exp(-abs(v.y - 0.06) * 30.0) * smoothstep(0.08, 0.0, abs(v.x));
-            // The silver inside the top of the bulb.
-            inside = mix(inside, float3(0.55, 0.56, 0.60) * (0.5 + 0.6 * smoothstep(0.1, -0.1, v.x)), smoothstep(0.455, 0.47, v.y) * 0.9);
-            // The glass: a bright line down its left, a dimmer one on its right, and the warm light it holds.
-            inside += float3(0.9, 0.95, 1.0) * smoothstep(0.012, 0.0, abs(v.x + 0.078 - 0.1 * max(v.y - 0.42, 0.0))) * 0.45 * step(v.y, 0.50);
-            inside += float3(0.9, 0.95, 1.0) * smoothstep(0.006, 0.0, abs(v.x - 0.088)) * 0.15 * step(v.y, 0.44);
-            inside += float3(1.0, 0.45, 0.10) * 0.10 * loud;
+            float across = v.x / girth;
+            float3 inside = float3(0.030, 0.026, 0.026) + float3(1.0, 0.45, 0.10) * 0.07 * loud;
+            // Rods, then the plate in front of them.
+            if (abs(abs(v.x) - girth * 0.62) < 0.004 && v.y < 0.44) { inside = float3(0.30, 0.30, 0.32) * (0.5 + 0.5 * step(v.x, 0.0)); }
+            float box = plate(v - float2(0.0, 0.24), float2(girth * 0.50, 0.13), 0.012);
+            if (box < 0.0) {
+                float ribs = 0.80 + 0.20 * step(0.5, fract(v.x / girth * 4.0 + 0.5));
+                inside = float3(0.16, 0.16, 0.17) * ribs * (0.35 + 0.75 * smoothstep(girth * 0.6, -girth * 0.6, v.x)) + float3(1.0, 0.42, 0.10) * 0.10 * loud;
+                // Small round holes in the plate, through which the heater shows.
+                float2 hole = float2(v.x, fract((v.y - 0.24) * 11.0) - 0.5);
+                if (abs(v.x) < 0.012 && abs(hole.y) < 0.22 && abs(v.y - 0.24) < 0.10) { inside = float3(1.0, 0.50, 0.12) * (0.20 + 2.4 * loud); }
+            }
+            // The heater glows at the two ends of the plate, between it and the mica.
+            float ends = exp(-abs(abs(v.y - 0.24) - 0.142) * 90.0) * smoothstep(girth * 0.45, 0.0, abs(v.x));
+            inside += float3(1.0, 0.45, 0.08) * ends * (0.25 + 2.2 * loud) * (0.8 + 0.2 * sin(s.time * 9.0 + k));
+            // The discs of mica: pale, seen edge on.
+            if (abs(abs(v.y - 0.24) - 0.158) < 0.006 && abs(v.x) < girth * 0.86) { inside = float3(0.55, 0.52, 0.46) * (0.35 + 0.5 * smoothstep(girth, -girth, v.x)) + float3(1.0, 0.45, 0.1) * 0.25 * loud; }
+            // The silver flash inside the dome: a mirror, dark and bright.
+            float dome = smoothstep(0.455, 0.475, v.y) * smoothstep(1.0, 0.75, abs(across));
+            inside = mix(inside, mix(float3(0.06, 0.06, 0.07), float3(0.75, 0.76, 0.80), smoothstep(0.5, -0.6, across + (v.y - 0.50) * 4.0)), dome * 0.92);
+            // The glass itself: thick at its edge, the window of the room seen as a long pale shape, a thinner line on the other side.
+            inside *= 0.55 + 0.45 * sqrt(max(0.0, 1.0 - across * across));
+            inside += float3(0.80, 0.86, 0.95) * smoothstep(0.95, 0.99, abs(across)) * 0.20;
+            inside += float3(0.85, 0.90, 1.0) * smoothstep(0.16, 0.08, abs(across + 0.60)) * smoothstep(0.03, 0.08, v.y) * smoothstep(0.50, 0.40, v.y) * 0.22 * (0.7 + 0.3 * step(0.01, abs(v.y - 0.27)));
+            inside += float3(0.85, 0.90, 1.0) * smoothstep(0.05, 0.0, abs(across - 0.82)) * 0.10 * step(v.y, 0.44);
             result = mix(result, inside, smoothstep(point, -point, glass));
         }
-        // Its base, in bakelite.
-        float base = plate(v - float2(0.0, -0.01), float2(0.10, 0.035), 0.008);
-        result = mix(result, float3(0.07, 0.045, 0.03) * (0.6 + 1.0 * smoothstep(0.1, -0.1, v.x)), smoothstep(point, -point, base));
+        // Its base: brown bakelite on the small ones, a band of metal on the large.
+        float base = plate(v - float2(0.0, 0.012), float2(girth * 0.96, 0.036), 0.006);
+        float3 collar = power ? float3(0.62, 0.62, 0.65) * (0.25 + 0.9 * exp(-pow((v.x / girth + 0.4) / 0.3, 2.0))) : float3(0.10, 0.055, 0.03) * (0.5 + 1.2 * exp(-pow((v.x / girth + 0.4) / 0.3, 2.0)));
+        collar += float3(1.0, 0.45, 0.1) * 0.10 * loud;
+        result = mix(result, collar, smoothstep(point, -point, base));
     }
     // The body: a top of black metal seen edge on, and a front of brushed aluminium.
     float body = plate(p - float2(0.0, -0.38), float2(1.22, 0.29), 0.02);
@@ -75,12 +108,24 @@ float4 scene(Scene s, float2 uv) {
         float3 shown = float3(0.035, 0.035, 0.04) + float3(1.0, 0.45, 0.12) * 0.16 * warm * smoothstep(-0.14, -0.09, p.y) * exp(-abs(fract((p.x + 0.57) / 0.38 + 0.5) - 0.5) * 6.0);
         if (p.y < -0.14) {
             float brushed = cloud(float2(p.x * 500.0, p.y * 4.0));
-            shown = float3(0.66, 0.65, 0.62) * (0.62 + 0.20 * brushed + 0.25 * smoothstep(-0.67, -0.14, p.y)) + float3(1.0, 0.5, 0.15) * 0.06 * warm;
+            shown = float3(0.66, 0.65, 0.62) * (0.60 + 0.14 * brushed + 0.10 * cloud(float2(p.x * 1500.0, p.y * 9.0)) + 0.22 * smoothstep(-0.67, -0.14, p.y)) + float3(1.0, 0.5, 0.15) * 0.06 * warm;
+            // The front is a thick plate: its top edge is cut at an angle and shines; its bottom edge is in shade.
+            shown += float3(0.45) * smoothstep(0.012, 0.0, abs(p.y + 0.150)) + float3(1.0, 0.5, 0.15) * 0.5 * warm * smoothstep(0.010, 0.0, abs(p.y + 0.150));
+            shown *= 0.70 + 0.30 * smoothstep(-0.67, -0.63, p.y);
+            // A screw in each corner, with its slot.
+            for (int i = 0; i < 4; i++) {
+                float2 screw = p - float2(i < 2 ? -1.16 : 1.16, fmod(float(i), 2.0) < 0.5 ? -0.20 : -0.615);
+                float head = length(screw);
+                shown *= 0.7 + 0.3 * smoothstep(0.018, 0.030, length(screw - float2(0.004, -0.006)));
+                if (head < 0.020) { shown = float3(0.50, 0.50, 0.52) * (0.5 + 0.7 * smoothstep(0.02, -0.02, screw.x - screw.y)); if (abs(screw.x * 0.8 + screw.y * 0.6) < 0.003) { shown = float3(0.08); } }
+            }
             // Two meters: a cream dial lit from behind, a black needle, a scale that ends in red.
             for (int i = 0; i < 2; i++) {
                 float2 m = p - float2(i == 0 ? -0.72 : 0.72, -0.36);
                 float dial = plate(m, float2(0.26, 0.17), 0.02);
-                shown *= 0.6 + 0.4 * smoothstep(-0.005, 0.02, dial);
+                // A black frame round it, cut into the plate, then the glass.
+                shown *= 0.55 + 0.45 * smoothstep(0.018, 0.05, plate(m - float2(0.008, -0.012), float2(0.26, 0.17), 0.02));
+                if (dial < 0.018 && dial >= 0.0) { shown = float3(0.03, 0.03, 0.035) * (0.6 + 1.5 * smoothstep(-0.2, 0.2, m.y - m.x * 0.3)); }
                 if (dial < 0.0) {
                     float3 face = float3(0.98, 0.86, 0.55) * (0.55 + 0.75 * warm) * (1.0 - 0.5 * dot(m, m) * 6.0);
                     float2 from = m - float2(0.0, -0.20);
@@ -91,7 +136,9 @@ float4 scene(Scene s, float2 uv) {
                     float needle = abs(sweep - want) * reach;
                     face = mix(face, float3(0.03), smoothstep(0.005, 0.002, needle) * step(0.06, reach) * step(reach, 0.31));
                     face = mix(face, float3(0.05), step(m.y, -0.115));
-                    face += float3(1.0) * smoothstep(0.10, 0.0, abs(m.y - 0.10 - m.x * 0.25)) * 0.08;
+                    // The shadow of the frame on the dial, and the room in its glass.
+                    face *= 0.55 + 0.45 * smoothstep(0.0, 0.035, -plate(m - float2(0.010, -0.014), float2(0.26, 0.17), 0.02));
+                    face += float3(0.9, 0.95, 1.0) * smoothstep(0.07, 0.0, abs(m.y - 0.07 - m.x * 0.30 - 0.5 * m.x * m.x)) * smoothstep(0.10, -0.15, m.x) * 0.16;
                     shown = face;
                 }
             }

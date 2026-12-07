@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "„%@” nem lett teljesen elküldve.",
   "“%@”: nothing reliable enough online.": "„%@”: az interneten nincs elég megbízható találat.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "A „Javítás” csökkenti a nagyobb vagy nehezebb borítókat. Normalizálással az „Összes javítása” azokat is újraírja, amelyek már megjelennek, a legbiztonságosabb formátumban.",
-  "← and →: 5 seconds back or forward": "← és →: 5 másodperc vissza vagy előre"
+  "← and →: 5 seconds back or forward": "← és →: 5 másodperc vissza vagy előre",
+  "Add these scenes?": "Hozzáadja ezeket a jeleneteket?",
+  "They play here with the music. Untick those you do not want.": "Itt a zenével együtt futnak. Törölje a jelölést azoknál, amelyeket nem kér.",
+  "Replaces the scene of the same name": "Lecseréli az azonos nevű jelenetet",
+  "Already there": "Már megvan",
+  "No scene in what was dropped.": "Nincs jelenet abban, amit idehúzott."
  }
 }

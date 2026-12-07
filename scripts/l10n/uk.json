@@ -893,6 +893,11 @@
   "“%@” was not sent in full.": "«%@» надіслано не повністю.",
   "“%@”: nothing reliable enough online.": "«%@»: онлайн немає достатньо надійних збігів.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Виправити» зменшує обкладинки, які більші за розміром або обсягом. З нормалізацією «Виправити все» також переписує ті, що вже відображаються, у найнадійнішому форматі.",
-  "← and →: 5 seconds back or forward": "← і →: на 5 секунд назад або вперед"
+  "← and →: 5 seconds back or forward": "← і →: на 5 секунд назад або вперед",
+  "Add these scenes?": "Додати ці сцени?",
+  "They play here with the music. Untick those you do not want.": "Вони грають тут під музику. Зніміть позначку з тих, що не потрібні.",
+  "Replaces the scene of the same name": "Замінює сцену з такою самою назвою",
+  "Already there": "Вже є",
+  "No scene in what was dropped.": "У перетягнутому немає сцен."
  }
 }

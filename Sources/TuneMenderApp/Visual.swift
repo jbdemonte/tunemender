@@ -182,6 +182,16 @@ final class Visual: ObservableObject {
     @Published var picker = false
     @Published private(set) var scenes: [SceneFile] = []
     @Published private(set) var failures: [SceneFile.Failure] = []
+    /// Scenes dropped on the app, shown before any is added: those found, those ticked, the files set aside.
+    struct Incoming: Identifiable {
+        let id = UUID()
+        var candidates: [SceneImport.Candidate]
+        var failures: [SceneFile.Failure]
+        var chosen: Set<String>
+    }
+    @Published var incoming: Incoming?
+    /// What the graphics card said of the scenes dropped that it refused.
+    @Published private(set) var incomingRefused: [String: String] = [:]
     /// What the graphics card said of the scenes it refused, by scene.
     @Published private(set) var refused: [String: String] = [:]
     @Published var sceneID: String { didSet { UserDefaults.standard.set(sceneID, forKey: "visualScene") } }
@@ -255,6 +265,7 @@ final class Visual: ObservableObject {
 
     func scene(_ id: String?) -> SceneFile? {
         let wanted = id ?? sceneID
+        if wanted.hasPrefix(SceneImport.mark), let dropped = incoming?.candidates.first(where: { $0.id == wanted }) { return dropped.scene }
         return scenes.first { $0.id == wanted } ?? offered.first { $0.id == Visual.fallback } ?? offered.first
     }
 
@@ -274,7 +285,7 @@ final class Visual: ObservableObject {
         scenes = found.scenes
         failures = found.failures
         refused = refused.filter { id, _ in found.scenes.contains { $0.id == id } }
-        graphics.forget(keeping: found.scenes)
+        graphics.forget(keeping: found.scenes + (incoming?.candidates.map(\.scene) ?? []))
         for scene in found.scenes { graphics.prepare(scene) { [weak self] id, error in self?.compiled(id, error) } }
     }
 
@@ -501,6 +512,57 @@ final class Visual: ObservableObject {
                                               beat: beat.pulse, flow: flow, head: Float(graphics.head), coverThere: shownCover == nil ? 0 : 1,
                                               resolution: .zero)
         return graphics.uniforms
+    }
+
+    // MARK: Scenes dropped on the app
+
+    /// Takes the scenes and the archives among the files dropped, and shows them before adding any.
+    /// False when there is none among them: the drop is for someone else.
+    func offer(_ urls: [URL]) -> Bool {
+        let mine = urls.filter(SceneImport.reads)
+        guard !mine.isEmpty else { return false }
+        Task {
+            let found = await Task.detached { SceneImport.gather(mine) }.value
+            incomingRefused = [:]
+            // What is already in place, to the letter, is shown but not ticked.
+            let fresh = found.candidates.filter { dropped in !scenes.contains { $0.id == dropped.stem && $0.source == dropped.scene.source } }
+            incoming = Incoming(candidates: found.candidates, failures: found.failures, chosen: Set(fresh.map(\.id)))
+            for dropped in found.candidates {
+                graphics.prepare(dropped.scene) { id, error in
+                    guard let error, self.incoming?.candidates.contains(where: { $0.id == id }) == true else { return }
+                    self.incomingRefused[id] = error
+                    self.incoming?.chosen.remove(id)
+                }
+            }
+        }
+        return true
+    }
+
+    /// The scene in place that a dropped one would take the place of.
+    func replaced(by dropped: SceneImport.Candidate) -> SceneFile? { scenes.first { $0.id == dropped.stem } }
+
+    /// Writes the scenes ticked into the folder of the user, and shows the first of them.
+    func addIncoming() {
+        guard let batch = incoming else { return }
+        let folder = Visual.addedFolder
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var first: String?
+        for dropped in batch.candidates where batch.chosen.contains(dropped.id) && incomingRefused[dropped.id] == nil {
+            do {
+                try dropped.scene.source.write(to: folder.appendingPathComponent(dropped.fileName), atomically: true, encoding: .utf8)
+                if first == nil { first = dropped.stem }
+            } catch { say(error.localizedDescription, seconds: 5) }
+        }
+        incoming = nil
+        incomingRefused = [:]
+        reload()
+        if let first { hidden.remove(first); show(first) }
+    }
+
+    func dropIncoming() {
+        incoming = nil
+        incomingRefused = [:]
+        graphics.forget(keeping: scenes)
     }
 
     // MARK: Files

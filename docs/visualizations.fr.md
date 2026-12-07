@@ -1,6 +1,6 @@
 # Écrire une visualisation pour TuneMender
 
-Une visualisation (une *scène*) est un petit fichier texte. TuneMender en fournit cent quarante, et
+Une visualisation (une *scène*) est un petit fichier texte. TuneMender en fournit cent quarante et une, et
 elles sont faites exactement comme celle que vous allez écrire : rien ici n'est réservé à l'app.
 
 Vous n'avez pas besoin d'avoir déjà écrit une ligne de code graphique. Suivez « Votre première
@@ -15,6 +15,10 @@ scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
 - **Où le mettre.** Dans le dossier des visualisations. Ouvrez-le depuis
   **Réglages › Visualisations › Ouvrir le dossier des visualisations**. C'est
   `~/Library/Application Support/TuneMender/Visualizations`.
+- **Les scènes qu'on vous a données.** Déposez les fichiers `.tmviz`, ou un `.zip` qui en
+  contient, sur la fenêtre de TuneMender. Chacune joue avec la musique avant tout ajout : décochez
+  celles dont vous ne voulez pas, puis **Ajouter** copie les autres dans le dossier. Celle que la
+  carte graphique refuse est montrée avec son erreur et laissée de côté.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages
   et dans le choix des scènes (touche `S` en plein écran). À chaque enregistrement il est relu :
   gardez TuneMender en plein écran d'un côté, votre éditeur de l'autre, et regardez-le changer.
@@ -493,5 +497,5 @@ TuneMender plus ancien les écartera avec un message clair au lieu de mal les de
 
 Trois scènes écrites pour être lues, chaque ligne expliquée, sont dans
 [`docs/examples`](examples) : `hello.tmviz`, `bars.tmviz` et `feedback.tmviz` (les commentaires
-y sont en anglais). Les cent quarante scènes fournies sont dans [`Visualizations`](../Visualizations) ;
+y sont en anglais). Les cent quarante et une scènes fournies sont dans [`Visualizations`](../Visualizations) ;
 les plus courtes pour commencer sont `waterfall.tmviz`, `bars.tmviz` et `scope.tmviz`.

@@ -1,6 +1,6 @@
 # Writing a visualization for TuneMender
 
-A visualization (a *scene*) is one small text file. TuneMender ships with a hundred and forty of them, and
+A visualization (a *scene*) is one small text file. TuneMender ships with a hundred and forty-one of them, and
 they are made exactly like the one you are about to write: nothing here is reserved to the app.
 
 You do not need to have written a line of graphics code before. Follow "Your first scene" and
@@ -14,6 +14,10 @@ you will have something moving on the screen in ten minutes.
 - **Where it goes.** In the folder of visualizations. Open it from
   **Settings › Visualizations › Open the folder of visualizations**. It is
   `~/Library/Application Support/TuneMender/Visualizations`.
+- **Scenes someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
+  window of TuneMender. Each one plays with the music before anything is added: untick those you
+  do not want, then **Add** copies the others into the folder. One that the graphics card refuses
+  is shown with its error and left out.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
   choice of scenes (key `S` in full screen). Each time you save it, it is read again: keep
   TuneMender in full screen on one side, your editor on the other, and watch it change.
@@ -483,6 +487,6 @@ message instead of drawing them wrong.
 ## Examples to read
 
 Three scenes written to be read, each line explained, are in
-[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The hundred and forty
+[`docs/examples`](examples): `hello.tmviz`, `bars.tmviz` and `feedback.tmviz`. The hundred and forty-one
 supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
 are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

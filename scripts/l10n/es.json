@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "“%@” no se envió por completo.",
   "“%@”: nothing reliable enough online.": "“%@”: nada lo bastante fiable en línea.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Corregir” reduce las carátulas más grandes o más pesadas. Con la normalización, “Corregir todo” reescribe además las que ya se muestran, en el formato más seguro.",
-  "← and →: 5 seconds back or forward": "← y →: retroceder o avanzar 5 segundos"
+  "← and →: 5 seconds back or forward": "← y →: retroceder o avanzar 5 segundos",
+  "Add these scenes?": "¿Añadir estas escenas?",
+  "They play here with the music. Untick those you do not want.": "Se reproducen aquí con la música. Desmarque las que no quiera.",
+  "Replaces the scene of the same name": "Sustituye a la escena del mismo nombre",
+  "Already there": "Ya está",
+  "No scene in what was dropped.": "No hay ninguna escena en lo que se ha soltado."
  }
 }

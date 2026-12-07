@@ -11,67 +11,93 @@ static float cloud(float2 p) {
     return mix(mix(chance(i), chance(i + float2(1.0, 0.0)), f.x), mix(chance(i + float2(0.0, 1.0)), chance(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
+// Spun aluminium on a round part: "across" goes from -1 to 1 over its width. It shows the room as
+// long soft bands, bright where the lamp of the room is, dark at its edges, with the fine lines of the lathe.
+static float3 spun(float across, float y, float3 warm) {
+    float seen = 0.16 + 0.80 * exp(-pow((across + 0.42) / 0.17, 2.0)) + 0.30 * exp(-pow((across - 0.63) / 0.06, 2.0)) + 0.10 * exp(-pow((across - 0.08) / 0.45, 2.0));
+    seen *= 0.30 + 0.70 * sqrt(max(0.0, 1.0 - across * across));
+    seen *= 0.95 + 0.05 * sin(y * 1100.0);
+    return float3(0.80, 0.79, 0.76) * seen + warm * (0.10 + 0.20 * exp(-pow((across - 0.3) / 0.4, 2.0)));
+}
+
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
     float point = 2.0 / s.resolution.y;
     float turn = s.time * 0.012 + s.flow * 0.035;
     float3 wax = mix(hue(turn), float3(1.0, 0.45, 0.1), 0.25);
     float3 liquid = mix(hue(turn + 0.42), float3(0.2, 0.1, 0.5), 0.35);
-    // The room: a wall that takes the colours of the lamp, a table of dark wood.
+    float3 warm = (wax * 0.7 + liquid * 0.3) * (0.35 + 0.5 * s.level);
+    // The room: a wall that takes the colours of the lamp, a table of dark polished wood.
     float3 result = float3(0.03, 0.025, 0.03);
     result += (wax * 0.6 + liquid * 0.4) * exp(-dot(p * float2(0.75, 0.6), p * float2(0.75, 0.6)) * 1.5) * (0.16 + 0.22 * s.level);
-    if (p.y < -0.80) {
-        result = float3(0.10, 0.055, 0.03) * (0.6 + 0.4 * cloud(float2(p.x * 2.0, p.y * 150.0))) * (0.3 + 0.7 * smoothstep(-1.0, -0.8, p.y));
-        result += (wax * 0.7 + liquid * 0.3) * exp(-abs(p.x) * 3.0) * smoothstep(-1.0, -0.8, p.y) * (0.25 + 0.3 * s.level);
-        result *= 0.4 + 0.6 * smoothstep(0.0, 0.3, length((p - float2(0.03, -0.82)) * float2(1.0, 6.0)) - 0.25);
+    float table = -0.80;
+    if (p.y < table) {
+        result = float3(0.10, 0.055, 0.03) * (0.6 + 0.4 * cloud(float2(p.x * 2.0, p.y * 150.0))) * (0.3 + 0.7 * smoothstep(-1.0, table, p.y));
+        // The lamp is seen in the polish, upside down and dim; and its shadow lies round its foot.
+        result += warm * exp(-abs(p.x) * 5.0) * exp((p.y - table) * 6.0) * 0.9;
+        result += warm * exp(-abs(p.x) * 1.6) * smoothstep(-1.0, table, p.y) * 0.25;
+        result *= 0.35 + 0.65 * smoothstep(0.0, 0.25, length((p - float2(0.02, table - 0.012)) * float2(1.0, 7.0)) - 0.20);
     }
-    // The glass: wide low down, narrow at the top. "wide" is half its width at this height.
-    float up = (p.y + 0.42) / 1.20;                            // 0 at the foot of the glass, 1 at its top
-    float wide = mix(0.235, 0.105, smoothstep(0.0, 1.0, up)) * (1.0 + 0.06 * sin(up * 3.14159));
-    if (up > 0.0 && up < 1.0 && abs(p.x) < wide + point) {
-        float across = p.x / wide;
-        // Seven masses of wax: each goes up and down at its own slow pace, wandering from side to side;
-        // where two come close they run into one another.
-        float field = 0.0;
-        for (int i = 0; i < 7; i++) {
-            float k = float(i);
-            float pace = 0.035 + 0.025 * chance(float2(k, 1.0));
-            float lift = 0.5 + 0.47 * sin(s.time * pace * 6.2831853 + s.flow * 0.12 + k * 2.4);
-            float size = (0.060 + 0.050 * chance(float2(k, 2.0))) * (1.0 + 0.45 * s.bass) * mix(1.0, 0.6, lift);
-            float2 at = float2((chance(float2(k, 3.0)) - 0.5) * 0.22 * mix(1.0, 0.45, lift) + 0.03 * sin(s.time * 0.3 + k), -0.42 + 1.20 * lift);
-            float2 away = (p - at) * float2(1.0, 0.82 + 0.25 * sin(s.time * 0.5 + k));
-            field += size * size / max(dot(away, away), 0.00001);
+    // The shape of the lamp, from the table up. Heights: foot to 0.10, waist at 0.17, cup to 0.33, bottle to 1.38, cap to 1.56.
+    float h = p.y - table;
+    float halfWide = 0.0;
+    int part = -1;
+    if (h > 0.0 && h < 0.17) { halfWide = mix(0.205, 0.105, smoothstep(0.0, 0.17, h) * (0.6 + 0.4 * h / 0.17)); part = 0; }
+    else if (h >= 0.17 && h < 0.33) { halfWide = mix(0.105, 0.212, pow((h - 0.17) / 0.16, 0.8)); part = 0; }
+    else if (h >= 0.33 && h < 1.38) {
+        float up = (h - 0.33) / 1.05;
+        halfWide = mix(0.205, 0.092, smoothstep(0.08, 1.0, up)) * (1.0 + 0.10 * sin(min(up / 0.25, 1.0) * 3.14159) * (1.0 - up));
+        part = 1;
+    } else if (h >= 1.38 && h < 1.56) { halfWide = mix(0.098, 0.052, (h - 1.38) / 0.18); part = 2; }
+    if (part >= 0 && abs(p.x) < halfWide + point) {
+        float across = p.x / halfWide;
+        float3 shown;
+        if (part == 1) {
+            float up = (h - 0.33) / 1.05;
+            // Seven masses of wax: each goes up and down at its own slow pace, wandering from side to side;
+            // where two come close they run into one another.
+            float field = 0.0;
+            for (int i = 0; i < 7; i++) {
+                float k = float(i);
+                float pace = 0.035 + 0.025 * chance(float2(k, 1.0));
+                float lift = 0.5 + 0.47 * sin(s.time * pace * 6.2831853 + s.flow * 0.12 + k * 2.4);
+                float size = (0.060 + 0.050 * chance(float2(k, 2.0))) * (1.0 + 0.45 * s.bass) * mix(1.0, 0.6, lift);
+                float2 at = float2((chance(float2(k, 3.0)) - 0.5) * 0.22 * mix(1.0, 0.45, lift) + 0.03 * sin(s.time * 0.3 + k), table + 0.36 + 0.98 * lift);
+                float2 away = (p - at) * float2(1.0, 0.82 + 0.25 * sin(s.time * 0.5 + k));
+                field += size * size / max(dot(away, away), 0.00001);
+            }
+            // The wax that rests at the bottom, and the little that gathers at the top.
+            field += 0.020 / max((h - 0.31) * (h - 0.31), 0.00001) * (0.6 + 0.5 * s.bass) + 0.003 / max((h - 1.36) * (h - 1.36), 0.00001);
+            float heat = smoothstep(1.0, -0.1, up);                       // the bulb is under it
+            shown = liquid * (0.10 + 0.50 * heat) * (0.75 + 0.5 * s.level);
+            float mass = smoothstep(0.92, 1.08, field);
+            float3 lit = wax * (0.45 + 1.0 * heat) * (0.55 + 0.45 * smoothstep(1.0, 2.6, field)) * (0.8 + 0.6 * s.level);
+            lit += float3(1.0, 0.9, 0.7) * smoothstep(1.6, 4.0, field) * 0.25 * heat;
+            shown = mix(shown, lit, mass);
+            shown += wax * smoothstep(0.6, 1.0, field) * (1.0 - mass) * 0.25;         // its glow in the liquid round it
+            // Above the liquid, a little air under the cap.
+            if (up > 0.955) { shown = shown * 0.25 + float3(0.03); }
+            // The glass: thick, so dark just inside its edge and bright on it; the window of the room
+            // is seen in it as a tall pale shape on the left, and faintly on the right.
+            shown *= 0.50 + 0.50 * sqrt(max(0.0, 1.0 - across * across));
+            shown *= 1.0 - 0.45 * smoothstep(0.86, 0.95, abs(across)) * smoothstep(1.0, 0.95, abs(across));
+            shown += float3(0.75, 0.80, 0.85) * smoothstep(0.955, 0.985, abs(across)) * 0.22;
+            float pane = smoothstep(0.11, 0.04, abs(across + 0.58)) * smoothstep(0.10, 0.20, up) * smoothstep(0.92, 0.70, up);
+            shown += float3(0.85, 0.90, 1.0) * pane * 0.16 * (0.6 + 0.4 * step(0.012, abs(up - 0.52)));
+            shown += float3(0.85, 0.90, 1.0) * smoothstep(0.04, 0.0, abs(across - 0.80)) * 0.07 * smoothstep(0.2, 0.4, up);
+        } else {
+            shown = spun(across, h, warm * (part == 0 ? smoothstep(0.10, 0.33, h) + 0.25 : 0.5));
+            // The seam where the cup meets the foot, and the rolled edges.
+            if (part == 0) {
+                shown *= 0.55 + 0.45 * smoothstep(0.0, 0.012, abs(h - 0.17));
+                shown *= 0.70 + 0.30 * smoothstep(0.0, 0.02, h);
+                shown += float3(0.5) * smoothstep(0.010, 0.0, abs(h - 0.322)) * (0.3 + 0.7 * exp(-pow((across + 0.42) / 0.25, 2.0)));
+            } else {
+                shown += float3(0.5) * smoothstep(0.008, 0.0, abs(h - 1.388)) * (0.3 + 0.7 * exp(-pow((across + 0.42) / 0.25, 2.0)));
+                shown *= 0.75 + 0.25 * smoothstep(1.56, 1.50, h);
+            }
         }
-        // The wax that rests at the bottom, and the little that gathers at the top.
-        field += 0.020 / max((p.y + 0.44) * (p.y + 0.44), 0.00001) * (0.6 + 0.5 * s.bass) + 0.004 / max((p.y - 0.80) * (p.y - 0.80), 0.00001);
-        float heat = smoothstep(1.0, -0.1, up);                       // the bulb is under it
-        float3 inside = liquid * (0.10 + 0.50 * heat) * (0.75 + 0.5 * s.level);
-        float mass = smoothstep(0.92, 1.08, field);
-        float3 lit = wax * (0.45 + 1.0 * heat) * (0.55 + 0.45 * smoothstep(1.0, 2.6, field)) * (0.8 + 0.6 * s.level);
-        lit += float3(1.0, 0.9, 0.7) * smoothstep(1.6, 4.0, field) * 0.25 * heat;
-        inside = mix(inside, lit, mass);
-        inside += wax * smoothstep(0.6, 1.0, field) * (1.0 - mass) * 0.25;         // its glow in the liquid round it
-        // The glass is round: darker towards its sides, with a long bright line and a faint one.
-        inside *= 0.55 + 0.45 * sqrt(max(0.0, 1.0 - across * across));
-        inside += float3(1.0) * smoothstep(0.07, 0.0, abs(across + 0.62)) * 0.20 + float3(1.0) * smoothstep(0.03, 0.0, abs(across - 0.78)) * 0.10;
-        result = mix(result, inside, smoothstep(wide + point, wide - point, abs(p.x)));
-    }
-    // The foot and the cap: cones of brushed metal that take the colours of the room.
-    float foot = (p.y + 0.82) / 0.40;
-    if (foot > 0.0 && foot < 1.0) {
-        float cone = foot < 0.55 ? mix(0.22, 0.13, foot / 0.55) : mix(0.13, 0.245, (foot - 0.55) / 0.45);
-        float across = p.x / cone;
-        float3 metal = float3(0.55, 0.50, 0.42) * (0.25 + 0.9 * pow(max(0.0, 1.0 - abs(across + 0.35)), 2.0) + 0.3 * pow(max(0.0, 1.0 - abs(across - 0.7)), 6.0));
-        metal *= 0.9 + 0.1 * cloud(float2(p.x * 300.0, p.y * 6.0));
-        metal += wax * 0.25 * smoothstep(0.6, 1.0, foot) * (0.5 + s.level);
-        result = mix(result, metal, smoothstep(cone + point, cone - point, abs(p.x)));
-    }
-    float cap = (p.y - 0.78) / 0.20;
-    if (cap > 0.0 && cap < 1.0) {
-        float cone = mix(0.112, 0.060, cap);
-        float across = p.x / cone;
-        float3 metal = float3(0.55, 0.50, 0.42) * (0.25 + 0.9 * pow(max(0.0, 1.0 - abs(across + 0.35)), 2.0)) + liquid * 0.10;
-        result = mix(result, metal, smoothstep(cone + point, cone - point, abs(p.x)));
+        result = mix(result, shown, smoothstep(halfWide + point, halfWide - point, abs(p.x)));
     }
     result *= 1.0 - 0.45 * dot(uv - 0.5, uv - 0.5) * 2.0;
     result += (chance(uv * s.resolution + fract(s.time) * 61.0) - 0.5) * 0.012;

@@ -862,6 +862,11 @@
   "“%@” was not sent in full.": "„%@” nu a fost trimis în întregime.",
   "“%@”: nothing reliable enough online.": "„%@”: nimic suficient de sigur online.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Repară” reduce coperțile mai mari sau mai grele. Cu normalizarea, „Repară tot” le rescrie și pe cele deja afișate, în formatul cel mai sigur.",
-  "← and →: 5 seconds back or forward": "← și →: 5 secunde înapoi sau înainte"
+  "← and →: 5 seconds back or forward": "← și →: 5 secunde înapoi sau înainte",
+  "Add these scenes?": "Adăugați aceste scene?",
+  "They play here with the music. Untick those you do not want.": "Rulează aici cu muzica. Debifați-le pe cele pe care nu le doriți.",
+  "Replaces the scene of the same name": "Înlocuiește scena cu același nume",
+  "Already there": "Există deja",
+  "No scene in what was dropped.": "Nicio scenă în ce a fost plasat."
  }
 }

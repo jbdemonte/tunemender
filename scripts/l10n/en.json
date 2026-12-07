@@ -179,6 +179,11 @@
   "“%@” ejected": "“%@” ejected",
   "“%@” is open as a drive: it cannot also be a location of the collection.": "“%@” is open as a drive: it cannot also be a location of the collection.",
   "“%@” up to date": "“%@” up to date",
-  "“%@” was not sent in full.": "“%@” was not sent in full."
+  "“%@” was not sent in full.": "“%@” was not sent in full.",
+  "Add these scenes?": "Add these scenes?",
+  "They play here with the music. Untick those you do not want.": "They play here with the music. Untick those you do not want.",
+  "Replaces the scene of the same name": "Replaces the scene of the same name",
+  "Already there": "Already there",
+  "No scene in what was dropped.": "No scene in what was dropped."
  }
 }

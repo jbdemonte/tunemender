@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "«%@» ble ikke sendt i sin helhet.",
   "“%@”: nothing reliable enough online.": "«%@»: ingenting pålitelig nok på nettet.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "«Reparer» forminsker omslag som er større eller tyngre. Med normalisering skriver «Reparer alle» også om de som allerede vises, i det tryggeste formatet.",
-  "← and →: 5 seconds back or forward": "← og →: 5 sekunder tilbake eller frem"
+  "← and →: 5 seconds back or forward": "← og →: 5 sekunder tilbake eller frem",
+  "Add these scenes?": "Legge til disse scenene?",
+  "They play here with the music. Untick those you do not want.": "De spilles her med musikken. Fjern haken for dem du ikke vil ha.",
+  "Replaces the scene of the same name": "Erstatter scenen med samme navn",
+  "Already there": "Finnes allerede",
+  "No scene in what was dropped.": "Ingen scene i det som ble sluppet."
  }
 }

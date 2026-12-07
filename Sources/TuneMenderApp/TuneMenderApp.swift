@@ -409,6 +409,8 @@ struct ContentView: View {
                 model.fixAll()
                 if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
             }
+            // Files handed over as if they had been dropped on the window, to check what a drop shows.
+            if let dropped = environment["TUNEMENDER_OFFER"] { _ = model.player.visual.offer(dropped.split(separator: ":").map { URL(fileURLWithPath: String($0)) }) }
             if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("stage") || wanted.hasPrefix("large") || wanted.hasPrefix("panel") {
                 // "stage:<scene>" plays the first album and shows that scene over the window (not in full
                 // screen); "stage+" opens the choice of scenes; "large" opens the large player.
@@ -510,6 +512,7 @@ struct ContentView: View {
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in
+                if visual.offer(urls) { return }
                 var isDirectory: ObjCBool = false
                 let folders = urls.filter { FileManager.default.fileExists(atPath: $0.path, isDirectory: &isDirectory) && isDirectory.boolValue }
                 if folders.isEmpty { model.message = L("To add music to the drive, show the drive first.") }
@@ -527,6 +530,7 @@ struct ContentView: View {
         }
         Drops.urls(from: providers) { urls in
             guard !urls.isEmpty else { return }
+            if visual.offer(urls) { return }
             if model.source == nil {
                 // Nothing open yet: a dropped folder is the music to work on.
                 var isDirectory: ObjCBool = false
@@ -560,6 +564,7 @@ enum ActiveSheet: Identifiable {
     case places(UUID)
     case tagSearch(Album)
     case compress
+    case scenes(UUID)
 
     var id: String {
         switch self {
@@ -570,6 +575,7 @@ enum ActiveSheet: Identifiable {
         case .places(let id): return "places-\(id)"
         case .tagSearch(let album): return "tags-\(album.folder.path)"
         case .compress: return "compress"
+        case .scenes(let id): return "scenes-\(id)"
         }
     }
 }
@@ -578,6 +584,7 @@ enum ActiveSheet: Identifiable {
 /// chaining several sheets on one view loses the later ones.
 struct SheetsModifier: ViewModifier {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var visual: Visual
 
     private var active: ActiveSheet? {
         if model.progress != nil { return nil }
@@ -588,6 +595,7 @@ struct SheetsModifier: ViewModifier {
         if let id = model.editedCollection { return .places(id) }
         if let album = model.tagSearchAlbum { return .tagSearch(album) }
         if model.showCompress { return .compress }
+        if let dropped = visual.incoming { return .scenes(dropped.id) }
         return nil
     }
 
@@ -599,7 +607,8 @@ struct SheetsModifier: ViewModifier {
         else if model.librarySearchAlbum != nil { model.librarySearchAlbum = nil }
         else if model.editedCollection != nil { model.editedCollection = nil }
         else if model.tagSearchAlbum != nil { model.tagSearchAlbum = nil }
-        else { model.showCompress = false }
+        else if model.showCompress { model.showCompress = false }
+        else { visual.dropIncoming() }
     }
 
     func body(content: Content) -> some View {
@@ -623,6 +632,7 @@ struct SheetsModifier: ViewModifier {
                     case .places(let id): CollectionPlacesView(libraryID: id)
                     case .tagSearch(let album): TagSearchView(album: album)
                     case .compress: CompressView()
+                    case .scenes: SceneImportView()
                     }
                 }
                 .buttonStyle(.pill)

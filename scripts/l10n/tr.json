@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "“%@” tamamen gönderilmedi.",
   "“%@”: nothing reliable enough online.": "“%@”: çevrimiçi yeterince güvenilir sonuç yok.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Düzelt”, daha büyük veya daha ağır kapakları küçültür. Normalleştirme açıkken “Tümünü düzelt”, zaten görüntülenenleri de en güvenli biçimde yeniden yazar.",
-  "← and →: 5 seconds back or forward": "← ve →: 5 saniye geri veya ileri"
+  "← and →: 5 seconds back or forward": "← ve →: 5 saniye geri veya ileri",
+  "Add these scenes?": "Bu sahneler eklensin mi?",
+  "They play here with the music. Untick those you do not want.": "Burada müzikle birlikte oynarlar. İstemediklerinizin işaretini kaldırın.",
+  "Replaces the scene of the same name": "Aynı adlı sahnenin yerini alır",
+  "Already there": "Zaten var",
+  "No scene in what was dropped.": "Bırakılanlarda sahne yok."
  }
 }

@@ -40,8 +40,9 @@ static float3 outside(Scene s, float2 p) {
         if (p.y < top && inTower > 0.06) {
             float3 wall = float3(0.012, 0.012, 0.02) * (1.0 + k);
             wall += float3(0.55, 0.6, 0.8) * power * (0.10 + 0.25 * step(inTower, 0.5)) * exp(-abs(p.x - where) * 1.4);
-            float2 pane = float2(inTower * 5.0, (top - p.y) * 46.0);
-            float lit = step(0.93 - 0.30 * spectrum(s, fract(tower * 0.173) * 0.8), chance(floor(pane) + tower * 13.0)) * step(0.25, fract(pane.x)) * step(0.35, fract(pane.y)) * step(1.0, pane.y);
+            // Windows keep clear of the corners of the tower and of its roof.
+            float2 pane = float2((inTower - 0.20) / 0.66 * 4.0, (top - p.y) * 46.0 - 0.8);
+            float lit = step(0.0, pane.x) * step(pane.x, 4.0) * step(0.93 - 0.30 * spectrum(s, fract(tower * 0.173) * 0.8), chance(floor(pane) + tower * 13.0)) * step(0.25, fract(pane.x)) * step(0.35, fract(pane.y)) * step(1.0, pane.y);
             wall += mix(float3(1.0, 0.75, 0.35), float3(0.6, 0.8, 1.0), chance(floor(pane) + tower)) * lit * 0.55;
             result = wall;
         }

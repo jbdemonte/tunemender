@@ -893,6 +893,11 @@
   "“%@” was not sent in full.": "„%@“ nebylo odesláno celé.",
   "“%@”: nothing reliable enough online.": "„%@“: online nic dostatečně spolehlivého.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "„Opravit“ zmenší obaly, které jsou větší nebo objemnější. Při zapnuté normalizaci „Opravit vše“ přepíše i ty, které se již zobrazují, v nejbezpečnějším formátu.",
-  "← and →: 5 seconds back or forward": "← a →: o 5 sekund zpět nebo vpřed"
+  "← and →: 5 seconds back or forward": "← a →: o 5 sekund zpět nebo vpřed",
+  "Add these scenes?": "Přidat tyto scény?",
+  "They play here with the music. Untick those you do not want.": "Hrají zde s hudbou. Zrušte zaškrtnutí těch, které nechcete.",
+  "Replaces the scene of the same name": "Nahradí scénu se stejným názvem",
+  "Already there": "Už tam je",
+  "No scene in what was dropped.": "V tom, co bylo přetaženo, není žádná scéna."
  }
 }

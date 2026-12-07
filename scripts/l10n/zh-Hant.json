@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "「%@」 未完整傳送。",
   "“%@”: nothing reliable enough online.": "「%@」：網路上沒有夠可靠的結果。",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "「修正」會縮小較大或較重的封面。啟用標準化時，「全部修正」還會以最安全的格式重寫已顯示的封面。",
-  "← and →: 5 seconds back or forward": "← 和 →：倒退或前進 5 秒"
+  "← and →: 5 seconds back or forward": "← 和 →：倒退或前進 5 秒",
+  "Add these scenes?": "加入這些場景？",
+  "They play here with the music. Untick those you do not want.": "它們在這裡隨音樂播放。取消勾選不想要的。",
+  "Replaces the scene of the same name": "取代同名場景",
+  "Already there": "已存在",
+  "No scene in what was dropped.": "拖入的內容中沒有場景。"
  }
 }

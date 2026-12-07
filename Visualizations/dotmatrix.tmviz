@@ -1,0 +1,78 @@
+// tmviz 1
+// name: Dot-matrix display
+// author: TuneMender
+// about: The orange display of a pinball machine: the name of the track goes by in dots, the time of the track is the score, the music plays in columns, and sparks fly on every beat.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// A figure in dots, three wide and five tall. q goes from 0 to 1 across its box.
+static float figure(int n, float2 q) {
+    if (q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) { return 0.0; }
+    const int all[10] = { 31599, 11415, 29671, 29647, 23497, 31183, 31215, 29257, 31727, 31695 };
+    int column = int(q.x * 3.0), row = int((1.0 - q.y) * 5.0);
+    return float((all[clamp(n, 0, 9)] >> (14 - (row * 3 + column))) & 1);
+}
+
+// How brightly the dot at "cell" is lit, from 0 to 1, on a panel of "columns" by "rows" dots.
+static float lit(Scene s, float2 cell, float columns, float rows) {
+    float glow = 0.0;
+    // A border of dots that chase round the panel.
+    float edge = min(min(cell.x, columns - 1.0 - cell.x), min(cell.y, rows - 1.0 - cell.y));
+    if (edge < 1.0) {
+        float along = (cell.y < 1.0 || cell.y > rows - 2.0) ? cell.x * (cell.y < 1.0 ? 1.0 : -1.0) : cell.y * (cell.x < 1.0 ? -1.0 : 1.0);
+        return step(0.5, fract((along - floor(s.time * 8.0 + s.flow * 4.0)) / 4.0 + 0.01)) * 0.8 + 0.2 * s.beat;
+    }
+    // The name of the track, large across the top: it goes from side to side when it is too long for the panel.
+    float tall = 34.0, wide = tall * 8.0;
+    float slide = max(0.0, wide - columns + 6.0) * 0.5 * sin(s.time * 0.22);
+    float2 strip = float2((cell.x + 0.5 - columns * 0.5 + slide) / wide + 0.5, (cell.y + 0.5 - 16.0) / tall);
+    if (strip.y > 0.0 && strip.y < 1.0) { glow = max(glow, smoothstep(0.30, 0.55, nameplate(s, strip))); }
+    // The score: minutes and seconds of the track, in large figures, with a colon that blinks.
+    int whole = int(floor(s.position));
+    int minutes = (whole / 60) % 100, seconds = whole % 60;
+    float2 q = float2(cell.x - floor(columns * 0.5) + 0.5, cell.y - 15.0 + 0.5) / float2(5.0, 7.0);
+    float digits = figure(minutes / 10, q + float2(2.45, 0.0)) + figure(minutes % 10, q + float2(1.30, 0.0)) + figure(seconds / 10, q - float2(0.30, 0.0)) + figure(seconds % 10, q - float2(1.45, 0.0));
+    glow = max(glow, digits);
+    if (abs(q.x) < 0.12 && (abs(q.y - 0.3) < 0.1 || abs(q.y - 0.7) < 0.1) && fract(s.position) < 0.5) { glow = 1.0; }
+    // The music, in columns at the foot of the panel: dim below, bright at the top, with a dot that stays a moment.
+    float band = (cell.x - 2.0) / (columns - 4.0);
+    if (cell.y >= 2.0 && cell.y < 13.0 && band >= 0.0 && band < 1.0) {
+        float loud = floor(spectrum(s, band * 0.88) * 11.0), held = floor(peak(s, band * 0.88) * 11.0);
+        float row = cell.y - 2.0;
+        if (row < loud) { glow = max(glow, 0.35 + 0.45 * row / 11.0); }
+        if (row == held) { glow = 1.0; }
+    }
+    // Sparks: on each beat, dots light at random all over the panel, and a line sweeps across it.
+    glow = max(glow, step(0.955, chance(cell + floor(s.time * 12.0))) * s.beat);
+    glow = max(glow, 0.5 * s.beat * step(abs(cell.x - (1.0 - s.beat) * columns), 1.0) * step(13.0, cell.y) * step(cell.y, 23.0));
+    return clamp(glow, 0.0, 1.0);
+}
+
+float4 scene(Scene s, float2 uv) {
+    // The panel fills the picture, inside a black frame.
+    float2 inner = (uv - 0.5) / float2(0.94, 0.90) + 0.5;
+    float3 result = float3(0.012, 0.010, 0.010);
+    if (inner.x > 0.0 && inner.x < 1.0 && inner.y > 0.0 && inner.y < 1.0) {
+        float rows = 46.0, columns = floor(rows * s.aspect * 0.94 / 0.90);
+        float2 g = inner * float2(columns, rows);
+        float2 cell = floor(g);
+        float2 within = fract(g) - 0.5;
+        float bright = lit(s, cell, columns, rows);
+        // A dot: dark red when it is off, orange then yellow as it burns brighter; each lights the glass round it.
+        float3 fire = mix(float3(0.85, 0.16, 0.02), float3(1.0, 0.55, 0.08), bright) * (0.05 + 1.25 * bright * bright);
+        fire += float3(1.0, 0.9, 0.6) * smoothstep(0.75, 1.0, bright) * 0.35;
+        float round = smoothstep(0.44, 0.30, length(within));
+        result = float3(0.020, 0.008, 0.004) + fire * round + fire * 0.22 * (1.0 - round);
+        // The light of its neighbours spreads in the glass.
+        float around = lit(s, cell + float2(1.0, 0.0), columns, rows) + lit(s, cell - float2(1.0, 0.0), columns, rows) + lit(s, cell + float2(0.0, 1.0), columns, rows) + lit(s, cell - float2(0.0, 1.0), columns, rows);
+        result += float3(1.0, 0.35, 0.05) * around * 0.035;
+        // The glass in front: a pale sheen across the top, darker corners.
+        result += float3(0.10, 0.07, 0.05) * smoothstep(0.25, 0.0, abs(inner.y - 0.80 - (inner.x - 0.5) * 0.12)) * 0.25;
+        result *= 1.0 - 0.5 * dot(inner - 0.5, inner - 0.5);
+    } else {
+        // The frame takes the glow of the panel.
+        float2 away = max(abs(uv - 0.5) - float2(0.47, 0.45), float2(0.0));
+        result += float3(1.0, 0.35, 0.05) * exp(-length(away) * 90.0) * (0.10 + 0.25 * s.level);
+    }
+    return float4(result, 1.0);
+}

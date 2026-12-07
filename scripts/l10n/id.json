@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "“%@” tidak terkirim seluruhnya.",
   "“%@”: nothing reliable enough online.": "“%@”: tidak ada yang cukup andal secara daring.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Perbaiki” memperkecil sampul yang lebih besar atau lebih berat. Dengan normalisasi, “Perbaiki semua” juga menulis ulang yang sudah tampil, dalam format paling aman.",
-  "← and →: 5 seconds back or forward": "← dan →: mundur atau maju 5 detik"
+  "← and →: 5 seconds back or forward": "← dan →: mundur atau maju 5 detik",
+  "Add these scenes?": "Tambahkan adegan ini?",
+  "They play here with the music. Untick those you do not want.": "Adegan diputar di sini bersama musik. Hapus centang yang tidak Anda inginkan.",
+  "Replaces the scene of the same name": "Menggantikan adegan dengan nama yang sama",
+  "Already there": "Sudah ada",
+  "No scene in what was dropped.": "Tidak ada adegan pada yang dijatuhkan."
  }
 }

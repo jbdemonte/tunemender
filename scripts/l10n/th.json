@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "“%@” ส่งไม่ครบ",
   "“%@”: nothing reliable enough online.": "“%@”: ไม่พบข้อมูลออนไลน์ที่เชื่อถือได้พอ",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“แก้ไข” จะย่อปกที่ใหญ่กว่าหรือหนักกว่าที่กำหนด เมื่อเปิดการปรับมาตรฐาน “แก้ไขทั้งหมด” จะเขียนทับปกที่แสดงได้อยู่แล้วด้วย ในรูปแบบที่ปลอดภัยที่สุด",
-  "← and →: 5 seconds back or forward": "← และ →: ย้อนกลับหรือไปข้างหน้า 5 วินาที"
+  "← and →: 5 seconds back or forward": "← และ →: ย้อนกลับหรือไปข้างหน้า 5 วินาที",
+  "Add these scenes?": "เพิ่มฉากเหล่านี้หรือไม่",
+  "They play here with the music. Untick those you do not want.": "ฉากจะเล่นที่นี่พร้อมกับเพลง ยกเลิกการเลือกฉากที่คุณไม่ต้องการ",
+  "Replaces the scene of the same name": "แทนที่ฉากที่มีชื่อเดียวกัน",
+  "Already there": "มีอยู่แล้ว",
+  "No scene in what was dropped.": "ไม่มีฉากในสิ่งที่วางมา"
  }
 }

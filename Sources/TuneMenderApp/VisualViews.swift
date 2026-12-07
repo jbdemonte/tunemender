@@ -575,3 +575,93 @@ private struct SceneRow: View {
         }
     }
 }
+
+/// The scenes dropped on the app, each playing with the music, before any is added.
+struct SceneImportView: View {
+    @EnvironmentObject var visual: Visual
+
+    var body: some View {
+        let batch = visual.incoming
+        let candidates = batch?.candidates ?? []
+        let ticked = candidates.filter { batch?.chosen.contains($0.id) == true && visual.incomingRefused[$0.id] == nil }.count
+        VStack(spacing: 18) {
+            if candidates.isEmpty {
+                DialogHeader(symbol: "sparkles.tv.fill", tint: .orange, title: L("No scene in what was dropped."))
+            } else {
+                DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Add these scenes?"),
+                             message: L("They play here with the music. Untick those you do not want."))
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    LazyVGrid(columns: candidates.count == 1 ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 16, alignment: .top)], spacing: 16) {
+                        ForEach(candidates) { dropped in card(dropped, alone: candidates.count == 1) }
+                    }
+                    if let failures = batch?.failures, !failures.isEmpty {
+                        Text(L("Files set aside")).font(.headline)
+                        ForEach(failures, id: \.url) { failure in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Label(failure.url.lastPathComponent, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                                Text(failure.message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+                .padding(2)
+            }
+            .frame(maxHeight: candidates.count == 1 ? 460 : 520)
+            HStack(spacing: 12) {
+                Button { visual.dropIncoming() } label: { Text(candidates.isEmpty ? L("Close") : L("Cancel")).frame(maxWidth: .infinity) }
+                    .keyboardShortcut(.cancelAction)
+                if !candidates.isEmpty {
+                    Button { visual.addIncoming() } label: { Text(ticked > 1 ? "\(L("Add")) (\(ticked))" : L("Add")).frame(maxWidth: .infinity) }
+                        .buttonStyle(.pill(.primary))
+                        .disabled(ticked == 0)
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+            .controlSize(.large)
+        }
+        .padding(28)
+        .frame(width: candidates.count > 2 ? 820 : 620)
+        .onAppear { visual.watch(true) }
+        .onDisappear { visual.watch(false) }
+    }
+
+    private func card(_ dropped: SceneImport.Candidate, alone: Bool) -> some View {
+        let refusal = visual.incomingRefused[dropped.id]
+        let ticked = visual.incoming?.chosen.contains(dropped.id) == true && refusal == nil
+        let replaced = visual.replaced(by: dropped)
+        return Button {
+            guard refusal == nil else { return }
+            if ticked { visual.incoming?.chosen.remove(dropped.id) } else { visual.incoming?.chosen.insert(dropped.id) }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                SceneView(scene: dropped.id, framesPerSecond: alone ? 60 : 20, small: !alone)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ticked ? Color.brand : Color.primary.opacity(0.15), lineWidth: ticked ? 3 : 1) }
+                    .overlay(alignment: .topLeading) {
+                        Image(systemName: refusal != nil ? "exclamationmark.triangle.fill" : ticked ? "checkmark.circle.fill" : "circle")
+                            .font(.title2).symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, refusal != nil ? Color.orange : ticked ? Color.brand : Color.black.opacity(0.35))
+                            .shadow(radius: 3).padding(8)
+                    }
+                    .opacity(ticked ? 1 : 0.55)
+                    .allowsHitTesting(false)
+                Text(dropped.scene.name).font(.headline).lineLimit(1)
+                if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                if alone, !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if let refusal {
+                    Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
+                    Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(alone ? 12 : 4).textSelection(.enabled)
+                } else if let replaced {
+                    Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the scene of the same name"), systemImage: "arrow.triangle.2.circlepath")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

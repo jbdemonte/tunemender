@@ -800,6 +800,11 @@
   "“%@” was not sent in full.": "「%@」 は最後まで送信されませんでした。",
   "“%@”: nothing reliable enough online.": "「%@」: オンラインで十分に確実な情報がありません。",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "「修正」は、サイズが大きいまたは容量が大きいアートワークを縮小します。正規化を有効にすると、「すべて修正」は、すでに表示されているものも最も安全なフォーマットで書き直します。",
-  "← and →: 5 seconds back or forward": "← と →：5 秒戻る／進む"
+  "← and →: 5 seconds back or forward": "← と →：5 秒戻る／進む",
+  "Add these scenes?": "これらのシーンを追加しますか？",
+  "They play here with the music. Untick those you do not want.": "ここで音楽に合わせて動きます。不要なものはチェックを外してください。",
+  "Replaces the scene of the same name": "同じ名前のシーンを置き換えます",
+  "Already there": "すでにあります",
+  "No scene in what was dropped.": "ドロップされたものにシーンはありません。"
  }
 }

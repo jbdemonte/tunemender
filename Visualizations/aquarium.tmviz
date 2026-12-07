@@ -50,27 +50,29 @@ float4 scene(Scene s, float2 uv) {
     for (int group = 0; group < 3; group++) {
         float shoal = float(group);
         float pace = (0.16 + 0.05 * shoal) * (shoal == 1.0 ? -1.0 : 1.0);
-        float t = s.time * pace + s.flow * 0.22 * (pace > 0.0 ? 1.0 : -1.0) + shoal * 2.1;
+        // The music drives them: the louder it is, the faster they go round.
+        float t = s.time * pace * 0.6 + s.flow * 0.75 * (pace > 0.0 ? 1.0 : -1.0) + shoal * 2.1;
         float2 middle = float2(sin(t) * s.aspect * 0.62, sin(t * 1.7 + shoal) * 0.32 + 0.12 - 0.15 * shoal);
         // Nothing of this shoal is near this point of the picture: on to the next.
-        if (abs(p.x - middle.x) > 0.60 || abs(p.y - middle.y) > 0.50) { continue; }
+        if (abs(p.x - middle.x) > 0.85 || abs(p.y - middle.y) > 0.70) { continue; }
         float2 heading = normalize(float2(cos(t) * s.aspect * 0.62 * pace, cos(t * 1.7 + shoal) * 0.32 * 1.7 * pace));
         for (int member = 0; member < 9; member++) {
         float k = float(member) * 3.0 + shoal;
         float2 own = float2(chance(float2(k, 6.0)) - 0.5, chance(float2(k, 7.0)) - 0.5) * float2(0.55, 0.36);
         own += 0.05 * float2(sin(s.time * 1.3 + k * 1.7), cos(s.time * 1.1 + k * 2.3));
-        own *= 1.0 - 0.35 * s.beat;
-        float2 f = p - middle - own - heading * 0.10 * s.beat;
+        // Each beat startles the shoal: it bursts apart, then gathers again.
+        own *= 0.80 + 0.95 * s.beat * (shoal == 1.0 ? s.bass + 0.3 : 1.0);
+        float2 f = p - middle - own - heading * 0.22 * s.beat;
         float big = 0.045 + 0.03 * chance(float2(k, 8.0));
         float2 local = float2(dot(f, heading), dot(f, float2(-heading.y, heading.x))) / big;
         if (abs(local.x) < 2.2 && abs(local.y) < 1.2) {
             // A body, a tail that beats, an eye.
-            float wag = sin(s.time * 9.0 + k * 3.0 + local.x * 2.0) * 0.25 * (0.5 + s.level);
+            float wag = sin(s.time * 7.0 + s.flow * 14.0 + k * 3.0 + local.x * 2.0) * 0.30 * (0.4 + 1.2 * s.level);
             float body = length(float2(local.x / 1.0, local.y / 0.45)) - 1.0;
             float tail = max(abs(local.y - wag * 0.5) - (-local.x - 0.8) * 0.75, max(local.x + 0.8, -local.x - 1.7));
             float fish = min(body, tail);
             float3 scales = hue(0.02 + 0.33 * shoal + 0.05 * chance(float2(k, 9.0)) + 0.05 * s.mid);
-            scales = mix(scales, float3(1.0), 0.25 + 0.35 * smoothstep(0.2, -0.4, local.y)) * (0.55 + 0.9 * spectrum(s, 0.1 + 0.25 * shoal));
+            scales = mix(scales, float3(1.0), 0.25 + 0.35 * smoothstep(0.2, -0.4, local.y)) * (0.40 + 1.3 * spectrum(s, 0.1 + 0.25 * shoal) + 0.5 * s.beat);
             scales *= 0.8 + 0.2 * sin(local.x * 14.0);
             if (length(local - float2(0.62, 0.10)) < 0.11) { scales = float3(0.02); }
             result = mix(result, scales, smoothstep(point / big, -point / big, fish));

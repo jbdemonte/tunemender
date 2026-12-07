@@ -831,6 +831,11 @@
   "“%@” was not sent in full.": "“%@” is niet volledig verzonden.",
   "“%@”: nothing reliable enough online.": "“%@”: online niets betrouwbaars gevonden.",
   "“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format.": "“Repareer” verkleint hoezen die groter of zwaarder zijn. Met normalisatie herschrijft “Alles repareren” ook de hoezen die al worden weergegeven, in de veiligste indeling.",
-  "← and →: 5 seconds back or forward": "← en →: 5 seconden terug of vooruit"
+  "← and →: 5 seconds back or forward": "← en →: 5 seconden terug of vooruit",
+  "Add these scenes?": "Deze scènes toevoegen?",
+  "They play here with the music. Untick those you do not want.": "Ze spelen hier mee met de muziek. Vink uit wat u niet wilt.",
+  "Replaces the scene of the same name": "Vervangt de scène met dezelfde naam",
+  "Already there": "Al aanwezig",
+  "No scene in what was dropped.": "Geen scène in wat is neergezet."
  }
 }
