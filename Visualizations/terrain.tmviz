@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Terrain
 // author: TuneMender
-// about: A flight over a land of wire whose hills are the music coming towards you.
+// about: A flight over hills that are the music coming towards you.
 
 static float ground(Scene s, float2 at) {
     // Across: the spectrum, mirrored, low sounds in the middle left flat as a valley to fly in.
@@ -41,11 +41,15 @@ float4 scene(Scene s, float2 uv) {
         }
         float3 at = eye + ray * far;
         float height = ground(s, at.xz);
-        float2 cell = abs(fract(at.xz * float2(3.0, 3.0) + float2(0.0, s.time * 0.6)) - 0.5);
-        float wide = 0.012 + far * 0.008;
-        float wire = max(glow(0.5 - cell.x, wide), glow(0.5 - cell.y, wide));
+        // The slope of the ground, to light it from the side: hills, not a net.
+        float2 e = float2(0.03, 0.0);
+        float3 n = normalize(float3(ground(s, at.xz - e.xy) - ground(s, at.xz + e.xy), 2.0 * e.x, ground(s, at.xz - e.yx) - ground(s, at.xz + e.yx)));
+        float lit = 0.2 + 0.8 * max(0.0, dot(n, normalize(float3(-0.4, 0.6, 0.6))));
         float3 colour = hue(0.75 - height * 0.55 + s.time * 0.015);
-        float3 land = colour * (0.04 + 0.10 * height) + colour * wire * (0.35 + 1.1 * height);
+        // A grain of bright points that passes under us.
+        float2 cell = fract(at.xz * 12.0 + float2(0.0, s.time * 0.6)) - 0.5;
+        float points = smoothstep(0.16, 0.04, length(cell));
+        float3 land = colour * lit * (0.10 + 1.3 * height) + mix(colour, float3(1.0), 0.4) * points * (0.04 + 0.8 * height);
         result = mix(land, sky, smoothstep(2.5, 7.0, at.z));
     }
     return float4(result, 1.0);

@@ -1,0 +1,70 @@
+// tmviz 1
+// name: Shockwave
+// author: TuneMender
+// about: A land seen from the air where each sound spreads from the middle as a ring of hills.
+
+constant float TAU = 6.2831853;
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+// A night sky: a few small stars, by direction.
+static float3 night(float3 ray) {
+    float2 grid = float2(atan2(ray.x, ray.z), ray.y) * 40.0;
+    float2 cell = floor(grid);
+    float2 local = fract(grid) - 0.5 - (float2(grain(cell + 1.0), grain(cell + 2.0)) - 0.5) * 0.6;
+    return float3(0.8, 0.9, 1.0) * step(0.9, grain(cell)) * smoothstep(0.08, 0.0, length(local)) * 0.7;
+}
+
+// The height of the ground. The distance from the middle is time: what was just played is in
+// the middle, and moves out as it gets older.
+static float land(Scene s, float2 q) {
+    float r = length(q);
+    float around = atan2(q.y, q.x);
+    float band = 0.05 + 0.22 * (0.5 + 0.5 * cos(around * 4.0 + s.time * 0.1));
+    float level = history(s, band, clamp(r / 4.2, 0.0, 1.0));
+    return level * (0.25 + 0.75 * level) * 0.75 * smoothstep(4.2, 2.6, r) + 0.25 * s.bass * exp(-r * r * 4.0);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The eye turns slowly around the land and looks at its middle.
+    float3 eye = float3(sin(s.time * 0.08) * 4.6, 2.3 + 0.4 * sin(s.time * 0.05), -cos(s.time * 0.08) * 4.6);
+    float3 ahead = normalize(float3(0.0, 0.1, 0.0) - eye);
+    float3 right = normalize(cross(float3(0.0, 1.0, 0.0), ahead));
+    float3 above = cross(ahead, right);
+    float3 ray = normalize(ahead * 1.6 + right * p.x + above * p.y);
+    float3 result = night(ray);
+
+    // Walk along the ray, by steps as long as the ground is far below, until it is reached.
+    float far = 0.3;
+    bool hit = false;
+    for (int i = 0; i < 110; i++) {
+        float3 at = eye + ray * far;
+        float gap = at.y - land(s, at.xz);
+        if (gap < 0.003 * far) { hit = true; break; }
+        far += max(0.01, gap * 0.22);
+        if (far > 11.0) { break; }
+    }
+    if (hit) {
+        float3 at = eye + ray * far;
+        float height = land(s, at.xz);
+        // The slope of the ground here, to light it from the side.
+        float2 e = float2(0.02, 0.0);
+        float3 n = normalize(float3(land(s, at.xz - e.xy) - land(s, at.xz + e.xy), 2.0 * e.x, land(s, at.xz - e.yx) - land(s, at.xz + e.yx)));
+        float lit = 0.25 + 0.75 * max(0.0, dot(n, normalize(float3(0.5, 0.7, -0.4))));
+        float r = length(at.xz);
+        // Green at the foot, yellow then white at the top; the colours turn over the minutes.
+        float3 colour = mix(hue(0.36 + s.time * 0.008), hue(0.16 + s.time * 0.008), clamp(height * 2.2, 0.0, 1.0));
+        colour = mix(colour, float3(1.0), clamp(height * height * 1.6, 0.0, 0.8));
+        // A grain of bright points over the ground, as if it were made of sand.
+        float2 cell = fract(at.xz * 9.0) - 0.5;
+        float points = smoothstep(0.22, 0.05, length(cell));
+        float3 ground = colour * lit * (0.10 + 1.9 * height) + colour * points * (0.05 + 0.9 * height);
+        ground *= smoothstep(4.4, 3.0, r);
+        result = mix(ground, result, smoothstep(5.0, 11.0, far));
+    }
+    // Sparks thrown out from the middle on each beat.
+    float streak = pow(grain(float2(floor(atan2(p.y - 0.1, p.x) * 60.0), 3.0)), 12.0);
+    result += float3(0.8, 1.0, 0.8) * streak * s.beat * 0.5 * smoothstep(0.2, 1.2, length(p));
+    return float4(result, 1.0);
+}

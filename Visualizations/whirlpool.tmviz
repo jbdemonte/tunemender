@@ -1,0 +1,68 @@
+// tmviz 1
+// name: Whirlpool
+// author: TuneMender
+// about: Terraces wound in a spiral around a well, turning; the music raises them.
+
+constant float TAU = 6.2831853;
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+// A night sky: a few small stars, by direction.
+static float3 night(float3 ray) {
+    float2 grid = float2(atan2(ray.x, ray.z), ray.y) * 40.0;
+    float2 cell = floor(grid);
+    float2 local = fract(grid) - 0.5 - (float2(grain(cell + 1.0), grain(cell + 2.0)) - 0.5) * 0.6;
+    return float3(0.8, 0.9, 1.0) * step(0.9, grain(cell)) * smoothstep(0.08, 0.0, length(local)) * 0.7;
+}
+
+// The height of the ground: a spiral wall, low near the well, as high as the music further out.
+static float land(Scene s, float2 q) {
+    float r = length(q);
+    float around = atan2(q.y, q.x) / TAU;
+    float step = fract(log(r + 0.15) * 1.5 - around - s.time * 0.06 - s.flow * 0.08);
+    float wall = smoothstep(0.0, 0.10, step) * smoothstep(0.66, 0.54, step);
+    float level = 0.22 + 0.95 * spectrum(s, clamp(r / 3.6, 0.0, 1.0) * 0.8);
+    float teeth = 0.85 + 0.15 * sin(around * TAU * 48.0 + r * 9.0);
+    return wall * level * teeth * 0.5 * (0.35 + 0.3 * r) * smoothstep(0.03, 0.4, r);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // The eye turns slowly around the land and looks at its middle.
+    float3 eye = float3(sin(s.time * 0.05) * 2.6, 3.4, -cos(s.time * 0.05) * 2.6);
+    float3 ahead = normalize(float3(0.0, 0.0, 0.0) - eye);
+    float3 right = normalize(cross(float3(0.0, 1.0, 0.0), ahead));
+    float3 above = cross(ahead, right);
+    float3 ray = normalize(ahead * 1.6 + right * p.x + above * p.y);
+    float3 result = night(ray);
+
+    // Walk along the ray, by steps as long as the ground is far below, until it is reached.
+    float far = 0.3;
+    bool hit = false;
+    for (int i = 0; i < 84; i++) {
+        float3 at = eye + ray * far;
+        float gap = at.y - land(s, at.xz);
+        if (gap < 0.003 * far) { hit = true; break; }
+        far += max(0.012, gap * 0.4);
+        if (far > 11.0) { break; }
+    }
+    if (hit) {
+        float3 at = eye + ray * far;
+        float height = land(s, at.xz);
+        // The slope of the ground here, to light it from the side.
+        float2 e = float2(0.02, 0.0);
+        float3 n = normalize(float3(land(s, at.xz - e.xy) - land(s, at.xz + e.xy), 2.0 * e.x, land(s, at.xz - e.yx) - land(s, at.xz + e.yx)));
+        float lit = 0.25 + 0.75 * max(0.0, dot(n, normalize(float3(0.5, 0.7, -0.4))));
+        float r = length(at.xz);
+        float tint = s.time * 0.01;
+        float3 colour = mix(hue(0.30 + tint) * 0.5, hue(0.22 + tint), clamp(height * 2.2, 0.0, 1.0));
+        // Bright points on the tops of the terraces.
+        float2 cell = fract(at.xz * 11.0) - 0.5;
+        float points = smoothstep(0.2, 0.04, length(cell)) * smoothstep(0.05, 0.25, height);
+        float3 ground = colour * lit * (0.12 + 1.6 * height) + mix(colour, float3(1.0), 0.5) * points * (0.2 + 0.9 * s.level);
+        // The well in the middle glows on the beat.
+        ground += hue(0.5 + tint) * exp(-r * r * 6.0) * (0.3 + 1.2 * s.beat);
+        result = mix(ground, result, smoothstep(5.0, 11.0, far));
+    }
+    return float4(result, 1.0);
+}

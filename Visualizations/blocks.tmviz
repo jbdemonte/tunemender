@@ -1,0 +1,70 @@
+// tmviz 1
+// name: Metropolis
+// author: TuneMender
+// about: A round city of towers seen from a slow flight: each tower is as tall as its part of the music.
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+// How tall the tower of a cell is: low sounds in the middle of the city, high ones at its edge.
+static float tower(Scene s, float2 cell) {
+    float far = length(cell + 0.5) / 15.0;
+    if (far > 1.0) { return 0.0; }
+    float level = spectrum(s, 0.03 + 0.85 * far);
+    return 0.05 + (0.3 + 0.7 * grain(cell)) * level * (0.45 + 0.55 * level) * 8.0 * (1.0 - 0.4 * far);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float turn = s.time * 0.06;
+    float3 eye = float3(sin(turn) * 21.0, 9.0 + 2.0 * sin(s.time * 0.04), -cos(turn) * 21.0);
+    float3 ahead = normalize(float3(0.0, 0.5, 0.0) - eye);
+    float3 right = normalize(cross(float3(0.0, 1.0, 0.0), ahead));
+    float3 above = cross(ahead, right);
+    float3 ray = normalize(ahead * 1.7 + right * p.x + above * p.y);
+
+    float3 sky = mix(float3(0.10, 0.03, 0.16), float3(0.0, 0.0, 0.03), smoothstep(-0.3, 0.3, ray.y));
+    float3 result = sky;
+    if (ray.y < -0.01) {
+        // Start where the ray comes under the highest roof, then go from cell to cell.
+        float start = max(0.0, (eye.y - 8.5) / -ray.y);
+        float3 at = eye + ray * start;
+        float2 cell = floor(at.xz);
+        float2 way = sign(ray.xz);
+        float2 pace = abs(1.0 / (ray.xz + 0.00001));
+        float2 next = (cell + 0.5 + way * 0.5 - at.xz) / (ray.xz + 0.00001);
+        float far = 0.0;
+        float side = 0.0;
+        for (int i = 0; i < 70; i++) {
+            float tall = tower(s, cell);
+            float y = at.y + ray.y * far;
+            float leave = min(next.x, next.y);
+            float roof = (tall - at.y) / ray.y;
+            bool wall = y <= tall;
+            if (wall || roof <= leave) {
+                float t = wall ? far : roof;
+                float3 here = at + ray * t;
+                float2 inside = fract(here.xz);
+                float level = min(tall / 5.0, 1.0);
+                float3 colour = hue(0.58 + 0.5 * level + s.time * 0.01);
+                float3 body;
+                if (wall) {
+                    // A wall: lit by its side, with rows of windows, darker towards the street.
+                    float across = side < 0.5 ? inside.y : inside.x;
+                    float windows = step(0.2, fract(across * 3.0)) * step(0.3, fract(here.y * 5.0));
+                    body = colour * (side < 0.5 ? 0.30 : 0.55) * (0.25 + 0.75 * here.y / max(tall, 0.05)) * (0.6 + 0.6 * windows);
+                } else {
+                    // A roof: bright, with a rim.
+                    float2 rim = abs(inside - 0.5);
+                    body = mix(colour, float3(1.0), 0.25) * (0.6 + 1.2 * level) * (0.75 + 0.6 * smoothstep(0.38, 0.5, max(rim.x, rim.y)));
+                }
+                if (tall < 0.01) { body = float3(0.01, 0.0, 0.03); }
+                result = mix(body, sky, smoothstep(22.0, 46.0, start + t));
+                break;
+            }
+            if (next.x < next.y) { far = next.x; next.x += pace.x; cell.x += way.x; side = 0.0; }
+            else { far = next.y; next.y += pace.y; cell.y += way.y; side = 1.0; }
+        }
+    }
+    result += hue(0.85 + s.time * 0.01) * 0.25 * exp(-abs(ray.y + 0.02) * 22.0) * (0.4 + s.level);
+    return float4(result * (0.9 + 0.25 * s.beat), 1.0);
+}

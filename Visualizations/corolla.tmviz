@@ -1,0 +1,37 @@
+// tmviz 1
+// name: Corolla
+// author: TuneMender
+// about: A flower of light seen from above: rings of petals drawn by the last moments of the music.
+
+constant float TAU = 6.2831853;
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float radius = length(p);
+    float around = atan2(p.y, p.x) / TAU;
+    float3 result = float3(0.0);
+
+    // Seven rings, the inner ones the newest; each turns its own way and is bent by its moment.
+    for (int i = 0; i < 7; i++) {
+        float k = float(i) / 6.0;
+        float way = (i % 2 == 0) ? 1.0 : -1.0;
+        float x = abs(fract(around * 4.0 + way * s.time * 0.015 + k * 0.37) * 2.0 - 1.0);
+        float level = history(s, 0.04 + 0.7 * x, k * 0.45);
+        float edge = (0.20 + 0.105 * float(i)) * (1.0 + 0.08 * s.bass) + 0.15 * level * (0.5 + k);
+        float gap = abs(radius - edge);
+        // A sharp line, a fringe of fine hairs outside it, and a wide soft light.
+        float hairs = 0.5 + 0.5 * sin(around * TAU * 220.0 + float(i) * 2.0);
+        float fringe = smoothstep(0.10 * level + 0.01, 0.0, radius - edge) * step(edge, radius) * hairs * level;
+        float3 colour = hue(0.42 + 0.22 * k + s.time * 0.012 + 0.08 * level);
+        result += colour * (glow(gap, 0.006) * (0.7 + 1.3 * level) + fringe * 0.9 + exp(-gap * gap / 0.006) * (0.08 + 0.25 * level));
+    }
+    // The heart: dark, with a mesh that breathes.
+    float mesh = glow(0.5 - abs(fract(radius * 28.0 - s.time * 0.3) - 0.5), 0.08) * glow(0.5 - abs(fract(around * 36.0) - 0.5), 0.2);
+    result += hue(0.36 + s.time * 0.012) * mesh * 0.25 * smoothstep(0.24, 0.05, radius) * (0.4 + s.level);
+    // Dust of stars behind.
+    float2 cell = floor(uv * float2(70.0 * s.aspect, 70.0));
+    result += step(0.985, grain(cell)) * smoothstep(0.2, 0.05, length(fract(uv * float2(70.0 * s.aspect, 70.0)) - 0.5)) * 0.5;
+    return float4(result, 1.0);
+}
