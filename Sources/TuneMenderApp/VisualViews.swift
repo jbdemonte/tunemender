@@ -647,54 +647,61 @@ struct SceneCard: View {
     var close: () -> Void = {}
     @State private var deleting = false
 
-    private func row(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(title).foregroundStyle(.secondary).frame(width: 78, alignment: .trailing)
-            Text(value).textSelection(.enabled).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+    /// One thing the header says: its title small above, what it says under it, never cut short.
+    private func fact(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2.weight(.semibold)).textCase(.uppercase).foregroundStyle(.secondary)
+            Text(value).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     var body: some View {
         let weight = (try? scene.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? scene.source.utf8.count
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text(scene.name).font(.title3.weight(.bold)).lineLimit(2)
-                Text(scene.builtIn ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
-                Spacer(minLength: 0)
-            }
-            if !scene.summary.isEmpty { Text(scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            VStack(alignment: .leading, spacing: 5) {
-                if !scene.author.isEmpty { row(L("Author"), scene.author) }
-                if !scene.version.isEmpty { row(L("Version"), scene.version) }
-                if !scene.date.isEmpty { row(L("Date"), scene.date) }
-                if !scene.license.isEmpty { row(L("License"), scene.license) }
-                if !scene.images.isEmpty {
-                    row(L("Pictures"), scene.images.map(\.name).joined(separator: ", ") + " · "
-                        + ByteCountFormatter.string(fromByteCount: Int64(scene.images.reduce(0) { $0 + $1.data.count }), countStyle: .file))
+        let facts: [(String, String)] = [(L("Author"), scene.author), (L("Version"), scene.version), (L("Date"), scene.date), (L("License"), scene.license)].filter { !$0.1.isEmpty }
+        VStack(alignment: .leading, spacing: 14) {
+            // The scene itself, playing: what the card is about.
+            SceneView(scene: scene.id, framesPerSecond: 30)
+                .frame(width: 524, height: 295)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.15), lineWidth: 1) }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(scene.name).font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                    Text(scene.builtIn ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
+                    Spacer(minLength: 0)
                 }
-                row(L("File"), scene.url.lastPathComponent + " · " + ByteCountFormatter.string(fromByteCount: Int64(weight), countStyle: .file))
+                if !scene.summary.isEmpty { Text(scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if let link = scene.link {
+                    Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }
+                        .buttonStyle(.plain).foregroundStyle(Color.brand).font(.callout)
+                }
             }
-            .font(.callout)
-            if let link = scene.link {
-                Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }
-                    .buttonStyle(.plain).foregroundStyle(Color.brand).font(.callout)
+            VStack(spacing: 8) {
+                if !facts.isEmpty {
+                    HStack(alignment: .top, spacing: 8) { ForEach(facts, id: \.0) { fact($0.0, $0.1) } }
+                }
+                if !scene.images.isEmpty {
+                    fact(L("Pictures"), scene.images.map { "\($0.name) (\($0.width) × \($0.height))" }.joined(separator: ", ") + " · "
+                         + ByteCountFormatter.string(fromByteCount: Int64(scene.images.reduce(0) { $0 + $1.data.count }), countStyle: .file))
+                }
+                fact(L("File"), scene.url.lastPathComponent + " · " + ByteCountFormatter.string(fromByteCount: Int64(weight), countStyle: .file))
             }
             HStack(spacing: 8) {
-                Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down") }
-                Button { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) } label: { Label(L("Show the file"), systemImage: "folder") }
+                Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down").fixedSize() }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) } label: { Label(L("Show the file"), systemImage: "folder").fixedSize() }
                 Spacer(minLength: 0)
                 if !scene.builtIn {
-                    Button(role: .destructive) { deleting = true } label: { Label(L("Delete"), systemImage: "trash") }
+                    Button(role: .destructive) { deleting = true } label: { Label(L("Delete"), systemImage: "trash").fixedSize() }
                 }
             }
-            .controlSize(.small)
-            .padding(.top, 2)
         }
         .padding(18)
-        .frame(width: 380, alignment: .leading)
+        .frame(width: 560, alignment: .leading)
         .confirmationDialog(L("Delete the scene “%@”?", scene.name), isPresented: $deleting) {
             Button(L("Delete"), role: .destructive) { close(); visual.delete(scene) }
             Button(L("Cancel"), role: .cancel) {}
