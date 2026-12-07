@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Murmuration
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Thousands of birds over the fields at sunset, flying as one: the flock stretches, folds and rolls with the music, and dark waves cross it on the beat.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

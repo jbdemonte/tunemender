@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Hello
 // author: You
+// version: 1.0
+// date: 2026-12-07
 // about: The smallest scene: a disc that grows with the low end.
 
 // Every scene has this one function. It is called for each point of the picture

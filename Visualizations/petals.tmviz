@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Petals
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Fans of coloured rays opening around a dark globe, one for each part of the music, with loose threads around.
 
 constant float TAU = 6.2831853;

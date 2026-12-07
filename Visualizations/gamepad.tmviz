@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Gamepad
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A game controller of the early 1990s lying on a desk, lit from the side like a photograph: matt grey plastic, a black cross, two rubber keys and four coloured buttons that the music presses and lights from inside. The name of the track is printed on it, and the light under it changes colour with the beat.
 
 constant float TAU = 6.2831853;

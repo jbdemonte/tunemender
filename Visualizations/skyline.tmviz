@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Skyline
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A city at night: in each tower, as many floors are lit as its part of the music is loud.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

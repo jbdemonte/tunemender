@@ -12,6 +12,12 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public let name: String
     public let author: String
     public let summary: String
+    /// What its author says of its edition: a version, a day, a page to read more, the terms it is shared under.
+    /// All as written in the header, and all may be empty.
+    public var version = ""
+    public var date = ""
+    public var homepage = ""
+    public var license = ""
     /// Whether the scene reads the picture it drew the frame before.
     public let feedback: Bool
     public let source: String
@@ -55,9 +61,14 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         guard text.range(of: #"\bscene\s*\("#, options: .regularExpression) != nil else {
             throw Failure(url: url, message: L("The function “float4 scene(Scene s, float2 uv)” is missing."))
         }
-        return SceneFile(id: url.deletingPathExtension().lastPathComponent, name: name, author: fields["author"] ?? "",
-                         summary: fields["about"] ?? "", feedback: ["true", "yes", "1"].contains((fields["feedback"] ?? "").lowercased()),
-                         source: text, url: url, builtIn: builtIn)
+        var scene = SceneFile(id: url.deletingPathExtension().lastPathComponent, name: name, author: fields["author"] ?? "",
+                              summary: fields["about"] ?? "", feedback: ["true", "yes", "1"].contains((fields["feedback"] ?? "").lowercased()),
+                              source: text, url: url, builtIn: builtIn)
+        scene.version = fields["version"] ?? ""
+        scene.date = fields["date"] ?? ""
+        scene.homepage = fields["url"] ?? fields["homepage"] ?? fields["website"] ?? ""
+        scene.license = fields["license"] ?? fields["licence"] ?? ""
+        return scene
     }
 
     /// The scenes of `shipped` then of `added`, by name. A file added under the name of a shipped one replaces it.
@@ -82,6 +93,18 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         }
         let scenes = byID.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return (scenes, failures)
+    }
+
+    /// Who made it, which version and when, on one line: only what the header gives.
+    public var credit: String {
+        let edition = version.isEmpty ? "" : (version.first?.isNumber == true ? "v" + version : version)
+        return [author, edition, date].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// The page of the scene, when the header gives an address of the web: nothing else is ever opened.
+    public var link: URL? {
+        guard let address = URL(string: homepage), let scheme = address.scheme?.lowercased(), ["https", "http"].contains(scheme), address.host?.isEmpty == false else { return nil }
+        return address
     }
 
     // MARK: The program handed to the graphics card

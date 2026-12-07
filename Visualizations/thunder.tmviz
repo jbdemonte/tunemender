@@ -1,6 +1,8 @@
 // tmviz 1
 // name: City storm
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A storm over the city, seen through a window: heavy clouds roll, lightning strikes on the beat and shows the towers, and the rain runs down the glass.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

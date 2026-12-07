@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Jukebox
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A jukebox of the 1940s in a dark bar: an arch of coloured light with tubes of rising bubbles, a record turning behind the glass, a row of keys that the music presses and a chrome grille over a cloth that glows with the low end.
 
 constant float TAU = 6.2831853;

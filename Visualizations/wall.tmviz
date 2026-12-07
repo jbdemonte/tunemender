@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Wall
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A wall of lamps: the spectrum climbs it, and the last second lingers above.
 
 float4 scene(Scene s, float2 uv) {

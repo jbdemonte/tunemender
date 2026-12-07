@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Joystick
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The joystick of the first home consoles, on a burst of rays: the music throws the stick from side to side and presses the red button on every beat.
 
 constant float TAU = 6.2831853;

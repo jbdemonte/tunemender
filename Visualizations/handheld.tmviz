@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Handheld
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A pocket console of the late 1980s, upright and grey, with a screen of green points: the music plays on the screen and presses the keys.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

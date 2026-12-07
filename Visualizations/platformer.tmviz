@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Side scroller
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A small robot runs through a night of neon, under platforms that the music lifts. It jumps over the pits in its way, and now and then it stops to dance to the beat.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

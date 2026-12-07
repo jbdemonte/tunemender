@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Waterfall
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Every note leaves its mark and flows upwards: the last seconds of music at a glance.
 
 static float3 heat(float v) {

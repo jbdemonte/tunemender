@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Brick wall
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A wall of coloured bricks as thick as the music is loud, and a ball that keeps knocking at it.
 
 static float bounce(float t) { return abs(fract(t * 0.5) * 2.0 - 1.0); }

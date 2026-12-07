@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Black hole
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A disc of burning gas swept round a hole in the sky, in streaks and bright clumps; its light, bent, goes over the top of the hole as well. Each beat sends a wave across the disc, and the low end throws two blue jets out along the axis.
 
 constant float TAU = 6.2831853;

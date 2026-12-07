@@ -1,6 +1,8 @@
 // tmviz 1
 // name: LED equalizer
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The equalizer of a hi-fi set: stacks of sharp coloured lamps, mirrored in a polished floor.
 
 float4 scene(Scene s, float2 uv) {

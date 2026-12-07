@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Bat and ball in colour
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The oldest game of all on a colour set: the bats, the ball, the net and the walls each take a colour that the music turns, and every hit of the beat washes the court with light. The score is the time of the track.
 
 // A figure in big square points, three wide and five tall, as on the first game consoles. q goes from 0 to 1 across its box.

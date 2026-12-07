@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Turntable
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A record deck seen from above, as in a photograph: the record turns with the cover of the track for a label, the arm moves in as the track goes on, the strobe dots run round the platter and a row of lamps follows the music.
 
 constant float TAU = 6.2831853;

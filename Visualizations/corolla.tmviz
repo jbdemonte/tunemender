@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Corolla
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A flower of light seen from above: rings of petals drawn by the last moments of the music.
 
 constant float TAU = 6.2831853;

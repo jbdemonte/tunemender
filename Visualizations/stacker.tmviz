@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Falling blocks
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A game of falling pieces that plays itself: each piece turns, slides and drops into its place, full lines flash and go, and the next piece waits in its box. At the bottom of the well, ten columns of blocks rise and fall with the music, which also sets the pace; the game is played on top of them.
 
 constant int LAYOUTS = 8;

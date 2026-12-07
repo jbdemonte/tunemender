@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Corona
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A ring of neon, cold on one side and warm on the other, bristling with the spectrum, in drifting smoke.
 
 constant float TAU = 6.2831853;

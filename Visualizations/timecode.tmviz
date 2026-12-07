@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Timecode
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A large clock of light that tells where the track is, minutes and seconds, over the breathing of the music.
 
 // How far p is from the segment from a to b.

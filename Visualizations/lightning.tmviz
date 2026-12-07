@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Storm
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Lightning between sky and ground: a bolt for each part of the music, struck when it is loud.
 
 static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }

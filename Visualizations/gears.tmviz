@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Clockwork
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Brass wheels that drive one another, tooth in tooth; the music winds the spring.
 
 constant float TAU = 6.2831853;

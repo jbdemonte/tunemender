@@ -1,6 +1,8 @@
 // tmviz 1
 // name: VU meters
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Two needle meters as on an old amplifier: the low end on the left, the high end on the right.
 
 // How far p is from the segment from a to b.

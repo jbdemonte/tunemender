@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Ridgelines
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The last seconds of the music as mountain ridges, one behind the other, like a famous record sleeve.
 
 float4 scene(Scene s, float2 uv) {

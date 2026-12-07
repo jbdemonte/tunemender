@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Electric
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The sound as arcs of blue electricity along a wire: white at the core, with a wide cold glow.
 
 float4 scene(Scene s, float2 uv) {

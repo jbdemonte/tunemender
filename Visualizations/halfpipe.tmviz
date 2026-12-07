@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Wall and floor
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A wall of lamps that goes on across the floor towards us: each column of the spectrum starts at our feet and climbs the wall.
 
 float4 scene(Scene s, float2 uv) {

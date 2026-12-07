@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Hoops
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A flight through hoops of neon along a winding track: each hoop is a part of the music, broken into dashes.
 
 constant float TAU = 6.2831853;

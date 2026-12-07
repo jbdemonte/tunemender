@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Star fighter
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A ship of square points fights its way up through the stars: it fires on every beat, drones weave down their lanes and burst, and now and then a mother ship crosses the sky.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

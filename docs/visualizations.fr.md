@@ -147,6 +147,10 @@ L'en-tête est la suite de lignes `//` en haut du fichier, avant la première li
 | `// name: …` | oui | Le nom affiché dans TuneMender. |
 | `// author: …` | non | Qui l'a faite ; affiché sous le nom. |
 | `// about: …` | non | Une phrase affichée dans les Réglages. |
+| `// version: …` | non | La version de votre scène, numérotée à votre façon : `1.0`, `2.3-beta`. Affichée à côté de l'auteur. |
+| `// date: …` | non | Le jour de cette version ; `2026-12-07` se trie bien et se lit partout pareil. |
+| `// url: …` | non | Une page sur la scène ou sur vous. Seule une adresse en `https://` ou `http://` est affichée, sous forme de lien. |
+| `// license: …` | non | Les conditions de partage, en quelques mots : `CC BY 4.0`, `MIT`, `Tous droits réservés`. |
 | `// feedback: true` | non | Donne à la scène l'image qu'elle a dessinée juste avant, par `previous`. |
 
 Le nom du fichier est l'identité de la scène : deux fichiers nommés `bars.tmviz` sont la même

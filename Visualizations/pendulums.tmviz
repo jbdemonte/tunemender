@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Pendulums
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A row of pendulums, each a little slower than the last: together they make waves, fall apart and meet again.
 
 // How far p is from the segment from a to b.

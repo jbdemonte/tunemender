@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Bars
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The spectrum as bars, with peaks that fall and a reflection.
 
 float4 scene(Scene s, float2 uv) {

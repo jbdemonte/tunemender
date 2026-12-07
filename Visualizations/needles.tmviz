@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Needles
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Hundreds of fine needles of light standing on a line, in all the colours from one side to the other.
 
 float4 scene(Scene s, float2 uv) {

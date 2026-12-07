@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Dance floor
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A floor of lit tiles to the horizon, and its twin above: each tile flashes with a part of the music.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

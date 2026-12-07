@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Candles
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A row of candles in the dark: each flame leaps as high as its part of the music, jumps on the beat and trembles.
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }

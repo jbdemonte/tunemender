@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Northern lake
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Northern lights over a still lake at night: curtains of green and violet that hang from the music and sway, seen again in the water, behind a shore of firs.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

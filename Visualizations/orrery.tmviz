@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Planets
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A sun and its planets seen from above the plane: each planet is a part of the music, and leaves a wake on its orbit.
 
 constant float TAU = 6.2831853;

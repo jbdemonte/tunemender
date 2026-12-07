@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Carousel
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A turning disc of spokes seen from the side; the spectrum stands on it as a ring of coloured blades.
 
 constant float TAU = 6.2831853;

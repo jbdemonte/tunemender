@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Heartbeat
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A hospital monitor: a point of light crosses the screen and draws the pulse of the music, which fades behind it.
 // feedback: true
 

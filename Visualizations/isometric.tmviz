@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Block city
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A town of blocks seen from a corner, as in the old strategy games: each street is a part of the music, and the music of a moment ago moves away to the back.
 
 float4 scene(Scene s, float2 uv) {

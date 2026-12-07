@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Terrain
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A flight over hills that are the music coming towards you.
 
 static float ground(Scene s, float2 at) {

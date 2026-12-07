@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Sunset drive
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A road of light towards a striped sun, mountains made of the spectrum: the 1980s, as remembered.
 
 float4 scene(Scene s, float2 uv) {

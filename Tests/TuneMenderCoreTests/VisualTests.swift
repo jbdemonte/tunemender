@@ -477,6 +477,20 @@ final class SceneImportTests: XCTestCase {
         XCTAssertEqual(found.failures.map(\.url.lastPathComponent), ["broken.tmviz"])
     }
 
+    func testTheHeaderSaysTheEditionOfAScene() throws {
+        let here = URL(fileURLWithPath: "/x/mine.tmviz")
+        let body = "float4 scene(Scene s, float2 uv) { return float4(0.0); }\n"
+        let full = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// version: 1.2\n// date: 2026-12-07\n// url: https://example.org/mine\n// licence: CC BY 4.0\n" + body, url: here, builtIn: false)
+        XCTAssertEqual([full.version, full.date, full.homepage, full.license], ["1.2", "2026-12-07", "https://example.org/mine", "CC BY 4.0"])
+        XCTAssertEqual(full.credit, "Me · v1.2 · 2026-12-07")
+        XCTAssertEqual(full.link?.host, "example.org")
+        let bare = try SceneFile.parse("// tmviz 1\n// name: Mine\n// version: beta\n// url: file:///etc/passwd\n" + body, url: here, builtIn: false)
+        XCTAssertEqual(bare.credit, "beta")
+        XCTAssertNil(bare.link)
+        XCTAssertNil(try SceneFile.parse("// tmviz 1\n// name: Mine\n// url: javascript:alert(1)\n" + body, url: here, builtIn: false).link)
+        XCTAssertEqual(try SceneFile.parse("// tmviz 1\n// name: Mine\n" + body, url: here, builtIn: false).credit, "")
+    }
+
     func testARenamedSceneTakesAFileOfItsOwn() throws {
         XCTAssertEqual(SceneImport.stem(for: "Course d'été 2", else: "x", taken: []), "course-d-ete-2")
         XCTAssertEqual(SceneImport.stem(for: "Racing 1995", else: "x", taken: ["racing-1995", "racing-1995-2"]), "racing-1995-3")

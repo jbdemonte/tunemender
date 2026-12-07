@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Shell
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A turning shell in all the colours, ribbed by the spectrum and covered with a fine net.
 
 constant float TAU = 6.2831853;

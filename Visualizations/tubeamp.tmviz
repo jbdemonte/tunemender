@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Valve amplifier
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A hi-fi amplifier of the 1970s on its shelf: four valves whose heaters burn with their part of the music behind their glass, two needle meters, knobs of turned metal and a thick front of brushed aluminium.
 
 constant float TAU = 6.2831853;

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Plasma
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Sheets of colour that roll and swell with the music.
 
 float4 scene(Scene s, float2 uv) {

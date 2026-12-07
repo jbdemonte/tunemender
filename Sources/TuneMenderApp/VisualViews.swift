@@ -401,7 +401,7 @@ struct ScenePicker: View {
         let words = plain(search).split(separator: " ")
         guard !words.isEmpty else { return visual.offered }
         return visual.offered.filter { item in
-            let text = plain([item.name, item.author, item.summary, item.id].joined(separator: " "))
+            let text = plain([item.name, item.author, item.summary, item.id, item.version, item.date, item.license].joined(separator: " "))
             return words.allSatisfy { text.contains($0) }
         }
     }
@@ -557,6 +557,7 @@ private struct SceneRow: View {
                             .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
                     }
                     if !scene.summary.isEmpty { Text(scene.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                    SceneCredit(scene: scene)
                 }
                 Spacer()
                 Menu {
@@ -572,6 +573,22 @@ private struct SceneRow: View {
                 Label(L("This scene has an error and is not offered:"), systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
                 Text(refusal).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
             }
+        }
+    }
+}
+
+/// What the header of a scene says of its edition: author, version and day, then its terms and its page.
+struct SceneCredit: View {
+    let scene: SceneFile
+
+    var body: some View {
+        if !scene.credit.isEmpty || !scene.license.isEmpty || scene.link != nil {
+            HStack(spacing: 8) {
+                if !scene.credit.isEmpty { Text(scene.credit).lineLimit(1) }
+                if !scene.license.isEmpty { Text(scene.license).lineLimit(1).padding(.horizontal, 5).padding(.vertical, 1).background(Color.primary.opacity(0.10), in: Capsule()) }
+                if let link = scene.link { Link(destination: link) { Label(link.host ?? link.absoluteString, systemImage: "link").lineLimit(1) }.buttonStyle(.plain).foregroundStyle(Color.brand) }
+            }
+            .font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -743,7 +760,7 @@ struct SceneImportView: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     name(dropped).textFieldStyle(.field).font(.title3.weight(.bold)).frame(maxWidth: 420)
-                    if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                    SceneCredit(scene: dropped.scene)
                     if !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                     if let refusal {
                         Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
@@ -795,7 +812,7 @@ struct SceneImportView: View {
                 name(dropped).textFieldStyle(.plain).font(.headline)
                 Image(systemName: "pencil").font(.caption).foregroundStyle(.tertiary)
             }
-            if !dropped.scene.author.isEmpty { Text(dropped.scene.author).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if !dropped.scene.credit.isEmpty { Text(dropped.scene.credit).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             if let refusal {
                 Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
                 Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(4).textSelection(.enabled)

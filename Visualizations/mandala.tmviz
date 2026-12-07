@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Mandala
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Rings of small frames that turn one inside the other, each ring a part of the music, round a star that beats.
 
 constant float TAU = 6.2831853;

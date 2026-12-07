@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Moiré
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Two families of rings slide over each other; where they cross, shapes appear that neither of them has.
 
 float4 scene(Scene s, float2 uv) {

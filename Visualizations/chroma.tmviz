@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Chroma ring
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Three rings of red, green and blue light that the music pulls apart; where they agree, the ring is white.
 
 constant float TAU = 6.2831853;

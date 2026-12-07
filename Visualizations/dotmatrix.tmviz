@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Dot-matrix display
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The orange display of a pinball machine: the name of the track goes by in dots, the time of the track is the score, the music plays in columns, and sparks fly on every beat.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

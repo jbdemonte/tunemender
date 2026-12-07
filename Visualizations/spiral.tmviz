@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Spiral
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A turning spiral you fall into, without ever reaching the bottom.
 
 constant float TAU = 6.2831853;

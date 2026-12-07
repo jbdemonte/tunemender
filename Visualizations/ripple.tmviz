@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Ripple
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Each instant of music is a ring that widens, as when a stone falls in water.
 
 constant float TAU = 6.2831853;

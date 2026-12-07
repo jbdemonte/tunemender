@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Cube
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A cube that tumbles in the dark; each of its faces is a small equalizer, and its edges glow.
 
 static float3 tumble(float3 q, float a, float b) {

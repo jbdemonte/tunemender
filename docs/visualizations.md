@@ -144,6 +144,10 @@ The header is the run of `//` lines at the top of the file, before the first lin
 | `// name: …` | yes | The name shown in TuneMender. |
 | `// author: …` | no | Who made it; shown under the name. |
 | `// about: …` | no | One sentence shown in Settings. |
+| `// version: …` | no | The version of your scene, as you number it: `1.0`, `2.3-beta`. Shown beside the author. |
+| `// date: …` | no | The day of that version; `2026-12-07` sorts well and reads the same everywhere. |
+| `// url: …` | no | A page about the scene or about you. Only an `https://` or `http://` address is shown, as a link. |
+| `// license: …` | no | The terms you share it under, in a few words: `CC BY 4.0`, `MIT`, `All rights reserved`. |
 | `// feedback: true` | no | Gives the scene the picture it drew the frame before, through `previous`. |
 
 The name of the file is the identity of the scene: two files named `bars.tmviz` are the same

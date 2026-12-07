@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Double helix
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Two strands that wind round each other and turn; the rungs between them are the bands of the music.
 
 float4 scene(Scene s, float2 uv) {

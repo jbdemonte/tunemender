@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Mirror ball
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A ball of small mirrors turning over the dance floor, throwing spots of coloured light on the walls.
 
 constant float TAU = 6.2831853;

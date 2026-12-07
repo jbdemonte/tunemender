@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Circuit board
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A printed circuit under its green varnish: copper tracks, pads of gold, a few chips, and the current of the music running through.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

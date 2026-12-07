@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Rose window
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The round window of a cathedral, seen from the dark inside: every piece of glass, in its lead, is lit by its part of the music, the sun moves behind it, and its colours fall on the stone.
 
 constant float TAU = 6.2831853;

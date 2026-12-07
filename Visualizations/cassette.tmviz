@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Cassette
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A tape in its shell: the reels turn with the track, the tape passes from one to the other as it plays.
 
 constant float TAU = 6.2831853;

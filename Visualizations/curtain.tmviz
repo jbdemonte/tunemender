@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Light curtain
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Sheets of coloured light that fall straight down and run out over the floor towards us; each is a part of the music.
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }

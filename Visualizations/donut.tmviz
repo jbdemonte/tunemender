@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Ring of light
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A thick ring that tumbles in space, striped with lamps: the spectrum goes all the way round it.
 
 constant float TAU = 6.2831853;

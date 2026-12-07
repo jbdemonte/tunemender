@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Marquee
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The front of a theatre at night: the name of the track in lights on the board, bulbs that chase round it, an arrow of lamps, a star of neon, and under them a wall of bulbs that plays the music.
 
 constant float TAU = 6.2831853;

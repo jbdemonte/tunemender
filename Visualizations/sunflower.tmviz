@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Sunflower
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Seeds laid out as in the heart of a sunflower; each one swells and lights up with its part of the music.
 
 float4 scene(Scene s, float2 uv) {

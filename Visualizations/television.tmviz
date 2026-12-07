@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Old television
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A wooden set of the 1970s in a dark room: coloured snow that the music stirs, colour bars, a picture that tears and rolls, and the dial that turns to another channel now and then. The room takes the light of the screen.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

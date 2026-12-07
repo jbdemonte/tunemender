@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Oscilloscope
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A laboratory instrument of the 1970s: on its round-cornered green tube the sound draws itself, then the left channel against the right; the knobs turn with the music.
 
 constant float TAU = 6.2831853;

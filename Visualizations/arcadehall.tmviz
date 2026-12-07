@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Arcade hall
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Three games machines side by side in a dark hall, each playing its own game in time with the music: lit signs, curved screens, sticks and buttons that the music works, and their colours on the carpet.
 
 constant float TAU = 6.2831853;

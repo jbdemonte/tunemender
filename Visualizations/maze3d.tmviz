@@ -1,6 +1,8 @@
 // tmviz 1
 // name: 3D maze
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A walk through a maze of brick walls, as screen savers of the 1990s did: straight on, a turn, straight on. The music is painted on the walls in bars of light.
 
 constant float TAU = 6.2831853;

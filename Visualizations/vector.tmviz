@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Vector space
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Lines of light on a black tube, as in the arcades of 1980: a ship flies among drifting rocks and shoots; a rock that is hit flies apart.
 
 constant float TAU = 6.2831853;

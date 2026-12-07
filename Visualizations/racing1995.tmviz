@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Racing 1995
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A never-ending coastal arcade race at sunset. The road follows the music, the engine glows on the beat and the mountains echo the spectrum.
 
 static float boxMask(float2 p, float2 c, float2 h) {

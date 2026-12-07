@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Sunrise
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Lines of light running over a plain to a glowing horizon, raised by the music on their way.
 
 float4 scene(Scene s, float2 uv) {

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Nebula
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Clouds of gas in three colours, one for the lows, one for the mids, one for the highs.
 
 static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Marble
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Inks poured in water and stirred by the music, as on marbled paper.
 
 static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }

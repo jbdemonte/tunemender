@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Spirograph
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A pen fixed in a wheel that rolls inside another: it draws lace, and starts a new figure when the first has faded.
 // feedback: true
 

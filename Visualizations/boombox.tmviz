@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Boombox
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A portable stereo from the 1980s: its two speakers thump, its lamps follow the music, its tape turns with the track.
 
 constant float TAU = 6.2831853;

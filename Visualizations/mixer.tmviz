@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Mixing desk
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: The desk of a sound engineer: a slider and a column of lamps for each part of the music, moving by themselves.
 
 // How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.

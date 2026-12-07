@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Moonlit sea
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A calm sea under the moon: the swell is the low end, and the path of light on the water glitters with the music.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

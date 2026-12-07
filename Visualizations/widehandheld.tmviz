@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Wide handheld
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A wide black pocket console with a screen in colour, lit from behind: the music plays on the screen and presses the keys.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

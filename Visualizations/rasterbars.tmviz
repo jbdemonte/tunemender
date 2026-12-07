@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Raster bars
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A demo from the days of the home computers: bars of metal that weave over one another, a floor of squares, and balls that bounce in a chain.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

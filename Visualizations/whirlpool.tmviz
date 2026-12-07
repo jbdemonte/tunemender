@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Whirlpool
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Terraces wound in a spiral around a well, turning; the music raises them.
 
 constant float TAU = 6.2831853;

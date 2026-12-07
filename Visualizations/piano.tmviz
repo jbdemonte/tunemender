@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Piano
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A keyboard played by the music: each key is a part of the spectrum, and the notes rise from it as on a roll.
 
 float4 scene(Scene s, float2 uv) {

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Concert
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: From the back of the hall: spotlights sweep the haze, each on its part of the music, and the crowd jumps on the beat.
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Orb
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A turning globe of light whose parallels are the spectrum, in a halo drawn by the sound.
 
 constant float TAU = 6.2831853;

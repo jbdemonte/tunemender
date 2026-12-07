@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Snake
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A snake of square points winds over a board; it grows when the music is loud and its scales carry the spectrum.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

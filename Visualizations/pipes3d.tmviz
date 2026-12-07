@@ -1,6 +1,8 @@
 // tmviz 1
 // name: 3D pipes
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Pipes that build themselves through space, one after the other, a length at a time, running straight then turning at random, as a screen saver of the 1990s did. Loud music lays them faster and brighter.
 // feedback: true
 

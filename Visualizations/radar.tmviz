@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Radar
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A beam turns on a round screen and wakes an echo for each part of the music, which fades until it comes back.
 
 constant float TAU = 6.2831853;

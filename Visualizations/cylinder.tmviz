@@ -1,6 +1,8 @@
 // tmviz 1
 // name: LED drum
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A round wall of small lamps seen from the front: the spectrum goes round it, and its lamps crowd together where the wall turns away.
 
 float4 scene(Scene s, float2 uv) {

@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Lava lamp
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A lava lamp on a table in the dark: slow masses of wax rise, part and join again in the glass, lit from below; the low end swells them and the colours turn with the music.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }

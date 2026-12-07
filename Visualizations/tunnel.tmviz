@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Tunnel
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Rings of sound that fly past, each one the shape of the signal when it was born.
 // feedback: true
 

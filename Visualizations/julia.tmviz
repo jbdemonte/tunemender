@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Fractal
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A Julia set, the lace of mathematics, reshaped all the time by the music.
 
 float4 scene(Scene s, float2 uv) {

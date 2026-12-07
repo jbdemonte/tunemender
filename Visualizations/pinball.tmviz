@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Pinball
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A pinball machine of the 1980s as the player sees it, in a dark room: the table runs away under its glass to the lit backbox and its display of orange dots. The bumpers fire with the music, the flippers send the ball back up the table, the score climbs with the sound.
 
 constant float TAU = 6.2831853;

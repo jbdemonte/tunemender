@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Aquarium
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A tank at night: three kinds of fish in shoals that string out, turn and scatter on the beat, weeds that lean with the low end, bubbles, and shafts of light from above.
 
 constant float TAU = 6.2831853;

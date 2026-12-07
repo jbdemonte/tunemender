@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Arena
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Two curved walls of lamps facing each other, as around a stage, under drifting lights.
 
 static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }

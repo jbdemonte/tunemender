@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Silk
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A veil of fine threads lifted by the music, like silk in the wind.
 
 float4 scene(Scene s, float2 uv) {

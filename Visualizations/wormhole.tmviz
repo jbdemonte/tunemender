@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Wormhole
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: A passage through space taken at full speed: walls of blue fire that twist and ripple like water, bends that come one after the other, stars pulled into lines, and a white light at the far end. The music sets the speed, the low end swells the walls, and each beat sends a ring of light down the passage.
 
 constant float TAU = 6.2831853;

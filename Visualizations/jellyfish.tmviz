@@ -1,6 +1,8 @@
 // tmviz 1
 // name: Jellyfish
 // author: TuneMender
+// version: 1.0
+// date: 2026-12-07
 // about: Jellyfish in dark water, lit from above: their bells beat with the music, their arms trail and wave behind them.
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
