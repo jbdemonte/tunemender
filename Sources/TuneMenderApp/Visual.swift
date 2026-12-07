@@ -451,6 +451,7 @@ final class Visual: ObservableObject {
     private let spectrum = Spectrum(size: 2048)
     private var smoother = Spectrum.Smoother(count: Graphics.bands)
     private var beat = Spectrum.Beat()
+    private var channels = Spectrum.Channels()
     private var levels = SIMD4<Float>(repeating: 0)       // level, bass, mid, treble
     private var flow: Float = 0
     private var shownWords = ["", ""]
@@ -472,14 +473,14 @@ final class Visual: ObservableObject {
         var bands = [Float](repeating: 0, count: Graphics.bands)
         var left = [Float](repeating: 0, count: Graphics.waveLength), right = left
         var loud: Float = 0
+        var heard: (left: [Float], right: [Float]) = ([], [])
         if playing, let player, let window = analyser.window(at: player.currentTime, count: spectrum.size) {
             let mono = zip(window.left, window.right).map { ($0 + $1) * 0.5 }
             bands = spectrum.bands(mono, sampleRate: window.rate, count: Graphics.bands)
             left = Array(window.left.prefix(Graphics.waveLength))
             right = Array(window.right.prefix(Graphics.waveLength))
-            var square: Float = 0
-            for sample in mono { square += sample * sample }
-            loud = min(1, (square / Float(mono.count)).squareRoot() * 3.2)
+            loud = Spectrum.loudness(mono)
+            heard = (window.left, window.right)
         }
         smoother.update(bands, elapsed: elapsed)
         let values = smoother.values
@@ -489,6 +490,7 @@ final class Visual: ObservableObject {
         let rise = min(1, elapsed * 18), fall = min(1, elapsed * 4)
         for index in 0..<4 { levels[index] += (target[index] - levels[index]) * (target[index] > levels[index] ? rise : fall) }
         beat.update(bass: mean(0..<max(1, third / 2)), elapsed: elapsed)
+        channels.update(left: heard.left, right: heard.right, elapsed: elapsed)
         if playing {
             clock += elapsed
             flow += elapsed * (0.15 + levels[0] * 1.6)
@@ -514,6 +516,8 @@ final class Visual: ObservableObject {
         graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(player?.currentTime ?? 0), duration: Float(player?.playhead.duration ?? 0),
                                               playing: playing ? 1 : 0, level: levels[0], bass: levels[1], mid: levels[2], treble: levels[3],
                                               beat: beat.pulse, flow: flow, head: Float(graphics.head), coverThere: shownCover == nil ? 0 : 1,
+                                              delta: playing ? elapsed : 0, left: channels.left, right: channels.right,
+                                              peakLeft: channels.peakLeft, peakRight: channels.peakRight,
                                               resolution: .zero)
         return graphics.uniforms
     }
@@ -707,6 +711,11 @@ final class Graphics {
         var flow: Float = 0
         var head: Float = 0
         var coverThere: Float = 0
+        var delta: Float = 0
+        var left: Float = 0
+        var right: Float = 0
+        var peakLeft: Float = 0
+        var peakRight: Float = 0
         var resolution: SIMD2<Float> = .zero
     }
 
@@ -961,6 +970,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     var guarded = false
 
     private var targets: [MTLTexture] = []
+    private var drawnAt = CACurrentMediaTime()
     private var before: MTLTexture?
     private var current = 0
     private var shown: String?
@@ -1046,7 +1056,11 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         let target = targets[1 - current], previous = targets[current]
         if let scene, let pipeline = graphics.pipeline(for: scene) {
             uniforms.resolution = SIMD2(Float(width), Float(height))
-            uniforms.time = fixed == nil || sharesClock ? uniforms.time : Float(CACurrentMediaTime() - began)
+            let ownClock = !(fixed == nil || sharesClock), instant = CACurrentMediaTime()
+            uniforms.time = ownClock ? Float(instant - began) : uniforms.time
+            // A scene on a clock of its own counts its own time between two pictures.
+            if ownClock { uniforms.delta = Float(min(0.1, max(0, instant - drawnAt))) }
+            drawnAt = instant
             let pass = MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture = target
             pass.colorAttachments[0].loadAction = .dontCare

@@ -127,6 +127,38 @@ public final class Spectrum {
             average += (bass - average) * min(1, step * 2.5)
         }
     }
+
+    /// How loud a slice of sound is, from 0 to 1: the law of the level handed to the scenes.
+    public static func loudness(_ samples: [Float]) -> Float {
+        guard !samples.isEmpty else { return 0 }
+        var square: Float = 0
+        for sample in samples { square += sample * sample }
+        return min(1, (square / Float(samples.count)).squareRoot() * 3.2)
+    }
+
+    /// The level of each of the two channels, for meters: one that follows the sound as the level of the
+    /// whole does, and its crest, which rises at once and comes down slowly.
+    public struct Channels: Sendable {
+        public private(set) var left: Float = 0, right: Float = 0
+        public private(set) var peakLeft: Float = 0, peakRight: Float = 0
+        /// The seconds a crest takes to come down from 1 to 0.
+        public static let release: Float = 1.5
+
+        public init() {}
+
+        /// `left` and `right` are the samples heard now; empty, or nil, is silence.
+        public mutating func update(left heardLeft: [Float], right heardRight: [Float], elapsed: Float) {
+            let step = max(0, elapsed)
+            let rise = min(1, step * 18), fall = min(1, step * 4), drop = step / Channels.release
+            func follow(_ level: inout Float, _ crest: inout Float, _ samples: [Float]) {
+                let loud = Spectrum.loudness(samples)
+                level += (loud - level) * (loud > level ? rise : fall)
+                crest = max(loud, crest - drop, 0)
+            }
+            follow(&left, &peakLeft, heardLeft)
+            follow(&right, &peakRight, heardRight)
+        }
+    }
 }
 
 /// The outline of a whole track: its loudest sample in each of a number of slices.

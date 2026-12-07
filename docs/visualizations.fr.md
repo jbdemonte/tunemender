@@ -207,9 +207,12 @@ large. `centered(s, uv)` met l'origine au milieu et garde des unités carrées :
 | `s.treble` | `float` | 0 à 1 | Niveau du tiers aigu (cymbales, air). |
 | `s.beat` | `float` | 0 à 1 | Saute à 1 à chaque attaque des basses, puis retombe à 0 en une fraction de seconde. |
 | `s.flow` | `float` | 0 et plus | Une horloge qui tourne vite quand la musique est forte et lentement quand elle est douce. À utiliser à la place de `s.time` pour avancer *avec* la musique. |
+| `s.delta` | `float` | 0 à 0,1 | Secondes écoulées depuis l'image d'avant : environ 0,017 sur la plupart des écrans, moitié moins sur un écran rapide. 0 pendant la pause. À utiliser pour tout ce qui doit durer pareil sur tous les écrans. |
+| `s.left`, `s.right` | `float` | 0 à 1 | Le niveau de chacun des deux canaux, lissé comme `s.level`. Le même des deux côtés pour un morceau en mono. |
+| `s.peakLeft`, `s.peakRight` | `float` | 0 à 1 | La crête de chaque canal : elle monte aussitôt au plus fort entendu, puis redescend lentement (une seconde et demie de 1 à 0). Le voyant au-dessus d'un vumètre. |
 
-Quand la musique est en pause, tous les niveaux retombent à 0 et `s.time` et `s.flow`
-s'arrêtent.
+Quand la musique est en pause, tous les niveaux retombent à 0, `s.time` et `s.flow`
+s'arrêtent et `s.delta` vaut 0.
 
 Pourquoi `s.flow` ? Multiplier une vitesse par `s.level` fait sauter l'image d'avant en
 arrière. Une position ne doit que croître : `s.flow` est cette position, déjà additionnée pour
@@ -398,6 +401,37 @@ float4 scene(Scene s, float2 uv) {
 
 Changez `0.99` en `1.01` et la traînée tombe vers le centre. Changez `0.94` pour l'allonger ou
 la raccourcir. Ajoutez une rotation à `from` et elle tourbillonne.
+
+`* 0.94` estompe une fois par image : deux fois plus vite sur un écran qui en montre deux fois
+plus. Pour une traînée qui dure pareil partout, écrivez `* pow(0.94, s.delta * 60.0)` : le même
+effacement sur un écran courant, et le bon sur les autres. La traînée cesse alors de s'estomper
+pendant la pause.
+
+### Deux vumètres
+
+Une aiguille par canal, et un voyant pour sa crête. Les niveaux vont de 0 à 1 comme tous les
+autres ; pour une échelle en décibels, `20.0 * log10(max(niveau, 0.001))` donne environ -60 à 0.
+C'est l'image d'un vumètre, pas un appareil étalonné.
+
+```tmviz
+// tmviz 1
+// name: Recipe - two meters
+
+static float3 meter(float2 p, float level, float crest) {
+    float2 from = p - float2(0.0, -0.35);                       // le pivot de l'aiguille
+    float angle = mix(-0.8, 0.8, level);                         // où pointe l'aiguille
+    float needle = glow(abs(atan2(from.x, from.y) - angle) * length(from), 0.004) * step(length(from), 0.6);
+    float lamp = glow(length(p - float2(0.3, 0.2)), 0.02) * step(0.8, crest);   // allumé par une crête forte
+    return float3(0.9, 0.8, 0.5) * needle + float3(1.0, 0.1, 0.05) * lamp;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 colour = meter(p - float2(-0.6, 0.0), s.left, s.peakLeft)
+                  + meter(p - float2(0.6, 0.0), s.right, s.peakRight);
+    return float4(colour, 1.0);
+}
+```
 
 ### Un éclair sur le battement
 

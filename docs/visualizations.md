@@ -201,8 +201,11 @@ You may write other functions above it and call them from `scene`; start them wi
 | `s.treble` | `float` | 0 to 1 | Level of the high third (cymbals, air). |
 | `s.beat` | `float` | 0 to 1 | Jumps to 1 on each attack of the low end, then falls back to 0 in a fraction of a second. |
 | `s.flow` | `float` | 0 and up | A clock that runs fast when the music is loud and slow when it is quiet. Use it instead of `s.time` to move *with* the music. |
+| `s.delta` | `float` | 0 to 0.1 | Seconds since the picture before: about 0.017 on most screens, half that on a fast one. 0 while the music is paused. Use it for whatever must last the same on every screen. |
+| `s.left`, `s.right` | `float` | 0 to 1 | How loud each of the two channels is, smoothed like `s.level`. The same on both sides for a track in mono. |
+| `s.peakLeft`, `s.peakRight` | `float` | 0 to 1 | The crest of each channel: it rises at once to the loudest heard, then comes down slowly (a second and a half from 1 to 0). The lamp above a meter. |
 
-While the music is paused, every level falls to 0 and `s.time` and `s.flow` stop.
+While the music is paused, every level falls to 0, `s.time` and `s.flow` stop and `s.delta` is 0.
 
 Why `s.flow`? Multiplying a speed by `s.level` makes a picture jump backwards and forwards.
 A position must only ever grow: `s.flow` is that position, already added up for you.
@@ -388,6 +391,37 @@ float4 scene(Scene s, float2 uv) {
 
 Change `0.99` to `1.01` and the trail falls into the centre instead. Change `0.94` to make it
 longer or shorter. Add a rotation to `from` and it swirls.
+
+`* 0.94` fades once a picture: twice as fast on a screen that shows twice as many. For a
+trail that lasts the same everywhere, write `* pow(0.94, s.delta * 60.0)`: the same fading on
+a common screen, and the right one on the others. The trail then stops fading while the
+music is paused.
+
+### Two meters
+
+One needle a channel, and a lamp for its crest. The levels go from 0 to 1 like every other;
+for a scale in decibels, `20.0 * log10(max(level, 0.001))` gives about -60 to 0. It is a
+picture of a meter, not a calibrated one.
+
+```tmviz
+// tmviz 1
+// name: Recipe - two meters
+
+static float3 meter(float2 p, float level, float crest) {
+    float2 from = p - float2(0.0, -0.35);                       // the pivot of the needle
+    float angle = mix(-0.8, 0.8, level);                         // where the needle points
+    float needle = glow(abs(atan2(from.x, from.y) - angle) * length(from), 0.004) * step(length(from), 0.6);
+    float lamp = glow(length(p - float2(0.3, 0.2)), 0.02) * step(0.8, crest);   // lit by a loud crest
+    return float3(0.9, 0.8, 0.5) * needle + float3(1.0, 0.1, 0.05) * lamp;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 colour = meter(p - float2(-0.6, 0.0), s.left, s.peakLeft)
+                  + meter(p - float2(0.6, 0.0), s.right, s.peakRight);
+    return float4(colour, 1.0);
+}
+```
 
 ### A flash on the beat
 

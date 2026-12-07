@@ -221,6 +221,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public static let contract: [String] = [
         "s.time", "s.resolution", "s.aspect", "s.position", "s.duration", "s.playing",
         "s.level", "s.bass", "s.mid", "s.treble", "s.beat", "s.flow",
+        "s.delta", "s.left", "s.right", "s.peakLeft", "s.peakRight",
         "spectrum", "peak", "wave", "curve", "history", "cover", "image", "imageAspect", "title", "artist", "nameplate", "previous", "centered", "hue", "glow",
     ]
 
@@ -266,6 +267,11 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         float treble;
         float beat;
         float flow;
+        float delta;
+        float left;
+        float right;
+        float peakLeft;
+        float peakRight;
         texture2d<float> tm_spectrum;
         texture2d<float> tm_wave;
         texture2d<float> tm_history;
@@ -428,6 +434,11 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         float flow;
         float head;
         float coverThere;
+        float delta;
+        float left;
+        float right;
+        float peakLeft;
+        float peakRight;
         float2 resolution;
     };
 
@@ -470,6 +481,11 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         s.treble = u.treble;
         s.beat = u.beat;
         s.flow = u.flow;
+        s.delta = u.delta;
+        s.left = u.left;
+        s.right = u.right;
+        s.peakLeft = u.peakLeft;
+        s.peakRight = u.peakRight;
         s.tm_spectrum = spectrumTexture;
         s.tm_wave = waveTexture;
         s.tm_history = historyTexture;

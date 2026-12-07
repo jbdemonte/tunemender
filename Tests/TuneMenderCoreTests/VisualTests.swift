@@ -51,6 +51,30 @@ final class SpectrumTests: XCTestCase {
         XCTAssertEqual(smoother.peaks, [0, 0])
     }
 
+    func testEachChannelHasItsLevelAndItsCrest() {
+        let tone = (0..<2048).map { Float(sin(Double($0) * 0.1)) * 0.2 }, quiet = [Float](repeating: 0, count: 2048)
+        XCTAssertEqual(Spectrum.loudness([]), 0)
+        XCTAssertEqual(Spectrum.loudness(tone), 0.2 / Float(2).squareRoot() * 3.2, accuracy: 0.01)
+        var channels = Spectrum.Channels()
+        // Sound on the left only: the right stays at rest.
+        for _ in 0..<60 { channels.update(left: tone, right: quiet, elapsed: 1.0 / 60) }
+        XCTAssertEqual(channels.left, Spectrum.loudness(tone), accuracy: 0.01)
+        XCTAssertEqual(channels.right, 0)
+        XCTAssertEqual(channels.peakLeft, Spectrum.loudness(tone), accuracy: 0.001)
+        XCTAssertEqual(channels.peakRight, 0)
+        // The sound stops: the level falls fast, the crest at its own pace and never faster.
+        let crest = channels.peakLeft
+        channels.update(left: [], right: [], elapsed: 0.3)
+        XCTAssertEqual(channels.peakLeft, crest - 0.3 / Spectrum.Channels.release, accuracy: 0.001)
+        XCTAssertLessThan(channels.left, crest * 0.1)
+        for _ in 0..<120 { channels.update(left: [], right: [], elapsed: 1.0 / 60) }
+        XCTAssertEqual(channels.peakLeft, 0)
+        // The same sound on both sides gives the same on both sides; a crest rises at once.
+        channels.update(left: tone, right: tone, elapsed: 1.0 / 60)
+        XCTAssertEqual(channels.left, channels.right)
+        XCTAssertEqual(channels.peakRight, Spectrum.loudness(tone), accuracy: 0.001)
+    }
+
     func testBeatFiresOnAnAttackOnly() {
         var beat = Spectrum.Beat()
         for _ in 0..<60 { beat.update(bass: 0.2, elapsed: 1.0 / 60) }
@@ -282,6 +306,7 @@ final class SceneRenderTests: XCTestCase {
         var time: Float = 0, position: Float = 0, duration: Float = 200, playing: Float = 1
         var level: Float = 0, bass: Float = 0, mid: Float = 0, treble: Float = 0
         var beat: Float = 0, flow: Float = 0, head: Float = 0, coverThere: Float = 0
+        var delta: Float = 1.0 / 60, left: Float = 0, right: Float = 0, peakLeft: Float = 0, peakRight: Float = 0
         var resolution: SIMD2<Float> = .zero
     }
 
@@ -346,6 +371,8 @@ final class SceneRenderTests: XCTestCase {
                 uniforms.level = 0.5 + 0.3 * sin(t * 2); uniforms.bass = 0.4 + 0.5 * beat
                 uniforms.mid = 0.4 + 0.2 * sin(t * 3); uniforms.treble = 0.3 + 0.2 * cos(t * 5)
                 uniforms.beat = beat; uniforms.flow += uniforms.level / 60
+                uniforms.left = uniforms.level * 0.9; uniforms.right = uniforms.level * 0.7
+                uniforms.peakLeft = min(1, uniforms.left + 0.1); uniforms.peakRight = min(1, uniforms.right + 0.1)
                 uniforms.head = Float(frame / 2 % rows)
 
                 let pass = MTLRenderPassDescriptor()
@@ -436,6 +463,7 @@ final class SceneRenderTests: XCTestCase {
         let carried = try scene.images.map { try XCTUnwrap($0.texture(on: device, with: queue)) }
         var uniforms = Uniforms()
         uniforms.resolution = SIMD2(Float(width), Float(height))
+        uniforms.left = 0.25; uniforms.right = 0.5; uniforms.peakLeft = 0.75; uniforms.peakRight = 1
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
@@ -487,7 +515,9 @@ final class SceneRenderTests: XCTestCase {
         for (point, wanted) in [[1, 0, 0, 0.5], [1, 0, 0, 0.5]].enumerated() {
             for channel in 0..<4 { XCTAssertEqual(border[point][channel], Float(wanted[channel]), accuracy: 0.02, "point \(point), channel \(channel)") }
         }
-        // On vectors as on numbers, bound by bound.
+        // The time between two pictures and the level of each channel reach the scene.
+        let heard = try drawn(try scene("float4 scene(Scene s, float2 uv) { return float4(s.left, s.right, s.peakLeft, s.peakRight * s.delta * 60.0); }\n"), width: 1, height: 1)[0]
+        for (channel, wanted) in [Float(0.25), 0.5, 0.75, 1].enumerated() { XCTAssertEqual(heard[channel], wanted, accuracy: 0.001) }
         let vectors = try drawn(try scene("float4 scene(Scene s, float2 uv) { float3 v = smoothstep(float3(0.75, 0.25, 0.5), float3(0.25, 0.75, 0.5), float3(0.375, 0.375, 0.4)); float2 w = smoothstep(0.75, 0.25, float2(0.375, 0.9)); return float4(v.x, v.y, v.z, w.x + w.y); }\n"), width: 1, height: 1)[0]
         XCTAssertEqual(vectors[0], 0.84375, accuracy: 0.001)
         XCTAssertEqual(vectors[1], 0.15625, accuracy: 0.001)
