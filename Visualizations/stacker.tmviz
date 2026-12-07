@@ -1,9 +1,17 @@
 // tmviz 1
 // name: Falling blocks
 // author: TuneMender
-// about: Blocks fall into a well and pile up, each column as high as its part of the music; a full row flashes on the beat.
+// about: Blocks rain into a well, column by column: where the music is loud they fall thick and fast and the pile stands high; where it goes quiet the pile sinks. The top of a pile flashes on the beat.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// A block seen from the front: a face, a bright top and left edge, a dark bottom and right edge.
+// "inside" goes from -0.5 to 0.5 across it.
+static float3 block(float2 inside, float3 colour) {
+    float edge = max(abs(inside.x), abs(inside.y));
+    float bevel = edge > 0.34 ? (inside.y > abs(inside.x) || -inside.x > abs(inside.y) ? 1.5 : 0.5) : 1.0;
+    return colour * bevel * smoothstep(0.5, 0.46, edge);
+}
 
 float4 scene(Scene s, float2 uv) {
     float rows = 24.0;
@@ -15,29 +23,36 @@ float4 scene(Scene s, float2 uv) {
     float3 result = float3(0.02, 0.02, 0.05) + hue(0.65 + s.time * 0.01) * 0.05 * (1.0 - uv.y);
     if (cell.x < 0.0 || cell.x >= columns || cell.y < 0.0) {
         // The wall of the well: grey blocks.
-        if (cell.x >= -1.0 && cell.x <= columns && cell.y >= -1.0 && cell.y < rows - 2.0) {
-            result = float3(0.20, 0.21, 0.26) * (0.8 + 0.5 * smoothstep(0.3, -0.3, inside.x - inside.y)) * smoothstep(0.5, 0.44, max(abs(inside.x), abs(inside.y)));
-        }
+        if (cell.x >= -1.0 && cell.x <= columns && cell.y >= -1.0 && cell.y < rows - 2.0) { result = block(inside, float3(0.20, 0.21, 0.26)); }
         return float4(result, 1.0);
     }
     result = float3(0.01, 0.01, 0.025) + float3(0.03) * smoothstep(0.46, 0.5, max(abs(inside.x), abs(inside.y)));
     float band = abs((cell.x + 0.5) / columns - 0.5) * 1.8;
     float loud = spectrum(s, band);
     float pile = floor(peak(s, band) * (rows - 6.0) * 0.95) + 1.0;
-    // A block: a face, a bright top and left edge, a dark bottom and right edge, as cut from a gem.
-    float edge = max(abs(inside.x), abs(inside.y));
-    float bevel = edge > 0.34 ? (inside.y > abs(inside.x) || -inside.x > abs(inside.y) ? 1.45 : 0.55) : 1.0;
-    float block = smoothstep(0.5, 0.46, edge);
     float3 colour = hue(chance(float2(cell.x, 1.0)) * 0.2 + 0.07 * cell.y + s.time * 0.01);
     if (cell.y < pile) {
-        result = colour * bevel * (0.40 + 0.75 * loud) * block;
-        // The top row of the loudest flashes white on the beat.
-        result = mix(result, float3(1.0), 0.6 * s.beat * step(pile - 1.5, cell.y) * block);
+        result = block(inside, colour) * (0.40 + 0.75 * loud);
+        // The top of the pile flashes white on the beat.
+        result = mix(result, block(inside, float3(1.0)), 0.7 * s.beat * step(pile - 1.5, cell.y));
     } else {
-        // Above the pile, the next block is on its way down, by whole steps.
-        float fall = fract(s.time * (0.25 + 0.2 * chance(float2(cell.x, 5.0))) + chance(float2(cell.x, 9.0)));
-        float at = floor(mix(rows - 3.0, pile, fall));
-        if (cell.y == at) { result = hue(chance(float2(cell.x, floor(s.time * 0.3))) + 0.5) * bevel * 0.9 * block; }
+        // Above the pile, blocks on their way down. They fall smoothly, speeding up as things do, and
+        // the louder the column, the more of them there are and the faster they come.
+        float top = rows - 2.5;
+        float many = 1.0 + floor(loud * 3.2);
+        for (int i = 0; i < 4; i++) {
+            float k = float(i);
+            if (k >= many) { break; }
+            float fall = fract(s.time * (0.35 + 0.9 * loud) + s.flow * 0.2 + chance(float2(cell.x, 9.0)) + k / many);
+            float height = mix(top, pile - 0.5, fall * fall);
+            float2 within = float2(inside.x, q.y - height - 0.5);
+            if (abs(within.y) < 0.5) {
+                float3 falling = hue(chance(float2(cell.x, floor(s.time * (0.35 + 0.9 * loud) + k / many))) + 0.5);
+                result = block(within, falling) * (0.7 + 0.5 * loud);
+            }
+            // A streak behind it, so that the eye follows the fall.
+            if (within.y > 0.5 && within.y < 2.5 * fall + 0.5) { result += hue(0.6) * 0.10 * (1.0 - (within.y - 0.5) / (2.5 * fall + 0.01)) * smoothstep(0.5, 0.2, abs(inside.x)); }
+        }
     }
     return float4(result, 1.0);
 }

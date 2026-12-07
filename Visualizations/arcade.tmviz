@@ -28,16 +28,26 @@ float4 scene(Scene s, float2 uv) {
         float board = abs(p.x) - halfWide;
         if (board > 0.0) { result = mix(float3(0.07, 0.07, 0.085), hue(0.95 + 0.2 * p.y + s.time * 0.01) * 0.6, step(0.012, board) * step(board, 0.03)); }
         else if (p.y > 0.62) {
-            // The sign: a box of light with bars of colour that run across it.
+            // The sign: a box of light with the word ARCADE in big square letters, yellow at the top and
+            // red at the bottom as on the machines of the time, on a night sky that the music lights.
             float2 q = float2(p.x / 0.60, (p.y - 0.775) / 0.13);
             float glassIn = step(abs(q.x), 1.0) * step(abs(q.y), 1.0);
-            float run = fract(q.x * 1.5 - s.time * 0.15);
-            float3 sign = mix(hue(0.9 + 0.5 * floor(run * 5.0) / 5.0 + s.time * 0.01), float3(1.0), 0.25) * (0.55 + 0.6 * s.level + 0.4 * s.beat);
-            // Three big square marks in the middle of the sign, lit in turn by the three parts of the music.
-            for (int i = 0; i < 3; i++) {
-                float2 m = float2(q.x * 0.60 / 0.13 - (float(i) - 1.0) * 1.9, q.y);
-                float amount = i == 0 ? s.bass : (i == 1 ? s.mid : s.treble);
-                if (max(abs(m.x), abs(m.y)) < 0.62) { sign = mix(float3(0.05, 0.02, 0.10), float3(1.0, 0.95, 0.6), clamp(amount * 1.4, 0.0, 1.0)) ; }
+            float3 sign = mix(float3(0.03, 0.02, 0.16), float3(0.10, 0.03, 0.30), q.y * 0.5 + 0.5) * (0.8 + 0.8 * s.level);
+            sign += float3(1.0) * step(0.97, chance(floor(q * float2(46.0, 10.0)))) * (0.3 + 0.7 * step(0.5, chance(floor(q * float2(46.0, 10.0)) + floor(s.time * 2.0))));
+            // Six letters, each five points wide and five tall, one point apart.
+            const int letters[6] = { 15269425, 32045649, 16269839, 15269425, 32032318, 33061407 };
+            float2 grid = float2((q.x * 0.5 + 0.5) * 39.0 - 2.0, (q.y * 0.5 + 0.5) * 8.6 - 1.8);
+            for (int layer = 0; layer < 2; layer++) {
+                // First the shadow, one point down and to the right, then the letters.
+                float2 g = floor(grid + (layer == 0 ? float2(-0.5, 0.5) : float2(0.0)));
+                float which = floor(g.x / 6.0), column = g.x - which * 6.0;
+                if (which >= 0.0 && which < 6.0 && column < 5.0 && g.y >= 0.0 && g.y < 5.0) {
+                    int bit = (letters[int(which)] >> int((4.0 - column) + g.y * 5.0)) & 1;
+                    if (bit == 1) {
+                        float3 paint = mix(float3(0.95, 0.12, 0.08), float3(1.0, 0.90, 0.15), g.y / 4.0) * (0.75 + 0.5 * s.beat + 0.3 * step(which, floor(fract(s.time * 0.5) * 7.0) - 1.0));
+                        sign = layer == 0 ? float3(0.25, 0.0, 0.05) : paint;
+                    }
+                }
             }
             result = mix(float3(0.03), sign, glassIn);
         } else if (p.y > -0.20) {
@@ -65,15 +75,8 @@ float4 scene(Scene s, float2 uv) {
                 result = picture * smoothstep(0.0, -0.05, tube);
             }
         } else if (p.y > -0.36) {
-            // The controls: a sloping board, a stick and three buttons.
+            // The controls: a sloping board with three buttons; the stick is drawn further down.
             result = float3(0.10, 0.10, 0.12) * (0.7 + 2.0 * (p.y + 0.36));
-            float2 stick = p - float2(-0.28, -0.26);
-            float lean = 0.05 * sin(s.time * 2.0 + s.flow);
-            result = mix(result, float3(0.02), smoothstep(0.045, 0.04, length(stick * float2(1.0, 2.0))));
-            float shaft = abs(stick.x - lean * (stick.y / 0.10)) - 0.012;
-            if (shaft < 0.0 && stick.y > 0.0 && stick.y < 0.10) { result = float3(0.5); }
-            float2 knob = stick - float2(lean, 0.11);
-            if (length(knob) < 0.04) { result = float3(0.9, 0.12, 0.10) * (0.6 + 0.7 * smoothstep(0.03, -0.03, knob.x - knob.y)); }
             for (int i = 0; i < 3; i++) {
                 float2 b = (p - float2(0.10 + 0.14 * float(i), -0.27 + 0.02 * float(i % 2))) * float2(1.0, 2.0);
                 float amount = i == 0 ? s.bass : (i == 1 ? s.mid : s.treble);
@@ -96,6 +99,24 @@ float4 scene(Scene s, float2 uv) {
                 result += float3(1.0, 0.35, 0.1) * exp(-max(lit, 0.0) * 30.0) * 0.12;
             }
             if (p.y < -0.76 && abs(p.x) < 0.4) { result *= 0.5 + 0.5 * step(0.5, fract(p.y * 60.0)); }
+        }
+        // The stick, drawn last because it stands in front of the board: a black collar, a shaft of
+        // chrome and a red ball. It is thrown to one side or the other in time with the music.
+        float throwTo = floor(s.time * 1.4 + s.flow * 0.8);
+        float lean = (fmod(throwTo, 3.0) - 1.0) * 0.045 * smoothstep(0.0, 0.25, fract(s.time * 1.4 + s.flow * 0.8));
+        float2 foot = float2(-0.28, -0.275), top = foot + float2(lean, 0.115);
+        float2 collar = (p - foot) / float2(0.062, 0.022);
+        if (length(collar) < 1.0) { result = float3(0.015) + float3(0.10) * smoothstep(0.6, 1.0, length(collar)) * step(0.0, -collar.y); }
+        float2 pa = p - foot, ba = top - foot;
+        float along = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        float2 off = pa - ba * along;
+        float side = (off.x * ba.y - off.y * ba.x) / length(ba) / 0.011;
+        if (length(off) < 0.011 && along > 0.0) { result = mix(float3(0.15), float3(0.95), exp(-(side + 0.35) * (side + 0.35) * 5.0)); }
+        float2 knob = (p - top) / 0.042;
+        if (length(knob) < 1.0) {
+            float3 n = float3(knob, sqrt(1.0 - dot(knob, knob)));
+            float bright = max(0.0, dot(n, normalize(float3(-0.45, 0.6, 0.65))));
+            result = float3(0.80, 0.06, 0.05) * (0.25 + 0.85 * bright) + float3(1.0) * pow(bright, 24.0) * 0.8;
         }
         // The screen and the sign light the front of the machine.
         result += tint * 0.03 * (0.5 + s.level) * step(p.y, -0.20);

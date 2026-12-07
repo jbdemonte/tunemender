@@ -161,7 +161,7 @@ final class SceneFileTests: XCTestCase {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
         XCTAssertEqual(result.failures, [])
-        XCTAssertEqual(result.scenes.count, 120)
+        XCTAssertEqual(result.scenes.count, 121)
         for scene in result.scenes {
             XCTAssertNil(SceneFileTests.compile(scene, on: device), scene.id)
         }
@@ -293,7 +293,7 @@ final class SceneRenderTests: XCTestCase {
             return device.makeTexture(descriptor: d)!
         }
         let spectrum = texture(.r32Float, bands, 2), wave = texture(.rg32Float, waveLength, 1)
-        let history = texture(.r32Float, bands, rows), cover = texture(.rgba8Unorm, 2, 2)
+        let history = texture(.r32Float, bands, rows), cover = texture(.rgba8Unorm, 2, 2), words = texture(.r8Unorm, 2, 2)
         let look = MTLSamplerDescriptor()
         look.minFilter = .linear; look.magFilter = .linear
         let sampler = device.makeSamplerState(descriptor: look)!
@@ -344,7 +344,7 @@ final class SceneRenderTests: XCTestCase {
                 let buffer = queue.makeCommandBuffer()!, encoder = buffer.makeRenderCommandEncoder(descriptor: pass)!
                 encoder.setRenderPipelineState(pipeline)
                 encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
-                encoder.setFragmentTextures([spectrum, wave, history, cover, targets[(frame + 1) % 2]], range: 0..<5)
+                encoder.setFragmentTextures([spectrum, wave, history, cover, targets[(frame + 1) % 2], words], range: 0..<6)
                 encoder.setFragmentSamplerState(sampler, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()

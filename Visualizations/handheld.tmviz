@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Handheld
 // author: TuneMender
-// about: A pocket console with a screen of grey-green points: the music plays on it, and presses the keys.
+// about: Two pocket consoles in turn: an upright grey one with a screen of green points, then a wide black one in colour. The music plays on the screen and presses the keys.
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
 
@@ -11,81 +11,121 @@ static float plate(float2 p, float2 size, float corner) {
     return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
 }
 
-// A round key of radius 1, lit from the upper left; "pressed" from 0 to 1 sinks it.
-static float3 key(float2 q, float3 colour, float pressed) {
+// What the screen shows at a place g (0 to 1): the spectrum as columns, a cap on each, and the sound
+// along the top. Returns how much is lit, and in "column" which column of the spectrum it belongs to.
+static float picture(Scene s, float2 g, float2 size, thread float &column, thread float &points) {
+    float2 cell = floor(g * size);
+    float2 inside = abs(fract(g * size) - 0.5);
+    points = smoothstep(0.5, 0.40, max(inside.x, inside.y));
+    float bars = floor(size.x / 3.0);
+    column = floor(cell.x / 3.0) / bars;
+    float band = 0.03 + 0.85 * (floor(cell.x / 3.0) + 0.5) / bars;
+    float top = size.y * 0.66;
+    float ink = step(cell.y, floor(spectrum(s, band) * top)) * step(fmod(cell.x, 3.0), 1.5);
+    ink = max(ink, step(abs(cell.y - floor(peak(s, band) * top) - 1.0), 0.5) * step(fmod(cell.x, 3.0), 1.5));
+    ink = max(ink, step(abs(cell.y - floor(size.y * 0.84) - floor(size.y * 0.10 * curve(s, (cell.x + 0.5) / size.x).x)), 0.5));
+    return ink;
+}
+
+// A flat round key with a thin dark rim; darker when pressed.
+static float3 key(float2 q, float3 colour, float pressed, float3 under, float point) {
     float r = length(q);
-    float3 n = normalize(float3(q * 0.8, sqrt(max(0.05, 1.0 - r * r))));
-    float lit = max(0.0, dot(n, normalize(float3(-0.5, 0.6, 0.65))));
-    return colour * (0.35 + 0.75 * lit) * (1.0 - 0.35 * pressed) + float3(1.0) * pow(lit, 20.0) * 0.45 * (1.0 - pressed);
+    float3 result = mix(under, colour * 0.45, smoothstep(1.12 + point, 1.12 - point, r));
+    return mix(result, colour * (1.0 - 0.35 * pressed), smoothstep(1.0 + point, 1.0 - point, r));
 }
 
 float4 scene(Scene s, float2 uv) {
-    float fit = min(1.0, s.aspect / 1.75);
-    float2 p = centered(s, uv) / fit;
-    float point = 2.0 / (s.resolution.y * fit);
-    float3 result = float3(0.05, 0.035, 0.07) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
-    float body = plate(p, float2(1.58, 0.80), 0.16);
-    result *= 0.35 + 0.65 * smoothstep(-0.02, 0.16, plate(p - float2(0.04, -0.05), float2(1.58, 0.80), 0.16));
-    if (body < 0.0) {
-        // The shell: pale plastic with a fine grain, a light rim above and a dark one below.
-        float3 shell = float3(0.10, 0.36, 0.42) * (0.94 + 0.06 * chance(floor(p * 400.0))) * (0.82 + 0.18 * (p.y + 0.8) / 1.6);
-        shell += float3(0.25) * smoothstep(0.02, 0.0, -body) * smoothstep(-0.3, 0.4, p.y - p.x * 0.2);
-        shell *= 1.0 - 0.4 * smoothstep(0.03, 0.0, -body) * smoothstep(0.4, -0.3, p.y - p.x * 0.2);
-        result = shell;
-        // The screen: a dark surround, and the glass of grey-green points.
-        float around = plate(p - float2(0.0, 0.04), float2(0.74, 0.60), 0.05);
-        if (around < 0.0) {
-            result = float3(0.16, 0.16, 0.20) * (0.8 + 0.4 * smoothstep(0.0, -0.05, around));
-            float2 g = (p - float2(0.0, 0.06) + float2(0.60, 0.44)) / float2(1.20, 0.88);
-            if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
-                float columns = 48.0, rows = 36.0;
-                float2 cell = floor(g * float2(columns, rows));
-                float2 inside = abs(fract(g * float2(columns, rows)) - 0.5);
-                // What it shows: the spectrum as columns three points wide, a cap on each, and the sound along the top.
-                float bar = floor(cell.x / 3.0);
-                float loud = spectrum(s, 0.03 + 0.85 * (bar + 0.5) / 16.0);
-                float ink = step(cell.y, floor(loud * 24.0)) * step(fmod(cell.x, 3.0), 1.5);
-                ink = max(ink, step(abs(cell.y - floor(peak(s, 0.03 + 0.85 * (bar + 0.5) / 16.0) * 24.0) - 1.0), 0.5) * step(fmod(cell.x, 3.0), 1.5));
-                ink = max(ink, step(abs(cell.y - 30.0 - floor(4.0 * curve(s, (cell.x + 0.5) / columns).x)), 0.5));
-                float3 pale = float3(0.60, 0.68, 0.42), dark = float3(0.10, 0.20, 0.12);
-                float lcd = smoothstep(0.5, 0.40, max(inside.x, inside.y));
-                result = mix(pale * 0.93, mix(pale, dark, ink), lcd);
-                // The shadow of the lit points on the back of the glass, and the light of the room on its front.
-                result *= 0.92 + 0.08 * smoothstep(0.0, 0.06, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
-                result += float3(1.0) * 0.06 * smoothstep(0.25, 0.0, abs(g.y - g.x * 0.6 - 0.45));
+    float2 p = centered(s, uv);
+    bool upright = fmod(floor(s.time / 30.0), 2.0) < 0.5;
+    float3 result = float3(0.05, 0.04, 0.08) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
+    float way = floor(s.time * 1.5 + s.flow);
+    float2 leanTo = float2(cos(way * 1.5707963), sin(way * 1.5707963));
+    if (upright) {
+        // The upright one: a tall grey shell, its bottom right corner rounder than the others.
+        float fit = min(1.0, s.aspect / 0.75);
+        float2 q = p / fit;
+        float point = 2.0 / (s.resolution.y * fit);
+        float corner = (q.x > 0.0 && q.y < 0.0) ? 0.20 : 0.05;
+        float body = plate(q, float2(0.60, 0.95), corner);
+        result *= 0.45 + 0.55 * smoothstep(-0.02, 0.10, plate(q - float2(0.03, -0.03), float2(0.60, 0.95), corner));
+        if (body < 0.0) {
+            result = float3(0.74, 0.73, 0.70);
+            // A line across the top, as moulded in the shell.
+            result = mix(result, float3(0.62, 0.61, 0.58), smoothstep(0.004 + point, 0.004 - point, abs(q.y - 0.86)));
+            // The surround of the screen: dark grey, with two thin lines of colour.
+            float2 a = q - float2(0.0, 0.40);
+            float around = plate(a, float2(0.50, 0.40), 0.03);
+            if (around < 0.0) {
+                result = float3(0.36, 0.37, 0.42);
+                if (abs(a.x) > 0.20 && abs(a.y - 0.345) < 0.006) { result = float3(0.62, 0.12, 0.30); }
+                if (abs(a.x) > 0.20 && abs(a.y - 0.325) < 0.006) { result = float3(0.14, 0.15, 0.50); }
+                // The glass: grey-green, with dark points.
+                float2 g = (a + float2(0.35, 0.30)) / float2(0.70, 0.60);
+                if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+                    float column, points;
+                    float ink = picture(s, g, float2(42.0, 36.0), column, points);
+                    float3 pale = float3(0.60, 0.68, 0.42), dark = float3(0.10, 0.20, 0.12);
+                    result = mix(pale * 0.94, mix(pale, dark, ink), points);
+                }
+                // A small red lamp beside the glass, lit while the music plays.
+                result = mix(result, float3(1.0, 0.12, 0.08) * (0.35 + 0.65 * s.playing), smoothstep(0.014 + point, 0.014 - point, length(a - float2(-0.42, 0.06))));
             }
-            // A small lamp beside the screen, lit while the music plays.
-            float2 lamp = p - float2(-0.67, 0.50);
-            result += float3(1.0, 0.15, 0.1) * exp(-dot(lamp, lamp) * 2500.0) * (0.3 + 1.2 * s.playing);
+            // The cross, black; the arm the low end leans on is pushed down.
+            float2 c = q - float2(-0.34, -0.40);
+            float arms = min(plate(c, float2(0.17, 0.055), 0.015), plate(c, float2(0.055, 0.17), 0.015));
+            float pushed = max(0.0, dot(normalize(c + 0.0001), leanTo)) * smoothstep(0.04, 0.12, length(c)) * s.bass;
+            result = mix(result, float3(0.60, 0.59, 0.56), smoothstep(0.03 + point, 0.03 - point, arms));
+            result = mix(result, float3(0.10, 0.10, 0.11) * (1.0 + 1.2 * pushed), smoothstep(point, -point, arms));
+            // Two round keys, set on a slant, pressed by the beat and by the high notes.
+            result = key((q - float2(0.22, -0.46)) / 0.085, float3(0.62, 0.10, 0.32), clamp(s.beat * 1.3, 0.0, 1.0), result, point * 12.0);
+            result = key((q - float2(0.43, -0.36)) / 0.085, float3(0.62, 0.10, 0.32), clamp(s.treble * 1.6, 0.0, 1.0), result, point * 12.0);
+            // Two long keys of grey rubber, slanted the same way, and the slots of the speaker.
+            for (int i = 0; i < 2; i++) {
+                float2 k = q - float2(i == 0 ? -0.14 : 0.08, -0.70);
+                float pill = plate(float2(k.x * 0.90 + k.y * 0.44, -k.x * 0.44 + k.y * 0.90), float2(0.075, 0.022), 0.022);
+                result = mix(result, float3(0.42, 0.42, 0.45), smoothstep(point, -point, pill));
+            }
+            for (int i = 0; i < 6; i++) {
+                float2 k = q - float2(0.28 + 0.045 * float(i), -0.80);
+                float slot = plate(float2(k.x * 0.90 + k.y * 0.44, -k.x * 0.44 + k.y * 0.90) , float2(0.010, 0.075), 0.010);
+                result = mix(result, float3(0.50, 0.49, 0.47) * (1.0 - 0.5 * s.bass), smoothstep(point, -point, slot));
+            }
         }
-        // On the left, the cross: black, sunk where the low end leans on it.
-        float2 c = p - float2(-1.16, 0.02);
-        float cross = min(plate(c, float2(0.26, 0.085), 0.02), plate(c, float2(0.085, 0.26), 0.02));
-        result *= 0.55 + 0.45 * smoothstep(0.0, 0.05, cross);
-        if (cross < 0.0) {
-            float way = floor(s.time * 1.5 + s.flow);
-            float2 pressed = float2(cos(way * 1.5707963), sin(way * 1.5707963));
-            float lean = max(0.0, dot(normalize(c + 0.0001), pressed)) * smoothstep(0.05, 0.2, length(c)) * s.bass;
-            result = float3(0.09, 0.09, 0.10) * (0.8 + 0.5 * smoothstep(0.0, -0.04, cross) + 0.4 * smoothstep(0.2, -0.2, c.x - c.y)) * (1.0 - 0.6 * lean);
-            result = mix(result, float3(0.04), smoothstep(0.045, 0.035, length(c)));
+    } else {
+        // The wide one: a black shell with round ends, the screen in the middle, lit from behind and in colour.
+        float fit = min(1.0, s.aspect / 1.75);
+        float2 q = p / fit;
+        float point = 2.0 / (s.resolution.y * fit);
+        float body = plate(q, float2(1.55, 0.74), 0.30);
+        result *= 0.45 + 0.55 * smoothstep(-0.02, 0.10, plate(q - float2(0.03, -0.03), float2(1.55, 0.74), 0.30));
+        if (body < 0.0) {
+            result = float3(0.075, 0.075, 0.085);
+            result = mix(result, float3(0.13, 0.13, 0.15), smoothstep(0.012 + point, 0.012 - point, abs(body + 0.05)));
+            float2 a = q - float2(0.0, 0.04);
+            float around = plate(a, float2(0.72, 0.56), 0.06);
+            if (around < 0.0) {
+                result = float3(0.03, 0.03, 0.035);
+                float2 g = (a + float2(0.58, 0.44)) / float2(1.16, 0.88);
+                if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+                    float column, points;
+                    float ink = picture(s, g, float2(54.0, 40.0), column, points);
+                    float3 lit = hue(0.33 - 0.33 * g.y + 0.25 * column + s.time * 0.01);
+                    result = mix(float3(0.02, 0.02, 0.05), mix(float3(0.03, 0.04, 0.10), lit, ink), points);
+                }
+            }
+            // A round pad for the thumb on the left, with the cross raised on it.
+            float2 c = q - float2(-1.12, 0.02);
+            result = mix(result, float3(0.04, 0.04, 0.045), smoothstep(0.27 + point, 0.27 - point, length(c)));
+            float arms = min(plate(c, float2(0.20, 0.065), 0.02), plate(c, float2(0.065, 0.20), 0.02));
+            float pushed = max(0.0, dot(normalize(c + 0.0001), leanTo)) * smoothstep(0.04, 0.14, length(c)) * s.bass;
+            result = mix(result, float3(0.14, 0.14, 0.16) * (1.0 + 1.5 * pushed), smoothstep(point, -point, arms));
+            // Two keys on the right, a small blue one above them, and a lamp.
+            result = key((q - float2(1.02, -0.08)) / 0.10, float3(0.20, 0.20, 0.23), clamp(s.beat * 1.3, 0.0, 1.0), result, point * 10.0);
+            result = key((q - float2(1.27, 0.06)) / 0.10, float3(0.20, 0.20, 0.23), clamp(s.treble * 1.6, 0.0, 1.0), result, point * 10.0);
+            float pill = plate(q - float2(1.12, 0.36), float2(0.085, 0.028), 0.028);
+            result = mix(result, float3(0.12, 0.30, 0.75), smoothstep(point, -point, pill));
+            result = mix(result, float3(1.0, 0.12, 0.08) * (0.35 + 0.65 * s.playing), smoothstep(0.016 + point, 0.016 - point, length(q - float2(-1.12, 0.44))));
         }
-        // On the right, two keys, pressed by the beat and by the high notes.
-        for (int i = 0; i < 2; i++) {
-            float2 q = (p - float2(i == 0 ? 1.04 : 1.32, i == 0 ? -0.10 : 0.12)) / 0.115;
-            float r = length(q);
-            result *= 0.6 + 0.4 * smoothstep(1.0, 1.35, length(q - float2(0.1, -0.15)));
-            float pressed = clamp(i == 0 ? s.beat * 1.2 : s.treble * 1.5, 0.0, 1.0);
-            result = mix(result, key(q, float3(0.95, 0.62, 0.10), pressed), smoothstep(1.0 + point * 9.0, 1.0 - point * 9.0, r));
-        }
-        // Two long keys under the screen, and the slots of the speaker.
-        for (int i = 0; i < 2; i++) {
-            float2 k = p - float2(i == 0 ? 1.04 : 1.30, -0.50);
-            float pill = plate(float2(k.x * 0.92 + k.y * 0.38, -k.x * 0.38 + k.y * 0.92), float2(0.10, 0.03), 0.03);
-            result = mix(result * (0.7 + 0.3 * smoothstep(0.0, 0.03, pill)), float3(0.05, 0.17, 0.20) * (0.8 + 0.4 * smoothstep(0.02, -0.02, k.y)), smoothstep(point, -point, pill));
-        }
-        float2 slot = p - float2(-1.16, -0.52);
-        float slots = step(abs(slot.x), 0.16) * step(abs(slot.y), 0.11) * step(abs(fract(slot.x * 12.0 - slot.y * 4.0) - 0.5), 0.2);
-        result = mix(result, float3(0.10, 0.10, 0.11) * (1.0 + 2.0 * s.bass), slots);
     }
     return float4(result, 1.0);
 }

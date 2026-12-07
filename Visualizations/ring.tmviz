@@ -12,11 +12,14 @@ float4 scene(Scene s, float2 uv) {
     float count = 72.0;
     float column = floor(x * count);
     float centre = (column + 0.5) / count;
-    float inside = step(0.2, fract(x * count));
+    // The edges of a bar are one point of the screen wide, whatever its size.
+    float point = 2.0 / s.resolution.y;
+    float across = point * count / (3.14159265 * max(radius, 0.05));
+    float inside = smoothstep(0.40 + across, 0.40 - across, abs(fract(x * count) - 0.5));
 
     float core = 0.34 + 0.03 * s.beat;
     float height = spectrum(s, centre) * 0.85;
-    float lit = step(core, radius) * step(radius, core + height) * inside;
+    float lit = smoothstep(core - point, core + point, radius) * smoothstep(core + height + point, core + height - point, radius) * inside;
 
     float3 colour = hue(centre * 0.6 + s.time * 0.03) * (0.6 + 0.4 * (radius - core) / 0.85);
     float3 result = colour * lit;

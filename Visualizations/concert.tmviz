@@ -37,18 +37,23 @@ float4 scene(Scene s, float2 uv) {
         float near = float(row);
         float many = 9.0 + 5.0 * (1.0 - near);
         float along = p.x * many / s.aspect + near * 0.5;
-        float who = floor(along);
-        float x = (fract(along) - 0.5) * s.aspect / many;
-        float jump = (0.02 + 0.07 * s.beat + 0.04 * s.bass) * chance(who + near * 50.0 + floor(s.time * 2.0) * 0.0);
-        float feet = -1.0 + (near > 0.5 ? 0.24 : 0.46) + 0.06 * chance(who * 3.0 + near) + jump;
         float size = near > 0.5 ? 0.11 : 0.08;
-        float head = step(length(float2(x, p.y - feet)), size);
-        float body = step(abs(x), size * 1.5) * step(p.y, feet - size * 0.6);
-        float arm = step(0.6, chance(who * 7.0 + near)) * step(abs(abs(x) - size * 1.25), size * 0.28) * step(p.y, feet + size * (1.6 + 2.0 * s.beat));
-        float person = max(head, max(body, arm));
-        // Black against the light, with a thin line of it on the shoulders of the far row.
-        float edge = step(length(float2(x, p.y - feet)), size) - step(length(float2(x, p.y - feet)), size * 0.9);
-        result = mix(result, float3(0.0, 0.0, 0.01) + result * (0.10 * (1.0 - near) + 0.5 * edge), person);
+        // Someone is wider than the place they stand in: the two neighbours are looked at as well.
+        for (int beside = -1; beside <= 1; beside++) {
+            float who = floor(along) + float(beside);
+            float x = (along - who - 0.5) * s.aspect / many;
+            float jump = (0.02 + 0.07 * s.beat + 0.04 * s.bass) * chance(who + near * 50.0);
+            float feet = -1.0 + (near > 0.5 ? 0.24 : 0.46) + 0.06 * chance(who * 3.0 + near) + jump;
+            float round = length(float2(x, p.y - feet));
+            float head = step(round, size);
+            // Shoulders: round at the top, then straight down.
+            float body = step(length(float2(max(abs(x) - size * 0.9, 0.0), max(p.y - (feet - size * 1.5), 0.0))), size * 0.6);
+            float arm = step(0.6, chance(who * 7.0 + near)) * step(abs(abs(x) - size * 1.25), size * 0.28) * step(p.y, feet + size * (1.6 + 2.0 * s.beat));
+            float person = max(head, max(body, arm));
+            // Black against the light, with a thin line of it round the heads of the far row.
+            float edge = head - step(round, size * 0.9);
+            result = mix(result, float3(0.0, 0.0, 0.01) + result * (0.10 * (1.0 - near) + 0.5 * edge), person);
+        }
     }
     return float4(result, 1.0);
 }

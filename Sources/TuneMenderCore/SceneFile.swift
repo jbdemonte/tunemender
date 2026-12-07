@@ -90,7 +90,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public static let contract: [String] = [
         "s.time", "s.resolution", "s.aspect", "s.position", "s.duration", "s.playing",
         "s.level", "s.bass", "s.mid", "s.treble", "s.beat", "s.flow",
-        "spectrum", "peak", "wave", "curve", "history", "cover", "previous", "centered", "hue", "glow",
+        "spectrum", "peak", "wave", "curve", "history", "cover", "title", "artist", "previous", "centered", "hue", "glow",
     ]
 
     /// The number of lines put before the scene's own text.
@@ -121,6 +121,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         texture2d<float> tm_history;
         texture2d<float> tm_cover;
         texture2d<float> tm_previous;
+        texture2d<float> tm_words;
         sampler tm_sampler;
         float tm_head;
         float tm_cover_there;
@@ -195,6 +196,19 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         return s.tm_cover.sample(s.tm_sampler, float2(uv.x, 1.0 - uv.y));
     }
 
+    // The name of the track, written by hand: how much ink there is at uv, from 0 to 1.
+    // uv goes from 0 to 1 across a strip eight times as wide as it is tall; the writing starts on the left.
+    static float title(Scene s, float2 uv) {
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
+        return s.tm_words.sample(s.tm_sampler, float2(uv.x, (1.0 - uv.y) * 0.5)).r;
+    }
+
+    // The name of who plays it, written the same way on a strip of the same shape.
+    static float artist(Scene s, float2 uv) {
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return 0.0; }
+        return s.tm_words.sample(s.tm_sampler, float2(uv.x, 0.5 + (1.0 - uv.y) * 0.5)).r;
+    }
+
     // What this scene drew the frame before (needs "// feedback: true").
     static float4 previous(Scene s, float2 uv) {
         return s.tm_previous.sample(s.tm_sampler, float2(uv.x, 1.0 - uv.y));
@@ -250,6 +264,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
                                 texture2d<float> historyTexture [[texture(2)]],
                                 texture2d<float> coverTexture [[texture(3)]],
                                 texture2d<float> previousTexture [[texture(4)]],
+                                texture2d<float> wordsTexture [[texture(5)]],
                                 sampler linear [[sampler(0)]]) {
         Scene s;
         s.time = u.time;
@@ -269,6 +284,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         s.tm_history = historyTexture;
         s.tm_cover = coverTexture;
         s.tm_previous = previousTexture;
+        s.tm_words = wordsTexture;
         s.tm_sampler = linear;
         s.tm_head = u.head;
         s.tm_cover_there = u.coverThere;

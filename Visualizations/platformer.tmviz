@@ -45,19 +45,29 @@ float4 scene(Scene s, float2 uv) {
         result = cell.y >= 12.0 ? float3(0.2, 1.0, 0.7) * (0.6 + 0.5 * s.level)
                : float3(0.10, 0.20, 0.32) * (in.x < 1.0 || fmod(in.y, 6.0) < 1.0 ? 0.5 : 1.0);
     }
-    // The robot: a head with an aerial and two eyes, a body, two legs that run. It jumps on the beat.
+    // The hero changes every twenty seconds: drawn by chance, the same on the left and on the right,
+    // always with two eyes and two legs that run. It jumps on the beat.
+    float hero = floor(s.time / 20.0);
     float jump = floor(22.0 * s.beat);
     float2 r = cell - float2(floor(columns * 0.28), 14.0 + jump);
     float stride = fmod(floor(run / 3.0), 2.0);
-    if (r.x >= 0.0 && r.x < 9.0 && r.y >= 0.0 && r.y < 14.0) {
+    if (r.x >= 0.0 && r.x < 9.0 && r.y >= 0.0 && r.y < 15.0) {
+        float mirrored = min(r.x, 8.0 - r.x);                                          // 0 at the sides, 4 in the middle
+        float tall = 9.0 + floor(chance(float2(hero, 1.0)) * 5.0);                     // some are short, some tall
+        float wide = 2.0 + floor(chance(float2(hero, 2.0)) * 2.5);                     // how far the body goes from the middle
         float lit = 0.0;
-        if (r.y >= 7.0 && r.y < 12.0 && r.x >= 1.0 && r.x < 8.0) { lit = 1.0; }                         // head
-        if (r.y >= 12.0 && r.x == 4.0) { lit = 1.0; }                                                    // aerial
-        if (r.y >= 3.0 && r.y < 7.0 && r.x >= 2.0 && r.x < 7.0) { lit = 0.75; }                          // body
-        if (r.y < 3.0 && (r.x == (jump > 0.0 ? 2.0 : 2.0 + stride) || r.x == (jump > 0.0 ? 6.0 : 6.0 - stride))) { lit = 0.75; }     // legs
-        float3 robot = float3(0.95, 0.95, 1.0) * lit;
-        if (r.y >= 9.0 && r.y < 11.0 && (r.x == 5.0 || r.x == 7.0)) { robot = float3(1.0, 0.2, 0.5); }   // eyes, looking ahead
-        if (lit > 0.0) { result = robot; }
+        // Legs, then a body filled by chance from the middle outwards, then a head.
+        if (r.y < 3.0) { lit = step(abs(mirrored - (jump > 0.0 ? 2.0 : 2.0 + (r.x < 4.0 ? stride : 1.0 - stride))), 0.5) * 0.7; }
+        else if (r.y < tall - 4.0) { lit = step(4.0 - mirrored, wide) * step(0.25, chance(float2(mirrored + hero * 7.0, r.y))) * 0.75; }
+        else if (r.y < tall) { lit = step(4.0 - mirrored, wide + 1.0 - step(tall - 1.5, r.y) * chance(float2(hero, 5.0)) * 2.0); }
+        // What it wears on its head: an aerial, two ears, or nothing.
+        float hat = floor(chance(float2(hero, 3.0)) * 3.0);
+        if (r.y >= tall && r.y < tall + 2.0) { lit = hat < 0.5 ? step(4.0, mirrored) : (hat < 1.5 ? step(abs(mirrored - 4.0 + wide), 0.5) : 0.0); }
+        float3 coat = mix(hue(chance(float2(hero, 4.0))), float3(1.0), 0.55);
+        float3 body = coat * lit;
+        // The eyes look ahead.
+        if (r.y >= tall - 3.0 && r.y < tall - 1.0 && (r.x == 5.0 || r.x == 7.0)) { body = float3(0.05, 0.02, 0.10); lit = 1.0; }
+        if (lit > 0.0) { result = body; }
     }
     float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
     result *= smoothstep(0.5, 0.40, max(inside.x, inside.y)) * 0.2 + 0.8;

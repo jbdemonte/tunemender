@@ -414,6 +414,7 @@ final class Visual: ObservableObject {
     private var beat = Spectrum.Beat()
     private var levels = SIMD4<Float>(repeating: 0)       // level, bass, mid, treble
     private var flow: Float = 0
+    private var shownWords = ["", ""]
     private var clock: Float = 0
     private var lastTick = CACurrentMediaTime()
     private var lastHistory = CACurrentMediaTime()
@@ -462,6 +463,10 @@ final class Visual: ObservableObject {
         if coverCheck % 30 == 1 {
             let image = coverSource?()
             if image !== shownCover { shownCover = image; graphics.setCover(image) }
+            let track = player?.current
+            let title = track.map { $0.title.isEmpty ? $0.url.deletingPathExtension().lastPathComponent : $0.title } ?? ""
+            let words = [title, track?.artist ?? ""]
+            if words != shownWords { shownWords = words; graphics.setWords(title: words[0], artist: words[1]) }
         }
         // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
         if stage || expanded, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
@@ -551,6 +556,9 @@ final class Graphics {
     private(set) var waveTexture: MTLTexture?
     private(set) var historyTexture: MTLTexture?
     private(set) var coverTexture: MTLTexture?
+    /// The title of the track and the name of who plays it, written by hand: two strips, one above the other.
+    private(set) var wordsTexture: MTLTexture?
+    static let wordsWidth = 2048, wordsHeight = 256
     private(set) var sampler: MTLSamplerState?
     private(set) var blit: MTLRenderPipelineState?
 
@@ -570,6 +578,8 @@ final class Graphics {
         waveTexture = texture(.rg32Float, Graphics.waveLength, 1)
         historyTexture = texture(.r32Float, Graphics.bands, Graphics.historyRows)
         coverTexture = texture(.rgba8Unorm, 1, 1)
+        wordsTexture = texture(.r8Unorm, Graphics.wordsWidth, Graphics.wordsHeight * 2)
+        setWords(title: "", artist: "")
         let zeros = [Float](repeating: 0, count: Graphics.bands * Graphics.historyRows)
         historyTexture?.replace(region: MTLRegionMake2D(0, 0, Graphics.bands, Graphics.historyRows), mipmapLevel: 0, withBytes: zeros, bytesPerRow: Graphics.bands * 4)
         let look = MTLSamplerDescriptor()
@@ -670,6 +680,41 @@ final class Graphics {
         if advance { head = (head + 1) % Graphics.historyRows }
         var row = values
         historyTexture?.replace(region: MTLRegionMake2D(0, head, Graphics.bands, 1), mipmapLevel: 0, withBytes: &row, bytesPerRow: Graphics.bands * 4)
+    }
+
+    /// Writes the two names in a hand, each on its strip, as large as fits.
+    func setWords(title: String, artist: String) {
+        let width = Graphics.wordsWidth, strip = Graphics.wordsHeight, height = strip * 2
+        var bytes = [UInt8](repeating: 0, count: width * height)
+        bytes.withUnsafeMutableBytes { raw in
+            guard let context = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+            for (index, text) in [title, artist].enumerated() where !text.isEmpty {
+                var size = CGFloat(strip) * 0.62
+                var line = CTLineCreateWithAttributedString(Graphics.written(text, size: size))
+                let wide = CTLineGetTypographicBounds(line, nil, nil, nil)
+                if wide > Double(width - 40) {
+                    size *= max(0.45, CGFloat(Double(width - 40) / wide))
+                    line = CTLineCreateWithAttributedString(Graphics.written(text, size: size))
+                    // Still too long: the end is cut, with three dots.
+                    if CTLineGetTypographicBounds(line, nil, nil, nil) > Double(width - 40) {
+                        let dots = CTLineCreateWithAttributedString(Graphics.written("…", size: size))
+                        line = CTLineCreateTruncatedLine(line, Double(width - 40), .end, dots) ?? line
+                    }
+                }
+                // The first row of the bytes is the top of the picture: the title goes in the upper strip.
+                context.textPosition = CGPoint(x: 20, y: CGFloat(index == 0 ? strip : 0) + CGFloat(strip) * 0.30)
+                CTLineDraw(line, context)
+            }
+        }
+        wordsTexture?.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: bytes, bytesPerRow: width)
+    }
+
+    private static func written(_ text: String, size: CGFloat) -> NSAttributedString {
+        // A hand that every Mac has; the next ones stand in if it is ever missing.
+        let name = ["BradleyHandITCTT-Bold", "Noteworthy-Bold", "MarkerFelt-Thin"].first { NSFont(name: $0, size: size) != nil }
+        let font = name.flatMap { NSFont(name: $0, size: size) } ?? NSFont.systemFont(ofSize: size)
+        return NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white])
     }
 
     func setCover(_ image: CGImage?) {
@@ -777,6 +822,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
                 encoder.setFragmentTexture(graphics.historyTexture, index: 2)
                 encoder.setFragmentTexture(graphics.coverTexture, index: 3)
                 encoder.setFragmentTexture(previous, index: 4)
+                encoder.setFragmentTexture(graphics.wordsTexture, index: 5)
                 encoder.setFragmentSamplerState(graphics.sampler, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()

@@ -39,7 +39,8 @@ static float3 driver(float2 p, float push, float point, float3 tint, thread floa
     // The surround: a half tube of rubber. It catches the light on one side of its top, as a round thing does.
     float across = (r - 0.70) / 0.14;
     if (across < 1.0) {
-        float bulge = sin(clamp(across, 0.0, 1.0) * 3.14159265);
+        // The surround is pulled flat when the cone moves: its bulge leans in or out.
+        float bulge = sin(pow(clamp(across, 0.0, 1.0), 1.0 + 0.6 * push) * 3.14159265);
         float facing = cos(around - 2.3) * cos(clamp(across, 0.0, 1.0) * 3.14159265);
         result = float3(0.022) + float3(0.10) * bulge * (0.5 - 0.5 * facing) + float3(0.35) * pow(bulge, 6.0) * pow(max(0.0, cos(around - 2.3)), 3.0);
         result *= smoothstep(1.0, 0.92, across) * 0.6 + 0.4;
@@ -50,14 +51,16 @@ static float3 driver(float2 p, float push, float point, float3 tint, thread floa
         float depth = r / 0.70;
         float slope = 0.5 + 0.5 * cos(around + 0.85);
         float fibre = 0.94 + 0.06 * sin(around * 140.0 + r * 30.0) * sin(r * 210.0);
-        result = float3(0.105, 0.10, 0.095) * fibre * (0.30 + 0.75 * slope * (0.4 + 0.6 * depth) + 0.25 * depth) * (1.0 + 0.35 * push);
+        // Rings pressed in the paper: they slide outwards when the cone comes forward.
+        float rings = 0.90 + 0.10 * sin((r * (1.0 - 0.10 * push)) * 95.0);
+        result = float3(0.105, 0.10, 0.095) * fibre * rings * (0.30 + 0.75 * slope * (0.4 + 0.6 * depth) + 0.25 * depth) * (1.0 + 0.9 * push);
         // Two soft sheens across it, opposite each other, as on any cone.
         result += float3(0.07) * pow(abs(cos(around - 0.75)), 14.0) * depth * (1.0 + push);
         result *= smoothstep(0.70, 0.66, r) * 0.5 + 0.5;
         result += tint * 0.035 * push * (1.0 - depth);
     }
     // The dust cap: a dome, with the light of the room on it.
-    float cap = 0.26 * (1.0 + 0.05 * push);
+    float cap = 0.26 * (1.0 + 0.16 * push);
     if (r < cap + 0.03) {
         float shade = smoothstep(cap + 0.03, cap, r);
         result *= 1.0 - 0.6 * shade;

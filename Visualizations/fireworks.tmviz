@@ -8,15 +8,15 @@ constant float TAU = 6.2831853;
 
 static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
-// The light of one spark at a distance d from it, in points of the screen: a hot point one or two
-// points wide and a faint glow round it. Sparks stay that small on any screen, as far lights do.
+// The light of one spark at a distance d from it: a hot point and a faint glow round it.
 static float spark(float2 d, float size) {
     float r = length(d) / size;
     return exp(-r * r) + 0.10 / (1.0 + r * r * 0.6);
 }
 
-// Everything that burns in the sky at a point p.
-static float3 sky(Scene s, float2 p, float point, thread float3 &smoke) {
+// Everything that burns in the sky at a point p. "unit" is the size of the finest spark: a small
+// share of the height of the page, so that a display fills a large screen as it does a small one.
+static float3 sky(Scene s, float2 p, float unit, thread float3 &smoke) {
     float3 ink = float3(0.0);
     for (int b = 0; b < 6; b++) {
         float k = float(b);
@@ -24,43 +24,50 @@ static float3 sky(Scene s, float2 p, float point, thread float3 &smoke) {
         float clock = s.time * (0.20 + 0.017 * k) + s.flow * 0.035 + k * 0.618;
         float shot = floor(clock), life = fract(clock);
         float seed = shot * 7.3 + k * 31.7;
-        float2 burstAt = float2((chance(seed) - 0.5) * 1.7 * s.aspect, 0.15 + 0.6 * chance(seed + 1.0));
         float kind = chance(seed + 5.0);
+        // Shells come in sizes: a few big ones with fat sparks, many middling, some small and fine.
+        float calibre = chance(seed + 8.0);
+        float fat = calibre > 0.75 ? 2.6 : (calibre > 0.35 ? 1.6 : 1.0);
+        float size = (calibre > 0.75 ? 0.78 : (calibre > 0.35 ? 0.52 : 0.30)) * (0.85 + 0.3 * chance(seed + 4.0));
         float3 colour = hue(chance(seed + 2.0));
         float3 second = kind < 0.35 ? hue(chance(seed + 2.0) + 0.45) : colour;
         if (kind > 0.8) { colour = float3(1.0, 0.72, 0.30); second = colour; }             // a golden willow
-        float climb = 0.22;
+        // The rocket leaves the ground at an angle and its path bends: it slows, tips over at the
+        // top and is already coming down a little when it bursts.
+        float climb = 0.26;
+        float2 from = float2((chance(seed) - 0.5) * 1.5 * s.aspect, -0.66);
+        float2 throwWay = float2((chance(seed + 3.0) - 0.5) * 1.5, 2.6 + 0.9 * chance(seed + 1.0));
+        float t0 = min(life, climb) / climb;
+        float2 rocket = from + throwWay * t0 * 0.62 - float2(0.0, 0.92 * t0 * t0) + float2(0.012 * sin(t0 * 30.0 + seed) * t0, 0.0);
         if (life < climb) {
-            // The rocket: a point that climbs and slows, on a path that wavers, shedding dust.
-            float t = life / climb;
-            float2 from = float2(burstAt.x + 0.12 * (chance(seed + 3.0) - 0.5), -1.02);
-            float rise = 1.0 - (1.0 - t) * (1.0 - t);
-            float2 at = mix(from, burstAt, float2(t, rise)) + float2(0.006 * sin(t * 40.0 + seed), 0.0);
-            ink += float3(1.0, 0.8, 0.5) * spark(p - at, point * 1.6) * (1.0 - 0.5 * t) * 1.4;
+            ink += float3(1.0, 0.8, 0.5) * spark(p - rocket, unit * 1.5 * fat) * (1.2 - 0.5 * t0);
             continue;
         }
+        float2 burstAt = rocket;
         float t = (life - climb) / (1.0 - climb);                  // 0 at the burst, 1 when the last spark dies
-        float size = (0.42 + 0.38 * chance(seed + 4.0)) * (kind > 0.8 ? 1.15 : 1.0);
-        // The sparks are thrown out fast and the air stops them; then they only fall.
+        // The sparks are thrown out fast and the air stops them; then they only fall. They keep a
+        // little of the way the rocket was going.
         float out = (1.0 - exp(-t * 5.5)) * size;
         float fall = (kind > 0.8 ? 0.55 : 0.30) * t * t;
-        float2 centre = burstAt - float2(0.0, fall);
+        float2 centre = burstAt + float2(throwWay.x * 0.05, -0.10) * (1.0 - exp(-t * 3.0)) - float2(0.0, fall);
         float away = length(p - centre);
         // The flash, and the smoke it leaves, lit by what still burns.
-        ink += float3(1.0, 0.95, 0.85) * exp(-dot(p - burstAt, p - burstAt) / 0.006) * exp(-t * 30.0) * 2.5;
-        smoke += colour * exp(-away * away / (out * out * 0.7 + 0.01)) * pow(1.0 - t, 2.0) * 0.07;
-        if (away > out * 1.06 + 0.03) { continue; }
+        ink += float3(1.0, 0.95, 0.85) * exp(-dot(p - burstAt, p - burstAt) / (0.004 * fat)) * exp(-t * 30.0) * 2.5;
+        smoke += colour * exp(-away * away / (out * out * 0.7 + 0.01)) * pow(1.0 - t, 2.0) * 0.07 * fat;
+        if (away > out * 1.06 + 0.04) { continue; }
         // They burn white, then in their colour, then go out one by one, the willow last.
         float burn = kind > 0.8 ? pow(1.0 - t, 0.9) : smoothstep(1.0, 0.45, t);
         float3 now = mix(float3(1.0), mix(colour, second, step(0.5, fract(seed))), smoothstep(0.0, 0.12, t));
-        for (int j = 0; j < 90; j++) {
+        // A big shell throws more sparks than a small one.
+        int count = calibre > 0.75 ? 80 : (calibre > 0.35 ? 60 : 40);
+        for (int j = 0; j < count; j++) {
             float n = float(j);
             // Thrown in every direction of space: seen from here, a globe, denser at its rim.
-            float z = 1.0 - 2.0 * (n + 0.5) / 90.0;
+            float z = 1.0 - 2.0 * (n + 0.5) / float(count);
             float around = n * 2.39996 + seed;
             float2 way = float2(cos(around), sin(around)) * sqrt(1.0 - z * z);
             float speed = 0.90 + 0.10 * chance(seed + n * 3.1);
-            // A ring burst keeps one circle of sparks; a double one has a small globe of another colour inside.
+            // A double burst has a small globe of another colour inside.
             if (kind < 0.35 && j % 3 == 0) { speed *= 0.5; }
             float2 at = centre + way * out * speed;
             float dies = 0.55 + 0.45 * chance(seed + n * 1.7);
@@ -68,7 +75,8 @@ static float3 sky(Scene s, float2 p, float point, thread float3 &smoke) {
             // Near their end they crackle.
             float crackle = t > 0.5 ? step(0.35, chance(n + floor(s.time * 24.0) * 0.37 + seed)) : 1.0;
             float3 tone = (kind < 0.35 && j % 3 == 0) ? mix(float3(1.0), second, smoothstep(0.0, 0.12, t)) : now;
-            ink += tone * spark(p - at, point * 1.25) * burn * alive * crackle * 1.6;
+            // Sparks are not all alike: some are twice as fat as others.
+            ink += tone * spark(p - at, unit * fat * (0.75 + 0.7 * chance(seed + n * 5.3))) * burn * alive * crackle * 1.6;
         }
     }
     return ink;
@@ -76,41 +84,33 @@ static float3 sky(Scene s, float2 p, float point, thread float3 &smoke) {
 
 float4 scene(Scene s, float2 uv) {
     float2 p = centered(s, uv);
-    float point = 2.0 / s.resolution.y;
+    float unit = 0.0034;
     float shore = -0.62;
+    float3 night;
+    if (p.y <= shore) {
+        // The water gives the sky back, upside down, squeezed and broken by small waves. It is read
+        // from the picture before, which costs nothing.
+        float deep = shore - p.y;
+        float2 mirror = float2(p.x + 0.010 * sin(deep * 90.0 + s.time * 2.0) * (0.3 + deep * 3.0), shore + deep * 1.9 + 0.02);
+        float2 at = mirror / float2(2.0 * s.aspect, 2.0) + 0.5;
+        float3 given = previous(s, at).rgb * 0.42 * (0.65 + 0.35 * sin(deep * 150.0 - s.time * 3.0)) * step(at.y, 1.0);
+        return float4(given + float3(0.003, 0.005, 0.012), 1.0);
+    }
     // What burned a moment ago still glows where it was: sparks draw their own tails, which thin out.
     // It is read at the very same point of the picture, so that it stays sharp.
-    float3 trail = previous(s, uv).rgb;
-    trail = max(trail * 0.90 - 0.004, float3(0.0));
-
+    float3 trail = max(previous(s, uv).rgb * 0.90 - 0.004, float3(0.0));
     float3 smoke = float3(0.0);
-    float3 ink;
-    float3 night;
-    if (p.y > shore) {
-        ink = sky(s, p, point, smoke);
-        // The night: a little light left over the horizon, a few stars.
-        night = mix(float3(0.035, 0.03, 0.06), float3(0.004, 0.006, 0.02), smoothstep(shore, 0.6, p.y));
-        float2 grid = uv * float2(90.0 * s.aspect, 90.0);
-        float cellChance = fract(sin(dot(floor(grid), float2(12.9898, 78.233))) * 43758.5453);
-        night += step(0.99, cellChance) * smoothstep(0.2, 0.05, length(fract(grid) - 0.5)) * 0.35;
-        // The far shore: a low dark line of trees and roofs, with a few lamps.
-        float line = shore + 0.035 + 0.02 * sin(p.x * 9.0) * sin(p.x * 23.0 + 1.0) + 0.012 * step(0.6, fract(p.x * 7.3));
-        if (p.y < line) {
-            night = float3(0.004, 0.004, 0.008);
-            ink = float3(0.0); smoke *= 0.2;
-            float2 lampAt = float2(fract(p.x * 6.0) - 0.5, (p.y - shore - 0.012) * 6.0);
-            night += float3(1.0, 0.8, 0.5) * exp(-dot(lampAt, lampAt) * 900.0) * step(0.5, chance(floor(p.x * 6.0)));
-            trail = float3(0.0);
-        }
-    } else {
-        // The water gives the sky back, upside down, stretched and broken by small waves.
-        float deep = shore - p.y;
-        float2 mirror = float2(p.x + 0.012 * sin(deep * 90.0 + s.time * 2.0) * (0.3 + deep * 3.0), shore + deep * 1.6);
-        float3 none = float3(0.0);
-        ink = sky(s, mirror, point * 2.5, none) * 0.35 * (0.6 + 0.4 * sin(deep * 140.0 - s.time * 3.0));
-        smoke = none * 1.5;
-        night = float3(0.004, 0.006, 0.014);
-        trail *= 0.75;
+    float3 ink = sky(s, p, unit, smoke);
+    // The night: a little light left over the horizon, a few stars.
+    night = mix(float3(0.035, 0.03, 0.06), float3(0.004, 0.006, 0.02), smoothstep(shore, 0.6, p.y));
+    float2 grid = uv * float2(90.0 * s.aspect, 90.0);
+    float cellChance = fract(sin(dot(floor(grid), float2(12.9898, 78.233))) * 43758.5453);
+    night += step(0.99, cellChance) * smoothstep(0.2, 0.05, length(fract(grid) - 0.5)) * 0.35;
+    // The far shore: a low dark line of trees and roofs, with a few lamps.
+    float line = shore + 0.035 + 0.02 * sin(p.x * 9.0) * sin(p.x * 23.0 + 1.0) + 0.012 * step(0.6, fract(p.x * 7.3));
+    if (p.y < line) {
+        float2 lampAt = float2(fract(p.x * 6.0) - 0.5, (p.y - shore - 0.012) * 6.0);
+        return float4(float3(0.004, 0.004, 0.008) + float3(1.0, 0.8, 0.5) * exp(-dot(lampAt, lampAt) * 900.0) * step(0.5, chance(floor(p.x * 6.0))), 1.0);
     }
     // The night is under the fire, not added to it: what is kept from one picture to the next is the fire alone.
     return float4(max(max(trail, ink + smoke * (0.7 + 0.6 * s.beat)), night), 1.0);

@@ -1,0 +1,138 @@
+// tmviz 1
+// name: Oscilloscope
+// author: TuneMender
+// about: A laboratory instrument of the 1970s: on its round-cornered green tube the sound draws itself, then the left channel against the right; the knobs turn with the music.
+
+constant float TAU = 6.2831853;
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+// A knob of radius 1 with a white mark; "turn" is its angle. Black bakelite with a ridged side and a metal cap.
+static float3 knob(float2 q, float turn, float point, float3 under) {
+    float r = length(q);
+    float around = atan2(q.y, q.x);
+    float3 result = mix(under * (0.55 + 0.45 * smoothstep(1.0, 1.35, length(q - float2(0.08, -0.12)))), float3(0.05, 0.05, 0.055) * (0.7 + 0.5 * step(0.5, fract(around / TAU * 28.0))), smoothstep(1.0 + point, 1.0 - point, r));
+    result = mix(result, float3(0.10, 0.10, 0.11) + float3(0.10) * smoothstep(0.5, -0.5, q.x - q.y), smoothstep(0.82 + point, 0.82 - point, r));
+    result = mix(result, float3(0.55, 0.56, 0.58) * (0.5 + 0.5 * pow(abs(cos(around * 2.0 + 0.9)), 4.0)), smoothstep(0.42 + point, 0.42 - point, r));
+    float2 mark = float2(sin(turn), cos(turn));
+    float line = length(q - mark * clamp(dot(q, mark), 0.48, 0.80));
+    return mix(result, float3(0.95), smoothstep(0.055 + point, 0.055 - point, line));
+}
+
+// The light of the trace at a distance d from it: a fine bright line and the glow of the phosphor round it.
+static float trace(float d, float point) {
+    return smoothstep(0.007 + point, 0.007 - point, d) + 0.45 * exp(-d * 38.0) + 0.12 * exp(-d * 9.0);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.6);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    // The bench it stands on, and the wall.
+    float3 result = float3(0.05, 0.045, 0.04) * (1.1 - 0.4 * length(p * float2(0.5, 0.8)));
+    if (p.y < -0.90) { result = float3(0.12, 0.08, 0.05) * (0.5 + 0.5 * smoothstep(-1.0, -0.9, p.y)); }
+    float body = plate(p - float2(0.0, -0.02), float2(1.50, 0.86), 0.05);
+    result *= 0.45 + 0.55 * smoothstep(-0.02, 0.12, plate(p - float2(0.04, -0.06), float2(1.50, 0.86), 0.05));
+    if (body < 0.0) {
+        // The case: grey-blue painted metal; the front panel, lighter, set in it.
+        result = float3(0.20, 0.23, 0.26);
+        float front = plate(p - float2(0.0, -0.02), float2(1.44, 0.80), 0.03);
+        float3 panel = float3(0.70, 0.70, 0.66) * (0.92 + 0.08 * fract(sin(dot(floor(p * 350.0), float2(12.9898, 78.233))) * 43758.5453));
+        result = mix(result, panel, smoothstep(point, -point, front));
+
+        // The tube: a black surround, then the glass, a square with very round corners.
+        float2 t = p - float2(-0.56, 0.0);
+        float surround = plate(t, float2(0.80, 0.70), 0.10);
+        result = mix(result, float3(0.05, 0.05, 0.055), smoothstep(point, -point, surround));
+        float glass = plate(t, float2(0.70, 0.60), 0.14);
+        if (glass < 0.0) {
+            // Dark green glass, a little lighter in the middle where the tube bulges.
+            float3 tube = float3(0.01, 0.07, 0.035) * (1.3 - 0.9 * dot(t, t));
+            // The graticule: ten squares by eight, with small marks along the two middle lines.
+            float2 g = t / float2(0.66, 0.56);                       // -1 to 1 across the squares
+            float2 square = float2(g.x * 5.0, g.y * 4.0);
+            float2 lines = abs(fract(square + 0.5) - 0.5);
+            float inGrid = step(abs(g.x), 1.0) * step(abs(g.y), 1.0);
+            float thin = point * 6.0;
+            tube += float3(0.05, 0.30, 0.14) * smoothstep(0.012 + thin, 0.012, min(lines.x, lines.y)) * inGrid * 0.6;
+            float2 ticks = abs(fract(square * 5.0 + 0.5) - 0.5);
+            tube += float3(0.05, 0.30, 0.14) * smoothstep(0.06 + thin * 5.0, 0.06, ticks.x) * step(abs(square.y), 0.10) * inGrid * 0.7;
+            tube += float3(0.05, 0.30, 0.14) * smoothstep(0.06 + thin * 5.0, 0.06, ticks.y) * step(abs(square.x), 0.10) * inGrid * 0.7;
+
+            // What it draws. Most of the time the sound against time; every third stretch of twenty
+            // seconds, the left channel against the right one, which makes knots.
+            bool knots = fmod(floor(s.time / 20.0), 3.0) > 1.5;
+            float d = 9.0;
+            if (!knots) {
+                float gap = 1.0 / 96.0;
+                float start = floor((g.x * 0.5 + 0.5) / gap) * gap;
+                float2 from = float2(0.0);
+                for (int k = -2; k <= 3; k++) {
+                    float x = clamp(start + float(k) * gap, 0.0, 1.0);
+                    float2 to = float2((x * 2.0 - 1.0) * 0.66, 0.40 * curve(s, x).x * (0.5 + 0.8 * s.level));
+                    if (k > -2) { d = min(d, segment(t, from, to)); }
+                    from = to;
+                }
+            } else {
+                float2 from = float2(0.0);
+                for (int k = 0; k <= 72; k++) {
+                    float2 pair = curve(s, float(k) / 72.0);
+                    float2 to = float2(pair.x, pair.y) * float2(0.50, 0.44) * (0.6 + 0.8 * s.level);
+                    if (k > 0) { d = min(d, segment(t, from, to)); }
+                    from = to;
+                }
+            }
+            tube += float3(0.35, 1.0, 0.50) * trace(d, point) * (0.8 + 0.5 * s.beat);
+            // The glass itself: the light of the room across it, and a dark edge.
+            tube += float3(1.0) * 0.035 * smoothstep(0.30, 0.0, abs(t.y - t.x * 0.5 - 0.30));
+            tube *= 0.35 + 0.65 * smoothstep(0.0, -0.06, glass);
+            result = tube;
+        }
+        // The panel of controls. Two large knobs, turned by the low end and by the high notes.
+        float2 c = p - float2(0.86, 0.0);
+        result = knob((c - float2(-0.26, 0.42)) / 0.17, s.bass * 4.2 - 2.1, point / 0.17, result);
+        result = knob((c - float2(0.26, 0.42)) / 0.17, s.treble * 4.2 - 2.1, point / 0.17, result);
+        // Marks round them, printed in black.
+        for (int i = 0; i < 2; i++) {
+            float2 q = c - float2(i == 0 ? -0.26 : 0.26, 0.42);
+            float around = atan2(q.x, q.y);
+            float mark = step(abs(fract(around / 4.4 * 10.0 + 0.5) - 0.5), 0.07) * step(abs(around), 2.25) * step(0.20, length(q)) * step(length(q), 0.235);
+            result = mix(result, float3(0.08), mark);
+        }
+        // A row of four small knobs, each on its part of the music.
+        for (int i = 0; i < 4; i++) {
+            float amount = spectrum(s, 0.08 + 0.24 * float(i));
+            result = knob((c - float2(-0.39 + 0.26 * float(i), 0.02)) / 0.085, amount * 4.2 - 2.1, point / 0.085, result);
+        }
+        // Three switches: a chrome lever that the beat throws up or down.
+        for (int i = 0; i < 3; i++) {
+            float2 q = c - float2(-0.36 + 0.20 * float(i), -0.30);
+            result = mix(result, float3(0.30, 0.30, 0.32), smoothstep(0.045 + point, 0.045 - point, length(q)));
+            float thrown = (fmod(floor(s.time * 0.5 + float(i) * 0.37 + s.flow * 0.2), 2.0) < 0.5 ? 1.0 : -1.0);
+            float lever = segment(q, float2(0.0), float2(0.0, 0.085 * thrown)) - 0.018;
+            result = mix(result, float3(0.85, 0.86, 0.88) * (0.6 + 0.4 * smoothstep(0.02, -0.02, q.x)), smoothstep(point, -point, lever));
+        }
+        // Two sockets for the probes, and the lamp that says it is on.
+        for (int i = 0; i < 2; i++) {
+            float2 q = c - float2(-0.30 + 0.60 * float(i), -0.58);
+            float ring = length(q);
+            result = mix(result, float3(0.62, 0.63, 0.66) * (0.6 + 0.4 * smoothstep(0.08, -0.08, q.x - q.y)), smoothstep(0.085 + point, 0.085 - point, ring));
+            result = mix(result, float3(0.04), smoothstep(0.055 + point, 0.055 - point, ring));
+            result = mix(result, float3(0.75, 0.62, 0.30), smoothstep(0.018 + point, 0.018 - point, ring));
+        }
+        float2 lamp = c - float2(0.36, -0.30);
+        result = mix(result, float3(1.0, 0.25, 0.1) * (0.35 + 0.9 * s.playing), smoothstep(0.035 + point, 0.035 - point, length(lamp)));
+        result += float3(1.0, 0.25, 0.1) * exp(-dot(lamp, lamp) * 160.0) * 0.4 * s.playing;
+    }
+    return float4(result, 1.0);
+}

@@ -37,21 +37,32 @@ float4 scene(Scene s, float2 uv) {
     if (column >= 0.0 && column < 11.0 && row >= 0.0 && row < 5.0) {
         float loud = spectrum(s, 0.03 + 0.85 * (column + 0.5) / 11.0);
         // A creature jumps by whole points when its column is loud.
-        float2 at = float2(troop.x - column * 12.0 - 2.0, troop.y - row * 11.0 - 1.0 - floor(loud * 3.5));
+        // The whole troop also hops on the beat.
+        float2 at = float2(troop.x - column * 12.0 - 2.0, troop.y - row * 11.0 - 1.0 - floor(loud * 3.5) - floor(2.0 * s.beat));
         float lit = creature(row, at, fmod(stepNow, 2.0));
         float3 colour = hue(0.95 - 0.16 * row + s.time * 0.01);
-        result = mix(result, colour * (0.45 + 0.9 * loud), lit);
+        result = mix(result, mix(colour, float3(1.0), 0.5 * s.beat) * (0.30 + 1.2 * loud), lit);
     }
-    // Under them, a small gun that slides and fires on the beat; its shots climb.
-    float gun = floor(columns * (0.5 + 0.35 * sin(s.time * 0.7)));
-    float2 g = cell - float2(gun, 8.0);
-    if (abs(g.x) <= 5.0 - max(g.y - 2.0, 0.0) * 2.0 && g.y >= 0.0 && g.y < 5.0) { result = float3(0.3, 1.0, 0.4); }
-    for (int i = 0; i < 3; i++) {
-        float k = float(i);
-        float flight = fract(s.time * 0.9 + k / 3.0);
-        float from = floor(columns * (0.5 + 0.35 * sin((s.time - flight / 0.9) * 0.7)));
-        float2 shot = cell - float2(from, 13.0 + floor(flight * 34.0));
-        if (shot.x == 0.0 && shot.y >= 0.0 && shot.y < 3.0) { result = float3(1.0, 1.0, 0.6) * (0.6 + s.beat); }
+    // Under them, a small gun. It moves with the music — the louder, the further it runs — and it
+    // fires on every beat: the shot leaves with the beat and climbs while the beat dies away.
+    float gun = floor(columns * (0.5 + 0.38 * sin(s.flow * 1.3) * (0.5 + 0.5 * sin(s.flow * 0.37))));
+    float recoil = floor(2.0 * s.beat);
+    float2 g = cell - float2(gun, 8.0 - recoil);
+    if (abs(g.x) <= 5.0 - max(g.y - 2.0, 0.0) * 2.0 && g.y >= 0.0 && g.y < 5.0) { result = float3(0.3, 1.0, 0.4) * (0.7 + 0.6 * s.beat); }
+    float flight = 1.0 - s.beat;
+    float2 shot = cell - float2(gun, 13.0 + floor(flight * 44.0));
+    if (s.beat > 0.08 && abs(shot.x) <= 0.5 && shot.y >= 0.0 && shot.y < 4.0) { result = float3(1.0, 1.0, 0.6); }
+    // Where it lands, a burst of square sparks.
+    float2 burst = cell - float2(gun, 13.0 + 44.0);
+    float spread = (1.0 - s.beat) * 14.0;
+    if (s.beat < 0.5 && s.beat > 0.05 && abs(max(abs(burst.x), abs(burst.y)) - spread) < 1.0 && fmod(burst.x + burst.y, 2.0) == 0.0) { result = float3(1.0, 0.7, 0.3) * s.beat * 2.5; }
+    // The high notes make them drop bombs: short strokes that fall from the loud columns.
+    float bombColumn = floor(troop.x / 12.0);
+    if (bombColumn >= 0.0 && bombColumn < 11.0 && fmod(troop.x, 12.0) == 5.0) {
+        float loudHere = spectrum(s, 0.03 + 0.85 * (bombColumn + 0.5) / 11.0);
+        float drop = fract(s.time * 0.8 + chance(float2(bombColumn, 4.0)));
+        float bombAt = 44.0 - floor(drop * 34.0);
+        if (loudHere > 0.45 && cell.y <= bombAt && cell.y > bombAt - 3.0 && cell.y > 5.0) { result = hue(0.95 + s.time * 0.01) * (0.6 + loudHere); }
     }
     // The ground: one line of light.
     if (cell.y == 4.0) { result = float3(0.3, 1.0, 0.4) * (0.5 + 0.5 * s.level); }

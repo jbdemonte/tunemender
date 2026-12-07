@@ -77,9 +77,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             guard !flags.contains(.command) else { return false }
             toggle()
         } else if flags.contains(.command) {
-            // In the large player these two keys go from scene to scene: the tracks have the up and
-            // down arrows there, and the list on the page.
-            if visual.expanded, !visual.stage {
+            // In the large player and in full screen these two keys go from scene to scene.
+            if visual.expanded || visual.stage {
                 if !visual.picker { visual.step(code == 123 ? -1 : 1) }
             } else if code == 123 { previous() } else if hasNext { next() }
         } else {
