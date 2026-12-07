@@ -1,0 +1,54 @@
+// tmviz 1
+// name: Concert
+// author: TuneMender
+// about: From the back of the hall: spotlights sweep the haze, each on its part of the music, and the crowd jumps on the beat.
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.01, 0.0, 0.03);
+    // The back of the stage: a wall of light that follows the music.
+    float wallX = abs(uv.x - 0.5) * 2.0;
+    float wall = spectrum(s, 0.03 + 0.8 * (floor(wallX * 24.0) + 0.5) / 24.0);
+    result += hue(0.75 + 0.2 * wallX + s.time * 0.01) * step((uv.y - 0.10) / 0.50, 0.15 + wall) * step(0.10, uv.y) * 0.34 * step(0.15, fract(wallX * 24.0));
+
+    // Eight spotlights hung above: each a cone of light through the haze, swinging at its own pace.
+    for (int i = 0; i < 8; i++) {
+        float k = float(i);
+        float2 lamp = float2((k - 3.5) / 3.5 * s.aspect * 0.85, 1.05);
+        float swing = 0.75 * sin(s.time * (0.35 + 0.07 * k) + k * 1.9 + s.flow * 0.3);
+        float2 aim = float2(sin(swing), -cos(swing));
+        float2 v = p - lamp;
+        float along = dot(v, aim);
+        float aside = abs(v.x * aim.y - v.y * aim.x);
+        float loud = spectrum(s, 0.04 + 0.11 * k);
+        float wide = 0.012 + 0.10 * along;
+        float cone = smoothstep(wide, wide * 0.15, aside) * step(0.0, along) * exp(-along * 0.55);
+        float3 colour = hue(chance(k + floor(s.time * 0.1)) + s.time * 0.01);
+        result += colour * cone * (0.08 + 1.1 * loud * loud + 0.25 * s.beat);
+        result += float3(1.0) * exp(-dot(v, v) / 0.0012) * (0.5 + loud);
+    }
+    // The haze itself, lit from above.
+    result += float3(0.10, 0.06, 0.16) * (0.4 + s.level) * smoothstep(-0.6, 0.9, p.y) * (0.6 + 0.4 * sin(p.x * 3.0 + s.time * 0.2));
+
+    // The crowd: two rows of heads and raised arms, black against the light; they jump on the beat.
+    for (int row = 0; row < 2; row++) {
+        float near = float(row);
+        float many = 9.0 + 5.0 * (1.0 - near);
+        float along = p.x * many / s.aspect + near * 0.5;
+        float who = floor(along);
+        float x = (fract(along) - 0.5) * s.aspect / many;
+        float jump = (0.02 + 0.07 * s.beat + 0.04 * s.bass) * chance(who + near * 50.0 + floor(s.time * 2.0) * 0.0);
+        float feet = -1.0 + (near > 0.5 ? 0.24 : 0.46) + 0.06 * chance(who * 3.0 + near) + jump;
+        float size = near > 0.5 ? 0.11 : 0.08;
+        float head = step(length(float2(x, p.y - feet)), size);
+        float body = step(abs(x), size * 1.5) * step(p.y, feet - size * 0.6);
+        float arm = step(0.6, chance(who * 7.0 + near)) * step(abs(abs(x) - size * 1.25), size * 0.28) * step(p.y, feet + size * (1.6 + 2.0 * s.beat));
+        float person = max(head, max(body, arm));
+        // Black against the light, with a thin line of it on the shoulders of the far row.
+        float edge = step(length(float2(x, p.y - feet)), size) - step(length(float2(x, p.y - feet)), size * 0.9);
+        result = mix(result, float3(0.0, 0.0, 0.01) + result * (0.10 * (1.0 - near) + 0.5 * edge), person);
+    }
+    return float4(result, 1.0);
+}

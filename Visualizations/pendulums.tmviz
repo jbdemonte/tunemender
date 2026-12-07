@@ -1,0 +1,38 @@
+// tmviz 1
+// name: Pendulums
+// author: TuneMender
+// about: A row of pendulums, each a little slower than the last: together they make waves, fall apart and meet again.
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.01, 0.01, 0.03) + float3(0.03, 0.02, 0.07) * (1.0 - uv.y);
+    // The bar they hang from.
+    result += float3(0.5, 0.5, 0.55) * smoothstep(0.012, 0.006, abs(p.y - 0.88)) * step(abs(p.x), s.aspect * 0.8);
+    float clock = s.time * 1.4 + s.flow * 1.2;
+    float count = 17.0;
+    for (int i = 0; i < 17; i++) {
+        float k = float(i);
+        // A shorter pendulum swings faster: in one minute the first makes 30 swings, the next 31, and so on.
+        float rate = (30.0 + k) / 30.0;
+        float reach = 1.42 / (rate * rate);
+        float swing = 0.38 * sin(clock * rate);
+        float2 pivot = float2((k - (count - 1.0) * 0.5) * 0.085 * s.aspect, 0.88);
+        float2 bob = pivot + reach * float2(sin(swing), -cos(swing));
+        float loud = spectrum(s, 0.03 + 0.85 * k / (count - 1.0));
+        float3 colour = hue(0.55 + 0.5 * k / count + s.time * 0.01);
+        result += float3(0.5, 0.55, 0.65) * smoothstep(0.004, 0.0015, segment(p, pivot, bob)) * 0.35;
+        float size = 0.030 + 0.030 * loud;
+        float2 d = p - bob;
+        float ball = smoothstep(size, size - 0.006, length(d));
+        float2 spot = d - float2(-0.3, 0.3) * size;
+        result = mix(result, colour * (0.35 + 0.9 * loud) + float3(1.0) * exp(-dot(spot, spot) / (0.08 * size * size)) * 0.5, ball);
+        result += colour * exp(-dot(d, d) / (size * size * 5.0)) * 0.35 * loud;
+    }
+    return float4(result, 1.0);
+}

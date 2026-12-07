@@ -1,0 +1,87 @@
+// tmviz 1
+// name: Boombox
+// author: TuneMender
+// about: A portable stereo from the 1980s: its two speakers thump, its lamps follow the music, its tape turns.
+
+constant float TAU = 6.2831853;
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+static float3 cone(float2 p, float push, float3 tint) {
+    float r = length(p);
+    float around = atan2(p.y, p.x);
+    float3 result = float3(0.05) + float3(0.20) * smoothstep(0.40, 0.44, r) * (0.6 + 0.4 * sin(around - 1.0));     // the chrome ring
+    if (r < 0.40) {
+        float depth = r / 0.40;
+        result = float3(0.17, 0.17, 0.18) * (0.25 + 0.5 * depth + 0.15 * sin(around - 1.2) * depth) * (0.92 + 0.08 * sin((r - push * 0.04) * 110.0)) * (1.0 + 0.5 * push);
+        // The cloth in front: a fine mesh.
+        float2 mesh = abs(fract(p * 40.0) - 0.5);
+        result *= 0.75 + 0.25 * smoothstep(0.2, 0.4, max(mesh.x, mesh.y));
+    }
+    float cap = 0.12 * (1.0 + 0.1 * push);
+    if (r < cap) { result = float3(0.07) + float3(0.22) * sqrt(max(0.0, 1.0 - r * r / (cap * cap))) + tint * 0.3 * push; }
+    return result;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.75);
+    float3 result = float3(0.02, 0.02, 0.035) + hue(0.8 + s.time * 0.01) * 0.06 * (1.0 - length(p) * 0.4);
+    float3 tint = hue(0.02 + s.time * 0.01);
+    // The handle.
+    float handle = abs(plate(p - float2(0.0, 0.62), float2(0.95, 0.20), 0.08)) - 0.03;
+    result = mix(result, float3(0.16, 0.16, 0.18), smoothstep(0.005, 0.0, handle) * step(0.5, p.y));
+    float body = plate(p - float2(0.0, -0.08), float2(1.55, 0.62), 0.06);
+    if (body < 0.0) {
+        result = float3(0.50, 0.51, 0.54) * (0.55 + 0.35 * uv.y) * (0.97 + 0.03 * sin(p.y * 260.0));
+        // The two speakers.
+        float low = clamp(s.bass * 1.3 + 0.5 * s.beat, 0.0, 1.5);
+        float2 left = p - float2(-1.02, -0.14), right = p - float2(1.02, -0.14);
+        if (length(left) < 0.46) { result = cone(left, low, tint); }
+        if (length(right) < 0.46) { result = cone(right, low, tint); }
+        // The middle: a dark panel with the lamps of the equalizer, the tape under it, and the keys.
+        float panel = plate(p - float2(0.0, 0.20), float2(0.48, 0.22), 0.02);
+        if (panel < 0.0) {
+            result = float3(0.03, 0.03, 0.04);
+            float2 q = (p - float2(-0.42, 0.03)) / float2(0.84, 0.34);
+            if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+                float column = floor(q.x * 14.0), row = floor(q.y * 9.0);
+                float loud = spectrum(s, 0.03 + 0.85 * (column + 0.5) / 14.0);
+                float2 cell = abs(fract(q * float2(14.0, 9.0)) - 0.5);
+                float led = smoothstep(0.40, 0.30, max(cell.x, cell.y * 1.3));
+                float3 colour = row < 5.5 ? float3(0.2, 1.0, 0.4) : (row < 7.5 ? float3(1.0, 0.9, 0.2) : float3(1.0, 0.2, 0.15));
+                result += colour * led * (step((row + 0.5) / 9.0, loud * 1.1) + 0.05);
+            }
+        }
+        float door = plate(p - float2(0.0, -0.32), float2(0.48, 0.20), 0.02);
+        if (door < 0.0) {
+            result = float3(0.06, 0.06, 0.075);
+            float done = clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
+            for (int i = 0; i < 2; i++) {
+                float2 q = p - float2(i == 0 ? -0.22 : 0.22, -0.30);
+                float r = length(q);
+                float tape = i == 0 ? mix(0.15, 0.07, done) : mix(0.07, 0.15, done);
+                result = mix(result, float3(0.30, 0.18, 0.11) * (0.85 + 0.15 * sin(r * 500.0)), smoothstep(tape, tape - 0.005, r));
+                float teeth = smoothstep(0.25, 0.15, abs(fract((atan2(q.y, q.x) - s.position * 1.2) / TAU * 6.0) - 0.5));
+                result = mix(result, float3(0.9), smoothstep(0.055, 0.05, r) * (1.0 - teeth * smoothstep(0.02, 0.025, r)));
+            }
+            result += float3(1.0) * 0.05 * smoothstep(0.1, -0.2, p.y + 0.3 - p.x * 0.4);
+        }
+        // Six keys along the bottom of the door, and two knobs above the speakers.
+        float2 key = float2(fract((p.x + 0.48) / 0.16) - 0.5, (p.y + 0.60) / 0.05);
+        if (abs(p.x) < 0.48 && abs(key.y) < 1.0) { result = float3(0.75, 0.76, 0.78) * smoothstep(0.48, 0.40, abs(key.x)) * (0.7 + 0.3 * key.y); }
+        for (int i = 0; i < 2; i++) {
+            float2 q = p - float2(i == 0 ? -1.02 : 1.02, 0.42);
+            float turn = (i == 0 ? s.bass : s.treble) * 4.0 - 2.0;
+            float r = length(q);
+            if (r < 0.07) { result = float3(0.12) + float3(0.25) * (0.5 + 0.5 * sin(atan2(q.y, q.x) * 2.0 + 1.0)); }
+            float2 mark = float2(sin(turn), cos(turn));
+            result = mix(result, tint, smoothstep(0.012, 0.006, length(q - mark * clamp(dot(q, mark), 0.02, 0.065))));
+        }
+        result *= 0.92 + 0.15 * s.beat;
+    }
+    return float4(result, 1.0);
+}

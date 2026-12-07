@@ -1,0 +1,53 @@
+// tmviz 1
+// name: 8-bit
+// author: TuneMender
+// about: A landscape in big square points, as on the first game consoles: the nearest hills are the music.
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+// Hills made of steps: a height for each column, smoothed over a few neighbours.
+static float hills(float column, float seed) {
+    float a = chance(floor(column / 6.0) + seed), b = chance(floor(column / 6.0) + 1.0 + seed);
+    float f = fract(column / 6.0);
+    return mix(a, b, f * f * (3.0 - 2.0 * f));
+}
+
+float4 scene(Scene s, float2 uv) {
+    // Everything is drawn on a coarse grid: 100 points high.
+    float rows = 100.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float2 q = (cell + 0.5) / float2(columns, rows);
+    float y = q.y;
+    // The sky in six flat bands, from night to a warm horizon.
+    float bandOf = floor(clamp((y - 0.30) / 0.7, 0.0, 0.999) * 6.0);
+    float3 result = mix(float3(1.0, 0.45, 0.35), float3(0.06, 0.03, 0.22), bandOf / 5.0);
+    // Stars that blink, a square sun that beats.
+    float star = step(0.992, chance(cell.x * 3.1 + cell.y * 71.7)) * step(0.55, y) * step(0.4, chance(cell.x + floor(s.time * 3.0 + cell.y)));
+    result += star * (0.5 + s.treble);
+    float2 sun = (cell - float2(floor(columns * 0.72), 66.0));
+    float size = 9.0 + floor(3.0 * s.bass + 2.0 * s.beat);
+    if (length(sun) < size && fmod(cell.y, 3.0 + step(sun.y, 0.0)) > 0.5 - step(0.0, sun.y)) { result = mix(float3(1.0, 0.3, 0.5), float3(1.0, 0.9, 0.3), clamp(sun.y / size * 0.5 + 0.5, 0.0, 1.0)); }
+    // Clouds: flat white shapes that drift.
+    float drift = cell.x + floor(s.time * 4.0);
+    if (y > 0.70 && y < 0.86 && hills(drift, 40.0) * 0.5 + chance(floor(drift / 3.0)) * 0.1 > 0.34 + abs(y - 0.78) * 3.0) { result = mix(result, float3(1.0), 0.75); }
+
+    // Three ranges, each scrolling faster than the one behind it.
+    float far = 0.34 + 0.20 * hills(cell.x + floor(s.time * 3.0), 1.0);
+    if (y < far) { result = float3(0.35, 0.16, 0.45); }
+    float middle = 0.26 + 0.18 * hills(cell.x + floor(s.time * 8.0), 7.0);
+    if (y < middle) { result = float3(0.20, 0.10, 0.36); }
+    // The nearest one is the spectrum, in steps four points wide, with a lit top.
+    float step4 = floor(cell.x / 4.0);
+    float loud = spectrum(s, abs((step4 * 4.0 + 2.0) / columns - 0.5) * 1.8);
+    float near = floor((0.12 + 0.34 * loud) * rows) / rows;
+    if (y < near) { result = y > near - 2.0 / rows ? hue(0.45 + 0.3 * loud + s.time * 0.01) : float3(0.07, 0.04, 0.18); }
+    // The ground: stripes that run towards us.
+    if (y < 0.12) {
+        float stripe = fmod(floor(1.6 / (0.125 - y + 0.01) + s.time * 6.0), 2.0);
+        result = mix(float3(0.10, 0.30, 0.25), float3(0.05, 0.20, 0.20), stripe);
+    }
+    // The grid of the screen itself, very faint.
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= 0.92 + 0.08 * smoothstep(0.5, 0.4, max(inside.x, inside.y));
+    return float4(result, 1.0);
+}

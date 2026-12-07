@@ -1,0 +1,49 @@
+// tmviz 1
+// name: Jellyfish
+// author: TuneMender
+// about: Jellyfish of light in black water: their bells beat with the music, their arms trail and wave behind them.
+
+static float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = mix(float3(0.0, 0.0, 0.03), float3(0.0, 0.04, 0.09), uv.y);
+    // Dust in the water, drifting down.
+    float2 grid = float2(p.x * 30.0, p.y * 30.0 + s.time * 0.6);
+    result += float3(0.3, 0.6, 0.7) * step(0.97, chance(floor(grid.x) * 13.0 + floor(grid.y) * 7.0)) * smoothstep(0.3, 0.1, length(fract(grid) - 0.5)) * 0.3;
+
+    for (int j = 0; j < 5; j++) {
+        float k = float(j);
+        float loud = spectrum(s, 0.04 + 0.18 * k);
+        // Each one rises slowly, then starts again from the bottom somewhere else.
+        float rise = fract(s.time * (0.022 + 0.006 * k) + chance(k) + 0.0);
+        float lap = floor(s.time * (0.022 + 0.006 * k) + chance(k));
+        float2 centre = float2((chance(k + lap * 3.0) - 0.5) * 1.6 * s.aspect + 0.08 * sin(s.time * 0.4 + k), -1.35 + 2.9 * rise);
+        float size = 0.15 + 0.10 * chance(k + 5.0);
+        // The beat of the bell: it closes when its band is loud.
+        float beat = 0.25 * loud + 0.08 * sin(s.time * 2.0 + k * 2.0);
+        float2 d = (p - centre) / size;
+        d.x *= 1.0 + beat;
+        d.y *= 1.0 - beat * 0.6;
+        float3 colour = hue(0.5 + 0.12 * k + s.time * 0.01);
+        // The bell: a dome with a scalloped rim, clear in the middle and bright on its edge.
+        float dome = length(float2(d.x, max(d.y, 0.0) * 1.25));
+        float rim = -0.10 + 0.05 * abs(sin(d.x * 9.0));
+        if (dome < 1.0 && d.y > rim) {
+            float ribs = 0.6 + 0.4 * abs(sin(atan2(d.x, d.y + 0.9) * 14.0));
+            result += colour * (0.10 + 0.55 * pow(dome, 3.0) + 0.12 * ribs) * (0.5 + 1.1 * loud);
+            result += float3(1.0) * exp(-dot(d - float2(-0.3, 0.45), d - float2(-0.3, 0.45)) / 0.03) * 0.25;
+        }
+        // The arms: threads that hang from the rim and wave, longer when the band is loud.
+        for (int a = 0; a < 7; a++) {
+            float n = float(a);
+            float root = (n - 3.0) / 3.0 * 0.8;
+            float down = -(d.y - rim);
+            float reach = 1.6 + 2.4 * loud + 0.8 * chance(k * 7.0 + n);
+            if (down < 0.0 || down > reach) { continue; }
+            float x = root * (1.0 - 0.25 * down / reach) + 0.16 * sin(down * 3.2 - s.time * 2.2 + n * 1.7 + k) * down / reach * 2.0;
+            result += mix(colour, float3(1.0), 0.3) * glow(abs(d.x - x) * size, 0.0035) * (1.0 - down / reach) * (0.35 + 0.8 * loud);
+        }
+    }
+    return float4(result, 1.0);
+}

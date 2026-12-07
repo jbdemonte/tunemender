@@ -1,0 +1,56 @@
+// tmviz 1
+// name: Mirror ball
+// author: TuneMender
+// about: A ball of small mirrors turning over the dance floor, throwing spots of coloured light on the walls.
+
+constant float TAU = 6.2831853;
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float spin = s.time * 0.25 + s.flow * 0.3;
+    float3 result = float3(0.02, 0.01, 0.05) * (1.2 - length(p) * 0.4);
+
+    // The spots on the walls: rows of soft discs that slide round the room, each row its own colour and band.
+    for (int row = 0; row < 7; row++) {
+        float k = float(row);
+        float y = -0.9 + 0.3 * k + 0.05 * sin(k * 3.0);
+        float tilt = (p.y - y) + 0.12 * sin(p.x * 0.8 + k);
+        float along = p.x * (1.6 + 0.2 * k) + spin * (1.2 + 0.25 * k) * (fmod(k, 2.0) < 0.5 ? 1.0 : -1.0);
+        float2 cell = float2(fract(along) - 0.5, tilt * (2.2 + 0.2 * k));
+        float there = step(0.35, chance(float2(floor(along), k)));
+        float loud = spectrum(s, 0.05 + 0.13 * k);
+        float3 colour = hue(chance(float2(floor(along), k + 9.0)) + s.time * 0.02);
+        result += colour * smoothstep(0.24, 0.06, length(cell)) * there * (0.10 + 0.9 * loud) * 0.8;
+    }
+    // Thin beams from the ball.
+    float2 ball = float2(0.0, 0.42);
+    float2 d = p - ball;
+    float size = 0.34 * min(1.0, s.aspect / 1.4);
+    float around = atan2(d.y, d.x) / TAU;
+    float beam = pow(0.5 + 0.5 * sin((around * 14.0 + spin * 0.4) * TAU), 24.0);
+    result += hue(around * 2.0 + s.time * 0.03) * beam * 0.30 * exp(-length(d) * 1.2) * (0.3 + s.level + s.beat) * step(size, length(d));
+    // The cord, and the ball: a sphere cut into small flat mirrors, each catching the light in turn.
+    result += float3(0.4) * smoothstep(0.006, 0.003, abs(d.x)) * step(size, d.y);
+    float r = length(d);
+    if (r < size) {
+        float3 n = float3(d / size, -sqrt(max(0.0, 1.0 - r * r / (size * size))));
+        float latitude = asin(n.y) / 3.14159265 + 0.5;
+        float rows = 22.0;
+        float row = floor(latitude * rows);
+        float columns = max(4.0, floor(rows * 2.0 * cos((row + 0.5) / rows * 3.14159265 - 1.5708)));
+        float longitude = atan2(n.x, -n.z) / TAU + spin * 0.16;
+        float column = floor(longitude * columns);
+        float2 tile = abs(float2(fract(longitude * columns), fract(latitude * rows)) - 0.5);
+        float gap = smoothstep(0.5, 0.42, max(tile.x, tile.y));
+        float flash = pow(chance(float2(column, row) + floor(s.time * 6.0 + chance(float2(row, column)) * 6.0) * 0.37), 5.0);
+        float loud = spectrum(s, chance(float2(column, row)) * 0.8);
+        float3 colour = hue(chance(float2(column + 5.0, row)) + s.time * 0.02);
+        float shade = 0.25 + 0.75 * max(0.0, dot(n, normalize(float3(-0.4, 0.5, -0.75))));
+        result = (float3(0.30, 0.32, 0.36) * shade + colour * (0.25 * loud + flash * (0.8 + s.beat)) + float3(1.0) * flash * 0.5) * gap;
+    }
+    // The floor catches the colours.
+    result += hue(s.time * 0.03) * 0.10 * smoothstep(0.25, 0.0, uv.y) * (0.4 + s.level);
+    return float4(result, 1.0);
+}

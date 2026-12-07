@@ -1,0 +1,57 @@
+// tmviz 1
+// name: Ring of light
+// author: TuneMender
+// about: A thick ring that tumbles in space, striped with lamps: the spectrum goes all the way round it.
+
+constant float TAU = 6.2831853;
+
+static float3 tumble(float3 q, float a, float b) {
+    q = float3(q.x * cos(a) - q.z * sin(a), q.y, q.x * sin(a) + q.z * cos(a));
+    return float3(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
+}
+
+static float ringAway(float3 q) {
+    return length(float2(length(q.xz) - 0.95, q.y)) - 0.36;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 eye = float3(0.0, 0.0, -3.8);
+    float3 ray = normalize(float3(p, 2.0));
+    float a = s.time * 0.21 + s.flow * 0.25, b = 0.9 + 0.5 * sin(s.time * 0.13);
+    float3 result = float3(0.01, 0.0, 0.03) + hue(0.7 + s.time * 0.01) * 0.06 * exp(-dot(p, p) * 0.6);
+    float far = 2.0;
+    bool hit = false;
+    float nearest = 9.0;
+    for (int i = 0; i < 56; i++) {
+        float gap = ringAway(tumble(eye + ray * far, a, b));
+        nearest = min(nearest, gap);
+        if (gap < 0.002) { hit = true; break; }
+        far += gap;
+        if (far > 6.5) { break; }
+    }
+    if (hit) {
+        float3 q = tumble(eye + ray * far, a, b);
+        float2 e = float2(0.004, 0.0);
+        float3 n = normalize(float3(ringAway(q + e.xyy) - ringAway(q - e.xyy), ringAway(q + e.yxy) - ringAway(q - e.yxy), ringAway(q + e.yyx) - ringAway(q - e.yyx)));
+        // Where we are: how far round the ring, and how far round its thickness.
+        float round = atan2(q.z, q.x) / TAU + 0.5;
+        float across = atan2(q.y, length(q.xz) - 0.95) / TAU + 0.5;
+        float column = floor(round * 48.0);
+        float loud = spectrum(s, abs((column + 0.5) / 48.0 * 2.0 - 1.0) * 0.85);
+        // Lamps in rows across the thickness: the louder the band, the more rows are lit, from the outside in.
+        float row = abs(across - 0.5) * 2.0;
+        float2 cell = abs(float2(fract(round * 48.0), fract(across * 20.0)) - 0.5);
+        float lampOn = step(row, 0.12 + 0.88 * loud) * smoothstep(0.42, 0.30, max(cell.x, cell.y));
+        float3 colour = hue(round + s.time * 0.015);
+        float3 light = normalize(float3(-0.5, 0.6, -0.6));
+        // The light is given in the room, the slope in the ring: turn the light into the ring.
+        float3 inRing = tumble(light, a, b);
+        float lit = 0.25 + 0.75 * max(0.0, dot(n, inRing));
+        float shine = pow(max(0.0, dot(n, normalize(inRing + tumble(float3(0.0, 0.0, -1.0), a, b)))), 40.0);
+        result = float3(0.06, 0.06, 0.08) * lit + colour * lampOn * (0.4 + 1.1 * loud) + float3(1.0) * shine * 0.6;
+    } else {
+        result += hue(0.7 + s.time * 0.015) * exp(-nearest * 5.0) * 0.22 * (0.5 + s.level);
+    }
+    return float4(result, 1.0);
+}

@@ -1,0 +1,60 @@
+// tmviz 1
+// name: Mixing desk
+// author: TuneMender
+// about: The desk of a sound engineer: a slider and a column of lamps for each part of the music, moving by themselves.
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 d = abs(p) - size + corner;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float strips = floor(16.0 * clamp(s.aspect / 1.6, 0.6, 1.4));
+    float strip = floor(uv.x * strips);
+    float x = fract(uv.x * strips) - 0.5;
+    float band = 0.03 + 0.88 * (strip + 0.5) / strips;
+    float loud = spectrum(s, band);
+    float held = peak(s, band);
+    float wide = s.aspect / strips;                       // the width of a strip, in heights of the page
+    float2 q = float2(x * wide, uv.y);
+    // The desk: brushed dark metal, a line between two strips.
+    float3 result = float3(0.085, 0.09, 0.10) * (0.9 + 0.1 * sin(uv.y * 900.0)) * (0.8 + 0.3 * uv.y);
+    result *= smoothstep(0.5, 0.47, abs(x));
+    float3 colour = hue(0.55 + 0.4 * (strip + 0.5) / strips + s.time * 0.01);
+
+    // At the top, a knob whose mark turns with the band.
+    float2 knob = q - float2(0.0, 0.88);
+    float r = length(knob);
+    float size = min(0.045, wide * 0.3);
+    if (r < size) {
+        result = float3(0.16) + float3(0.20) * (0.5 + 0.5 * sin(atan2(knob.y, knob.x) * 2.0 + 0.8));
+        float turn = held * 4.4 - 2.2;
+        float2 mark = float2(sin(turn), cos(turn));
+        result = mix(result, colour, smoothstep(0.008, 0.003, length(knob - mark * clamp(dot(knob, mark), size * 0.3, size * 0.95))));
+    }
+    // A column of lamps on the left of the strip: green, then yellow, then red.
+    float2 lamp = float2((x + 0.27) * wide, (uv.y - 0.10) / 0.66);
+    if (abs(lamp.x) < wide * 0.07 && lamp.y > 0.0 && lamp.y < 1.0) {
+        float row = floor(lamp.y * 16.0);
+        float3 tone = row < 10.0 ? float3(0.2, 1.0, 0.4) : (row < 13.0 ? float3(1.0, 0.9, 0.2) : float3(1.0, 0.2, 0.15));
+        float led = smoothstep(0.42, 0.30, abs(fract(lamp.y * 16.0) - 0.5));
+        result = tone * led * (step((row + 0.5) / 16.0, loud * 1.1) + 0.07);
+    }
+    // The slot of the slider, its marks, and the slider itself where the band is.
+    float2 slot = float2((x - 0.12) * wide, (uv.y - 0.10) / 0.66);
+    if (slot.y > -0.03 && slot.y < 1.03) {
+        result = mix(result, float3(0.0), smoothstep(0.006, 0.003, abs(slot.x)));
+        float ticks = smoothstep(0.08, 0.02, abs(fract(slot.y * 10.0) - 0.5) - 0.42) * step(wide * 0.10, abs(slot.x)) * step(abs(slot.x), wide * 0.18);
+        result += float3(0.35) * ticks;
+    }
+    float where = 0.10 + 0.66 * clamp(0.08 + held * 0.95, 0.0, 1.0);
+    float cap = plate(float2((x - 0.12) * wide, uv.y - where), float2(wide * 0.20, 0.034), 0.008);
+    if (cap < 0.0) {
+        float across = (uv.y - where) / 0.034;
+        result = float3(0.78, 0.79, 0.82) * (0.55 + 0.35 * across) * (0.9 + 0.1 * sin(across * 20.0));
+        result = mix(result, colour, smoothstep(0.12, 0.05, abs(across)));
+    }
+    result += colour * 0.05 * loud;
+    return float4(result, 1.0);
+}

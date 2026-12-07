@@ -1,0 +1,46 @@
+// tmviz 1
+// name: Moonlit sea
+// author: TuneMender
+// about: A calm sea under the moon: the swell is the low end, and the path of light on the water glitters with the music.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+float4 scene(Scene s, float2 uv) {
+    float horizon = 0.46;
+    float2 p = float2((uv.x - 0.5) * s.aspect, uv.y - horizon);
+    float moonX = 0.28 * s.aspect * sin(s.time * 0.02);
+    float2 moon = p - float2(moonX, 0.30);
+    float3 result;
+    if (p.y > 0.0) {
+        // The sky: deep blue, stars, a moon with its halo.
+        result = mix(float3(0.04, 0.07, 0.16), float3(0.0, 0.01, 0.05), smoothstep(0.0, 0.5, p.y));
+        float2 grid = uv * float2(70.0 * s.aspect, 70.0);
+        float star = step(0.985, chance(floor(grid))) * smoothstep(0.25, 0.05, length(fract(grid) - 0.5));
+        result += star * (0.4 + 0.6 * s.treble) * smoothstep(0.03, 0.2, p.y);
+        float disc = smoothstep(0.075, 0.07, length(moon));
+        float seas = 0.85 + 0.15 * sin(moon.x * 60.0 + 2.0) * sin(moon.y * 45.0);
+        result = mix(result, float3(1.0, 0.98, 0.88) * seas, disc);
+        result += float3(0.5, 0.6, 0.8) * exp(-dot(moon, moon) / 0.03) * (0.25 + 0.4 * s.level);
+        // Thin clouds drifting in front.
+        float band = sin(p.x * 3.0 + s.time * 0.05 + sin(p.y * 20.0) * 0.6) * 0.5 + 0.5;
+        result = mix(result, float3(0.06, 0.08, 0.14), 0.35 * band * smoothstep(0.30, 0.20, abs(p.y - 0.26)));
+    } else {
+        // The water: seen in perspective, row after row of swell coming towards us.
+        float depth = 0.10 / (-p.y + 0.004);
+        float2 at = float2(p.x * depth * 3.0, depth * 3.0);
+        float swell = sin(at.y * 1.3 + s.time * 0.8 + sin(at.x * 0.4 + s.time * 0.2)) * (0.4 + 1.2 * s.bass);
+        float chop = sin(at.x * 3.1 + at.y * 2.3 - s.time * 1.7) * sin(at.x * 1.7 - at.y * 3.7 + s.time * 1.3);
+        float slope = swell * 0.5 + chop * 0.5;
+        result = mix(float3(0.0, 0.03, 0.08), float3(0.02, 0.10, 0.20), 0.5 + 0.5 * slope) * (0.5 + 0.5 * exp(p.y * 3.0));
+        // The path of the moon: wide near us, glittering where a wave faces the light.
+        float path = exp(-pow((p.x - moonX) / (0.05 + 0.5 * -p.y), 2.0));
+        float loud = spectrum(s, clamp(-p.y / horizon, 0.0, 1.0) * 0.8);
+        // Small flat sparks, wider than they are deep, as light lies on water.
+        float2 spark = at * float2(16.0, 34.0) + float2(0.0, s.time * 5.0);
+        float2 within = fract(spark) - 0.5;
+        float glint = step(0.70 - 0.35 * loud, chance(floor(spark))) * smoothstep(0.45, 0.1, length(within * float2(1.0, 1.6))) * smoothstep(-0.2, 0.6, slope);
+        result += float3(1.0, 0.97, 0.85) * path * (0.10 + glint * (0.5 + 1.2 * loud));
+        result += float3(0.4, 0.5, 0.7) * exp(p.y * 40.0) * 0.25;
+    }
+    return float4(result, 1.0);
+}

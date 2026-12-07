@@ -1,0 +1,59 @@
+// tmviz 1
+// name: Clockwork
+// author: TuneMender
+// about: Brass wheels that drive one another, tooth in tooth; the music winds the spring.
+
+constant float TAU = 6.2831853;
+
+// A wheel at a point: its colour over what is under it. "angle" is how far it has turned.
+static float3 wheel(float2 p, float2 centre, float teeth, float angle, float3 metal, float lit, float3 under) {
+    float2 q = p - centre;
+    float r = length(q);
+    float size = teeth * 0.021;
+    if (r > size + 0.03) { return under; }
+    float around = atan2(q.y, q.x);
+    // The teeth: the rim goes in and out as many times as the wheel has teeth.
+    float tooth = smoothstep(-0.35, 0.35, sin(teeth * (around - angle)));
+    float rim = size - 0.018 + 0.036 * tooth;
+    float body = smoothstep(rim + 0.004, rim - 0.004, r);
+    // Spokes: five openings cut in the disc; a hub and an axle in the middle.
+    float spoke = smoothstep(0.30, 0.38, abs(fract((around - angle) / TAU * 5.0) - 0.5));
+    float cut = step(size * 0.34, r) * step(r, size * 0.74) * (1.0 - spoke);
+    float shade = 0.55 + 0.45 * sin(around * 2.0 + 0.9) * 0.5 + 0.25 * sin(r * 160.0) * 0.1;
+    float3 colour = metal * shade * (0.75 + 0.6 * lit);
+    colour += metal * smoothstep(0.012, 0.0, abs(r - size * 0.74)) * 0.5;
+    colour = mix(colour, float3(0.75, 0.76, 0.78) * (0.6 + 0.4 * sin(around * 2.0 + 0.9)), smoothstep(size * 0.13, size * 0.12, r));
+    colour = mix(colour, float3(0.03), smoothstep(size * 0.05, size * 0.045, r));
+    return mix(under, colour, body * (1.0 - cut));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.6);
+    float3 result = float3(0.035, 0.03, 0.03) * (1.3 - 0.5 * length(p)) + float3(0.02, 0.015, 0.01) * sin(p.y * 240.0);
+    float turn = s.time * 0.25 + s.flow * 0.9;
+    float3 brass = float3(0.85, 0.62, 0.25), copper = float3(0.80, 0.42, 0.25), steel = float3(0.62, 0.66, 0.72);
+
+    // Five wheels in a train. Each is placed against the one that drives it, and turns the other
+    // way, faster if it has fewer teeth; the last number sets its teeth in the gaps of its driver.
+    float n0 = 20.0, n1 = 12.0, n2 = 28.0, n3 = 10.0, n4 = 16.0;
+    float2 c0 = float2(-0.55, -0.05);
+    float a0 = turn;
+    float d1 = 0.6, d2 = -0.45, d3 = 0.9, d4 = 2.6;          // the direction from each driver to the wheel it drives
+    float2 c1 = c0 + (n0 + n1) * 0.021 * float2(cos(d1), sin(d1));
+    float a1 = -(n0 / n1) * a0 + (1.0 + n0 / n1) * d1 + 3.14159265 / n1;
+    float2 c2 = c1 + (n1 + n2) * 0.021 * float2(cos(d2), sin(d2));
+    float a2 = -(n1 / n2) * a1 + (1.0 + n1 / n2) * d2 + 3.14159265 / n2;
+    float2 c3 = c2 + (n2 + n3) * 0.021 * float2(cos(d3), sin(d3));
+    float a3 = -(n2 / n3) * a2 + (1.0 + n2 / n3) * d3 + 3.14159265 / n3;
+    float2 c4 = c0 + (n0 + n4) * 0.021 * float2(cos(d4), sin(d4));
+    float a4 = -(n0 / n4) * a0 + (1.0 + n0 / n4) * d4 + 3.14159265 / n4;
+
+    result = wheel(p, c2, n2, a2, brass, s.bass, result);
+    result = wheel(p, c0, n0, a0, copper, s.mid, result);
+    result = wheel(p, c4, n4, a4, steel, s.treble, result);
+    result = wheel(p, c1, n1, a1, steel, s.mid, result);
+    result = wheel(p, c3, n3, a3, brass, s.treble, result);
+    // A warm lamp over the works, brighter on the beat.
+    result *= 0.75 + 0.5 * exp(-dot(p - float2(-0.2, 0.5), p - float2(-0.2, 0.5)) * 0.8) + 0.2 * s.beat;
+    return float4(result, 1.0);
+}

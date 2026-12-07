@@ -1,0 +1,47 @@
+// tmviz 1
+// name: Planets
+// author: TuneMender
+// about: A sun and its planets seen from above the plane: each planet is a part of the music, and leaves a wake on its orbit.
+
+constant float TAU = 6.2831853;
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.5);
+    float3 result = float3(0.0, 0.0, 0.015);
+    float2 grid = uv * float2(90.0 * s.aspect, 90.0);
+    result += step(0.988, fract(sin(dot(floor(grid), float2(12.9898, 78.233))) * 43758.5453)) * smoothstep(0.25, 0.05, length(fract(grid) - 0.5)) * 0.5;
+    // Seen at an angle, the orbits are flattened circles.
+    float2 flat = float2(p.x, p.y / 0.42);
+    float r = length(flat);
+    float around = atan2(flat.y, flat.x) / TAU + 0.5;
+
+    for (int i = 0; i < 8; i++) {
+        float k = float(i);
+        float orbit = 0.30 + 0.155 * k;
+        float loud = spectrum(s, 0.03 + 0.12 * k);
+        // The nearer the sun, the faster round.
+        float year = fract(s.time * 0.11 / pow(orbit, 1.5) * 0.25 + k * 0.37 + s.flow * 0.02);
+        float3 colour = hue(0.05 + 0.13 * k + s.time * 0.005);
+        // The orbit: a faint line, and a bright wake behind the planet.
+        float line = glow(abs(r - orbit) * 0.6, 0.0025);
+        float behind = fract(year - around);
+        result += colour * line * (0.07 + 0.9 * loud * exp(-behind * 9.0));
+        // The planet: a small ball lit from the sun's side.
+        float2 at = float2(cos((year - 0.5) * TAU), sin((year - 0.5) * TAU) * 0.42) * orbit;
+        float size = 0.018 + 0.012 * fract(sin(k * 91.7) * 43758.5) + 0.03 * loud;
+        float2 d = p - at;
+        if (length(d) < size) {
+            float3 n = float3(d / size, sqrt(max(0.0, 1.0 - dot(d, d) / (size * size))));
+            float lit = max(0.0, dot(n, normalize(float3(-at, 0.25))));
+            result = colour * (0.08 + 1.1 * lit) + float3(1.0) * pow(lit, 12.0) * 0.3;
+        }
+        result += colour * exp(-dot(d, d) / (size * size * 4.0)) * 0.3 * loud;
+    }
+    // The sun: it swells with the low end and throws rays on the beat.
+    float sun = length(p);
+    float size = 0.12 + 0.03 * s.bass;
+    float rays = 0.6 + 0.4 * sin(atan2(p.y, p.x) * 12.0 + s.time * 0.5) * sin(atan2(p.y, p.x) * 7.0 - s.time * 0.3);
+    result += float3(1.0, 0.75, 0.3) * exp(-max(sun - size, 0.0) * (9.0 - 4.0 * s.beat)) * rays * (0.6 + 0.6 * s.level);
+    result = mix(result, float3(1.0, 0.95, 0.75), smoothstep(size, size - 0.02, sun));
+    return float4(result, 1.0);
+}

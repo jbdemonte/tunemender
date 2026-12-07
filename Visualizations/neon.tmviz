@@ -1,0 +1,58 @@
+// tmviz 1
+// name: Neon sign
+// author: TuneMender
+// about: A sign of glass tubes on a brick wall at night: a note of music, and the sound it makes, lit by the song.
+
+constant float TAU = 6.2831853;
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// The light of a tube at a distance d from its middle: a white core in a wide halo of its colour.
+static float3 tube(float d, float3 colour, float power) {
+    return (float3(1.0) * smoothstep(0.014, 0.006, d) * 0.9 + colour * (smoothstep(0.03, 0.01, d) + 0.5 * exp(-d * 14.0) + 0.18 * exp(-d * 4.0))) * power;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.6);
+    // The wall: bricks laid in rows, every other row shifted.
+    float2 brick = float2(p.x * 3.2, p.y * 7.0);
+    brick.x += 0.5 * fmod(floor(brick.y), 2.0);
+    float2 inside = abs(fract(brick) - 0.5);
+    float mortar = smoothstep(0.44, 0.48, max(inside.x, inside.y * 1.0));
+    float rough = fract(sin(dot(floor(brick), float2(127.1, 311.7))) * 43758.5453);
+    float3 wall = mix(float3(0.10, 0.045, 0.04) * (0.7 + 0.5 * rough), float3(0.035, 0.03, 0.03), mortar);
+    float3 light = float3(0.0);
+
+    // The note: two heads, two stems and a beam, in pink. It hums with the low end and blinks now and then.
+    float3 pink = hue(0.92 + s.time * 0.004);
+    float flicker = 0.85 + 0.15 * step(0.08, fract(sin(floor(s.time * 13.0) * 91.7) * 43758.5));
+    float2 a = float2(-0.95, -0.38), b = float2(-0.35, -0.24);
+    float heads = min(length((p - a) * float2(1.0, 1.35)) - 0.13, length((p - b) * float2(1.0, 1.35)) - 0.13);
+    float note = min(abs(heads), min(segment(p, a + float2(0.13, 0.0), a + float2(0.13, 0.80)), segment(p, b + float2(0.13, 0.0), b + float2(0.13, 0.80))));
+    note = min(note, min(segment(p, a + float2(0.13, 0.80), b + float2(0.13, 0.80)), segment(p, a + float2(0.13, 0.66), b + float2(0.13, 0.66))));
+    light += tube(note, pink, (0.55 + 0.9 * s.bass) * flicker);
+
+    // The sound: three arcs, each lit by a higher part of the music.
+    for (int i = 0; i < 3; i++) {
+        float k = float(i);
+        float2 q = p - float2(0.05, 0.05);
+        float arc = abs(length(q) - (0.32 + 0.24 * k));
+        // Past its two ends the tube stops: from there the light is counted from the end itself.
+        float past = max(abs(atan2(q.y, q.x)) - 0.75, 0.0) * length(q);
+        float loud = spectrum(s, 0.12 + 0.25 * k);
+        light += tube(length(float2(arc, past)), hue(0.52 + 0.06 * k + s.time * 0.004), 0.25 + 1.4 * loud);
+    }
+    // Underneath: the sound itself as a tube of yellow.
+    float along = clamp((p.x + 1.1) / 2.2, 0.0, 1.0);
+    float y = -0.72 + 0.10 * curve(s, along).x * smoothstep(0.0, 0.1, along) * smoothstep(1.0, 0.9, along);
+    float under = length(float2(max(abs(p.x) - 1.1, 0.0), p.y - y));
+    light += tube(under, hue(0.14 + s.time * 0.004), 0.5 + 0.8 * s.level);
+
+    // The tubes light the wall around them.
+    float3 result = wall * (0.5 + 2.2 * dot(light, float3(0.33))) + light;
+    return float4(result, 1.0);
+}

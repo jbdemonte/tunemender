@@ -1,0 +1,68 @@
+// tmviz 1
+// name: Timecode
+// author: TuneMender
+// about: A large clock of light that tells where the track is, minutes and seconds, over the breathing of the music.
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// How far q is from a figure drawn with the strokes of a pocket calculator; q is in a box 0.5 wide and 1 tall.
+// "strokes" says which are drawn: 1 top, 2 upper right, 4 lower right, 8 bottom, 16 lower left, 32 upper left, 64 middle.
+static float figure(int strokes, float2 q) {
+    float d = 9.0;
+    if ((strokes & 1) != 0) { d = min(d, segment(q, float2(0.06, 1.0), float2(0.44, 1.0))); }
+    if ((strokes & 2) != 0) { d = min(d, segment(q, float2(0.5, 0.94), float2(0.5, 0.56))); }
+    if ((strokes & 4) != 0) { d = min(d, segment(q, float2(0.5, 0.44), float2(0.5, 0.06))); }
+    if ((strokes & 8) != 0) { d = min(d, segment(q, float2(0.06, 0.0), float2(0.44, 0.0))); }
+    if ((strokes & 16) != 0) { d = min(d, segment(q, float2(0.0, 0.44), float2(0.0, 0.06))); }
+    if ((strokes & 32) != 0) { d = min(d, segment(q, float2(0.0, 0.94), float2(0.0, 0.56))); }
+    if ((strokes & 64) != 0) { d = min(d, segment(q, float2(0.06, 0.5), float2(0.44, 0.5))); }
+    return d;
+}
+
+static int strokesOf(int n) {
+    const int all[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+    return all[clamp(n, 0, 9)];
+}
+
+// One figure of the clock: its lit strokes bright, the others barely there, as on a real display.
+static float2 lamp(float2 q, int n) {
+    q.x -= 0.16 * (q.y - 0.5);
+    return float2(smoothstep(0.075, 0.045, figure(strokesOf(n), q)), smoothstep(0.075, 0.045, figure(127, q)));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float tall = 0.62 * min(1.0, s.aspect / 1.6);
+    float3 colour = hue(0.52 + s.time * 0.006);
+    // The spectrum behind, as low soft columns, mirrored about the middle of the page.
+    float count = 64.0;
+    float column = (floor(uv.x * count) + 0.5) / count;
+    float loud = spectrum(s, abs(column - 0.5) * 1.8);
+    float bar = step(abs(p.y), loud * 0.9) * smoothstep(0.5, 0.3, abs(fract(uv.x * count) - 0.5));
+    float3 result = colour * bar * 0.10 * (1.0 - abs(p.y));
+
+    int whole = int(floor(s.position));
+    int minutes = (whole / 60) % 100, seconds = whole % 60;
+    float2 q = (p + float2(0.0, 0.02)) / tall + float2(0.0, 0.5);
+    // Two figures, the two points, two figures.
+    float2 lit = lamp(q + float2(1.42, 0.0), minutes / 10) + lamp(q + float2(0.78, 0.0), minutes % 10)
+               + lamp(q - float2(0.28, 0.0), seconds / 10) + lamp(q - float2(0.92, 0.0), seconds % 10);
+    float2 points = float2(q.x - 0.0 - 0.16 * (q.y - 0.5), q.y);
+    float blink = s.playing > 0.5 ? step(fract(s.position), 0.5) : 1.0;
+    float colon = (smoothstep(0.06, 0.035, length(points - float2(0.0, 0.3))) + smoothstep(0.06, 0.035, length(points - float2(0.0, 0.7)))) * blink;
+    float on = clamp(lit.x + colon, 0.0, 1.0);
+    result += colour * 0.045 * clamp(lit.y, 0.0, 1.0);
+    result += mix(colour, float3(1.0), 0.45) * on * (0.85 + 0.35 * s.beat);
+    // The light of the figures spills around them.
+    result += colour * 0.18 * exp(-abs(p.y) * 3.0) * (0.4 + s.level) * smoothstep(1.7 * tall, 0.6 * tall, abs(p.x));
+    // Under the clock: how much of the track is done.
+    float done = clamp(s.position / max(s.duration, 1.0), 0.0, 1.0);
+    float along = (p.x / tall + 1.5) / 3.0;
+    float rail = smoothstep(0.012, 0.006, abs(p.y + 0.52 * tall + 0.08)) * step(0.0, along) * step(along, 1.0);
+    result += colour * rail * (along < done ? 1.0 : 0.15);
+    return float4(result, 1.0);
+}

@@ -1,0 +1,38 @@
+// tmviz 1
+// name: Spirograph
+// author: TuneMender
+// about: A pen fixed in a wheel that rolls inside another: it draws lace, and starts a new figure when the first has faded.
+// feedback: true
+
+// How far p is from the segment from a to b.
+static float segment(float2 p, float2 a, float2 b) {
+    float2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+}
+
+// Where the pen is at a moment: a small wheel rolls inside a large one, the pen is at a distance from its middle.
+static float2 pen(float t, float small, float arm) {
+    float gap = 1.0 - small;
+    return 0.80 * float2(gap * cos(t) + arm * cos(gap / small * t), gap * sin(t) - arm * sin(gap / small * t));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    // What is drawn stays, and fades very slowly. It is read exactly where it was written: no blur.
+    float3 trail = previous(s, uv).rgb * 0.9965 - 0.0008;
+
+    // The wheels change every forty seconds; the old figure is nearly gone by then.
+    float figure = floor(s.time / 40.0);
+    float pick = fract(sin(figure * 91.7) * 43758.5453);
+    float small = pick < 0.25 ? 0.3 : (pick < 0.5 ? 0.4375 : (pick < 0.75 ? 0.5625 : 0.2222));
+    float arm = 0.25 + 0.5 * fract(pick * 7.0);
+    // The stretch of line drawn since the last picture, a little more to be sure there is no gap.
+    float t = s.time * 2.4;
+    float2 now = pen(t, small, arm), before = pen(t - 0.05, small, arm), earlier = pen(t - 0.10, small, arm);
+    float d = min(segment(p, now, before), segment(p, before, earlier));
+    float3 colour = hue(s.time * 0.03 + 0.2 * s.level);
+    float3 ink = mix(colour, float3(1.0), 0.25) * smoothstep(0.006 + 0.004 * s.bass, 0.002, d) * (0.6 + 0.8 * s.level);
+    // The pen itself: a bright point.
+    ink += float3(1.0) * exp(-dot(p - now, p - now) / 0.0004) * (0.6 + s.beat);
+    return float4(max(max(trail, float3(0.0)), ink), 1.0);
+}

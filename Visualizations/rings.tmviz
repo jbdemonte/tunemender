@@ -1,0 +1,42 @@
+// tmviz 1
+// name: Hoops
+// author: TuneMender
+// about: A flight through hoops of neon along a winding track: each hoop is a part of the music, broken into dashes.
+
+constant float TAU = 6.2831853;
+
+// Where the track is at a distance z ahead of us, relative to where we are.
+static float2 track(Scene s, float z) {
+    float t = s.time * 0.35;
+    return float2(sin(z * 0.55 + t) - sin(t), cos(z * 0.41 + t * 0.8) - cos(t * 0.8)) * 0.55;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv);
+    float3 result = float3(0.0, 0.0, 0.02);
+    float travel = s.time * 0.5 + s.flow * 0.5;
+    float count = 16.0;
+    for (int i = 0; i < 16; i++) {
+        // Hoops are evenly spaced along the track; each keeps its number as it comes nearer.
+        float number = floor(travel) + float(i);
+        float z = (number - travel) * 0.55 + 0.12;
+        float2 centre = track(s, z) / z;
+        float size = 0.62 / z;
+        float2 d = p - centre;
+        float r = length(d);
+        float around = atan2(d.y, d.x) / TAU + 0.5;
+        float band = fract(number / count);
+        float loud = spectrum(s, 0.03 + 0.85 * band);
+        // The louder the band, the more of the hoop is lit.
+        float dash = step(abs(fract(around * 24.0 + number * 0.13) - 0.5), 0.08 + 0.42 * loud);
+        float wide = 0.012 / z + 0.002;
+        float3 colour = hue(band + s.time * 0.02);
+        float fade = smoothstep(8.8, 5.0, z) * smoothstep(0.1, 0.3, z);
+        result += (mix(colour, float3(1.0), 0.5) * smoothstep(wide, wide * 0.4, abs(r - size)) * dash
+                 + colour * exp(-abs(r - size) / (wide * 4.0)) * 0.4) * fade * (0.35 + 1.1 * loud);
+    }
+    // The way ahead glows faintly.
+    float2 ahead = track(s, 9.0) / 9.0;
+    result += hue(s.time * 0.02) * exp(-dot(p - ahead, p - ahead) * 30.0) * 0.25 * (0.5 + s.beat);
+    return float4(result, 1.0);
+}

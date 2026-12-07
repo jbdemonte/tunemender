@@ -1,0 +1,55 @@
+// tmviz 1
+// name: Black hole
+// author: TuneMender
+// about: A disc of burning gas turning round a hole in the sky; its light, bent, goes over the top of the hole as well.
+
+constant float TAU = 6.2831853;
+
+static float grain(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+static float cloud(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(grain(i), grain(i + float2(1.0, 0.0)), f.x), mix(grain(i + float2(0.0, 1.0)), grain(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+// The gas at a distance r from the hole and an angle round it: streaks that turn, faster near the hole.
+static float3 gas(Scene s, float r, float around, float inner, float outer) {
+    if (r < inner || r > outer) { return float3(0.0); }
+    float part = (r - inner) / (outer - inner);
+    float turn = around + s.time * 0.05 / (0.3 + part) + s.flow * 0.03;
+    float streaks = cloud(float2(turn * 26.0, part * 9.0)) * 0.6 + cloud(float2(turn * 60.0, part * 22.0)) * 0.4;
+    float loud = spectrum(s, part * 0.85);
+    float3 heat = mix(float3(1.0, 0.95, 0.85), float3(1.0, 0.35, 0.05), smoothstep(0.0, 0.8, part));
+    heat = mix(heat, hue(0.05 + s.time * 0.004), 0.25);
+    return heat * (0.25 + 0.75 * streaks) * (0.45 + 1.6 * loud) * smoothstep(0.0, 0.08, part) * smoothstep(1.0, 0.6, part);
+}
+
+float4 scene(Scene s, float2 uv) {
+    float2 p = centered(s, uv) / min(1.0, s.aspect / 1.5);
+    float3 result = float3(0.0);
+    float2 grid = uv * float2(80.0 * s.aspect, 80.0);
+    result += step(0.985, grain(floor(grid))) * smoothstep(0.25, 0.05, length(fract(grid) - 0.5)) * 0.5;
+    float hole = 0.20 + 0.01 * s.bass;
+    float r = length(p);
+
+    // The far half of the disc, seen over the top of the hole: its light is bent into an arch.
+    float arch = r / (1.0 + 0.9 * smoothstep(0.0, 1.0, p.y / max(r, 0.001)));
+    float archAround = atan2(p.y, p.x) / TAU;
+    if (p.y > -0.02) { result += gas(s, arch, archAround * 0.5, hole * 1.15, hole * 2.3) * 0.75 * smoothstep(-0.02, 0.05, p.y); }
+    // And under it, fainter.
+    if (p.y < 0.02) { result += gas(s, r, archAround * 0.5 + 0.3, hole * 1.12, hole * 1.7) * 0.35 * smoothstep(0.02, -0.05, p.y); }
+
+    // The hole itself, and the thin ring of light that grazes it.
+    result *= smoothstep(hole * 0.98, hole * 1.06, r);
+    result += float3(1.0, 0.85, 0.6) * glow(abs(r - hole * 1.09), 0.004) * (0.5 + 0.6 * s.beat);
+
+    // The near half of the disc, in front of everything: a flattened circle, brighter on the side that comes towards us.
+    float2 flat = float2(p.x, (p.y + 0.02) / 0.16);
+    float fr = length(flat);
+    float fa = atan2(flat.y, flat.x) / TAU;
+    float3 front = gas(s, fr, fa, hole * 1.5, 1.25) * (0.55 + 0.6 * smoothstep(0.6, -0.6, p.x / max(fr, 0.001)));
+    bool before = flat.y < 0.0 || fr > hole * 1.0 / 0.16 * 0.16 + 0.0 && r > hole;
+    if (before) { result = max(result, front) + front * 0.3; }
+    return float4(result, 1.0);
+}
