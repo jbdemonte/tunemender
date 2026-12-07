@@ -798,7 +798,8 @@ struct SidebarView: View {
         let connected = library.isConnected(item)
         let places = library.sources(of: item).count
         let facts = [library.bytes(item).map(AppModel.size), counted(places, "location", "locations")].compactMap { $0 }
-        return Button { library.activeID = item.id; library.openAlbum = nil } label: {
+        // From the large player too, a click on the collection goes back to its albums.
+        return Button { library.activeID = item.id; library.openAlbum = nil; model.player.visual.expanded = false } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? Color.collection : .gray)

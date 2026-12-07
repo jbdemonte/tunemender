@@ -120,13 +120,16 @@ struct NowPlayingView: View {
                             if !model.isBusy {
                                 HStack(spacing: 2) {
                                     PlayerVolume()
-                                    if geometry.size.width < 720 {
-                                        PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
-                                            .keyboardShortcut("l")
-                                            .popover(isPresented: $showsQueue, arrowEdge: .top) {
-                                                QueueList(shown: $showsQueue).environmentObject(player)
-                                            }
+                                    PlayerButton(icon: "waveform", tint: .brand, help: L("Close the large player (V)")) { visual.expanded = false }
+                                    // The list over the scene, or in its window, is shown and hidden; in a narrow window it is under the button.
+                                    let floats = geometry.size.width >= 720 || visual.queueDetached
+                                    PlayerButton(icon: "list.bullet", tint: (floats ? visual.queueShown : showsQueue) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
+                                        if floats { visual.queueShown.toggle() } else { showsQueue.toggle() }
                                     }
+                                        .keyboardShortcut("l")
+                                        .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                                            QueueList(shown: $showsQueue).environmentObject(player)
+                                        }
                                     PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
                                 }
                             }
@@ -135,7 +138,7 @@ struct NowPlayingView: View {
                     .padding(24)
                     // The list floats over the scene when the window is wide enough; it is behind a button otherwise.
                     .overlay {
-                        if geometry.size.width >= 720 {
+                        if geometry.size.width >= 720, visual.queueShown, !visual.queueDetached {
                             FloatingQueue(page: CGSize(width: geometry.size.width, height: geometry.size.height + geometry.safeAreaInsets.top), top: geometry.safeAreaInsets.top)
                         }
                     }
@@ -158,8 +161,9 @@ struct NowPlayingView: View {
     }
 }
 
-/// The list of the tracks over the scene: dragged by its title, resized by its corner, and it
-/// remembers where it was left. A double click on the title puts it back.
+/// The list of the tracks over the scene: dragged by its title, resized by any of its edges, and
+/// it remembers where it was left. A double click on the title puts it back. Two buttons send it
+/// to a window of its own and hide it.
 private struct FloatingQueue: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
@@ -184,10 +188,36 @@ private struct FloatingQueue: View {
         return CGRect(x: min(max(x, 8), page.width - w - 8), y: min(max(y, top + 8), page.height - h - 8), width: w, height: h)
     }
 
+    /// A strip along an edge, or a square at a corner, that resizes the list: `x` and `y` say which
+    /// sides it moves, -1 the left or the top, 1 the right or the bottom.
+    private func grip(_ x: Int, _ y: Int, in frame: CGRect) -> some View {
+        let cursor: NSCursor = y == 0 ? .resizeLeftRight : x == 0 ? .resizeUpDown : .crosshair
+        return Color.clear
+            .frame(width: x == 0 ? nil : (y == 0 ? 7 : 14), height: y == 0 ? nil : (x == 0 ? 7 : 14))
+            .frame(maxWidth: x == 0 ? .infinity : nil, maxHeight: y == 0 ? .infinity : nil)
+            .padding(.horizontal, x == 0 ? 14 : 0).padding(.vertical, y == 0 ? 14 : 0)
+            .contentShape(Rectangle())
+            .onHover { inside in if inside { cursor.push() } else { NSCursor.pop() } }
+            .gesture(DragGesture(coordinateSpace: .named("page"))
+                .onChanged { drag in
+                    let from = start ?? frame
+                    start = from
+                    var minX = from.minX, maxX = from.maxX, minY = from.minY, maxY = from.maxY
+                    if x < 0 { minX = max(8, min(from.minX + drag.translation.width, from.maxX - 260)) }
+                    if x > 0 { maxX = min(page.width - 8, max(from.maxX + drag.translation.width, from.minX + 260)) }
+                    if y < 0 { minY = max(top + 8, min(from.minY + drag.translation.height, from.maxY - 150)) }
+                    if y > 0 { maxY = min(page.height - 8, max(from.maxY + drag.translation.height, from.minY + 150)) }
+                    left = minX; upper = minY; width = maxX - minX; height = maxY - minY
+                }
+                .onEnded { _ in start = nil })
+            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                   alignment: Alignment(horizontal: x < 0 ? .leading : x > 0 ? .trailing : .center, vertical: y < 0 ? .top : y > 0 ? .bottom : .center))
+    }
+
     var body: some View {
         let frame = frame
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        QueueList(shown: .constant(true), size: frame.size)
+        QueueList(shown: .constant(true), size: frame.size, reserved: 62)
             .background(.black.opacity(0.1 + 0.85 * visual.dim), in: shape)
             .overlay { shape.strokeBorder(.white.opacity(hovered ? 0.3 : 0.1)) }
             // The title is the handle.
@@ -204,21 +234,24 @@ private struct FloatingQueue: View {
                     .onTapGesture(count: 2) { left = -1; upper = -1; width = 380; height = 0 }
                     .help(L("Drag to move the list; double-click to put it back"))
             }
-            // The corner resizes.
-            .overlay(alignment: .bottomTrailing) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(90))
-                    .foregroundStyle(.white.opacity(hovered ? 0.8 : 0.3))
-                    .frame(width: 22, height: 22).contentShape(Rectangle())
-                    .gesture(DragGesture(coordinateSpace: .named("page"))
-                        .onChanged { drag in
-                            let from = start ?? frame
-                            start = from
-                            left = from.minX; upper = from.minY
-                            width = max(260, min(from.width + drag.translation.width, page.width - from.minX - 8))
-                            height = max(150, min(from.height + drag.translation.height, page.height - from.minY - 8))
+            .overlay(alignment: .topTrailing) {
+                HStack(spacing: 6) {
+                    CoverButton(symbol: "arrow.up.forward.square", side: 24) { visual.queueDetached = true }
+                        .help(L("Show the list in its own window"))
+                    CoverButton(symbol: "xmark", side: 24) { visual.queueShown = false }
+                        .help(L("Hide the list"))
+                }
+                .padding(.top, 8).padding(.trailing, 10)
+            }
+            // Every edge and every corner resizes.
+            .overlay {
+                ZStack {
+                    ForEach([-1, 0, 1], id: \.self) { x in
+                        ForEach([-1, 0, 1], id: \.self) { y in
+                            if x != 0 || y != 0 { grip(x, y, in: frame) }
                         }
-                        .onEnded { _ in start = nil })
-                    .help(L("Drag to resize the list"))
+                    }
+                }
             }
             .onHover { hovered = $0 }
             .position(x: frame.midX, y: frame.midY)
@@ -257,7 +290,7 @@ struct SceneControls: View {
             CoverButton(symbol: "chevron.right", side: 30) { visual.step(1) }
                 .help(L("Next scene") + (fullScreen ? " (↓)" : " (⌘→)"))
             Button { visual.picker = true } label: {
-                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium))
+                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1).fixedSize()
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(.black.opacity(0.5), in: Capsule())
@@ -408,8 +441,8 @@ struct ScenePicker: View {
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            // With two panels open the thumbnails all but stand still: the graphics card is for the screens.
-                            SceneView(scene: item.id, framesPerSecond: visual.panels.count >= 2 ? 1 : 20)
+                            // Thumbnails are drawn on few points: a grid of them stays fluid beside panels on other screens.
+                            SceneView(scene: item.id, framesPerSecond: 20, small: true)
                                 .aspectRatio(16 / 9, contentMode: .fit)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(chosen ? Color.brand : .white.opacity(0.15), lineWidth: chosen ? 3 : 1) }

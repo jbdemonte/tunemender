@@ -189,6 +189,11 @@ final class Visual: ObservableObject {
     @Published var cycle: SceneCycle { didSet { UserDefaults.standard.set(cycle.rawValue, forKey: "visualCycle") } }
     /// How dark the list of tracks is over the scene in the large player, from 0 to 1.
     @Published var dim: Double { didSet { UserDefaults.standard.set(dim, forKey: "visualDim") } }
+    /// Whether the list of the tracks shows, and whether it is in a window of its own (see Panels.swift).
+    @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown"); syncQueueWindow() } }
+    @Published var queueDetached: Bool { didSet { UserDefaults.standard.set(queueDetached, forKey: "queueDetached"); syncQueueWindow() } }
+    var queueWindow: PanelWindow?
+    var queueWatch: NSObjectProtocol?
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
     static let flat = [Float](repeating: 0.02, count: 8)
     @Published var shuffles: Bool { didSet { UserDefaults.standard.set(shuffles, forKey: "visualShuffle") } }
@@ -237,6 +242,8 @@ final class Visual: ObservableObject {
         // At random unless told otherwise: the same order every time would soon be known by heart.
         shuffles = defaults.object(forKey: "visualShuffle") as? Bool ?? true
         dim = defaults.object(forKey: "visualDim") as? Double ?? 0.5
+        queueShown = defaults.object(forKey: "queueShown") as? Bool ?? true
+        queueDetached = defaults.bool(forKey: "queueDetached")
         Analyser.sweep()
         reload()
     }
@@ -403,6 +410,7 @@ final class Visual: ObservableObject {
     // MARK: The track
 
     func trackStarted(_ url: URL, data: Data?) {
+        syncQueueWindow()
         outline = nil
         analyser.open(url, data: data, buckets: Visual.outlineSlices) { [weak self] shape in
             Task { @MainActor in
@@ -420,6 +428,7 @@ final class Visual: ObservableObject {
         expanded = false
         setStage(false)
         closePanels()
+        syncQueueWindow(playing: false)
     }
 
     // MARK: The instant
@@ -750,6 +759,8 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     /// Whether a fixed scene runs on the clock of the music, as the scene of the player does, and
     /// not on one of its own: two panels that show the same scene are then in step.
     var sharesClock = false
+    /// A thumbnail: drawn on few points, so that a grid of them leaves the graphics card to the screens.
+    var small = false
     /// Whether this view watches how long the scene takes, and sets a heavy one aside.
     var guarded = false
 
@@ -811,7 +822,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             scale = SceneRenderer.learned[key] ?? 1
             slowFrames = 0; slowTime = 0
         }
-        let fit = min(1, (SceneRenderer.budget / max(1, Double(size.width * size.height))).squareRoot()) * scale
+        let fit = min(1, ((small ? 480 * 270 : SceneRenderer.budget) / max(1, Double(size.width * size.height))).squareRoot()) * scale
         let width = max(16, Int(Double(size.width) * fit)), height = max(16, Int(Double(size.height) * fit))
         if targets.count != 2 || targets[0].width != width || targets[0].height != height {
             targets = [texture(device, width, height), texture(device, width, height)].compactMap { $0 }
@@ -910,6 +921,7 @@ struct SceneView: NSViewRepresentable {
     var framesPerSecond = 60
     var guarded = false
     var sharesClock = false
+    var small = false
 
     func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
 
@@ -923,6 +935,7 @@ struct SceneView: NSViewRepresentable {
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock
+        context.coordinator.small = small
         return view
     }
 
@@ -930,6 +943,7 @@ struct SceneView: NSViewRepresentable {
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock
+        context.coordinator.small = small
         view.preferredFramesPerSecond = framesPerSecond
     }
 }

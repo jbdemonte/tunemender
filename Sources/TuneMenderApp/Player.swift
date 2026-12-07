@@ -340,6 +340,10 @@ struct QueueList: View {
     @Binding var shown: Bool
     /// The size asked for, where the list can be resized; its own otherwise.
     var size: CGSize?
+    /// In a window: the list takes all of it.
+    var fills = false
+    /// Room kept at the right of the title for the buttons laid over it.
+    var reserved: CGFloat = 0
     @State private var hovered: Int?
 
     var body: some View {
@@ -349,7 +353,7 @@ struct QueueList: View {
                 Spacer()
                 Text(L("%1$@ of %2$@", "\(player.index + 1)", "\(player.queue.count)")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.leading, 14).padding(.trailing, 14 + reserved).padding(.vertical, 10)
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
@@ -388,7 +392,8 @@ struct QueueList: View {
                 .onChange(of: player.index) { _, index in withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }
         }
-        .frame(width: size?.width ?? 380, height: size?.height ?? min(CGFloat(player.queue.count) * 44 + 60, 460))
+        .frame(width: fills ? nil : size?.width ?? 380, height: fills ? nil : size?.height ?? min(CGFloat(player.queue.count) * 44 + 60, 460))
+        .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
     }
 }
 
@@ -596,7 +601,10 @@ struct PlayerBar: View {
                     PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
                     PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
                     PanelsButton()
-                    PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
+                    // The list in a window of its own is shown and hidden by the same button.
+                    PlayerButton(icon: "list.bullet", tint: showsQueue || (visual.queueDetached && visual.queueShown) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
+                        if visual.queueDetached { visual.queueShown.toggle() } else { showsQueue.toggle() }
+                    }
                         .keyboardShortcut("l")
                         .popover(isPresented: $showsQueue, arrowEdge: .top) {
                             QueueList(shown: $showsQueue).environmentObject(player)
