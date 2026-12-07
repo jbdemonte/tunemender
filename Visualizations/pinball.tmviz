@@ -1,7 +1,7 @@
 // tmviz 1
 // name: Pinball
 // author: TuneMender
-// about: A pinball machine of the 1980s as the player sees it, in a dark room: the table runs away under its glass to the lit backbox and its display of orange dots. The bumpers fire with the music, the flippers kick on the beat, the score climbs with the sound.
+// about: A pinball machine of the 1980s as the player sees it, in a dark room: the table runs away under its glass to the lit backbox and its display of orange dots. The bumpers fire with the music, the flippers send the ball back up the table, the score climbs with the sound.
 
 constant float TAU = 6.2831853;
 
@@ -26,14 +26,27 @@ static float figure(float n, float2 dot) {
     return float((bits >> (14 - (int(dot.y) * 3 + int(dot.x)))) & 1);
 }
 
-static float bounce(float t) { return abs(fract(t) * 4.0 - 2.0) - 1.0; }
+// The ball, as on a sloping table: a flipper sends it up, it slows, curls round the bumpers at the
+// top and rolls back down to the other flipper, which sends it up again. Returns where it is (x
+// across, y away) and, in z, which flipper is raised and how far: negative the left one, positive the right.
+static float3 rolling(Scene s) {
+    float clock = s.time * 0.40 + s.flow * 0.8;
+    float turn = floor(clock), part = fract(clock);
+    float from = fmod(turn, 2.0) < 0.5 ? -1.0 : 1.0;
+    float high = 1.0 - (2.0 * part - 1.0) * (2.0 * part - 1.0);
+    float x = from * (0.085 * (1.0 - 2.0 * part) + 0.38 * pow(sin(3.14159265 * part), 0.8));
+    // The flipper under the ball swings as it arrives and stays up a moment after the blow.
+    float blow = smoothstep(0.0, 0.015, part) * smoothstep(0.20, 0.06, part);
+    float coming = smoothstep(0.955, 1.0, part);
+    return float3(x, 0.345 + 1.12 * high, blow > coming ? from * blow : -from * coming);
+}
 
 // Where each of the three bumpers stands on the table, and what part of the music fires it.
 static float2 bumper(int i) { return i == 0 ? float2(-0.19, 1.27) : (i == 1 ? float2(0.19, 1.27) : float2(0.0, 1.06)); }
 static float fired(Scene s, int i) { return clamp(i == 0 ? s.bass : (i == 1 ? s.treble * 1.6 : s.mid * 1.4), 0.0, 1.0); }
 
 // The playfield at a point q (x across, y away from the player), lit by its own lamps.
-static float3 playfield(Scene s, float2 q, float2 ball, float point) {
+static float3 playfield(Scene s, float2 q, float2 ball, float raised, float point) {
     float general = 0.80 + 0.45 * s.level;                          // the lamps under the plastics
     // Lacquered wood painted dark, a sun of gold rays in the middle, two thin gold rings.
     float2 art = q - float2(0.0, 1.0);
@@ -114,11 +127,11 @@ static float3 playfield(Scene s, float2 q, float2 ball, float point) {
             field = mix(field, paper * (0.45 + 0.5 * general), smoothstep(point, -point, card));
         }
     }
-    // The flippers: white with a band of red rubber; they rest pointing down and kick up on the beat.
+    // The flippers: white with a band of red rubber; they rest pointing down, and the one the ball comes to sends it back.
     for (int i = 0; i < 2; i++) {
         float side = i == 0 ? -1.0 : 1.0;
         float2 pivot = float2(side * 0.185, 0.335);
-        float angle = -0.50 + 1.05 * clamp(s.beat * 1.4, 0.0, 1.0);
+        float angle = -0.50 + 1.05 * clamp(raised * side, 0.0, 1.0);
         float2 tip = pivot + float2(-side * cos(angle), sin(angle)) * 0.15;
         float2 pa = q - pivot, ba = tip - pivot;
         float along = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
@@ -148,8 +161,8 @@ float4 scene(Scene s, float2 uv) {
     float3 result = float3(0.022, 0.020, 0.028) * (1.0 - 0.5 * length(p * float2(0.5, 0.6)));
     float nearest = 1000.0;
     float longness = 1.7;
-    float t2 = s.time * 0.50 + s.flow * 1.1;
-    float2 ball = float2(bounce(t2 * 0.37) * 0.34, 1.00 + bounce(t2 * 0.53 + 0.2) * 0.60);
+    float3 roll = rolling(s);
+    float2 ball = roll.xy;
 
     // The table itself.
     if (ray.y < 0.0) {
@@ -160,7 +173,7 @@ float4 scene(Scene s, float2 uv) {
             float2 q = at.xz;
             // Its far corners are rounded off by the wooden arch.
             float2 fromArch = float2(q.x, max(0.0, q.y - 1.22));
-            result = length(fromArch) > 0.5 ? float3(0.30, 0.17, 0.08) * (0.4 + 0.5 * s.level) : playfield(s, q, ball, point * t);
+            result = length(fromArch) > 0.5 ? float3(0.30, 0.17, 0.08) * (0.4 + 0.5 * s.level) : playfield(s, q, ball, roll.z, point * t);
         }
         // The rails round it, of dark polished wood, and the steel bar at the player's end.
         float tr = (0.09 - eye.y) / ray.y;

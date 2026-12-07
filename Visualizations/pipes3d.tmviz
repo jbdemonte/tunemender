@@ -1,7 +1,7 @@
 // tmviz 1
 // name: 3D pipes
 // author: TuneMender
-// about: Pipes that build themselves through space, a length at a time, turning at random with a ball at each elbow, as a screen saver of the 1990s did. Loud music lays them faster and brighter.
+// about: Pipes that build themselves through space, one after the other, a length at a time, running straight then turning at random, as a screen saver of the 1990s did. Loud music lays them faster and brighter.
 // feedback: true
 
 static float chance(float3 v) { return fract(sin(dot(v, float3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -17,7 +17,7 @@ static float3 way(float d) {
 static float pick(float pipe, float n, float3 at, float before, float3 room) {
     for (int k = 0; k < 6; k++) {
         float d = floor(chance(float3(pipe, n, float(k) + 0.5)) * 5.999);
-        if (k == 0 && before < 5.5 && chance(float3(n, pipe, 9.0)) < 0.55) { d = before; }
+        if (k == 0 && before < 5.5 && chance(float3(n, pipe, 9.0)) < 0.72) { d = before; }
         if (before < 5.5 && floor(d / 2.0) == floor(before / 2.0) && d != before) { continue; }
         float3 next = at + way(d);
         if (abs(next.x) > room.x || abs(next.y) > room.y || next.z < 0.0 || next.z > room.z) { continue; }
@@ -43,14 +43,15 @@ static float meets(float3 ro, float3 rd, float3 a, float3 b, float r) {
 }
 
 float4 scene(Scene s, float2 uv) {
-    float pipes = 4.0;
-    float3 room = float3(floor(4.6 * s.aspect), 4.0, 8.0);
+    // One pipe is laid at a time; each is long, and the room is deep, from just before the eye to far away.
+    float pipes = 1.0, lengths = 150.0;
+    float3 room = float3(floor(5.0 * s.aspect), 5.0, 16.0);
     // Loud music lays the pipes faster.
-    float clock = s.time * 4.0 + s.flow * 9.0;
+    float clock = s.time * 12.0 + s.flow * 22.0;
     float n = floor(clock), part = fract(clock);
     float count = fmod(n, 16.0);
-    // After eighty seconds the room is full: it fades, is emptied, and the work begins again.
-    float age = fmod(s.time, 80.0);
+    // After seventy seconds the room is full: it fades, is emptied, and the work begins again.
+    float age = fmod(s.time, 70.0);
     if (age < 0.25) { return float4(0.0); }
 
     // The first points of the bottom row are not picture: each holds where a pipe has got to, the
@@ -61,10 +62,11 @@ float4 scene(Scene s, float2 uv) {
         float code = floor(note.a - 1000.0 + 0.5);
         float3 at = floor(note.rgb + 0.5);
         float going = fmod(code, 7.0), before = fmod(floor(code / 7.0), 7.0), counted = floor(code / 49.0);
-        bool fresh = note.a < 999.5 || fmod(n + px.x * 11.0, 46.0) < 0.5;
+        // A pipe is done after its number of lengths (counting the steps a slow picture skipped).
+        bool fresh = note.a < 999.5 || fmod(n, lengths) < fmod(count - counted + 16.0, 16.0);
         if (note.a < 999.5 || counted != count) {
             if (fresh) {
-                // A new pipe starts somewhere else, with a ball.
+                // A new pipe starts somewhere else.
                 at = floor((float3(chance(float3(px.x, n, 1.0)), chance(float3(px.x, n, 2.0)), chance(float3(px.x, n, 3.0))) - float3(0.5, 0.5, 0.0)) * float3(2.0 * room.x, 2.0 * room.y, room.z) + 0.5);
                 before = 6.0;
             } else {
@@ -80,20 +82,20 @@ float4 scene(Scene s, float2 uv) {
     float4 last = previous(s, uv);
     float3 colour = last.rgb;
     float nearest = last.a > 0.0001 ? 1.0 / last.a : 1000.0;
-    if (age > 77.5) { colour *= 0.94; }
+    if (age > 67.5) { colour *= 0.94; }
 
     float2 p = centered(s, uv);
-    float3 eye = float3(0.0, 0.0, -10.5);
-    float3 ray = normalize(float3(p, 2.0));
+    float3 eye = float3(0.0, 0.0, -5.0);
+    float3 ray = normalize(float3(p, 1.5));
     float3 light = normalize(float3(-0.5, 0.8, -0.6));
     float radius = 0.22;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 1; i++) {
         float4 note = previous(s, (float2(float(i), 0.0) + 0.5) / s.resolution);
         if (note.a < 999.5) { continue; }
         float code = floor(note.a - 1000.0 + 0.5);
         float3 at = floor(note.rgb + 0.5);
         float going = fmod(code, 7.0), before = fmod(floor(code / 7.0), 7.0);
-        // The length laid last, whole; the one being laid, as far as it has got; a ball where the pipe starts or turns.
+        // The length laid last, whole, and the one being laid, as far as it has got; their round ends make the elbows.
         float3 hitAt = float3(0.0), n3 = float3(0.0);
         float t = -1.0;
         if (before < 5.5) {
@@ -103,22 +105,19 @@ float4 scene(Scene s, float2 uv) {
         float3 head = at + way(going) * max(part, 0.04);
         float found = meets(eye, ray, at, head, radius);
         if (found > 0.0 && (t < 0.0 || found < t)) { t = found; float3 q = eye + ray * t - at; n3 = (q - way(going) * clamp(dot(q, way(going)), 0.0, max(part, 0.04))) / radius; }
-        if (before != going) {
-            float3 oc = eye - at;
-            float sb = dot(ray, oc), sc = dot(oc, oc) - 0.33 * 0.33;
-            float h = sb * sb - sc;
-            if (h > 0.0 && (t < 0.0 || -sb - sqrt(h) < t)) { t = -sb - sqrt(h); n3 = normalize(oc + ray * t); }
-        }
         if (t > 0.0 && t < nearest - 0.002) {
             nearest = t;
             // Shiny plastic, one colour to a pipe; what is laid while the music is loud is brighter.
-            float born = floor((n + float(i) * 11.0) / 46.0);
-            float3 paint = hue(chance(float3(float(i), born, 7.0)));
-            float loud = spectrum(s, 0.08 + 0.22 * float(i));
-            float lit = 0.20 + 0.80 * max(0.0, dot(n3, light));
-            float shine = pow(max(0.0, dot(n3, normalize(light - ray))), 40.0);
-            colour = paint * lit * (0.50 + 0.75 * loud) + float3(1.0) * shine * 0.8;
-            colour *= 1.0 - 0.45 * smoothstep(9.0, 20.0, t);
+            float born = floor(n / lengths) + floor(s.time / 70.0) * 7.0;
+            float tint = chance(float3(1.0, born, 7.0));
+            // Warm oranges and yellows, a red, a green-blue, and now and then plain steel.
+            float3 paint = tint < 0.18 ? float3(0.78, 0.79, 0.82) : hue(tint < 0.62 ? 0.02 + 0.13 * chance(float3(2.0, born, 7.0)) : (tint < 0.82 ? 0.47 : chance(float3(3.0, born, 7.0))));
+            paint = mix(paint, float3(1.0), 0.12);
+            float loud = s.level;
+            float lit = 0.22 + 0.78 * max(0.0, dot(n3, light));
+            float shine = pow(max(0.0, dot(n3, normalize(light - ray))), 24.0);
+            colour = paint * lit * (0.70 + 0.45 * loud) + float3(1.0) * shine * 0.30;
+            colour *= 1.0 - 0.35 * smoothstep(8.0, 22.0, t);
         }
     }
     return float4(colour, nearest < 999.0 ? 1.0 / nearest : 0.0);
