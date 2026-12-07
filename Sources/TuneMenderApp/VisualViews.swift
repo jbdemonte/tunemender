@@ -290,8 +290,10 @@ struct SceneControls: View {
             CoverButton(symbol: "chevron.right", side: 30) { visual.step(1) }
                 .help(L("Next scene") + (fullScreen ? " (↓)" : " (⌘→)"))
             Button { visual.picker = true } label: {
-                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1).fixedSize()
+                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
+                    // One width for every name: the buttons beside it stay where they are from scene to scene.
+                    .frame(width: 150, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(.black.opacity(0.5), in: Capsule())
                     .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }

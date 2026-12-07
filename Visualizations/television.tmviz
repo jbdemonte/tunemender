@@ -1,0 +1,167 @@
+// tmviz 1
+// name: Old television
+// author: TuneMender
+// about: A wooden set of the 1970s in a dark room: coloured snow that the music stirs, colour bars, a picture that tears and rolls, and the dial that turns to another channel now and then. The room takes the light of the screen.
+
+static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
+
+// How far p is from a rectangle with round corners (negative inside); "size" is half its width and height.
+static float plate(float2 p, float2 size, float corner) {
+    float2 away = abs(p) - size + corner;
+    return length(max(away, float2(0.0))) + min(max(away.x, away.y), 0.0) - corner;
+}
+
+// What is on the air: q goes from -1 to 1 across the screen.
+static float3 picture(Scene s, float2 q) {
+    float tuned = s.time / 11.0;
+    int channel = int(floor(tuned)) % 4;
+    float since = fract(tuned) * 11.0;
+    float frame = floor(s.time * 30.0);
+    // The picture rolls for a moment after the dial was turned, and jumps a line on a strong beat.
+    float roll = exp(-since * 2.2) * 1.6 + 0.02 * s.beat * step(0.6, s.bass);
+    q.y = fract((q.y + 1.0) * 0.5 + roll) * 2.0 - 1.0;
+    // Lines torn sideways by the sound itself.
+    float line = floor((q.y + 1.0) * 120.0);
+    q.x += wave(s, fract(q.y * 0.5 + 0.5)).x * (0.02 + 0.10 * s.level) * step(0.72, chance(float2(floor(line / 6.0), floor(s.time * 7.0))));
+    q.x += 0.004 * sin(line * 1.7 + s.time * 40.0);
+    float2 grain = floor(float2((q.x + 1.0) * 150.0, line));
+    float snow = chance(grain + frame * float2(3.1, 7.7));
+    float3 colourSnow = hue(chance(grain * 0.37 + frame) + 0.3 * sin(q.y * 3.0 + s.time)) ;
+    float3 shown;
+    if (channel == 0) {
+        // Coloured snow, in drifting clouds of colour; the louder, the brighter.
+        float cloud = 0.5 + 0.5 * sin(q.x * 3.0 + s.flow * 2.0 + sin(q.y * 4.0 - s.time * 0.7) * 1.5);
+        shown = mix(hue(cloud * 0.6 + s.time * 0.05 + 0.2 * q.y), colourSnow, 0.55) * (0.25 + 0.75 * snow) * (0.45 + 1.1 * s.level);
+        shown += float3(snow * snow * snow) * 0.35;
+    } else if (channel == 1) {
+        // Seven bars of colour, each as bright as its part of the music, over a strip of greys.
+        float bar = floor((q.x + 1.0) * 3.5);
+        float3 colour = bar < 0.5 ? float3(0.9) : hue(0.16 + bar * 0.12);
+        float loud = spectrum(s, 0.05 + bar * 0.12);
+        shown = colour * (0.30 + 0.9 * loud);
+        if (q.y < -0.55) { shown = float3(floor((q.x + 1.0) * 6.0) / 12.0 + 0.5 * s.beat * step(q.y, -0.8)); }
+        if (q.y > -0.5 && (q.y + 0.5) / 1.5 > loud * 1.2) { shown *= 0.45; }
+    } else if (channel == 2) {
+        // Rings of colour that open from the middle with the low end, as in the films of the time.
+        float far = length(q * float2(1.25, 1.0));
+        float ring = sin(far * 14.0 - s.flow * 6.0 - s.time * 2.0);
+        shown = hue(far * 0.6 - s.time * 0.12 + 0.15 * sin(atan2(q.y, q.x) * 6.0 + s.time)) * (0.35 + 0.65 * smoothstep(-0.2, 0.6, ring)) * (0.5 + 1.0 * s.bass);
+    } else {
+        // The lines of the music, one above the other, each in its own colour.
+        shown = float3(0.02, 0.03, 0.06);
+        for (int i = 0; i < 5; i++) {
+            float y = -0.7 + 0.35 * float(i);
+            float sway = wave(s, fract((q.x + 1.0) * 0.5 * 0.8 + 0.1 * float(i))).x * (0.12 + 0.3 * s.level);
+            shown += hue(0.08 + 0.17 * float(i) + s.time * 0.03) * exp(-abs(q.y - y - sway) * 38.0) * 1.4;
+        }
+    }
+    // Every channel has its snow, more of it just after the dial was turned; and a bar of hum climbs the screen.
+    float untuned = exp(-since * 1.5);
+    shown = mix(shown, colourSnow * 0.5 + float3(snow) * 0.6, 0.14 + 0.86 * untuned);
+    shown *= 0.86 + 0.14 * sin((q.y + s.time * 0.35) * 3.14159);
+    shown *= 1.45 + 0.35 * s.beat;
+    return shown;
+}
+
+float4 scene(Scene s, float2 uv) {
+    float fit = min(1.0, s.aspect / 1.6);
+    float2 p = centered(s, uv) / fit;
+    float point = 2.0 / (s.resolution.y * fit);
+    float3 light = picture(s, float2(0.0, 0.3)) * 0.5 + picture(s, float2(-0.5, -0.4)) * 0.25 + picture(s, float2(0.5, -0.1)) * 0.25;
+    light = mix(light, float3(dot(light, float3(0.33))), 0.3);
+    float2 mid = float2(-0.22, 0.03);                 // the middle of the screen
+    // The room: a papered wall in the dark, which takes the light of the screen; a sideboard under the set.
+    float3 result = float3(0.035, 0.028, 0.030) * (1.0 + 0.25 * step(0.5, fract(p.x * 4.0)) * step(-0.74, p.y));
+    result += light * 0.30 * exp(-dot((p - mid) * float2(0.45, 0.65), (p - mid) * float2(0.45, 0.65)) * 0.9);
+    if (p.y < -0.80) {
+        float grainLine = sin(p.x * 9.0 + sin(p.x * 31.0) * 0.6 + p.y * 160.0);
+        result = float3(0.16, 0.085, 0.045) * (0.8 + 0.12 * grainLine) * (0.55 + 0.9 * smoothstep(-1.0, -0.80, p.y));
+        result += light * 0.22 * exp(-abs(p.x - mid.x) * 1.1) * smoothstep(-1.0, -0.80, p.y);
+    }
+    // The two aerials, from the top of the set.
+    for (int i = 0; i < 2; i++) {
+        float2 foot = float2(0.05, 0.66), tip = float2(i == 0 ? -0.75 : 0.85, 1.22 - 0.1 * float(i));
+        float2 along = tip - foot;
+        float where = clamp(dot(p - foot, along) / dot(along, along), 0.0, 1.0);
+        float rod = length(p - foot - along * where) - mix(0.011, 0.006, where);
+        rod = min(rod, length(p - tip) - 0.02);
+        result = mix(result, float3(0.55, 0.56, 0.60) * (0.6 + 0.5 * where) + light * 0.15, smoothstep(point, -point, rod));
+    }
+    // The feet, then the shadow of the set on the sideboard.
+    for (int i = 0; i < 2; i++) {
+        float2 foot = p - float2(i == 0 ? -0.85 : 0.85, -0.76);
+        float leg = max(abs(foot.x) - 0.06 - 0.25 * (foot.y + 0.05), abs(foot.y) - 0.05);
+        result = mix(result, float3(0.07, 0.04, 0.025), smoothstep(point, -point, leg));
+    }
+    float cabinet = plate(p - float2(0.0, -0.02), float2(1.16, 0.70), 0.07);
+    if (cabinet < point) {
+        // The cabinet: dark walnut, its grain running across, rounder and darker at the edge.
+        float fibre = sin(p.y * 70.0 + sin(p.x * 5.0 + p.y * 9.0) * 2.5 + chance(floor(float2(p.x * 3.0, p.y * 300.0))) * 1.5);
+        float3 wood = float3(0.30, 0.16, 0.08) * (0.82 + 0.16 * fibre) * (0.75 + 0.3 * smoothstep(-0.7, 0.7, p.y));
+        wood *= 0.55 + 0.45 * smoothstep(0.0, -0.05, cabinet);
+        // The front: a panel of dull black set into the wood.
+        float front = plate(p - float2(0.0, -0.02), float2(1.08, 0.62), 0.05);
+        float3 shown = mix(wood, float3(0.050, 0.048, 0.052) * (0.8 + 0.4 * smoothstep(-0.7, 0.7, p.y)), smoothstep(point, -point, front));
+        shown *= 0.6 + 0.4 * smoothstep(0.0, 0.03, abs(front));
+        // The frame of the tube: brushed metal, lit by the picture on its inner side.
+        float2 t = p - mid;
+        float tube = plate(t, float2(0.74, 0.55), 0.16);
+        float3 metal = float3(0.50, 0.49, 0.47) * (0.55 + 0.35 * smoothstep(-0.6, 0.6, t.y) + 0.08 * sin(t.x * 400.0));
+        metal += light * 0.5 * smoothstep(0.035, 0.0, tube - 0.0);
+        shown = mix(shown, metal, smoothstep(0.045 + point, 0.045 - point, tube));
+        if (tube < point) {
+            // The glass bulges: the picture is stretched towards its corners, and dims there.
+            float2 g = t / float2(0.74, 0.55);
+            float bulge = dot(g, g);
+            float2 q = g * (1.0 + 0.10 * bulge);
+            float3 glass = float3(0.0);
+            if (abs(q.x) < 1.0 && abs(q.y) < 1.0) {
+                // Each colour is a little aside of the others, as on a set that needs a repair.
+                float fringe = 0.006 + 0.012 * s.level;
+                glass = float3(picture(s, q + float2(fringe, 0.0)).r, picture(s, q).g, picture(s, q - float2(fringe, 0.0)).b);
+                // The lines of the tube and its three colours of phosphor.
+                glass *= 0.72 + 0.28 * sin(q.y * 3.14159 * 190.0);
+                float stripe = fract(uv.x * s.resolution.x / 3.0);
+                glass *= mix(float3(1.0), float3(stripe < 0.33 ? 1.25 : 0.85, stripe >= 0.33 && stripe < 0.66 ? 1.25 : 0.85, stripe >= 0.66 ? 1.25 : 0.85), 0.35);
+                glass *= smoothstep(1.0, 0.90, max(abs(q.x), abs(q.y)));
+            }
+            glass *= 1.0 - 0.35 * bulge * bulge;
+            glass += float3(0.035, 0.04, 0.045);
+            // The room in the glass: a pale window high on the left.
+            glass += float3(0.10, 0.11, 0.13) * smoothstep(0.26, 0.0, length((g - float2(-0.55, 0.55)) * float2(1.0, 2.2))) * (0.6 + 0.4 * step(0.02, abs(g.x + 0.55)));
+            glass *= 0.75 + 0.25 * smoothstep(0.0, -0.05, tube);
+            shown = mix(shown, glass, smoothstep(point, -point, tube));
+        }
+        // On the right: the dial of the channels, that of the sound, and the grille of the loudspeaker.
+        for (int i = 0; i < 2; i++) {
+            float2 k = p - float2(0.83, 0.36 - 0.36 * float(i));
+            float far = length(k);
+            float size = i == 0 ? 0.125 : 0.095;
+            float turned = i == 0 ? floor(s.time / 11.0) * 0.8 + smoothstep(0.0, 0.25, fract(s.time / 11.0) * 11.0) * 0.8 : -2.2 + 3.6 * s.level;
+            // Marks round the dial.
+            float around = atan2(k.y, k.x);
+            if (far > size + 0.018 && far < size + 0.04 && fract(around / 6.2831853 * 12.0) < 0.12) { shown = float3(0.62, 0.58, 0.48); }
+            float3 knob = float3(0.11, 0.105, 0.10) * (0.7 + 0.7 * smoothstep(-size, size, k.y - k.x * 0.4));
+            knob += float3(0.5, 0.48, 0.42) * smoothstep(0.016, 0.0, abs(far - size * 0.82)) * 0.5;
+            // Its grip: a bar across it, with a pale line that says where it points.
+            float2 turnedK = float2(k.x * cos(turned) + k.y * sin(turned), -k.x * sin(turned) + k.y * cos(turned));
+            float grip = plate(turnedK, float2(size * 0.24, size * 0.80), size * 0.2);
+            knob = mix(knob, float3(0.18, 0.175, 0.17) * (0.8 + 0.6 * smoothstep(-0.03, 0.03, turnedK.x)), smoothstep(point, -point, grip));
+            if (abs(turnedK.x) < 0.006 && turnedK.y > size * 0.25 && turnedK.y < size * 0.72) { knob = float3(0.85, 0.82, 0.70); }
+            shown *= 0.55 + 0.45 * smoothstep(size, size + 0.035, length(k - float2(0.01, -0.015)));
+            shown = mix(shown, knob, smoothstep(size + point, size - point, far));
+        }
+        float2 grille = p - float2(0.83, -0.40);
+        if (abs(grille.x) < 0.17 && abs(grille.y) < 0.17) {
+            float slot = smoothstep(0.30, 0.18, abs(fract(grille.y * 26.0) - 0.5));
+            shown = mix(shown, float3(0.012), slot * smoothstep(0.17, 0.155, abs(grille.x)));
+            // The cloth behind the slots stirs with the low end.
+            shown += float3(0.10, 0.07, 0.04) * slot * s.bass * exp(-dot(grille, grille) * 60.0);
+        }
+        // The lamp that says the set is on.
+        float lamp = length(p - float2(0.83, -0.16));
+        shown += float3(1.0, 0.25, 0.12) * (smoothstep(0.016, 0.008, lamp) * (0.6 + 0.6 * s.level) + exp(-lamp * 38.0) * 0.25 * (0.4 + s.level));
+        result = mix(result, shown, smoothstep(point, -point, cabinet));
+    }
+    return float4(result, 1.0);
+}

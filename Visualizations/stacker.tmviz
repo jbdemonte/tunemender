@@ -1,7 +1,12 @@
 // tmviz 1
 // name: Falling blocks
 // author: TuneMender
-// about: Blocks rain into a well, column by column: where the music is loud they fall thick and fast and the pile stands high; where it goes quiet the pile sinks. The top of a pile flashes on the beat.
+// about: A game of falling pieces that plays itself: each piece turns, slides and drops into its place, full lines flash and go, and the next piece waits in its box. Under the well, ten columns of blocks rise and fall with the music, which also sets the pace.
+
+constant int LAYOUTS = 8;
+constant int layout[320] = { 3, 0, 0, 0, 0, 6, 5, 5, 1, 1, 3, 2, 2, 2, 6, 6, 6, 5, 5, 1, 3, 3, 4, 2, 7, 7, 8, 8, 9, 1, 4, 4, 4, 7, 7, 8, 8, 9, 9, 9, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 1, 3, 3, 3, 6, 6, 4, 4, 4, 9, 1, 5, 5, 3, 7, 6, 6, 8, 4, 9, 5, 5, 7, 7, 7, 8, 8, 8, 9, 9, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 3, 3, 3, 5, 5, 5, 5, 7, 7, 0, 4, 4, 3, 6, 6, 8, 7, 7, 9, 0, 4, 4, 6, 6, 8, 8, 8, 9, 9, 9, 6, 6, 3, 3, 4, 0, 0, 0, 2, 1, 7, 6, 3, 4, 4, 0, 2, 2, 2, 1, 7, 6, 3, 4, 5, 5, 5, 9, 9, 1, 7, 7, 8, 8, 8, 8, 5, 9, 9, 1, 6, 7, 7, 2, 1, 1, 0, 0, 0, 0, 6, 9, 7, 2, 1, 1, 3, 3, 3, 5, 6, 9, 7, 2, 4, 4, 8, 3, 5, 5, 6, 9, 9, 2, 4, 4, 8, 8, 8, 5, 1, 8, 3, 2, 2, 2, 2, 0, 0, 0, 1, 8, 3, 3, 3, 4, 4, 5, 5, 0, 1, 8, 8, 9, 4, 4, 5, 5, 6, 6, 1, 9, 9, 9, 7, 7, 7, 7, 6, 6, 2, 1, 1, 1, 0, 0, 0, 3, 3, 3, 2, 2, 2, 1, 5, 5, 0, 4, 4, 3, 8, 8, 8, 5, 5, 7, 4, 4, 6, 6, 8, 9, 9, 9, 9, 7, 7, 7, 6, 6, 0, 0, 3, 2, 2, 2, 1, 1, 1, 6, 0, 3, 3, 3, 2, 5, 4, 4, 1, 6, 0, 7, 7, 5, 5, 5, 8, 4, 4, 6, 7, 7, 9, 9, 9, 9, 8, 8, 8, 6 };
+constant int kind[80] = { 0, 4, 3, 4, 4, 5, 2, 6, 6, 2, 0, 3, 0, 3, 3, 6, 5, 4, 4, 3, 4, 0, 0, 3, 1, 0, 6, 6, 2, 2, 4, 0, 4, 3, 5, 3, 4, 4, 0, 1, 0, 1, 0, 2, 1, 2, 0, 4, 3, 4, 3, 0, 0, 3, 6, 6, 1, 0, 4, 4, 3, 3, 3, 3, 6, 6, 1, 3, 4, 0, 3, 3, 2, 2, 5, 4, 0, 6, 3, 0 };
+constant int pivot[80] = { 2, 9, 18, 16, 49, 7, 21, 36, 38, 56, 7, 0, 3, 18, 23, 33, 21, 51, 54, 41, 9, 5, 1, 17, 32, 20, 35, 23, 53, 56, 5, 25, 23, 2, 19, 37, 1, 32, 51, 39, 7, 4, 19, 23, 36, 41, 16, 2, 54, 33, 8, 16, 4, 18, 21, 23, 40, 53, 17, 50, 5, 2, 16, 8, 23, 20, 40, 53, 32, 50, 0, 7, 4, 18, 23, 36, 25, 33, 54, 51 };
 
 static float chance(float2 cell) { return fract(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453); }
 
@@ -13,45 +18,94 @@ static float3 block(float2 inside, float3 colour) {
     return colour * bevel * smoothstep(0.5, 0.46, edge);
 }
 
+static float3 tint(int which) { return hue(float(which) / 7.0 + 0.03) * 0.85 + 0.10; }
+
+// Which piece of a layout covers a cell of its ten by four cells; -1 outside.
+static int piece(int which, int x, int y) {
+    if (x < 0 || x > 9 || y < 0 || y > 3) { return -1; }
+    return layout[which * 40 + y * 10 + x];
+}
+
 float4 scene(Scene s, float2 uv) {
-    float rows = 24.0;
-    float columns = clamp(floor(rows * s.aspect * 0.62 / 2.0) * 2.0, 10.0, 24.0);
-    // The well stands in the middle of the page; a block is a square.
-    float2 q = float2((uv.x - 0.5) * s.aspect * rows + columns * 0.5, uv.y * rows - 1.0);
+    float rows = 28.0;
+    float2 q = float2((uv.x - 0.5) * s.aspect * rows + 5.0, uv.y * rows - 9.0);
     float2 cell = floor(q);
     float2 inside = fract(q) - 0.5;
+    int cx = int(cell.x), cy = int(cell.y);
     float3 result = float3(0.02, 0.02, 0.05) + hue(0.65 + s.time * 0.01) * 0.05 * (1.0 - uv.y);
-    if (cell.x < 0.0 || cell.x >= columns || cell.y < 0.0) {
-        // The wall of the well: grey blocks.
-        if (cell.x >= -1.0 && cell.x <= columns && cell.y >= -1.0 && cell.y < rows - 2.0) { result = block(inside, float3(0.20, 0.21, 0.26)); }
+
+    // The game: twelve steps to a game, ten pieces then the lines that flash and go.
+    float t = (s.time * 0.8 + s.flow * 0.5) / 1.5;
+    float game = floor(t / 12.0);
+    int stage = int(floor(t - game * 12.0));
+    float f = fract(t);
+    int which = int(chance(float2(game, 3.0)) * float(LAYOUTS)) % LAYOUTS;
+    bool mirrored = chance(float2(game, 5.0)) > 0.5;
+    int after = int(chance(float2(game + 1.0, 3.0)) * float(LAYOUTS)) % LAYOUTS;
+    bool afterMirrored = chance(float2(game + 1.0, 5.0)) > 0.5;
+
+    // Under the well, the columns of the music.
+    if (cx >= 0 && cx < 10 && cy <= -2) {
+        float band = (float(cx) + 0.5) / 10.0 * 0.85;
+        float loud = spectrum(s, band);
+        float tall = floor(peak(s, band) * 6.99);
+        float up = cell.y + 9.0;
+        if (up >= 0.0 && up <= tall) {
+            float3 colour = hue(0.55 + 0.045 * float(cx) + 0.03 * up + s.time * 0.02);
+            result = block(inside, colour) * (0.45 + 0.9 * loud);
+            if (up == tall) { result = mix(result, block(inside, float3(1.0)), 0.6 * s.beat); }
+        }
+        return float4(result, 1.0);
+    }
+    // The box of the next piece, right of the well.
+    float2 box = q - float2(14.5, 12.5);
+    if (abs(box.x) < 3.0 && abs(box.y) < 3.0) {
+        result = float3(0.01, 0.01, 0.025);
+        if (max(abs(box.x), abs(box.y)) > 2.82) { result = float3(0.20, 0.21, 0.26); }
+        int next = stage + 1, from = which;
+        bool flip = mirrored;
+        if (next >= 10) { next = 0; from = after; flip = afterMirrored; }
+        int centre = pivot[from * 10 + next];
+        float2 shown = floor(box + float2(0.5, 0.5));
+        int x = (centre % 16) + int(shown.x) * (flip ? -1 : 1), y = (centre / 16) + int(shown.y);
+        if (piece(from, x, y) == next) { result = block(fract(box + 0.5) - 0.5, tint(kind[from * 10 + next])); }
+        return float4(result, 1.0);
+    }
+    if (cx < 0 || cx > 9 || cy < 0 || cy > 17) {
+        // The wall of the well: grey blocks on its sides and under it.
+        if (cx >= -1 && cx <= 10 && cy >= -1 && cy <= 17) { result = block(inside, float3(0.20, 0.21, 0.26)); }
         return float4(result, 1.0);
     }
     result = float3(0.01, 0.01, 0.025) + float3(0.03) * smoothstep(0.46, 0.5, max(abs(inside.x), abs(inside.y)));
-    float band = abs((cell.x + 0.5) / columns - 0.5) * 1.8;
-    float loud = spectrum(s, band);
-    float pile = floor(peak(s, band) * (rows - 6.0) * 0.95) + 1.0;
-    float3 colour = hue(chance(float2(cell.x, 1.0)) * 0.2 + 0.07 * cell.y + s.time * 0.01);
-    if (cell.y < pile) {
-        result = block(inside, colour) * (0.40 + 0.75 * loud);
-        // The top of the pile flashes white on the beat.
-        result = mix(result, block(inside, float3(1.0)), 0.7 * s.beat * step(pile - 1.5, cell.y));
-    } else {
-        // Above the pile, blocks on their way down. They fall smoothly, speeding up as things do, and
-        // the louder the column, the more of them there are and the faster they come.
-        float top = rows - 2.5;
-        float many = 1.0 + floor(loud * 3.2);
-        for (int i = 0; i < 4; i++) {
-            float k = float(i);
-            if (k >= many) { break; }
-            float fall = fract(s.time * (0.35 + 0.9 * loud) + s.flow * 0.2 + chance(float2(cell.x, 9.0)) + k / many);
-            float height = mix(top, pile - 0.5, fall * fall);
-            float2 within = float2(inside.x, q.y - height - 0.5);
-            if (abs(within.y) < 0.5) {
-                float3 falling = hue(chance(float2(cell.x, floor(s.time * (0.35 + 0.9 * loud) + k / many))) + 0.5);
-                result = block(within, falling) * (0.7 + 0.5 * loud);
-            }
-            // A streak behind it, so that the eye follows the fall.
-            if (within.y > 0.5 && within.y < 2.5 * fall + 0.5) { result += hue(0.6) * 0.10 * (1.0 - (within.y - 0.5) / (2.5 * fall + 0.01)) * smoothstep(0.5, 0.2, abs(inside.x)); }
+    int lx = mirrored ? 9 - cx : cx;
+    // What has landed.
+    int here = piece(which, lx, cy);
+    if (here >= 0 && here < stage) {
+        float3 colour = tint(kind[which * 10 + here]) * (0.75 + 0.35 * s.level);
+        if (stage == 10) {
+            // Four full lines: they flash.
+            colour = mix(colour, float3(1.0), step(0.5, fract(f * 4.0)));
+        } else if (stage == 11) {
+            // Then they go, from the middle outwards.
+            colour *= smoothstep(f * 6.0 - 0.6, f * 6.0, abs(float(cx) - 4.5));
+        } else if (here == stage - 1) {
+            // The piece that has just landed is still bright.
+            colour = mix(float3(1.0), colour, smoothstep(0.0, 0.35, f));
+        }
+        result = block(inside, colour);
+    }
+    // The piece that falls: it turns first, then slides over its place, and drops row by row.
+    if (stage < 10) {
+        float fall = min(f / 0.82, 1.0);
+        int centre = pivot[which * 10 + stage];
+        int px = centre % 16, py = centre / 16;
+        int down = int(floor((1.0 - fall) * 14.0 + 0.5));
+        int aside = int(floor(float(4 - px) * clamp(1.0 - (fall - 0.25) / 0.4, 0.0, 1.0) + 0.5));
+        int turns = int(ceil(floor(chance(float2(game, float(stage) + 11.0)) * 4.0) * clamp(1.0 - fall / 0.28, 0.0, 1.0)));
+        int rx = lx - aside - px, ry = cy - down - py;
+        for (int i = 0; i < turns; i++) { int kept = rx; rx = ry; ry = -kept; }
+        if (piece(which, px + rx, py + ry) == stage) {
+            result = block(inside, tint(kind[which * 10 + stage]) * (0.9 + 0.5 * s.beat));
         }
     }
     return float4(result, 1.0);

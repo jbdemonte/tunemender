@@ -448,6 +448,8 @@ struct PanelContent: View {
                 Label(visual.scene(panel?.shownScene)?.name ?? "", systemImage: panel?.mode == .follow ? "link" : (panel?.mode == .own ? "shuffle" : "square.grid.2x2.fill"))
                     .font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
+                    // One width for every name: the buttons beside it stay where they are from scene to scene.
+                    .frame(width: 150, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(.black.opacity(0.5), in: Capsule())
                     .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }

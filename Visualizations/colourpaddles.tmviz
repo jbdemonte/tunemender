@@ -1,0 +1,84 @@
+// tmviz 1
+// name: Bat and ball in colour
+// author: TuneMender
+// about: The oldest game of all on a colour set: the bats, the ball, the net and the walls each take a colour that the music turns, and every hit of the beat washes the court with light. The score is the time of the track.
+
+// A figure in big square points, three wide and five tall, as on the first game consoles. q goes from 0 to 1 across its box.
+static float figure(int n, float2 q) {
+    if (q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) { return 0.0; }
+    const int all[10] = { 31599, 11415, 29671, 29647, 23497, 31183, 31215, 29257, 31727, 31695 };
+    int column = int(q.x * 3.0), row = int((1.0 - q.y) * 5.0);
+    return float((all[clamp(n, 0, 9)] >> (14 - (row * 3 + column))) & 1);
+}
+
+// A value that goes from 0 to 1 and back, at a steady pace.
+static float bounce(float t) { return abs(fract(t * 0.5) * 2.0 - 1.0); }
+
+static float2 ball(Scene s, float t, float columns, float rows) {
+    return floor(float2(6.0 + bounce(t * 0.83) * (columns - 13.0), 4.0 + bounce(t * 1.31 + 0.3) * (rows - 16.0)));
+}
+
+float4 scene(Scene s, float2 uv) {
+    float rows = 72.0, columns = floor(rows * s.aspect);
+    float2 cell = floor(uv * float2(columns, rows));
+    float turn = s.time * 0.03 + s.flow * 0.02;
+    // The court: dark, washed by the colour of the moment, more so on the beat and where the music is loud.
+    float3 result = float3(0.012, 0.010, 0.030);
+    float across = cell.x / columns;
+    result += hue(turn + 0.35 * across) * (0.07 + 0.12 * s.beat + 0.10 * spectrum(s, abs(across - 0.5) * 1.6) * (1.0 - abs(cell.y / rows - 0.45) * 1.6));
+    float3 lit = float3(0.0);
+    // The net: a broken line down the middle, one colour a piece, as high as the music is loud.
+    float middle = floor(columns * 0.5);
+    if (cell.x == middle && fmod(cell.y, 4.0) < 2.0 && cell.y > 1.0 && cell.y < rows - 9.0) {
+        float up = (cell.y - 1.0) / (rows - 10.0);
+        lit = hue(turn + 0.5 + up * 0.6) * (0.35 + 0.9 * step(abs(up - 0.5) * 2.0, s.level * 1.3));
+    }
+    // The walls: a rainbow that the music lights from the middle outwards.
+    float loud = spectrum(s, abs(across - 0.5) * 1.8);
+    if (cell.y == 1.0 || cell.y == 0.0 || cell.y == rows - 9.0 || cell.y == rows - 8.0) { lit = hue(turn + across) * (0.25 + 1.0 * loud); }
+    // Under the top wall and over the bottom one, columns of the music, short and faint.
+    float tall = floor(loud * 7.0);
+    if ((cell.y > 1.0 && cell.y < 2.0 + tall) || (cell.y < rows - 9.0 && cell.y > rows - 10.0 - tall)) { lit = max(lit, hue(turn + across) * 0.22); }
+    // The score, on top: minutes on the left, seconds on the right, each side in the colour of its bat.
+    int whole = int(floor(s.position));
+    int minutes = (whole / 60) % 100, seconds = whole % 60;
+    float3 leftColour = hue(turn + 0.02) * 0.9 + 0.15, rightColour = hue(turn + 0.52) * 0.9 + 0.15;
+    float2 q = float2(cell.x - middle + 0.5, cell.y - (rows - 6.0) + 0.5) / float2(3.0, 5.0);
+    lit = max(lit, leftColour * (figure(minutes / 10, q + float2(3.4, 0.0)) + figure(minutes % 10, q + float2(1.9, 0.0))));
+    lit = max(lit, rightColour * (figure(seconds / 10, q - float2(1.2, 0.0)) + figure(seconds % 10, q - float2(2.7, 0.0))));
+    // The ball takes the colour of the bat that sent it, and leaves a long tail that fades through the colours.
+    float t = s.time * 0.9 + s.flow * 0.5;
+    float towards = bounce(t * 0.83);
+    bool rightwards = fract(t * 0.83 * 0.5) < 0.5;
+    float3 ballColour = mix(rightwards ? leftColour : rightColour, float3(1.0), 0.35 + 0.5 * s.beat);
+    for (int i = 0; i < 9; i++) {
+        float2 b = cell - ball(s, t - float(i) * 0.04, columns, rows);
+        if (b.x >= 0.0 && b.x < 2.0 && b.y >= 0.0 && b.y < 2.0) {
+            lit = max(lit, i == 0 ? ballColour * 1.4 : hue(turn + 0.08 * float(i) + (rightwards ? 0.02 : 0.52)) * (0.75 - 0.08 * float(i)));
+        }
+    }
+    // The bats follow the ball when it comes to them, and are as long as their half of the music is loud.
+    float2 now = ball(s, t, columns, rows);
+    for (int side = 0; side < 2; side++) {
+        float x = side == 0 ? 3.0 : columns - 5.0;
+        float near = side == 0 ? 1.0 - towards : towards;
+        float rest = rows * 0.42 + 8.0 * sin(s.time * 0.6 + float(side) * 2.0);
+        float y = floor(mix(rest, now.y + 1.0, smoothstep(0.2, 0.75, near)));
+        float power = side == 0 ? s.bass : s.treble;
+        float reach = 4.0 + floor(6.0 * power);
+        if (cell.x >= x && cell.x < x + 2.0 && abs(cell.y - y) <= reach && cell.y > 1.0 && cell.y < rows - 9.0) {
+            // Each bat is a short rainbow round its own colour, white when the ball is on it.
+            float hit = smoothstep(0.93, 1.0, near);
+            lit = mix(hue(turn + (side == 0 ? 0.02 : 0.52) + 0.012 * (cell.y - y)) * (0.8 + 0.7 * power), float3(1.6), hit);
+        }
+        // Its light on the court beside it.
+        float away = abs(cell.x - x - 0.5) / columns;
+        result += (side == 0 ? leftColour : rightColour) * 0.10 * power * exp(-away * 9.0) * exp(-abs(cell.y - y) / rows * 5.0);
+    }
+    result += lit * (1.0 + 0.3 * s.beat);
+    float2 inside = abs(fract(uv * float2(columns, rows)) - 0.5);
+    result *= smoothstep(0.5, 0.42, max(inside.x, inside.y)) * 0.2 + 0.8;
+    // The glass of the old set: darker in its corners.
+    result *= 1.0 - 0.45 * pow(length((uv - 0.5) * 1.9), 4.0);
+    return float4(result, 1.0);
+}
