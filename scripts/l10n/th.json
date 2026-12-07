@@ -329,6 +329,8 @@
   "Do not unplug the collection's disk or share": "อย่าถอดดิสก์หรือที่แชร์ของคอลเลกชัน",
   "Done": "เสร็จสิ้น",
   "Downloading…": "กำลังดาวน์โหลด…",
+  "Drag to move the list; double-click to put it back": "ลากเพื่อย้ายรายการ ดับเบิลคลิกเพื่อวางกลับที่เดิม",
+  "Drag to resize the list": "ลากเพื่อปรับขนาดรายการ",
   "Drive": "ไดรฟ์",
   "Drop a folder\nor click": "วางโฟลเดอร์\nหรือคลิก",
   "Drop a music folder on the window, or add one.": "วางโฟลเดอร์เพลงบนหน้าต่าง หรือเพิ่มโฟลเดอร์",

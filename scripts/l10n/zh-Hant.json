@@ -329,6 +329,8 @@
   "Do not unplug the collection's disk or share": "請勿拔除收藏所在的磁碟或共享",
   "Done": "完成",
   "Downloading…": "正在下載…",
+  "Drag to move the list; double-click to put it back": "拖移以移動列表；按兩下可放回原處",
+  "Drag to resize the list": "拖移以調整列表大小",
   "Drive": "儲存裝置",
   "Drop a folder\nor click": "拖入檔案夾\n或按一下",
   "Drop a music folder on the window, or add one.": "將音樂檔案夾拖到視窗上，或加入一個。",

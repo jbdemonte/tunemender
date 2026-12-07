@@ -316,6 +316,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 struct QueueList: View {
     @EnvironmentObject var player: Player
     @Binding var shown: Bool
+    /// The size asked for, where the list can be resized; its own otherwise.
+    var size: CGSize?
     @State private var hovered: Int?
 
     var body: some View {
@@ -364,7 +366,7 @@ struct QueueList: View {
                 .onChange(of: player.index) { _, index in withAnimation { proxy.scrollTo(index, anchor: .center) } }
             }
         }
-        .frame(width: 380, height: min(CGFloat(player.queue.count) * 44 + 60, 460))
+        .frame(width: size?.width ?? 380, height: size?.height ?? min(CGFloat(player.queue.count) * 44 + 60, 460))
     }
 }
 

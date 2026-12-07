@@ -329,6 +329,8 @@
   "Do not unplug the collection's disk or share": "컬렉션의 디스크나 공유를 분리하지 마십시오",
   "Done": "완료",
   "Downloading…": "다운로드 중…",
+  "Drag to move the list; double-click to put it back": "드래그하여 목록을 이동하고, 이중 클릭하면 제자리로 돌아갑니다",
+  "Drag to resize the list": "드래그하여 목록 크기 조절",
   "Drive": "드라이브",
   "Drop a folder\nor click": "폴더를 끌어다 놓거나\n클릭하십시오",
   "Drop a music folder on the window, or add one.": "음악 폴더를 윈도우에 놓거나 추가하세요.",

@@ -329,6 +329,8 @@
   "Do not unplug the collection's disk or share": "コレクションのディスクや共有を取り外さないでください",
   "Done": "完了",
   "Downloading…": "ダウンロード中…",
+  "Drag to move the list; double-click to put it back": "ドラッグでリストを移動、ダブルクリックで元の位置に戻します",
+  "Drag to resize the list": "ドラッグでリストのサイズを変更",
   "Drive": "ドライブ",
   "Drop a folder\nor click": "フォルダをドロップ\nまたはクリック",
   "Drop a music folder on the window, or add one.": "ミュージックフォルダをウインドウにドロップするか、追加してください。",

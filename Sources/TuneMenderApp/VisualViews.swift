@@ -107,12 +107,6 @@ struct NowPlayingView: View {
                                 }
                                 .allowsHitTesting(false)
                             }
-                            // The list floats over the scene when the window is wide enough; it is in the bar otherwise.
-                            if geometry.size.width >= 960 {
-                                QueueList(shown: .constant(true))
-                                    .background(.black.opacity(0.1 + 0.85 * visual.dim), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.1)) }
-                            }
                         }
                         // The controls of the player are here, on the scene: the bar below is put away.
                         HStack(spacing: 16) {
@@ -125,7 +119,7 @@ struct NowPlayingView: View {
                             }
                             if !model.isBusy {
                                 HStack(spacing: 2) {
-                                    if geometry.size.width < 960 {
+                                    if geometry.size.width < 720 {
                                         PlayerButton(icon: "list.bullet", tint: showsQueue ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) { showsQueue.toggle() }
                                             .keyboardShortcut("l")
                                             .popover(isPresented: $showsQueue, arrowEdge: .top) {
@@ -138,10 +132,17 @@ struct NowPlayingView: View {
                         }
                     }
                     .padding(24)
+                    // The list floats over the scene when the window is wide enough; it is behind a button otherwise.
+                    .overlay {
+                        if geometry.size.width >= 720 {
+                            FloatingQueue(page: CGSize(width: geometry.size.width, height: geometry.size.height + geometry.safeAreaInsets.top), top: geometry.safeAreaInsets.top)
+                        }
+                    }
                     // The words stay under the buttons of the window.
                     .padding(.top, max(0, geometry.safeAreaInsets.top - 14))
                     .environment(\.colorScheme, .dark)
                 }
+                .coordinateSpace(name: "page")
                 // The scene goes up to the top of the window: no bar, no title over it.
                 .ignoresSafeArea(.container, edges: .top)
             }
@@ -153,6 +154,73 @@ struct NowPlayingView: View {
             .onAppear { visual.watch(true) }
             .onDisappear { visual.watch(false); if !visual.stage { visual.picker = false } }
         }
+    }
+}
+
+/// The list of the tracks over the scene: dragged by its title, resized by its corner, and it
+/// remembers where it was left. A double click on the title puts it back.
+private struct FloatingQueue: View {
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var visual: Visual
+    let page: CGSize
+    let top: CGFloat
+    @AppStorage("queueLeft") private var left = -1.0
+    @AppStorage("queueTop") private var upper = -1.0
+    @AppStorage("queueWidth") private var width = 380.0
+    @AppStorage("queueHeight") private var height = 0.0
+    @State private var start: CGRect?
+    @State private var hovered = false
+
+    /// Where the list is, kept inside the page whatever was stored and whatever the window became.
+    private var frame: CGRect {
+        // Until it is moved, the list leaves the title of the track readable in a narrow window.
+        let most = left < 0 ? max(260, page.width * 0.4) : page.width - 16
+        let w = min(max(width, 260), most)
+        let wanted = height > 0 ? height : min(CGFloat(player.queue.count) * 44 + 60, 460)
+        let h = min(max(wanted, 150), page.height - top - 16)
+        let x = left < 0 ? page.width - 24 - w : left
+        let y = upper < 0 ? page.height - 130 - h : upper
+        return CGRect(x: min(max(x, 8), page.width - w - 8), y: min(max(y, top + 8), page.height - h - 8), width: w, height: h)
+    }
+
+    var body: some View {
+        let frame = frame
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        QueueList(shown: .constant(true), size: frame.size)
+            .background(.black.opacity(0.1 + 0.85 * visual.dim), in: shape)
+            .overlay { shape.strokeBorder(.white.opacity(hovered ? 0.3 : 0.1)) }
+            // The title is the handle.
+            .overlay(alignment: .top) {
+                Color.clear.frame(height: 40).contentShape(Rectangle())
+                    .gesture(DragGesture(coordinateSpace: .named("page"))
+                        .onChanged { drag in
+                            let from = start ?? frame
+                            start = from
+                            left = from.minX + drag.translation.width
+                            upper = from.minY + drag.translation.height
+                        }
+                        .onEnded { _ in start = nil; left = self.frame.minX; upper = self.frame.minY })
+                    .onTapGesture(count: 2) { left = -1; upper = -1; width = 380; height = 0 }
+                    .help(L("Drag to move the list; double-click to put it back"))
+            }
+            // The corner resizes.
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(90))
+                    .foregroundStyle(.white.opacity(hovered ? 0.8 : 0.3))
+                    .frame(width: 22, height: 22).contentShape(Rectangle())
+                    .gesture(DragGesture(coordinateSpace: .named("page"))
+                        .onChanged { drag in
+                            let from = start ?? frame
+                            start = from
+                            left = from.minX; upper = from.minY
+                            width = max(260, min(from.width + drag.translation.width, page.width - from.minX - 8))
+                            height = max(150, min(from.height + drag.translation.height, page.height - from.minY - 8))
+                        }
+                        .onEnded { _ in start = nil })
+                    .help(L("Drag to resize the list"))
+            }
+            .onHover { hovered = $0 }
+            .position(x: frame.midX, y: frame.midY)
     }
 }
 
