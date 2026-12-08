@@ -1294,6 +1294,13 @@ struct LibraryBrowser: View {
             .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
             PopMenu(items: refreshItems) { Label(L("Refresh"), systemImage: "arrow.clockwise") }
                 .help(L("Look for albums added or changed; only new files are read again"))
+            // What is shown, in any order: music for a while without choosing.
+            Button {
+                let shown = store.mode == .albums || !store.search.isEmpty ? store.visible(onCard: store.onCard) : store.albums
+                player.play(tracks: shown.flatMap(\.tracks), id: "shuffle", name: library.name, cover: nil, shuffled: true, mixed: true)
+            } label: { Label(L("Shuffle"), systemImage: "shuffle").labelStyle(.iconOnly).frame(height: 18) }
+                .buttonStyle(.pill(.secondary))
+                .help(L("Play the albums shown, in a random order"))
         }
         .buttonStyle(.pill)
     }
@@ -1436,6 +1443,7 @@ struct LibraryBrowser: View {
                     .help(L("These albums are one: the choice is remembered, the files are not modified"))
             }
             Button(L("Deselect all")) { store.selected = [] }.disabled(chosen.isEmpty)
+            AddToButton(tracks: { chosen.flatMap(\.tracks) }, disabled: chosen.isEmpty)
             SendButton(disabled: chosen.isEmpty, help: L("Copy these albums to the drive")) { store.send(chosen.map(\.id), to: $0) }
         }
         .controlSize(.regular)
@@ -1548,6 +1556,7 @@ struct LibraryAlbumPage: View {
                 else { Label(L("Play"), systemImage: "play.fill") }
             }
             SendButton(done: onCard, help: L("Copy this album to the drive, converted and fixed according to the profile")) { store.send([album.id], to: $0) }
+            AddToButton(tracks: { album.tracks })
             PopMenu(items: [
                 PopItem(title: L("Show in Finder"), icon: "folder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: album.root)]) },
             ] + (album.ownCoverHash.isEmpty ? [
@@ -1723,5 +1732,9 @@ struct LibraryTrackRow: View {
         .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .onHover { hovered = $0 }
         .help(track.path)
+        .contextMenu {
+            Button(L("Play")) { player.play(track.url, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
+            AddToMenu(tracks: { [track] })
+        }
     }
 }

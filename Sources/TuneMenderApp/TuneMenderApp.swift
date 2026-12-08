@@ -65,6 +65,7 @@ struct TuneMenderApp: App {
                 .environmentObject(model.transfer.meter)
                 .environmentObject(model.library)
                 .environmentObject(model.transfer)
+                .environmentObject(model.playlists)
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Color.brand)
         }
@@ -380,6 +381,7 @@ struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var visual: Visual
+    @EnvironmentObject var playlists: Playlists
     @Environment(\.openSettings) private var openSettings
     @State private var dropTargeted = false
 
@@ -436,6 +438,13 @@ struct ContentView: View {
                 else { model.player.visual.setStage(true, windowed: true) }
                 if wanted.hasPrefix("stage+") { model.player.visual.picker = true }
             }
+            if environment["TUNEMENDER_SHOW"] == "playlist" {
+                // Makes a playlist of the whole collection, shows it and plays it.
+                for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
+                if model.playlists.all.isEmpty { model.playlists.create(with: model.library.albums.flatMap(\.tracks), named: "Saturday night") }
+                model.playlists.open = model.playlists.all.first?.id
+                if let list = model.playlists.all.first { model.playlists.play(list, from: list.entries.dropFirst(2).first) }
+            }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -470,6 +479,9 @@ struct ContentView: View {
             .overlay { dropHighlight }
             .onDrop(of: Drops.types, isTargeted: $dropTargeted, perform: handleDrop)
             .modifier(SheetsModifier())
+            // Going to an album, an artist or another collection leaves the page of a playlist.
+            .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil } }
+            .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil } }
             // The name of the page is its large title: the bar of the window does not say it again.
             .navigationTitle("TuneMender")
     }
@@ -480,6 +492,8 @@ struct ContentView: View {
         } detail: {
             if visual.expanded, model.player.current != nil {
                 NowPlayingView()
+            } else if let list = playlists.playlist(playlists.open) {
+                PlaylistPage(list: list).id(list.id)
             } else if let active = library.active {
                 if let album = library.albums.first(where: { $0.id == library.openAlbum }) {
                     LibraryAlbumPage(album: album).id(album.id)
@@ -774,6 +788,7 @@ struct SidebarView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var transfer: TransferQueue
     @EnvironmentObject var meter: TransferMeter
+    @EnvironmentObject var playlists: Playlists
     @Environment(\.openSettings) private var openSettings
     @State private var cardTargeted = false
     /// The drive of the left column albums are being dragged over.
@@ -810,12 +825,12 @@ struct SidebarView: View {
     }
 
     private func libraryCard(_ item: LibraryInfo) -> some View {
-        let active = library.activeID == item.id
+        let active = library.activeID == item.id && playlists.open == nil
         let connected = library.isConnected(item)
         let places = library.sources(of: item).count
         let facts = [library.bytes(item).map(AppModel.size), counted(places, "location", "locations")].compactMap { $0 }
         // From the large player too, a click on the collection goes back to its albums.
-        return Button { library.activeID = item.id; library.openAlbum = nil; model.player.visual.expanded = false } label: {
+        return Button { library.activeID = item.id; library.openAlbum = nil; playlists.open = nil; model.player.visual.expanded = false } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? Color.collection : .gray)
@@ -983,6 +998,11 @@ struct SidebarView: View {
                 .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
                 }
 
+                if !library.connected.isEmpty {
+                    title(L("Playlists")).padding(.top, 8)
+                    SidebarPlaylists()
+                }
+
                 title(L("Drive")).padding(.top, 8)
                 if model.volumes.isEmpty {
                     Label(L("No drive connected"), systemImage: "sdcard").font(.callout).foregroundStyle(.secondary)
@@ -993,10 +1013,11 @@ struct SidebarView: View {
                     sourceCard(name: volume.name, detail: dropVolume == volume.url ? L("Drop to send")
                                    : detail(volume),
                                icon: volume.kind.icon,
-                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil,
+                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
                                eject: { model.eject(volume.url) }) {
-                        let shown = isOpen(volume.url) && library.activeID == nil
+                        let shown = isOpen(volume.url) && library.activeID == nil && playlists.open == nil
                         library.activeID = nil
+                        playlists.open = nil
                         if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume: volume) }
                     }
                     .help(volume.technical)
@@ -1015,6 +1036,7 @@ struct SidebarView: View {
                                url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
                         library.activeID = nil
+                        playlists.open = nil
                     }
                         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.green, lineWidth: cardTargeted ? 3 : 0) }
                         .onDrop(of: [.text], isTargeted: $cardTargeted) { providers in receive(providers) }

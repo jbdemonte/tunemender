@@ -286,6 +286,7 @@ struct LibraryGenrePage: View {
                         Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
                     }
                     SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
+                    AddToButton(tracks: { shown.flatMap(\.tracks) })
                 }
                 // The precise genres written in the files of this family.
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -353,6 +354,7 @@ struct LibraryArtistPage: View {
                         Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
                     }
                     SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(own.map(\.id), to: $0) }
+                    AddToButton(tracks: { own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks) })
                 }
                 HStack(spacing: 26) {
                     FilterTab(title: L("Albums"), count: own.count, selected: !(showsGuest && !guest.isEmpty)) { showsGuest = false }
@@ -571,6 +573,8 @@ struct AlbumCarry: ViewModifier {
             .contextMenu {
                 Button(L("Open")) { store.openAlbum = album.id }
                 Button(L("Play")) { player.play(in: album, cover: store.image(album.coverHash)) }
+                AddToMenu(tracks: { store.albums.filter { carried.contains($0.id) }.flatMap(\.tracks) })
+                Divider()
                 if model.destinations.count > 1 {
                     ForEach(model.destinations) { place in
                         Button(L("Send to “%@”", "\(place.label)")) { store.send(carried, to: place) }

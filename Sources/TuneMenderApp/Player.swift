@@ -26,6 +26,25 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
     @Published var error: String?
 
+    /// In which order the queue is played. Shuffling lays an order over the queue and leaves it as it is.
+    @Published private(set) var order = PlayOrder(count: 0)
+    @Published var shuffles = UserDefaults.standard.bool(forKey: "playerShuffle") {
+        didSet {
+            guard shuffles != oldValue else { return }
+            UserDefaults.standard.set(shuffles, forKey: "playerShuffle")
+            var generator = SystemRandomNumberGenerator()
+            if shuffles { order.shuffle(first: current == nil ? nil : index, using: &generator) } else { order.straighten() }
+            if audio != nil { preloadNeighbours() }
+        }
+    }
+    @Published var again = PlayOrder.Again(rawValue: UserDefaults.standard.string(forKey: "playerRepeat") ?? "") ?? .off {
+        didSet { UserDefaults.standard.set(again.rawValue, forKey: "playerRepeat") }
+    }
+    /// The album and the cover of a track of the collection: a queue put together by hand mixes albums.
+    var lookup: ((URL) -> (album: String, cover: CGImage?)?)?
+    /// True once the queue holds more than what one album, artist or genre gave.
+    private var mixed = false
+
     /// True while the file of the track asked for is being fetched (a network share takes a moment).
     @Published private(set) var isLoading = false
 
@@ -109,7 +128,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     static func canPlay(_ track: Track) -> Bool { track.kind != .ogg }
 
     var current: Track? { (audio == nil && !isLoading) || !queue.indices.contains(index) ? nil : queue[index] }
-    var hasNext: Bool { queue.indices.dropFirst(index + 1).contains { Player.canPlay(queue[$0]) } }
+    var hasNext: Bool { order.hasNext(after: index, again: again == .all ? .all : .off) { Player.canPlay(queue[$0]) } }
 
     func isCurrent(_ track: Track) -> Bool { current?.url == track.url }
 
@@ -120,6 +139,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             ?? tracks.firstIndex(where: Player.canPlay)
         guard let first else { error = L("No playable track in this album."); return }
         queue = tracks
+        mixed = false
+        order = PlayOrder(count: tracks.count, shuffled: shuffles, first: first)
         albumFolder = album.folder
         libraryAlbumID = nil
         cover = nil
@@ -133,11 +154,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     /// Plays tracks of the collection one after the other: an album, or all the albums of an artist.
-    func play(_ url: URL? = nil, tracks list: [LibraryTrack], id: String, name: String, cover: CGImage?) {
+    /// `shuffled` turns the shuffle on and starts anywhere; `mixed` says the tracks come from several
+    /// albums, each then shown with its own cover.
+    func play(_ url: URL? = nil, tracks list: [LibraryTrack], id: String, name: String, cover: CGImage?, shuffled: Bool = false, mixed: Bool = false) {
         let tracks = list.compactMap(\.asTrack)
-        let first = url.flatMap { wanted in tracks.firstIndex { $0.url == wanted } } ?? tracks.firstIndex(where: Player.canPlay)
+        let playable = tracks.indices.filter { Player.canPlay(tracks[$0]) }
+        let first = url.flatMap { wanted in tracks.firstIndex { $0.url == wanted } } ?? (shuffled ? playable.randomElement() : playable.first)
         guard let first else { error = L("No playable track."); return }
+        if shuffled { shuffles = true }
         queue = tracks
+        self.mixed = mixed
+        order = PlayOrder(count: tracks.count, shuffled: shuffles, first: first)
         albumFolder = nil
         libraryAlbumID = id
         self.cover = cover
@@ -147,12 +174,80 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func isCurrent(_ url: URL) -> Bool { current?.url == url }
 
+    // MARK: The queue, changed while it plays
+
+    /// Puts `tracks` right after the one being played, or starts them when nothing plays.
+    func playNext(_ list: [LibraryTrack]) { add(list, next: true) }
+    /// Puts `tracks` at the end of the queue, or starts them when nothing plays.
+    func enqueue(_ list: [LibraryTrack]) { add(list, next: false) }
+
+    private func add(_ list: [LibraryTrack], next: Bool) {
+        let tracks = list.compactMap(\.asTrack)
+        guard !tracks.isEmpty else { return }
+        guard current != nil else {
+            play(tracks: list, id: "queue", name: "", cover: nil, mixed: true)
+            return
+        }
+        if !mixed { mixed = true; refreshAlbum() }
+        let place = next ? index + 1 : queue.count
+        queue.insert(contentsOf: tracks, at: place)
+        order.inserted(at: place, count: tracks.count, after: next ? index : nil)
+        // What plays is not an album any more: nothing in the grids is marked as playing.
+        libraryAlbumID = "queue"
+        albumFolder = nil
+        preloadNeighbours()
+    }
+
+    /// Takes a track out of the queue. The one being played gives way to the next.
+    func remove(at target: Int) {
+        guard queue.indices.contains(target) else { return }
+        if target == index {
+            var ahead = order
+            let following = ahead.next(after: index, again: .off) { Player.canPlay(queue[$0]) }
+            guard let following else { stop(); return }
+            start(at: following)
+        }
+        queue.remove(at: target)
+        order.removed(at: target)
+        if target < index { index -= 1 }
+        preloadNeighbours()
+    }
+
+    /// Moves a track of the queue before the one at `destination`.
+    func move(from source: Int, to destination: Int) {
+        guard queue.indices.contains(source), destination >= 0, destination <= queue.count else { return }
+        let playing = queue[index].url, at = index
+        let marks = PlayOrder.moved(Array(queue.indices), from: source, to: destination)
+        queue = marks.map { queue[$0] }
+        order.moved(from: source, to: destination)
+        index = marks.firstIndex(of: at) ?? queue.firstIndex { $0.url == playing } ?? index
+        preloadNeighbours()
+    }
+
+    /// Forgets what was to be played after the current track.
+    func clearRest() {
+        guard current != nil else { return }
+        let keep = queue[index]
+        queue = [keep]
+        index = 0
+        order = PlayOrder(count: 1, shuffled: shuffles, first: 0)
+        preloadNeighbours()
+    }
+
+    /// The album and the cover follow the track when the queue mixes albums.
+    private func refreshAlbum() {
+        guard mixed, queue.indices.contains(index), let found = lookup?(queue[index].url) else { return }
+        albumName = found.album
+        cover = found.cover
+    }
+
     private func start(at newIndex: Int) {
         isScrubbing = false
         audio?.stop()
         audio = nil
         timer?.invalidate()
         index = newIndex
+        refreshAlbum()
         request += 1
         position = 0
         duration = 0
@@ -198,7 +293,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             player.volume = volume
             #if DEBUG
             // Screen captures of the player make no sound.
-            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown == "play" || shown.hasPrefix("stage") || shown.hasPrefix("large") || shown.hasPrefix("panel") { player.volume = 0 }
+            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown.hasPrefix("play") || shown.hasPrefix("stage") || shown.hasPrefix("large") || shown.hasPrefix("panel") { player.volume = 0 }
             #endif
             guard player.play() else { throw CocoaError(.fileReadCorruptFile) }
             audio = player
@@ -217,8 +312,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Fetches the next and the previous playable tracks, and lets go of the others.
     private func preloadNeighbours() {
-        let next = queue.indices.dropFirst(index + 1).first { Player.canPlay(queue[$0]) }
-        let previous = queue.indices.prefix(index).last { Player.canPlay(queue[$0]) }
+        guard queue.indices.contains(index) else { return }
+        var ahead = order
+        let next = ahead.next(after: index, again: again == .all ? .all : .off) { Player.canPlay(queue[$0]) }
+        let previous = order.previous(before: index) { Player.canPlay(queue[$0]) }
         let wanted = [next, previous].compactMap { $0 }.map { queue[$0] }
         let keep = Set(wanted.map(\.url) + [queue[index].url])
         loaded = loaded.filter { keep.contains($0.key) }
@@ -250,7 +347,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func next() {
-        guard let target = queue.indices.dropFirst(index + 1).first(where: { Player.canPlay(queue[$0]) }) else { stop(); return }
+        guard let target = order.next(after: index, again: again == .all ? .all : .off, playable: { Player.canPlay(queue[$0]) }) else { stop(); return }
         start(at: target)
     }
 
@@ -258,7 +355,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func previous() {
         guard let audio else { return }
         if audio.currentTime > 3 { seek(to: 0); return }
-        guard let target = queue.indices.prefix(index).last(where: { Player.canPlay(queue[$0]) }) else { seek(to: 0); return }
+        guard let target = order.previous(before: index, playable: { Player.canPlay(queue[$0]) }) else { seek(to: 0); return }
         start(at: target)
     }
 
@@ -268,8 +365,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     /// Stops only when one of the files queued is about to be rewritten or deleted: the rest plays on.
+    /// A file touched that only waits in the queue is taken out of it, and the music goes on.
     func stop(ifQueued touched: (URL) -> Bool) {
-        if queue.contains(where: { touched($0.url) }) { stop() }
+        guard queue.contains(where: { touched($0.url) }) else { return }
+        if !queue.indices.contains(index) || touched(queue[index].url) { stop(); return }
+        for target in queue.indices.reversed() where touched(queue[target].url) { remove(at: target) }
     }
 
     /// Whether `url` is inside one of `folders`.
@@ -291,6 +391,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         isLoading = false
         loaded = [:]
         queue = []
+        order = PlayOrder(count: 0)
+        mixed = false
         index = 0
         albumFolder = nil
         libraryAlbumID = nil
@@ -324,7 +426,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
             guard player === self.audio else { return }
-            self.next()
+            // One track again and again: only a press on « next » leaves it.
+            if self.again == .one { self.start(at: self.index) } else { self.next() }
         }
     }
 
@@ -345,13 +448,29 @@ struct QueueList: View {
     /// Room kept at the right of the title for the buttons laid over it.
     var reserved: CGFloat = 0
     @State private var hovered: Int?
+    /// The row being dragged to another place, and the one it is over.
+    @State private var carried: Int?
+    @State private var over: Int?
+
+    /// The queue kept as a playlist: its tracks of the collection, in the order of the queue.
+    private func keep() {
+        guard let playlists = AppModel.current?.playlists else { return }
+        let tracks = player.queue.compactMap { track in playlists.library?.tracks.first { $0.path == track.url.path } }
+        guard !tracks.isEmpty else { AppModel.current?.message = L("Only tracks of the collection go into a playlist."); return }
+        playlists.create(with: tracks)
+        shown = false
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 2) {
                 Text(player.albumName.isEmpty ? L("Now playing") : player.albumName).font(.headline).lineLimit(1)
                 Spacer()
                 Text(L("%1$@ of %2$@", "\(player.index + 1)", "\(player.queue.count)")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    .padding(.trailing, 4)
+                RoundIconButton(icon: "text.badge.plus", help: L("Save the queue as a playlist")) { keep() }
+                RoundIconButton(icon: "text.badge.xmark", help: L("Forget what comes after this track")) { player.clearRest() }
+                    .disabled(player.queue.count < 2)
             }
             .padding(.leading, 14).padding(.trailing, 14 + reserved).padding(.vertical, 10)
             Divider()
@@ -374,6 +493,10 @@ struct QueueList: View {
                                     if !track.artist.isEmpty { Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                                 }
                                 Spacer(minLength: 8)
+                                if hovered == offset {
+                                    Button { player.remove(at: offset) } label: { Image(systemName: "xmark").font(.caption2.weight(.bold)).frame(width: 20, height: 20).contentShape(Rectangle()) }
+                                        .buttonStyle(.plain).foregroundStyle(.secondary).help(L("Remove from the queue"))
+                                }
                                 Text(playable ? Player.clock(Double(track.lengthMilliseconds) / 1000) : "OGG").font(.caption).monospacedDigit().foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 8).padding(.vertical, 5)
@@ -383,6 +506,15 @@ struct QueueList: View {
                             .opacity(playable ? 1 : 0.45)
                             .onHover { hovered = $0 ? offset : (hovered == offset ? nil : hovered) }
                             .onTapGesture { if playable { player.jump(to: offset) } }
+                            // Dragged to another place of the queue: a line shows where it would land.
+                            .overlay(alignment: .top) { if over == offset, carried != offset { Capsule().fill(Color.brand).frame(height: 3).offset(y: -2) } }
+                            .onDrag { carried = offset; return NSItemProvider(object: "queue:\(offset)" as NSString) }
+                            .onDrop(of: [.text], isTargeted: Binding(get: { over == offset }, set: { over = $0 ? offset : (over == offset ? nil : over) })) { _ in
+                                guard let carried else { return false }
+                                player.move(from: carried, to: offset)
+                                self.carried = nil
+                                return true
+                            }
                             .id(offset)
                         }
                     }
@@ -526,6 +658,7 @@ struct Transport: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            PlayerButton(icon: "shuffle", size: 13, tint: player.shuffles ? .brand : .secondary, help: player.shuffles ? L("Shuffle: on") : L("Shuffle: off")) { player.shuffles.toggle() }
             PlayerButton(icon: "backward.fill", help: L("Previous track") + (visual.expanded ? " (↑)" : " (⌘←)")) { player.previous() }
             Button { player.toggle() } label: {
                 ZStack {
@@ -545,6 +678,10 @@ struct Transport: View {
             .padding(.horizontal, 4)
             PlayerButton(icon: "forward.fill", help: L("Next track") + (visual.expanded ? " (↓)" : " (⌘→)")) { player.next() }
                 .disabled(!player.hasNext)
+            PlayerButton(icon: player.again == .one ? "repeat.1" : "repeat", size: 13, tint: player.again == .off ? .secondary : .brand,
+                         help: player.again == .off ? L("Repeat: off") : player.again == .all ? L("Repeat: the whole queue") : L("Repeat: this track")) {
+                player.again = player.again == .off ? .all : player.again == .all ? .one : .off
+            }
         }
     }
 }

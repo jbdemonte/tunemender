@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Playlists.** Named lists of tracks of the collection, in the left column: fill them from the menu of an album, an artist, a genre or a track, or by dropping albums on their name; reorder by dragging, rename, duplicate, send their albums to the drive. They are kept in the app's own folder; the music files are never touched.
+- **Music for a while.** Shuffle and repeat (the queue, or one track) in the player; “Shuffle” at the head of the collection plays what is shown in a random order; “Play next” and “Add to the queue” everywhere; the queue is reordered by dragging, tracks are taken out of it, and it can be saved as a playlist. A file deleted or fixed while it waits in the queue leaves the queue and the music goes on.
 - Player: the progress bar glides with the sound instead of moving twice a second.
 - **Panels.** A button in the player (or ⇧P) opens a floating window that shows nothing but the scene: drag it to another screen or a projector, two clicks put it in full screen there, two more bring it back. Each panel follows the scene of the player, keeps one of its own, or changes by itself; the main window keeps the keyboard, the collection and the player. ⇧F closes the panels or brings them back as they were.
 - **List of the tracks.** Over the large player it is resized by any edge or corner, hidden and shown again with the list button, and sent to a floating window of its own that can sit on another screen. A click on the collection in the sidebar, or the waveform button, leaves the large player.
