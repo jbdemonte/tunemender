@@ -15,7 +15,9 @@ public enum Cleaner {
         var folders = [root]
         while let folder = folders.popLast() {
             if stopped?() == true { break }
-            for name in entryNames(of: folder) {
+            for (count, name) in entryNames(of: folder).enumerated() {
+                // A flat folder of thousands of files is not waited for either.
+                if count % 64 == 63, stopped?() == true { break }
                 let url = folder.appendingPathComponent(name)
                 var isDirectory: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
@@ -104,6 +106,13 @@ public enum Cleaner {
     }
 
     /// Deletes the given files; returns those that could not be removed.
+    /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to.
+    public static func unlinkFile(_ file: URL) -> Bool {
+        var info = stat()
+        guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+        return unlink(file.path) == 0
+    }
+
     public static func delete(_ files: [URL]) -> [URL] {
         files.filter { (try? FileManager.default.removeItem(at: $0)) == nil }
     }

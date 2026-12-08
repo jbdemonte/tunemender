@@ -360,6 +360,9 @@ public struct MixDirector: Sendable {
             taken = orders.count
         }
         runLater(view, &orders)
+        // A handoff that ended any other way than by its fade, with the deck it had let into the room stopped:
+        // that deck is kept for the headphones again, as it was.
+        if let deck = opened, fade == nil, !view.decks[deck].playing { orders.append(.room(deck, false)); opened = nil }
         absorb(&view, orders, &taken)
         // A track that reached its end is seen to first, deck A before deck B.
         for deck in 0..<2 where view.decks[deck].ended && view.decks[deck].hasTrack {

@@ -5,6 +5,16 @@ import ImageIO
 import TuneMenderCore
 
 /// Thread-safe cancel switch shared with background work.
+/// An eject that was asked about: it stops being valid the moment its drive goes away.
+final class EjectTicket: @unchecked Sendable {
+    private let lock = NSLock()
+    private var revoked = false
+    let url: URL
+    init(_ url: URL) { self.url = url }
+    func revoke() { lock.lock(); revoked = true; lock.unlock() }
+    var isValid: Bool { lock.lock(); defer { lock.unlock() }; return !revoked }
+}
+
 final class CancelFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
@@ -594,8 +604,16 @@ final class AppModel: ObservableObject {
         refreshVolumes()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.volumesChanged() }
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                // Read here, not later: the same card mounted again at the same place is another mount.
+                let gone = name == NSWorkspace.didUnmountNotification ? note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL : nil
+                Task { @MainActor in
+                    if let gone, let self, self.ejecting?.url.standardizedFileURL.path == gone.standardizedFileURL.path {
+                        self.ejecting?.revoke(); self.ejecting = nil
+                        if self.confirmation?.title == L("Eject") { self.confirmation = nil }
+                    }
+                    self?.volumesChanged()
+                }
             })
         }
         // ffmpeg may have been installed while the application was in the background.
@@ -740,7 +758,7 @@ final class AppModel: ObservableObject {
         let known = Set(volumes.map(\.url))
         refreshVolumes()
         // A drive that went away takes with it what was being asked about it.
-        if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { ejecting = nil }
+        if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { asked.revoke(); ejecting = nil }
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
         if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
@@ -1321,10 +1339,10 @@ final class AppModel: ObservableObject {
         guard !Scanner.isLink(source), inside == root || inside.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { unmount(url); return }
         // The drive that is looked at is the one that will be cleaned and ejected, not whatever is mounted there later:
         // the request dies with the first unmount of that place, and the drive must still answer to the same name.
-        let identity = AppModel.identity(of: url), ticket = UUID()
-        ejecting = (url, ticket)
+        let identity = AppModel.identity(of: url), ticket = EjectTicket(url)
+        ejecting?.revoke(); ejecting = ticket
         let same: @MainActor () -> Bool = { [weak self] in
-            guard let self, let identity, self.ejecting?.ticket == ticket else { return false }
+            guard let self, let identity, ticket.isValid, self.ejecting === ticket else { return false }
             return self.openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path && AppModel.identity(of: url) == identity
         }
         // A job like any other: nothing else starts on the drive while it is looked at.
@@ -1347,16 +1365,17 @@ final class AppModel: ObservableObject {
                         var removed = 0, failed = 0
                         for file in hidden {
                             // Stopped: what is left stays, and the drive is not ejected.
-                            if flag.isCancelled { return nil }
+                            if flag.isCancelled || !ticket.isValid { return nil }
                             // Still a plain file of that name inside the music folder that was looked at: a folder
                             // swapped for a link meanwhile leads nowhere.
                             let place = file.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
                             let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                             guard place == inside || place.hasPrefix(inside.hasSuffix("/") ? inside : inside + "/"),
                                   values?.isRegularFile == true, values?.isSymbolicLink != true else { failed += 1; continue }
-                            if Cleaner.delete([file]).isEmpty { removed += 1 } else { failed += 1 }
+                            if Cleaner.unlinkFile(file) { removed += 1 } else { failed += 1 }
                         }
-                        return (removed, failed)
+                        // Stopped on the last one: not ejected either.
+                        return flag.isCancelled || !ticket.isValid ? nil : (removed, failed)
                     }, completion: { [weak self] done in
                         guard let self, let done, same() else { return }
                         self.unmount(url, removed: done.removed, failed: done.failed)
@@ -1366,7 +1385,7 @@ final class AppModel: ObservableObject {
     }
 
     /// The eject that is being asked about, and for which drive.
-    private var ejecting: (url: URL, ticket: UUID)?
+    private var ejecting: EjectTicket?
 
     /// What tells one drive from another mounted at the same place.
     private nonisolated static func identity(of url: URL) -> String? {
