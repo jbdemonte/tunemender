@@ -1261,7 +1261,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Tar tempoet til det andre dekket og holder beatene sine på beatene til det dekket. «Samme tempo» sier at farten stemmer; «I takt» at beatene også faller sammen; «Juster» at de har kommet for langt fra hverandre, og at et trykk bringer dem tilbake.",
   "The crossfader chooses which one is heard.": "Crossfaderen velger hvilket som høres.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Så lenge Sync lyser, spilles dekket en anelse raskere eller saktere, aldri mer enn 1,5 %, slik at beatene holder seg på beatene til det andre dekket. Slå det av hvis øret ditt sier at beatene hadde det bedre i fred.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Volumet på dekk %@ er stengt: det høres bare i hodetelefonene. «Mix til %@» eller volumet slipper det ut i rommet.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Lar rommet høre dette dekket. Slått av høres det bare i hodetelefonene.",
   "Press a key…": "Trykk på en tast…",
   "Restore default key": "Gjenopprett standardtasten",
   "Restore all defaults": "Gjenopprett alle standardtastene",

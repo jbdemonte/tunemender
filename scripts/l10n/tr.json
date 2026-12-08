@@ -1261,7 +1261,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Diğer deck’in temposunu alır ve vuruşlarını onun vuruşlarının üzerinde tutar. “Aynı tempo” hızların eşit olduğunu söyler; “Vuruşta” vuruşların da birlikte düştüğünü; “Hizala” ise fazla açıldıklarını ve bir basışın onları geri getireceğini.",
   "The crossfader chooses which one is heard.": "Hangisinin duyulacağını crossfader belirler.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Sync yanarken deck, vuruşları diğer deck’in vuruşlarının üzerinde kalsın diye biraz daha hızlı veya yavaş çalınır; fark hiçbir zaman %1,5’i geçmez. Kulağın vuruşlara dokunulmasa daha iyi olduğunu söylüyorsa kapat.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Deck %@ sesi kapalı: yalnızca kulaklıkta duyulur. “Şuraya mixle: %@” veya ses seviyesi onu salona taşır.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Salonun bu deck'i duymasını sağlar. Kapalıyken yalnızca kulaklıkta duyulur.",
   "Press a key…": "Bir tuşa basın…",
   "Restore default key": "Varsayılan tuşu geri yükle",
   "Restore all defaults": "Tüm varsayılan kısayolları geri yükle",

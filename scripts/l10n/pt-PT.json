@@ -1261,7 +1261,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Toma o tempo do outro deck e mantém as suas batidas sobre as dele. “Mesmo tempo” diz que as velocidades coincidem; “Em compasso” que as batidas também caem juntas; “Realinhar” que se afastaram demasiado, e que carregar as traz de volta.",
   "The crossfader chooses which one is heard.": "O crossfader escolhe qual deles se ouve.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Enquanto Sync está aceso, o deck toca um nadinha mais depressa ou mais devagar, nunca mais de 1,5%, para que as suas batidas fiquem sobre as do outro deck. Desliga-o se o teu ouvido disser que as batidas estavam melhor sem isso.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "O volume do deck %@ está fechado: só se ouve nos auscultadores. “Misturar para %@” ou o seu volume fá-lo entrar na sala.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Deixa a sala ouvir este deck. Apagado, só se ouve nos auscultadores.",
   "Press a key…": "Prima uma tecla…",
   "Restore default key": "Repor a tecla predefinida",
   "Restore all defaults": "Repor todos os atalhos predefinidos",

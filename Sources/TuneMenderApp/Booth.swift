@@ -336,16 +336,14 @@ final class BoothDeck: ObservableObject {
     @Published var high: Float = 1 { didSet { push() } }
     @Published var filter: Float = 0 { didSet { push() } }
     @Published var fader: Float = 1 { didSet { push() } }
-    @Published var pfl = false { didSet { push(); if pfl, !oldValue { keepToPhones() } } }
-
-    /// Sent to the headphones while the other deck has the room: its volume is shut, or starting it would put it in
-    /// the room as well. “Mix to”, which opens a deck that is shut, or its volume brings it in.
-    func keepToPhones() {
-        guard booth.phonesOn, pfl, track != nil, !playing, booth.transition != .running,
-              booth.inRoom(booth.decks[1 - number]), booth.through(self) > 0.004 else { return }
-        fader = 0
-        booth.model?.toast(L("Pre-listening"), L("The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.", letter, letter), kind: .info, lasting: 2)
-    }
+    /// Sent to the headphones.
+    @Published var pfl = false { didSet { push() } }
+    /// Let into the room. Put out, the deck is heard in the headphones alone, whatever its volume.
+    @Published var room = true { didSet { push() } }
+    /// Without headphones there is nowhere else to be heard: the room has the deck whatever is set.
+    var open: Bool { room || !booth.phonesOn }
+    /// The outputs changed: what the engine was told may no longer hold.
+    func refresh() { push() }
     /// A vinyl record with its inertia, or a CD player that starts and stops at once.
     @Published var vinyl: Bool { didSet { UserDefaults.standard.set(vinyl, forKey: "boothVinyl\(number)"); push() } }
     @Published var loop: ClosedRange<Double>? { didSet { push() } }
@@ -381,7 +379,7 @@ final class BoothDeck: ObservableObject {
         booth.engine.update(number) { settings in
             settings.tempo = tempo; settings.keylock = keylock; settings.reverse = reverse
             settings.gain = gain; settings.low = low; settings.mid = mid; settings.high = high
-            settings.filter = filter; settings.fader = fader; settings.cue = pfl
+            settings.filter = filter; settings.fader = fader; settings.cue = pfl; settings.room = open
             settings.loop = loop
             settings.startTime = vinyl ? 0.22 : 0; settings.stopTime = vinyl ? 0.45 : 0
         }
@@ -621,8 +619,6 @@ final class BoothDeck: ObservableObject {
     /// Started by hand while it follows the other deck: it comes in on the beat, not wherever the click fell.
     func toggle() { if playing { pause() } else {
         // Started by hand over a deck the room hears: nothing forbids it, and what it means is said once.
-        // Lit for the headphones, it is started for them alone.
-        keepToPhones()
         let over = track != nil && booth.inRoom(booth.decks[1 - number]) && booth.transition != .running && booth.through(self) > 0.004
         // Following a deck that plays, it starts at full speed: a record that winds up would already be late.
         let joining = synced && booth.decks[1 - number].playing
@@ -1024,6 +1020,11 @@ final class Booth: ObservableObject, LiveSound {
             problem = L("The sound output cannot be opened: %@", error.localizedDescription)
         }
         phonesOn = audio.phonesRunning
+        #if DEBUG
+        // To look at the booth as it is with headphones, on a Mac that has none.
+        if ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_PHONES"] != nil { phonesOn = true }
+        #endif
+        decks.forEach { $0.refresh() }
     }
 
     private func sleep() {
@@ -1267,7 +1268,8 @@ final class Booth: ObservableObject, LiveSound {
             var one = MixDeckView()
             one.path = deck.track?.path
             one.playing = deck.playing
-            one.fader = deck.fader
+            // Kept out of the room, it is a deck that is shut: a transition towards it opens it.
+            one.fader = deck.open ? deck.fader : 0
             if !light {
                 let status = states?[deck.number] ?? deck.status
                 one.loaded = status.loaded; one.buffered = status.buffered
@@ -1294,7 +1296,9 @@ final class Booth: ObservableObject, LiveSound {
                 decks[deck].play(atSpeed: atSpeed)
             case .pause(let deck): decks[deck].pause()
             case .crossfader(let value): if mix.crossfader != value { mix.crossfader = value }
-            case .fader(let deck, let value): if decks[deck].fader != value { decks[deck].fader = value }
+            case .fader(let deck, let value):
+                if value > 0.004, !decks[deck].room { decks[deck].room = true }
+                if decks[deck].fader != value { decks[deck].fader = value }
             case .tempo(let deck, let rate):
                 let one = decks[deck]
                 if abs(rate - 1) > one.range { one.range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }

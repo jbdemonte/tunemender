@@ -1261,7 +1261,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Átveszi a másik deck tempóját, és a beatjeit annak beatjein tartja. Az „Azonos tempó” azt jelenti, hogy a sebességek egyeznek; az „Ütemre”, hogy a beatek is egybeesnek; az „Igazítás”, hogy túl messzire kerültek egymástól, és egy gombnyomás visszahozza őket.",
   "The crossfader chooses which one is heard.": "A crossfader dönti el, melyik hallható.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Amíg a Sync világít, a deck egy hajszállal gyorsabban vagy lassabban szól, soha nem több mint 1,5 %-kal, hogy a beatjei a másik deck beatjein maradjanak. Kapcsold ki, ha a füled azt súgja, hogy a beatek jobbak voltak nélküle.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "A(z) %@ deck hangereje le van zárva: csak a fejhallgatóban hallható. Az „Átkeverés ide: %@” gomb vagy a hangereje viszi be a terembe.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Beengedi ezt a decket a terembe. Kikapcsolva csak a fejhallgatóban hallható.",
   "Press a key…": "Nyomjon meg egy billentyűt…",
   "Restore default key": "Alapértelmezett billentyű visszaállítása",
   "Restore all defaults": "Minden alapértelmezett gyorsbillentyű visszaállítása",

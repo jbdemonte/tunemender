@@ -399,6 +399,8 @@ struct DeckView: View {
     private func phones(_ tint: Color) -> some View {
         VStack {
             if booth.phonesOn {
+                Pad(symbol: "speaker.wave.2.fill", tint: tint, lit: deck.room, width: 48, height: 44, fontSize: 15) { deck.room.toggle() }
+                    .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
                 Pad(symbol: "headphones", tint: tint, lit: deck.pfl, width: 48, height: 44, fontSize: 15) { deck.pfl.toggle() }
                     .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
             }
@@ -567,6 +569,8 @@ struct DeckView: View {
                     Pad(label: L("Key lock"), symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, height: 36) { deck.keylock.toggle() }
                         .hint(L("Key lock"), L("Keeps the notes and the voices at their pitch when the tempo changes. Without it, a faster track also sounds higher."))
                     if booth.phonesOn {
+                        Pad(symbol: "speaker.wave.2.fill", tint: tint, lit: deck.room, width: 40, height: 36) { deck.room.toggle() }
+                            .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
                         Pad(symbol: "headphones", tint: tint, lit: deck.pfl, width: 40, height: 36) { deck.pfl.toggle() }
                             .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
                     }

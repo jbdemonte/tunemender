@@ -1230,7 +1230,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "採用另一台碟機的速度，並讓自己的拍子保持在對方的拍子上。「速度相同」表示速度一致；「節拍對齊」表示拍子也對上了；「重新對齊」表示拍子偏離太遠，按一下即可拉回。",
   "The crossfader chooses which one is heard.": "交叉推桿決定聽到哪一台。",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Sync 亮起時，碟機會播放得稍快或稍慢一點，但絕不超過 1.5%，好讓它的拍子保持在另一台碟機的拍子上。如果你的耳朵覺得拍子不動更好，就把它關掉。",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "碟機 %@ 的音量已關閉：只能在耳機裡聽到。「混音到 %@」或推高它的音量，可讓現場聽到它。",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "讓現場聽到這台碟機。關閉後，只能在耳機裡聽到。",
   "Press a key…": "請按一個鍵…",
   "Restore default key": "回復預設按鍵",
   "Restore all defaults": "回復所有預設快速鍵",

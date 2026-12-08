@@ -120,7 +120,9 @@ qu'après un instant de repos sur la commande.
 Pour entendre un morceau avant la salle, le Mac a besoin d'**une seconde sortie son** : un écran
 qui a du son, une carte son USB, un casque USB. (Ses haut-parleurs et sa prise casque sont une
 seule et même sortie.) Choisissez la salle et le casque dans les réglages de la cabine. Le bouton
-casque d'une platine l'envoie au casque quel que soit son volume ; **Cue/Mix** (Avancé) va de ce
+casque d'une platine l'envoie au casque, et le bouton haut-parleur à côté la laisse entrer dans
+la salle : les deux, l'un ou l'autre, ou aucun. Éteignez le haut-parleur pour écouter un morceau
+au casque seul ; **Enchaîner vers** cette platine le rallume. **Cue/Mix** (Avancé) va de ce
 qui est préécouté à ce que la salle entend. Les sorties sans fil jouent en retard : trop pour
 caler à l'oreille.
 

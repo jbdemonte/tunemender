@@ -120,7 +120,9 @@ pointer has rested on the control.
 To hear a track before the room does, the Mac needs **a second sound output**: a screen with
 sound, a USB sound card, USB headphones. (Its loudspeakers and its headphone jack are one and
 the same output.) Choose the room and the headphones in the settings of the booth. The headphone
-button of a deck sends it to the headphones whatever its volume; **Cue/Mix** (Advanced) goes
+button of a deck sends it to the headphones, and the loudspeaker button beside it lets it into
+the room: both, either one, or neither. Put the loudspeaker out to hear a track in the
+headphones alone; **Mix to** that deck lights it again. **Cue/Mix** (Advanced) goes
 from what is pre-listened to what the room hears. Wireless outputs play late: too late to
 beat-match by ear.
 

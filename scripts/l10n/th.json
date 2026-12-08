@@ -1230,7 +1230,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "ใช้เทมโปของเด็คอีกฝั่ง และคุมบีตให้ตรงกับบีตของเด็คนั้น “เทมโปเดียวกัน” บอกว่าความเร็วตรงกัน “ตรงจังหวะ” คือบีตตรงกันด้วย “จัดให้ตรง” คือบีตห่างกันมากเกินไป และกดหนึ่งครั้งจะดึงกลับมาตรงกัน",
   "The crossfader chooses which one is heard.": "ครอสเฟเดอร์เลือกว่าจะได้ยินเด็คไหน",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "ขณะที่ Sync ติดสว่าง เด็คจะเล่นเร็วขึ้นหรือช้าลงเล็กน้อย ไม่เกิน 1.5% เพื่อให้บีตอยู่ตรงกับบีตของเด็คอีกฝั่ง ปิดได้หากหูของคุณบอกว่าปล่อยบีตไว้อย่างเดิมดีกว่า",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "เสียงของเด็ค %@ ถูกปิดอยู่: ได้ยินในหูฟังเท่านั้น “มิกซ์ไป %@” หรือการเพิ่มเสียงของเด็คจะทำให้ได้ยินในห้อง",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "ให้ห้องได้ยินเด็คนี้ เมื่อปิด จะได้ยินในหูฟังเท่านั้น",
   "Press a key…": "กดปุ่ม…",
   "Restore default key": "คืนค่าปุ่มเริ่มต้น",
   "Restore all defaults": "คืนค่าปุ่มลัดทั้งหมดเป็นค่าเริ่มต้น",

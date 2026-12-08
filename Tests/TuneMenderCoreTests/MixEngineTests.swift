@@ -199,6 +199,23 @@ final class MixEngineTests: XCTestCase {
         XCTAssertEqual(peak(run(low, seconds: 0.6).main[12_000...]), 0.5, accuracy: 0.05)
     }
 
+    func testADeckKeptOutOfTheRoomStaysInTheHeadphones() {
+        let mixer = engine(a: tone(440), b: tone(660))
+        mixer.setPlaying(0, true); mixer.setPlaying(1, true)
+        // Its fader wide open: only the switch keeps it out.
+        mixer.update(1) { $0.fader = 1; $0.cue = true; $0.room = false }
+        mixer.update { $0.crossfader = 0.5; $0.sharp = true }
+        var heard = run(mixer, seconds: 0.5)
+        XCTAssertEqual(pitch(heard.main[8000...], rate: 44_100), 440, accuracy: 1, "the room hears A only")
+        XCTAssertEqual(pitch(heard.cue[8000...], rate: 44_100), 660, accuracy: 1, "the headphones hear B")
+        // Let in again, both are in the room; and out of the headphones, B is in the room alone.
+        mixer.update(1) { $0.room = true; $0.cue = false }
+        mixer.update(0) { $0.fader = 0 }
+        heard = run(mixer, seconds: 0.5)
+        XCTAssertEqual(pitch(heard.main[8000...], rate: 44_100), 660, accuracy: 1)
+        XCTAssertEqual(peak(heard.cue[8000...]), 0, accuracy: 0.001)
+    }
+
     func testTheHeadphonesHearWhatTheRoomDoesNot() {
         let mixer = engine(a: tone(440), b: tone(660))
         mixer.setPlaying(0, true); mixer.setPlaying(1, true)

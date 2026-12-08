@@ -1323,7 +1323,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Бере темп іншої деки й тримає свої удари на її ударах. «Той самий темп» — швидкості збіглися; «У такт» — збіглися ще й удари; «Вирівняти» — удари надто розійшлися, і натискання поверне їх на місце.",
   "The crossfader chooses which one is heard.": "Кросфейдер вибирає, яку з них чути.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Поки Sync світиться, дека грає трохи швидше або повільніше, але не більш ніж на 1,5 %, щоб її удари залишалися на ударах іншої деки. Вимкніть його, якщо слух підказує, що удари краще було не чіпати.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Гучність деки %@ закрито: її чути лише в навушниках. «Перехід на %@» або її гучність виведе її в зал.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Виводить цю деку в зал. Якщо вимкнено, її чути лише в навушниках.",
   "Press a key…": "Натисніть клавішу…",
   "Restore default key": "Відновити початкову клавішу",
   "Restore all defaults": "Відновити всі початкові скорочення",

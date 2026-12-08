@@ -1230,7 +1230,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Mengambil tempo deck lain dan menjaga beat-nya tetap pada beat deck itu. “Tempo sama” berarti kecepatannya cocok; “Searah beat” berarti beat-nya juga jatuh bersamaan; “Sejajarkan” berarti keduanya terlalu jauh bergeser, dan satu tekanan mengembalikannya.",
   "The crossfader chooses which one is heard.": "Crossfader menentukan mana yang terdengar.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Selama Sync menyala, deck diputar sedikit lebih cepat atau lebih lambat, tidak pernah lebih dari 1,5 %, agar beat-nya tetap pada beat deck lain. Matikan jika telingamu merasa beat-nya lebih baik dibiarkan.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Volume deck %@ ditutup: hanya terdengar di headphone. “Mix ke %@” atau volumenya membawanya ke ruangan.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Membiarkan ruangan mendengar deck ini. Jika dimatikan, deck hanya terdengar di headphone.",
   "Press a key…": "Tekan tombol…",
   "Restore default key": "Pulihkan tombol bawaan",
   "Restore all defaults": "Pulihkan semua pintasan bawaan",

@@ -1230,7 +1230,7 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Lấy tempo của deck kia và giữ nhịp của nó trùng với nhịp của deck đó. “Cùng tempo” nghĩa là tốc độ khớp nhau; “Đúng nhịp” nghĩa là các nhịp cũng trùng nhau; “Căn lại” nghĩa là chúng đã lệch quá xa, và bấm một lần sẽ đưa chúng về lại.",
   "The crossfader chooses which one is heard.": "Crossfader chọn deck nào được nghe.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Khi Sync đang sáng, deck được phát nhanh hoặc chậm hơn một chút, không bao giờ quá 1,5%, để nhịp của nó luôn trùng với nhịp của deck kia. Hãy tắt đi nếu tai bạn thấy cứ để nguyên nhịp thì hay hơn.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Âm lượng của deck %@ đang đóng: chỉ nghe được trong tai nghe. “Mix sang %@” hoặc âm lượng của nó sẽ đưa nó ra phòng.",
+  "Lets the room hear this deck. Put out, it is heard in the headphones only.": "Cho phòng nghe deck này. Khi tắt, chỉ nghe được trong tai nghe.",
   "Press a key…": "Nhấn một phím…",
   "Restore default key": "Khôi phục phím mặc định",
   "Restore all defaults": "Khôi phục tất cả phím tắt mặc định",

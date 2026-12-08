@@ -212,6 +212,8 @@ public struct DeckSettings: Equatable, Sendable {
     public var fader: Float = 1
     /// Heard in the headphones, whatever the fader.
     public var cue = false
+    /// Let into the room. Without it the deck goes to the headphones only, whatever its fader.
+    public var room = true
     /// Seconds of one beat as it is played now, for the effects.
     public var period = 0.5
 
@@ -750,7 +752,7 @@ public final class MixEngine: @unchecked Sendable {
             deck.peak = max(peak, deck.peak * 0.88)
             if s.cue { for index in 0..<count { cueLeft[index] += left[index]; cueRight[index] += right[index] } }
             // The fader and the crossfader, moved without a click.
-            let target = min(max(s.fader, 0), 1) * (number == 0 ? throughA : throughB)
+            let target = s.room ? min(max(s.fader, 0), 1) * (number == 0 ? throughA : throughB) : 0
             let from = number == 0 ? fadeA : fadeB
             let slope = (target - from) * step
             for index in 0..<count {
