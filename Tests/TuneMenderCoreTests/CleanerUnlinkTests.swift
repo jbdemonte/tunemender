@@ -68,11 +68,26 @@ final class CleanerUnlinkTests: XCTestCase {
     func testAFolderIsKnownAgainByWhatItIsNotByItsName() throws {
         let before = try XCTUnwrap(Cleaner.Pinned.identity(of: root))
         XCTAssertEqual(try pinned().identity, before)
-        // Another folder under the same name is another folder.
-        try FileManager.default.removeItem(at: root)
-        try FileManager.default.createDirectory(at: root.appendingPathComponent("x"), withIntermediateDirectories: true)
+        // The folder is moved aside, still there, and another one takes its name.
+        let aside = root.deletingLastPathComponent().appendingPathComponent(root.lastPathComponent + "-aside")
+        try FileManager.default.moveItem(at: root, to: aside)
+        defer { try? FileManager.default.removeItem(at: aside) }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        _ = before
-        XCTAssertNil(Cleaner.Pinned(root.appendingPathComponent("missing")))
+        XCTAssertNotEqual(try XCTUnwrap(Cleaner.Pinned.identity(of: root)), before)
+        XCTAssertEqual(Cleaner.Pinned.identity(of: aside), before)
+    }
+
+    func testAFolderHeldOpenIsStillItselfOnceMovedAside() throws {
+        let pin = try pinned()
+        try Data([1]).write(to: root.appendingPathComponent("._a"))
+        let aside = root.deletingLastPathComponent().appendingPathComponent(root.lastPathComponent + "-aside")
+        try FileManager.default.moveItem(at: root, to: aside)
+        defer { try? FileManager.default.removeItem(at: aside) }
+        // Another folder under the old name, with a file of the same name: it is not the one that goes.
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data([1]).write(to: root.appendingPathComponent("._a"))
+        XCTAssertTrue(pin.unlinkFile(root.appendingPathComponent("._a")))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("._a").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.appendingPathComponent("._a").path))
     }
 }

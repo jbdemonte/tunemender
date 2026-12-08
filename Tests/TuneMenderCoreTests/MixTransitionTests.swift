@@ -245,9 +245,8 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(2)
         XCTAssertTrue(rig.view.decks[1].room)
         // The fade is cut short and the deck stops, as when a track is loaded on it.
-        rig.apply(rig.director.replaced(rig.view))
-        rig.view.decks[1].playing = false
-        rig.apply(rig.director.tick(rig.view))
+        // Before the next look at the decks: a Cue pressed at once is already for the headphones.
+        rig.apply(rig.director.replaced(rig.view, deck: 1))
         XCTAssertFalse(rig.view.decks[1].room, "cueing the new track stays in the headphones")
     }
 

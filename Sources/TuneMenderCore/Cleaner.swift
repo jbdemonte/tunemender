@@ -135,10 +135,11 @@ public enum Cleaner {
         /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to,
         /// never through a folder that has become a link.
         public func unlinkFile(_ file: URL) -> Bool {
-            let whole = file.standardizedFileURL.path
-            guard whole.hasPrefix(path.hasSuffix("/") ? path : path + "/") else { return false }
-            // Cut on the bytes of the path: a name may start with a mark that clings to the slash before it.
-            let parts = whole.utf8.dropFirst(path.utf8.count).split(separator: UInt8(ascii: "/")).map { String(decoding: $0, as: UTF8.self) }
+            // Matched and cut on the bytes of the path: two spellings that read the same are not the same folder,
+            // and a name may start with a mark that clings to the slash before it.
+            let whole = Array(file.standardizedFileURL.path.utf8), top = Array((path.hasSuffix("/") ? path : path + "/").utf8)
+            guard whole.starts(with: top) else { return false }
+            let parts = whole.dropFirst(top.count).split(separator: UInt8(ascii: "/")).map { String(decoding: $0, as: UTF8.self) }
             guard let leaf = parts.last else { return false }
             var at = dup(folder)
             guard at >= 0 else { return false }

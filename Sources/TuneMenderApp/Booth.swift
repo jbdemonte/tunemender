@@ -1415,7 +1415,7 @@ final class Booth: ObservableObject, LiveSound {
     /// A track is put by hand on a deck a transition was using: the transition is over, where it stands.
     func replacing(_ deck: BoothDeck) {
         guard !feeding else { return }
-        carry(out: director.replaced(snapshot()))
+        carry(out: director.replaced(snapshot(), deck: deck.number))
     }
 
     /// A hand on the crossfader takes over: the automation stops where the crossfader is, both decks play on.

@@ -334,10 +334,13 @@ public struct MixDirector: Sendable {
     }
 
     /// A track is put by hand on a deck: a transition that was using it is over, where it stands.
-    public mutating func replaced(_ view: MixView) -> [MixOrder] {
+    /// `deck`: the one the track is put on. Let into the room by the fade that is cut short, it is kept for the
+    /// headphones again before anything is cued on it.
+    public mutating func replaced(_ view: MixView, deck: Int? = nil) -> [MixOrder] {
         if pending != nil { pending = nil; phase = .idle }
         guard fade != nil else { return [] }
         var orders: [MixOrder] = []
+        if let deck, opened == deck { orders.append(.room(deck, false)); opened = nil }
         settle(&orders)
         fade = nil; once = false; progress = 0; driven = nil
         phase = .idle
