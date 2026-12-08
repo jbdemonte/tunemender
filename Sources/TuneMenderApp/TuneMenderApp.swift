@@ -400,6 +400,20 @@ struct ContentView: View {
         .task {
             let environment = ProcessInfo.processInfo.environment
             if let folder = environment["TUNEMENDER_OPEN"] { model.open(URL(fileURLWithPath: folder)) }
+            // TUNEMENDER_SNAP=<file.png> draws the window into that file after TUNEMENDER_SNAP_AFTER seconds (7) and
+            // quits: a look at a page that needs no screen, so it works while the display sleeps.
+            if let path = environment["TUNEMENDER_SNAP"] {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64((Double(environment["TUNEMENDER_SNAP_AFTER"] ?? "") ?? 7) * 1_000_000_000))
+                    if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+                       let view = window.contentView?.superview ?? window.contentView,
+                       let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                        view.cacheDisplay(in: view.bounds, to: image)
+                        try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                    }
+                    exit(0)
+                }
+            }
             if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("settings:") {
                 UserDefaults.standard.set(String(wanted.dropFirst(9)), forKey: SettingsPane.key)
                 openSettings()
@@ -530,6 +544,25 @@ struct ContentView: View {
                 if model.playlists.all.isEmpty { model.playlists.create(with: model.library.albums.flatMap(\.tracks), named: "Saturday night") }
                 model.playlists.open = model.playlists.all.first?.id
                 if let list = model.playlists.all.first { model.playlists.play(list, from: list.entries.dropFirst(2).first) }
+            }
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("page:") {
+                // "page:album", "page:artist", "page:artists", "page:genres", "page:player": that page of the collection,
+                // with something playing and a playlist in the column so that every part of the window has content.
+                for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
+                if model.playlists.all.isEmpty {
+                    model.playlists.create(with: model.library.albums.flatMap(\.tracks), named: "Saturday night")
+                    model.playlists.create(with: Array(model.library.albums.flatMap(\.tracks).prefix(3)), named: "Road trip")
+                    model.playlists.open = nil
+                }
+                if let album = model.library.albums.first { model.player.play(in: album, cover: model.library.image(album.coverHash)) }
+                switch wanted.dropFirst(5) {
+                case "album": model.library.openAlbum = model.library.albums.first?.id
+                case "artist": model.library.openArtist = model.library.artists.first?.id
+                case "artists": model.library.mode = .artists
+                case "genres": model.library.mode = .genres
+                case "player": model.playerPage = true
+                default: break
+                }
             }
             if environment["TUNEMENDER_SHOW"] == "play" {
                 // Starts the first album with a cover once the folder is read.
