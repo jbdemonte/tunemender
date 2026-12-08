@@ -109,6 +109,17 @@ final class CleanerUnlinkTests: XCTestCase {
         XCTAssertNil(pin.hiddenFiles(stopped: { true }))
     }
 
+    func testASecondLookFindsTheSameFilesInAWideFolder() throws {
+        for index in 0..<300 {
+            let album = root.appendingPathComponent("Album \(index)")
+            try FileManager.default.createDirectory(at: album, withIntermediateDirectories: true)
+            try Data([1]).write(to: album.appendingPathComponent("._a"))
+        }
+        let pin = try pinned()
+        XCTAssertEqual(pin.hiddenFiles(stopped: { false })?.count, 300)
+        XCTAssertEqual(pin.hiddenFiles(stopped: { false })?.count, 300)
+    }
+
     func testAMusicFolderReachedThroughALinkIsNotHeld() throws {
         let outside = FileManager.default.temporaryDirectory.appendingPathComponent("tm-outside-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: outside.appendingPathComponent("Music"), withIntermediateDirectories: true)
