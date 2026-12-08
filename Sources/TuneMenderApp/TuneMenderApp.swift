@@ -450,17 +450,50 @@ struct ContentView: View {
                 let parts = wanted.split(separator: ":")
                 if parts.count > 1 { model.booth.skinID = String(parts[1]) }
                 let albums = model.library.albums.sorted { $0.title < $1.title }
+                // TUNEMENDER_BOOTH_MODE=advanced|simple, _SCALE=1.25, _WINDOW=1280x800, _EMPTY for bare decks, _FX for an effect and a filter set.
+                if let mode = environment["TUNEMENDER_BOOTH_MODE"] { model.booth.simple = mode != "advanced" }
+                model.booth.scale = environment["TUNEMENDER_BOOTH_SCALE"].flatMap(Double.init) ?? 1
+                if let size = environment["TUNEMENDER_BOOTH_WINDOW"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2,
+                   let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+                    window.setFrame(NSRect(x: 40, y: 60, width: size[0], height: size[1]), display: true)
+                }
                 model.booth.shown = true
+                if environment["TUNEMENDER_BOOTH_EMPTY"] != nil { return }
                 if let first = albums.dropFirst().first { model.booth.decks[0].add(first.tracks) }
-                if let second = albums.dropFirst(2).first ?? albums.first { model.booth.decks[1].add(second.tracks) }
+                // _REAL puts the first album, real music in the test collection, on deck B.
+                let real = environment["TUNEMENDER_BOOTH_REAL"] != nil
+                if let second = real ? albums.first : albums.dropFirst(2).first ?? albums.first { model.booth.decks[1].add(second.tracks) }
+                if environment["TUNEMENDER_BOOTH_FX"] != nil { model.booth.decks[0].filter = -0.4; model.booth.decks[0].low = 0; model.booth.effects[0].on = true }
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
-                model.booth.decks[0].seek(to: 21); model.booth.decks[1].seek(to: 9.4)
+                model.booth.decks[0].seek(to: 21); model.booth.decks[1].seek(to: real ? 75 : 9.4)
                 model.booth.decks[0].play()
                 if environment["TUNEMENDER_BOOTH_B"] != nil { model.booth.decks[1].play() }
                 model.booth.decks[0].marks[0] = 22.4; model.booth.decks[0].marks[2] = 24.8
                 if environment["TUNEMENDER_BOOTH_CD"] != nil { model.booth.decks[1].vinyl = false }
                 if environment["TUNEMENDER_BOOTH_HIDE"] != nil { model.booth.shown = false }
                 if environment["TUNEMENDER_BOOTH_AUTO"] != nil { model.booth.decks[0].seek(to: 52); model.booth.auto = true }
+                if environment["TUNEMENDER_BOOTH_HINT"] != nil {
+                    HintCenter.shared.shown = (HintText(title: L("Cue: the starting point"), what: L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
+                                                        how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(.cueA)), CGRect(x: 150, y: 520, width: 64, height: 48))
+                }
+                if environment["TUNEMENDER_BOOTH_CHECK"] != nil {
+                    // What is shown must never change what is heard: every way of showing the booth is gone through, and the sound settings compared.
+                    let booth = model.booth
+                    booth.decks[0].gain = 1.3; booth.decks[0].filter = -0.4; booth.decks[1].low = 0.2; booth.decks[1].keylock = true; booth.mix.crossfader = 0.3; booth.effects[1].on = true
+                    let sound = { @MainActor () -> String in "\(booth.engine.settings(0))|\(booth.engine.settings(1))|\(booth.engine.settings)|\(booth.effects)" }
+                    let before = sound()
+                    var same = true
+                    for simple in [true, false] {
+                        for scale in [0.85, 1, 1.25, 1.5] {
+                            booth.simple = simple; booth.scale = scale; booth.libraryShown.toggle(); booth.listShown[0].toggle(); booth.hints.toggle(); booth.span = scale * 8
+                            try? await Task.sleep(nanoseconds: 150_000_000)
+                            if sound() != before { same = false }
+                        }
+                    }
+                    print(same ? "BOOTH CHECK: sound settings unchanged through \(8) displays" : "BOOTH CHECK FAILED: the display changed the sound")
+                    print("BOOTH DROPOUTS: \(booth.audio.dropouts)")
+                    fflush(stdout)
+                }
             }
             if environment["TUNEMENDER_SHOW"] == "playlist" {
                 // Makes a playlist of the whole collection, shows it and plays it.

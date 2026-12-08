@@ -77,7 +77,7 @@ struct BoothSkin: Identifiable, Equatable {
         backdrop: [Color(white: 0.78), Color(white: 0.62)],
         plate: [Color(white: 0.90), Color(white: 0.78)],
         edge: Color.black.opacity(0.18), corner: 8, text: Color(white: 0.12), dim: Color(white: 0.40),
-        deckA: Color(red: 0.95, green: 0.45, blue: 0.10), deckB: Color(red: 0.10, green: 0.45, blue: 0.85), accent: Color(red: 0.85, green: 0.12, blue: 0.12),
+        deckA: Color(red: 0.95, green: 0.45, blue: 0.10), deckB: Color(red: 0.10, green: 0.45, blue: 0.85), accent: Color(red: 0.05, green: 0.50, blue: 0.46),
         knob: [Color(white: 0.22), Color(white: 0.05)], knobMark: Color(white: 0.95), cap: [Color(white: 0.18), Color(white: 0.02)],
         slot: Color.black.opacity(0.55), buttonFace: Color(white: 0.84), screen: Color(red: 0.10, green: 0.11, blue: 0.10), screenText: Color(red: 1.0, green: 0.70, blue: 0.25),
         disc: [Color(white: 0.10), Color(white: 0.03)], groove: Color.white.opacity(0.08), metal: [Color(white: 0.96), Color(white: 0.55)],
@@ -118,7 +118,7 @@ struct BoothSkin: Identifiable, Equatable {
         backdrop: [Color(red: 0.99, green: 0.95, blue: 0.93), Color(red: 0.94, green: 0.90, blue: 0.96)],
         plate: [.white, Color(red: 0.96, green: 0.95, blue: 0.98)],
         edge: Color.black.opacity(0.08), corner: 22, text: Color(red: 0.22, green: 0.20, blue: 0.30), dim: Color(red: 0.55, green: 0.52, blue: 0.62),
-        deckA: Color(red: 1.0, green: 0.45, blue: 0.42), deckB: Color(red: 0.25, green: 0.75, blue: 0.68), accent: Color(red: 0.60, green: 0.45, blue: 0.95),
+        deckA: Color(red: 0.98, green: 0.55, blue: 0.22), deckB: Color(red: 0.25, green: 0.75, blue: 0.68), accent: Color(red: 0.60, green: 0.45, blue: 0.95),
         knob: [.white, Color(red: 0.86, green: 0.85, blue: 0.92)], knobMark: Color(red: 0.30, green: 0.27, blue: 0.40),
         cap: [.white, Color(red: 0.84, green: 0.83, blue: 0.90)],
         slot: Color(red: 0.30, green: 0.27, blue: 0.40).opacity(0.16), buttonFace: Color(red: 0.95, green: 0.94, blue: 0.98), screen: Color(red: 0.25, green: 0.23, blue: 0.34), screenText: .white,
@@ -132,7 +132,7 @@ struct BoothSkin: Identifiable, Equatable {
         backdrop: [Color(red: 0.0, green: 0.04, blue: 0.01), .black],
         plate: [Color(red: 0.02, green: 0.07, blue: 0.03), Color(red: 0.0, green: 0.03, blue: 0.01)],
         edge: Color(red: 0.2, green: 1.0, blue: 0.4).opacity(0.35), corner: 3, text: Color(red: 0.45, green: 1.0, blue: 0.55), dim: Color(red: 0.20, green: 0.60, blue: 0.30),
-        deckA: Color(red: 0.30, green: 1.0, blue: 0.45), deckB: Color(red: 1.0, green: 0.75, blue: 0.20), accent: Color(red: 0.95, green: 0.30, blue: 0.25),
+        deckA: Color(red: 0.30, green: 1.0, blue: 0.45), deckB: Color(red: 1.0, green: 0.75, blue: 0.20), accent: Color(red: 0.35, green: 0.85, blue: 0.95),
         knob: [Color(red: 0.05, green: 0.16, blue: 0.07), Color(red: 0.0, green: 0.05, blue: 0.02)], knobMark: Color(red: 0.45, green: 1.0, blue: 0.55),
         cap: [Color(red: 0.35, green: 0.90, blue: 0.45), Color(red: 0.10, green: 0.40, blue: 0.18)],
         slot: Color(red: 0.2, green: 1.0, blue: 0.4).opacity(0.15), buttonFace: Color(red: 0.01, green: 0.06, blue: 0.02), screen: .black, screenText: Color(red: 0.45, green: 1.0, blue: 0.55),
@@ -179,37 +179,222 @@ struct BoothPlate: ViewModifier {
     }
 }
 
-/// A small label over a control.
+/// A small label under a control.
 struct BoothLabel: View {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
     let text: String
     var tint: Color?
 
     var body: some View {
-        Text(text.uppercased()).font(.system(size: 8.5, weight: .bold, design: skin.design)).kerning(0.5)
-            .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.7)
+        Text(text).font(.system(size: 11 * k, weight: .semibold, design: skin.design))
+            .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.75)
     }
+}
+
+// MARK: - Sizes
+
+private struct BoothScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+extension EnvironmentValues {
+    /// How large the booth is drawn: every measure of its layout is multiplied by it, so that what
+    /// is clicked grows with what is seen.
+    /// True in a window too narrow for every column of the lower part at its full width.
+    var boothNarrow: Bool {
+        get { self[BoothNarrowKey.self] }
+        set { self[BoothNarrowKey.self] = newValue }
+    }
+    var boothScale: CGFloat {
+        get { self[BoothScaleKey.self] }
+        set { self[BoothScaleKey.self] = newValue }
+    }
+}
+
+// MARK: - Hints
+
+/// What a control is for, said under the pointer.
+struct HintText: Equatable {
+    var title: String
+    var what: String
+    var how = ""
+    var key = ""
+}
+
+/// The one hint on screen: kept apart from the booth so that showing it redraws nothing else.
+private struct BoothNarrowKey: EnvironmentKey { static let defaultValue = false }
+
+@MainActor
+final class HintCenter: ObservableObject {
+    static let shared = HintCenter()
+    @Published var shown: (text: HintText, frame: CGRect)?
+    private var ticket = 0
+    /// What the pointer rests on while hints are off: Option, pressed then, shows it.
+    private var resting: (text: HintText, frame: @MainActor () -> CGRect, ticket: Int)?
+    private var watch: Any?
+    private var byOption = false
+
+    private init() {
+        watch = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            let held = event.modifierFlags.contains(.option)
+            Task { @MainActor in
+                // Shown by Option alone, it goes when Option is let go.
+                if let self, !held, self.byOption { self.byOption = false; if self.shown != nil { self.shown = nil } }
+                guard let self, held, let resting = self.resting, resting.ticket == self.ticket, self.shown == nil, NSEvent.pressedMouseButtons == 0 else { return }
+                let place = resting.frame()
+                if place.width > 0 { self.shown = (resting.text, place); self.byOption = true }
+            }
+            return event
+        }
+    }
+
+    /// `frame` is asked when the hint shows, not when the pointer comes in: the control may not be laid out yet.
+    func enter(_ text: HintText, always: Bool, frame: @escaping @MainActor () -> CGRect) {
+        ticket += 1
+        let mine = ticket
+        resting = always ? nil : (text, frame, mine)
+        if shown != nil { shown = nil }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            // Turned off, hints still come with Option held.
+            guard mine == self.ticket, always || NSEvent.modifierFlags.contains(.option), NSEvent.pressedMouseButtons == 0 else { return }
+            let place = frame()
+            guard place.width > 0 else { return }
+            self.shown = (text, place)
+            self.byOption = !always
+        }
+    }
+
+    func leave() { ticket += 1; resting = nil; byOption = false; if shown != nil { shown = nil } }
+}
+
+private struct Hinted: ViewModifier {
+    @AppStorage("boothHints") private var always = true
+    let text: HintText
+    @State private var place = Place()
+
+    /// Where the control is, kept without redrawing anything when it moves.
+    private final class Place { var frame = CGRect.zero }
+
+    func body(content: Content) -> some View {
+        content
+            .background { GeometryReader { box in let _ = (place.frame = box.frame(in: .named("booth"))); Color.clear } }
+            .onHover { inside in
+                if inside { HintCenter.shared.enter(text, always: always) { [place] in place.frame } } else { HintCenter.shared.leave() }
+            }
+            // A control taken off the screen is not told the pointer left it.
+            .onDisappear { if HintCenter.shared.shown?.text == text { HintCenter.shared.leave() } }
+            .accessibilityLabel(text.title)
+            .accessibilityHint(text.what)
+    }
+}
+
+extension View {
+    /// Says what a control of the booth is for: its name, what it does, how to use it, and its key.
+    func hint(_ title: String, _ what: String, how: String = "", key: String = "") -> some View {
+        modifier(Hinted(text: HintText(title: title, what: what, how: how, key: key)))
+    }
+}
+
+/// The card of the hint, drawn once over the whole booth: under the control, or over it when there is no room.
+struct HintLayer: View {
+    @ObservedObject private var center = HintCenter.shared
+    @Environment(\.boothSkin) private var skin
+    let size: CGSize
+
+    var body: some View {
+        if let shown = center.shown {
+            let width: CGFloat = 270
+            let under = shown.frame.maxY + 150 < size.height
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(shown.text.title).font(.system(size: 13, weight: .bold))
+                    Spacer(minLength: 0)
+                    if !shown.text.key.isEmpty {
+                        Text(shown.text.key).font(.system(size: 11, weight: .bold, design: .monospaced)).padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                Text(shown.text.what).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                if !shown.text.how.isEmpty { Text(shown.text.how).font(.system(size: 11)).foregroundStyle(.white.opacity(0.7)).fixedSize(horizontal: false, vertical: true) }
+            }
+            .foregroundStyle(.white)
+            .padding(10)
+            .frame(width: width, alignment: .leading)
+            .background(Color(white: 0.11).opacity(0.97), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white.opacity(0.18)) }
+            .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
+            .fixedSize(horizontal: false, vertical: true)
+            .alignmentGuide(.top) { box in under ? -(shown.frame.maxY + 6) : -(shown.frame.minY - 6 - box.height) }
+            .alignmentGuide(.leading) { _ in -min(max(8, shown.frame.midX - width / 2), size.width - width - 8) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+    }
+}
+
+/// How a value is said while a hand is on its control.
+enum BoothUnit {
+    /// A gain from 0 upwards, where 1 is as recorded: in decibels.
+    static func decibels(_ value: Float) -> String {
+        value < 0.003 ? "−∞ dB" : String(format: "%+.1f dB", 20 * log10(Double(value)))
+    }
+
+    static func percent(_ value: Float) -> String { "\(Int((value * 100).rounded())) %" }
+
+    static func filter(_ value: Float) -> String {
+        abs(value) < 0.02 ? L("no filter") : value < 0 ? L("highs cut %@", percent(-value)) : L("lows cut %@", percent(value))
+    }
+
+    static func seconds(_ value: Float) -> String { String(format: "%.1f s", value) }
 }
 
 // MARK: - Knob
 
-/// A knob turned by dragging up and down; a double click puts it back where it rests.
+/// What a scroll over a control says, which SwiftUI does not hand over. A scroll the control does
+/// not take goes on to whatever is under it, so that a list still scrolls with the pointer on a knob.
+struct ScrollCatcher: NSViewRepresentable {
+    /// True when the scroll was for the control.
+    let moved: (CGFloat) -> Bool
+
+    final class Catcher: NSView {
+        var moved: ((CGFloat) -> Bool)?
+        override func scrollWheel(with event: NSEvent) {
+            // What still rolls after the fingers left, and what goes sideways, was never meant for the control.
+            let meant = event.momentumPhase.isEmpty && abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX)
+            if !meant || moved?(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 8)) != true { super.scrollWheel(with: event) }
+        }
+        // Clicks go through to what is under it.
+        override func hitTest(_ point: NSPoint) -> NSView? { NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil }
+    }
+
+    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; return view }
+    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved }
+}
+
+/// A knob turned by dragging up and down; a double click puts it back where it rests. A click alone
+/// changes nothing, and a scroll only turns it once the pointer has rested on it.
 struct Knob: View {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
     @Binding var value: Float
     var range: ClosedRange<Float> = 0...1
     /// Where it rests: a double click comes back to it, and the lit arc starts from it.
     var rest: Float = 0
     var label = ""
     var tint: Color?
-    var side: CGFloat = 34
+    var side: CGFloat = 40
+    /// The value in words, shown in place of the label while a hand is on the knob.
+    var shows: ((Float) -> String)?
     @State private var start: Float?
-    @State private var hovered = false
+    @State private var hoveredSince: Date?
+    @State private var scrolled = 0
 
     private var fraction: Double { Double((value - range.lowerBound) / (range.upperBound - range.lowerBound)) }
+    private var width: Float { range.upperBound - range.lowerBound }
 
     var body: some View {
         let colour = tint ?? skin.accent
+        let side = self.side * k
         VStack(spacing: 2) {
             Canvas { context, size in
                 let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2
@@ -217,50 +402,74 @@ struct Knob: View {
                 func arc(_ from: Double, _ to: Double) -> Path {
                     Path { $0.addArc(center: centre, radius: radius - 2, startAngle: angle(min(from, to)), endAngle: angle(max(from, to)), clockwise: false) }
                 }
-                context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 let resting = Double((rest - range.lowerBound) / (range.upperBound - range.lowerBound))
+                // A notch where it rests.
+                let notch = angle(resting).radians
+                context.stroke(Path { $0.move(to: CGPoint(x: centre.x + cos(notch) * (radius - 4.5), y: centre.y + sin(notch) * (radius - 4.5))); $0.addLine(to: CGPoint(x: centre.x + cos(notch) * (radius + 0.5), y: centre.y + sin(notch) * (radius + 0.5))) },
+                               with: .color(skin.dim), lineWidth: 1.5)
                 if abs(fraction - resting) > 0.004 {
                     var lit = context
                     if skin.glow > 0.3 { lit.addFilter(.shadow(color: colour.opacity(skin.glow), radius: 3)) }
-                    lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                 }
-                let body = Path(ellipseIn: CGRect(x: centre.x - radius + 6, y: centre.y - radius + 6, width: (radius - 6) * 2, height: (radius - 6) * 2))
+                let inner = radius - 7
+                let body = Path(ellipseIn: CGRect(x: centre.x - inner, y: centre.y - inner, width: inner * 2, height: inner * 2))
                 context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
                 context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
                 let turn = angle(fraction).radians
-                let from = CGPoint(x: centre.x + cos(turn) * (radius - 13), y: centre.y + sin(turn) * (radius - 13))
-                let to = CGPoint(x: centre.x + cos(turn) * (radius - 7), y: centre.y + sin(turn) * (radius - 7))
-                context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(skin.knobMark), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                let from = CGPoint(x: centre.x + cos(turn) * (inner * 0.35), y: centre.y + sin(turn) * (inner * 0.35))
+                let to = CGPoint(x: centre.x + cos(turn) * (inner - 2), y: centre.y + sin(turn) * (inner - 2))
+                context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(skin.knobMark), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
             }
             .frame(width: side, height: side)
-            .scaleEffect(hovered || start != nil ? 1.06 : 1)
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 1)
-                .onChanged { drag in
-                    let from = start ?? value
-                    start = from
-                    // A drag of 140 points goes from one end to the other; with Shift, ten times finer.
-                    let fine: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
-                    let moved = Float((drag.startLocation.y - drag.location.y) / 140 * fine) * (range.upperBound - range.lowerBound)
-                    var new = min(range.upperBound, max(range.lowerBound, from + moved))
-                    // It catches a little at its rest, as a knob with a notch does.
-                    if abs(new - rest) < (range.upperBound - range.lowerBound) * 0.025, fine == 1 { new = rest }
-                    value = new
-                }
-                .onEnded { _ in start = nil })
-            .onTapGesture(count: 2) { value = rest }
-            .onHover { hovered = $0 }
-            .animation(.easeOut(duration: 0.1), value: hovered)
-            if !label.isEmpty { BoothLabel(text: label) }
+            .scaleEffect(hoveredSince != nil || start != nil ? 1.05 : 1)
+            if !label.isEmpty {
+                let held = start != nil || scrolled > 0
+                BoothLabel(text: held ? (shows?(value) ?? label) : label, tint: held ? skin.text : nil)
+            }
         }
+        // What is caught is larger than what is drawn.
+        .frame(minWidth: max(44, side + 4), minHeight: 44)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 2)
+            .onChanged { drag in
+                let from = start ?? value
+                start = from
+                // A drag of 150 points goes from one end to the other; with Shift, ten times finer.
+                let fine: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
+                let moved = Float((drag.startLocation.y - drag.location.y) / 150 * fine) * width
+                var new = min(range.upperBound, max(range.lowerBound, from + moved))
+                // It catches a little at its rest, as a knob with a notch does.
+                if abs(new - rest) < width * 0.025, fine == 1 { new = rest }
+                value = new
+                HintCenter.shared.leave()
+            }
+            .onEnded { _ in start = nil })
+        .onTapGesture(count: 2) { value = rest }
+        .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolled = 0 } }
+        .overlay {
+            ScrollCatcher { delta in
+                // A scroll that only passes over it does not turn it: the pointer must have rested there since it came in.
+                guard let since = hoveredSince, Date().timeIntervalSince(since) > 0.4 || scrolled > 0 else { return false }
+                value = min(range.upperBound, max(range.lowerBound, value + Float(delta) * 0.0025 * width))
+                scrolled += 1
+                let mine = scrolled
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if scrolled == mine { scrolled = 0 } }
+                return true
+            }
+        }
+        .animation(.easeOut(duration: 0.1), value: hoveredSince != nil)
     }
 }
 
 // MARK: - Faders
 
-/// A fader: a cap on a slot, upright or lying down.
+/// A fader: a cap on a slot, upright or lying down. Only its cap is taken hold of when `capOnly`
+/// is set: a click in the slot does not send the sound there.
 struct Fader: View {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
     @Binding var value: Float
     var range: ClosedRange<Float> = 0...1
     var rest: Float?
@@ -270,37 +479,53 @@ struct Fader: View {
     var marks = 0
     /// The value grows downwards, as the tempo of a deck does.
     var flipped = false
-    var cap = CGSize(width: 26, height: 16)
+    var cap = CGSize(width: 36, height: 22)
+    var capOnly = true
+    /// Told when the cap is taken and let go: what stands beside it can then show its value.
+    var holding: ((Bool) -> Void)?
+    /// Lets the two halves of the slot be told apart: the colour of each end.
+    var ends: (Color, Color)?
     @State private var grab: CGFloat?
+    @State private var fine: (from: Float, to: Float)?
+    /// What fine steps left between the pointer and the cap, carried to the end of the drag.
+    @State private var shifted: Float = 0
+    @State private var hoveredSince: Date?
+    @State private var scrolledAt = Date.distantPast
 
     var body: some View {
         GeometryReader { box in
+            let cap = CGSize(width: self.cap.width * k, height: self.cap.height * k)
             let long = horizontal ? box.size.width : box.size.height
-            let capLong = horizontal ? cap.height : cap.height
+            let capLong = cap.height
             let travel = max(1, long - capLong)
-            var part = CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
-            let _ = { if horizontal == flipped { part = 1 - part } }()
+            let raw = CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
+            let part = horizontal == flipped ? 1 - raw : raw
             let offset = part * travel
             ZStack(alignment: .topLeading) {
                 // The slot, and its notches.
                 Group {
-                    if horizontal { Capsule().fill(skin.slot).frame(height: 5).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
-                    else { Capsule().fill(skin.slot).frame(width: 5).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
+                    if horizontal {
+                        if let ends {
+                            HStack(spacing: 0) { Capsule().fill(ends.0.opacity(0.45)); Capsule().fill(ends.1.opacity(0.45)) }
+                                .frame(height: 6).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2)
+                        } else { Capsule().fill(skin.slot).frame(height: 6).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
+                    } else { Capsule().fill(skin.slot).frame(width: 6).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
                 }
                 if marks > 1 {
                     ForEach(0..<marks, id: \.self) { mark in
                         let at = capLong / 2 + travel * CGFloat(mark) / CGFloat(marks - 1)
                         let strong = mark == (marks - 1) / 2 && marks % 2 == 1
-                        Rectangle().fill(skin.dim.opacity(strong ? 0.9 : 0.4))
-                            .frame(width: horizontal ? 1 : (strong ? 9 : 5), height: horizontal ? (strong ? 9 : 5) : 1)
-                            .position(x: horizontal ? at : 4, y: horizontal ? 4 : at)
+                        Rectangle().fill(skin.dim.opacity(strong ? 1 : 0.45))
+                            .frame(width: horizontal ? (strong ? 2 : 1) : (strong ? 10 : 6), height: horizontal ? (strong ? 10 : 6) : (strong ? 2 : 1))
+                            .position(x: horizontal ? at : 4, y: horizontal ? 5 : at)
                     }
                 }
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top, endPoint: horizontal ? .trailing : .bottom))
-                    .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 2 : nil, height: horizontal ? nil : 2).shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2) }
-                    .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
+                    .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3).shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2) }
+                    .overlay { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                    .scaleEffect(grab.map { !$0.isNaN } == true ? 1.06 : 1)
                     .frame(width: horizontal ? cap.height : cap.width, height: horizontal ? cap.width : cap.height)
                     .position(x: horizontal ? capLong / 2 + offset : box.size.width / 2, y: horizontal ? box.size.height / 2 : capLong / 2 + offset)
             }
@@ -308,17 +533,47 @@ struct Fader: View {
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in
                     let at = horizontal ? drag.location.x : drag.location.y
-                    // Caught by the cap, it follows the hand from where it was caught; elsewhere, it comes under the pointer.
-                    if grab == nil { grab = abs(at - (capLong / 2 + offset)) <= capLong ? at - (capLong / 2 + offset) : 0 }
-                    var new = (at - (grab ?? 0) - capLong / 2) / travel
+                    if grab == nil {
+                        let first = horizontal ? drag.startLocation.x : drag.startLocation.y
+                        let onCap = abs(first - (capLong / 2 + offset)) <= capLong / 2 + 10
+                        // Elsewhere than on its cap, a fader that leads the sound is left alone.
+                        if !onCap && capOnly { grab = .nan; return }
+                        // A second click on the cap sends it back where it rests.
+                        if onCap, let rest, NSApp.currentEvent?.clickCount == 2 { value = rest; grab = .nan; return }
+                        grab = onCap ? first - (capLong / 2 + offset) : 0
+                        holding?(true)
+                    }
+                    guard let grab, !grab.isNaN else { return }
+                    var new = (at - grab - capLong / 2) / travel
                     new = min(1, max(0, new))
                     if horizontal == flipped { new = 1 - new }
-                    var result = range.lowerBound + Float(new) * (range.upperBound - range.lowerBound)
-                    if let rest, abs(result - rest) < (range.upperBound - range.lowerBound) * 0.012 { result = rest }
+                    var result = range.lowerBound + Float(new) * (range.upperBound - range.lowerBound) + shifted
+                    // Shift held: the cap moves a quarter as far as the pointer, from where Shift found it.
+                    if NSEvent.modifierFlags.contains(.shift) {
+                        if fine == nil { fine = (result, value) }
+                        if let fine { result = fine.to + (result - fine.from) * 0.25 }
+                    } else if fine != nil {
+                        // Shift let go: the cap stays where it is, and the drag goes on from there.
+                        shifted += value - result
+                        result = value
+                        fine = nil
+                    }
+                    result = min(range.upperBound, max(range.lowerBound, result))
+                    if let rest, abs(result - rest) < (range.upperBound - range.lowerBound) * 0.012, !NSEvent.modifierFlags.contains(.shift) { result = rest }
                     value = result
+                    HintCenter.shared.leave()
                 }
-                .onEnded { _ in grab = nil })
-            .onTapGesture(count: 2) { if let rest { value = rest } }
+                .onEnded { _ in grab = nil; fine = nil; shifted = 0; holding?(false) })
+            .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
+            .overlay {
+                ScrollCatcher { delta in
+                    guard let since = hoveredSince, Date().timeIntervalSince(since) > 0.4 || Date().timeIntervalSince(scrolledAt) < 0.5 else { return false }
+                    scrolledAt = Date()
+                    let way: Float = flipped ? -1 : 1
+                    value = min(range.upperBound, max(range.lowerBound, value + Float(delta) * 0.002 * way * (range.upperBound - range.lowerBound)))
+                    return true
+                }
+            }
         }
     }
 }
@@ -329,13 +584,14 @@ struct Fader: View {
 /// act for as long as they are held.
 struct Pad: View {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
     var label = ""
     var symbol: String?
     var tint: Color?
     var lit = false
     var width: CGFloat?
-    var height: CGFloat = 26
-    var fontSize: CGFloat = 10
+    var height: CGFloat = 30
+    var fontSize: CGFloat = 12
     var action: () -> Void = {}
     var hold: ((Bool) -> Void)?
     @State private var down = false
@@ -344,26 +600,32 @@ struct Pad: View {
 
     var body: some View {
         let colour = tint ?? skin.accent
-        let shape = RoundedRectangle(cornerRadius: min(7, skin.corner / 2 + 2), style: .continuous)
-        HStack(spacing: 4) {
-            if let symbol { Image(systemName: symbol).font(.system(size: fontSize + 1, weight: .bold)) }
-            if !label.isEmpty { Text(label).font(.system(size: fontSize, weight: .heavy, design: skin.design)).lineLimit(1).minimumScaleFactor(0.6) }
+        let shape = RoundedRectangle(cornerRadius: min(8, skin.corner / 2 + 3) * k, style: .continuous)
+        HStack(spacing: 5 * k) {
+            if let symbol { Image(systemName: symbol).font(.system(size: (fontSize + 1) * k, weight: .bold)) }
+            if !label.isEmpty { Text(label).font(.system(size: fontSize * k, weight: .bold, design: skin.design)).lineLimit(1).minimumScaleFactor(0.7) }
         }
-        .foregroundStyle(lit ? (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.85) : .white) : (hovered ? colour : skin.text.opacity(0.85)))
-        .padding(.horizontal, 6)
-        .frame(width: width, height: height)
+        .foregroundStyle(lit ? (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white) : (hovered && enabled ? colour : skin.text))
+        .padding(.horizontal, 7 * k)
+        .frame(width: width.map { $0 * k }, height: height * k)
         .frame(maxWidth: width == nil ? .infinity : nil)
         .background {
             shape.fill(lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace))
-                .overlay { shape.strokeBorder(lit ? colour : colour.opacity(hovered ? 0.8 : 0.35), lineWidth: 1) }
-                .shadow(color: lit ? colour.opacity(skin.glow * 0.9) : .clear, radius: 6)
+                .overlay { shape.strokeBorder(lit ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3), lineWidth: 1) }
+                .shadow(color: lit ? colour.opacity(skin.glow * 0.8) : .clear, radius: 6)
         }
-        .scaleEffect(down ? 0.95 : 1)
-        .opacity(enabled ? 1 : 0.4)
+        // Drawn small, it is still taken from 28 points: what is clicked is never smaller than that.
+        .frame(minWidth: 28, minHeight: 28)
+        .contentShape(Rectangle())
+        .scaleEffect(down ? 0.96 : 1)
+        .opacity(enabled ? 1 : 0.38)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if let hold { hold(true); hold(false) } else { action() } }
         .contentShape(shape)
         .onHover { hovered = $0 }
         .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { _ in if !down { down = true; hold?(true) } }
+            .onChanged { _ in if !down { down = true; hold?(true); HintCenter.shared.leave() } }
             .onEnded { drag in
                 down = false
                 hold?(false)
@@ -373,49 +635,87 @@ struct Pad: View {
     }
 }
 
-// MARK: - Meters
-
-/// A column of lamps: green, then amber, then red at the top.
-struct LevelMeter: View {
+/// A word in a small capsule: a state said in letters, not by a colour alone.
+struct Pill: View {
     @Environment(\.boothSkin) private var skin
-    /// Read thirty times a second.
-    let level: () -> Float
-    var lamps = 12
-    var horizontal = false
+    @Environment(\.boothScale) private var k
+    let text: String
+    var symbol: String?
+    var tint: Color?
+    var filled = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { _ in
+        let colour = tint ?? skin.dim
+        HStack(spacing: 3 * k) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 9 * k, weight: .bold)) }
+            Text(text).font(.system(size: 11 * k, weight: .semibold, design: skin.design)).lineLimit(1)
+        }
+        .foregroundStyle(filled ? (skin.scheme == .dark ? Color.black.opacity(0.85) : .white) : colour)
+        .padding(.horizontal, 7 * k).padding(.vertical, 2 * k)
+        .background(filled ? AnyShapeStyle(colour) : AnyShapeStyle(colour.opacity(0.14)), in: Capsule())
+        .fixedSize()
+    }
+}
+
+// MARK: - Meters
+
+/// A column of lamps, three decibels each: green, then amber, then red near the top. The loudest
+/// moment stays lit a while; with `scale`, the decibels are written beside; `clipping` lights a red
+/// lamp over it that stays two seconds.
+struct LevelMeter: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
+    /// Read thirty times a second.
+    let level: () -> Float
+    var lamps = 14
+    var horizontal = false
+    var scale = false
+    var clipping: (() -> Bool)?
+    @State private var held = Held()
+
+    private final class Held {
+        var peak = 0, peakAt = Date.distantPast, clipAt = Date.distantPast
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
             let value = level()
-            // Lamps spaced as the ear hears: each one is three decibels.
             let decibels = value > 0.0001 ? 20 * log10(value) : -100
-            let lit = Int(((decibels + Float(lamps - 2) * 3) / 3).rounded(.down)) + 1
-            let stack = ForEach(0..<lamps, id: \.self) { index in
-                let lamp = horizontal ? index : lamps - 1 - index
-                let colour: Color = lamp >= lamps - 2 ? .red : lamp >= lamps - 5 ? .yellow : .green
-                RoundedRectangle(cornerRadius: 1).fill(lamp < lit ? colour : skin.slot)
-                    .shadow(color: lamp < lit ? colour.opacity(skin.glow * 0.8) : .clear, radius: 2)
+            // The top lamp is 0 dB.
+            let lit = min(lamps, max(0, Int(((decibels + Float(lamps - 1) * 3) / 3).rounded(.down)) + 1))
+            let now = context.date
+            let _ = { () -> Void in
+                if lit >= held.peak || now.timeIntervalSince(held.peakAt) > 1.5 { held.peak = lit; held.peakAt = now }
+                if clipping?() == true { held.clipAt = now }
+            }()
+            let clipped = now.timeIntervalSince(held.clipAt) < 2
+            Canvas { canvas, size in
+                let gap: CGFloat = 2
+                let long = horizontal ? size.width : size.height
+                let head: CGFloat = clipping != nil ? 7 : 0
+                let each = (long - head - gap * CGFloat(lamps - 1)) / CGFloat(lamps)
+                let thick = horizontal ? size.height : (scale ? min(size.width, 8 * k) : size.width)
+                for lamp in 0..<lamps {
+                    let colour: Color = lamp >= lamps - 1 ? .red : lamp >= lamps - 4 ? .yellow : .green
+                    let on = lamp < lit || (lamp == held.peak - 1 && held.peak > 0)
+                    let at = CGFloat(lamp) * (each + gap)
+                    let rect = horizontal ? CGRect(x: at, y: 0, width: each, height: thick) : CGRect(x: 0, y: size.height - at - each, width: thick, height: each)
+                    canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(on ? colour : skin.slot))
+                    if scale, !horizontal, [lamps - 1, lamps - 3, lamps - 5, lamps - 11].contains(lamp) {
+                        let text = Text(lamp == lamps - 1 ? "0" : "\(-(lamps - 1 - lamp) * 3)").font(.system(size: 8.5 * k, weight: .medium, design: .monospaced)).foregroundColor(skin.dim)
+                        canvas.draw(text, at: CGPoint(x: thick + 10 * k, y: rect.midY))
+                    }
+                }
+                if head > 0 {
+                    let rect = horizontal ? CGRect(x: size.width - 5, y: 0, width: 5, height: thick) : CGRect(x: 0, y: 0, width: thick, height: 5)
+                    canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(clipped ? .red : skin.slot))
+                }
             }
-            if horizontal { HStack(spacing: 2) { stack } } else { VStack(spacing: 2) { stack } }
         }
     }
 }
 
 // MARK: - The platter
-
-/// What a scroll over the platter says, which SwiftUI does not hand over.
-private struct ScrollCatcher: NSViewRepresentable {
-    let moved: (CGFloat) -> Void
-
-    final class Catcher: NSView {
-        var moved: ((CGFloat) -> Void)?
-        override func scrollWheel(with event: NSEvent) { moved?(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 8)) }
-        // Clicks go through to the platter under it.
-        override func hitTest(_ point: NSPoint) -> NSView? { NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil }
-    }
-
-    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; return view }
-    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved }
-}
 
 /// The record or the wheel of a deck, turning with the music. A hand on it leads the sound:
 /// dragged round, it scratches; on a CD wheel, its rim only pushes or holds the track.
@@ -446,7 +746,16 @@ struct Platter: View {
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { drag in touched(drag.location, side: side) }
                 .onEnded { _ in let_go() })
-            .overlay { ScrollCatcher { delta in scrolled(delta) } }
+            .onHover { restingSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
+            .overlay {
+                ScrollCatcher { delta in
+                    // A scroll that only crosses the record does not scratch what the room hears.
+                    guard let since = restingSince, Date().timeIntervalSince(since) > 0.4 || Date().timeIntervalSince(scrolledAt) < 0.5 else { return false }
+                    scrolledAt = Date()
+                    scrolled(delta)
+                    return true
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
@@ -491,6 +800,9 @@ struct Platter: View {
     }
 
     /// Two fingers on the trackpad turn the platter; it is let go a moment after they stop.
+    @State private var restingSince: Date?
+    @State private var scrolledAt = Date.distantPast
+
     private func scrolled(_ delta: CGFloat) {
         guard deck.track != nil, lastAngle == nil else { return }
         speed += (Double(-delta) * 0.12 - speed) * 0.5
@@ -633,7 +945,7 @@ struct ScrollingWave: View {
                     guard let before = lastX else { lastX = drag.location.x; lastTime = now; speed = 0; deck.booth.engine.scratch(deck.number, touching: true, speed: 0); return }
                     let elapsed = max(0.004, now.timeIntervalSince(lastTime))
                     // The sound follows the picture: dragged left, the track goes forward.
-                    let wanted = Double(before - drag.location.x) / Double(box.size.width) * span / elapsed
+                    let wanted = Double(before - drag.location.x) / Double(box.size.width) * span * max(0.2, deck.tempo) / elapsed
                     lastX = drag.location.x; lastTime = now
                     speed += (wanted - speed) * 0.6
                     deck.booth.engine.scratch(deck.number, touching: true, speed: speed)
@@ -656,24 +968,47 @@ struct ScrollingWave: View {
         let tint = skin.tint(deck.number)
         let middle = size.height / 2, width = size.width
         guard let wave = deck.wave, deck.track != nil else {
-            context.draw(Text(L("Deck %@: no track", deck.letter)).font(.system(size: 11, weight: .semibold, design: skin.design)).foregroundColor(skin.dim), at: CGPoint(x: width / 2, y: middle))
+            context.draw(Text(L("Deck %@: no track", deck.letter)).font(.system(size: 12, weight: .semibold, design: skin.design)).foregroundColor(skin.dim), at: CGPoint(x: width / 2, y: middle))
             return
         }
+        // The width is seconds as they are heard: slowed down or sped up, a track shows its beats where they will sound,
+        // so that two tracks brought to the same tempo show theirs the same distance apart.
+        let span = self.span * max(0.2, deck.tempo)
         let perPoint = span * WaveData.perSecond / Double(width)
         let first = status.position * WaveData.perSecond - Double(width) / 2 * perPoint
-        let start = Int(first.rounded(.down)), count = Int(span * WaveData.perSecond) + 2
+        // Zoomed out, several slots of the wave fall on one point: they are drawn as one bar, the loudest of them,
+        // cut at the same places of the track whatever the instant so that the picture slides without shimmering.
+        let step = max(1, Int((1.5 * perPoint).rounded(.up)))
+        let start = Int((first / Double(step)).rounded(.down)) * step, count = (Int(span * WaveData.perSecond) / step + 2) * step
         let slice = wave.slice(from: start, count: count)
         let shift = CGFloat((Double(start) - first) / perPoint)
-        var low = Path(), mid = Path(), high = Path()
-        let slot = CGFloat(1 / perPoint)
-        for index in 0..<count where slice.loud[index] > 0 {
-            let x = shift + CGFloat(index) * slot
-            let whole = CGFloat(slice.loud[index]) / 255 * (middle - 2)
-            low.addRect(CGRect(x: x, y: middle - whole, width: max(1, slot), height: whole * 2))
-            let middleBand = min(whole, CGFloat(slice.mid[index]) / 255 * (middle - 2) * 0.9)
-            mid.addRect(CGRect(x: x, y: middle - middleBand, width: max(1, slot), height: middleBand * 2))
-            let top = min(middleBand, CGFloat(slice.high[index]) / 255 * (middle - 2) * 0.6)
-            high.addRect(CGRect(x: x, y: middle - top, width: max(1, slot), height: top * 2))
+        // A quiet outline of the whole sound in the colour of the deck; inside it the basses, the mids and the highs,
+        // each at its own height; and a bright line where the sound jumps up: the hits one aligns by eye.
+        var whole = Path(), low = Path(), mid = Path(), high = Path(), hits = Path()
+        let slot = CGFloat(Double(step) / perPoint)
+        // What is stored is a square root, which makes loud music one solid block: it is opened up again.
+        func height(_ value: UInt8) -> CGFloat { CGFloat(pow(Double(value) / 255, 1.7)) * (middle - 2) }
+        var index = 0, before: CGFloat = -1
+        while index < count {
+            var loud: UInt8 = 0, deep: UInt8 = 0, band: UInt8 = 0, bright: UInt8 = 0
+            for inner in index..<index + step {
+                loud = max(loud, slice.loud[inner]); deep = max(deep, slice.low[inner])
+                band = max(band, slice.mid[inner]); bright = max(bright, slice.high[inner])
+            }
+            let all = height(loud)
+            if loud > 0 {
+                let x = shift + CGFloat(index / step) * slot, wide = max(1, slot)
+                whole.addRect(CGRect(x: x, y: middle - all, width: wide, height: all * 2))
+                let bass = min(all, height(deep))
+                low.addRect(CGRect(x: x, y: middle - bass, width: wide, height: bass * 2))
+                let middleBand = min(all, height(band)) * 0.7
+                mid.addRect(CGRect(x: x, y: middle - middleBand, width: wide, height: middleBand * 2))
+                let top = min(middleBand, height(bright) * 0.45)
+                high.addRect(CGRect(x: x, y: middle - top, width: wide, height: top * 2))
+                if before >= 0, all - before > (middle - 2) * 0.22 { hits.addRect(CGRect(x: x, y: middle - all, width: 1.5, height: all * 2)) }
+            }
+            before = all
+            index += step
         }
         // The loop, behind the sound.
         func x(of seconds: Double) -> CGFloat { width / 2 + CGFloat((seconds - status.position) / span) * width }
@@ -681,9 +1016,11 @@ struct ScrollingWave: View {
             let from = x(of: loop.lowerBound), to = x(of: loop.upperBound)
             context.fill(Path(CGRect(x: from, y: 0, width: to - from, height: size.height)), with: .color(skin.accent.opacity(0.22)))
         }
-        context.fill(low, with: .color(skin.waveLow))
-        context.fill(mid, with: .color(skin.waveMid))
-        context.fill(high, with: .color(skin.waveHigh))
+        context.fill(whole, with: .color(tint.opacity(0.32)))
+        context.fill(low, with: .color(skin.waveLow.opacity(0.85)))
+        context.fill(mid, with: .color(skin.waveMid.opacity(0.9)))
+        context.fill(high, with: .color(skin.waveHigh.opacity(0.9)))
+        context.fill(hits, with: .color(skin.text.opacity(0.9)))
         // The beats: a thin line each, a stronger one every four.
         if let grid = deck.grid {
             var beat = (grid.beat(at: status.position - span / 2)).rounded(.up)
@@ -693,6 +1030,10 @@ struct ScrollingWave: View {
                 let bar = Int(beat) % 4 == 0
                 if grid.time(ofBeat: beat) >= 0 {
                     context.fill(Path(CGRect(x: at, y: bar ? 0 : size.height * 0.12, width: 1, height: bar ? size.height : size.height * 0.76)), with: .color(skin.text.opacity(bar ? 0.55 : 0.22)))
+                    // Each bar carries its number, to count along with the music.
+                    if bar, at > 24, at < width - 16 {
+                        context.draw(Text("\(Int(beat) / 4 + 1)").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundColor(skin.text.opacity(0.7)), at: CGPoint(x: at + 4, y: size.height - 7), anchor: .leading)
+                    }
                 }
                 beat += 1
             }

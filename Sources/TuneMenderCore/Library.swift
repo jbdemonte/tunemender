@@ -202,7 +202,7 @@ public enum LibraryGrouper {
     }
 
     /// "X feat. Y" → "X".
-    static func primaryArtist(_ artist: String) -> String {
+    public static func primaryArtist(_ artist: String) -> String {
         let pattern = #"\s*(\(|\[)?\s*\b(feat\.?|ft\.?|featuring|avec|with)\b.*$|\s*[;,/].*$"#
         let primary = artist.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
         return primary.trimmingCharacters(in: .whitespaces).isEmpty ? artist : primary.trimmingCharacters(in: .whitespaces)

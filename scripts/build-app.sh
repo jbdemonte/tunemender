@@ -22,6 +22,8 @@ cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
 mkdir -p "$app/Contents/Resources/Visualizations" "$app/Contents/Resources/docs"
 cp Visualizations/*.tmviz "$app/Contents/Resources/Visualizations/"
 if [ -f scripts/guide.py ]; then python3 scripts/guide.py "$app/Contents/Resources/docs"; fi
+# The guide of the booth, read inside the app.
+cp docs/mixing.md docs/mixing.fr.md "$app/Contents/Resources/docs/"
 # The interface in every language of scripts/l10n.
 python3 scripts/l10n/build.py "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<PLIST
