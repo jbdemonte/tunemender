@@ -120,6 +120,23 @@ final class CleanerUnlinkTests: XCTestCase {
         XCTAssertEqual(pin.hiddenFiles(stopped: { false })?.count, 300)
     }
 
+    func testAFileDeepDownIsFoundWithFewFoldersOpen() throws {
+        var deep = root!
+        for index in 0..<40 { deep = deep.appendingPathComponent("d\(index)") }
+        try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
+        try Data([1]).write(to: deep.appendingPathComponent(".DS_Store"))
+        for index in 0..<80 { try FileManager.default.createDirectory(at: root.appendingPathComponent("w\(index)"), withIntermediateDirectories: true) }
+        let pin = try pinned()
+        // Room for a dozen more open folders, far fewer than the tree is wide or deep.
+        var limit = rlimit(); getrlimit(RLIMIT_NOFILE, &limit)
+        let before = limit
+        let used = (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd").compactMap { Int($0) }.max()) ?? 64
+        limit.rlim_cur = rlim_t(used + 12); setrlimit(RLIMIT_NOFILE, &limit)
+        let found = pin.hiddenFiles(stopped: { false })
+        var restored = before; setrlimit(RLIMIT_NOFILE, &restored)
+        XCTAssertEqual(found?.count, 1)
+    }
+
     func testAMusicFolderReachedThroughALinkIsNotHeld() throws {
         let outside = FileManager.default.temporaryDirectory.appendingPathComponent("tm-outside-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: outside.appendingPathComponent("Music"), withIntermediateDirectories: true)

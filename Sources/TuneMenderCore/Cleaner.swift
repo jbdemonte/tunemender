@@ -157,43 +157,40 @@ public enum Cleaner {
         /// path: what is counted is what `unlinkFile` will reach. Nil when `stopped` said yes.
         public func hiddenFiles(stopped: () -> Bool) -> [URL]? {
             var result: [String] = []
-            // A cursor of its own, from the folder held and not from its path: a second look starts at the top too.
-            let start = openat(folder, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-            guard start >= 0 else { return [] }
-            guard read(start, "", into: &result, stopped: stopped) else { return nil }
+            // Folders still to read, each by its steps down from the one held: reached again from it one step at a
+            // time, so that two folders are open at once however wide or deep the tree is.
+            var pending: [[String]] = [[]]
+            while let steps = pending.popLast() {
+                if stopped() { return nil }
+                var at = openat(folder, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                for step in steps where at >= 0 {
+                    let next = openat(at, step, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                    close(at)
+                    at = next
+                }
+                guard at >= 0, let directory = fdopendir(at) else { if at >= 0 { close(at) }; continue }
+                defer { closedir(directory) }
+                let place = steps.map { $0 + "/" }.joined()
+                var count = 0
+                while let entry = readdir(directory) {
+                    count += 1
+                    if count % 64 == 0, stopped() { return nil }
+                    let name = withUnsafePointer(to: &entry.pointee.d_name) {
+                        $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
+                    }
+                    guard name != ".", name != ".." else { continue }
+                    var info = stat()
+                    guard fstatat(dirfd(directory), name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { continue }
+                    if info.st_mode & S_IFMT == S_IFDIR {
+                        if !Cleaner.untouchedDirectories.contains(name) { pending.append(steps + [name]) }
+                    } else if info.st_mode & S_IFMT == S_IFREG, name.hasPrefix("._") || name == ".DS_Store" {
+                        result.append(place + name)
+                    }
+                }
+            }
             let top = path.hasSuffix("/") ? path : path + "/"
             // Known to be plain files: nothing is asked of the disk, least of all by a path.
             return result.sorted().map { URL(fileURLWithPath: top + $0, isDirectory: false) }
-        }
-
-        /// Reads one folder, then each folder in it in turn: as many folders open at once as the tree is deep, not
-        /// as it is wide. Closes `descriptor`. False when stopped.
-        private func read(_ descriptor: Int32, _ place: String, into result: inout [String], stopped: () -> Bool) -> Bool {
-            guard let directory = fdopendir(descriptor) else { close(descriptor); return true }
-            defer { closedir(directory) }
-            if stopped() { return false }
-            var children: [String] = [], count = 0
-            while let entry = readdir(directory) {
-                count += 1
-                if count % 64 == 0, stopped() { return false }
-                let name = withUnsafePointer(to: &entry.pointee.d_name) {
-                    $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
-                }
-                guard name != ".", name != ".." else { continue }
-                var info = stat()
-                guard fstatat(dirfd(directory), name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { continue }
-                if info.st_mode & S_IFMT == S_IFDIR {
-                    if !Cleaner.untouchedDirectories.contains(name) { children.append(name) }
-                } else if info.st_mode & S_IFMT == S_IFREG, name.hasPrefix("._") || name == ".DS_Store" {
-                    result.append(place + name)
-                }
-            }
-            for name in children {
-                let child = openat(dirfd(directory), name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-                guard child >= 0 else { continue }
-                guard read(child, place + name + "/", into: &result, stopped: stopped) else { return false }
-            }
-            return true
         }
 
         /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to,
