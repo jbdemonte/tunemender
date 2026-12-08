@@ -1241,7 +1241,6 @@
   "Clear queue": "キューを空にする",
   "Save as playlist…": "プレイリストとして保存…",
   "Drag tracks or albums here, or double-click a track on the right.": "曲やアルバムをここにドラッグするか、右側の曲をダブルクリックしてください。",
-  "Shuffle plays tracks in a different order.": "シャッフルでは表示と異なる順序で再生します。",
   "Outside the collection and omitted from the playlist: %@": "コレクションにないためプレイリストに保存されません：%@",
   "No matching tracks.": "一致する曲がありません。",
   "No tracks in the collection.": "コレクションに曲がありません。",
@@ -1253,6 +1252,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOSはこれらの隠しファイルをドライブに残し、一部のカーオーディオはそれを再生しようとします。この操作は取り消せません。",
   "Some hidden files could not be deleted: the drive may be write-protected.": "一部の隠しファイルを削除できませんでした：ドライブが書き込み保護されている可能性があります。",
   "%@ added": "%@を追加しました",
-  "Listen": "聴く"
+  "Listen": "聴く",
+  "Nothing to listen to": "再生するものがありません"
  }
 }

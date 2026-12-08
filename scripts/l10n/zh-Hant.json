@@ -1241,7 +1241,6 @@
   "Clear queue": "清空",
   "Save as playlist…": "儲存為播放列表…",
   "Drag tracks or albums here, or double-click a track on the right.": "將曲目或專輯拖到這裡，或按兩下右側的曲目。",
-  "Shuffle plays tracks in a different order.": "隨機播放會以不同順序播放曲目。",
   "Outside the collection and omitted from the playlist: %@": "下列曲目不在收藏中，將不會儲存至播放列表：%@",
   "No matching tracks.": "沒有相符的曲目。",
   "No tracks in the collection.": "收藏中沒有曲目。",
@@ -1253,6 +1252,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS 會在儲存裝置上留下這些隱藏檔案，有些車用播放器會嘗試播放它們。此操作無法還原。",
   "Some hidden files could not be deleted: the drive may be write-protected.": "部分隱藏檔案無法刪除：儲存裝置可能處於防寫狀態。",
   "%@ added": "已加入 %@",
-  "Listen": "聆聽"
+  "Listen": "聆聽",
+  "Nothing to listen to": "沒有要聽的內容"
  }
 }

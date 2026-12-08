@@ -1241,7 +1241,6 @@
   "Clear queue": "Xóa hàng đợi",
   "Save as playlist…": "Lưu thành danh sách phát…",
   "Drag tracks or albums here, or double-click a track on the right.": "Kéo bản nhạc hoặc album vào đây, hoặc bấm đúp vào một bản nhạc ở bên phải.",
-  "Shuffle plays tracks in a different order.": "Chế độ ngẫu nhiên phát các bản nhạc theo thứ tự khác.",
   "Outside the collection and omitted from the playlist: %@": "Nằm ngoài bộ sưu tập và sẽ bị bỏ qua khi lưu danh sách phát: %@",
   "No matching tracks.": "Không có bản nhạc phù hợp.",
   "No tracks in the collection.": "Không có bản nhạc trong bộ sưu tập.",
@@ -1253,6 +1252,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS để lại các tệp ẩn này trên ổ đĩa, và một số đầu phát trên ô tô cố phát chúng. Không thể hoàn tác thao tác này.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Không thể xóa một số tệp ẩn: ổ đĩa có thể đang được bảo vệ chống ghi.",
   "%@ added": "Đã thêm %@",
-  "Listen": "Nghe"
+  "Listen": "Nghe",
+  "Nothing to listen to": "Không có gì để nghe"
  }
 }

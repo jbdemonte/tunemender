@@ -1272,7 +1272,6 @@
   "Clear queue": "Wissen",
   "Save as playlist…": "Bewaar als afspeellijst…",
   "Drag tracks or albums here, or double-click a track on the right.": "Sleep hier nummers of albums naartoe, of dubbelklik rechts op een nummer.",
-  "Shuffle plays tracks in a different order.": "Bij willekeurig afspelen worden de nummers in een andere volgorde afgespeeld.",
   "Outside the collection and omitted from the playlist: %@": "Buiten de collectie en weggelaten uit de afspeellijst: %@",
   "No matching tracks.": "Geen overeenkomende nummers.",
   "No tracks in the collection.": "Geen nummers in de collectie.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS laat deze verborgen bestanden achter op een schijf, en sommige autoradio's proberen ze af te spelen. Dit kan niet ongedaan worden gemaakt.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Sommige verborgen bestanden konden niet worden verwijderd: de schijf is mogelijk tegen schrijven beveiligd.",
   "%@ added": "%@ toegevoegd",
-  "Listen": "Luisteren"
+  "Listen": "Luisteren",
+  "Nothing to listen to": "Niets om te beluisteren"
  }
 }

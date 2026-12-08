@@ -1272,7 +1272,6 @@
   "Clear queue": "Kiürítés",
   "Save as playlist…": "Mentés lejátszási listaként…",
   "Drag tracks or albums here, or double-click a track on the right.": "Húzzon ide dalokat vagy albumokat, vagy kattintson duplán egy dalra a jobb oldalon.",
-  "Shuffle plays tracks in a different order.": "A véletlen lejátszás más sorrendben játssza le a dalokat.",
   "Outside the collection and omitted from the playlist: %@": "A gyűjteményen kívül esik, így kimarad a lejátszási listából: %@",
   "No matching tracks.": "Nincs egyező dal.",
   "No tracks in the collection.": "Nincsenek dalok a gyűjteményben.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "A macOS ezeket a rejtett fájlokat a meghajtón hagyja, és egyes autós lejátszók megpróbálják lejátszani őket. Ez nem vonható vissza.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Néhány rejtett fájlt nem sikerült törölni: a meghajtó talán írásvédett.",
   "%@ added": "Hozzáadva: %@",
-  "Listen": "Hallgatás"
+  "Listen": "Hallgatás",
+  "Nothing to listen to": "Nincs mit hallgatni"
  }
 }

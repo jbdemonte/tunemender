@@ -19,10 +19,10 @@ struct PlayerWorkshop: View {
         GeometryReader { area in
             VStack(spacing: 0) {
                 header
-                Divider()
+                rule
                 HStack(spacing: 0) {
                     queue.frame(width: min(420, max(300, area.size.width / 3)))
-                    Divider()
+                    verticalRule
                     browse.frame(maxWidth: .infinity)
                 }
             }
@@ -43,6 +43,15 @@ struct PlayerWorkshop: View {
         }
     }
 
+    /// The house's hairline, between the three parts of the page.
+    private var rule: some View {
+        Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+    }
+
+    private var verticalRule: some View {
+        Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
+    }
+
     private func focus(_ next: Pane) {
         pane = next
         searching = false
@@ -52,13 +61,12 @@ struct PlayerWorkshop: View {
     private var header: some View {
         let track = player.current
         return HStack(spacing: 10) {
-            CoverThumbnail(image: player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }, side: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+            CoverThumbnail(image: player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }, side: 88)
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.map { $0.title.isEmpty ? $0.url.deletingPathExtension().lastPathComponent : $0.title } ?? L("No track"))
-                    .font(.headline).lineLimit(1)
+                    .font(.title3.weight(.semibold)).lineLimit(1)
                 Text([track?.artist ?? "", player.albumName].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 Scrubber().disabled(track == nil)
                 PlayerClocks()
             }
@@ -70,7 +78,7 @@ struct PlayerWorkshop: View {
                 PanelsButton().disabled(track == nil)
             }
         }
-        .padding(.horizontal, 12).frame(height: 96)
+        .padding(.horizontal, 20).frame(height: 112)
         .contentShape(Rectangle())
         .overlay { if target == .header { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.brand, lineWidth: 2) } }
         .onDrop(of: [.text], delegate: drop(at: .header))
@@ -78,21 +86,14 @@ struct PlayerWorkshop: View {
 
     private var queue: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(L("Listening queue")).font(.headline)
-                Spacer()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("Listening queue")).font(.system(.title2, design: .rounded).weight(.bold))
                 Text("\(player.queue.count) · " + Player.clock(player.queue.reduce(0.0) { $0 + Double($1.lengthMilliseconds) / 1000 }))
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    .font(.callout).monospacedDigit().foregroundStyle(.secondary)
             }
-            .padding(10)
-            if player.shuffles {
-                HStack {
-                    Text(L("Shuffle plays tracks in a different order.")).font(.caption)
-                    Spacer()
-                    Button(L("Off")) { player.shuffles = false }
-                }.padding(.horizontal, 10).padding(.bottom, 6)
-            }
-            Divider()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            rule
             GeometryReader { box in
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -103,62 +104,61 @@ struct PlayerWorkshop: View {
                             ZStack {
                                 Color.clear
                                 if player.queue.isEmpty {
-                                    Text(L("Drag tracks or albums here, or double-click a track on the right."))
-                                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(18)
+                                    EmptyState(symbol: "music.note.list", title: L("Nothing to listen to"),
+                                               message: L("Drag tracks or albums here, or double-click a track on the right."))
                                 }
                             }
-                            .frame(minHeight: max(28, box.size.height - CGFloat(player.queue.count) * 36))
+                            .frame(minHeight: max(28, box.size.height - CGFloat(player.queue.count) * 48))
                             .contentShape(Rectangle())
                             .onTapGesture { focus(.queue) }
                             .overlay(alignment: .top) { insertionLine(.end) }
                             .onDrop(of: [.text], delegate: drop(at: .end))
                         }
+                        .padding(.horizontal, 8)
                     }
                     .onChange(of: selected.cursor) { _, id in if let id { proxy.scrollTo(id) } }
                 }
             }
-            Divider()
-            HStack {
-                Button(L("Clear queue")) { player.clearRest() }
-                Spacer()
-                Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
+            rule
+            HStack(spacing: 10) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        shuffleButton(labels: true)
+                        Spacer(minLength: 8)
+                        Button(L("Clear queue")) { player.clearRest() }
+                        Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
+                    }
+                    HStack(spacing: 10) {
+                        shuffleButton(labels: false)
+                        Spacer(minLength: 8)
+                        Button { player.clearRest() } label: { Image(systemName: "trash") }
+                            .help(L("Clear queue"))
+                        Button { model.playlists.saveQueue(player.queue) } label: { Image(systemName: "music.note.list") }
+                            .help(L("Save as playlist…"))
+                    }
+                }
             }
-            .controlSize(.small).padding(8).disabled(player.queue.isEmpty)
+            .padding(12).disabled(player.queue.isEmpty)
         }
     }
 
     private func queueRow(_ track: Track, index: Int, id: UUID) -> some View {
         let current = id == player.lineup.currentID
         let image = player.lookup?(track.url)?.cover ?? model.thumbnails[track.url.deletingLastPathComponent()]
-        return HStack(spacing: 6) {
-            Text("\(index + 1)").font(.caption2).monospacedDigit().frame(minWidth: 16)
-            CoverThumbnail(image: image, side: 28).clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(alignment: .bottomTrailing) {
-                    if current { Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill")
-                        .font(.system(size: 9)).foregroundStyle(.white).padding(2).background(Color.brand, in: Circle()) }
-                }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title).lineLimit(1)
-                Text(track.artist).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 2)
-            Text(Player.clock(Double(track.lengthMilliseconds) / 1000)).font(.caption).monospacedDigit()
-            Button { player.remove(at: index) } label: { Image(systemName: "xmark.circle") }
-                .buttonStyle(.borderless).help(L("Remove from the queue"))
-        }
-        .padding(.horizontal, 6).frame(height: 36)
-        .background(selected.ids.contains(id) ? Color.accentColor.opacity(0.22) : .clear)
-        .contentShape(Rectangle())
-        .onTapGesture { focus(.queue); selected.choose(id, in: player.lineup.ids, modifiers: NSEvent.modifierFlags) }
-        .simultaneousGesture(TapGesture(count: 2).onEnded { player.jump(to: index) })
-        .onDrag {
-            library.dragging = []
-            model.draggingAlbums = []
-            let ids = selected.ids.contains(id) ? player.lineup.ids.filter(selected.ids.contains) : [id]
-            return NSItemProvider(object: ("occurrences:" + ids.map(\.uuidString).joined(separator: "\n")) as NSString)
-        }
-        .overlay(alignment: .top) { insertionLine(.before(id)) }
-        .onDrop(of: [.text], delegate: drop(at: .before(id)))
+        return QueueRow(
+            track: track, index: index, current: current, isPlaying: player.isPlaying, image: image,
+            selected: selected.ids.contains(id),
+            insertion: target == .before(id),
+            select: { focus(.queue); selected.choose(id, in: player.lineup.ids, modifiers: NSEvent.modifierFlags) },
+            activate: { player.jump(to: index) },
+            remove: { player.remove(at: index) },
+            drag: {
+                library.dragging = []
+                model.draggingAlbums = []
+                let ids = selected.ids.contains(id) ? player.lineup.ids.filter(selected.ids.contains) : [id]
+                return NSItemProvider(object: ("occurrences:" + ids.map(\.uuidString).joined(separator: "\n")) as NSString)
+            },
+            drop: drop(at: .before(id)))
     }
 
     @ViewBuilder private func insertionLine(_ place: QueueDrop.Place) -> some View {
@@ -175,55 +175,111 @@ struct PlayerWorkshop: View {
     private var browse: some View {
         VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
-                tabs.pickerStyle(.segmented).fixedSize()
-                tabs.pickerStyle(.menu)
+                HStack(spacing: 12) {
+                    tabSwitch
+                    searchField.frame(minWidth: 180, maxWidth: .infinity)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    tabSwitch
+                    searchField
+                }
             }
-            .controlSize(.small)
             .onChange(of: browser.tab) { _, _ in focus(browser.showsGroups ? .groups : .browser) }
-            TextField(L("Title, artist or album"), text: $browser.search)
-                .textFieldStyle(.roundedBorder).focused($searching)
-                .onChange(of: searching) { _, on in if on { pane = .browser } }
             if browser.showsAlbum, let album = browser.album {
-                Button { browser.open(nil) } label: { Label(browser.groupName ?? L("Albums"), systemImage: "chevron.left").lineLimit(1) }
-                    .buttonStyle(.borderless)
-                HStack(spacing: 8) {
-                    LibraryCover(hash: album.coverHash).frame(width: 44, height: 44)
-                    VStack(alignment: .leading) {
-                        Text(album.title).font(.headline).lineLimit(1)
+                BackLink(title: browser.groupName ?? L("Albums")) { browser.open(nil) }
+                HStack(spacing: 12) {
+                    LibraryCover(hash: album.coverHash, radius: 8).frame(width: 64, height: 64)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(album.title).font(.title3.weight(.bold)).lineLimit(1)
                         Text([album.artist, album.year].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.caption).lineLimit(1)
+                            .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    Spacer(minLength: 2)
+                    Spacer(minLength: 8)
                     Button(L("Add all")) { player.insert(album.tracks, at: player.queue.count) }
                     Button(L("Play")) { player.playNow(album.tracks) }
-                }.controlSize(.small)
+                }
             }
             HStack(spacing: 8) {
                 if browser.showsGroups {
-                    groupList.frame(width: 128)
-                    Divider()
+                    groupList.frame(width: 160)
+                    verticalRule
                 }
                 results
             }
             if browser.truncated {
                 Text(L("Showing the first 1,500 tracks.")).font(.caption).foregroundStyle(.secondary)
             }
-            HStack {
+            HStack(spacing: 10) {
+                Spacer(minLength: 8)
                 if browser.showsPlaylist && !browser.rows.isEmpty {
                     Button(L("Add all")) { player.insert(browser.rows.map(\.track), at: player.queue.count) }
                     if browser.missingTracks > 0 { Text(missingMessage).font(.caption).foregroundStyle(.secondary) }
                 }
                 if !browser.selection.ids.isEmpty {
                     Button(L("Add") + " (\(browser.selection.ids.count))") { appendSelection() }
+                        .buttonStyle(.pill(.primary))
                 }
             }
-        }.padding(10)
+        }.padding(16)
     }
 
-    private var tabs: some View {
-        Picker(L("Music"), selection: $browser.tab) {
-            ForEach(PlayerBrowser.tabs, id: \.self) { Text($0.title).tag($0) }
-        }.labelsHidden()
+    /// The tabs at the house's look, by name or by icon alone.
+    private var tabSwitch: some View {
+        let items = PlayerBrowser.tabs.map { (title: $0.title, icon: tabIcon($0)) }
+        let selected = PlayerBrowser.tabs.firstIndex(of: browser.tab)
+        return ViewThatFits(in: .horizontal) {
+            SegmentSwitch(items: items, selected: selected) { browser.tab = PlayerBrowser.tabs[$0] }
+            SegmentSwitch(items: items, selected: selected, iconOnly: true) { browser.tab = PlayerBrowser.tabs[$0] }
+        }
+    }
+
+    private func tabIcon(_ tab: BrowserCatalog.Source) -> String {
+        switch tab {
+        case .albums: return "square.grid.2x2"
+        case .artists: return "person.2"
+        case .genres: return "guitars"
+        case .playlists: return "music.note.list"
+        case .all: return "list.bullet"
+        case .played: return "clock.arrow.circlepath"
+        }
+    }
+
+    /// The search at the look of `SearchField`, with the field this page already had.
+    private var searchField: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("", text: $browser.search, prompt: Text(L("Title, artist or album")))
+                .textFieldStyle(.plain).focused($searching)
+                .onChange(of: searching) { _, on in if on { pane = .browser } }
+            if !browser.search.isEmpty {
+                Button { browser.search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .help(L("Clear the search"))
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 11).padding(.vertical, 7)
+        .background(Color.primary.opacity(searching ? 0.13 : 0.09), in: shape)
+        .overlay(shape.strokeBorder(Color.brand.opacity(searching ? 0.7 : 0), lineWidth: 1.5))
+    }
+
+    /// Shuffle, lit when it is on: the pill of the house with the brand colours of a chosen control.
+    private func shuffleButton(labels: Bool) -> some View {
+        Button { player.shuffles.toggle() } label: {
+            Group {
+                if labels { Label(L("Shuffle"), systemImage: "shuffle") }
+                else { Image(systemName: "shuffle") }
+            }
+            .font(.body.weight(.medium)).lineLimit(1)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .foregroundStyle(player.shuffles ? Color.brand : Color.primary)
+            .background(player.shuffles ? Color.brand.opacity(0.22) : Color.primary.opacity(0.09),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .help(L("Shuffle"))
     }
 
     private var groupList: some View {
@@ -231,17 +287,10 @@ struct PlayerWorkshop: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(browser.groups) { group in
-                        Button {
+                        GroupRow(name: group.name, selected: browser.picked == group.id) {
                             focus(.groups)
                             browser.pick(group.id)
-                        } label: {
-                            Text(group.name).lineLimit(1).padding(5)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .background(browser.picked == group.id ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 4))
-                        .help(group.name)
                     }
                 }
             }
@@ -265,8 +314,7 @@ struct PlayerWorkshop: View {
             ScrollView {
                 if browser.showsGrid { albumsGrid } else { tracksTable }
                 if browser.displayedIDs.isEmpty {
-                    Text(emptyMessage)
-                        .foregroundStyle(.secondary).padding()
+                    EmptyState(symbol: tabIcon(browser.tab), title: emptyMessage)
                 }
                 if model.source == nil, library.connected.isEmpty {
                     Button { model.playerPage = false } label: { Label(L("Back"), systemImage: "chevron.left") }
@@ -281,12 +329,12 @@ struct PlayerWorkshop: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 10) {
             ForEach(browser.albums) { album in
                 VStack(alignment: .leading, spacing: 2) {
-                    LibraryCover(hash: album.coverHash).frame(width: 120, height: 120)
+                    LibraryCover(hash: album.coverHash, radius: 8).frame(width: 120, height: 120)
                     Text(album.title).font(.callout.weight(.semibold)).lineLimit(1)
                     Text(album.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .frame(width: 120, alignment: .leading).padding(2)
-                .modifier(BrowserItem(selected: browser.selection.ids.contains(album.id),
+                .modifier(BrowserItem(selected: browser.selection.ids.contains(album.id), outlined: true,
                     select: { choose(album.id) }, activate: { browser.open(album.id) }, drag: { browser.provider(for: album.id) }))
             }
         }
@@ -298,23 +346,28 @@ struct PlayerWorkshop: View {
         return LazyVStack(spacing: 1) {
             ForEach(browser.rows) { row in
                 let track = row.track
-                HStack(spacing: 6) {
-                    if browser.showsAlbum { Text(track.trackNumber).frame(width: 26).font(.caption.monospacedDigit()) }
+                HStack(spacing: 8) {
+                    if browser.showsAlbum {
+                        Text(track.trackNumber).font(.callout.monospacedDigit())
+                            .foregroundStyle(.secondary).frame(width: 28)
+                    }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(track.title.isEmpty ? track.fileName : track.title).lineLimit(1)
+                        Text(track.title.isEmpty ? track.fileName : track.title).font(.body.weight(.medium)).lineLimit(1)
                         if !browser.showsAlbum {
                             Text([track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
-                    Spacer(minLength: 1)
+                    Spacer(minLength: 4)
                     if queued.contains(track.path) {
-                        Text(L("Already in queue")).font(.caption2).padding(.horizontal, 5)
-                            .background(Color.brand.opacity(0.18), in: Capsule())
+                        Text(L("Already in queue")).font(.caption).foregroundStyle(Color.brand)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.brand.opacity(0.16), in: Capsule())
                     }
-                    Text(Player.clock(Double(track.duration) / 1000)).font(.caption.monospacedDigit())
+                    Text(Player.clock(Double(track.duration) / 1000))
+                        .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 4).frame(height: 34)
+                .padding(.horizontal, 10).frame(height: 44)
                 .modifier(BrowserItem(selected: browser.selection.ids.contains(row.id),
                     select: { choose(row.id) }, activate: { player.insert([track], at: player.queue.count) },
                     drag: { browser.provider(for: row.id) }))
@@ -393,15 +446,118 @@ struct PlayerWorkshop: View {
     }
 }
 
+/// A line of the listening queue: chosen, playing or under the pointer, and removable there.
+private struct QueueRow: View {
+    let track: Track
+    let index: Int
+    let current: Bool
+    let isPlaying: Bool
+    let image: CGImage?
+    let selected: Bool
+    let insertion: Bool
+    let select: () -> Void
+    let activate: () -> Void
+    let remove: () -> Void
+    let drag: () -> NSItemProvider
+    let drop: QueueDrop
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(index + 1)").font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary).frame(width: 22, alignment: .trailing)
+            Group {
+                if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit) }
+                else { CoverPlaceholder() }
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                if current {
+                    Image(systemName: isPlaying ? "speaker.wave.2.fill" : "pause.fill")
+                        .font(.system(size: 9)).foregroundStyle(.white).padding(2)
+                        .background(Color.brand, in: Circle())
+                }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(current ? Color.brand : .primary).lineLimit(1)
+                Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
+                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            Button(action: remove) {
+                Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
+            .help(L("Remove from the queue"))
+        }
+        .padding(.horizontal, 6).frame(height: 48)
+        .background(selected ? Color.brand.opacity(0.22)
+                    : current ? Color.brand.opacity(0.13)
+                    : hovered ? Color.primary.opacity(0.06) : .clear,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        .onTapGesture(perform: select)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { activate() })
+        .onDrag(drag)
+        .overlay(alignment: .top) {
+            if insertion { Rectangle().fill(Color.brand).frame(height: 2).allowsHitTesting(false) }
+        }
+        .onDrop(of: [.text], delegate: drop)
+    }
+}
+
+/// A group of the browser (an artist, a genre, a playlist): chosen, it takes the brand background.
+private struct GroupRow: View {
+    let name: String
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(name).font(.callout).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .padding(.horizontal, 8)
+                .background(selected ? Color.brand.opacity(0.22)
+                            : hovered ? Color.primary.opacity(0.06) : .clear,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .help(name)
+    }
+}
+
 private struct BrowserItem: ViewModifier {
     let selected: Bool
+    /// An album tile: chosen, a border is drawn around it rather than a background laid under it.
+    var outlined = false
     let select: () -> Void
     let activate: () -> Void
     let drag: () -> NSItemProvider
+    @State private var hovered = false
 
     func body(content: Content) -> some View {
-        content.background(selected ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 5))
+        content
+            .background(outlined ? Color.clear : (selected ? Color.brand.opacity(0.22)
+                          : hovered ? Color.primary.opacity(0.06) : Color.clear),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                if outlined {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.brand, lineWidth: selected ? 2 : 0)
+                }
+            }
             .contentShape(Rectangle())
+            .onHover { hovered = $0 }
             .onTapGesture(perform: select)
             .simultaneousGesture(TapGesture(count: 2).onEnded { activate() })
             .onDrag(drag)
@@ -417,7 +573,7 @@ struct QueueDrop: DropDelegate {
     let receive: @MainActor ([String], Place) -> Void
 
     private func destination(_ info: DropInfo) -> Place {
-        if case .before(let id) = place, info.location.y >= 18, let i = ids.firstIndex(of: id) {
+        if case .before(let id) = place, info.location.y >= 24, let i = ids.firstIndex(of: id) {
             return i + 1 < ids.count ? .before(ids[i + 1]) : .end
         }
         return place

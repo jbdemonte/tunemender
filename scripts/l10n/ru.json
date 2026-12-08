@@ -1334,7 +1334,6 @@
   "Clear queue": "Очистить",
   "Save as playlist…": "Сохранить как плейлист…",
   "Drag tracks or albums here, or double-click a track on the right.": "Перетащите сюда треки или альбомы либо дважды нажмите на трек справа.",
-  "Shuffle plays tracks in a different order.": "При перемешивании треки звучат в другом порядке.",
   "Outside the collection and omitted from the playlist: %@": "Вне коллекции, в плейлист не попадут: %@",
   "No matching tracks.": "Подходящие треки не найдены.",
   "No tracks in the collection.": "В коллекции нет треков.",
@@ -1346,6 +1345,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS оставляет эти скрытые файлы на накопителе, и некоторые автомагнитолы пытаются их воспроизвести. Это действие нельзя отменить.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Некоторые скрытые файлы не удалось удалить: возможно, накопитель защищён от записи.",
   "%@ added": "Добавлено: %@",
-  "Listen": "Слушать"
+  "Listen": "Слушать",
+  "Nothing to listen to": "Нечего слушать"
  }
 }

@@ -1241,7 +1241,6 @@
   "Clear queue": "ล้างคิว",
   "Save as playlist…": "บันทึกเป็นเพลย์ลิสต์…",
   "Drag tracks or albums here, or double-click a track on the right.": "ลากเพลงหรืออัลบั้มมาที่นี่ หรือดับเบิลคลิกเพลงทางขวา",
-  "Shuffle plays tracks in a different order.": "โหมดสุ่มจะเล่นเพลงในลำดับที่ต่างออกไป",
   "Outside the collection and omitted from the playlist: %@": "อยู่นอกคอลเลกชันและจะไม่บันทึกลงในเพลย์ลิสต์: %@",
   "No matching tracks.": "ไม่พบเพลงที่ตรงกัน",
   "No tracks in the collection.": "ไม่มีเพลงในคอลเลกชัน",
@@ -1253,6 +1252,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS ทิ้งไฟล์ที่ซ่อนอยู่เหล่านี้ไว้ในไดรฟ์ และเครื่องเล่นในรถบางรุ่นพยายามเล่นไฟล์เหล่านี้ การดำเนินการนี้ไม่สามารถย้อนกลับได้",
   "Some hidden files could not be deleted: the drive may be write-protected.": "ลบไฟล์ที่ซ่อนอยู่บางไฟล์ไม่ได้: ไดรฟ์อาจถูกป้องกันการเขียน",
   "%@ added": "เพิ่มแล้ว: %@",
-  "Listen": "ฟัง"
+  "Listen": "ฟัง",
+  "Nothing to listen to": "ไม่มีอะไรให้ฟัง"
  }
 }

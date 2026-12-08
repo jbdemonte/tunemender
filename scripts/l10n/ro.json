@@ -1303,7 +1303,6 @@
   "Clear queue": "Golește",
   "Save as playlist…": "Salvează ca listă…",
   "Drag tracks or albums here, or double-click a track on the right.": "Trageți aici piese sau albume sau faceți dublu clic pe o piesă din dreapta.",
-  "Shuffle plays tracks in a different order.": "Redarea aleatorie redă piesele într-o altă ordine.",
   "Outside the collection and omitted from the playlist: %@": "În afara colecției, omise din listă: %@",
   "No matching tracks.": "Nicio piesă corespunzătoare.",
   "No tracks in the collection.": "Colecția nu conține piese.",
@@ -1315,6 +1314,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS lasă aceste fișiere ascunse pe unitate, iar unele playere auto încearcă să le redea. Acțiunea nu poate fi anulată.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Unele fișiere ascunse nu au putut fi șterse: unitatea poate fi protejată la scriere.",
   "%@ added": "Adăugat: %@",
-  "Listen": "Ascultă"
+  "Listen": "Ascultă",
+  "Nothing to listen to": "Nimic de ascultat"
  }
 }

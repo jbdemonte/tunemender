@@ -1272,7 +1272,6 @@
   "Clear queue": "Leeren",
   "Save as playlist…": "Als Wiedergabeliste sichern…",
   "Drag tracks or albums here, or double-click a track on the right.": "Ziehe Titel oder Alben hierher oder doppelklicke rechts auf einen Titel.",
-  "Shuffle plays tracks in a different order.": "Bei Zufallswiedergabe werden die Titel in einer anderen Reihenfolge gespielt.",
   "Outside the collection and omitted from the playlist: %@": "Außerhalb der Sammlung und daher nicht in der Wiedergabeliste: %@",
   "No matching tracks.": "Keine passenden Titel.",
   "No tracks in the collection.": "Keine Titel in der Sammlung.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS hinterlässt diese versteckten Dateien auf einem Datenträger, und manche Autoradios versuchen, sie abzuspielen. Das lässt sich nicht rückgängig machen.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Einige versteckte Dateien konnten nicht gelöscht werden: Der Datenträger ist möglicherweise schreibgeschützt.",
   "%@ added": "%@ hinzugefügt",
-  "Listen": "Hören"
+  "Listen": "Hören",
+  "Nothing to listen to": "Nichts zu hören"
  }
 }

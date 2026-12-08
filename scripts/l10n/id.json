@@ -1241,7 +1241,6 @@
   "Clear queue": "Kosongkan",
   "Save as playlist…": "Simpan sebagai daftar putar…",
   "Drag tracks or albums here, or double-click a track on the right.": "Seret lagu atau album ke sini, atau klik dua kali lagu di sebelah kanan.",
-  "Shuffle plays tracks in a different order.": "Mode acak memutar lagu dalam urutan berbeda.",
   "Outside the collection and omitted from the playlist: %@": "Di luar koleksi dan tidak disimpan dalam daftar putar: %@",
   "No matching tracks.": "Tidak ada lagu yang cocok.",
   "No tracks in the collection.": "Tidak ada lagu dalam koleksi.",
@@ -1253,6 +1252,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS meninggalkan file tersembunyi ini di drive, dan beberapa pemutar mobil mencoba memutarnya. Tindakan ini tidak dapat dibatalkan.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Beberapa file tersembunyi tidak dapat dihapus: drive mungkin dilindungi dari penulisan.",
   "%@ added": "%@ ditambahkan",
-  "Listen": "Dengarkan"
+  "Listen": "Dengarkan",
+  "Nothing to listen to": "Tidak ada yang didengarkan"
  }
 }

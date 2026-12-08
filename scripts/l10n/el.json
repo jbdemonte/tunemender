@@ -1272,7 +1272,6 @@
   "Clear queue": "Εκκαθάριση",
   "Save as playlist…": "Αποθήκευση ως λίστα…",
   "Drag tracks or albums here, or double-click a track on the right.": "Σύρετε εδώ κομμάτια ή άλμπουμ ή κάντε διπλό κλικ σε ένα κομμάτι στα δεξιά.",
-  "Shuffle plays tracks in a different order.": "Η τυχαία αναπαραγωγή παίζει τα κομμάτια με διαφορετική σειρά.",
   "Outside the collection and omitted from the playlist: %@": "Εκτός συλλογής, δεν θα αποθηκευτούν στη λίστα: %@",
   "No matching tracks.": "Δεν βρέθηκαν αντίστοιχα κομμάτια.",
   "No tracks in the collection.": "Δεν υπάρχουν κομμάτια στη συλλογή.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "Το macOS αφήνει αυτά τα κρυφά αρχεία στη μονάδα και ορισμένα ηχοσυστήματα αυτοκινήτου προσπαθούν να τα παίξουν. Η ενέργεια δεν αναιρείται.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Ορισμένα κρυφά αρχεία δεν διαγράφηκαν: η μονάδα ίσως έχει προστασία εγγραφής.",
   "%@ added": "Προστέθηκαν: %@",
-  "Listen": "Ακρόαση"
+  "Listen": "Ακρόαση",
+  "Nothing to listen to": "Τίποτα για ακρόαση"
  }
 }

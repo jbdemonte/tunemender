@@ -1272,7 +1272,6 @@
   "Clear queue": "Tøm køen",
   "Save as playlist…": "Gem som playliste…",
   "Drag tracks or albums here, or double-click a track on the right.": "Træk numre eller album hertil, eller dobbeltklik på et nummer til højre.",
-  "Shuffle plays tracks in a different order.": "Ved blandet afspilning spilles numrene i en anden rækkefølge.",
   "Outside the collection and omitted from the playlist: %@": "Uden for samlingen og udeladt fra playlisten: %@",
   "No matching tracks.": "Ingen matchende numre.",
   "No tracks in the collection.": "Der er ingen numre i samlingen.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS efterlader disse skjulte filer på et drev, og nogle bilafspillere forsøger at afspille dem. Dette kan ikke fortrydes.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Nogle skjulte filer kunne ikke slettes: drevet er muligvis skrivebeskyttet.",
   "%@ added": "Tilføjet: %@",
-  "Listen": "Lyt"
+  "Listen": "Lyt",
+  "Nothing to listen to": "Intet at lytte til"
  }
 }

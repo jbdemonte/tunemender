@@ -1272,7 +1272,6 @@
   "Clear queue": "Vaciar",
   "Save as playlist…": "Guardar como lista…",
   "Drag tracks or albums here, or double-click a track on the right.": "Arrastra aquí canciones o álbumes, o haz doble clic en una canción a la derecha.",
-  "Shuffle plays tracks in a different order.": "La reproducción aleatoria cambia el orden en que suenan las canciones.",
   "Outside the collection and omitted from the playlist: %@": "Fuera de la colección y sin incluir en la lista: %@",
   "No matching tracks.": "No hay canciones coincidentes.",
   "No tracks in the collection.": "No hay canciones en la colección.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS deja estos archivos ocultos en la unidad, y algunos reproductores de coche intentan reproducirlos. Esto no se puede deshacer.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Algunos archivos ocultos no se pudieron eliminar: la unidad puede estar protegida contra escritura.",
   "%@ added": "Añadido: %@",
-  "Listen": "Escuchar"
+  "Listen": "Escuchar",
+  "Nothing to listen to": "Nada que escuchar"
  }
 }

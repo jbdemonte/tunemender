@@ -1272,7 +1272,6 @@
   "Clear queue": "Tyhjennä",
   "Save as playlist…": "Tallenna soittolistaksi…",
   "Drag tracks or albums here, or double-click a track on the right.": "Vedä tähän kappaleita tai albumeita tai kaksoisklikkaa kappaletta oikealla.",
-  "Shuffle plays tracks in a different order.": "Sekoitus toistaa kappaleet eri järjestyksessä.",
   "Outside the collection and omitted from the playlist: %@": "Kokoelman ulkopuolella, jätetään pois soittolistalta: %@",
   "No matching tracks.": "Vastaavia kappaleita ei löytynyt.",
   "No tracks in the collection.": "Kokoelmassa ei ole kappaleita.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS jättää nämä piilotiedostot tallennusvälineelle, ja jotkin autosoittimet yrittävät toistaa niitä. Tätä ei voi kumota.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Joitakin piilotiedostoja ei voitu poistaa: tallennusväline voi olla kirjoitussuojattu.",
   "%@ added": "Lisätty: %@",
-  "Listen": "Kuuntele"
+  "Listen": "Kuuntele",
+  "Nothing to listen to": "Ei kuunneltavaa"
  }
 }

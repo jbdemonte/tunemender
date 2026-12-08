@@ -1272,7 +1272,6 @@
   "Clear queue": "Sırayı temizle",
   "Save as playlist…": "Çalma listesi olarak kaydet…",
   "Drag tracks or albums here, or double-click a track on the right.": "Parçaları veya albümleri buraya sürükleyin ya da sağdaki bir parçaya çift tıklayın.",
-  "Shuffle plays tracks in a different order.": "Karışık çalma, parçaları farklı bir sırada çalar.",
   "Outside the collection and omitted from the playlist: %@": "Koleksiyon dışında olduğundan çalma listesine eklenmeyecek: %@",
   "No matching tracks.": "Eşleşen parça yok.",
   "No tracks in the collection.": "Koleksiyonda parça yok.",
@@ -1284,6 +1283,7 @@
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS bu gizli dosyaları sürücüde bırakır ve bazı araç çalarları bunları çalmaya çalışır. Bu işlem geri alınamaz.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Bazı gizli dosyalar silinemedi: sürücü yazmaya karşı korumalı olabilir.",
   "%@ added": "%@ eklendi",
-  "Listen": "Dinle"
+  "Listen": "Dinle",
+  "Nothing to listen to": "Dinlenecek bir şey yok"
  }
 }
