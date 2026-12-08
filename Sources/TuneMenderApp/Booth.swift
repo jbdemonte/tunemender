@@ -673,12 +673,7 @@ final class BoothDeck: ObservableObject {
     /// Called twenty times a second: what the engine did by itself is brought back here.
     func tick(_ status: DeckStatus) {
         if playing != status.playing { playing = status.playing }
-        guard status.ended, track != nil else { return }
-        booth.engine.seek(number, to: status.duration)        // forgets the end, stays there
-        // While it is being faded out, or when the other deck is about to take over, it does not start again by itself.
-        // One decision for the track that ended: either its own list carries on, or the booth sees what comes next.
-        if continues, !booth.leaving(self), let next = following { booth.carriedOn(); load(at: next, playing: true, forced: true); return }
-        booth.ended(self)
+        // A track that came to its end is seen to by the booth, for both decks together.
     }
 
     /// Takes the tempo of the other deck and falls in step with its beat.
@@ -822,7 +817,7 @@ final class Booth: ObservableObject, LiveSound {
         didSet { for unit in 0..<2 where effects[unit] != oldValue[unit] { engine.setEffect(unit, effects[unit]) } }
     }
     /// The two lists play by themselves, one deck fading into the other, track after track.
-    @Published var auto = false { didSet { if auto { handed = [] }; if !auto, !once, fade == nil { transition = .idle } } }
+    @Published var auto = false { didSet { if director.auto != auto { director.setAuto(auto); publish() } } }
     /// One transition is asked for, at the end of the track that plays.
     @Published private(set) var once = false
     @Published var autoBeats = (UserDefaults.standard.object(forKey: "boothAutoBeats") as? Double) ?? 16 {
@@ -886,37 +881,12 @@ final class Booth: ObservableObject, LiveSound {
     private var tapeFile: AVAudioFile?
 
     private var timer: Timer?
-    /// `level` is where the volume of the deck coming in was set, when it is led up from silence; nil when it is left alone.
-    private var fade: (from: Int, start: Date, seconds: Double, startValue: Float, endValue: Float, back: Bool, level: Float?)?
-    /// The track a hand took over from the automation: nothing is started by itself again while it plays.
-    /// The two tracks of a transition a hand took over: nothing is started by itself again while either plays.
-    private var handed: Set<String> = []
-    private func kept(_ deck: BoothDeck) -> Bool { deck.track.map { handed.contains($0.path) } ?? false }
-    /// “Mix now” was pressed while the next track still had to be read: it starts as soon as it can.
-    private(set) var urgent: Int?
-    /// The track coming in ran out by itself during the fade: it is left at its end, not set back to be played again.
-    private var ranOut = false
-    /// Where the fade last put the volume it leads: found elsewhere, a hand has taken it.
-    private var driven: Float?
-    /// The wait for a track being read was started by the automation, not by “Mix now”: it ends with it.
-    private var urgentAsked = false
-    /// How far the transition was when it was called back: the bar comes back from there.
-    private var backFrom = 1.0
-    /// The track “At the end of the track” was asked for: the request does not pass on to another one.
-    private var onceFor: String?
-    /// The deck coming in had its volume shut before the transition opened it: cancelled, it is shut again.
-    private var shut: Int?
+    /// Decides how the booth goes from one deck to the other; the booth only does what it says.
+    private var director = MixDirector()
+    /// The deck a transition waits for while its file is read.
+    @Published private(set) var urgent: Int?
     /// The automation itself is putting a track on a deck: not a hand replacing one.
     private var feeding = false
-    /// The volume the deck coming in was set to before it was led up from silence: given back however the transition ends.
-    private var raised: (deck: Int, level: Float)?
-
-    private func settle() {
-        if let raised { decks[raised.deck].fader = raised.level }
-        raised = nil
-    }
-    private var warned: String?
-    private var doneAt: Date?
     private var idleSince: Date?
     private var changes: NSObjectProtocol?
     /// The sound cards are meant to run, whatever they do at this instant.
@@ -1148,7 +1118,7 @@ final class Booth: ObservableObject, LiveSound {
     func playerStarted() {
         guard carried == nil else { return }
         // The player has the sound now: nothing the booth was waiting to start comes in over it.
-        if urgent != nil { urgent = nil; transition = .idle }
+        director.playerStarted(); publish()
         for deck in decks where deck.playing { deck.pause() }
     }
 
@@ -1205,8 +1175,7 @@ final class Booth: ObservableObject, LiveSound {
                 if abs(wanted) <= 1, abs(wanted - deck.pitch) > 0.0005 { deck.pitch = wanted }
             }
         }
-        autoMix(states)
-        warn(states)
+        carry(out: director.tick(snapshot(states)))
         if recording != nil { drainTape() }
 
         // Nothing on screen and nothing playing for a while: the sound cards are let go.
@@ -1219,466 +1188,151 @@ final class Booth: ObservableObject, LiveSound {
 
     /// How much of a deck the room is let to hear, from its fader and the crossfader: an estimate
     /// from what is set, not a measure of the sound.
-    func through(_ deck: BoothDeck) -> Float {
-        let x = min(max(mix.crossfader, 0), 1)
-        let side: Float = mix.sharp ? min(1, (deck.number == 0 ? 1 - x : x) * 12) : (deck.number == 0 ? cos(x * .pi / 2) : sin(x * .pi / 2))
-        return deck.fader * side
-    }
+    func through(_ deck: BoothDeck) -> Float { snapshot(light: true).through(deck.number) }
 
     /// Heard, however quietly: only what is shut does not count.
     func inRoom(_ deck: BoothDeck) -> Bool { deck.playing && through(deck) > 0.004 }
 
+    /// The two decks as the director of transitions is shown them.
+    /// `light`: only what the levels need, without asking the engine anything.
+    private func snapshot(_ states: [DeckStatus]? = nil, light: Bool = false) -> MixView {
+        var view = MixView()
+        view.crossfader = mix.crossfader; view.sharp = mix.sharp; view.beats = autoBeats
+        view.now = ProcessInfo.processInfo.systemUptime
+        for deck in decks {
+            var one = MixDeckView()
+            one.path = deck.track?.path
+            one.playing = deck.playing
+            one.fader = deck.fader
+            if !light {
+                let status = states?[deck.number] ?? deck.status
+                one.loaded = status.loaded; one.buffered = status.buffered
+                one.position = status.position; one.duration = status.duration; one.ended = states != nil && status.ended
+                one.loading = deck.loading
+                one.tempo = deck.tempo; one.grid = deck.grid; one.cue = deck.cue
+                one.looping = deck.loop != nil; one.reverse = deck.reverse
+                one.index = deck.index; one.count = deck.list.count; one.continues = deck.continues
+                one.nextGrid = deck.following.flatMap { BeatCache.grid(for: BeatCache.key(deck.list[$0])) }
+            }
+            view.decks[deck.number] = one
+        }
+        return view
+    }
+
+    /// Does what the director decided, in the order it gave, then shows where things stand.
+    private func carry(out orders: [MixOrder]) {
+        for order in orders {
+            switch order {
+            case .seek(let deck, let seconds): engine.seek(deck, to: seconds)
+            case .play(let deck, let atSpeed, let keeps):
+                if keeps { decks[deck].keepPlaying() }
+                decks[deck].play(atSpeed: atSpeed)
+            case .pause(let deck): decks[deck].pause()
+            case .crossfader(let value): if mix.crossfader != value { mix.crossfader = value }
+            case .fader(let deck, let value): if decks[deck].fader != value { decks[deck].fader = value }
+            case .tempo(let deck, let rate):
+                let one = decks[deck]
+                if abs(rate - 1) > one.range { one.range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }
+                one.pitch = (rate - 1) / one.range
+            case .synced(let deck, let on): if decks[deck].synced != on { decks[deck].synced = on }
+            case .cancelSettle(let deck): decks[deck].settling = nil
+            case .settleTempo(let deck):
+                let new = decks[deck]
+                // The deck that came in goes back to its own tempo, little by little.
+                new.settling = Task { @MainActor [weak new] in
+                    for _ in 0..<60 {
+                        try? await Task.sleep(nanoseconds: 150_000_000)
+                        guard !Task.isCancelled, let new, abs(new.pitch) > 0.001 else { return }
+                        new.pitch *= 0.92
+                    }
+                    if !Task.isCancelled { new?.pitch = 0 }
+                }
+            case .loadNext(let deck, let start):
+                guard let next = decks[deck].following else { break }
+                feeding = true; decks[deck].load(at: next, playing: start, forced: true); feeding = false
+            case .deal(let from, let to):
+                // One list for two decks: the tracks are dealt in turn.
+                guard let next = decks[from].following else { break }
+                let track = decks[from].list.remove(at: next)
+                decks[to].list.append(track)
+                feeding = true; decks[to].load(at: decks[to].list.count - 1, forced: true); feeding = false
+            case .endsSoon(let deck, let ready):
+                model?.toast(L("“%@” ends in 30 seconds", decks[deck].title), ready ? L("Deck %@ is ready: “Mix now” brings it in.", decks[1 - deck].letter) : L("No next track."), kind: .warning)
+            }
+        }
+        publish()
+    }
+
+    /// What the screen reads of the director, told only when it changed.
+    private func publish() {
+        if once != director.once { once = director.once }
+        if auto != director.auto { auto = director.auto }
+        if abs(progress - director.progress) > 0.0001 { progress = director.progress }
+        let now: Transition
+        switch director.phase {
+        case .idle: now = .idle
+        case .preparing: now = .preparing
+        case .armed: now = .armed
+        case .running: now = .running
+        case .done: now = .done
+        case .cancelled: now = .cancelled
+        case .failed(.noNext): now = .failed(L("No next track."))
+        case .failed(.notReady(let playing)): now = .failed(L("The next track is not ready: “%@” plays to its end.", decks[playing].title))
+        }
+        if transition != now { transition = now }
+        if urgent != director.pending { urgent = director.pending }
+    }
+
     /// A deck whose track is not to be replaced by a slip of the hand.
     /// The deck about to come in is kept too, in the last seconds before a transition asked for starts.
-    func guards(_ deck: BoothDeck) -> Bool {
-        if inRoom(deck) || fade != nil { return true }
-        // The deck a transition asked for is waiting on, as the automation itself sees it.
-        if let urgent { return urgent == deck.number }
-        if automatic, let from = outgoing, from !== deck, deck.track != nil, !kept(from), !kept(deck) {
-            // A deck left at the end of its track waits for nothing: it takes the next one freely.
-            // One whose track is still being read is waited for like any other.
-            return !spent(deck)
-        }
-        return false
-    }
+    func guards(_ deck: BoothDeck) -> Bool { director.guards(deck.number, snapshot()) }
 
     /// The deck the room listens to, when there is one.
-    var outgoing: BoothDeck? {
-        let playing = decks.filter(\.playing)
-        return playing.count == 1 ? playing[0] : playing.count == 2 ? live : nil
-    }
+    var outgoing: BoothDeck? { snapshot(light: true).outgoing.map { decks[$0] } }
 
-    /// What a transition from the deck that plays would be: how long, and whether the two tempos can be married.
-    struct Plan { let from: Int; let seconds: Double; let beats: Double?; let rate: Double? }
-
-    /// The plan, never longer than what the track coming in has to play from its starting point.
-    func plan() -> Plan? {
-        guard let rough = rough(), let playing = outgoing else { return nil }
-        let other = decks[1 - playing.number], status = other.status
-        guard other.track != nil, status.loaded, !spent(other), status.duration > 0 else { return rough }
-        let ahead = (status.duration - other.cue) / max(0.2, rough.rate ?? 1) - 1
-        return Plan(from: rough.from, seconds: min(rough.seconds, max(0.5, ahead)), beats: rough.beats, rate: rough.rate)
-    }
-
-    private func rough() -> Plan? {
-        guard let playing = outgoing else { return nil }
-        let other = decks[1 - playing.number]
-        // Married on the beat only when both tempos are known and the track coming in keeps close to its own speed.
-        // Left at the end of its track, what it brings in is the next of its list: that one is what is planned for.
-        let coming = spent(other) ? other.following.flatMap { BeatCache.grid(for: BeatCache.key(other.list[$0])) } : other.grid
-        if let theirs = playing.grid, let mine = coming {
-            let rate = BeatGrid.rate(from: mine.bpm, to: theirs.bpm * playing.tempo)
-            let period = theirs.period / max(0.2, playing.tempo)
-            if abs(rate - 1) <= 0.08 { return Plan(from: playing.number, seconds: autoBeats * period, beats: autoBeats, rate: rate) }
-            return Plan(from: playing.number, seconds: autoBeats * period, beats: nil, rate: nil)
-        }
-        return Plan(from: playing.number, seconds: autoBeats * 0.5, beats: nil, rate: nil)
-    }
+    /// What a transition from the deck that plays would be: how long, and whether the two tempos can be married,
+    /// never longer than what the track coming in has to play from its starting point.
+    func plan() -> MixDirector.Plan? { director.plan(snapshot()) }
 
     /// Why a transition cannot start now, or nil when it can.
     var obstacle: String? {
-        guard let playing = outgoing else { return L("Start a track first.") }
-        let other = decks[1 - playing.number]
-        if spent(other), other.following == nil { return L("Put a track on deck %@ first.", other.letter) }
-        if !spent(other), !ready(other, from: other.cue) { return L("The track of deck %@ is still being read.", other.letter) }
-        if other.playing, fade == nil { return L("Both decks are playing: the crossfader is yours.") }
-        return nil
+        switch director.obstacle(snapshot()) {
+        case nil: return nil
+        case .nothingPlays: return L("Start a track first.")
+        case .noTrack(let deck): return L("Put a track on deck %@ first.", decks[deck].letter)
+        case .stillReading(let deck): return L("The track of deck %@ is still being read.", decks[deck].letter)
+        case .bothPlay: return L("Both decks are playing: the crossfader is yours.")
+        }
     }
 
     /// Goes to the other deck now.
-    func mixNow() {
-        guard fade == nil, obstacle == nil, let playing = outgoing else { return }
-        handed = []
-        let other = decks[1 - playing.number]
-        // Left at the end of its track, with another one waiting in its list: that one is read first, then brought in.
-        if spent(other), let next = other.following {
-            other.load(at: next, forced: true)
-            urgent = other.number; urgentAsked = false; transition = .preparing
-            return
-        }
-        guard let plan = plan() else { return }
-        // Not read far enough yet to last the fade: the request is kept and starts as soon as it is.
-        if !begin(plan), other.loading { urgent = other.number; urgentAsked = false; transition = .preparing; doneAt = nil }
-    }
+    func mixNow() { carry(out: director.mixNow(snapshot())) }
 
     /// Asks for one transition at the end of the track, or takes the request back.
-    func arm() {
-        // Asked of a track that plays: with none, there is nothing to ask it of.
-        guard once || outgoing != nil else { return }
-        once.toggle()
-        // Asked for again: what a hand had taken over is given back to the automation.
-        if once { handed = [] }
-        onceFor = once ? outgoing?.track?.path : nil
-        if !once, !auto, fade == nil { transition = .idle }
-    }
+    func arm() { director.arm(snapshot()); publish() }
 
     /// Before it starts, the transition asked for is dropped. While it runs, the deck that was
     /// leaving comes back, unless it has nothing left to play.
-    func cancelTransition() {
-        guard let going = fade else {
-            once = false; auto = false; urgent = nil
-            transition = .cancelled; doneAt = Date()
-            return
-        }
-        // Either way nothing more is asked for after this one.
-        once = false; auto = false
-        let old = decks[going.from], status = old.status
-        // It comes back as long as the deck that was leaving has more than the second of the return left to play.
-        guard !going.back, old.playing, (status.duration - status.position) / max(0.2, old.tempo) > 1.3 else { return }
-        // The one that was coming in is led down to silence over that second, whatever let it through, and gets
-        // its volume back once it has stopped.
-        let coming = decks[1 - going.from]
-        backFrom = progress
-        if shut == coming.number { raised = (coming.number, 0) } else if raised == nil { raised = (coming.number, coming.fader) }
-        driven = nil
-        fade = (going.from, Date(), 1, mix.crossfader, going.startValue, true, coming.fader)
-    }
-
-    /// True when this deck is being faded out, or is about to be by a transition that can start:
-    /// its own list must not start its next track under the one coming in.
-    func leaving(_ deck: BoothDeck) -> Bool {
-        // While a transition runs it decides what each deck does next: neither starts a track by itself.
-        if fade != nil { return true }
-        // “Mix now” waits for the other deck to be read: this one is its to hand over, it starts nothing else.
-        if let urgent, urgent != deck.number { return true }
-        // Taken over by hand: no transition will come for it, its own list carries on.
-        guard automatic, !kept(deck) else { return false }
-        let other = decks[1 - deck.number]
-        // With both decks playing no transition can start: nothing is coming to take over.
-        return !other.playing && ready(other, from: other.cue) && !spent(other)
-    }
+    func cancelTransition() { director.cancel(snapshot()); publish() }
 
     /// Nothing left to bring in from this deck: empty, or left at the end of its track.
-    func spent(_ deck: BoothDeck) -> Bool {
-        let status = deck.status
-        return deck.track == nil || status.loaded && status.position >= status.duration - 0.1 && !deck.loading && !deck.playing
-    }
-
-    /// Read far enough to come in from `start` without falling into what is not read yet.
-    func ready(_ deck: BoothDeck, from start: Double) -> Bool {
-        let status = deck.status
-        return deck.track != nil && status.loaded && (!deck.loading || status.buffered >= start + 4)
-    }
-
-    /// A track reached its end: a single transition asked for and never started is forgotten.
-    func ended(_ deck: BoothDeck) {
-        guard fade == nil else { return }
-        let other = decks[1 - deck.number]
-        // The end came before the transition asked for could start (a jump to the end, say): the track that
-        // waits takes the room at once rather than leave a silence.
-        if automatic, !kept(deck), !kept(other), !other.playing, ready(other, from: other.cue), !spent(other) {
-            takeOver(other)
-            return
-        }
-        // The one that waits is still being read: it takes the room as soon as it can, unless that is cancelled.
-        if automatic, !kept(deck), !kept(other), !other.playing, other.track != nil, other.loading, !spent(other) {
-            urgent = other.number; urgentAsked = true; transition = .preparing
-            return
-        }
-        guard once, !auto else { return }
-        once = false
-        transition = .failed(L("No next track.")); doneAt = Date()
-    }
-
-    /// The list of a deck carried on by itself: a single transition asked for the track that just ended is over.
-    func carriedOn() {
-        guard once, !auto, fade == nil else { return }
-        once = false
-        transition = .idle
-    }
+    func spent(_ deck: BoothDeck) -> Bool { snapshot().decks[deck.number].spent }
 
     /// A track is put by hand on a deck a transition was using: the transition is over, where it stands.
     func replacing(_ deck: BoothDeck) {
         guard !feeding else { return }
-        if urgent != nil { urgent = nil; transition = .idle }
-        guard fade != nil else { return }
-        settle()
-        fade = nil; once = false; progress = 0; driven = nil
-        transition = .idle
-    }
-
-    /// The room is silent and this deck is ready: it starts from its cue point with the room to itself.
-    private func takeOver(_ other: BoothDeck) {
-        mix.crossfader = other.number == 0 ? 0 : 1
-        if other.fader < 0.02 { other.fader = 1 }
-        engine.seek(other.number, to: other.cue)
-        other.play(atSpeed: true)
-        once = false
-        transition = .done; doneAt = Date()
-    }
-
-    /// Gives a deck the volume it had before it was led up from silence, once it has stopped sounding, unless
-    /// a hand moved that volume meanwhile.
-    private func settleLater() {
-        guard let back = raised else { return }
-        raised = nil
-        let left = decks[back.deck].fader
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            guard let self, self.raised == nil, abs(self.decks[back.deck].fader - left) < 0.001 else { return }
-            self.decks[back.deck].fader = back.level
-        }
+        carry(out: director.replaced(snapshot()))
     }
 
     /// A hand on the crossfader takes over: the automation stops where the crossfader is, both decks play on.
     func takeCrossfader(_ value: Float) {
-        if let going = fade {
-            // Both decks play on, at the levels they were meant to have; the automation waits for the next track.
-            // Both decks play on exactly as they sound now: no level jumps as the hand arrives.
-            raised = nil
-            handed = Set(decks.compactMap { $0.track?.path })
-            fade = nil; once = false; transition = .idle; progress = 0
-        }
+        director.crossfaderTaken(snapshot())
         mix.crossfader = value
-    }
-
-    /// True when the transition really started.
-    @discardableResult
-    private func begin(_ plan: Plan) -> Bool {
-        let playing = decks[plan.from], other = decks[1 - plan.from]
-        // The one leaving is never cut before the one coming in sounds.
-        guard other.track != nil, other.status.loaded else {
-            transition = .failed(L("The next track is not ready: “%@” plays to its end.", playing.title)); doneAt = Date()
-            return false
-        }
-        // Levels set by hand are left alone; only a deck shut all the way is opened, or nothing would come in.
-        var start = other.cue
-        let married = plan.rate != nil && other.grid != nil && playing.grid != nil
-        if married, let mine = other.grid, let theirs = playing.grid {
-            // On the pulse the two share: when one beats twice as fast as the other, half a beat of the slow one
-            // is a whole beat of the fast one.
-            let ratio = theirs.bpm * playing.tempo / max(1, mine.bpm)
-            let beat = theirs.beat(at: playing.status.position) * (ratio > 1.5 ? 0.5 : ratio < 0.67 ? 2 : 1)
-            start = mine.first + (beat - beat.rounded(.down)) * mine.period
-        }
-        // Still being read, and not yet as far as where it starts: it would come in as silence.
-        // Read far enough to last the whole fade: on a slow disk the deck that leaves is not let go for a silence.
-        // Counted at the speed it will play at during the fade, not the one it was left at.
-        if !ready(other, from: start + plan.seconds * (married ? plan.rate ?? 1 : 1)) {
-            transition = .failed(L("The next track is not ready: “%@” plays to its end.", playing.title)); doneAt = Date()
-            return false
-        }
-        shut = other.fader < 0.02 ? other.number : nil
-        if other.fader < 0.02 { other.fader = 1 }
-        // With the crossfader already letting it through, it would burst in: its volume is led up from silence instead.
-        let level: Float? = through(other) > 0.004 ? other.fader : nil
-        if let level { raised = (other.number, level); other.fader = 0 }
-        other.keepPlaying()
-        playing.settling = nil; other.settling = nil
-        if married, let rate = plan.rate {
-            if abs(rate - 1) > other.range { other.range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }
-            other.pitch = (rate - 1) / other.range
-        } else {
-            // No marrying of the tempos: each keeps the speed it has, and the two simply cross.
-            other.synced = false; playing.synced = false
-            other.pitch = 0
-        }
-        engine.seek(other.number, to: start)
-        other.play(atSpeed: true)
-        // Never longer than what the track that leaves has left to play.
-        let left = (playing.status.duration - playing.status.position) / max(0.2, playing.tempo)
-        // Nor longer than what the one coming in has to play from where it starts.
-        let ahead = (other.status.duration - start) / max(0.2, other.tempo)
-        fade = (plan.from, Date(), min(plan.seconds, max(0.5, left - 0.2), max(0.5, ahead - 1)), mix.crossfader, plan.from == 0 ? 1 : 0, false, level)
-        transition = .running
-        progress = 0
-        ranOut = false
-        driven = nil
-        return true
-    }
-
-    /// Feeds the deck that waits and, when a transition is asked for, starts it as the track that
-    /// plays nears its end; then leads the crossfader across.
-    private func autoMix(_ states: [DeckStatus]) {
-        if let going = fade {
-            // The deck the fade goes towards was stopped by hand: the other one is not taken away from the room.
-            let towards = going.back ? going.from : 1 - going.from
-            if !decks[towards].playing {
-                // Stopped by hand, the automation steps aside; a short track that simply ended is no such thing.
-                let ran = states[towards].duration > 0 && states[towards].position >= states[towards].duration - 0.1
-                // A record stopped by hand still sounds as it slows down: its volume comes back once it is silent.
-                driven = nil
-                // A return that lost the deck it was going back to: the one that still plays keeps the room, and
-                // the volume it was being led down from.
-                if going.back, decks[1 - going.from].playing {
-                    let coming = decks[1 - going.from], level = raised?.level ?? going.level ?? coming.fader
-                    raised = nil; shut = nil
-                    coming.fader = level > 0.02 ? level : 1
-                    mix.crossfader = going.from == 0 ? 1 : 0
-                    fade = nil; progress = 0; once = false
-                    transition = .done; doneAt = Date()
-                    return
-                }
-                if ran { settle() } else { settleLater() }
-                ranOut = ran
-                if !ran { handed = Set(decks.compactMap { $0.track?.path }) }
-                if !going.back, decks[going.from].playing {
-                    backFrom = progress
-                    fade = (going.from, Date(), 1, mix.crossfader, going.startValue, true, nil)
-                } else {
-                    fade = nil; progress = 0
-                    transition = .cancelled; doneAt = Date()
-                    // Both ran out within the same second: with the mix left to itself, a list carries on.
-                    if auto, ran, !decks.contains(where: \.playing) {
-                        for deck in [decks[going.from], decks[1 - going.from]] {
-                            guard let next = deck.following, next != deck.index else { continue }
-                            feeding = true; deck.load(at: next, playing: true, forced: true); feeding = false
-                            mix.crossfader = deck.number == 0 ? 0 : 1
-                            break
-                        }
-                    }
-                }
-                once = false
-                return
-            }
-            var done = min(1, Date().timeIntervalSince(going.start) / max(0.5, going.seconds))
-            // The one that was leaving stopped before the end of the fade: the other one has the room at once.
-            if !going.back, !decks[going.from].playing { done = 1 }
-            mix.crossfader = going.startValue + (going.endValue - going.startValue) * Float(done)
-            if let level = going.level {
-                let coming = decks[1 - going.from]
-                // Up over the first third of the way, and back down with a return.
-                let part = Float(going.back ? 1 - done : min(1, done * 3))
-                if let driven, abs(coming.fader - driven) > 0.015 {
-                    // A hand is on that volume: it is theirs from here on.
-                    fade?.level = nil; raised = nil; self.driven = nil
-                } else if !going.back, part >= 1 {
-                    // Up where it was set: from here on it is left alone.
-                    coming.fader = level
-                    fade?.level = nil; raised = nil; driven = nil
-                } else {
-                    coming.fader = level * part
-                    driven = coming.fader
-                }
-            }
-            progress = going.back ? backFrom * (1 - done) : done
-            guard done >= 1 else { return }
-            mix.crossfader = going.endValue
-            let old = decks[going.from], new = decks[1 - going.from]
-            fade = nil
-            progress = 0
-            if going.back {
-                // Called back: the one that was coming in waits at its cue point again.
-                new.pause()
-                // A record takes a moment to stop: it is kept silent until then, and only then set back and given its volume.
-                settleLater()
-                let path = new.track?.path, place = new.status.position, finished = ranOut
-                ranOut = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                    // Only what the hand has not touched meanwhile; and a track that ran out stays at its end.
-                    guard let self, !finished, !new.playing, new.track?.path == path, abs(new.status.position - place) < 1 else { return }
-                    self.engine.seek(new.number, to: new.cue)
-                }
-                new.pitch = 0
-                transition = .cancelled; doneAt = Date()
-                return
-            }
-            settle()
-            old.pause()
-            // It is done with its track: left at its end, it is not brought in again.
-            engine.seek(old.number, to: states[old.number].duration)
-            once = false
-            transition = .done; doneAt = Date()
-            // The deck that came in goes back to its own tempo, little by little.
-            new.synced = false
-            new.settling = Task { @MainActor [weak new] in
-                for _ in 0..<60 {
-                    try? await Task.sleep(nanoseconds: 150_000_000)
-                    guard !Task.isCancelled, let new, abs(new.pitch) > 0.001 else { return }
-                    new.pitch *= 0.92
-                }
-                if !Task.isCancelled { new?.pitch = 0 }
-            }
-            if auto { feed(old, other: new) }
-            return
-        }
-        // What was said of the last transition stays a moment, then gives way.
-        if let since = doneAt, Date().timeIntervalSince(since) > 4 { doneAt = nil; if transition != .running { transition = .idle } }
-        if urgent != nil, urgentAsked, !automatic { urgent = nil; transition = .idle }
-        if let target = urgent {
-            let other = decks[target], from = decks[1 - target]
-            let ended = states[from.number].duration > 0 && states[from.number].position >= states[from.number].duration - 0.1
-            // Started by hand meanwhile, or the track that played stopped by hand: nothing is waited for any more.
-            if other.playing || !from.playing && !ended { urgent = nil; transition = .idle; return }
-            if ready(other, from: other.cue), !spent(other) {
-                // The request is kept until the fade has really started: read a little further, it will.
-                if from.playing, let plan = plan() { if begin(plan) { urgent = nil } else { transition = .preparing; doneAt = nil } }
-                else { urgent = nil; takeOver(other) }
-            } else if other.track == nil || !other.loading && spent(other) {
-                // That one could not be read: the next of its list is tried, as long as there is one.
-                if let next = other.following, next != other.index {
-                    feeding = true; other.load(at: next, forced: true); feeding = false
-                } else {
-                    urgent = nil; transition = .failed(L("No next track.")); doneAt = Date()
-                }
-            }
-            return
-        }
-        guard automatic else { return }
-        guard let playing = decks.first(where: { $0.playing }), decks.filter(\.playing).count == 1 else { return }
-        // A hand took this one over: the automation comes back with the next track.
-        if !handed.isEmpty { if kept(playing) { return } else { handed = [] } }
-        if once, !auto {
-            // Asked for one track: started by hand on the other deck, or replaced, the request is dropped.
-            if onceFor == nil { onceFor = playing.track?.path }
-            if onceFor != playing.track?.path { once = false; onceFor = nil; transition = .idle; return }
-        }
-        let other = decks[1 - playing.number]
-        let spent = other.track == nil || states[other.number].position >= states[other.number].duration - 0.1 && !other.loading
-        if spent { feed(other, other: playing, own: !auto) }
-        if doneAt == nil {
-            let waiting: Transition = other.track == nil || spent ? .failed(L("No next track.")) : !states[other.number].loaded ? .preparing : .armed
-            if transition != waiting { transition = waiting }
-        }
-        // Nothing left to bring in: the last track plays to its end.
-        guard !spent || other.loading, other.track != nil, states[other.number].loaded, let plan = plan() else { return }
-        let status = states[playing.number]
-        let left = (status.duration - status.position) / max(0.2, playing.tempo)
-        // In a loop or played backwards, it is not on its way to its end.
-        guard status.duration > 0, left <= plan.seconds + 0.3, playing.loop == nil, !playing.reverse else { return }
-        begin(plan)
+        publish()
     }
 
     /// Seconds before the transition asked for starts, when one is.
-    var countdown: Double? {
-        guard automatic, fade == nil, let plan = plan() else { return nil }
-        let playing = decks[plan.from], status = playing.status
-        // Taken over by hand, or nothing to bring in: no transition is coming.
-        guard !kept(playing), !spent(decks[1 - plan.from]), playing.loop == nil, !playing.reverse else { return nil }
-        guard status.duration > 0 else { return nil }
-        return max(0, (status.duration - status.position) / max(0.2, playing.tempo) - plan.seconds)
-    }
-
-    /// Puts the next track on a deck that has none to play: from its own list, else from the other's.
-    /// `own`: only what waits in its own list, for a single transition asked for; the other list is left alone.
-    private func feed(_ deck: BoothDeck, other: BoothDeck, own: Bool = false) {
-        feeding = true
-        defer { feeding = false }
-        if let next = deck.following, next != deck.index { deck.load(at: next, forced: true); return }
-        if own { return }
-        guard deck.list.isEmpty || deck.following == nil, let next = other.following, other.list.count > (other.index ?? 0) + 1 else { return }
-        // One list for two decks: the tracks are dealt in turn.
-        let track = other.list.remove(at: next)
-        deck.list.append(track)
-        deck.load(at: deck.list.count - 1, forced: true)
-    }
-
-    /// Told once, thirty seconds before a track the room hears ends with nothing asked to follow it.
-    private func warn(_ states: [DeckStatus]) {
-        guard fade == nil, urgent == nil, let deck = outgoing, inRoom(deck), let track = deck.track else { return }
-        // With a transition asked for, only the very last track of the set is worth a warning.
-        if automatic, !spent(decks[1 - deck.number]) || decks[1 - deck.number].following != nil || (auto || deck.continues) && deck.following != nil { return }
-        let status = states[deck.number]
-        let left = (status.duration - status.position) / max(0.2, deck.tempo)
-        let other = decks[1 - deck.number]
-        // Far from its end again, it will be warned about again: the same track played twice is two tracks.
-        if left > 31, warned == track.path { warned = nil }
-        guard status.duration > 31, left < 30, left > 20, warned != track.path, !other.playing else { return }
-        let ready = other.track != nil && states[other.number].loaded && !spent(other)
-        // Its own list carries on by itself: nothing to worry about. A track still being read is waited for.
-        if !ready, deck.continues && deck.following != nil || other.track != nil && !spent(other) { return }
-        warned = track.path
-        model?.toast(L("“%@” ends in 30 seconds", deck.title), ready ? L("Deck %@ is ready: “Mix now” brings it in.", other.letter) : L("No next track."), kind: .warning)
-    }
+    var countdown: Double? { director.countdown(snapshot()) }
 
     // MARK: Tempos found ahead of time
 
