@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "No hay canciones en la colección.",
   "Already in queue": "En la cola",
   "Music player": "Reproductor",
-  "Showing the first 1,500 tracks.": "Se muestran las primeras 1500 pistas."
+  "Showing the first 1,500 tracks.": "Se muestran las primeras 1500 pistas.",
+  "Delete and eject": "Eliminar y expulsar",
+  "Eject without deleting": "Expulsar sin eliminar",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS deja estos archivos ocultos en la unidad, y algunos reproductores de coche intentan reproducirlos. Esto no se puede deshacer.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Algunos archivos ocultos no se pudieron eliminar: la unidad puede estar protegida contra escritura."
  }
 }

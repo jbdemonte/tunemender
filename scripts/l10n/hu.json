@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Nincsenek dalok a gyűjteményben.",
   "Already in queue": "A sorban",
   "Music player": "Zenelejátszó",
-  "Showing the first 1,500 tracks.": "Az első 1500 szám látható."
+  "Showing the first 1,500 tracks.": "Az első 1500 szám látható.",
+  "Delete and eject": "Törlés és kiadás",
+  "Eject without deleting": "Kiadás törlés nélkül",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "A macOS ezeket a rejtett fájlokat a meghajtón hagyja, és egyes autós lejátszók megpróbálják lejátszani őket. Ez nem vonható vissza.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Néhány rejtett fájlt nem sikerült törölni: a meghajtó talán írásvédett."
  }
 }

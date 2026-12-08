@@ -1247,6 +1247,10 @@
   "No tracks in the collection.": "ไม่มีเพลงในคอลเลกชัน",
   "Already in queue": "อยู่ในคิว",
   "Music player": "เครื่องเล่นเพลง",
-  "Showing the first 1,500 tracks.": "แสดง 1,500 เพลงแรก"
+  "Showing the first 1,500 tracks.": "แสดง 1,500 เพลงแรก",
+  "Delete and eject": "ลบแล้วดีดออก",
+  "Eject without deleting": "ดีดออกโดยไม่ลบ",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS ทิ้งไฟล์ที่ซ่อนอยู่เหล่านี้ไว้ในไดรฟ์ และเครื่องเล่นในรถบางรุ่นพยายามเล่นไฟล์เหล่านี้ การดำเนินการนี้ไม่สามารถย้อนกลับได้",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "ลบไฟล์ที่ซ่อนอยู่บางไฟล์ไม่ได้: ไดรฟ์อาจถูกป้องกันการเขียน"
  }
 }

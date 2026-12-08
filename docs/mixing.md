@@ -94,8 +94,8 @@ you if nothing is ready to follow.
   that tempo is wrong, so is the result, and “Follow the beat” can be switched off in the
   settings of the booth.
 - Under the title, small labels say what the deck is doing: playing, **in the room** (told from
-  what is set: it plays, and its volume and the crossfader let it through), in the headphones,
-  up next.
+  what is set: it plays, and its volume and the crossfader let it through), up next. With headphones set up,
+  the **Room** and **Headphones** switches sit on the same line and show where the deck is sent.
 - In Advanced: **Marks 1 to 4**, **Loop** with **½** and **2×**, **Key lock** (notes keep their
   pitch when the tempo changes), reverse, **Brake** and **Spin**.
 

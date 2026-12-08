@@ -1309,6 +1309,10 @@
   "No tracks in the collection.": "Colecția nu conține piese.",
   "Already in queue": "În coadă",
   "Music player": "Player muzical",
-  "Showing the first 1,500 tracks.": "Sunt afișate primele 1.500 de piese."
+  "Showing the first 1,500 tracks.": "Sunt afișate primele 1.500 de piese.",
+  "Delete and eject": "Șterge și scoate",
+  "Eject without deleting": "Scoate fără a șterge",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS lasă aceste fișiere ascunse pe unitate, iar unele playere auto încearcă să le redea. Acțiunea nu poate fi anulată.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Unele fișiere ascunse nu au putut fi șterse: unitatea poate fi protejată la scriere."
  }
 }

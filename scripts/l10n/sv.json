@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Inga spår i samlingen.",
   "Already in queue": "I kön",
   "Music player": "Musikspelare",
-  "Showing the first 1,500 tracks.": "Visar de första 1 500 spåren."
+  "Showing the first 1,500 tracks.": "Visar de första 1 500 spåren.",
+  "Delete and eject": "Radera och mata ut",
+  "Eject without deleting": "Mata ut utan att radera",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS lämnar dessa dolda filer på ett minne, och vissa bilstereor försöker spela dem. Detta kan inte ångras.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Vissa dolda filer kunde inte raderas: minnet kan vara skrivskyddat."
  }
 }

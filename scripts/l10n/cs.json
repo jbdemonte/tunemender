@@ -1340,6 +1340,10 @@
   "No tracks in the collection.": "Ve sbírce nejsou žádné skladby.",
   "Already in queue": "Ve frontě",
   "Music player": "Přehrávač",
-  "Showing the first 1,500 tracks.": "Zobrazuje se prvních 1 500 skladeb."
+  "Showing the first 1,500 tracks.": "Zobrazuje se prvních 1 500 skladeb.",
+  "Delete and eject": "Smazat a vysunout",
+  "Eject without deleting": "Vysunout bez mazání",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS nechává tyto skryté soubory na médiu a některá autorádia se je pokoušejí přehrát. Tuto akci nelze vrátit.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Některé skryté soubory se nepodařilo smazat: médium může být chráněno proti zápisu."
  }
 }

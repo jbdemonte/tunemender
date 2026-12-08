@@ -1247,6 +1247,10 @@
   "No tracks in the collection.": "Tidak ada lagu dalam koleksi.",
   "Already in queue": "Dalam antrean",
   "Music player": "Pemutar musik",
-  "Showing the first 1,500 tracks.": "Menampilkan 1.500 lagu pertama."
+  "Showing the first 1,500 tracks.": "Menampilkan 1.500 lagu pertama.",
+  "Delete and eject": "Hapus dan keluarkan",
+  "Eject without deleting": "Keluarkan tanpa menghapus",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS meninggalkan file tersembunyi ini di drive, dan beberapa pemutar mobil mencoba memutarnya. Tindakan ini tidak dapat dibatalkan.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Beberapa file tersembunyi tidak dapat dihapus: drive mungkin dilindungi dari penulisan."
  }
 }

@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Δεν υπάρχουν κομμάτια στη συλλογή.",
   "Already in queue": "Στην ουρά",
   "Music player": "Αναπαραγωγή μουσικής",
-  "Showing the first 1,500 tracks.": "Εμφανίζονται τα πρώτα 1.500 κομμάτια."
+  "Showing the first 1,500 tracks.": "Εμφανίζονται τα πρώτα 1.500 κομμάτια.",
+  "Delete and eject": "Διαγραφή και εξαγωγή",
+  "Eject without deleting": "Εξαγωγή χωρίς διαγραφή",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "Το macOS αφήνει αυτά τα κρυφά αρχεία στη μονάδα και ορισμένα ηχοσυστήματα αυτοκινήτου προσπαθούν να τα παίξουν. Η ενέργεια δεν αναιρείται.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Ορισμένα κρυφά αρχεία δεν διαγράφηκαν: η μονάδα ίσως έχει προστασία εγγραφής."
  }
 }

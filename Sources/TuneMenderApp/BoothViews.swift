@@ -482,9 +482,13 @@ struct DeckView: View {
             }
             // Where the sound of the deck goes, when there are headphones: two switches under its title, by name.
             if booth.phonesOn {
-                Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, width: 96, height: 28) { deck.room.toggle() }
+                Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, height: 28) { deck.room.toggle() }
+                    .fixedSize()
+                    .accessibilityValue(deck.room ? L("On") : L("Off")).accessibilityAddTraits(deck.room ? .isSelected : [])
                     .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
-                Pad(label: L("Headphones"), symbol: "headphones", tint: tint, lit: deck.pfl, width: 96, height: 28) { deck.pfl.toggle() }
+                Pad(label: L("Headphones"), symbol: deck.pfl ? "headphones.circle.fill" : "headphones", tint: tint, lit: deck.pfl, height: 28) { deck.pfl.toggle() }
+                    .fixedSize()
+                    .accessibilityValue(deck.pfl ? L("On") : L("Off")).accessibilityAddTraits(deck.pfl ? .isSelected : [])
                     .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
             }
         }

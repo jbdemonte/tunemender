@@ -57,6 +57,7 @@ private final class Rig {
             let before = audible
             defer { if before, !audible { cuts += 1 } }
             switch order {
+            case .room(let deck): view.decks[deck].room = true
             case .seek(let deck, let seconds): view.decks[deck].position = seconds; view.decks[deck].ended = false
             case .play(let deck, _, _): if view.decks[deck].loaded { view.decks[deck].playing = true }
             case .pause(let deck): view.decks[deck].playing = false
@@ -188,6 +189,26 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertTrue(rig.view.inRoom(1))
         XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
         XCTAssertLessThanOrEqual(rig.biggestCrossfaderStep, 1 / (8 * 20) + 0.0001)
+    }
+
+    func testADeckKeptForTheHeadphonesComesInAtTheVolumeItWasSetTo() {
+        let rig = pair()
+        rig.view.decks[1].room = false; rig.view.decks[1].fader = 0.25
+        // The crossfader in the middle: opened as it is, the deck would burst in.
+        rig.view.crossfader = 0.5
+        XCTAssertFalse(rig.view.inRoom(1))
+        let orders = rig.director.mixNow(rig.view)
+        // Its volume goes to silence before its way to the room opens: nothing bursts in.
+        let shut = orders.firstIndex(of: .fader(1, 0)), opened = orders.firstIndex(of: .room(1))
+        XCTAssertNotNil(shut); XCTAssertNotNil(opened)
+        if let shut, let opened { XCTAssertLessThan(shut, opened) }
+        XCTAssertFalse(orders.contains(.fader(1, 1)), "the level it was set to is not thrown away")
+        rig.apply(orders)
+        rig.seconds(8.2)
+        XCTAssertEqual(rig.director.phase, .done)
+        XCTAssertTrue(rig.view.decks[1].room)
+        XCTAssertEqual(rig.view.decks[1].fader, 0.25, accuracy: 0.001)
+        XCTAssertTrue(rig.view.inRoom(1))
     }
 
     func testMarriedTransitionSetsTheTempoAndStartsOnTheSharedBeat() {

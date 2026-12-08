@@ -1247,6 +1247,10 @@
   "No tracks in the collection.": "コレクションに曲がありません。",
   "Already in queue": "キュー内",
   "Music player": "音楽プレーヤー",
-  "Showing the first 1,500 tracks.": "最初の1,500曲を表示しています。"
+  "Showing the first 1,500 tracks.": "最初の1,500曲を表示しています。",
+  "Delete and eject": "削除して取り出す",
+  "Eject without deleting": "削除せずに取り出す",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOSはこれらの隠しファイルをドライブに残し、一部のカーオーディオはそれを再生しようとします。この操作は取り消せません。",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "一部の隠しファイルを削除できませんでした：ドライブが書き込み保護されている可能性があります。"
  }
 }

@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Aucun morceau dans la collection.",
   "Already in queue": "Dans la file",
   "Music player": "Lecteur",
-  "Showing the first 1,500 tracks.": "Les 1 500 premiers morceaux sont affichés."
+  "Showing the first 1,500 tracks.": "Les 1 500 premiers morceaux sont affichés.",
+  "Delete and eject": "Supprimer et éjecter",
+  "Eject without deleting": "Éjecter sans supprimer",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS laisse ces fichiers cachés sur un support, et certains autoradios essaient de les lire. Cette action est irréversible.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Certains fichiers cachés n'ont pas pu être supprimés : le support est peut-être protégé en écriture."
  }
 }

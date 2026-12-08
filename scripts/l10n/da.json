@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Der er ingen numre i samlingen.",
   "Already in queue": "I køen",
   "Music player": "Musikafspiller",
-  "Showing the first 1,500 tracks.": "Viser de første 1.500 numre."
+  "Showing the first 1,500 tracks.": "Viser de første 1.500 numre.",
+  "Delete and eject": "Slet og skub ud",
+  "Eject without deleting": "Skub ud uden at slette",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS efterlader disse skjulte filer på et drev, og nogle bilafspillere forsøger at afspille dem. Dette kan ikke fortrydes.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Nogle skjulte filer kunne ikke slettes: drevet er muligvis skrivebeskyttet."
  }
 }

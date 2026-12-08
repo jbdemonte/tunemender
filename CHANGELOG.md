@@ -8,7 +8,7 @@
 - **Room and headphones, each with its button.** With headphones set up, every deck has two switches: one lets it into the room, the other sends it to the headphones. Both, either, or neither. A transition towards a deck kept out of the room lets it in.
 - **Two fingers sideways** move the track on the large waveforms of the booth, turn its knobs and slide its crossfader.
 - **Choosing a track in the booth is instant**: a click no longer waits to see whether a second one follows.
-- **Ejecting a drive cleans it**: the hidden files macOS leaves behind (`._*`, `.DS_Store`), which some car players try to play, are removed first.
+- **Ejecting a drive offers to clean it**: when the music folder of the drive holds the hidden files macOS leaves behind (`._*`, `.DS_Store`), which some car players try to play, ejecting says how many and asks before deleting them.
 - **Missing covers** has its own button in the collection again, for as long as an album lacks one.
 - **Sync keeps the beat.** A deck whose Sync is lit is now kept on the beat of the other one, not only at its tempo: it is played a touch faster or slower (1.5 % at most, never while a hand is on the record) so that two tracks no longer drift apart. Too far apart, the button says “Realign”. “Follow the beat” in the settings of the booth switches it off.
 - **“Deck B is ready.”** In Simple mode the deck that waits says what to do next and carries the button that does it, “Mix to B”; “Mix now” says the same. Starting it with Play over the other deck is still allowed, and explained once.

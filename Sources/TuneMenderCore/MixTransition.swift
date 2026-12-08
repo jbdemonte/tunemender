@@ -6,6 +6,8 @@ public struct MixDeckView: Equatable, Sendable {
     public var load = 0
     /// The file on the deck, nil when it is empty. What a hand took over is remembered by path.
     public var path: String?
+    /// Let into the room: without it the deck goes to the headphones alone, whatever its fader.
+    public var room = true
     /// Its first seconds are in the engine: it can sound.
     public var loaded = false
     /// The file is still being read from the disk.
@@ -71,7 +73,9 @@ public struct MixView: Equatable, Sendable {
     public init() {}
 
     /// How much of a deck the room is let to hear, from its fader and the crossfader.
-    public func through(_ deck: Int, fader: Float? = nil, crossfader: Float? = nil) -> Float {
+    /// `room`: as if its way to the room were that, whatever it is.
+    public func through(_ deck: Int, fader: Float? = nil, crossfader: Float? = nil, room: Bool? = nil) -> Float {
+        guard room ?? decks[deck].room else { return 0 }
         let x = min(max(crossfader ?? self.crossfader, 0), 1)
         let side: Float = sharp ? min(1, (deck == 0 ? 1 - x : x) * 12) : (deck == 0 ? cos(x * .pi / 2) : sin(x * .pi / 2))
         return (fader ?? decks[deck].fader) * side
@@ -98,6 +102,8 @@ public enum MixOrder: Equatable, Sendable {
     case pause(Int)
     case crossfader(Float)
     case fader(Int, Float)
+    /// Lets into the room a deck that was kept for the headphones.
+    case room(Int)
     /// Brings the deck to this speed, widening the range of its tempo slider when it has to.
     case tempo(Int, rate: Double)
     case synced(Int, Bool)
@@ -382,6 +388,7 @@ public struct MixDirector: Sendable {
         case .pause(let deck): view.decks[deck].playing = false
         case .crossfader(let value): view.crossfader = value
         case .fader(let deck, let value): view.decks[deck].fader = value
+        case .room(let deck): view.decks[deck].room = true
         case .tempo(let deck, let rate): view.decks[deck].tempo = rate
         case .loadNext(let deck, _): view.decks[deck].takeNext(path: view.decks[deck].nextPath, grid: view.decks[deck].nextGrid)
         case .deal(let from, let to):
@@ -468,8 +475,11 @@ public struct MixDirector: Sendable {
         shut = fader < 0.02 ? coming : nil
         if fader < 0.02 { fader = 1; orders.append(.fader(coming, 1)) }
         // With the crossfader already letting it through, it would burst in: its volume is led up from silence.
-        let level: Float? = view.through(coming, fader: fader) > 0.004 ? fader : nil
+        let level: Float? = view.through(coming, fader: fader, room: true) > 0.004 ? fader : nil
         if let level { raised = (coming, level); orders.append(.fader(coming, 0)) }
+        // Kept for the headphones until now: let into the room once its volume is where the fade starts from,
+        // and at the level it was set to, not at full.
+        if !other.room { orders.append(.room(coming)) }
         orders.append(.cancelSettle(plan.from)); orders.append(.cancelSettle(coming))
         if married {
             orders.append(.tempo(coming, rate: speed))

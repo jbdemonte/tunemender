@@ -94,8 +94,8 @@ cabine prévient si rien n'est prêt pour la suite.
   l'app a trouvé : quand ce tempo est faux, le résultat l'est aussi, et « Suivre le temps »
   s'éteint dans les réglages de la cabine.
 - Sous le titre, des pastilles disent ce que fait la platine : en lecture, **dans la salle**
-  (déduit des réglages : elle joue, et son volume et le curseur la laissent passer), au casque,
-  à suivre.
+  (déduit des réglages : elle joue, et son volume et le curseur la laissent passer), à suivre. Avec un casque
+  configuré, les boutons **Salle** et **Casque** sont sur la même ligne et montrent où va la platine.
 - En Avancé : **Repères 1 à 4**, **Boucle** avec **½** et **2×**, **Verrou de ton** (les notes
   gardent leur hauteur quand le tempo change), lecture à l'envers, **Frein** et **Spin**.
 

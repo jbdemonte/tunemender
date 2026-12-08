@@ -1278,6 +1278,10 @@
   "No tracks in the collection.": "Koleksiyonda parça yok.",
   "Already in queue": "Sırada",
   "Music player": "Müzik çalar",
-  "Showing the first 1,500 tracks.": "İlk 1.500 parça gösteriliyor."
+  "Showing the first 1,500 tracks.": "İlk 1.500 parça gösteriliyor.",
+  "Delete and eject": "Sil ve çıkar",
+  "Eject without deleting": "Silmeden çıkar",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS bu gizli dosyaları sürücüde bırakır ve bazı araç çalarları bunları çalmaya çalışır. Bu işlem geri alınamaz.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Bazı gizli dosyalar silinemedi: sürücü yazmaya karşı korumalı olabilir."
  }
 }

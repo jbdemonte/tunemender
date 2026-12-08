@@ -1173,7 +1173,7 @@ final class Booth: ObservableObject, LiveSound {
     }
 
     var live: BoothDeck {
-        func heard(_ deck: BoothDeck) -> Float { deck.playing ? deck.fader * (deck.number == 0 ? 1 - mix.crossfader : mix.crossfader) + 0.001 : 0 }
+        func heard(_ deck: BoothDeck) -> Float { deck.playing && deck.open ? deck.fader * (deck.number == 0 ? 1 - mix.crossfader : mix.crossfader) + 0.001 : 0 }
         return heard(decks[1]) > heard(decks[0]) ? decks[1] : decks[0]
     }
 
@@ -1268,8 +1268,7 @@ final class Booth: ObservableObject, LiveSound {
             var one = MixDeckView()
             one.path = deck.track?.path
             one.playing = deck.playing
-            // Kept out of the room, it is a deck that is shut: a transition towards it opens it.
-            one.fader = deck.open ? deck.fader : 0
+            one.fader = deck.fader; one.room = deck.open
             if !light {
                 let status = states?[deck.number] ?? deck.status
                 one.loaded = status.loaded; one.buffered = status.buffered
@@ -1296,9 +1295,8 @@ final class Booth: ObservableObject, LiveSound {
                 decks[deck].play(atSpeed: atSpeed)
             case .pause(let deck): decks[deck].pause()
             case .crossfader(let value): if mix.crossfader != value { mix.crossfader = value }
-            case .fader(let deck, let value):
-                if value > 0.004, !decks[deck].room { decks[deck].room = true }
-                if decks[deck].fader != value { decks[deck].fader = value }
+            case .fader(let deck, let value): if decks[deck].fader != value { decks[deck].fader = value }
+            case .room(let deck): if !decks[deck].room { decks[deck].room = true }
             case .tempo(let deck, let rate):
                 let one = decks[deck]
                 if abs(rate - 1) > one.range { one.range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }

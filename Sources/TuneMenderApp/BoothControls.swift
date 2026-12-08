@@ -355,13 +355,17 @@ enum BoothUnit {
 struct ScrollCatcher: NSViewRepresentable {
     /// Two fingers going sideways, for the controls that take them: to the right is more. Nil leaves them to what is under.
     var sideways: ((CGFloat) -> Bool)?
+    /// The fingers left the trackpad, when it says so.
+    var ended: (() -> Void)?
     /// True when the scroll was for the control.
     let moved: (CGFloat) -> Bool
 
     final class Catcher: NSView {
         var moved: ((CGFloat) -> Bool)?
         var sideways: ((CGFloat) -> Bool)?
+        var ended: (() -> Void)?
         override func scrollWheel(with event: NSEvent) {
+            if event.phase.contains(.ended) || event.phase.contains(.cancelled) { ended?() }
             // What still rolls after the fingers left was never meant for the control.
             guard event.momentumPhase.isEmpty else { return super.scrollWheel(with: event) }
             let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 8
@@ -373,8 +377,8 @@ struct ScrollCatcher: NSViewRepresentable {
         override func hitTest(_ point: NSPoint) -> NSView? { NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil }
     }
 
-    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; view.sideways = sideways; return view }
-    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved; view.sideways = sideways }
+    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; view.sideways = sideways; view.ended = ended; return view }
+    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved; view.sideways = sideways; view.ended = ended }
 }
 
 /// A knob turned by dragging up and down; a double click puts it back where it rests. A click alone
@@ -936,6 +940,9 @@ struct ScrollingWave: View {
     /// Seconds of the track across the whole width.
     var span = 6.0
     @State private var lastX: CGFloat?
+    /// Since when the pointer rests on the picture: a scroll that only crosses it does not move what the room hears.
+    @State private var restingSince: Date?
+    @State private var scrolledAt = Date.distantPast
     @State private var lastTime = Date()
     @State private var speed = 0.0
     @State private var release = 0
@@ -972,6 +979,9 @@ struct ScrollingWave: View {
                 ScrollCatcher(sideways: { delta in
                     guard deck.track != nil, lastX == nil else { return false }
                     let now = Date()
+                    // Taken once the pointer has rested there, or while a gesture already taken goes on.
+                    guard now.timeIntervalSince(scrolledAt) < 0.3 || restingSince.map({ now.timeIntervalSince($0) > 0.4 }) == true else { return false }
+                    scrolledAt = now
                     let elapsed = min(0.05, max(0.004, now.timeIntervalSince(lastTime)))
                     lastTime = now
                     let wanted = Double(-delta) / Double(max(1, box.size.width)) * span * max(0.2, deck.tempo) / elapsed
@@ -985,7 +995,12 @@ struct ScrollingWave: View {
                         deck.booth.engine.scratch(deck.number, touching: false)
                     }
                     return true
+                }, ended: {
+                    guard lastX == nil, speed != 0 else { return }
+                    release += 1; speed = 0
+                    deck.booth.engine.scratch(deck.number, touching: false)
                 }) { _ in false }
+                .onHover { restingSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
             }
         }
         .background(skin.screen)

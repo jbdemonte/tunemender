@@ -1311,22 +1311,38 @@ final class AppModel: ObservableObject {
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
             stopDrivePlayback()
         }
-        // What macOS leaves behind (._*, .DS_Store) goes first: some car players try to play those files.
-        Task { [weak self] in
-            let removed = await Task.detached(priority: .userInitiated) { () -> Int in
-                // No job runs on it, or it would not be ejected: a leftover of a conversion is a leftover.
-                let junk = Cleaner.junkFiles(under: url)
-                return junk.count - Cleaner.delete(junk).count
-            }.value
+        // What macOS leaves behind (._*, .DS_Store) is offered to go first: some car players try to play those files.
+        // Only in the music folder of the drive that is shown, and only once it is said and agreed to.
+        guard isOpen, let source else { unmount(url); return }
+        // A job like any other: nothing else starts on the drive while it is looked at.
+        run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
+            Cleaner.junkFiles(under: source).filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
+        }, completion: { [weak self] hidden in
             guard let self else { return }
-            do {
-                try NSWorkspace.shared.unmountAndEjectDevice(at: url)
-                self.volumesChanged()
-                let cleaned = removed > 0 ? L("Hidden macOS files (._*, .DS_Store) — %@", counted(removed, "file deleted", "files deleted")) + ". " : ""
-                self.toast(L("“%@” ejected", url.lastPathComponent), cleaned + L("It can be removed."))
-            } catch {
-                self.message = L("Cannot eject: %@", "\(error.localizedDescription)")
-            }
+            guard !hidden.isEmpty else { self.unmount(url); return }
+            self.confirmation = Confirmation(
+                title: L("Eject"), summary: counted(hidden.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + ".",
+                lines: [L("Hidden macOS files (._*, .DS_Store) — %@", "\(hidden.count)")], warning: nil,
+                confirmLabel: L("Delete and eject"), destructive: true,
+                note: L("macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone."),
+                cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in self?.unmount(url) }) { [weak self] in
+                    guard let self, !self.transfer.isActive, !self.isBusy else { return }
+                    let failed = Cleaner.delete(hidden).count
+                    self.unmount(url, removed: hidden.count - failed, failed: failed)
+                }
+        })
+    }
+
+    private func unmount(_ url: URL, removed: Int = 0, failed: Int = 0) {
+        guard !transfer.engages(url) else { message = driveLockedMessage; return }
+        do {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+            volumesChanged()
+            var said = removed > 0 ? L("Hidden macOS files (._*, .DS_Store) — %@", counted(removed, "file deleted", "files deleted")) + ". " : ""
+            if failed > 0 { said += L("Some hidden files could not be deleted: the drive may be write-protected.") + " " }
+            toast(L("“%@” ejected", url.lastPathComponent), said + L("It can be removed."))
+        } catch {
+            message = L("Cannot eject: %@", "\(error.localizedDescription)")
         }
     }
 }

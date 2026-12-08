@@ -1247,6 +1247,10 @@
   "No tracks in the collection.": "Không có bản nhạc trong bộ sưu tập.",
   "Already in queue": "Trong hàng đợi",
   "Music player": "Trình phát nhạc",
-  "Showing the first 1,500 tracks.": "Đang hiển thị 1.500 bản nhạc đầu tiên."
+  "Showing the first 1,500 tracks.": "Đang hiển thị 1.500 bản nhạc đầu tiên.",
+  "Delete and eject": "Xóa và đẩy ra",
+  "Eject without deleting": "Đẩy ra mà không xóa",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS để lại các tệp ẩn này trên ổ đĩa, và một số đầu phát trên ô tô cố phát chúng. Không thể hoàn tác thao tác này.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Không thể xóa một số tệp ẩn: ổ đĩa có thể đang được bảo vệ chống ghi."
  }
 }

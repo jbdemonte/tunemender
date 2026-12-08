@@ -208,9 +208,13 @@ final class MixEngineTests: XCTestCase {
         var heard = run(mixer, seconds: 0.5)
         XCTAssertEqual(pitch(heard.main[8000...], rate: 44_100), 440, accuracy: 1, "the room hears A only")
         XCTAssertEqual(pitch(heard.cue[8000...], rate: 44_100), 660, accuracy: 1, "the headphones hear B")
+        // Not a trace of it in the room: with A shut as well, the room is silent and the headphones are not.
+        mixer.update(0) { $0.fader = 0 }
+        heard = run(mixer, seconds: 0.5)
+        XCTAssertEqual(peak(heard.main[8000...]), 0, accuracy: 0.001, "nothing of B leaks into the room")
+        XCTAssertEqual(peak(heard.cue[8000...]), 0.5, accuracy: 0.01)
         // Let in again, both are in the room; and out of the headphones, B is in the room alone.
         mixer.update(1) { $0.room = true; $0.cue = false }
-        mixer.update(0) { $0.fader = 0 }
         heard = run(mixer, seconds: 0.5)
         XCTAssertEqual(pitch(heard.main[8000...], rate: 44_100), 660, accuracy: 1)
         XCTAssertEqual(peak(heard.cue[8000...]), 0, accuracy: 0.001)

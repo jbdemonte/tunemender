@@ -1340,6 +1340,10 @@
   "No tracks in the collection.": "В коллекции нет треков.",
   "Already in queue": "В очереди",
   "Music player": "Плеер",
-  "Showing the first 1,500 tracks.": "Показаны первые 1 500 треков."
+  "Showing the first 1,500 tracks.": "Показаны первые 1 500 треков.",
+  "Delete and eject": "Удалить и извлечь",
+  "Eject without deleting": "Извлечь без удаления",
+  "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS оставляет эти скрытые файлы на накопителе, и некоторые автомагнитолы пытаются их воспроизвести. Это действие нельзя отменить.",
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Некоторые скрытые файлы не удалось удалить: возможно, накопитель защищён от записи."
  }
 }
