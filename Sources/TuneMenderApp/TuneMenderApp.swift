@@ -474,7 +474,7 @@ struct ContentView: View {
                 if environment["TUNEMENDER_BOOTH_AUTO"] != nil { model.booth.decks[0].seek(to: 52); model.booth.auto = true }
                 if environment["TUNEMENDER_BOOTH_HINT"] != nil {
                     HintCenter.shared.shown = (HintText(title: L("Cue: the starting point"), what: L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
-                                                        how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(.cueA)), CGRect(x: 150, y: 520, width: 64, height: 48))
+                                                        how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(.cueA, in: model.booth.keymap)), CGRect(x: 150, y: 520, width: 64, height: 48))
                 }
                 if environment["TUNEMENDER_BOOTH_PHASE"] != nil {
                     // The same track on both decks, Sync lit on B, and B pushed 40 ms away three times: what is left of the gap is told.

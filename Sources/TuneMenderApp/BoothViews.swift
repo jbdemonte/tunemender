@@ -9,6 +9,7 @@ struct BoothView: View {
     @StateObject private var library = BoothLibrary()
     @State private var tab = BoothTab(rawValue: ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_TAB"] ?? "") ?? .library
     @State private var keys: Any?
+    @State private var keyboard = BoothKeyboard()
     @State private var showsKeys = false
     @State private var showsSettings = false
     @State private var showsGuide = false
@@ -117,7 +118,8 @@ struct BoothView: View {
                 .popover(isPresented: $showsGuide, arrowEdge: .bottom) { BoothGuide() }
             Pad(symbol: "keyboard", tint: skin.text, lit: showsKeys, width: 36, height: 32) { showsKeys.toggle() }
                 .hint(L("Keys"), L("The keys of the booth, with the letters of your keyboard."))
-                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { BoothKeys().environment(\.boothSkin, skin) }
+                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { BoothKeys(keyboard: keyboard).environment(\.boothSkin, skin)
+                    .onDisappear { keyboard.endEditing(booth) } }
             Pad(symbol: library.visible ? "rectangle.bottomthird.inset.filled" : "rectangle", tint: skin.text, lit: !library.visible, width: 36, height: 32) {
                 if library.visible { booth.libraryShown = false; booth.libraryForced = false } else { booth.showLibrary() }
             }
@@ -184,21 +186,13 @@ struct BoothView: View {
 
     /// Lets go of whatever a key held: a key whose release is not seen must not keep pushing a deck.
     private func release() {
+        keyboard.endEditing(booth)
         for deck in booth.decks { booth.engine.nudge(deck.number, by: 0); deck.cueUp() }
     }
 
     /// The keys of the booth, by where they sit on the keyboard, whatever its layout. True when the key was for it.
     private func handle(_ event: NSEvent) -> Bool {
-        // A key that comes up lets go, wherever the keyboard has gone meanwhile.
-        if event.type == .keyUp, let key = BoothKeys.Key(rawValue: event.keyCode) {
-            switch key {
-            case .cueA: booth.decks[0].cueUp()
-            case .cueB: booth.decks[1].cueUp()
-            case .slowA, .fastA: booth.engine.nudge(0, by: 0)
-            case .slowB, .fastB: booth.engine.nudge(1, by: 0)
-            default: break
-            }
-        }
+        if keyboard.intercept(event, booth) { return true }
         guard booth.shown, let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               event.windowNumber == window.windowNumber, window.attachedSheet == nil else { return false }
         // A text being composed (Japanese, Chinese…) keeps its keys: the arrows and Return belong to it.
@@ -226,26 +220,12 @@ struct BoothView: View {
             default: break
             }
         }
-        guard !typing, flags.isEmpty, let key = BoothKeys.Key(rawValue: event.keyCode) else { return false }
-        if event.isARepeat { return true }
-        let a = booth.decks[0], b = booth.decks[1]
-        switch key {
-        case .escape: if down { booth.shown = false }
-        case .cueA: down ? a.cueDown() : a.cueUp()
-        case .cueB: down ? b.cueDown() : b.cueUp()
-        case .playA: if down { a.toggle() }
-        case .playB: if down { b.toggle() }
-        case .syncA: if down { a.syncPressed() }
-        case .syncB: if down { b.syncPressed() }
-        case .loopA: if down { a.toggleLoop() }
-        case .loopB: if down { b.toggleLoop() }
-        case .slowA: booth.engine.nudge(0, by: down ? -0.06 : 0)
-        case .fastA: booth.engine.nudge(0, by: down ? 0.06 : 0)
-        case .slowB: booth.engine.nudge(1, by: down ? -0.06 : 0)
-        case .fastB: booth.engine.nudge(1, by: down ? 0.06 : 0)
-        case .left: if down { booth.takeCrossfader(max(0, booth.mix.crossfader - 0.05)) }
-        case .right: if down { booth.takeCrossfader(min(1, booth.mix.crossfader + 0.05)) }
-        case .mix: if down { booth.mixNow() }
+        guard down, !typing, flags.isEmpty else { return false }
+        switch event.keyCode {
+        case 53: if !event.isARepeat { booth.shown = false }
+        case 123: if !event.isARepeat { booth.takeCrossfader(max(0, booth.mix.crossfader - 0.05)) }
+        case 124: if !event.isARepeat { booth.takeCrossfader(min(1, booth.mix.crossfader + 0.05)) }
+        default: return keyboard.press(event, booth)
         }
         return true
     }
@@ -268,80 +248,6 @@ enum BoothTab: String, CaseIterable {
         case .effects: return "wand.and.rays"
         case .screens: return "rectangle.on.rectangle"
         }
-    }
-}
-
-/// The keys of the booth, shown with the letters of the keyboard in use.
-struct BoothKeys: View {
-    @Environment(\.boothSkin) private var skin
-
-    /// Keys by their place on the keyboard: the same hands on any layout.
-    enum Key: UInt16 {
-        case escape = 53
-        case cueA = 18, playA = 12, syncA = 13, loopA = 14, slowA = 0, fastA = 1
-        case cueB = 28, playB = 34, syncB = 31, loopB = 35, slowB = 40, fastB = 37
-        case left = 123, right = 124, mix = 46
-    }
-
-    /// What is written on a key of the keyboard in use.
-    static func name(_ key: Key) -> String {
-        switch key {
-        case .escape: return "Esc"
-        case .left: return "←"
-        case .right: return "→"
-        default: break
-        }
-        let source = CGEventSource(stateID: .hidSystemState)
-        guard let event = CGEvent(keyboardEventSource: source, virtualKey: key.rawValue, keyDown: true) else { return "?" }
-        event.flags = []
-        var length = 0
-        var characters = [UniChar](repeating: 0, count: 4)
-        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &characters)
-        return String(utf16CodeUnits: characters, count: length).uppercased()
-    }
-
-    private func row(_ what: String, _ a: Key, _ b: Key) -> some View {
-        HStack(spacing: 10) {
-            keycap(BoothKeys.name(a), skin.deckA)
-            Text(what).font(.callout).frame(maxWidth: .infinity)
-            keycap(BoothKeys.name(b), skin.deckB)
-        }
-    }
-
-    private func keycap(_ text: String, _ tint: Color) -> some View {
-        Text(text).font(.system(size: 13, weight: .bold, design: .monospaced)).frame(minWidth: 34, minHeight: 26).padding(.horizontal, 2)
-            .background(tint.opacity(0.22), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(tint.opacity(0.7)) }
-    }
-
-    private func line(_ keys: [String], _ what: String) -> some View {
-        HStack(spacing: 6) {
-            ForEach(keys, id: \.self) { keycap($0, skin.accent) }
-            Text(what).font(.callout)
-            Spacer(minLength: 0)
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack { Text(L("Deck A")).font(.headline); Spacer(); Text(L("Deck B")).font(.headline) }
-            row(L("Cue"), .cueA, .cueB)
-            row(L("Play or pause"), .playA, .playB)
-            row(L("Sync"), .syncA, .syncB)
-            row(L("Loop"), .loopA, .loopB)
-            row(L("Hold back"), .slowA, .slowB)
-            row(L("Push"), .fastA, .fastB)
-            Divider()
-            line(["←", "→"], L("Crossfader, towards A or B"))
-            line([BoothKeys.name(.mix)], L("Mix now"))
-            line(["⌘F"], L("Search the music"))
-            line(["↑", "↓"], L("Walk through the music"))
-            line(["⇧←", "⇧→"], L("Put the track chosen on A or B"))
-            line(["↩"], L("Add it to what plays next"))
-            line(["Esc"], L("Back to the music"))
-        }
-        .padding(16)
-        .frame(width: 360)
     }
 }
 
@@ -463,7 +369,7 @@ struct DeckView: View {
                     if waiting == .ready || waiting == .reading || waiting == .queued {
                         Pad(label: L("Mix to %@", deck.letter), symbol: "bolt.fill", tint: tint, lit: true, width: 140, height: 34, fontSize: 12.5) { booth.mixNow() }
                             .hint(L("Mix to %@", deck.letter), L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
-                                  how: L("Take the crossfader at any moment to finish by hand."), key: BoothKeys.name(.mix))
+                                  how: L("Take the crossfader at any moment to finish by hand."), key: BoothKeys.name(.mix, in: booth.keymap))
                     } else if waiting == .preparing {
                         Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, width: 110, height: 34) { booth.cancelTransition() }
                     }
@@ -656,7 +562,7 @@ struct DeckView: View {
                     Pad(label: L("Loop") + " " + beats(deck.loopBeats), symbol: "repeat", tint: skin.accent, lit: deck.loop != nil, height: 36) { deck.toggleLoop() }
                     Pad(label: "2×", tint: skin.accent, width: 36, height: 36, fontSize: 14) { deck.resizeLoop(2) }
                 }
-                .hint(L("Loop"), L("Plays the next beats round and round, to make a passage last. Press again to let the track go on."), how: L("½ and 2× make the loop shorter or longer."), key: BoothKeys.name(deck.number == 0 ? .loopA : .loopB))
+                .hint(L("Loop"), L("Plays the next beats round and round, to make a passage last. Press again to let the track go on."), how: L("½ and 2× make the loop shorter or longer."), key: BoothKeys.name(deck.number == 0 ? .loopA : .loopB, in: booth.keymap))
                 HStack(spacing: 4 * k) {
                     Pad(label: L("Key lock"), symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, height: 36) { deck.keylock.toggle() }
                         .hint(L("Key lock"), L("Keeps the notes and the voices at their pitch when the tempo changes. Without it, a faster track also sounds higher."))
@@ -689,22 +595,22 @@ struct DeckView: View {
                 Spacer(minLength: 0)
                 Pad(label: L("Cue"), tint: skin.accent, lit: abs(deck.status.position - deck.cue) < 0.02 && deck.track != nil, width: 64, height: 48, fontSize: 14, hold: { down in if down { deck.cueDown() } else { deck.cueUp() } })
                     .hint(L("Cue: the starting point"), L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
-                          how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(deck.number == 0 ? .cueA : .cueB))
+                          how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(deck.number == 0 ? .cueA : .cueB, in: booth.keymap))
                 Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, lit: deck.playing, width: 72, height: 48, fontSize: 19) { deck.toggle() }
-                    .hint(L("Play or pause"), L("Starts the track of this deck, or stops it where it is."), key: BoothKeys.name(deck.number == 0 ? .playA : .playB))
+                    .hint(L("Play or pause"), L("Starts the track of this deck, or stops it where it is."), key: BoothKeys.name(deck.number == 0 ? .playA : .playB, in: booth.keymap))
                 Pad(label: sync == .locked ? L("In step") : sync == .lost ? L("Realign") : sync == .tempo ? L("Same tempo") : L("Sync"), symbol: sync == .locked ? "checkmark" : sync == .lost ? "arrow.triangle.2.circlepath" : nil, tint: tint, lit: deck.synced, width: 104, height: 48, fontSize: 13) {
                     deck.syncPressed()
                 }
                 .opacity(sync == .unavailable ? 0.45 : 1)
                 .hint(L("Sync"), sync == .unavailable ? L("Not possible yet: the tempo of one of the two tracks is not known.")
                                                        : L("Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back."),
-                      how: L("Press again to give the tempo back to the slider."), key: BoothKeys.name(deck.number == 0 ? .syncA : .syncB))
+                      how: L("Press again to give the tempo back to the slider."), key: BoothKeys.name(deck.number == 0 ? .syncA : .syncB, in: booth.keymap))
                 Spacer(minLength: 0)
                 if !booth.simple {
                     Pad(symbol: "minus", tint: tint, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? -0.06 : 0) })
-                        .hint(L("Hold back"), L("Slows the track a little for as long as you press, to let the other deck catch up. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .slowA : .slowB))
+                        .hint(L("Hold back"), L("Slows the track a little for as long as you press, to let the other deck catch up. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .slowA : .slowB, in: booth.keymap))
                     Pad(symbol: "plus", tint: tint, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? 0.06 : 0) })
-                        .hint(L("Push"), L("Speeds the track up a little for as long as you press, to catch up with the other deck. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .fastA : .fastB))
+                        .hint(L("Push"), L("Speeds the track up a little for as long as you press, to catch up with the other deck. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .fastA : .fastB, in: booth.keymap))
                 }
             }
         }
@@ -868,7 +774,7 @@ struct TransitionBar: View {
                 Pad(label: booth.incoming.map { L("Mix to %@", $0.letter) } ?? L("Mix now"), symbol: "bolt.fill", tint: skin.accent, width: 164, height: 36, fontSize: 13) { booth.mixNow() }
                     .disabled(obstacle != nil || running)
                     .hint(L("Mix now"), obstacle ?? L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
-                          how: obstacle == nil ? L("Take the crossfader at any moment to finish by hand.") : "", key: BoothKeys.name(.mix))
+                          how: obstacle == nil ? L("Take the crossfader at any moment to finish by hand.") : "", key: BoothKeys.name(.mix, in: booth.keymap))
                 Pad(label: L("At the end of the track"), symbol: "clock", tint: skin.accent, lit: booth.once, width: 190, height: 36) { booth.arm() }
                     .disabled(running || booth.auto || !booth.once && booth.outgoing == nil)
                     .hint(L("At the end of the track"), booth.outgoing == nil && !booth.once ? L("Start a track first.") : L("Asks for one transition: the track plays almost to its end, then the other deck comes in by itself."), how: L("Press again to take the request back."))

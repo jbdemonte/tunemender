@@ -872,6 +872,9 @@ final class Booth: ObservableObject, LiveSound {
 
     // What the booth looks like, kept from one launch to the next.
     @Published var simple = UserDefaults.standard.object(forKey: "boothSimple") as? Bool ?? true { didSet { UserDefaults.standard.set(simple, forKey: "boothSimple") } }
+    @Published var keymap = BoothKeymap(defaults: .standard) {
+        didSet { keymap.save(to: .standard) }
+    }
     @Published var hints = UserDefaults.standard.object(forKey: "boothHints") as? Bool ?? true { didSet { UserDefaults.standard.set(hints, forKey: "boothHints") } }
     /// 0.85 is compact; 1, 1.25 and 1.5 the three sizes.
     @Published var scale = (UserDefaults.standard.object(forKey: "boothScale") as? Double) ?? 1 { didSet { UserDefaults.standard.set(scale, forKey: "boothScale") } }

@@ -1323,6 +1323,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Převezme tempo druhého decku a drží své doby na jeho dobách. „Stejné tempo“ říká, že rychlosti sedí; „V rytmu“, že i doby padají společně; „Srovnat“, že se příliš rozešly a že je stisk vrátí zpět.",
   "The crossfader chooses which one is heard.": "Crossfader určuje, který je slyšet.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Dokud Sync svítí, hraje deck o chloupek rychleji nebo pomaleji, nikdy o víc než 1,5 %, aby jeho doby zůstaly na dobách druhého decku. Vypni ho, pokud ti ucho říká, že dobám bylo líp bez zásahu.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Hlasitost decku %@ je stažená: je slyšet jen ve sluchátkách. „Mixovat na %@“ nebo jeho hlasitost ho pustí do sálu."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Hlasitost decku %@ je stažená: je slyšet jen ve sluchátkách. „Mixovat na %@“ nebo jeho hlasitost ho pustí do sálu.",
+  "Press a key…": "Stiskněte klávesu…",
+  "Restore default key": "Obnovit výchozí klávesu",
+  "Restore all defaults": "Obnovit všechny výchozí zkratky",
+  "This key is reserved. Choose a letter, number or symbol.": "Tato klávesa je vyhrazená. Vyberte písmeno, číslici nebo symbol.",
+  "Press a key without holding a modifier.": "Stiskněte klávesu bez modifikátoru.",
+  "Keypad %@": "Numerická klávesnice %@"
  }
 }

@@ -212,6 +212,12 @@
   "Pictures": "Pictures",
   "File": "File",
   "Save a copy…": "Save a copy…",
-  "Website": "Website"
+  "Website": "Website",
+  "Press a key…": "Press a key…",
+  "Restore default key": "Restore default key",
+  "Restore all defaults": "Restore all defaults",
+  "This key is reserved. Choose a letter, number or symbol.": "This key is reserved. Choose a letter, number or symbol.",
+  "Press a key without holding a modifier.": "Press a key without holding a modifier.",
+  "Keypad %@": "Keypad %@"
  }
 }

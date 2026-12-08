@@ -1292,6 +1292,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Preia tempo-ul celuilalt deck și își ține beats-urile pe ale acestuia. „Același tempo” spune că vitezele se potrivesc; „În ritm” că și beats-urile cad împreună; „Realiniază” că s-au îndepărtat prea mult și că o apăsare le aduce înapoi.",
   "The crossfader chooses which one is heard.": "Crossfaderul alege care se aude.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Cât timp Sync este aprins, deckul este redat puțin mai repede sau mai încet, niciodată cu mai mult de 1,5 %, pentru ca beats-urile lui să rămână pe ale celuilalt deck. Stinge-l dacă urechea îți spune că beats-urile erau mai bine lăsate în pace.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Volumul deckului %@ este închis: se aude doar în căști. „Mixează spre %@” sau volumul lui îl aduce în sală."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Volumul deckului %@ este închis: se aude doar în căști. „Mixează spre %@” sau volumul lui îl aduce în sală.",
+  "Press a key…": "Apăsați o tastă…",
+  "Restore default key": "Restabiliți tasta implicită",
+  "Restore all defaults": "Restabiliți toate scurtăturile implicite",
+  "This key is reserved. Choose a letter, number or symbol.": "Această tastă este rezervată. Alegeți o literă, o cifră sau un simbol.",
+  "Press a key without holding a modifier.": "Apăsați o tastă fără a ține apăsată o tastă modificatoare.",
+  "Keypad %@": "Tastatură numerică %@"
  }
 }

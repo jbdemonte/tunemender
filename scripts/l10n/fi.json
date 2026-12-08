@@ -1261,6 +1261,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Ottaa toisen dekin tempon ja pitää iskunsa sen iskujen kohdalla. “Sama tempo” kertoo, että nopeudet täsmäävät; “Samassa tahdissa” että myös iskut osuvat yhteen; “Kohdista” että ne ovat ajautuneet liian kauas toisistaan ja että painallus tuo ne takaisin.",
   "The crossfader chooses which one is heard.": "Crossfader valitsee, kumpi kuuluu.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Kun Sync palaa, dekki soi hivenen nopeammin tai hitaammin, ei koskaan yli 1,5 %, jotta sen iskut pysyvät toisen dekin iskujen kohdalla. Sammuta se, jos korvasi sanoo, että iskut olivat paremmin ilman.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Dekin %@ voimakkuus on kiinni: se kuuluu vain kuulokkeissa. “Miksaa dekille %@” tai sen voimakkuus tuo sen huoneeseen."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Dekin %@ voimakkuus on kiinni: se kuuluu vain kuulokkeissa. “Miksaa dekille %@” tai sen voimakkuus tuo sen huoneeseen.",
+  "Press a key…": "Paina näppäintä…",
+  "Restore default key": "Palauta oletusnäppäin",
+  "Restore all defaults": "Palauta kaikki oletusnäppäimet",
+  "This key is reserved. Choose a letter, number or symbol.": "Tämä näppäin on varattu. Valitse kirjain, numero tai symboli.",
+  "Press a key without holding a modifier.": "Paina näppäintä ilman muuntonäppäintä.",
+  "Keypad %@": "Numeronäppäimistön %@"
  }
 }

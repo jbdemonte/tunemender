@@ -1323,6 +1323,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Przejmuje tempo drugiego decka i utrzymuje swoje uderzenia na jego uderzeniach. „To samo tempo” znaczy, że prędkości się zgadzają; „W rytmie” — że uderzenia też wypadają razem; „Wyrównaj” — że za bardzo się rozeszły i że naciśnięcie sprowadzi je z powrotem.",
   "The crossfader chooses which one is heard.": "Crossfader wybiera, który słychać.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Gdy Sync świeci, deck gra odrobinę szybciej lub wolniej, nigdy o więcej niż 1,5%, aby jego uderzenia trzymały się uderzeń drugiego decka. Wyłącz go, jeśli ucho podpowiada Ci, że uderzenia lepiej było zostawić w spokoju.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Głośność decka %@ jest zamknięta: słychać go tylko w słuchawkach. „Miksuj do %@” lub jego głośność wprowadza go na salę."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Głośność decka %@ jest zamknięta: słychać go tylko w słuchawkach. „Miksuj do %@” lub jego głośność wprowadza go na salę.",
+  "Press a key…": "Naciśnij klawisz…",
+  "Restore default key": "Przywróć domyślny klawisz",
+  "Restore all defaults": "Przywróć wszystkie domyślne skróty",
+  "This key is reserved. Choose a letter, number or symbol.": "Ten klawisz jest zarezerwowany. Wybierz literę, cyfrę lub symbol.",
+  "Press a key without holding a modifier.": "Naciśnij klawisz bez przytrzymywania klawisza modyfikującego.",
+  "Keypad %@": "Klawiatura numeryczna %@"
  }
 }

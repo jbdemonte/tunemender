@@ -1261,6 +1261,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Παίρνει το τέμπο του άλλου deck και κρατά τα beats του πάνω στα beats εκείνου. Το «Ίδιο τέμπο» λέει ότι οι ταχύτητες ταιριάζουν· το «Στο ρυθμό» ότι και τα beats πέφτουν μαζί· το «Ευθυγράμμιση» ότι απομακρύνθηκαν πολύ και ότι ένα πάτημα τα επαναφέρει.",
   "The crossfader chooses which one is heard.": "Το crossfader επιλέγει ποιο ακούγεται.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Όσο το Sync είναι αναμμένο, το deck παίζει ελάχιστα πιο γρήγορα ή πιο αργά, ποτέ πάνω από 1,5 %, ώστε τα beats του να μένουν πάνω σε εκείνα του άλλου deck. Σβήστε το αν το αυτί σας λέει ότι τα beats ήταν καλύτερα χωρίς παρέμβαση.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Η ένταση του deck %@ είναι κλειστή: ακούγεται μόνο στα ακουστικά. Το «Μίξη προς %@» ή η έντασή του το φέρνει στον χώρο."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Η ένταση του deck %@ είναι κλειστή: ακούγεται μόνο στα ακουστικά. Το «Μίξη προς %@» ή η έντασή του το φέρνει στον χώρο.",
+  "Press a key…": "Πατήστε ένα πλήκτρο…",
+  "Restore default key": "Επαναφορά προεπιλεγμένου πλήκτρου",
+  "Restore all defaults": "Επαναφορά όλων των προεπιλογών",
+  "This key is reserved. Choose a letter, number or symbol.": "Αυτό το πλήκτρο είναι δεσμευμένο. Επιλέξτε γράμμα, ψηφίο ή σύμβολο.",
+  "Press a key without holding a modifier.": "Πατήστε ένα πλήκτρο χωρίς να κρατάτε πατημένο πλήκτρο τροποποίησης.",
+  "Keypad %@": "Αριθμητικό πληκτρολόγιο %@"
  }
 }

@@ -1230,6 +1230,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "もう一方のデッキのテンポに合わせ、拍をそのデッキの拍に揃え続けます。「同じテンポ」は速さが合っていること、「ビートが合っている」は拍も重なっていること、「合わせ直す」は拍が離れすぎていて、押せば元に戻ることを示します。",
   "The crossfader chooses which one is heard.": "どちらが聞こえるかはクロスフェーダーで決まります。",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "シンクが点灯している間、拍がもう一方のデッキの拍からずれないよう、デッキはわずかに速く、または遅く再生されます（1.5%を超えることはありません）。拍はそのままのほうが良かったと耳で感じたら、オフにしてください。",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "デッキ%@の音量は閉じています：ヘッドフォンでのみ聞こえます。「%@へミックス」または音量を上げると、会場に流れます。"
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "デッキ%@の音量は閉じています：ヘッドフォンでのみ聞こえます。「%@へミックス」または音量を上げると、会場に流れます。",
+  "Press a key…": "キーを押してください…",
+  "Restore default key": "既定のキーに戻す",
+  "Restore all defaults": "すべてのキーを既定に戻す",
+  "This key is reserved. Choose a letter, number or symbol.": "このキーは予約されています。文字、数字、記号のいずれかを選んでください。",
+  "Press a key without holding a modifier.": "修飾キーを押さずにキーを押してください。",
+  "Keypad %@": "テンキー %@"
  }
 }

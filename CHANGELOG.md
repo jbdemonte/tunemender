@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Custom booth shortcuts.** Click a key in the booth’s keyboard panel to reassign it. Two actions can swap keys, and you can restore one shortcut or all of them to their defaults.
 - **Headphones only.** Lighting the pre-listening of a deck while the other one has the room, or starting such a deck by hand, shuts its volume so that it is heard in the headphones alone; “Mix to” or its volume brings it into the room.
 - **Two fingers sideways** move the track on the large waveforms of the booth, turn its knobs and slide its crossfader.
 - **Choosing a track in the booth is instant**: a click no longer waits to see whether a second one follows.

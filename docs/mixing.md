@@ -157,10 +157,16 @@ The button with sliders, at the top right, holds what is set once:
 
 ## Keys
 
-The keyboard button, at the top, shows them with the letters of your keyboard. They are placed
-by position, the same on every keyboard: on a US keyboard, `1 Q W E` are cue, play, sync and
+The keyboard button at the top shows the letters for your keyboard layout. By default, on a US
+keyboard, `1 Q W E` are cue, play, sync and
 loop of deck A, `A S` hold it back and push it; `8 I O P` and `K L` do the same for deck B; the
 left and right arrows move the crossfader; `M` starts “Mix now”.
+
+To change a shortcut, open the keyboard button, click the key beside an action and press the
+key you want. Escape cancels. If another action already uses the key, the two swap keys. For
+example, assigning `A` to Play or pause on deck A moves Hold back on that deck to `Q`. Your
+choices are saved for the next launch. The arrow beside each key restores its default.
+“Restore all defaults” resets every shortcut.
 
 ## Skins
 

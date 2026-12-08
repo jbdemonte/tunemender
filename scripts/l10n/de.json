@@ -1261,6 +1261,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Übernimmt das Tempo des anderen Decks und hält seine Beats auf dessen Beats. „Gleiches Tempo“ heißt, die Geschwindigkeiten stimmen überein; „Im Takt“, dass auch ihre Beats zusammenfallen; „Ausrichten“, dass sie zu weit auseinandergelaufen sind und ein Druck sie zurückholt.",
   "The crossfader chooses which one is heard.": "Der Crossfader bestimmt, welches zu hören ist.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Solange Sync leuchtet, läuft das Deck eine Spur schneller oder langsamer, nie mehr als 1,5 %, damit seine Beats auf denen des anderen Decks bleiben. Schalte es aus, wenn dein Ohr dir sagt, dass die Beats ohne besser waren.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Die Lautstärke von Deck %@ ist zu: Es ist nur im Kopfhörer zu hören. „Zu %@ mischen“ oder seine Lautstärke bringt es in den Raum."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Die Lautstärke von Deck %@ ist zu: Es ist nur im Kopfhörer zu hören. „Zu %@ mischen“ oder seine Lautstärke bringt es in den Raum.",
+  "Press a key…": "Taste drücken…",
+  "Restore default key": "Standardtaste wiederherstellen",
+  "Restore all defaults": "Alle Standardbelegungen wiederherstellen",
+  "This key is reserved. Choose a letter, number or symbol.": "Diese Taste ist reserviert. Wähle einen Buchstaben, eine Ziffer oder ein Symbol.",
+  "Press a key without holding a modifier.": "Drücke eine Taste, ohne eine Sondertaste gedrückt zu halten.",
+  "Keypad %@": "Ziffernblock %@"
  }
 }

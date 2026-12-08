@@ -157,11 +157,18 @@ Le bouton à curseurs, en haut à droite, range ce qu'on règle une fois :
 
 ## Les touches
 
-Le bouton clavier, en haut, les montre avec les lettres de votre clavier. Elles sont placées par
-position, les mêmes sur tous les claviers : sur un clavier français, `& A Z E` sont cue, lecture,
+Le bouton clavier, en haut, les montre avec les lettres de votre clavier. Par défaut, sur un
+clavier français, `& A Z E` sont cue, lecture,
 sync et boucle de la platine A, `Q S` la retiennent et la poussent ; `! I O P` et `K L` font de
 même pour la platine B ; les flèches gauche et droite déplacent le curseur de fondu ; la touche
 à droite du `N` lance « Mixer maintenant ».
+
+Pour changer un raccourci, ouvrez cette fiche, cliquez sur la pastille de l'action et appuyez
+sur la touche voulue. Échap annule la saisie. Si la touche appartient déjà à une autre action,
+les deux échangent leurs touches. Par exemple, donner `Q` à « Lecture ou pause » sur la platine A
+donne `A` à « Retenir » sur cette platine. Vos choix sont conservés à la fermeture de l'app.
+La flèche à côté d'une pastille rétablit sa touche d'origine. « Tout remettre d'origine »
+rétablit tous les raccourcis.
 
 ## Les habillages
 

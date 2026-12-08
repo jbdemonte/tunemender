@@ -1261,6 +1261,12 @@
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Prende il tempo dell’altro deck e tiene i propri beat su quelli dell’altro. “Stesso tempo” dice che le velocità coincidono; “In sincrono” che anche i loro beat cadono insieme; “Riallinea” che si sono allontanati troppo, e che una pressione li riporta insieme.",
   "The crossfader chooses which one is heard.": "Il crossfader sceglie quale si sente.",
   "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Finché Sync è acceso, il deck suona un filo più veloce o più lento, mai oltre l’1,5%, perché i suoi beat restino su quelli dell’altro deck. Spegnilo se l’orecchio ti dice che i beat stavano meglio da soli.",
-  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Il volume del deck %@ è chiuso: si sente solo in cuffia. “Mixa verso %@” o il suo volume lo fa entrare in sala."
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Il volume del deck %@ è chiuso: si sente solo in cuffia. “Mixa verso %@” o il suo volume lo fa entrare in sala.",
+  "Press a key…": "Premi un tasto…",
+  "Restore default key": "Ripristina il tasto predefinito",
+  "Restore all defaults": "Ripristina tutte le scorciatoie predefinite",
+  "This key is reserved. Choose a letter, number or symbol.": "Questo tasto è riservato. Scegli una lettera, un numero o un simbolo.",
+  "Press a key without holding a modifier.": "Premi un tasto senza tenere premuto un modificatore.",
+  "Keypad %@": "Tastierino numerico %@"
  }
 }
