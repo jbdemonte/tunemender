@@ -206,7 +206,6 @@ struct SidebarPlaylists: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var playlists: Playlists
     @State private var target: UUID?
-    @State private var hovered: UUID?
     @State private var overNew = false
 
     @MainActor private func dropped(on id: UUID?, texts: [String]) -> Bool {
@@ -228,24 +227,32 @@ struct SidebarPlaylists: View {
         VStack(spacing: 2) {
             ForEach(playlists.all) { list in
                 let active = playlists.open == list.id && !model.player.visual.expanded && !model.playerPage
+                let covers = playlists.covers(of: list)
                 Button {
                     playlists.open = list.id
                     model.player.visual.expanded = false
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "music.note.list").font(.callout).foregroundStyle(active ? Color.brand : .secondary).frame(width: 20)
-                        Text(list.name).font(.callout.weight(active ? .semibold : .regular)).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text("\(list.entries.count)").font(.caption).monospacedDigit().foregroundStyle(.tertiary)
+                    HStack(spacing: 10) {
+                        // The same picture as the page of the playlist; a plain list when it has none.
+                        if covers.isEmpty {
+                            Image(systemName: "music.note.list").font(.callout).foregroundStyle(.secondary)
+                                .frame(width: 32, height: 32)
+                                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        } else {
+                            CoverMosaic(hashes: covers, symbol: "music.note.list", radius: 8)
+                                .frame(width: 32, height: 32)
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(list.name).font(.callout.weight(.semibold)).lineLimit(1)
+                            Text(counted(list.entries.count, "track", "tracks")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 8).padding(.vertical, 6)
-                    .background(active ? Color.brand.opacity(0.16) : (hovered == list.id ? Color.primary.opacity(0.07) : .clear),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.brand, lineWidth: target == list.id ? 2 : 0) }
-                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .modifier(SideTile(active: active, tint: .brand, compact: true))
                 }
                 .buttonStyle(.plain)
-                .onHover { hovered = $0 ? list.id : (hovered == list.id ? nil : hovered) }
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: target == list.id ? 2 : 0) }
                 .onDrop(of: [.text], isTargeted: Binding(get: { target == list.id }, set: { target = $0 ? list.id : (target == list.id ? nil : target) })) { providers in
                     BrowserDrag.read(providers) { texts in _ = dropped(on: list.id, texts: texts) }
                     return true
@@ -259,12 +266,19 @@ struct SidebarPlaylists: View {
                 }
             }
             Button { playlists.create() } label: {
-                Label(L("New playlist"), systemImage: "plus.circle").font(.callout)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
-                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.brand, lineWidth: overNew ? 2 : 0) }
-                    .contentShape(Rectangle())
+                HStack(spacing: 10) {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3]))
+                        .frame(width: 32, height: 32)
+                        .overlay { Image(systemName: "plus").font(.callout).foregroundStyle(.secondary) }
+                    Text(L("New playlist")).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(SideTile(active: false, tint: .brand, compact: true))
             }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: overNew ? 2 : 0) }
             .onDrop(of: [.text], isTargeted: $overNew) { providers in
                 BrowserDrag.read(providers) { texts in _ = dropped(on: nil, texts: texts) }
                 return true

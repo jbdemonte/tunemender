@@ -1128,10 +1128,8 @@ struct SidebarView: View {
                 .help(L("Your music collection, on the Mac or on a network volume. It is only read."))
                 }
 
-                if !library.connected.isEmpty {
-                    title(L("Playlists")).padding(.top, 8)
-                    SidebarPlaylists()
-                }
+                // What is listened to here, then where it comes from.
+                title(L("Listen")).padding(.top, 8)
 
                 let onPlayerPage = model.playerPage && !model.player.visual.expanded
                 Button { model.openPlayer() } label: {
@@ -1171,6 +1169,11 @@ struct SidebarView: View {
                     .buttonStyle(.plain)
                     .padding(.top, 6)
                     .help(L("The mixing booth (M)"))
+                }
+
+                if !library.connected.isEmpty {
+                    title(L("Playlists")).padding(.top, 8)
+                    SidebarPlaylists()
                 }
 
                 title(L("Drive")).padding(.top, 8)
@@ -1292,12 +1295,15 @@ struct SidebarView: View {
 struct SideTile: ViewModifier {
     let active: Bool
     let tint: Color
+    /// A line rather than a tile: 44 points high around a 32-point picture.
+    var compact = false
     @State private var hovered = false
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, compact ? 6 : 12)
             .background {
                 if active {
                     shape.fill(LinearGradient(colors: [tint.opacity(0.24), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing))

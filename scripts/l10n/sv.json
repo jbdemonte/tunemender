@@ -1283,6 +1283,7 @@
   "Eject without deleting": "Mata ut utan att radera",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS lämnar dessa dolda filer på ett minne, och vissa bilstereor försöker spela dem. Detta kan inte ångras.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Vissa dolda filer kunde inte raderas: minnet kan vara skrivskyddat.",
-  "%@ added": "Tillagt: %@"
+  "%@ added": "Tillagt: %@",
+  "Listen": "Lyssna"
  }
 }

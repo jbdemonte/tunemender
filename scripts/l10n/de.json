@@ -1283,6 +1283,7 @@
   "Eject without deleting": "Ohne Löschen auswerfen",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS hinterlässt diese versteckten Dateien auf einem Datenträger, und manche Autoradios versuchen, sie abzuspielen. Das lässt sich nicht rückgängig machen.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Einige versteckte Dateien konnten nicht gelöscht werden: Der Datenträger ist möglicherweise schreibgeschützt.",
-  "%@ added": "%@ hinzugefügt"
+  "%@ added": "%@ hinzugefügt",
+  "Listen": "Hören"
  }
 }

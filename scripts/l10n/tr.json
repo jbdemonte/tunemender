@@ -1283,6 +1283,7 @@
   "Eject without deleting": "Silmeden çıkar",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS bu gizli dosyaları sürücüde bırakır ve bazı araç çalarları bunları çalmaya çalışır. Bu işlem geri alınamaz.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Bazı gizli dosyalar silinemedi: sürücü yazmaya karşı korumalı olabilir.",
-  "%@ added": "%@ eklendi"
+  "%@ added": "%@ eklendi",
+  "Listen": "Dinle"
  }
 }

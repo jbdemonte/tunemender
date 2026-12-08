@@ -1283,6 +1283,7 @@
   "Eject without deleting": "Werp uit zonder te verwijderen",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS laat deze verborgen bestanden achter op een schijf, en sommige autoradio's proberen ze af te spelen. Dit kan niet ongedaan worden gemaakt.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Sommige verborgen bestanden konden niet worden verwijderd: de schijf is mogelijk tegen schrijven beveiligd.",
-  "%@ added": "%@ toegevoegd"
+  "%@ added": "%@ toegevoegd",
+  "Listen": "Luisteren"
  }
 }

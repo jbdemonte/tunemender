@@ -1283,6 +1283,7 @@
   "Eject without deleting": "Ejetar sem eliminar",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "O macOS deixa estes ficheiros ocultos na unidade, e alguns autorrádios tentam reproduzi-los. Esta ação não pode ser anulada.",
   "Some hidden files could not be deleted: the drive may be write-protected.": "Alguns ficheiros ocultos não puderam ser eliminados: a unidade pode estar protegida contra escrita.",
-  "%@ added": "Adicionado: %@"
+  "%@ added": "Adicionado: %@",
+  "Listen": "Ouvir"
  }
 }
