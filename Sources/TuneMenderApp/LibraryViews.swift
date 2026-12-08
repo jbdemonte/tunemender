@@ -135,8 +135,6 @@ final class LibraryStore: ObservableObject {
     var dragging: [String] = [] { didSet { draggingSince = Date() } }
     /// When the drag began: one given up long ago is not a drop to act on.
     private(set) var draggingSince = Date.distantPast
-    /// When tracks, not albums, were last dragged from a page: what the window is then offered is not for it.
-    var draggingTracksSince = Date.distantPast
 
     @Published var mode = LibraryMode(rawValue: UserDefaults.standard.string(forKey: "libraryMode") ?? "") ?? .albums {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "libraryMode") }

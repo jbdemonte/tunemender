@@ -657,7 +657,7 @@ struct ContentView: View {
         if !model.draggingAlbums.isEmpty { model.draggingAlbums = []; if !fromFinder { return false } }
         if model.playerPage, !fromFinder { return false }
         // Tracks carried from a page and let go on the window itself: not music to import, and nothing to say.
-        if !fromFinder, Date().timeIntervalSince(library.draggingTracksSince) < 120 { library.draggingTracksSince = .distantPast; return false }
+        if providers.contains(where: { $0.hasItemConformingToTypeIdentifier(TracksDrag.mark) }) { return false }
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in

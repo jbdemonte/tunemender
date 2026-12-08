@@ -144,8 +144,11 @@ extension LibraryStore {
             if let paths = BrowserDrag.paths(text) { tracks += paths.compactMap { byPath[$0] }; continue }
             // Albums are told by what is dropped, not by what was last dragged: a drag given up earlier must not
             // come back with the next drop, and albums carried from the Player page say only their identifiers.
-            let ids = text.split(separator: "\n").map(String.init)
-            guard !ids.isEmpty, ids.allSatisfy({ byID[$0] != nil }) else { continue }
+            // What the collection itself carries is known whole, whatever its identifiers hold, and an album gone
+            // meanwhile takes only itself away; anything else must be nothing but identifiers of albums.
+            let lines = text.split(separator: "\n").map(String.init)
+            let ids = !dragging.isEmpty && text == dragging.joined(separator: "\n") ? dragging : byID[text] != nil ? [text] : lines.allSatisfy({ byID[$0] != nil }) ? lines : []
+            guard !ids.isEmpty else { continue }
             var seen = Set<String>()
             for id in ids where seen.insert(id).inserted { tracks += byID[id]?.tracks ?? [] }
         }

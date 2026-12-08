@@ -597,14 +597,17 @@ struct TracksDrag: ViewModifier {
     @EnvironmentObject var store: LibraryStore
     /// Paths in the order shown, read when the drag starts.
     let paths: () -> [String]
+    static let mark = "io.github.tunemender.tracks"
 
     func body(content: Content) -> some View {
         content.onDrag {
             // Not albums: the cards of the drives must not light up for it.
             store.dragging = []
             model.draggingAlbums = []
-            store.draggingTracksSince = Date()
-            return BrowserDrag.tracks(paths())
+            let provider = BrowserDrag.tracks(paths())
+            // A mark of its own, read from the drop itself: the window knows these are not files to import.
+            provider.registerDataRepresentation(forTypeIdentifier: TracksDrag.mark, visibility: .ownProcess) { done in done(Data(), nil); return nil }
+            return provider
         }
     }
 }
