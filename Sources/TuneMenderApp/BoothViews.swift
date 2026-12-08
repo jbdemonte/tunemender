@@ -312,14 +312,14 @@ struct DeckView: View {
             if deck.track == nil { firstSteps(tint) } else if booth.simple {
                 // The simple deck: the whole track across, and the record in the middle.
                 HStack(spacing: 8 * k) {
-                    if !outer { tempo(tint) } else { phones(tint) }
+                    if !outer { tempo(tint) }
                     VStack(spacing: 6 * k) {
                         overview.frame(height: 34 * k)
                         nextStep(tint)
                         // The record gives its room to what is said above it: the deck keeps its height, and stays level with the other.
                         platter.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    if outer { tempo(tint) } else { phones(tint) }
+                    if outer { tempo(tint) }
                 }
             } else {
                 HStack(spacing: 8 * k) {
@@ -395,20 +395,6 @@ struct DeckView: View {
             .hint(L("The whole track"), L("The track from its start to its end, with where it is now. Loud and quiet parts show where it changes."), how: L("Click to go there."))
     }
 
-    /// Facing the tempo, in the simple booth: the way to the headphones when there are some.
-    private func phones(_ tint: Color) -> some View {
-        VStack {
-            if booth.phonesOn {
-                Pad(symbol: "speaker.wave.2.fill", tint: tint, lit: deck.room, width: 48, height: 44, fontSize: 15) { deck.room.toggle() }
-                    .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
-                Pad(symbol: "headphones", tint: tint, lit: deck.pfl, width: 48, height: 44, fontSize: 15) { deck.pfl.toggle() }
-                    .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(width: booth.phonesOn ? 48 * k : 0)
-    }
-
     /// The little screen of the deck: what plays, its tempo, where it is.
     private func info(_ tint: Color) -> some View {
         HStack(spacing: 10 * k) {
@@ -479,7 +465,6 @@ struct DeckView: View {
                 Pill(text: L("in the room"), symbol: "speaker.wave.2.fill", tint: tint, filled: true)
                     .hint(L("In the room"), L("This deck plays, and its volume and the crossfader let it through: the room should be hearing it."), how: L("Told from what is set, not measured from the sound."))
             }
-            if deck.pfl, booth.phonesOn { Pill(text: L("in the headphones"), symbol: "headphones", tint: skin.accent) }
             if booth.countdown != nil, let from = booth.outgoing, from !== deck, deck.track != nil, booth.transition != .running { Pill(text: L("up next"), symbol: "arrow.right", tint: skin.accent) }
             ForEach(active, id: \.self) { setting in
                 Button { deck.rest(setting) } label: { Pill(text: name(setting), symbol: "xmark", tint: skin.accent) }
@@ -495,8 +480,15 @@ struct DeckView: View {
                     .buttonStyle(.plain)
                     .hint(L("Reset"), L("Puts the tone, the filter, the gain and the effects of this deck back to rest, smoothly. The tempo, the place in the track and the volume are left alone."))
             }
+            // Where the sound of the deck goes, when there are headphones: two switches under its title, by name.
+            if booth.phonesOn {
+                Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, width: 96, height: 28) { deck.room.toggle() }
+                    .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
+                Pad(label: L("Headphones"), symbol: "headphones", tint: tint, lit: deck.pfl, width: 96, height: 28) { deck.pfl.toggle() }
+                    .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
+            }
         }
-        .frame(height: 22 * k)
+        .frame(height: (booth.phonesOn ? 28 : 22) * k)
         .clipped()
     }
 
@@ -568,12 +560,6 @@ struct DeckView: View {
                 HStack(spacing: 4 * k) {
                     Pad(label: L("Key lock"), symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, height: 36) { deck.keylock.toggle() }
                         .hint(L("Key lock"), L("Keeps the notes and the voices at their pitch when the tempo changes. Without it, a faster track also sounds higher."))
-                    if booth.phonesOn {
-                        Pad(symbol: "speaker.wave.2.fill", tint: tint, lit: deck.room, width: 40, height: 36) { deck.room.toggle() }
-                            .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
-                        Pad(symbol: "headphones", tint: tint, lit: deck.pfl, width: 40, height: 36) { deck.pfl.toggle() }
-                            .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
-                    }
                 }
                 HStack(spacing: 4 * k) {
                     Pad(symbol: "backward.fill", tint: tint, lit: deck.reverse, width: 40, height: 36) { deck.reverse.toggle() }
