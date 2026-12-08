@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Minden alapértelmezett gyorsbillentyű visszaállítása",
   "This key is reserved. Choose a letter, number or symbol.": "Ez a billentyű foglalt. Válasszon egy betűt, számjegyet vagy szimbólumot.",
   "Press a key without holding a modifier.": "Nyomjon meg egy billentyűt módosítóbillentyű nélkül.",
-  "Keypad %@": "Számbillentyűzet %@"
+  "Keypad %@": "Számbillentyűzet %@",
+  "Listening queue": "Lejátszási sor",
+  "Add all": "Összes hozzáadása",
+  "Clear queue": "Kiürítés",
+  "Save as playlist…": "Mentés lejátszási listaként…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Húzzon ide dalokat vagy albumokat, vagy kattintson duplán egy dalra a jobb oldalon.",
+  "Shuffle plays tracks in a different order.": "A véletlen lejátszás más sorrendben játssza le a dalokat.",
+  "Outside the collection and omitted from the playlist: %@": "A gyűjteményen kívül esik, így kimarad a lejátszási listából: %@",
+  "No matching tracks.": "Nincs egyező dal.",
+  "No tracks in the collection.": "Nincsenek dalok a gyűjteményben.",
+  "Already in queue": "A sorban",
+  "Music player": "Zenelejátszó",
+  "Showing the first 1,500 tracks.": "Az első 1500 szám látható."
  }
 }

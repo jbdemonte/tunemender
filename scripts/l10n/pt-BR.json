@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Restaurar todos os atalhos padrão",
   "This key is reserved. Choose a letter, number or symbol.": "Esta tecla está reservada. Escolha uma letra, um número ou um símbolo.",
   "Press a key without holding a modifier.": "Pressione uma tecla sem segurar uma tecla modificadora.",
-  "Keypad %@": "Teclado numérico %@"
+  "Keypad %@": "Teclado numérico %@",
+  "Listening queue": "Fila de reprodução",
+  "Add all": "Adicionar tudo",
+  "Clear queue": "Esvaziar",
+  "Save as playlist…": "Salvar como playlist…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Arraste faixas ou álbuns para cá ou clique duas vezes em uma faixa à direita.",
+  "Shuffle plays tracks in a different order.": "A reprodução aleatória toca as faixas em outra ordem.",
+  "Outside the collection and omitted from the playlist: %@": "Fora da coleção e excluídas da playlist: %@",
+  "No matching tracks.": "Nenhuma faixa correspondente.",
+  "No tracks in the collection.": "Não há faixas na coleção.",
+  "Already in queue": "Na fila",
+  "Music player": "Reprodutor",
+  "Showing the first 1,500 tracks.": "Exibindo as primeiras 1.500 faixas."
  }
 }

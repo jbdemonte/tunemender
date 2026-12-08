@@ -1329,6 +1329,18 @@
   "Restore all defaults": "Восстановить все исходные сочетания",
   "This key is reserved. Choose a letter, number or symbol.": "Эта клавиша зарезервирована. Выберите букву, цифру или символ.",
   "Press a key without holding a modifier.": "Нажмите клавишу, не удерживая клавиши-модификаторы.",
-  "Keypad %@": "Цифровой блок %@"
+  "Keypad %@": "Цифровой блок %@",
+  "Listening queue": "Очередь воспроизведения",
+  "Add all": "Добавить всё",
+  "Clear queue": "Очистить",
+  "Save as playlist…": "Сохранить как плейлист…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Перетащите сюда треки или альбомы либо дважды нажмите на трек справа.",
+  "Shuffle plays tracks in a different order.": "При перемешивании треки звучат в другом порядке.",
+  "Outside the collection and omitted from the playlist: %@": "Вне коллекции, в плейлист не попадут: %@",
+  "No matching tracks.": "Подходящие треки не найдены.",
+  "No tracks in the collection.": "В коллекции нет треков.",
+  "Already in queue": "В очереди",
+  "Music player": "Плеер",
+  "Showing the first 1,500 tracks.": "Показаны первые 1 500 треков."
  }
 }

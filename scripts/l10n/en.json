@@ -218,6 +218,18 @@
   "Restore all defaults": "Restore all defaults",
   "This key is reserved. Choose a letter, number or symbol.": "This key is reserved. Choose a letter, number or symbol.",
   "Press a key without holding a modifier.": "Press a key without holding a modifier.",
-  "Keypad %@": "Keypad %@"
+  "Keypad %@": "Keypad %@",
+  "Listening queue": "Listening queue",
+  "Add all": "Add all",
+  "Clear queue": "Clear queue",
+  "Save as playlist…": "Save as playlist…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Drag tracks or albums here, or double-click a track on the right.",
+  "Shuffle plays tracks in a different order.": "Shuffle plays tracks in a different order.",
+  "Outside the collection and omitted from the playlist: %@": "Outside the collection and omitted from the playlist: %@",
+  "No matching tracks.": "No matching tracks.",
+  "No tracks in the collection.": "No tracks in the collection.",
+  "Already in queue": "Already in queue",
+  "Music player": "Player",
+  "Showing the first 1,500 tracks.": "Showing the first 1,500 tracks."
  }
 }

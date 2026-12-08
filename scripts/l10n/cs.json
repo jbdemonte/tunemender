@@ -1329,6 +1329,18 @@
   "Restore all defaults": "Obnovit všechny výchozí zkratky",
   "This key is reserved. Choose a letter, number or symbol.": "Tato klávesa je vyhrazená. Vyberte písmeno, číslici nebo symbol.",
   "Press a key without holding a modifier.": "Stiskněte klávesu bez modifikátoru.",
-  "Keypad %@": "Numerická klávesnice %@"
+  "Keypad %@": "Numerická klávesnice %@",
+  "Listening queue": "Fronta přehrávání",
+  "Add all": "Přidat vše",
+  "Clear queue": "Vyprázdnit frontu",
+  "Save as playlist…": "Uložit jako playlist…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Přetáhněte sem skladby či alba nebo dvakrát klikněte na skladbu vpravo.",
+  "Shuffle plays tracks in a different order.": "Při náhodném přehrávání se pořadí skladeb liší.",
+  "Outside the collection and omitted from the playlist: %@": "Mimo sbírku, do playlistu se neuloží: %@",
+  "No matching tracks.": "Žádné odpovídající skladby.",
+  "No tracks in the collection.": "Ve sbírce nejsou žádné skladby.",
+  "Already in queue": "Ve frontě",
+  "Music player": "Přehrávač",
+  "Showing the first 1,500 tracks.": "Zobrazuje se prvních 1 500 skladeb."
  }
 }

@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Tout remettre d'origine",
   "This key is reserved. Choose a letter, number or symbol.": "Cette touche est réservée. Choisissez une lettre, un chiffre ou un symbole.",
   "Press a key without holding a modifier.": "Appuyez sur une touche sans maintenir de modificateur.",
-  "Keypad %@": "Pavé numérique %@"
+  "Keypad %@": "Pavé numérique %@",
+  "Listening queue": "À l'écoute",
+  "Add all": "Tout ajouter",
+  "Clear queue": "Vider",
+  "Save as playlist…": "Enregistrer comme playlist…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Glissez ici des morceaux ou des albums, ou double-cliquez sur un morceau à droite.",
+  "Shuffle plays tracks in a different order.": "Lecture aléatoire : les morceaux sont lus dans un autre ordre.",
+  "Outside the collection and omitted from the playlist: %@": "Hors collection, donc exclus de la playlist : %@",
+  "No matching tracks.": "Aucun morceau ne correspond.",
+  "No tracks in the collection.": "Aucun morceau dans la collection.",
+  "Already in queue": "Dans la file",
+  "Music player": "Lecteur",
+  "Showing the first 1,500 tracks.": "Les 1 500 premiers morceaux sont affichés."
  }
 }

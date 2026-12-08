@@ -1329,6 +1329,18 @@
   "Restore all defaults": "Відновити всі початкові скорочення",
   "This key is reserved. Choose a letter, number or symbol.": "Цю клавішу зарезервовано. Виберіть літеру, цифру або символ.",
   "Press a key without holding a modifier.": "Натисніть клавішу, не утримуючи клавіш-модифікаторів.",
-  "Keypad %@": "Цифровий блок %@"
+  "Keypad %@": "Цифровий блок %@",
+  "Listening queue": "Черга відтворення",
+  "Add all": "Додати все",
+  "Clear queue": "Очистити",
+  "Save as playlist…": "Зберегти як список…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Перетягніть сюди композиції чи альбоми або двічі клацніть композицію праворуч.",
+  "Shuffle plays tracks in a different order.": "У випадковому режимі композиції відтворюються в іншому порядку.",
+  "Outside the collection and omitted from the playlist: %@": "Поза колекцією, не ввійдуть до списку: %@",
+  "No matching tracks.": "Відповідних композицій не знайдено.",
+  "No tracks in the collection.": "У колекції немає композицій.",
+  "Already in queue": "У черзі",
+  "Music player": "Програвач",
+  "Showing the first 1,500 tracks.": "Показано перші 1 500 композицій."
  }
 }

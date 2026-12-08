@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Gendan alle standardgenveje",
   "This key is reserved. Choose a letter, number or symbol.": "Denne tast er reserveret. Vælg et bogstav, et tal eller et symbol.",
   "Press a key without holding a modifier.": "Tryk på en tast uden at holde en kombitast nede.",
-  "Keypad %@": "Numerisk tastatur %@"
+  "Keypad %@": "Numerisk tastatur %@",
+  "Listening queue": "Afspilningskø",
+  "Add all": "Tilføj alle",
+  "Clear queue": "Tøm køen",
+  "Save as playlist…": "Gem som playliste…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Træk numre eller album hertil, eller dobbeltklik på et nummer til højre.",
+  "Shuffle plays tracks in a different order.": "Ved blandet afspilning spilles numrene i en anden rækkefølge.",
+  "Outside the collection and omitted from the playlist: %@": "Uden for samlingen og udeladt fra playlisten: %@",
+  "No matching tracks.": "Ingen matchende numre.",
+  "No tracks in the collection.": "Der er ingen numre i samlingen.",
+  "Already in queue": "I køen",
+  "Music player": "Musikafspiller",
+  "Showing the first 1,500 tracks.": "Viser de første 1.500 numre."
  }
 }

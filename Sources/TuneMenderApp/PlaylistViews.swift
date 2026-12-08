@@ -63,6 +63,18 @@ final class Playlists: ObservableObject {
 
     // MARK: What the menus do
 
+    /// Keep occurrences (including duplicates) that belong to the collection, in queue order.
+    func saveQueue(_ queue: [Track]) {
+        let collection = index()
+        let tracks = queue.compactMap { collection[$0.url.path] }
+        guard !tracks.isEmpty else { model?.message = L("Only tracks of the collection go into a playlist."); return }
+        let missing = queue.count - tracks.count
+        if missing == 0 { create(with: tracks); return }
+        model?.confirmation = Confirmation(title: L("Save the queue as a playlist"),
+            summary: L("Outside the collection and omitted from the playlist: %@", counted(missing, "track", "tracks")),
+            lines: [], warning: nil, confirmLabel: L("Save"), symbol: "music.note.list") { [weak self] in self?.create(with: tracks) }
+    }
+
     func create(with tracks: [LibraryTrack] = [], named name: String? = nil) {
         var made: Playlist?
         change { made = $0.add(named: name ?? L("New playlist"), entries: tracks.map(PlaylistEntry.init)) }
@@ -183,7 +195,7 @@ struct SidebarPlaylists: View {
     var body: some View {
         VStack(spacing: 2) {
             ForEach(playlists.all) { list in
-                let active = playlists.open == list.id && !model.player.visual.expanded
+                let active = playlists.open == list.id && !model.player.visual.expanded && !model.playerPage
                 Button {
                     playlists.open = list.id
                     model.player.visual.expanded = false

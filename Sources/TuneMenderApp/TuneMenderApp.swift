@@ -381,6 +381,7 @@ extension Severity {
 }
 
 struct ContentView: View {
+    @StateObject private var playerBrowser = PlayerBrowser()
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var visual: Visual
@@ -545,7 +546,7 @@ struct ContentView: View {
 
     private var content: some View {
         Group {
-            if model.source == nil, library.connected.isEmpty { WelcomeView() } else {
+            if model.source == nil, library.connected.isEmpty, !model.playerPage { WelcomeView() } else {
                 VStack(spacing: 0) {
                     // A job that only reads leaves the player bar free: pause, next, previous still work.
                     // What lies under the panel is frozen; the panel itself and the player bar are not.
@@ -569,8 +570,9 @@ struct ContentView: View {
             .onDrop(of: Drops.types, isTargeted: $dropTargeted, perform: handleDrop)
             .modifier(SheetsModifier())
             // Going to an album, an artist or another collection leaves the page of a playlist.
-            .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil } }
-            .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil } }
+            .onChange(of: playlists.open) { _, id in if id != nil { model.playerPage = false } }
+            .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil; model.playerPage = false } }
+            .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil; model.playerPage = false } }
             // The name of the page is its large title: the bar of the window does not say it again.
             .navigationTitle("TuneMender")
     }
@@ -581,6 +583,8 @@ struct ContentView: View {
         } detail: {
             if visual.expanded, model.player.current != nil {
                 NowPlayingView()
+            } else if model.playerPage {
+                PlayerWorkshop(browser: playerBrowser)
             } else if let list = playlists.playlist(playlists.open) {
                 PlaylistPage(list: list).id(list.id)
             } else if let active = library.active {
@@ -618,6 +622,7 @@ struct ContentView: View {
         let fromFinder = providers.contains { $0.hasItemConformingToTypeIdentifier("public.file-url") }
         if !library.dragging.isEmpty { library.dragging = []; if !fromFinder { return false } }
         if !model.draggingAlbums.isEmpty { model.draggingAlbums = []; if !fromFinder { return false } }
+        if model.playerPage, !fromFinder { return false }
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in
@@ -915,12 +920,12 @@ struct SidebarView: View {
     }
 
     private func libraryCard(_ item: LibraryInfo) -> some View {
-        let active = library.activeID == item.id && playlists.open == nil
+        let active = library.activeID == item.id && playlists.open == nil && !model.playerPage
         let connected = library.isConnected(item)
         let places = library.sources(of: item).count
         let facts = [library.bytes(item).map(AppModel.size), counted(places, "location", "locations")].compactMap { $0 }
         // From the large player too, a click on the collection goes back to its albums.
-        return Button { library.activeID = item.id; library.openAlbum = nil; playlists.open = nil; model.player.visual.expanded = false } label: {
+        return Button { model.playerPage = false; library.activeID = item.id; library.openAlbum = nil; playlists.open = nil; model.player.visual.expanded = false } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? Color.collection : .gray)
@@ -1091,6 +1096,21 @@ struct SidebarView: View {
                 if !library.connected.isEmpty {
                     title(L("Playlists")).padding(.top, 8)
                     SidebarPlaylists()
+                }
+
+                let onPlayerPage = model.playerPage && !model.player.visual.expanded
+                Button { model.openPlayer() } label: {
+                    HStack(spacing: 10) {
+                        SideIcon(name: "rectangle.split.2x1", active: onPlayerPage, tint: .brand)
+                        Text(L("Music player")).font(.headline)
+                        Spacer(minLength: 0)
+                    }
+                    .modifier(SideTile(active: onPlayerPage, tint: .brand))
+                }
+                .buttonStyle(.plain)
+                .help(L("Music player") + " (L)")
+
+                if !library.connected.isEmpty {
                     // The mixing booth: two decks and a mixer over the whole window.
                     Button { booth.open() } label: {
                         HStack(spacing: 10) {
@@ -1118,9 +1138,11 @@ struct SidebarView: View {
                     sourceCard(name: volume.name, detail: dropVolume == volume.url ? L("Drop to send")
                                    : detail(volume),
                                icon: volume.kind.icon,
-                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
+                               url: volume.url, active: !model.playerPage && isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
                                eject: { model.eject(volume.url) }) {
                         let shown = isOpen(volume.url) && library.activeID == nil && playlists.open == nil
+                        model.playerPage = false
+                        model.player.visual.expanded = false
                         library.activeID = nil
                         playlists.open = nil
                         if shown { model.selection = nil } else if !isOpen(volume.url) { model.open(volume: volume) }
@@ -1138,8 +1160,10 @@ struct SidebarView: View {
                 }
                 if let source = model.source, !model.sourceIsVolume {
                     sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
-                               url: source, active: library.activeID == nil) {
+                               url: source, active: !model.playerPage && library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
+                        model.playerPage = false
+                        model.player.visual.expanded = false
                         library.activeID = nil
                         playlists.open = nil
                     }
@@ -1181,7 +1205,7 @@ struct SidebarView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                title(L("Player"))
+                title(L("Profile"))
                 PopMenu(items: model.profiles.map { profile in
                     PopItem(title: profile.name, icon: "hifispeaker", checked: profile.id == model.activeProfileID) {
                         // The profile decides how the albums of the queue are converted.

@@ -1298,6 +1298,18 @@
   "Restore all defaults": "Restabiliți toate scurtăturile implicite",
   "This key is reserved. Choose a letter, number or symbol.": "Această tastă este rezervată. Alegeți o literă, o cifră sau un simbol.",
   "Press a key without holding a modifier.": "Apăsați o tastă fără a ține apăsată o tastă modificatoare.",
-  "Keypad %@": "Tastatură numerică %@"
+  "Keypad %@": "Tastatură numerică %@",
+  "Listening queue": "Coadă de redare",
+  "Add all": "Adaugă tot",
+  "Clear queue": "Golește",
+  "Save as playlist…": "Salvează ca listă…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Trageți aici piese sau albume sau faceți dublu clic pe o piesă din dreapta.",
+  "Shuffle plays tracks in a different order.": "Redarea aleatorie redă piesele într-o altă ordine.",
+  "Outside the collection and omitted from the playlist: %@": "În afara colecției, omise din listă: %@",
+  "No matching tracks.": "Nicio piesă corespunzătoare.",
+  "No tracks in the collection.": "Colecția nu conține piese.",
+  "Already in queue": "În coadă",
+  "Music player": "Player muzical",
+  "Showing the first 1,500 tracks.": "Sunt afișate primele 1.500 de piese."
  }
 }

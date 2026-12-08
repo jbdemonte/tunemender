@@ -1236,6 +1236,18 @@
   "Restore all defaults": "回復所有預設快速鍵",
   "This key is reserved. Choose a letter, number or symbol.": "此鍵已保留。請選擇字母、數字或符號。",
   "Press a key without holding a modifier.": "請放開修飾鍵，再按一個鍵。",
-  "Keypad %@": "數字鍵盤 %@"
+  "Keypad %@": "數字鍵盤 %@",
+  "Listening queue": "播放佇列",
+  "Add all": "全部加入",
+  "Clear queue": "清空",
+  "Save as playlist…": "儲存為播放列表…",
+  "Drag tracks or albums here, or double-click a track on the right.": "將曲目或專輯拖到這裡，或按兩下右側的曲目。",
+  "Shuffle plays tracks in a different order.": "隨機播放會以不同順序播放曲目。",
+  "Outside the collection and omitted from the playlist: %@": "下列曲目不在收藏中，將不會儲存至播放列表：%@",
+  "No matching tracks.": "沒有相符的曲目。",
+  "No tracks in the collection.": "收藏中沒有曲目。",
+  "Already in queue": "已在佇列中",
+  "Music player": "音樂播放器",
+  "Showing the first 1,500 tracks.": "顯示前 1,500 首曲目。"
  }
 }

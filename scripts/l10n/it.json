@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Ripristina tutte le scorciatoie predefinite",
   "This key is reserved. Choose a letter, number or symbol.": "Questo tasto è riservato. Scegli una lettera, un numero o un simbolo.",
   "Press a key without holding a modifier.": "Premi un tasto senza tenere premuto un modificatore.",
-  "Keypad %@": "Tastierino numerico %@"
+  "Keypad %@": "Tastierino numerico %@",
+  "Listening queue": "Coda di riproduzione",
+  "Add all": "Aggiungi tutto",
+  "Clear queue": "Svuota",
+  "Save as playlist…": "Salva come playlist…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Trascina qui brani o album oppure fai doppio clic su un brano a destra.",
+  "Shuffle plays tracks in a different order.": "La riproduzione casuale segue un ordine diverso.",
+  "Outside the collection and omitted from the playlist: %@": "Fuori dalla raccolta ed esclusi dalla playlist: %@",
+  "No matching tracks.": "Nessun brano corrispondente.",
+  "No tracks in the collection.": "Nessun brano nella raccolta.",
+  "Already in queue": "In coda",
+  "Music player": "Lettore musicale",
+  "Showing the first 1,500 tracks.": "Sono visualizzati i primi 1.500 brani."
  }
 }

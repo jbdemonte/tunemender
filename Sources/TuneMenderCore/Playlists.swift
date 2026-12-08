@@ -210,11 +210,14 @@ public struct PlayOrder: Equatable, Sendable {
     /// The track at `source` now sits at `destination` (counted in the list before the move).
     public mutating func moved(from source: Int, to destination: Int) {
         let map = PlayOrder.moved(Array(0..<order.count), from: source, to: destination)
-        // map[new] = old; the order names old places.
-        var newPlace = [Int](repeating: 0, count: map.count)
-        for (new, old) in map.enumerated() { newPlace[old] = new }
-        order = order.map { newPlace[$0] }
-        if !shuffled { order.sort() }
+        reindex(keeping: map)
+    }
+
+    /// Each new position names an old one. A shuffle keeps its draw across moves and removals.
+    mutating func reindex(keeping positions: [Int]) {
+        guard shuffled else { order = Array(positions.indices); return }
+        let newPlaces = Dictionary(uniqueKeysWithValues: positions.enumerated().map { ($0.element, $0.offset) })
+        order = order.compactMap { newPlaces[$0] }
     }
 
     /// `items` with the one at `source` moved before what was at `destination`.

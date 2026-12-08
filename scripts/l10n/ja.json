@@ -1236,6 +1236,18 @@
   "Restore all defaults": "すべてのキーを既定に戻す",
   "This key is reserved. Choose a letter, number or symbol.": "このキーは予約されています。文字、数字、記号のいずれかを選んでください。",
   "Press a key without holding a modifier.": "修飾キーを押さずにキーを押してください。",
-  "Keypad %@": "テンキー %@"
+  "Keypad %@": "テンキー %@",
+  "Listening queue": "再生キュー",
+  "Add all": "すべて追加",
+  "Clear queue": "キューを空にする",
+  "Save as playlist…": "プレイリストとして保存…",
+  "Drag tracks or albums here, or double-click a track on the right.": "曲やアルバムをここにドラッグするか、右側の曲をダブルクリックしてください。",
+  "Shuffle plays tracks in a different order.": "シャッフルでは表示と異なる順序で再生します。",
+  "Outside the collection and omitted from the playlist: %@": "コレクションにないためプレイリストに保存されません：%@",
+  "No matching tracks.": "一致する曲がありません。",
+  "No tracks in the collection.": "コレクションに曲がありません。",
+  "Already in queue": "キュー内",
+  "Music player": "音楽プレーヤー",
+  "Showing the first 1,500 tracks.": "最初の1,500曲を表示しています。"
  }
 }

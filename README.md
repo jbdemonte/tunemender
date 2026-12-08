@@ -104,6 +104,10 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 The scenes shown while music plays are small text files anyone can write: see the guide,
 [docs/visualizations.md](docs/visualizations.md) ([en français](docs/visualizations.fr.md)).
 
+## Player
+
+Build and rearrange the listening queue from the Player page. [Player guide](docs/player.md) · [Le lecteur](docs/player.fr.md)
+
 ## Mixing
 
 The booth, its decks, its mixer and its keys: [docs/mixing.md](docs/mixing.md) ([en français](docs/mixing.fr.md)).

@@ -1236,6 +1236,18 @@
   "Restore all defaults": "恢复所有默认快捷键",
   "This key is reserved. Choose a letter, number or symbol.": "此键已保留。请选择字母、数字或符号。",
   "Press a key without holding a modifier.": "请在不按住修饰键的情况下按一个键。",
-  "Keypad %@": "数字键盘 %@"
+  "Keypad %@": "数字键盘 %@",
+  "Listening queue": "播放队列",
+  "Add all": "全部添加",
+  "Clear queue": "清空",
+  "Save as playlist…": "存储为播放列表…",
+  "Drag tracks or albums here, or double-click a track on the right.": "将曲目或专辑拖到此处，或连按右侧的曲目。",
+  "Shuffle plays tracks in a different order.": "随机播放会按不同顺序播放曲目。",
+  "Outside the collection and omitted from the playlist: %@": "以下曲目不在收藏中，将不会存入播放列表：%@",
+  "No matching tracks.": "没有匹配的曲目。",
+  "No tracks in the collection.": "收藏中没有曲目。",
+  "Already in queue": "已在队列中",
+  "Music player": "音乐播放器",
+  "Showing the first 1,500 tracks.": "显示前 1,500 首曲目。"
  }
 }

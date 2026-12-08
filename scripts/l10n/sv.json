@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Återställ alla standardgenvägar",
   "This key is reserved. Choose a letter, number or symbol.": "Den här tangenten är reserverad. Välj en bokstav, en siffra eller en symbol.",
   "Press a key without holding a modifier.": "Tryck på en tangent utan att hålla ned en specialtangent.",
-  "Keypad %@": "Numeriskt tangentbord %@"
+  "Keypad %@": "Numeriskt tangentbord %@",
+  "Listening queue": "Spelkö",
+  "Add all": "Lägg till alla",
+  "Clear queue": "Töm kön",
+  "Save as playlist…": "Spara som spellista…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Dra spår eller album hit eller dubbelklicka på ett spår till höger.",
+  "Shuffle plays tracks in a different order.": "Blandad uppspelning spelar spåren i en annan ordning.",
+  "Outside the collection and omitted from the playlist: %@": "Utanför samlingen och utelämnade från spellistan: %@",
+  "No matching tracks.": "Inga matchande spår.",
+  "No tracks in the collection.": "Inga spår i samlingen.",
+  "Already in queue": "I kön",
+  "Music player": "Musikspelare",
+  "Showing the first 1,500 tracks.": "Visar de första 1 500 spåren."
  }
 }

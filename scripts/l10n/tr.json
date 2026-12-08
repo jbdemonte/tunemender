@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Tüm varsayılan kısayolları geri yükle",
   "This key is reserved. Choose a letter, number or symbol.": "Bu tuş ayrılmıştır. Bir harf, rakam veya simge seçin.",
   "Press a key without holding a modifier.": "Bir değiştirici tuşu basılı tutmadan bir tuşa basın.",
-  "Keypad %@": "Sayısal tuş takımı %@"
+  "Keypad %@": "Sayısal tuş takımı %@",
+  "Listening queue": "Çalma sırası",
+  "Add all": "Tümünü ekle",
+  "Clear queue": "Sırayı temizle",
+  "Save as playlist…": "Çalma listesi olarak kaydet…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Parçaları veya albümleri buraya sürükleyin ya da sağdaki bir parçaya çift tıklayın.",
+  "Shuffle plays tracks in a different order.": "Karışık çalma, parçaları farklı bir sırada çalar.",
+  "Outside the collection and omitted from the playlist: %@": "Koleksiyon dışında olduğundan çalma listesine eklenmeyecek: %@",
+  "No matching tracks.": "Eşleşen parça yok.",
+  "No tracks in the collection.": "Koleksiyonda parça yok.",
+  "Already in queue": "Sırada",
+  "Music player": "Müzik çalar",
+  "Showing the first 1,500 tracks.": "İlk 1.500 parça gösteriliyor."
  }
 }

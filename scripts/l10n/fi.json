@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Palauta kaikki oletusnäppäimet",
   "This key is reserved. Choose a letter, number or symbol.": "Tämä näppäin on varattu. Valitse kirjain, numero tai symboli.",
   "Press a key without holding a modifier.": "Paina näppäintä ilman muuntonäppäintä.",
-  "Keypad %@": "Numeronäppäimistön %@"
+  "Keypad %@": "Numeronäppäimistön %@",
+  "Listening queue": "Toistojono",
+  "Add all": "Lisää kaikki",
+  "Clear queue": "Tyhjennä",
+  "Save as playlist…": "Tallenna soittolistaksi…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Vedä tähän kappaleita tai albumeita tai kaksoisklikkaa kappaletta oikealla.",
+  "Shuffle plays tracks in a different order.": "Sekoitus toistaa kappaleet eri järjestyksessä.",
+  "Outside the collection and omitted from the playlist: %@": "Kokoelman ulkopuolella, jätetään pois soittolistalta: %@",
+  "No matching tracks.": "Vastaavia kappaleita ei löytynyt.",
+  "No tracks in the collection.": "Kokoelmassa ei ole kappaleita.",
+  "Already in queue": "Jonossa",
+  "Music player": "Musiikkisoitin",
+  "Showing the first 1,500 tracks.": "Näytetään ensimmäiset 1 500 kappaletta."
  }
 }

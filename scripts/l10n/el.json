@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Επαναφορά όλων των προεπιλογών",
   "This key is reserved. Choose a letter, number or symbol.": "Αυτό το πλήκτρο είναι δεσμευμένο. Επιλέξτε γράμμα, ψηφίο ή σύμβολο.",
   "Press a key without holding a modifier.": "Πατήστε ένα πλήκτρο χωρίς να κρατάτε πατημένο πλήκτρο τροποποίησης.",
-  "Keypad %@": "Αριθμητικό πληκτρολόγιο %@"
+  "Keypad %@": "Αριθμητικό πληκτρολόγιο %@",
+  "Listening queue": "Ουρά αναπαραγωγής",
+  "Add all": "Προσθήκη όλων",
+  "Clear queue": "Εκκαθάριση",
+  "Save as playlist…": "Αποθήκευση ως λίστα…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Σύρετε εδώ κομμάτια ή άλμπουμ ή κάντε διπλό κλικ σε ένα κομμάτι στα δεξιά.",
+  "Shuffle plays tracks in a different order.": "Η τυχαία αναπαραγωγή παίζει τα κομμάτια με διαφορετική σειρά.",
+  "Outside the collection and omitted from the playlist: %@": "Εκτός συλλογής, δεν θα αποθηκευτούν στη λίστα: %@",
+  "No matching tracks.": "Δεν βρέθηκαν αντίστοιχα κομμάτια.",
+  "No tracks in the collection.": "Δεν υπάρχουν κομμάτια στη συλλογή.",
+  "Already in queue": "Στην ουρά",
+  "Music player": "Αναπαραγωγή μουσικής",
+  "Showing the first 1,500 tracks.": "Εμφανίζονται τα πρώτα 1.500 κομμάτια."
  }
 }

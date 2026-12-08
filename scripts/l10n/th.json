@@ -1236,6 +1236,18 @@
   "Restore all defaults": "คืนค่าปุ่มลัดทั้งหมดเป็นค่าเริ่มต้น",
   "This key is reserved. Choose a letter, number or symbol.": "ปุ่มนี้สงวนไว้ โปรดเลือกตัวอักษร ตัวเลข หรือสัญลักษณ์",
   "Press a key without holding a modifier.": "กดปุ่มโดยไม่ต้องกดปุ่มปรับค่าค้างไว้",
-  "Keypad %@": "แป้นตัวเลข %@"
+  "Keypad %@": "แป้นตัวเลข %@",
+  "Listening queue": "คิวเล่น",
+  "Add all": "เพิ่มทั้งหมด",
+  "Clear queue": "ล้างคิว",
+  "Save as playlist…": "บันทึกเป็นเพลย์ลิสต์…",
+  "Drag tracks or albums here, or double-click a track on the right.": "ลากเพลงหรืออัลบั้มมาที่นี่ หรือดับเบิลคลิกเพลงทางขวา",
+  "Shuffle plays tracks in a different order.": "โหมดสุ่มจะเล่นเพลงในลำดับที่ต่างออกไป",
+  "Outside the collection and omitted from the playlist: %@": "อยู่นอกคอลเลกชันและจะไม่บันทึกลงในเพลย์ลิสต์: %@",
+  "No matching tracks.": "ไม่พบเพลงที่ตรงกัน",
+  "No tracks in the collection.": "ไม่มีเพลงในคอลเลกชัน",
+  "Already in queue": "อยู่ในคิว",
+  "Music player": "เครื่องเล่นเพลง",
+  "Showing the first 1,500 tracks.": "แสดง 1,500 เพลงแรก"
  }
 }

@@ -1236,6 +1236,18 @@
   "Restore all defaults": "Pulihkan semua pintasan bawaan",
   "This key is reserved. Choose a letter, number or symbol.": "Tombol ini dicadangkan. Pilih huruf, angka, atau simbol.",
   "Press a key without holding a modifier.": "Tekan tombol tanpa menahan tombol pengubah.",
-  "Keypad %@": "Keypad numerik %@"
+  "Keypad %@": "Keypad numerik %@",
+  "Listening queue": "Antrean putar",
+  "Add all": "Tambahkan semua",
+  "Clear queue": "Kosongkan",
+  "Save as playlist…": "Simpan sebagai daftar putar…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Seret lagu atau album ke sini, atau klik dua kali lagu di sebelah kanan.",
+  "Shuffle plays tracks in a different order.": "Mode acak memutar lagu dalam urutan berbeda.",
+  "Outside the collection and omitted from the playlist: %@": "Di luar koleksi dan tidak disimpan dalam daftar putar: %@",
+  "No matching tracks.": "Tidak ada lagu yang cocok.",
+  "No tracks in the collection.": "Tidak ada lagu dalam koleksi.",
+  "Already in queue": "Dalam antrean",
+  "Music player": "Pemutar musik",
+  "Showing the first 1,500 tracks.": "Menampilkan 1.500 lagu pertama."
  }
 }

@@ -1267,6 +1267,18 @@
   "Restore all defaults": "Alle standaardtoetsen herstellen",
   "This key is reserved. Choose a letter, number or symbol.": "Deze toets is gereserveerd. Kies een letter, cijfer of symbool.",
   "Press a key without holding a modifier.": "Druk op een toets zonder een speciale toets ingedrukt te houden.",
-  "Keypad %@": "Numeriek toetsenblok %@"
+  "Keypad %@": "Numeriek toetsenblok %@",
+  "Listening queue": "Afspeelwachtrij",
+  "Add all": "Alles toevoegen",
+  "Clear queue": "Wissen",
+  "Save as playlist…": "Bewaar als afspeellijst…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Sleep hier nummers of albums naartoe, of dubbelklik rechts op een nummer.",
+  "Shuffle plays tracks in a different order.": "Bij willekeurig afspelen worden de nummers in een andere volgorde afgespeeld.",
+  "Outside the collection and omitted from the playlist: %@": "Buiten de collectie en weggelaten uit de afspeellijst: %@",
+  "No matching tracks.": "Geen overeenkomende nummers.",
+  "No tracks in the collection.": "Geen nummers in de collectie.",
+  "Already in queue": "In de wachtrij",
+  "Music player": "Muziekspeler",
+  "Showing the first 1,500 tracks.": "De eerste 1.500 nummers worden weergegeven."
  }
 }

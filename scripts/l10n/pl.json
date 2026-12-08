@@ -1329,6 +1329,18 @@
   "Restore all defaults": "Przywróć wszystkie domyślne skróty",
   "This key is reserved. Choose a letter, number or symbol.": "Ten klawisz jest zarezerwowany. Wybierz literę, cyfrę lub symbol.",
   "Press a key without holding a modifier.": "Naciśnij klawisz bez przytrzymywania klawisza modyfikującego.",
-  "Keypad %@": "Klawiatura numeryczna %@"
+  "Keypad %@": "Klawiatura numeryczna %@",
+  "Listening queue": "Kolejka odtwarzania",
+  "Add all": "Dodaj wszystko",
+  "Clear queue": "Wyczyść",
+  "Save as playlist…": "Zapisz jako playlistę…",
+  "Drag tracks or albums here, or double-click a track on the right.": "Przeciągnij tu utwory lub albumy albo kliknij dwukrotnie utwór po prawej.",
+  "Shuffle plays tracks in a different order.": "Odtwarzanie losowe zmienia kolejność odtwarzania utworów.",
+  "Outside the collection and omitted from the playlist: %@": "Poza kolekcją, z pominięciem na playliście: %@",
+  "No matching tracks.": "Brak pasujących utworów.",
+  "No tracks in the collection.": "Brak utworów w kolekcji.",
+  "Already in queue": "W kolejce",
+  "Music player": "Odtwarzacz muzyki",
+  "Showing the first 1,500 tracks.": "Wyświetlono pierwsze 1500 utworów."
  }
 }
