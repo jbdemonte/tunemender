@@ -283,28 +283,38 @@ struct LibraryGenrePage: View {
             .sorted { ($0.artist.lowercased(), $0.year, $0.title.lowercased()) < ($1.artist.lowercased(), $1.year, $1.title.lowercased()) }
         let onCard = store.onCard
         let playing = player.libraryAlbumID == "genre:" + genre
+        let playTitle = playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all")
+        let playIcon = playing && player.isPlaying ? "pause.fill" : "play.fill"
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 8) {
                     BackLink(title: genre, large: true) { store.genreFilter = nil }
                         .keyboardShortcut(.cancelAction)
                         .help(L("Back") + " (Esc)")
+                        .frame(minWidth: 160, alignment: .leading)
+                        .layoutPriority(1)
                     Text([counted(shown.count, "album", "albums"), counted(shown.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
                           AppModel.size(shown.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
                         .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                         .padding(.leading, 6)
                     Spacer(minLength: 12)
-                    Button {
-                        if playing { player.toggle() }
-                        else {
-                            player.play(tracks: shown.flatMap(\.tracks), id: "genre:" + genre, name: genre,
-                                        cover: shown.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
-                        }
-                    } label: {
-                        Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
+                    let actionRow = HStack(spacing: 8) {
+                        Button {
+                            if playing { player.toggle() }
+                            else {
+                                player.play(tracks: shown.flatMap(\.tracks), id: "genre:" + genre, name: genre,
+                                            cover: shown.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
+                            }
+                        } label: { Label(playTitle, systemImage: playIcon) }
+                            .help(playTitle)
+                        SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
+                        AddToButton(tracks: { shown.flatMap(\.tracks) })
                     }
-                    SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
-                    AddToButton(tracks: { shown.flatMap(\.tracks) })
+                    .fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        actionRow
+                        actionRow.labelStyle(.iconOnly)
+                    }
                 }
                 // The precise genres written in the files of this family.
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -350,6 +360,8 @@ struct LibraryArtistPage: View {
         let onCard = store.onCard
         let playing = player.libraryAlbumID == "artist:" + artist.id
         let shown = showsGuest && !guest.isEmpty ? guest : own
+        let playTitle = playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all")
+        let playIcon = playing && player.isPlaying ? "pause.fill" : "play.fill"
         // The same page as the rest of the collection: a head on two lines, then the grid.
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
@@ -357,22 +369,30 @@ struct LibraryArtistPage: View {
                     BackLink(title: artist.name, large: true) { store.openArtist = nil }
                         .keyboardShortcut(.cancelAction)
                         .help(L("Back") + " (Esc)")
+                        .frame(minWidth: 160, alignment: .leading)
+                        .layoutPriority(1)
                     Text([counted(own.count, "album", "albums"), counted(own.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
                           AppModel.size(own.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
                         .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                         .padding(.leading, 6)
                     Spacer(minLength: 12)
-                    Button {
-                        if playing { player.toggle() }
-                        else {
-                            let tracks = own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks)
-                            player.play(tracks: tracks, id: "artist:" + artist.id, name: artist.name, cover: artist.covers.first.flatMap { store.image($0) })
-                        }
-                    } label: {
-                        Label(playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all"), systemImage: playing && player.isPlaying ? "pause.fill" : "play.fill")
+                    let actionRow = HStack(spacing: 8) {
+                        Button {
+                            if playing { player.toggle() }
+                            else {
+                                let tracks = own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks)
+                                player.play(tracks: tracks, id: "artist:" + artist.id, name: artist.name, cover: artist.covers.first.flatMap { store.image($0) })
+                            }
+                        } label: { Label(playTitle, systemImage: playIcon) }
+                            .help(playTitle)
+                        SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(own.map(\.id), to: $0) }
+                        AddToButton(tracks: { own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks) })
                     }
-                    SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(own.map(\.id), to: $0) }
-                    AddToButton(tracks: { own.sorted { ($0.year, $0.title) < ($1.year, $1.title) }.flatMap(\.tracks) })
+                    .fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        actionRow
+                        actionRow.labelStyle(.iconOnly)
+                    }
                 }
                 HStack(spacing: 26) {
                     FilterTab(title: L("Albums"), count: own.count, selected: !(showsGuest && !guest.isEmpty)) { showsGuest = false }

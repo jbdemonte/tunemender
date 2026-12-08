@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A track dragged is a track.** On the page of an album and in search results, dragging a track to a playlist added its whole album. A click now chooses a track (Command and Shift choose more, a double click plays), and what is dragged is what is chosen. Playlists of the left column, “New playlist”, the Player tile and the bar of the player all take tracks and albums.
+- **One look for the collection, the playlists and the player.** Playlists of the left column are tiles like the rest, with their picture; the Player page uses the tabs, search, rows and buttons of the collection; page titles are no longer cut short while a button can still give up its name; the buttons of the player bar are grouped by what they do.
 - **Player page (L).** Browse by album, artist, genre or saved playlist, or search the whole collection beside the live queue. Drag whole albums or selected tracks into place, reorder them while listening, or drop them on the player to hear them immediately.
 
 - **Custom booth shortcuts.** Click a key in the booth’s keyboard panel to reassign it. Two actions can swap keys, and you can restore one shortcut or all of them to their defaults.

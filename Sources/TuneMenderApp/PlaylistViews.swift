@@ -394,7 +394,7 @@ struct PlaylistPage: View {
             Text(Player.clock(Double(track?.duration ?? entry.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
         }
-        .padding(.horizontal, 12).padding(.vertical, 5)
+        .padding(.horizontal, 12).frame(height: 48)
         .background(current ? Color.brand.opacity(0.13) : hovered == entry.id ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         // Where a row being dragged would land: a line above this one.
         .overlay(alignment: .top) { if over == entry.id, carried != entry.id { Capsule().fill(Color.brand).frame(height: 3).offset(y: -2) } }

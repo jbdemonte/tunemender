@@ -678,9 +678,10 @@ struct PlayerClocks: View {
 
     var body: some View {
         HStack {
-            Text(Player.clock(playhead.position))
-            Spacer()
-            Text(Player.clock(playhead.duration))
+            // Never on two lines, however little room the bar leaves them.
+            Text(Player.clock(playhead.position)).lineLimit(1).fixedSize()
+            Spacer(minLength: 2)
+            Text(Player.clock(playhead.duration)).lineLimit(1).fixedSize()
         }
         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
     }
@@ -873,19 +874,27 @@ struct PlayerBar: View {
 
                 HStack(spacing: 2) {
                     PlayerVolume()
-                    PlayerButton(icon: "rectangle.split.2x1", help: L("Music player") + " (L)") { model.openPlayer() }.disabled(model.isBusy)
-                    PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
-                    PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
-                    PanelsButton()
-                    // The list in a window of its own is shown and hidden by the same button.
-                    PlayerButton(icon: "list.bullet", tint: showsQueue || (visual.queueDetached && visual.queueShown) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
-                        if visual.queueDetached { visual.queueShown.toggle() } else { showsQueue.toggle() }
+                    // Where to listen.
+                    HStack(spacing: 2) {
+                        PlayerButton(icon: "rectangle.split.2x1", tint: model.playerPage ? .brand : .primary,
+                                     help: L("Music player") + " (L)") { model.openPlayer() }.disabled(model.isBusy)
+                        PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
+                        PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
+                        PanelsButton()
                     }
-                        .keyboardShortcut("l")
-                        .popover(isPresented: $showsQueue, arrowEdge: .top) {
-                            QueueList(shown: $showsQueue).environmentObject(player)
+                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 20)
+                    // The queue and stopping.
+                    HStack(spacing: 2) {
+                        // The list in a window of its own is shown and hidden by the same button.
+                        PlayerButton(icon: "list.bullet", tint: showsQueue || (visual.queueDetached && visual.queueShown) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
+                            if visual.queueDetached { visual.queueShown.toggle() } else { showsQueue.toggle() }
                         }
-                    PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                            .keyboardShortcut("l")
+                            .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                                QueueList(shown: $showsQueue).environmentObject(player)
+                            }
+                        PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                    }
                 }
             }
             .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)

@@ -1292,6 +1292,14 @@ struct LibraryBrowser: View {
 
     /// What is done to the collection: choosing several albums, reading it again, looking for the covers it lacks.
     private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            actionRow
+            actionRow.labelStyle(.iconOnly)
+        }
+    }
+
+    /// The actions with their names; the row above shows the same ones as icons when the width runs out.
+    private var actionRow: some View {
         HStack(spacing: 8) {
             Button { store.selecting.toggle() } label: {
                 Label(store.selecting ? L("Done") : L("Select"), systemImage: store.selecting ? "checkmark.circle.fill" : "checkmark.circle")
@@ -1305,16 +1313,18 @@ struct LibraryBrowser: View {
             if missing > 0 {
                 Button { store.fetchMissingCovers() } label: { Label(L("Missing covers (%@)", "\(missing)"), systemImage: "photo.badge.magnifyingglass") }
                     .buttonStyle(.pill(.secondary))
+                    .help(L("Missing covers (%@)", "\(missing)"))
             }
             // What is shown, in any order: music for a while without choosing.
             Button {
                 let shown = store.mode == .albums || !store.search.isEmpty ? store.visible(onCard: store.onCard) : store.albums
                 player.play(tracks: shown.flatMap(\.tracks), id: "shuffle", name: library.name, cover: nil, shuffled: true, mixed: true)
-            } label: { Label(L("Shuffle"), systemImage: "shuffle").labelStyle(.iconOnly).frame(height: 18) }
+            } label: { Label(L("Shuffle"), systemImage: "shuffle") }
                 .buttonStyle(.pill(.secondary))
                 .help(L("Play the albums shown, in a random order"))
         }
         .buttonStyle(.pill)
+        .fixedSize()
     }
 
     /// What the collection weighs and when it was last read, under its name. Counted again every minute.
@@ -1419,13 +1429,15 @@ struct LibraryBrowser: View {
     private func top(searching: Bool, withFacts: Bool, compact: Bool = false) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                .frame(minWidth: 160, alignment: .leading)
+                .layoutPriority(1)
             SegmentSwitch(items: LibraryMode.allCases.map { ($0.label, $0.icon) },
                           selected: searching ? nil : LibraryMode.allCases.firstIndex(of: store.mode), iconOnly: compact) { index in
                 store.search = ""; store.mode = LibraryMode.allCases[index]
             }
             if withFacts { facts.fixedSize() }
             Spacer(minLength: 0)
-            actions.fixedSize()
+            actions
         }
     }
 
