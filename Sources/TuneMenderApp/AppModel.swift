@@ -5,6 +5,16 @@ import ImageIO
 import TuneMenderCore
 
 /// Thread-safe cancel switch shared with background work.
+/// The flag of a job, kept where what follows the job can still ask whether it was stopped.
+final class FlagBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: CancelFlag?
+    var flag: CancelFlag? {
+        get { lock.lock(); defer { lock.unlock() }; return held }
+        set { lock.lock(); held = newValue; lock.unlock() }
+    }
+}
+
 /// An eject that was asked about: it stops being valid the moment its drive goes away.
 final class EjectTicket: @unchecked Sendable {
     private let lock = NSLock()
@@ -607,13 +617,11 @@ final class AppModel: ObservableObject {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 // Read here, not later: the same card mounted again at the same place is another mount.
                 let gone = name == NSWorkspace.didUnmountNotification ? note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL : nil
-                Task { @MainActor in
-                    if let gone, let self, self.ejecting?.url.standardizedFileURL.path == gone.standardizedFileURL.path {
-                        self.ejecting?.revoke(); self.ejecting = nil
-                        if self.confirmation?.title == L("Eject") { self.confirmation = nil }
-                    }
-                    self?.volumesChanged()
+                // On the spot, on the main queue this runs on: a job that deletes must not see its ticket valid a moment longer.
+                MainActor.assumeIsolated {
+                    if let gone, let self, self.ejecting?.url.standardizedFileURL.path == gone.standardizedFileURL.path { self.revokeEject() }
                 }
+                Task { @MainActor in self?.volumesChanged() }
             })
         }
         // ffmpeg may have been installed while the application was in the background.
@@ -758,7 +766,7 @@ final class AppModel: ObservableObject {
         let known = Set(volumes.map(\.url))
         refreshVolumes()
         // A drive that went away takes with it what was being asked about it.
-        if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { asked.revoke(); ejecting = nil }
+        if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { revokeEject() }
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
         if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
@@ -1346,13 +1354,16 @@ final class AppModel: ObservableObject {
             return self.openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path && AppModel.identity(of: url) == identity
         }
         // A job like any other: nothing else starts on the drive while it is looked at.
+        let looking = FlagBox()
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> [URL]? in
+            looking.flag = flag
             let hidden = Cleaner.junkFiles(under: source, stopped: { flag.isCancelled })
                 .filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
             // Stopped: neither cleaned nor ejected.
             return flag.isCancelled ? nil : hidden
         }, completion: { [weak self] found in
-            guard let self, let hidden = found, same() else { return }
+            // Stop pressed while the answer was on its way counts too.
+            guard let self, let hidden = found, same(), looking.flag?.isCancelled != true else { return }
             guard !hidden.isEmpty else { self.unmount(url); return }
             self.confirmation = Confirmation(
                 title: L("Eject"), summary: counted(hidden.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + ".",
@@ -1361,7 +1372,9 @@ final class AppModel: ObservableObject {
                 note: L("macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone."),
                 cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in if same() { self?.unmount(url) } }) { [weak self] in
                     guard let self, same(), !self.transfer.isActive, !self.isBusy else { return }
+                    let deleting = FlagBox()
                     self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> (removed: Int, failed: Int)? in
+                        deleting.flag = flag
                         var removed = 0, failed = 0
                         for file in hidden {
                             // Stopped: what is left stays, and the drive is not ejected.
@@ -1372,12 +1385,12 @@ final class AppModel: ObservableObject {
                             let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                             guard place == inside || place.hasPrefix(inside.hasSuffix("/") ? inside : inside + "/"),
                                   values?.isRegularFile == true, values?.isSymbolicLink != true else { failed += 1; continue }
-                            if Cleaner.unlinkFile(file) { removed += 1 } else { failed += 1 }
+                            if Cleaner.unlinkFile(file, inside: source) { removed += 1 } else { failed += 1 }
                         }
                         // Stopped on the last one: not ejected either.
                         return flag.isCancelled || !ticket.isValid ? nil : (removed, failed)
                     }, completion: { [weak self] done in
-                        guard let self, let done, same() else { return }
+                        guard let self, let done, same(), deleting.flag?.isCancelled != true else { return }
                         self.unmount(url, removed: done.removed, failed: done.failed)
                     })
                 }
@@ -1386,6 +1399,12 @@ final class AppModel: ObservableObject {
 
     /// The eject that is being asked about, and for which drive.
     private var ejecting: EjectTicket?
+
+    /// The drive went away: the question about it goes with it, and whatever was deleting stops.
+    private func revokeEject() {
+        ejecting?.revoke(); ejecting = nil
+        if confirmation?.title == L("Eject") { confirmation = nil }
+    }
 
     /// What tells one drive from another mounted at the same place.
     private nonisolated static func identity(of url: URL) -> String? {

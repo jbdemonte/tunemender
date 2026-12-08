@@ -224,6 +224,20 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertEqual(rig.view.decks[1].fader, 0.25, accuracy: 0.001)
     }
 
+    func testADeckLetInByAHandoffThatSucceededStaysInTheRoom() {
+        let rig = pair()
+        rig.view.decks[1].room = false; rig.view.crossfader = 0.5
+        rig.apply(rig.director.mixNow(rig.view))
+        rig.seconds(8.2)
+        XCTAssertEqual(rig.director.phase, .done)
+        // Its track ends later: the next one of its list must be heard.
+        rig.view.decks[1].playing = false
+        let orders = rig.director.tick(rig.view)
+        XCTAssertFalse(orders.contains(.room(1, false)))
+        rig.apply(orders)
+        XCTAssertTrue(rig.view.decks[1].room)
+    }
+
     func testTheDeckThatLeavesIsTheOneTheRoomHears() {
         let rig = pair()
         rig.play(1)

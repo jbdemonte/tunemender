@@ -14,9 +14,9 @@ final class CleanerUnlinkTests: XCTestCase {
     func testAPlainFileGoesAndNothingElseDoes() throws {
         let file = root.appendingPathComponent("._track.mp3")
         try Data([1]).write(to: file)
-        XCTAssertTrue(Cleaner.unlinkFile(file))
+        XCTAssertTrue(Cleaner.unlinkFile(file, inside: root))
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
-        XCTAssertFalse(Cleaner.unlinkFile(file), "gone already: said, not hidden")
+        XCTAssertFalse(Cleaner.unlinkFile(file, inside: root), "gone already: said, not hidden")
     }
 
     func testAFolderThatTookTheNameOfTheFileKeepsWhatItHolds() throws {
@@ -24,7 +24,7 @@ final class CleanerUnlinkTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let inside = folder.appendingPathComponent("song.mp3")
         try Data([1]).write(to: inside)
-        XCTAssertFalse(Cleaner.unlinkFile(folder))
+        XCTAssertFalse(Cleaner.unlinkFile(folder, inside: root))
         XCTAssertTrue(FileManager.default.fileExists(atPath: inside.path))
     }
 
@@ -33,13 +33,33 @@ final class CleanerUnlinkTests: XCTestCase {
         try Data([1]).write(to: target)
         let link = root.appendingPathComponent("._song.mp3")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
-        XCTAssertFalse(Cleaner.unlinkFile(link))
+        XCTAssertFalse(Cleaner.unlinkFile(link, inside: root))
         XCTAssertTrue(FileManager.default.fileExists(atPath: target.path))
     }
 
     func testLookingStopsWhenAsked() throws {
         for index in 0..<200 { try Data([1]).write(to: root.appendingPathComponent("._\(index)")) }
         XCTAssertEqual(Cleaner.junkFiles(under: root).count, 200)
-        XCTAssertLessThan(Cleaner.junkFiles(under: root, stopped: { true }).count, 200)
+        // Asked to stop once it is inside the folder, not before it opens it.
+        var asked = 0
+        let found = Cleaner.junkFiles(under: root, stopped: { asked += 1; return asked > 1 }).count
+        XCTAssertGreaterThan(found, 0); XCTAssertLessThan(found, 200)
+    }
+
+    func testAFolderSwappedForALinkLeadsNowhere() throws {
+        let outside = FileManager.default.temporaryDirectory.appendingPathComponent("tm-outside-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: outside) }
+        let victim = outside.appendingPathComponent("._song.mp3")
+        try Data([1]).write(to: victim)
+        // The album folder the file was found in has become a link to somewhere else.
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Album"), withDestinationURL: outside)
+        XCTAssertFalse(Cleaner.unlinkFile(root.appendingPathComponent("Album/._song.mp3"), inside: root))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: victim.path))
+        // And one level down, a real folder still works.
+        let real = root.appendingPathComponent("Real")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try Data([1]).write(to: real.appendingPathComponent(".DS_Store"))
+        XCTAssertTrue(Cleaner.unlinkFile(real.appendingPathComponent(".DS_Store"), inside: root))
     }
 }

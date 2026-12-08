@@ -107,10 +107,25 @@ public enum Cleaner {
 
     /// Deletes the given files; returns those that could not be removed.
     /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to.
-    public static func unlinkFile(_ file: URL) -> Bool {
+    /// `root` is the folder the file was found under: every folder on the way down is opened from the one above
+    /// without following a link, so a folder swapped for a link meanwhile leads nowhere.
+    public static func unlinkFile(_ file: URL, inside root: URL) -> Bool {
+        let top = root.standardizedFileURL.path, path = file.standardizedFileURL.path
+        guard path.hasPrefix(top.hasSuffix("/") ? top : top + "/") else { return false }
+        let parts = path.dropFirst(top.count).split(separator: "/").map(String.init)
+        guard let leaf = parts.last else { return false }
+        var folder = open(top, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard folder >= 0 else { return false }
+        for part in parts.dropLast() {
+            let next = openat(folder, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            close(folder)
+            folder = next
+            guard folder >= 0 else { return false }
+        }
+        defer { close(folder) }
         var info = stat()
-        guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
-        return unlink(file.path) == 0
+        guard fstatat(folder, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+        return unlinkat(folder, leaf, 0) == 0
     }
 
     public static func delete(_ files: [URL]) -> [URL] {
