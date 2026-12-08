@@ -1322,6 +1322,7 @@
   "Started, it will be heard in the room too.": "После запуска она будет слышна и в зале.",
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Берёт темп другой деки и держит свои биты на её битах. «Тот же темп» — скорости совпали; «В такт» — совпали ещё и биты; «Выровнять» — биты слишком разошлись, и нажатие вернёт их на место.",
   "The crossfader chooses which one is heard.": "Кроссфейдер выбирает, какая из них слышна.",
-  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Пока Sync горит, дека играет чуть быстрее или медленнее, но не более чем на 1,5 %, чтобы её биты оставались на битах другой деки. Выключите его, если слух подсказывает, что биты лучше было не трогать."
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Пока Sync горит, дека играет чуть быстрее или медленнее, но не более чем на 1,5 %, чтобы её биты оставались на битах другой деки. Выключите его, если слух подсказывает, что биты лучше было не трогать.",
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Громкость деки %@ закрыта: её слышно только в наушниках. «Переход на %@» или её громкость выведет её в зал."
  }
 }

@@ -1229,6 +1229,7 @@
   "Started, it will be heard in the room too.": "启动后，现场也会听到它。",
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "采用另一台碟机的速度，并让自己的拍子保持在对方的拍子上。“速度相同”表示速度一致；“节拍对齐”表示拍子也对上了；“重新对齐”表示拍子偏离太远，按一下即可拉回。",
   "The crossfader chooses which one is heard.": "交叉推子决定听到哪一台。",
-  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Sync 亮起时，碟机会播放得稍快或稍慢一点，但绝不超过 1.5%，好让它的拍子保持在另一台碟机的拍子上。如果你的耳朵觉得拍子不动更好，就把它关掉。"
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Sync 亮起时，碟机会播放得稍快或稍慢一点，但绝不超过 1.5%，好让它的拍子保持在另一台碟机的拍子上。如果你的耳朵觉得拍子不动更好，就把它关掉。",
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "碟机 %@ 的音量已关闭：只能在耳机里听到。“混音到 %@”或推起它的音量，可让现场听到它。"
  }
 }

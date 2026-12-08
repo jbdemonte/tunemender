@@ -336,7 +336,16 @@ final class BoothDeck: ObservableObject {
     @Published var high: Float = 1 { didSet { push() } }
     @Published var filter: Float = 0 { didSet { push() } }
     @Published var fader: Float = 1 { didSet { push() } }
-    @Published var pfl = false { didSet { push() } }
+    @Published var pfl = false { didSet { push(); if pfl, !oldValue { keepToPhones() } } }
+
+    /// Sent to the headphones while the other deck has the room: its volume is shut, or starting it would put it in
+    /// the room as well. “Mix to”, which opens a deck that is shut, or its volume brings it in.
+    func keepToPhones() {
+        guard booth.phonesOn, pfl, track != nil, !playing, booth.transition != .running,
+              booth.inRoom(booth.decks[1 - number]), booth.through(self) > 0.004 else { return }
+        fader = 0
+        booth.model?.toast(L("Pre-listening"), L("The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.", letter, letter), kind: .info, lasting: 2)
+    }
     /// A vinyl record with its inertia, or a CD player that starts and stops at once.
     @Published var vinyl: Bool { didSet { UserDefaults.standard.set(vinyl, forKey: "boothVinyl\(number)"); push() } }
     @Published var loop: ClosedRange<Double>? { didSet { push() } }
@@ -612,7 +621,9 @@ final class BoothDeck: ObservableObject {
     /// Started by hand while it follows the other deck: it comes in on the beat, not wherever the click fell.
     func toggle() { if playing { pause() } else {
         // Started by hand over a deck the room hears: nothing forbids it, and what it means is said once.
-        let over = track != nil && booth.inRoom(booth.decks[1 - number]) && booth.transition != .running
+        // Lit for the headphones, it is started for them alone.
+        keepToPhones()
+        let over = track != nil && booth.inRoom(booth.decks[1 - number]) && booth.transition != .running && booth.through(self) > 0.004
         // Following a deck that plays, it starts at full speed: a record that winds up would already be late.
         let joining = synced && booth.decks[1 - number].playing
         // Set in step first, then started: nothing is heard from where it was.

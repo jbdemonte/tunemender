@@ -1300,12 +1300,22 @@ final class AppModel: ObservableObject {
             guard !isBusy else { message = L("A job is running on this drive: wait for it to finish before ejecting it."); return }
             stopDrivePlayback()
         }
-        do {
-            try NSWorkspace.shared.unmountAndEjectDevice(at: url)
-            volumesChanged()
-            toast(L("“%@” ejected", url.lastPathComponent), L("It can be removed."))
-        } catch {
-            message = L("Cannot eject: %@", "\(error.localizedDescription)")
+        // What macOS leaves behind (._*, .DS_Store) goes first: some car players try to play those files.
+        Task { [weak self] in
+            let removed = await Task.detached(priority: .userInitiated) { () -> Int in
+                // No job runs on it, or it would not be ejected: a leftover of a conversion is a leftover.
+                let junk = Cleaner.junkFiles(under: url)
+                return junk.count - Cleaner.delete(junk).count
+            }.value
+            guard let self else { return }
+            do {
+                try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+                self.volumesChanged()
+                let cleaned = removed > 0 ? L("Hidden macOS files (._*, .DS_Store) — %@", counted(removed, "file deleted", "files deleted")) + ". " : ""
+                self.toast(L("“%@” ejected", url.lastPathComponent), cleaned + L("It can be removed."))
+            } catch {
+                self.message = L("Cannot eject: %@", "\(error.localizedDescription)")
+            }
         }
     }
 }

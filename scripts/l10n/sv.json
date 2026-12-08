@@ -1260,6 +1260,7 @@
   "Started, it will be heard in the room too.": "När det startats hörs det också i rummet.",
   "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Tar över det andra däckets tempo och håller sina taktslag på det däckets. ”Samma tempo” säger att farten stämmer; ”I takt” att taktslagen också faller ihop; ”Rätta in” att de har glidit för långt isär, och att ett tryck för ihop dem igen.",
   "The crossfader chooses which one is heard.": "Crossfadern avgör vilket som hörs.",
-  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Så länge Sync lyser spelas däcket en aning snabbare eller långsammare, aldrig mer än 1,5 %, så att dess taktslag ligger kvar på det andra däckets. Stäng av det om örat säger dig att taktslagen var bättre orörda."
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Så länge Sync lyser spelas däcket en aning snabbare eller långsammare, aldrig mer än 1,5 %, så att dess taktslag ligger kvar på det andra däckets. Stäng av det om örat säger dig att taktslagen var bättre orörda.",
+  "The volume of deck %@ is shut: it is heard in the headphones only. “Mix to %@” or its volume brings it into the room.": "Volymen på däck %@ är stängd: det hörs bara i hörlurarna. ”Mixa till %@” eller dess volym släpper ut det i rummet."
  }
 }

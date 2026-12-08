@@ -1277,10 +1277,6 @@ struct LibraryBrowser: View {
             items += places.map { place in PopItem(title: place.label, icon: "externaldrive") { store.refresh(.place(place.id)) } }
         }
         items.append(PopItem(title: L("One folder…"), icon: "folder") { store.refreshFolder() })
-        let missing = store.coverJob == nil ? store.albumsWithoutCover(retry: true).count : 0
-        if missing > 0 {
-            items.append(PopItem(title: L("Missing covers (%@)", "\(missing)"), icon: "photo.badge.magnifyingglass", dividerBefore: true) { store.fetchMissingCovers() })
-        }
         return items
     }
 
@@ -1294,6 +1290,12 @@ struct LibraryBrowser: View {
             .help(L("Choose several albums to send to the drive (or ⌘-click the covers)"))
             PopMenu(items: refreshItems) { Label(L("Refresh"), systemImage: "arrow.clockwise") }
                 .help(L("Look for albums added or changed; only new files are read again"))
+            // In plain sight for as long as an album lacks its cover: tucked in a menu, it was not found.
+            let missing = store.coverJob == nil ? store.albumsWithoutCover(retry: true).count : 0
+            if missing > 0 {
+                Button { store.fetchMissingCovers() } label: { Label(L("Missing covers (%@)", "\(missing)"), systemImage: "photo.badge.magnifyingglass") }
+                    .buttonStyle(.pill(.secondary))
+            }
             // What is shown, in any order: music for a while without choosing.
             Button {
                 let shown = store.mode == .albums || !store.search.isEmpty ? store.visible(onCard: store.onCard) : store.albums

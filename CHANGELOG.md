@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Headphones only.** Lighting the pre-listening of a deck while the other one has the room, or starting such a deck by hand, shuts its volume so that it is heard in the headphones alone; “Mix to” or its volume brings it into the room.
+- **Two fingers sideways** move the track on the large waveforms of the booth, turn its knobs and slide its crossfader.
+- **Choosing a track in the booth is instant**: a click no longer waits to see whether a second one follows.
+- **Ejecting a drive cleans it**: the hidden files macOS leaves behind (`._*`, `.DS_Store`), which some car players try to play, are removed first.
+- **Missing covers** has its own button in the collection again, for as long as an album lacks one.
 - **Sync keeps the beat.** A deck whose Sync is lit is now kept on the beat of the other one, not only at its tempo: it is played a touch faster or slower (1.5 % at most, never while a hand is on the record) so that two tracks no longer drift apart. Too far apart, the button says “Realign”. “Follow the beat” in the settings of the booth switches it off.
 - **“Deck B is ready.”** In Simple mode the deck that waits says what to do next and carries the button that does it, “Mix to B”; “Mix now” says the same. Starting it with Play over the other deck is still allowed, and explained once.
 - **A booth that explains itself.** The mixing booth opens in a Simple mode that shows what is needed to go from one track to the next; Advanced adds gain, filter, marks, loops, key lock and the headphone controls, and going from one to the other never changes the sound. Every control says what it is for under the pointer (or with Option held), shows its value while it is held, and is larger: nothing clickable is under 28 points, and the booth itself can be drawn at 125 or 150 %, or compact. A setting that is not at rest shows as a label on its deck, with “Reset” to put them all back. Nothing moves by accident: a click beside the cap of a fader does not jump, and the wheel only acts once the pointer has rested on a control.

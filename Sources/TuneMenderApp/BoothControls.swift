@@ -353,22 +353,28 @@ enum BoothUnit {
 /// What a scroll over a control says, which SwiftUI does not hand over. A scroll the control does
 /// not take goes on to whatever is under it, so that a list still scrolls with the pointer on a knob.
 struct ScrollCatcher: NSViewRepresentable {
+    /// Two fingers going sideways, for the controls that take them: to the right is more. Nil leaves them to what is under.
+    var sideways: ((CGFloat) -> Bool)?
     /// True when the scroll was for the control.
     let moved: (CGFloat) -> Bool
 
     final class Catcher: NSView {
         var moved: ((CGFloat) -> Bool)?
+        var sideways: ((CGFloat) -> Bool)?
         override func scrollWheel(with event: NSEvent) {
-            // What still rolls after the fingers left, and what goes sideways, was never meant for the control.
-            let meant = event.momentumPhase.isEmpty && abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX)
-            if !meant || moved?(event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 8)) != true { super.scrollWheel(with: event) }
+            // What still rolls after the fingers left was never meant for the control.
+            guard event.momentumPhase.isEmpty else { return super.scrollWheel(with: event) }
+            let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 8
+            let taken = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) ? moved?(event.scrollingDeltaY * scale)
+                                                                                 : sideways?(event.scrollingDeltaX * scale)
+            if taken != true { super.scrollWheel(with: event) }
         }
         // Clicks go through to what is under it.
         override func hitTest(_ point: NSPoint) -> NSView? { NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil }
     }
 
-    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; return view }
-    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved }
+    func makeNSView(context: Context) -> Catcher { let view = Catcher(); view.moved = moved; view.sideways = sideways; return view }
+    func updateNSView(_ view: Catcher, context: Context) { view.moved = moved; view.sideways = sideways }
 }
 
 /// A knob turned by dragging up and down; a double click puts it back where it rests. A click alone
@@ -449,7 +455,8 @@ struct Knob: View {
         .onTapGesture(count: 2) { value = rest }
         .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolled = 0 } }
         .overlay {
-            ScrollCatcher { delta in
+            // Up and down or sideways: a knob has no way of its own.
+            let turn: (CGFloat) -> Bool = { delta in
                 // A scroll that only passes over it does not turn it: the pointer must have rested there since it came in.
                 guard let since = hoveredSince, Date().timeIntervalSince(since) > 0.4 || scrolled > 0 else { return false }
                 value = min(range.upperBound, max(range.lowerBound, value + Float(delta) * 0.0025 * width))
@@ -458,6 +465,7 @@ struct Knob: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if scrolled == mine { scrolled = 0 } }
                 return true
             }
+            ScrollCatcher(sideways: turn, moved: turn)
         }
         .animation(.easeOut(duration: 0.1), value: hoveredSince != nil)
     }
@@ -566,13 +574,14 @@ struct Fader: View {
                 .onEnded { _ in grab = nil; fine = nil; shifted = 0; holding?(false) })
             .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
             .overlay {
-                ScrollCatcher { delta in
+                let slide: (CGFloat, Float) -> Bool = { delta, way in
                     guard let since = hoveredSince, Date().timeIntervalSince(since) > 0.4 || Date().timeIntervalSince(scrolledAt) < 0.5 else { return false }
                     scrolledAt = Date()
-                    let way: Float = flipped ? -1 : 1
                     value = min(range.upperBound, max(range.lowerBound, value + Float(delta) * 0.002 * way * (range.upperBound - range.lowerBound)))
                     return true
                 }
+                // A fader lying down follows two fingers going sideways, the way its cap goes.
+                ScrollCatcher(sideways: horizontal ? { slide($0, flipped ? -1 : 1) } : nil) { slide($0, flipped ? -1 : 1) }
             }
         }
     }
@@ -958,6 +967,26 @@ struct ScrollingWave: View {
                     }
                 }
                 .onEnded { _ in lastX = nil; release += 1; deck.booth.engine.scratch(deck.number, touching: false) })
+            .overlay {
+                // Two fingers sideways move the track as a hand on the picture does; up and down is left to the page.
+                ScrollCatcher(sideways: { delta in
+                    guard deck.track != nil, lastX == nil else { return false }
+                    let now = Date()
+                    let elapsed = min(0.05, max(0.004, now.timeIntervalSince(lastTime)))
+                    lastTime = now
+                    let wanted = Double(-delta) / Double(max(1, box.size.width)) * span * max(0.2, deck.tempo) / elapsed
+                    speed += (wanted - speed) * 0.6
+                    deck.booth.engine.scratch(deck.number, touching: true, speed: speed)
+                    release += 1
+                    let mine = release
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) {
+                        guard release == mine, lastX == nil else { return }
+                        speed = 0
+                        deck.booth.engine.scratch(deck.number, touching: false)
+                    }
+                    return true
+                }) { _ in false }
+            }
         }
         .background(skin.screen)
         .clipShape(RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous))

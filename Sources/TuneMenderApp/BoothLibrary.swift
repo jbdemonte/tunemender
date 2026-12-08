@@ -552,8 +552,10 @@ struct BoothLibraryView: View {
         .background(on || library.marked.contains(track.id) ? skin.accent.opacity(0.2) : pointed ? skin.text.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? track.id : (hovered == track.id ? nil : hovered) }
-        .onTapGesture(count: 2) { library.take(track, booth) }
+        // The first click chooses at once: told apart from a double click by waiting, it would lag by as long as
+        // the system gives a double click to come.
         .onTapGesture { library.click(track.id) }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { library.take(track, booth) })
         .onDrag { library.carried(track) }
         .contextMenu {
             ForEach(booth.decks, id: \.number) { deck in
