@@ -919,6 +919,8 @@ struct SidebarView: View {
     @EnvironmentObject var booth: Booth
     @Environment(\.openSettings) private var openSettings
     @State private var cardTargeted = false
+    /// The player tile of the left column tracks are being dragged over.
+    @State private var playerTargeted = false
     /// The drive of the left column albums are being dragged over.
     @State private var dropVolume: URL?
 
@@ -1142,6 +1144,16 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .help(L("Music player") + " (L)")
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: playerTargeted ? 2 : 0) }
+                .onDrop(of: [.text], isTargeted: $playerTargeted) { providers in
+                    BrowserDrag.read(providers) { texts in
+                        let tracks = library.carried(texts)
+                        guard !tracks.isEmpty else { return }
+                        model.player.insert(tracks, at: model.player.queue.count)
+                        model.toast(L("Added to the queue"), counted(tracks.count, "track", "tracks"))
+                    }
+                    return true
+                }
 
                 if !library.connected.isEmpty {
                     // The mixing booth: two decks and a mixer over the whole window.

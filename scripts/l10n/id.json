@@ -1251,6 +1251,7 @@
   "Delete and eject": "Hapus dan keluarkan",
   "Eject without deleting": "Keluarkan tanpa menghapus",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS meninggalkan file tersembunyi ini di drive, dan beberapa pemutar mobil mencoba memutarnya. Tindakan ini tidak dapat dibatalkan.",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "Beberapa file tersembunyi tidak dapat dihapus: drive mungkin dilindungi dari penulisan."
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Beberapa file tersembunyi tidak dapat dihapus: drive mungkin dilindungi dari penulisan.",
+  "%@ added": "%@ ditambahkan"
  }
 }

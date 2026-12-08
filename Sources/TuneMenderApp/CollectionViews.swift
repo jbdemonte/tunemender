@@ -184,6 +184,13 @@ struct LibraryGenresGrid: View {
 /// What the search field found, by kind.
 struct LibrarySearchResults: View {
     @EnvironmentObject var store: LibraryStore
+    /// The tracks chosen by a click, in the order the rows are shown.
+    @State private var chosen = PlayerSelection<String>()
+
+    /// What “Add to” carries: the chosen tracks when this one is part of them, else this one.
+    private func carried(_ track: LibraryTrack, in shown: [LibraryTrack]) -> [LibraryTrack] {
+        chosen.ids.contains(track.path) ? shown.filter { chosen.ids.contains($0.path) } : [track]
+    }
 
     private func title(_ text: String, _ count: Int) -> some View {
         HStack(spacing: 6) {
@@ -198,6 +205,9 @@ struct LibrarySearchResults: View {
         let found = store.searchIndex.find(store.search)
         let onCard = store.onCard
         let albums = found.albums.compactMap { store.album($0.id) }
+        // The tracks whose album is still there, in the order the rows are shown.
+        let shown = found.tracks.filter { store.album($0.albumID) != nil }.map(\.track)
+        let order = shown.map(\.path)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if !found.artists.isEmpty {
@@ -227,8 +237,14 @@ struct LibrarySearchResults: View {
                         ForEach(found.tracks) { hit in
                             if let album = store.album(hit.albumID) {
                                 HStack(spacing: 0) {
-                                    LibraryTrackRow(track: hit.track, album: album, showsAlbum: true)
-                                        .modifier(AlbumsDrag(ids: [album.id]))
+                                    LibraryTrackRow(
+                                        track: hit.track, album: album, showsAlbum: true,
+                                        selected: chosen.ids.contains(hit.track.path),
+                                        choose: { chosen.choose(hit.track.path, in: order, modifiers: NSEvent.modifierFlags) },
+                                        carried: { carried(hit.track, in: shown) })
+                                        .modifier(TracksDrag(paths: {
+                                            chosen.ids.contains(hit.track.path) ? carried(hit.track, in: shown).map(\.path) : [hit.track.path]
+                                        }))
                                     Button { store.openAlbum = album.id } label: { Image(systemName: "chevron.right") }
                                         .buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8)
                                         .help(L("Open “%@”", "\(album.title)"))
@@ -248,6 +264,8 @@ struct LibrarySearchResults: View {
             }
             .padding(.horizontal, 24).padding(.bottom, 24)
         }
+        // Another search is another list: nothing stays chosen from the one before.
+        .onChange(of: store.search) { _, _ in chosen = PlayerSelection() }
     }
 }
 
@@ -549,6 +567,23 @@ struct AlbumsDrag: ViewModifier {
         content.onDrag {
             store.dragging = ids
             return NSItemProvider(object: ids.joined(separator: "\n") as NSString)
+        }
+    }
+}
+
+/// A track row of the collection, dragged: the tracks chosen when the row is one of them, else that track alone.
+struct TracksDrag: ViewModifier {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    /// Paths in the order shown, read when the drag starts.
+    let paths: () -> [String]
+
+    func body(content: Content) -> some View {
+        content.onDrag {
+            // Not albums: the cards of the drives must not light up for it.
+            store.dragging = []
+            model.draggingAlbums = []
+            return BrowserDrag.tracks(paths())
         }
     }
 }

@@ -1282,6 +1282,7 @@
   "Delete and eject": "Poista ja irrota",
   "Eject without deleting": "Irrota poistamatta",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS jättää nämä piilotiedostot tallennusvälineelle, ja jotkin autosoittimet yrittävät toistaa niitä. Tätä ei voi kumota.",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "Joitakin piilotiedostoja ei voitu poistaa: tallennusväline voi olla kirjoitussuojattu."
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Joitakin piilotiedostoja ei voitu poistaa: tallennusväline voi olla kirjoitussuojattu.",
+  "%@ added": "Lisätty: %@"
  }
 }

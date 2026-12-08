@@ -1282,6 +1282,7 @@
   "Delete and eject": "Slett og løs ut",
   "Eject without deleting": "Løs ut uten å slette",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS legger igjen disse skjulte filene på en stasjon, og noen bilspillere prøver å spille dem. Dette kan ikke angres.",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "Noen skjulte filer kunne ikke slettes: stasjonen kan være skrivebeskyttet."
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Noen skjulte filer kunne ikke slettes: stasjonen kan være skrivebeskyttet.",
+  "%@ added": "Lagt til: %@"
  }
 }

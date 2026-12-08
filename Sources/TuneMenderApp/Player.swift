@@ -828,6 +828,8 @@ struct PlayerBar: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
     @State private var showsQueue = false
+    /// Tracks are being dragged over the bar, to be added to the queue.
+    @State private var dropTargeted = false
 
     var body: some View {
         // The large player has the same controls on its page: the bar would say it all twice. It
@@ -899,6 +901,16 @@ struct PlayerBar: View {
                     .clipShape(shape)
             }
             .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
+            .overlay { shape.strokeBorder(Color.brand, lineWidth: dropTargeted ? 2 : 0) }
+            .onDrop(of: [.text], isTargeted: $dropTargeted) { providers in
+                BrowserDrag.read(providers) { texts in
+                    let tracks = model.library.carried(texts)
+                    guard !tracks.isEmpty else { return }
+                    model.player.insert(tracks, at: model.player.queue.count)
+                    model.toast(L("Added to the queue"), counted(tracks.count, "track", "tracks"))
+                }
+                return true
+            }
             .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
             .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 10)
         }

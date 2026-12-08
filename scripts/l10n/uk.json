@@ -1344,6 +1344,7 @@
   "Delete and eject": "Видалити й витягти",
   "Eject without deleting": "Витягти без видалення",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS залишає ці приховані файли на накопичувачі, і деякі автомагнітоли намагаються їх відтворити. Цю дію не можна скасувати.",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "Деякі приховані файли не вдалося видалити: можливо, накопичувач захищено від запису."
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Деякі приховані файли не вдалося видалити: можливо, накопичувач захищено від запису.",
+  "%@ added": "Додано: %@"
  }
 }

@@ -83,10 +83,11 @@ final class Playlists: ObservableObject {
         model?.player.visual.expanded = false
     }
 
-    func add(_ tracks: [LibraryTrack], to id: UUID) {
+    /// `announce` is for a drop, which says what it did in its own words.
+    func add(_ tracks: [LibraryTrack], to id: UUID, announce: Bool = true) {
         guard !tracks.isEmpty, let list = playlist(id) else { return }
         change { $0.append(tracks.map(PlaylistEntry.init), to: id) }
-        model?.toast(L("%1$@ added to “%2$@”", counted(tracks.count, "track", "tracks"), list.name))
+        if announce { model?.toast(L("%1$@ added to “%2$@”", counted(tracks.count, "track", "tracks"), list.name)) }
     }
 
     func rename(_ id: UUID, to name: String) { change { $0.rename(id, to: name) } }
@@ -127,6 +128,31 @@ final class Playlists: ObservableObject {
             if result.count == 4 { break }
         }
         return result
+    }
+}
+
+extension LibraryStore {
+    /// The tracks of the collection a drop inside the app stands for, in the order carried.
+    /// `texts` is what BrowserDrag.read gives. Albums come from `dragging` (set by AlbumsDrag and AlbumCarry),
+    /// tracks from a "tracks:" text. Paths the collection does not know are left out.
+    @MainActor func carried(_ texts: [String]) -> [LibraryTrack] {
+        let byPath = Dictionary(albums.flatMap(\.tracks).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        var tracks: [LibraryTrack] = []
+        var carriesPaths = false
+        for text in texts {
+            guard let paths = BrowserDrag.paths(text) else { continue }
+            carriesPaths = true
+            tracks += paths.compactMap { byPath[$0] }
+        }
+        if !carriesPaths, !dragging.isEmpty {
+            var seen = Set<String>()
+            for id in dragging where seen.insert(id).inserted {
+                guard let album = albums.first(where: { $0.id == id }) else { continue }
+                tracks += album.tracks
+            }
+        }
+        dragging = []
+        return tracks
     }
 }
 
@@ -183,12 +209,18 @@ struct SidebarPlaylists: View {
     @State private var hovered: UUID?
     @State private var overNew = false
 
-    private func dropped(on id: UUID?) -> Bool {
-        let ids = Set(library.dragging)
-        library.dragging = []
-        let tracks = library.albums.filter { ids.contains($0.id) }.flatMap(\.tracks)
+    @MainActor private func dropped(on id: UUID?, texts: [String]) -> Bool {
+        let tracks = library.carried(texts)
         guard !tracks.isEmpty else { return false }
-        if let id { playlists.add(tracks, to: id) } else { playlists.create(with: tracks) }
+        let announcement = L("%@ added", counted(tracks.count, "track", "tracks"))
+        if let id {
+            guard let list = playlists.playlist(id) else { return false }
+            playlists.add(tracks, to: id, announce: false)
+            model.toast(list.name, announcement)
+        } else {
+            playlists.create(with: tracks)
+            if let made = playlists.all.last { model.toast(made.name, announcement) }
+        }
         return true
     }
 
@@ -209,12 +241,15 @@ struct SidebarPlaylists: View {
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .background(active ? Color.brand.opacity(0.16) : (hovered == list.id ? Color.primary.opacity(0.07) : .clear),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.green, lineWidth: target == list.id ? 2 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.brand, lineWidth: target == list.id ? 2 : 0) }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .onHover { hovered = $0 ? list.id : (hovered == list.id ? nil : hovered) }
-                .onDrop(of: [.text], isTargeted: Binding(get: { target == list.id }, set: { target = $0 ? list.id : (target == list.id ? nil : target) })) { _ in dropped(on: list.id) }
+                .onDrop(of: [.text], isTargeted: Binding(get: { target == list.id }, set: { target = $0 ? list.id : (target == list.id ? nil : target) })) { providers in
+                    BrowserDrag.read(providers) { texts in _ = dropped(on: list.id, texts: texts) }
+                    return true
+                }
                 .contextMenu {
                     Button(L("Play")) { playlists.play(list) }.disabled(list.entries.isEmpty)
                     Button(L("Rename")) { playlists.open = list.id; playlists.naming = list.id }
@@ -226,11 +261,14 @@ struct SidebarPlaylists: View {
             Button { playlists.create() } label: {
                 Label(L("New playlist"), systemImage: "plus.circle").font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.vertical, 4)
-                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.green, lineWidth: overNew ? 2 : 0) }
+                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.brand, lineWidth: overNew ? 2 : 0) }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain).foregroundStyle(.secondary)
-            .onDrop(of: [.text], isTargeted: $overNew) { _ in dropped(on: nil) }
+            .onDrop(of: [.text], isTargeted: $overNew) { providers in
+                BrowserDrag.read(providers) { texts in _ = dropped(on: nil, texts: texts) }
+                return true
+            }
             .help(L("A list of tracks of the collection, played in the order you choose. Albums can be dropped here."))
         }
     }

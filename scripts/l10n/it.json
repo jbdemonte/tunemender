@@ -1282,6 +1282,7 @@
   "Delete and eject": "Elimina ed espelli",
   "Eject without deleting": "Espelli senza eliminare",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS lascia questi file nascosti sull'unità, e alcune autoradio cercano di riprodurli. L'operazione non può essere annullata.",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "Alcuni file nascosti non sono stati eliminati: l'unità potrebbe essere protetta da scrittura."
+  "Some hidden files could not be deleted: the drive may be write-protected.": "Alcuni file nascosti non sono stati eliminati: l'unità potrebbe essere protetta da scrittura.",
+  "%@ added": "Aggiunto: %@"
  }
 }

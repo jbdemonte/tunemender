@@ -1536,6 +1536,22 @@ struct LibraryAlbumPage: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: Player
     let album: LibraryAlbum
+    /// The tracks chosen by a click, in the order the rows are shown.
+    @State private var chosen = PlayerSelection<String>()
+
+    /// The rows as shown: disc after disc, each in the order of `album.tracks`.
+    private var displayedTracks: [LibraryTrack] {
+        album.discs.flatMap { disc in album.tracks.filter { $0.disc == disc } }
+    }
+
+    private func choose(_ track: LibraryTrack) {
+        chosen.choose(track.path, in: displayedTracks.map(\.path), modifiers: NSEvent.modifierFlags)
+    }
+
+    /// What “Add to” carries: the chosen tracks when this one is part of them, else this one.
+    private func carried(_ track: LibraryTrack) -> [LibraryTrack] {
+        chosen.ids.contains(track.path) ? displayedTracks.filter { chosen.ids.contains($0.path) } : [track]
+    }
 
     private var facts: String {
         let minutes = album.duration / 60_000
@@ -1641,7 +1657,10 @@ struct LibraryAlbumPage: View {
         let index = list.firstIndex { $0.id == album.id }
         return HStack(spacing: 8) {
             BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name }
-                     ?? (store.mode == .genres ? store.genreFilter : nil) ?? L("Albums")) { store.openAlbum = nil }
+                     ?? (store.mode == .genres ? store.genreFilter : nil) ?? L("Albums")) {
+                // Escape first drops the choice, then goes back.
+                if chosen.ids.isEmpty { store.openAlbum = nil } else { chosen = PlayerSelection() }
+            }
                 .keyboardShortcut(.cancelAction)
                 .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the collection"))"))
             Spacer()
@@ -1656,8 +1675,11 @@ struct LibraryAlbumPage: View {
     }
 
     private func row(_ track: LibraryTrack) -> some View {
-        LibraryTrackRow(track: track, album: album)
-            .modifier(AlbumsDrag(ids: [album.id]))
+        LibraryTrackRow(track: track, album: album,
+                        selected: chosen.ids.contains(track.path),
+                        choose: { choose(track) },
+                        carried: { carried(track) })
+            .modifier(TracksDrag(paths: { carried(track).map(\.path) }))
     }
 
     var body: some View {
@@ -1696,6 +1718,8 @@ struct LibraryAlbumPage: View {
         .onAppear {
             if let playing = album.tracks.first(where: { player.isCurrent($0.url) }) { proxy.scrollTo(playing.path, anchor: .center) }
         }
+        // Another album is another list: nothing stays chosen from the one before.
+        .onChange(of: album.id) { _, _ in chosen = PlayerSelection() }
         }
     }
 }
@@ -1707,15 +1731,26 @@ struct LibraryTrackRow: View {
     let album: LibraryAlbum
     /// In search results: the album replaces the artist column's second half.
     var showsAlbum = false
+    /// Chosen on its page: its background says so.
+    var selected = false
+    /// A click on the row, when the page lets tracks be chosen; nil elsewhere.
+    var choose: (() -> Void)?
+    /// What “Add to” carries: the chosen tracks when this one is part of them, else this one.
+    var carried: (() -> [LibraryTrack])?
     @State private var hovered = false
 
-    var body: some View {
+    private var playable: Bool { track.kind != nil && track.kind != .ogg }
+
+    /// The play button, and a double-click on the row.
+    private func play() {
+        if player.isCurrent(track.url) { player.toggle() }
+        else { player.play(track.url, in: album, cover: store.image(album.coverHash)) }
+    }
+
+    private var row: some View {
         let current = player.isCurrent(track.url)
-        let playable = track.kind != nil && track.kind != .ogg
-        HStack(spacing: 10) {
-            Button {
-                if current { player.toggle() } else { player.play(track.url, in: album, cover: store.image(album.coverHash)) }
-            } label: {
+        return HStack(spacing: 10) {
+            Button(action: play) {
                 Group {
                     if current && player.isPlaying && !hovered {
                         Image(systemName: "waveform").symbolEffect(.variableColor.iterative, isActive: true).foregroundStyle(Color.brand)
@@ -1741,12 +1776,26 @@ struct LibraryTrackRow: View {
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
-        .background(current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(selected ? Color.brand.opacity(0.22)
+                    : current ? Color.brand.opacity(0.13) : hovered ? Color.primary.opacity(0.06) : .clear,
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .help(track.path)
         .contextMenu {
             Button(L("Play")) { player.play(track.url, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
-            AddToMenu(tracks: { [track] })
+            AddToMenu(tracks: { carried?() ?? [track] })
+        }
+    }
+
+    @ViewBuilder var body: some View {
+        if let choose {
+            row
+                // The simple click first, the double one beside it: never a double click before it, which would delay it.
+                .onTapGesture { choose() }
+                .simultaneousGesture(TapGesture(count: 2).onEnded { if playable { play() } })
+        } else {
+            row
         }
     }
 }

@@ -1251,6 +1251,7 @@
   "Delete and eject": "删除并推出",
   "Eject without deleting": "推出但不删除",
   "macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone.": "macOS 会在存储设备上留下这些隐藏文件，有些车载播放器会尝试播放它们。此操作无法撤销。",
-  "Some hidden files could not be deleted: the drive may be write-protected.": "部分隐藏文件无法删除：存储设备可能处于写保护状态。"
+  "Some hidden files could not be deleted: the drive may be write-protected.": "部分隐藏文件无法删除：存储设备可能处于写保护状态。",
+  "%@ added": "已添加 %@"
  }
 }
