@@ -106,26 +106,53 @@ public enum Cleaner {
     }
 
     /// Deletes the given files; returns those that could not be removed.
-    /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to.
-    /// `root` is the folder the file was found under: every folder on the way down is opened from the one above
-    /// without following a link, so a folder swapped for a link meanwhile leads nowhere.
-    public static func unlinkFile(_ file: URL, inside root: URL) -> Bool {
-        let top = root.standardizedFileURL.path, path = file.standardizedFileURL.path
-        guard path.hasPrefix(top.hasSuffix("/") ? top : top + "/") else { return false }
-        let parts = path.dropFirst(top.count).split(separator: "/").map(String.init)
-        guard let leaf = parts.last else { return false }
-        var folder = open(top, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-        guard folder >= 0 else { return false }
-        for part in parts.dropLast() {
-            let next = openat(folder, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-            close(folder)
-            folder = next
-            guard folder >= 0 else { return false }
+    /// A folder held open: what is removed under it is reached from it, step by step, never by a path read again.
+    public final class Pinned {
+        private let folder: Int32
+        private let path: String
+        /// What told this folder from any other when it was looked at.
+        public struct Identity: Equatable, Sendable { let device: Int32, node: UInt64 }
+        public let identity: Identity
+
+        public static func identity(of folder: URL) -> Identity? {
+            var info = stat()
+            guard lstat(folder.standardizedFileURL.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
+            return Identity(device: info.st_dev, node: UInt64(info.st_ino))
         }
-        defer { close(folder) }
-        var info = stat()
-        guard fstatat(folder, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
-        return unlinkat(folder, leaf, 0) == 0
+
+        /// Nil when the folder is not one, or is a link.
+        public init?(_ root: URL) {
+            path = root.standardizedFileURL.path
+            folder = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            guard folder >= 0 else { return nil }
+            var info = stat()
+            guard fstat(folder, &info) == 0 else { close(folder); return nil }
+            identity = Identity(device: info.st_dev, node: UInt64(info.st_ino))
+        }
+
+        deinit { close(folder) }
+
+        /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to,
+        /// never through a folder that has become a link.
+        public func unlinkFile(_ file: URL) -> Bool {
+            let whole = file.standardizedFileURL.path
+            guard whole.hasPrefix(path.hasSuffix("/") ? path : path + "/") else { return false }
+            // Cut on the bytes of the path: a name may start with a mark that clings to the slash before it.
+            let parts = whole.utf8.dropFirst(path.utf8.count).split(separator: UInt8(ascii: "/")).map { String(decoding: $0, as: UTF8.self) }
+            guard let leaf = parts.last else { return false }
+            var at = dup(folder)
+            guard at >= 0 else { return false }
+            for part in parts.dropLast() {
+                let next = openat(at, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                close(at)
+                at = next
+                guard at >= 0 else { return false }
+            }
+            defer { close(at) }
+            var info = stat()
+            guard fstatat(at, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+            return unlinkat(at, leaf, 0) == 0
+        }
     }
 
     public static func delete(_ files: [URL]) -> [URL] {

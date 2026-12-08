@@ -1348,6 +1348,8 @@ final class AppModel: ObservableObject {
         // The drive that is looked at is the one that will be cleaned and ejected, not whatever is mounted there later:
         // the request dies with the first unmount of that place, and the drive must still answer to the same name.
         let identity = AppModel.identity(of: url), ticket = EjectTicket(url)
+        // The folder that is looked at, known again later by what it is and not by its path.
+        let looked = Cleaner.Pinned.identity(of: source)
         ejecting?.revoke(); ejecting = ticket
         let same: @MainActor () -> Bool = { [weak self] in
             guard let self, let identity, ticket.isValid, self.ejecting === ticket else { return false }
@@ -1375,6 +1377,8 @@ final class AppModel: ObservableObject {
                     let deleting = FlagBox()
                     self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> (removed: Int, failed: Int)? in
                         deleting.flag = flag
+                        // The very folder that was looked at, held open for as long as files are removed under it.
+                        guard let pin = Cleaner.Pinned(source), pin.identity == looked else { return (0, hidden.count) }
                         var removed = 0, failed = 0
                         for file in hidden {
                             // Stopped: what is left stays, and the drive is not ejected.
@@ -1385,7 +1389,7 @@ final class AppModel: ObservableObject {
                             let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                             guard place == inside || place.hasPrefix(inside.hasSuffix("/") ? inside : inside + "/"),
                                   values?.isRegularFile == true, values?.isSymbolicLink != true else { failed += 1; continue }
-                            if Cleaner.unlinkFile(file, inside: source) { removed += 1 } else { failed += 1 }
+                            if pin.unlinkFile(file) { removed += 1 } else { failed += 1 }
                         }
                         // Stopped on the last one: not ejected either.
                         return flag.isCancelled || !ticket.isValid ? nil : (removed, failed)

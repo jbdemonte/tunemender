@@ -362,7 +362,8 @@ public struct MixDirector: Sendable {
         runLater(view, &orders)
         // A handoff that ended any other way than by its fade, with the deck it had let into the room stopped:
         // that deck is kept for the headphones again, as it was.
-        if let deck = opened, fade == nil, phase == .cancelled, !view.decks[deck].playing { orders.append(.room(deck, false)) }
+        // Called off, or cut short by another track put on a deck: anything but a fade gone all the way.
+        if let deck = opened, fade == nil, phase != .done, !view.decks[deck].playing { orders.append(.room(deck, false)) }
         // Nothing is under way any more: whatever the handoff became, the room is as it left it.
         if fade == nil { opened = nil }
         absorb(&view, orders, &taken)

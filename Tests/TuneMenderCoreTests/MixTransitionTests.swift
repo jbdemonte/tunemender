@@ -238,6 +238,19 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertTrue(rig.view.decks[1].room)
     }
 
+    func testAnotherTrackPutOnTheDeckComingInGivesItBackToTheHeadphones() {
+        let rig = pair()
+        rig.view.decks[1].room = false; rig.view.crossfader = 0.5
+        rig.apply(rig.director.mixNow(rig.view))
+        rig.seconds(2)
+        XCTAssertTrue(rig.view.decks[1].room)
+        // The fade is cut short and the deck stops, as when a track is loaded on it.
+        rig.apply(rig.director.replaced(rig.view))
+        rig.view.decks[1].playing = false
+        rig.apply(rig.director.tick(rig.view))
+        XCTAssertFalse(rig.view.decks[1].room, "cueing the new track stays in the headphones")
+    }
+
     func testTheDeckThatLeavesIsTheOneTheRoomHears() {
         let rig = pair()
         rig.play(1)
