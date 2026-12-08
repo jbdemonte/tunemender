@@ -163,7 +163,9 @@ public enum Cleaner {
             while let steps = pending.popLast() {
                 if stopped() { return nil }
                 var at = openat(folder, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-                for step in steps where at >= 0 {
+                for (index, step) in steps.enumerated() where at >= 0 {
+                    // A long way down on a slow drive: Stop is heard on the way too.
+                    if index % 16 == 15, stopped() { close(at); return nil }
                     let next = openat(at, step, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
                     close(at)
                     at = next

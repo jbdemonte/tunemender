@@ -125,16 +125,26 @@ final class CleanerUnlinkTests: XCTestCase {
         for index in 0..<40 { deep = deep.appendingPathComponent("d\(index)") }
         try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
         try Data([1]).write(to: deep.appendingPathComponent(".DS_Store"))
-        for index in 0..<80 { try FileManager.default.createDirectory(at: root.appendingPathComponent("w\(index)"), withIntermediateDirectories: true) }
+        for index in 0..<80 {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent("w\(index)"), withIntermediateDirectories: true)
+            try Data([1]).write(to: root.appendingPathComponent("w\(index)/._a"))
+        }
         let pin = try pinned()
         // Room for a dozen more open folders, far fewer than the tree is wide or deep.
         var limit = rlimit(); getrlimit(RLIMIT_NOFILE, &limit)
         let before = limit
         let used = (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd").compactMap { Int($0) }.max()) ?? 64
-        limit.rlim_cur = rlim_t(used + 12); setrlimit(RLIMIT_NOFILE, &limit)
+        // Every free slot below the limit but a dozen is taken, whatever was open before.
+        limit.rlim_cur = rlim_t(used + 200)
+        XCTAssertEqual(setrlimit(RLIMIT_NOFILE, &limit), 0)
+        var fillers: [Int32] = []
+        while true { let filler = open("/dev/null", O_RDONLY); if filler < 0 { break }; fillers.append(filler) }
+        for filler in fillers.suffix(12) { close(filler) }
         let found = pin.hiddenFiles(stopped: { false })
-        var restored = before; setrlimit(RLIMIT_NOFILE, &restored)
-        XCTAssertEqual(found?.count, 1)
+        for filler in fillers.dropLast(12) { close(filler) }
+        var restored = before
+        XCTAssertEqual(setrlimit(RLIMIT_NOFILE, &restored), 0)
+        XCTAssertEqual(found?.count, 81)
     }
 
     func testAMusicFolderReachedThroughALinkIsNotHeld() throws {
