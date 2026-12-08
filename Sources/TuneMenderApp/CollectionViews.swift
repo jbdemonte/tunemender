@@ -603,6 +603,7 @@ struct TracksDrag: ViewModifier {
             // Not albums: the cards of the drives must not light up for it.
             store.dragging = []
             model.draggingAlbums = []
+            store.draggingTracksSince = Date()
             return BrowserDrag.tracks(paths())
         }
     }

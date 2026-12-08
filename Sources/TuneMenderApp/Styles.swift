@@ -315,6 +315,9 @@ struct SegmentSwitch: View {
                         .contentShape(RoundedRectangle(cornerRadius: 9))
                 }
                 .buttonStyle(.plain)
+                // Said, not only shown: which one it is, and that it is the one chosen.
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(selected == index ? .isSelected : [])
                 .onHover { hovered = $0 ? index : (hovered == index ? nil : hovered) }
             }
         }

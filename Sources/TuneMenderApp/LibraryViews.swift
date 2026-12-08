@@ -135,6 +135,8 @@ final class LibraryStore: ObservableObject {
     var dragging: [String] = [] { didSet { draggingSince = Date() } }
     /// When the drag began: one given up long ago is not a drop to act on.
     private(set) var draggingSince = Date.distantPast
+    /// When tracks, not albums, were last dragged from a page: what the window is then offered is not for it.
+    var draggingTracksSince = Date.distantPast
 
     @Published var mode = LibraryMode(rawValue: UserDefaults.standard.string(forKey: "libraryMode") ?? "") ?? .albums {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "libraryMode") }
@@ -1670,8 +1672,8 @@ struct LibraryAlbumPage: View {
         return HStack(spacing: 8) {
             BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name }
                      ?? (store.mode == .genres ? store.genreFilter : nil) ?? L("Albums")) {
-                // Escape first drops the choice, then goes back.
-                if chosen.ids.isEmpty { store.openAlbum = nil } else { chosen = PlayerSelection() }
+                // Escape first drops the choice, then goes back; a click on the arrow goes back at once.
+                if chosen.ids.isEmpty || NSApp.currentEvent?.type != .keyDown { store.openAlbum = nil } else { chosen = PlayerSelection() }
             }
                 .keyboardShortcut(.cancelAction)
                 .help(L("Back to the grid of “%@” (Esc)", "\(store.active?.name ?? L("the collection"))"))

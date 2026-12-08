@@ -136,22 +136,19 @@ extension LibraryStore {
     /// `texts` is what BrowserDrag.read gives. Albums come from `dragging` (set by AlbumsDrag and AlbumCarry),
     /// tracks from a "tracks:" text. Paths the collection does not know are left out.
     @MainActor func carried(_ texts: [String]) -> [LibraryTrack] {
+        defer { dragging = [] }
         let byPath = Dictionary(albums.flatMap(\.tracks).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var tracks: [LibraryTrack] = []
-        var carriesPaths = false
         for text in texts {
-            guard let paths = BrowserDrag.paths(text) else { continue }
-            carriesPaths = true
-            tracks += paths.compactMap { byPath[$0] }
-        }
-        if !carriesPaths, !dragging.isEmpty {
+            if let paths = BrowserDrag.paths(text) { tracks += paths.compactMap { byPath[$0] }; continue }
+            // Albums are told by what is dropped, not by what was last dragged: a drag given up earlier must not
+            // come back with the next drop, and albums carried from the Player page say only their identifiers.
+            let ids = text.split(separator: "\n").map(String.init)
+            guard !ids.isEmpty, ids.allSatisfy({ byID[$0] != nil }) else { continue }
             var seen = Set<String>()
-            for id in dragging where seen.insert(id).inserted {
-                guard let album = albums.first(where: { $0.id == id }) else { continue }
-                tracks += album.tracks
-            }
+            for id in ids where seen.insert(id).inserted { tracks += byID[id]?.tracks ?? [] }
         }
-        dragging = []
         return tracks
     }
 }

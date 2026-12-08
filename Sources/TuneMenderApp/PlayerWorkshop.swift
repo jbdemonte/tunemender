@@ -125,20 +125,20 @@ struct PlayerWorkshop: View {
                     HStack(spacing: 10) {
                         shuffleButton(labels: true)
                         Spacer(minLength: 8)
-                        Button(L("Clear queue")) { player.clearRest() }
-                        Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
+                        Button(L("Clear queue")) { player.clearRest() }.disabled(player.queue.isEmpty)
+                        Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }.disabled(player.queue.isEmpty)
                     }
                     HStack(spacing: 10) {
                         shuffleButton(labels: false)
                         Spacer(minLength: 8)
                         Button { player.clearRest() } label: { Image(systemName: "trash") }
-                            .help(L("Clear queue"))
+                            .help(L("Clear queue")).accessibilityLabel(L("Clear queue")).disabled(player.queue.isEmpty)
                         Button { model.playlists.saveQueue(player.queue) } label: { Image(systemName: "music.note.list") }
-                            .help(L("Save as playlist…"))
+                            .help(L("Save as playlist…")).accessibilityLabel(L("Save as playlist…")).disabled(player.queue.isEmpty)
                     }
                 }
             }
-            .padding(12).disabled(player.queue.isEmpty)
+            .padding(12)
         }
     }
 
@@ -253,8 +253,11 @@ struct PlayerWorkshop: View {
                 .textFieldStyle(.plain).focused($searching)
                 .onChange(of: searching) { _, on in if on { pane = .browser } }
             if !browser.search.isEmpty {
-                Button { browser.search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                Button { browser.search = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 28, height: 28).contentShape(Rectangle())
+                }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(L("Clear the search"))
                     .help(L("Clear the search"))
             }
         }
@@ -280,6 +283,7 @@ struct PlayerWorkshop: View {
         }
         .buttonStyle(.plain)
         .help(L("Shuffle"))
+        .accessibilityLabel(L("Shuffle")).accessibilityValue(player.shuffles ? L("On") : L("Off"))
     }
 
     private var groupList: some View {
