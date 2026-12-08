@@ -1173,9 +1173,13 @@ final class Booth: ObservableObject, LiveSound {
     }
 
     var live: BoothDeck {
-        // What plays in the headphones alone still counts for more than a deck that does not play at all.
-        func heard(_ deck: BoothDeck) -> Float { !deck.playing ? 0 : deck.open ? deck.fader * (deck.number == 0 ? 1 - mix.crossfader : mix.crossfader) + 0.001 : 0.0005 }
-        return heard(decks[1]) > heard(decks[0]) ? decks[1] : decks[0]
+        // The same reading of the mixer as the transitions: its curve, and the way of each deck to the room.
+        let view = snapshot(light: true)
+        let heard = (0..<2).filter { view.inRoom($0) }
+        if heard.count == 2 { return decks[view.through(1) > view.through(0) ? 1 : 0] }
+        if let one = heard.first { return decks[one] }
+        // Nothing in the room: what plays in the headphones rather than a deck that does not play at all.
+        return decks[1].playing && !decks[0].playing ? decks[1] : decks[0]
     }
 
     func heard(_ count: Int) -> (left: [Float], right: [Float], rate: Double) {

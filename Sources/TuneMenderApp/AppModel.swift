@@ -739,6 +739,8 @@ final class AppModel: ObservableObject {
     private func volumesChanged() {
         let known = Set(volumes.map(\.url))
         refreshVolumes()
+        // A drive that went away takes with it what was being asked about it.
+        if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { ejecting = nil }
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
         if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
@@ -1317,15 +1319,18 @@ final class AppModel: ObservableObject {
         // The music folder must really be on that drive: one replaced by a link would lead elsewhere.
         let inside = source.resolvingSymlinksInPath().standardizedFileURL.path, root = url.resolvingSymlinksInPath().standardizedFileURL.path
         guard !Scanner.isLink(source), inside == root || inside.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { unmount(url); return }
-        // The drive that is looked at is the one that will be cleaned and ejected, not whatever is mounted there later.
-        let identity = AppModel.identity(of: url)
+        // The drive that is looked at is the one that will be cleaned and ejected, not whatever is mounted there later:
+        // the request dies with the first unmount of that place, and the drive must still answer to the same name.
+        let identity = AppModel.identity(of: url), ticket = UUID()
+        ejecting = (url, ticket)
         let same: @MainActor () -> Bool = { [weak self] in
-            guard let self, let identity else { return false }
+            guard let self, let identity, self.ejecting?.ticket == ticket else { return false }
             return self.openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path && AppModel.identity(of: url) == identity
         }
         // A job like any other: nothing else starts on the drive while it is looked at.
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> [URL]? in
-            let hidden = Cleaner.junkFiles(under: source).filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
+            let hidden = Cleaner.junkFiles(under: source, stopped: { flag.isCancelled })
+                .filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
             // Stopped: neither cleaned nor ejected.
             return flag.isCancelled ? nil : hidden
         }, completion: { [weak self] found in
@@ -1338,13 +1343,30 @@ final class AppModel: ObservableObject {
                 note: L("macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone."),
                 cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in if same() { self?.unmount(url) } }) { [weak self] in
                     guard let self, same(), !self.transfer.isActive, !self.isBusy else { return }
-                    self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in Cleaner.delete(hidden).count }, completion: { [weak self] failed in
-                        guard let self, same() else { return }
-                        self.unmount(url, removed: hidden.count - failed, failed: failed)
+                    self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> (removed: Int, failed: Int)? in
+                        var removed = 0, failed = 0
+                        for file in hidden {
+                            // Stopped: what is left stays, and the drive is not ejected.
+                            if flag.isCancelled { return nil }
+                            // Still a plain file of that name inside the music folder that was looked at: a folder
+                            // swapped for a link meanwhile leads nowhere.
+                            let place = file.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+                            let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                            guard place == inside || place.hasPrefix(inside.hasSuffix("/") ? inside : inside + "/"),
+                                  values?.isRegularFile == true, values?.isSymbolicLink != true else { failed += 1; continue }
+                            if Cleaner.delete([file]).isEmpty { removed += 1 } else { failed += 1 }
+                        }
+                        return (removed, failed)
+                    }, completion: { [weak self] done in
+                        guard let self, let done, same() else { return }
+                        self.unmount(url, removed: done.removed, failed: done.failed)
                     })
                 }
         })
     }
+
+    /// The eject that is being asked about, and for which drive.
+    private var ejecting: (url: URL, ticket: UUID)?
 
     /// What tells one drive from another mounted at the same place.
     private nonisolated static func identity(of url: URL) -> String? {

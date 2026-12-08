@@ -9,10 +9,12 @@ public enum Cleaner {
     static let stagingPrefix = ".tunemender-part-"
 
     /// AppleDouble (`._*`) files, `.DS_Store` and leftovers of an interrupted conversion under `root`.
-    public static func junkFiles(under root: URL) -> [URL] {
+    /// `stopped` is asked at every folder: the files found so far are given back when it says yes.
+    public static func junkFiles(under root: URL, stopped: (() -> Bool)? = nil) -> [URL] {
         var result: [URL] = []
         var folders = [root]
         while let folder = folders.popLast() {
+            if stopped?() == true { break }
             for name in entryNames(of: folder) {
                 let url = folder.appendingPathComponent(name)
                 var isDirectory: ObjCBool = false

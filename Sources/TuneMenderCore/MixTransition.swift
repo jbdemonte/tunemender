@@ -157,8 +157,6 @@ public struct MixDirector: Sendable {
     private enum Later: Sendable {
         /// Its volume back, unless a hand moved it from where the fade left it.
         case fader(deck: Int, level: Float, left: Float)
-        /// Kept for the headphones again, as it was before a transition that was called off.
-        case room(deck: Int)
         /// Back to its cue point, unless the hand moved it, started it or changed its track.
         case recue(deck: Int, path: String?, place: Double)
     }
@@ -413,8 +411,6 @@ public struct MixDirector: Sendable {
             switch item.what {
             case .fader(let deck, let level, let left):
                 if raised == nil, abs(view.decks[deck].fader - left) < 0.001 { orders.append(.fader(deck, level)) }
-            case .room(let deck):
-                if !view.decks[deck].playing { orders.append(.room(deck, false)) }
             case .recue(let deck, let path, let place):
                 let state = view.decks[deck]
                 // Started again meanwhile and just come to its end: that end is its list's to carry on from.
@@ -432,8 +428,6 @@ public struct MixDirector: Sendable {
     private mutating func settleLater(_ view: MixView, left: Float? = nil) {
         guard let back = raised else { return }
         raised = nil
-        if opened == back.deck { later.append((view.now + 0.6, .room(deck: back.deck))) }
-        opened = nil
         later.append((view.now + 0.6, .fader(deck: back.deck, level: back.level, left: left ?? view.decks[back.deck].fader)))
     }
 
@@ -577,6 +571,9 @@ public struct MixDirector: Sendable {
             if going.back {
                 // Called back: the one that was coming in stops, then waits at its cue point again.
                 orders.append(.pause(coming))
+                // Kept for the headphones before: it is again from the moment it stops, whatever a hand did to its volume.
+                if opened == coming { orders.append(.room(coming, false)) }
+                opened = nil
                 settleLater(view, left: driven ?? view.decks[coming].fader)
                 driven = nil
                 if !ranOut { later.append((view.now + 0.6, .recue(deck: coming, path: view.decks[coming].path, place: view.decks[coming].position))) }
