@@ -128,6 +128,10 @@ struct AddToMenu: View {
     var body: some View {
         Button(L("Play next")) { player.playNext(tracks()) }
         Button(L("Add to the queue")) { player.enqueue(tracks()) }
+        Menu(L("Add to a deck of the booth")) {
+            Button(L("Deck %@", "A")) { AppModel.current?.booth.decks[0].add(tracks()) }
+            Button(L("Deck %@", "B")) { AppModel.current?.booth.decks[1].add(tracks()) }
+        }
         Menu(L("Add to a playlist")) {
             Button(L("New playlist…")) { playlists.create(with: tracks()) }
             if !playlists.all.isEmpty { Divider() }
@@ -147,6 +151,8 @@ struct AddToButton: View {
         PopMenu(items: [
             PopItem(title: L("Play next"), icon: "text.line.first.and.arrowtriangle.forward") { player.playNext(tracks()) },
             PopItem(title: L("Add to the queue"), icon: "text.append") { player.enqueue(tracks()) },
+            PopItem(title: L("Add to deck %@ of the booth", "A"), icon: "a.circle", dividerBefore: true) { AppModel.current?.booth.decks[0].add(tracks()) },
+            PopItem(title: L("Add to deck %@ of the booth", "B"), icon: "b.circle") { AppModel.current?.booth.decks[1].add(tracks()) },
             PopItem(title: L("New playlist…"), icon: "plus", dividerBefore: true) { playlists.create(with: tracks()) },
         ] + playlists.all.map { list in
             PopItem(title: list.name, icon: "music.note.list") { playlists.add(tracks(), to: list.id) }

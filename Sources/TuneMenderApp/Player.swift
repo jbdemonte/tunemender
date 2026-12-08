@@ -31,6 +31,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var shuffles = UserDefaults.standard.bool(forKey: "playerShuffle") {
         didSet {
             guard shuffles != oldValue else { return }
+            dropUpcoming()
             UserDefaults.standard.set(shuffles, forKey: "playerShuffle")
             var generator = SystemRandomNumberGenerator()
             if shuffles { order.shuffle(first: current == nil ? nil : index, using: &generator) } else { order.straighten() }
@@ -38,7 +39,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
     @Published var again = PlayOrder.Again(rawValue: UserDefaults.standard.string(forKey: "playerRepeat") ?? "") ?? .off {
-        didSet { UserDefaults.standard.set(again.rawValue, forKey: "playerRepeat") }
+        didSet { UserDefaults.standard.set(again.rawValue, forKey: "playerRepeat"); dropUpcoming() }
     }
     /// The album and the cover of a track of the collection: a queue put together by hand mixes albums.
     var lookup: ((URL) -> (album: String, cover: CGImage?)?)?
@@ -49,6 +50,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var isLoading = false
 
     private var audio: AVAudioPlayer?
+    /// The track that fades out under the one that plays.
+    private var leaving: AVAudioPlayer?
+    /// The next track, set to start at the very instant this one ends: no blank between the two.
+    private var upcoming: (player: AVAudioPlayer, index: Int, url: URL, data: Data?)?
+    private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
+    /// Seconds one track fades into the next; 0 is none.
+    static var fade: Double { UserDefaults.standard.double(forKey: "playerFade") }
+    /// Whether the tracks of one album fade into each other too.
+    static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
@@ -97,8 +107,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
     private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         // Shift with P opens a panel, with F closes the panels or brings them back.
+        // M opens the mixing booth, with or without music playing.
+        if code == 46, flags.intersection([.option, .control, .command, .shift]).isEmpty, let booth = AppModel.current?.booth, !booth.shown,
+           let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+           window.windowNumber == windowNumber, window.attachedSheet == nil, !(window.firstResponder is NSText), AppModel.current?.library.connected.isEmpty == false {
+            booth.open()
+            return true
+        }
         let panels = flags.intersection([.option, .control, .command, .shift]) == .shift && (code == 35 || code == 3)
-        guard audio != nil,
+        guard audio != nil, AppModel.current?.booth.shown != true,
               panels || flags.intersection([.option, .control, .shift]).isEmpty,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil,
@@ -182,6 +199,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func enqueue(_ list: [LibraryTrack]) { add(list, next: false) }
 
     private func add(_ list: [LibraryTrack], next: Bool) {
+        dropUpcoming()
         let tracks = list.compactMap(\.asTrack)
         guard !tracks.isEmpty else { return }
         guard current != nil else {
@@ -200,6 +218,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Takes a track out of the queue. The one being played gives way to the next.
     func remove(at target: Int) {
+        dropUpcoming()
         guard queue.indices.contains(target) else { return }
         if target == index {
             var ahead = order
@@ -215,6 +234,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Moves a track of the queue before the one at `destination`.
     func move(from source: Int, to destination: Int) {
+        dropUpcoming()
         guard queue.indices.contains(source), destination >= 0, destination <= queue.count else { return }
         let playing = queue[index].url, at = index
         let marks = PlayOrder.moved(Array(queue.indices), from: source, to: destination)
@@ -226,6 +246,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Forgets what was to be played after the current track.
     func clearRest() {
+        dropUpcoming()
         guard current != nil else { return }
         let keep = queue[index]
         queue = [keep]
@@ -243,6 +264,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func start(at newIndex: Int) {
         isScrubbing = false
+        dropNeighbours()
         audio?.stop()
         audio = nil
         timer?.invalidate()
@@ -284,25 +306,79 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// Screen captures of the player make no sound.
+    private var hushed: Bool {
+        #if DEBUG
+        if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown.hasPrefix("play") || shown.hasPrefix("stage") || shown.hasPrefix("large") || shown.hasPrefix("panel") { return true }
+        #endif
+        return false
+    }
+
+    private func make(_ url: URL, data: Data?) throws -> AVAudioPlayer {
+        let player: AVAudioPlayer
+        if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
+        else { player = try AVAudioPlayer(contentsOf: url) }
+        player.delegate = self
+        player.volume = hushed ? 0 : volume
+        return player
+    }
+
+    /// The player that sounds from now on is this one.
+    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?) {
+        audio = player
+        duration = player.duration
+        position = 0
+        isPlaying = true
+        startTimer()
+        preloadNeighbours()
+        visual.trackStarted(url, data: data)
+        // One sound at a time: the decks of the booth give way.
+        AppModel.current?.booth.playerStarted()
+    }
+
+    /// Lets go of the track that fades out and of the one set to follow.
+    private func dropNeighbours() {
+        leaving?.stop(); leaving = nil
+        upcoming?.player.stop(); upcoming = nil
+    }
+
+    /// Near the end of a track, brings the next one in: through a fade when one is asked, and
+    /// otherwise at the very instant this one ends, without a blank.
+    private func handOver() {
+        guard let audio, isPlaying, again != .one, upcoming == nil, queue.indices.contains(index) else { return }
+        let left = audio.duration - audio.currentTime
+        var fade = Player.fade
+        var ahead = order
+        guard let target = ahead.next(after: index, again: again == .all ? .all : .off, playable: { Player.canPlay(queue[$0]) }), target != index else { return }
+        let url = queue[target].url
+        // Inside an album the tracks follow each other as on the record, unless asked otherwise.
+        if !Player.fadesInAlbum, url.deletingLastPathComponent() == queue[index].url.deletingLastPathComponent() { fade = 0 }
+        if audio.duration < fade * 3 { fade = 0 }
+        guard left <= max(fade, 0.8), left > 0.05, let data = loaded[url], let player = try? make(url, data: data) else { return }
+        if fade > 0 {
+            player.volume = 0
+            guard player.play() else { return }
+            order = ahead
+            leaving?.stop()
+            leaving = audio
+            audio.setVolume(0, fadeDuration: left)
+            player.setVolume(hushed ? 0 : volume, fadeDuration: min(fade, left))
+            index = target
+            refreshAlbum()
+            request += 1
+            adopt(player, url, data: data)
+        } else {
+            player.prepareToPlay()
+            guard player.play(atTime: player.deviceCurrentTime + left) else { return }
+            upcoming = (player, target, url, data)
+        }
+    }
+
     private func begin(_ url: URL, data: Data?) {
         do {
-            let player: AVAudioPlayer
-            if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
-            else { player = try AVAudioPlayer(contentsOf: url) }
-            player.delegate = self
-            player.volume = volume
-            #if DEBUG
-            // Screen captures of the player make no sound.
-            if let shown = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"], shown.hasPrefix("play") || shown.hasPrefix("stage") || shown.hasPrefix("large") || shown.hasPrefix("panel") { player.volume = 0 }
-            #endif
+            let player = try make(url, data: data)
             guard player.play() else { throw CocoaError(.fileReadCorruptFile) }
-            audio = player
-            duration = player.duration
-            position = 0
-            isPlaying = true
-            startTimer()
-            preloadNeighbours()
-            visual.trackStarted(url, data: data)
+            adopt(player, url, data: data)
         } catch {
             let name = url.lastPathComponent
             stop()
@@ -334,6 +410,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func toggle() {
         guard let audio else { return }
+        dropNeighbours()
         if audio.isPlaying { audio.pause() } else { audio.play() }
         isPlaying = audio.isPlaying
         // Nothing moves in pause: no tick.
@@ -360,6 +437,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func seek(to seconds: Double) {
+        upcoming?.player.stop(); upcoming = nil
         audio?.currentTime = min(max(seconds, 0), max(duration - 0.2, 0))
         position = audio?.currentTime ?? 0
     }
@@ -385,6 +463,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         isScrubbing = false
         timer?.invalidate()
         timer = nil
+        dropNeighbours()
         audio?.stop()
         audio = nil
         request += 1
@@ -408,6 +487,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             Task { @MainActor in
                 guard let self, let audio = self.audio, !self.isScrubbing else { return }
                 self.position = audio.currentTime
+                self.handOver()
             }
         }
     }
@@ -425,7 +505,23 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
+            if player === self.leaving { self.leaving = nil; return }
             guard player === self.audio else { return }
+            // The next track was set to start at this very instant: it is already sounding.
+            if let ready = self.upcoming {
+                self.upcoming = nil
+                var ahead = self.order
+                if self.again != .one, ahead.next(after: self.index, again: self.again == .all ? .all : .off, playable: { Player.canPlay(self.queue[$0]) }) == ready.index, self.queue.indices.contains(ready.index), self.queue[ready.index].url == ready.url {
+                    self.order = ahead
+                    self.audio = nil
+                    self.index = ready.index
+                    self.refreshAlbum()
+                    self.request += 1
+                    self.adopt(ready.player, self.queue[ready.index].url, data: ready.data)
+                    return
+                }
+                ready.player.stop()
+            }
             // One track again and again: only a press on « next » leaves it.
             if self.again == .one { self.start(at: self.index) } else { self.next() }
         }

@@ -1,0 +1,365 @@
+import SwiftUI
+import TuneMenderCore
+
+/// Records what the room hears: a click chooses the file and starts, another ends.
+struct RecordButton: View {
+    @Environment(\.boothSkin) private var skin
+    @EnvironmentObject var booth: Booth
+
+    var body: some View {
+        if let recording = booth.recording {
+            TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                Pad(label: Player.clock(context.date.timeIntervalSince(recording.since)), symbol: "stop.fill", tint: .red, lit: true, width: 84, height: 28) { booth.toggleRecording() }
+                    .help(L("Ends the recording of the mix: %@", recording.url.lastPathComponent))
+            }
+        } else {
+            Pad(label: L("Rec"), symbol: "record.circle", tint: .red, width: 64, height: 28) { booth.toggleRecording() }
+                .help(L("Records what the room hears, microphone included, in a file you choose (M4A or WAV)"))
+        }
+    }
+}
+
+/// Where the sound goes, how the decks behave, and what the booth looks like.
+struct BoothSettings: View {
+    @EnvironmentObject var booth: Booth
+
+    private func picker(_ title: String, _ selection: Binding<String?>, inputs: Bool, none: String) -> some View {
+        Picker(title, selection: selection) {
+            Text(none).tag(String?.none)
+            ForEach(booth.devices.filter { inputs ? $0.inputs > 0 : $0.outputs > 0 }) { device in
+                Text(device.name + (device.wireless ? " ⚠︎" : "")).tag(String?.some(device.uid))
+            }
+        }
+    }
+
+    var body: some View {
+        let outputs = booth.devices.filter { $0.outputs > 0 }
+        Form {
+            Section(L("Sound")) {
+                picker(L("Room"), $booth.roomDevice, inputs: false, none: L("Output of the system"))
+                picker(L("Headphones"), $booth.phonesDevice, inputs: false, none: L("None"))
+                if outputs.count < 2 {
+                    Text(L("Pre-listening needs a second sound output: a screen with sound, a USB sound card or USB headphones. The loudspeakers of the Mac and its headphone jack are one and the same output."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                } else if booth.phonesDevice != nil, !booth.phonesOn {
+                    Text(L("The headphones play on the same output as the room: choose another one.")).font(.caption).foregroundStyle(.orange)
+                } else if outputs.contains(where: { $0.wireless && ($0.uid == booth.phonesDevice || $0.uid == booth.roomDevice) }) {
+                    Text(L("⚠︎ A wireless output plays late: too late to beat-match by ear.")).font(.caption).foregroundStyle(.orange)
+                }
+                picker(L("Microphone"), $booth.micDevice, inputs: true, none: L("Input of the system"))
+            }
+            Section(L("Look")) {
+                Picker(L("Skin"), selection: $booth.skinID) {
+                    ForEach(BoothSkin.all) { skin in Text(skin.title).tag(skin.id) }
+                }
+                ForEach(booth.decks, id: \.number) { deck in DeckKind(deck: deck) }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { booth.refreshDevices() }
+    }
+}
+
+private struct DeckKind: View {
+    @ObservedObject var deck: BoothDeck
+
+    var body: some View {
+        Picker(L("Deck %@", deck.letter), selection: $deck.vinyl) {
+            Text(L("Vinyl")).tag(true)
+            Text(L("CD")).tag(false)
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+// MARK: - Effects and microphone
+
+struct BoothEffects: View {
+    @EnvironmentObject var booth: Booth
+
+    var body: some View {
+        HStack(spacing: 8) {
+            EffectUnit(unit: 0)
+            EffectUnit(unit: 1)
+            MicrophoneStrip().frame(width: 300)
+        }
+    }
+}
+
+extension EffectKind {
+    var title: String {
+        switch self {
+        case .echo: return L("Echo")
+        case .reverb: return L("Reverb")
+        case .flanger: return L("Flanger")
+        case .phaser: return L("Phaser")
+        case .filter: return L("Sweep")
+        case .crusher: return L("Crusher")
+        case .roll: return L("Roll")
+        case .gate: return L("Gate")
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .echo: return L("Repeats the sound, on the beat")
+        case .reverb: return L("The sound of a large room")
+        case .flanger: return L("A jet plane passing through the sound")
+        case .phaser: return L("A slow swirl in the sound")
+        case .filter: return L("A filter that opens and closes by itself, on the beat")
+        case .crusher: return L("Crushes the sound, as an old sampler does")
+        case .roll: return L("Repeats the last beats over and over")
+        case .gate: return L("Cuts the sound in and out, on the beat")
+        }
+    }
+}
+
+/// One of the two effects: which, on what, how long and how much.
+struct EffectUnit: View {
+    @Environment(\.boothSkin) private var skin
+    @EnvironmentObject var booth: Booth
+    let unit: Int
+
+    private func target(_ target: EffectSettings.Target) -> (String, Color) {
+        switch target {
+        case .a: return ("A", skin.deckA)
+        case .b: return ("B", skin.deckB)
+        case .mic: return (L("Mic"), skin.text)
+        case .master: return (L("Master"), skin.accent)
+        }
+    }
+
+    var body: some View {
+        let settings = booth.effects[unit]
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Text(L("Effect %@", "\(unit + 1)")).font(.system(size: 12, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent)
+                Spacer()
+                ForEach(EffectSettings.Target.allCases, id: \.self) { item in
+                    let look = target(item)
+                    Pad(label: look.0, tint: look.1, lit: settings.target == item, width: item == .master || item == .mic ? 54 : 26, height: 20, fontSize: 9) { booth.effects[unit].target = item }
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 4) {
+                ForEach(EffectKind.allCases, id: \.self) { kind in
+                    Pad(label: kind.title, tint: skin.accent, lit: settings.kind == kind, height: 22, fontSize: 9.5) { booth.effects[unit].kind = kind }
+                        .help(kind.hint)
+                }
+            }
+            HStack(spacing: 6) {
+                VStack(spacing: 3) {
+                    BoothLabel(text: L("Beats"))
+                    HStack(spacing: 3) {
+                        ForEach([0.25, 0.5, 1, 2, 4], id: \.self) { beats in
+                            Pad(label: beats >= 1 ? "\(Int(beats))" : (beats == 0.5 ? "½" : "¼"), tint: skin.accent, lit: settings.beats == beats, width: 26, height: 22) { booth.effects[unit].beats = beats }
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                Knob(value: $booth.effects[unit].wet, rest: 0.5, label: L("Amount"), tint: skin.accent, side: 34)
+                Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, width: 58, height: 38, fontSize: 13) { booth.effects[unit].on.toggle() }
+                    .help(L("Turned off, an echo or a reverb rings out by itself"))
+            }
+            Spacer(minLength: 0)
+        }
+        .modifier(BoothPlate(padding: 8))
+    }
+}
+
+/// The microphone: its level, its tone, and how much the music gives way to the voice.
+struct MicrophoneStrip: View {
+    @Environment(\.boothSkin) private var skin
+    @EnvironmentObject var booth: Booth
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Text(L("Microphone")).font(.system(size: 12, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent)
+                LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true).frame(height: 6)
+                Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, width: 30, height: 20) { booth.mix.micCue.toggle() }
+                    .help(L("Heard in the headphones"))
+            }
+            if booth.micRefused {
+                VStack(spacing: 4) {
+                    Text(L("macOS does not let TuneMender listen to the microphone.")).font(.system(size: 10.5, design: skin.design)).multilineTextAlignment(.center)
+                    Pad(label: L("Open the privacy settings"), tint: skin.accent, height: 22) { Booth.openMicrophoneSettings() }
+                }
+                .foregroundStyle(skin.dim)
+            }
+            HStack(spacing: 6) {
+                Knob(value: $booth.mix.micGain, range: 0...2, rest: 1, label: L("Level"), tint: skin.accent, side: 32)
+                Knob(value: $booth.mix.micLow, range: 0.1...3, rest: 1, label: L("Bass"), tint: skin.accent, side: 32)
+                Knob(value: $booth.mix.micHigh, range: 0.1...3, rest: 1, label: L("Treble"), tint: skin.accent, side: 32)
+                Knob(value: $booth.mix.talkover, rest: 0, label: L("Talkover"), tint: skin.deckB, side: 32)
+                    .help(L("How much the music gives way when someone speaks"))
+                Knob(value: $booth.mix.talkRelease, range: 0.2...3, rest: 0.8, label: L("Return"), tint: skin.deckB, side: 32)
+                    .help(L("How long the music takes to come back, in seconds"))
+            }
+            HStack(spacing: 6) {
+                Pad(label: booth.mix.micOn ? L("On") : L("Off"), symbol: booth.mix.micOn ? "mic.fill" : "mic.slash.fill", tint: .red, lit: booth.mix.micOn, height: 30, fontSize: 12) { booth.setMicrophone(!booth.mix.micOn) }
+                    .help(L("Opens the microphone. It is only listened to while it is on."))
+                Pad(label: L("Talk"), symbol: "hand.tap.fill", tint: .red, width: 86, height: 30, fontSize: 11, hold: { down in booth.talk(down) })
+                    .help(L("On for as long as it is held"))
+                Pad(label: L("Low cut"), tint: skin.accent, lit: booth.mix.micCut, width: 76, height: 30) { booth.mix.micCut.toggle() }
+                    .help(L("Takes the rumble out from under the voice"))
+            }
+            Spacer(minLength: 0)
+        }
+        .modifier(BoothPlate(padding: 8))
+    }
+}
+
+// MARK: - The screens
+
+/// The panels on the other screens, seen and led from here: nothing shows on a projected screen but its scene.
+struct BoothScreens: View {
+    @Environment(\.boothSkin) private var skin
+    @EnvironmentObject var booth: Booth
+    @EnvironmentObject var visual: Visual
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Screens")).font(.system(size: 12, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent)
+                ForEach(visual.screenNames, id: \.id) { screen in
+                    HStack(spacing: 4) {
+                        Text(screen.name).font(.system(size: 10.5, weight: .medium, design: skin.design)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Pad(symbol: "macwindow.badge.plus", tint: skin.accent, width: 30, height: 22) { visual.newPanel(onScreen: screen.id, full: false) }
+                            .help(L("Opens a panel on this screen"))
+                        Pad(symbol: "arrow.up.left.and.arrow.down.right", tint: skin.accent, width: 30, height: 22) { visual.newPanel(onScreen: screen.id, full: true) }
+                            .help(L("Opens a panel that fills this screen"))
+                    }
+                }
+                Spacer(minLength: 0)
+                Pad(label: L("Fade between scenes"), tint: skin.accent, lit: visual.fades, height: 22) { visual.fades.toggle() }
+                    .help(L("A screen goes from one scene to the next through a fade rather than at a cut"))
+                Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: !visual.panels.isEmpty && visual.panels.allSatisfy { visual.dark.contains($0.id) }, height: 22) {
+                    let all = Set(visual.panels.map(\.id))
+                    visual.dark = visual.dark.isSuperset(of: all) ? [] : all
+                }
+                .disabled(visual.panels.isEmpty)
+            }
+            .frame(width: 210)
+            .modifier(BoothPlate(padding: 8))
+            if visual.panels.isEmpty {
+                Text(booth.onAir || visual.sounding ? L("No panel is open. Open one on a screen from the list on the left: it shows the scene and nothing else.")
+                     : L("Start a track, then open a panel on a screen: it shows the scene and nothing else."))
+                    .font(.system(size: 11, design: skin.design)).foregroundStyle(skin.dim).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).modifier(BoothPlate(padding: 8))
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) { ForEach(visual.panels) { panel in ScreenTile(panel: panel) } }
+                }
+            }
+        }
+    }
+}
+
+/// One panel as the booth sees it: what it shows, live and small, and what leads it.
+private struct ScreenTile: View {
+    @Environment(\.boothSkin) private var skin
+    @EnvironmentObject var visual: Visual
+    let panel: ScenePanel
+    @State private var choosing = false
+    @State private var search = ""
+
+    private var found: [SceneFile] {
+        func plain(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let words = plain(search).split(separator: " ")
+        return words.isEmpty ? visual.offered : visual.offered.filter { item in words.allSatisfy { plain(item.name + " " + item.author).contains($0) } }
+    }
+
+    var body: some View {
+        let dark = visual.dark.contains(panel.id)
+        let screen = visual.screenNames.first { $0.id == panel.screen }?.name ?? ""
+        VStack(spacing: 5) {
+            ZStack {
+                SceneView(scene: panel.shownScene, framesPerSecond: 20, small: true)
+                Color.black.opacity(dark ? 0.85 : 0)
+                if dark { Image(systemName: "moon.fill").font(.title2).foregroundStyle(.white.opacity(0.8)) }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.edge) }
+            HStack(spacing: 4) {
+                Pad(symbol: "chevron.left", tint: skin.accent, width: 24, height: 22) { visual.stepPanel(panel.id, -1) }.help(L("Previous scene"))
+                Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, height: 22, fontSize: 9.5) { choosing = true }
+                    .help(L("Choose the scene"))
+                    .popover(isPresented: $choosing, arrowEdge: .top) {
+                        VStack(spacing: 6) {
+                            SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
+                            ScrollView {
+                                LazyVStack(alignment: .leading, spacing: 1) {
+                                    ForEach(found) { item in
+                                        Button { visual.choose(item.id, for: panel.id); choosing = false } label: {
+                                            Text(item.name).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 4).contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .background(item.id == (panel.shownScene ?? visual.sceneID) ? Color.brand.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                                    }
+                                }
+                            }
+                        }
+                        .padding(10).frame(width: 260, height: 320)
+                    }
+                Pad(symbol: "chevron.right", tint: skin.accent, width: 24, height: 22) { visual.stepPanel(panel.id, 1) }.help(L("Next scene"))
+            }
+            HStack(spacing: 4) {
+                Pad(symbol: panel.mode == .own ? "shuffle" : panel.mode == .follow ? "link" : "pin.fill", tint: skin.accent, lit: panel.mode == .own, width: 28, height: 20) {
+                    visual.setMode(panel.id, panel.mode == .own ? .fixed : .own)
+                }
+                .help(panel.mode == .own ? L("Changes scene by itself") : L("Keeps its scene: click to let it change by itself"))
+                Pad(symbol: "moon.fill", tint: skin.text, lit: dark, width: 28, height: 20) { if dark { visual.dark.remove(panel.id) } else { visual.dark.insert(panel.id) } }
+                    .help(L("Sends this screen to black, and brings it back"))
+                Pad(symbol: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", tint: skin.accent, lit: panel.full, width: 28, height: 20) { visual.setFull(panel.id, !panel.full) }
+                    .help(panel.full ? L("Leave full screen") : L("Full screen"))
+                Text(screen).font(.system(size: 9, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity)
+                Pad(symbol: "xmark", tint: skin.text, width: 24, height: 20) { visual.dark.remove(panel.id); visual.closePanel(panel.id) }.help(L("Close"))
+            }
+        }
+        .frame(width: 230)
+        .modifier(BoothPlate(padding: 7))
+    }
+}
+
+/// At the bottom of the window while the booth plays behind it: what is on each deck, and the way back.
+struct BoothBar: View {
+    @EnvironmentObject var booth: Booth
+
+    var body: some View {
+        if booth.onAir, !booth.shown {
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            HStack(spacing: 14) {
+                SideIcon(name: "dial.medium.fill", active: true, tint: .brand)
+                ForEach(booth.decks, id: \.number) { deck in BoothBarDeck(deck: deck) }
+                Spacer(minLength: 8)
+                HStack(spacing: 3) {
+                    LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5)
+                }
+                Button(L("Open the booth")) { booth.open() }.buttonStyle(.pill)
+                PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
+            }
+            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
+            .background { shape.fill(.regularMaterial) }
+            .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
+            .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 10)
+        }
+    }
+}
+
+private struct BoothBarDeck: View {
+    @ObservedObject var deck: BoothDeck
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(deck.letter).font(.headline.weight(.heavy)).foregroundStyle(deck.playing ? Color.brand : .secondary).fixedSize()
+            VStack(alignment: .leading, spacing: 1) {
+                Text(deck.track == nil ? "—" : deck.title).font(.callout.weight(.semibold)).lineLimit(1)
+                Text(deck.track?.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(width: 170, alignment: .leading)
+            PlayerButton(icon: deck.playing ? "pause.fill" : "play.fill", size: 13, help: L("Play or pause")) { deck.toggle() }.disabled(deck.track == nil)
+        }
+    }
+}

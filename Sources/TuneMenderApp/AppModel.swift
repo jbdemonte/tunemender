@@ -253,6 +253,7 @@ final class AppModel: ObservableObject {
     let player = Player()
     let library = LibraryStore()
     let playlists = Playlists()
+    let booth = Booth()
     /// The albums being sent to the drive, behind the window.
     let transfer = TransferQueue()
     @Published var sort = AlbumSort(rawValue: UserDefaults.standard.string(forKey: "albumSort") ?? "") ?? .name {
@@ -564,6 +565,8 @@ final class AppModel: ObservableObject {
         AppModel.current = self
         library.model = self
         playlists.model = self
+        booth.model = self
+        player.visual.live = booth
         playlists.attach(library)
         // A queue put together by hand mixes albums: each track then shows its own.
         player.lookup = { [weak self] url in
@@ -573,6 +576,7 @@ final class AppModel: ObservableObject {
         // The scenes show the cover of what is played, wherever it comes from.
         player.visual.coverSource = { [weak self] in
             guard let self else { return nil }
+            if self.booth.onAir { return self.booth.live.cover }
             return self.player.cover ?? self.player.albumFolder.flatMap { self.thumbnails[$0] }
         }
         library.preload()

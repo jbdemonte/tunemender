@@ -334,6 +334,8 @@ enum AppLanguage {
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(AppLanguage.key) private var language = ""
+    @AppStorage("playerFade") private var fade = 0.0
+    @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
 
     /// Where the ffmpeg in use comes from, in words.
     private static func origin(_ converter: Converter) -> String {
@@ -404,6 +406,15 @@ struct GeneralSettings: View {
                 note(Converter.bundled != nil
                      ? L("TuneMender converts to MP3 with ffmpeg, a separate program supplied with it: nothing to install. To use another ffmpeg, give its path.")
                      : L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
+            }
+            Section {
+                Picker(L("Fade between tracks"), selection: $fade) {
+                    Text(L("Off")).tag(0.0)
+                    ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
+                }
+                Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
+            } header: { Text(L("Player")) } footer: {
+                note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }
             Section {
                 Picker(L("Display time"), selection: model.$toastSeconds) {

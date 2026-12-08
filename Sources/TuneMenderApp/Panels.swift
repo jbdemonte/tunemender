@@ -57,13 +57,27 @@ extension Visual {
 
     /// A new panel beside the main window, showing the scene of the player.
     func newPanel() {
-        guard player?.current != nil else { return }
+        guard sounding else { return }
         let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
         let area = main?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         let size = CGSize(width: 640, height: 360), shift = CGFloat(panels.count % 6) * 28
         let frame = CGRect(x: min(area.maxX - size.width - 24, (main?.frame.maxX ?? area.midX) - size.width - 24) - shift,
                            y: max(area.minY + 24, (main?.frame.minY ?? area.minY) + 96) + shift, width: size.width, height: size.height)
         open(ScenePanel(frame: frame, screen: Visual.identifier(of: main?.screen ?? NSScreen.main)))
+        savePanels()
+    }
+
+    /// The screens plugged in, with the names the system gives them, the main one first.
+    var screenNames: [(id: String, name: String)] {
+        let main = NSScreen.screens.first
+        return NSScreen.screens.sorted { a, _ in a == main }.compactMap { screen in Visual.identifier(of: screen).map { ($0, screen.localizedName) } }
+    }
+
+    /// A new panel on a screen named, filling it when asked: opened from the booth, without going to that screen.
+    func newPanel(onScreen id: String, full: Bool) {
+        guard sounding, let screen = Visual.screen(id) else { return }
+        let area = screen.visibleFrame, size = CGSize(width: min(960, area.width * 0.6), height: min(540, area.height * 0.6))
+        open(ScenePanel(frame: CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height), screen: id, full: full, mode: .fixed, scene: scene(nil)?.id))
         savePanels()
     }
 
@@ -174,7 +188,7 @@ extension Visual {
     /// ⇧F: closes the panels, or brings them back as they were; with none to bring back, opens one.
     func togglePanels() {
         if !panels.isEmpty { closePanels(); return }
-        guard player?.current != nil else { return }
+        guard sounding else { return }
         let saved = savedPanels
         if saved.isEmpty { newPanel() } else { saved.forEach { open($0) } }
     }
@@ -239,7 +253,7 @@ extension Visual {
 
     /// The screens stay lit while a panel fills one and the music plays.
     private func keepAwake() {
-        let wanted = panels.contains { $0.full } && player?.isPlaying == true
+        let wanted = panels.contains { $0.full } && (player?.isPlaying == true || live?.onAir == true)
         if wanted, panelAwake == nil {
             panelAwake = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Visualisation")
         } else if !wanted, let token = panelAwake {
@@ -397,7 +411,12 @@ struct PanelContent: View {
         let picking = visual.panelPicker == id
         ZStack {
             Color.black
+            // One scene gives way to the next through a fade when asked, at a cut otherwise.
             SceneView(scene: panel?.shownScene, guarded: true, sharesClock: true)
+                .id(panel?.shownScene ?? visual.sceneID)
+                .transition(.opacity)
+            // Sent to black from the booth: the screen shows nothing until it is brought back.
+            Color.black.opacity(visual.dark.contains(id) ? 1 : 0).allowsHitTesting(false)
             PanelSurface(full: panel?.full == true, moved: { stirred += 1 },
                          twice: { visual.setFull(id, panel?.full != true) }, menu: { visual.panelMenu(id) })
             if panel?.showsTrack == true, words, !picking, let track = player.current {
@@ -419,11 +438,15 @@ struct PanelContent: View {
             }
         }
         .ignoresSafeArea()
+        .animation(.easeInOut(duration: visual.fades ? 0.9 : 0), value: panel?.shownScene ?? visual.sceneID)
+        .animation(.easeInOut(duration: 0.6), value: visual.dark)
         .animation(.easeInOut(duration: 0.3), value: shown)
         .animation(.easeInOut(duration: 0.4), value: words)
         .animation(.easeInOut(duration: 0.2), value: picking)
         .task(id: stirred) {
-            guard stirred > 0 else { return }
+            // While the booth drives the screens, a pointer that crosses one shows nothing on it:
+            // its menu (right click) and a double click still work.
+            guard stirred > 0, visual.live?.onAir != true else { return }
             shown = true
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled else { return }

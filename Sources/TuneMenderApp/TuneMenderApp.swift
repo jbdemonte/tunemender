@@ -24,6 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting stops the job at hand: asked first, since files are being written.
     @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // A mix being recorded is closed first: a file left open would not play.
+        AppModel.current?.booth.stopRecording()
         guard let model = AppModel.current, model.isBusy || model.transfer.isActive else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = L("A job is running")
@@ -66,6 +68,7 @@ struct TuneMenderApp: App {
                 .environmentObject(model.library)
                 .environmentObject(model.transfer)
                 .environmentObject(model.playlists)
+                .environmentObject(model.booth)
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Color.brand)
         }
@@ -382,6 +385,7 @@ struct ContentView: View {
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var visual: Visual
     @EnvironmentObject var playlists: Playlists
+    @EnvironmentObject var booth: Booth
     @Environment(\.openSettings) private var openSettings
     @State private var dropTargeted = false
 
@@ -438,6 +442,26 @@ struct ContentView: View {
                 else { model.player.visual.setStage(true, windowed: true) }
                 if wanted.hasPrefix("stage+") { model.player.visual.picker = true }
             }
+            if let wanted = environment["TUNEMENDER_SHOW"], wanted.hasPrefix("booth") {
+                // "booth" opens the mixing booth with a list on each deck, both playing; "booth:<skin>" in that skin.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                if model.library.albums.isEmpty { model.library.refresh() }
+                for _ in 0..<160 where model.library.albums.count < 3 { try? await Task.sleep(nanoseconds: 250_000_000) }
+                let parts = wanted.split(separator: ":")
+                if parts.count > 1 { model.booth.skinID = String(parts[1]) }
+                let albums = model.library.albums.sorted { $0.title < $1.title }
+                model.booth.shown = true
+                if let first = albums.dropFirst().first { model.booth.decks[0].add(first.tracks) }
+                if let second = albums.dropFirst(2).first ?? albums.first { model.booth.decks[1].add(second.tracks) }
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                model.booth.decks[0].seek(to: 21); model.booth.decks[1].seek(to: 9.4)
+                model.booth.decks[0].play()
+                if environment["TUNEMENDER_BOOTH_B"] != nil { model.booth.decks[1].play() }
+                model.booth.decks[0].marks[0] = 22.4; model.booth.decks[0].marks[2] = 24.8
+                if environment["TUNEMENDER_BOOTH_CD"] != nil { model.booth.decks[1].vinyl = false }
+                if environment["TUNEMENDER_BOOTH_HIDE"] != nil { model.booth.shown = false }
+                if environment["TUNEMENDER_BOOTH_AUTO"] != nil { model.booth.decks[0].seek(to: 52); model.booth.auto = true }
+            }
             if environment["TUNEMENDER_SHOW"] == "playlist" {
                 // Makes a playlist of the whole collection, shows it and plays it.
                 for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
@@ -469,7 +493,11 @@ struct ContentView: View {
                         .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
                     PlayerBar()
                         .disabled(model.progress?.keepsPlaying == false)
+                    BoothBar()
                 }
+                // The booth takes the whole window; what it plays goes on when it is left.
+                .overlay { if booth.shown { BoothView().transition(.opacity) } }
+                .animation(.easeInOut(duration: 0.2), value: booth.shown)
                 // A scene in full screen covers everything, the sidebar and the bar of the player included.
                 .overlay { if visual.stage { VisualStage().transition(.opacity) } }
                 .animation(.easeInOut(duration: 0.25), value: visual.stage)
@@ -789,6 +817,7 @@ struct SidebarView: View {
     @EnvironmentObject var transfer: TransferQueue
     @EnvironmentObject var meter: TransferMeter
     @EnvironmentObject var playlists: Playlists
+    @EnvironmentObject var booth: Booth
     @Environment(\.openSettings) private var openSettings
     @State private var cardTargeted = false
     /// The drive of the left column albums are being dragged over.
@@ -1001,6 +1030,21 @@ struct SidebarView: View {
                 if !library.connected.isEmpty {
                     title(L("Playlists")).padding(.top, 8)
                     SidebarPlaylists()
+                    // The mixing booth: two decks and a mixer over the whole window.
+                    Button { booth.open() } label: {
+                        HStack(spacing: 10) {
+                            SideIcon(name: "dial.medium.fill", active: booth.onAir, tint: .brand)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(L("Mixing")).font(.headline).lineLimit(1)
+                                Text(booth.onAir ? L("on air") : L("two decks and a mixer")).font(.caption).foregroundStyle(booth.onAir ? Color.brand : .secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .modifier(SideTile(active: booth.onAir, tint: .brand))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                    .help(L("The mixing booth (M)"))
                 }
 
                 title(L("Drive")).padding(.top, 8)

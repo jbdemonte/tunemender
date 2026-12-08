@@ -3,6 +3,16 @@ import AVFoundation
 import MetalKit
 import TuneMenderCore
 
+/// Whoever makes the sound when it is not the player: the scenes draw what it says was heard.
+@MainActor
+protocol LiveSound: AnyObject {
+    var onAir: Bool { get }
+    /// The last `count` frames the room heard.
+    func heard(_ count: Int) -> (left: [Float], right: [Float], rate: Double)
+    var words: (title: String, artist: String) { get }
+    var clock: (position: Double, duration: Double) { get }
+}
+
 /// Reads the samples of the track being played, around the playhead, off the main thread.
 /// The player itself is not touched: this is a second look at the same file.
 final class Analyser: @unchecked Sendable {
@@ -220,6 +230,12 @@ final class Visual: ObservableObject {
     @Published var panels: [ScenePanel] = []
     /// The panel in which a scene is being chosen.
     @Published var panelPicker: UUID?
+    /// The panels sent to black from the booth.
+    @Published var dark: Set<UUID> = []
+    /// Whether a panel goes from one scene to the next through a fade.
+    @Published var fades = UserDefaults.standard.object(forKey: "panelFades") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(fades, forKey: "panelFades") }
+    }
     var panelWindows: [UUID: PanelWindow] = [:]
     var panelWatches: [UUID: [NSObjectProtocol]] = [:]
     var panelCycled: [UUID: Date] = [:]
@@ -227,6 +243,10 @@ final class Visual: ObservableObject {
     var screensWatch: NSObjectProtocol?
 
     weak var player: Player?
+    /// The mixing booth, when it is the one making the sound: the scenes then follow what the room hears.
+    weak var live: LiveSound?
+    /// Something is there to be shown: a track in the player, or the booth on air.
+    var sounding: Bool { player?.current != nil || live?.onAir == true }
     /// The cover of the track being played, asked now and then.
     var coverSource: (() -> CGImage?)?
 
@@ -353,7 +373,7 @@ final class Visual: ObservableObject {
 
     /// `windowed` keeps the window as it is: for screen captures while developing.
     func setStage(_ on: Bool, windowed: Bool = false) {
-        guard on != stage, !on || player?.current != nil else { return }
+        guard on != stage, !on || sounding else { return }
         stage = on
         picker = false
         if on {
@@ -441,6 +461,8 @@ final class Visual: ObservableObject {
         analyser.close()
         outline = nil
         expanded = false
+        // The booth took over: the panels and the stage go on with what it plays.
+        if live?.onAir == true { syncQueueWindow(playing: false); return }
         setStage(false)
         closePanels()
         syncQueueWindow(playing: false)
@@ -469,12 +491,15 @@ final class Visual: ObservableObject {
         guard elapsed > 0.004 else { return graphics.uniforms }
         lastTick = now
 
-        let playing = player?.isPlaying == true
+        let onAir = live?.onAir == true
+        let playing = onAir || player?.isPlaying == true
         var bands = [Float](repeating: 0, count: Graphics.bands)
         var left = [Float](repeating: 0, count: Graphics.waveLength), right = left
         var loud: Float = 0
         var heard: (left: [Float], right: [Float]) = ([], [])
-        if playing, let player, let window = analyser.window(at: player.currentTime, count: spectrum.size) {
+        let window: (left: [Float], right: [Float], rate: Double)? = onAir ? live?.heard(spectrum.size)
+            : (playing ? player.flatMap { analyser.window(at: $0.currentTime, count: spectrum.size) } : nil)
+        if playing, let window {
             let mono = zip(window.left, window.right).map { ($0 + $1) * 0.5 }
             bands = spectrum.bands(mono, sampleRate: window.rate, count: Graphics.bands)
             left = Array(window.left.prefix(Graphics.waveLength))
@@ -506,14 +531,15 @@ final class Visual: ObservableObject {
             if image !== shownCover { shownCover = image; graphics.setCover(image) }
             let track = player?.current
             let title = track.map { $0.title.isEmpty ? $0.url.deletingPathExtension().lastPathComponent : $0.title } ?? ""
-            let words = [title, track?.artist ?? ""]
+            let words = onAir ? [live?.words.title ?? "", live?.words.artist ?? ""] : [title, track?.artist ?? ""]
             if words != shownWords { shownWords = words; graphics.setWords(title: words[0], artist: words[1]) }
         }
         // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
         if !panels.isEmpty, coverCheck % 30 == 2 { panelsTick(playing: playing) }
         if stage || expanded || panelFollows, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
 
-        graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(player?.currentTime ?? 0), duration: Float(player?.playhead.duration ?? 0),
+        let where_ = onAir ? live?.clock : nil
+        graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(where_?.position ?? player?.currentTime ?? 0), duration: Float(where_?.duration ?? player?.playhead.duration ?? 0),
                                               playing: playing ? 1 : 0, level: levels[0], bass: levels[1], mid: levels[2], treble: levels[3],
                                               beat: beat.pulse, flow: flow, head: Float(graphics.head), coverThere: shownCover == nil ? 0 : 1,
                                               delta: playing ? elapsed : 0, left: channels.left, right: channels.right,
