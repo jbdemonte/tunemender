@@ -265,6 +265,14 @@ public struct DeckStatus: Equatable, Sendable {
     public var peak: Float = 0
     /// Seconds of the track read from the disk so far.
     public var buffered = 0.0
+    /// A hand holds the record, pushes it or holds it back, or it is being braked.
+    public var handled = false
+    /// Grows every time the track is sent to another place or changed, and with every gesture of a hand on the
+    /// record: one that came and went between two looks is still known of.
+    public var jumps = 0
+    /// Seconds from the start of the track of what is heard at this instant: with the pitch held, the grains
+    /// the sound is made of are slid to fit one another, and sit a few milliseconds off the place counted.
+    public var heard = 0.0
 }
 
 public struct MixLevels: Equatable, Sendable {
@@ -286,6 +294,9 @@ final class DeckCore {
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
+    /// A small correction of the speed that keeps this deck in step with the other one: 0.01 is one percent faster.
+    var trim = 0.0
+    var jumps = 0
     /// Seconds a brake asked for takes, until the platter has stopped.
     var braking: Double?
     var peak: Float = 0
@@ -305,6 +316,14 @@ final class DeckCore {
     private var grainStart = 0.0
     /// Where the tempo alone would have the grain start: the slide of each grain is not carried to the next.
     private var nominal = 0.0
+    /// How far, in frames, the grains have been sitting from where the tempo put them: averaged over a few of them.
+    fileprivate var slid = 0.0
+    /// Frames between the place counted and what is heard, while the pitch is held.
+    fileprivate var lead = 0.0
+    /// Two grains overlap at every instant, the older one a hop further into its sound than the newer: weighed by
+    /// their windows over a whole grain, what is heard sits one hop of drift from the place counted. Far from its own
+    /// speed a beat is heard from both grains, a few milliseconds apart: there is then no single place to tell.
+    static let heardHops = 1.0
     fileprivate var stretching = false
 
     init(rate: Double) {
@@ -323,7 +342,7 @@ final class DeckCore {
 
     func load(_ new: TrackSamples?) {
         samples = new
-        position = 0; speed = 0; playing = false; ended = false; scratching = false; nudge = 0; braking = nil
+        position = 0; speed = 0; playing = false; ended = false; scratching = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
     }
@@ -340,7 +359,10 @@ final class DeckCore {
         }
         let step = self.step
         let direction: Double = settings.reverse ? -1 : 1
-        let wanted = scratching ? scratchSpeed : (playing ? (settings.tempo + nudge) * direction : 0)
+        // The speed the hand asked for, and the one played: the correction that keeps two decks in step is so small
+        // that it must not decide, by itself, whether the pitch is held by grains or the record simply read.
+        let asked = settings.tempo + nudge
+        let wanted = scratching ? scratchSpeed : (playing ? asked * (1 + trim) * direction : 0)
         // A hand on the record is followed at once; the motor takes its time.
         let stop = braking ?? settings.stopTime
         let quick = 1 - exp(-1 / (0.006 * rate))
@@ -349,7 +371,7 @@ final class DeckCore {
         let loop = settings.loop.map { ($0.lowerBound * samples.rate, $0.upperBound * samples.rate) }
         let settled = abs(speed - wanted) < 0.0005
         // Once the grains run, a tempo that moves is followed by them: going back to the plain reading would click.
-        let stretch = settings.keylock && playing && !scratching && (settled || stretching) && wanted > 0.2 && abs(wanted - 1) > 0.002
+        let stretch = settings.keylock && playing && !scratching && (settled || stretching) && wanted > 0.2 && abs(asked - 1) > 0.002
 
         if stretch {
             if !stretching { begin(samples, at: position, step: step) }
@@ -361,6 +383,9 @@ final class DeckCore {
                 phase += 1
             }
             position = nominal + Double(phase) * step * wanted
+            // Inside a grain the sound is read at its own speed while the place counted moves at the tempo: what is
+            // heard runs ahead of it when the tempo is slowed, behind when it is raised.
+            lead = slid + DeckCore.heardHops * Double(DeckCore.hop) * step * (1 - wanted)
             speed = wanted
         } else {
             stretching = false
@@ -393,6 +418,7 @@ final class DeckCore {
 
     private func begin(_ samples: TrackSamples, at start: Double, step: Double) {
         stretching = true
+        slid = 0
         grainStart = start
         nominal = start
         fill(newer, samples, from: start, step: step)
@@ -438,6 +464,7 @@ final class DeckCore {
             offset += 4
         }
         grainStart = max(0, target + Double(best))
+        slid += (Double(best) - slid) * 0.15
         fill(newer, samples, from: grainStart, step: step)
         phase = 0
     }
@@ -528,7 +555,7 @@ public final class MixEngine: @unchecked Sendable {
             core.braking = nil
             if playing { core.ended = false }
             // Started by the booth itself, on a beat: at full speed at once, whatever the platter.
-            if playing, atSpeed { core.speed = (core.settings.tempo + core.nudge) * (core.settings.reverse ? -1 : 1) }
+            if playing, atSpeed { core.speed = (core.settings.tempo + core.nudge) * (1 + core.trim) * (core.settings.reverse ? -1 : 1) }
         }
     }
 
@@ -539,6 +566,7 @@ public final class MixEngine: @unchecked Sendable {
             guard let samples = core.samples else { return }
             core.position = min(max(0, seconds * samples.rate), Double(samples.frames))
             core.ended = false
+            core.jumps += 1
             // A jump while the pitch is held starts its grains anew.
             core.load(position: core.position)
         }
@@ -548,16 +576,18 @@ public final class MixEngine: @unchecked Sendable {
     public func scratch(_ deck: Int, touching: Bool, speed: Double = 0) {
         lock.withLock {
             decks[deck].scratching = touching && decks[deck].samples != nil
+            // A hand has it: what kept it in step lets go on this very sample, not at the next look of the booth.
+            if touching { decks[deck].jumps += 1; decks[deck].trim = 0 }
             decks[deck].scratchSpeed = speed
         }
     }
 
     /// Pushes or holds the record a little while it plays, to bring two beats together.
-    public func nudge(_ deck: Int, by amount: Double) { lock.withLock { decks[deck].nudge = amount } }
+    public func nudge(_ deck: Int, by amount: Double) { lock.withLock { decks[deck].nudge = amount; if amount != 0 { decks[deck].jumps += 1; decks[deck].trim = 0 } } }
 
     /// Stops the record as a hand on the stop button of a turntable does: it slows down for `seconds`.
     public func brake(_ deck: Int, over seconds: Double) {
-        lock.withLock { decks[deck].braking = seconds; decks[deck].playing = false }
+        lock.withLock { decks[deck].braking = seconds; decks[deck].playing = false; decks[deck].jumps += 1; decks[deck].trim = 0 }
     }
 
     /// Throws the record backwards: it spins back fast, slows down and stops.
@@ -565,18 +595,27 @@ public final class MixEngine: @unchecked Sendable {
         lock.withLock {
             let core = decks[deck]
             guard core.samples != nil else { return }
-            core.playing = false; core.speed = -5; core.braking = 1.1
+            core.playing = false; core.speed = -5; core.braking = 1.1; core.jumps += 1
         }
     }
 
-    public func status(_ deck: Int) -> DeckStatus {
-        lock.withLock {
-            let core = decks[deck]
-            guard let samples = core.samples else { return DeckStatus() }
-            return DeckStatus(loaded: true, position: core.position / samples.rate, duration: samples.duration, speed: core.speed,
-                              playing: core.playing, ended: core.ended, peak: core.peak, buffered: Double(samples.filled) / samples.rate)
-        }
+    public func status(_ deck: Int) -> DeckStatus { lock.withLock { read(deck) } }
+
+    /// Both decks at the same instant: two looks one after the other would put them apart by the time between the two.
+    public func statuses() -> [DeckStatus] { lock.withLock { [read(0), read(1)] } }
+
+    private func read(_ deck: Int) -> DeckStatus {
+        let core = decks[deck]
+        guard let samples = core.samples else { return DeckStatus(jumps: core.jumps) }
+        return DeckStatus(loaded: true, position: core.position / samples.rate, duration: samples.duration, speed: core.speed,
+                          playing: core.playing, ended: core.ended, peak: core.peak, buffered: Double(samples.filled) / samples.rate,
+                          handled: core.scratching || core.nudge != 0 || core.braking != nil, jumps: core.jumps,
+                          heard: (core.position + (core.stretching ? core.lead : 0)) / samples.rate)
     }
+
+    /// Plays a deck a touch faster or slower to keep its beats on those of the other one, without touching its tempo
+    /// slider: never more than 1.5 %.
+    public func setTrim(_ deck: Int, _ trim: Double) { lock.withLock { decks[deck].trim = min(0.015, max(-0.015, trim)) } }
 
     public var meters: MixLevels { lock.withLock { levels } }
 

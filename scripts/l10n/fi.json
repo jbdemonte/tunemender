@@ -1162,7 +1162,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Tartu nuppiin ja liu'uta, hitaasti häivytystä varten. Kaksoisnapsauta keskittääksesi. Tarttuminen automaattisen siirtymän aikana antaa ohjat sinulle.",
   "Take its cap and slide it. Double-click to put it back to full.": "Tartu nuppiin ja liu'uta. Kaksoisnapsauta palauttaaksesi täyteen.",
   "Take the crossfader at any moment to finish by hand.": "Tartu crossfaderiin milloin tahansa lopettaaksesi käsin.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Ottaa toisen dekin tempon, jotta kappaleet voi laittaa päällekkäin. “Sama tempo” kertoo, että nopeudet täsmäävät; “Samassa tahdissa” että myös iskut osuvat yhteen.",
   "Tempo of the track": "Kappaleen tempo",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Koppi selitettynä alusta: musiikin laittaminen dekeille, kappaleesta toiseen siirtyminen, kuulokkeet.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Koppi soittaa itse: kunkin kappaleen lopussa se siirtyy toiselle dekille ja lataa listojen seuraavan kappaleen.",
@@ -1249,6 +1248,18 @@
   "½ and 2× make the loop shorter or longer.": "½ ja 2× tekevät loopista lyhyemmän tai pidemmän.",
   "“%@” ends in 30 seconds": "“%@” päättyy 30 sekunnin kuluttua",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "“Häivyttää” siirtyy pehmeästi dekiltä toiselle. “Leikkaa” avaa dekin heti, scratchaamista varten.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ ja ↓ selaavat kappaleita; ⇧← ja ⇧→ laittavat valitun A:lle tai B:lle; ↩ lisää sen seuraavaksi soitettaviin."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ ja ↓ selaavat kappaleita; ⇧← ja ⇧→ laittavat valitun A:lle tai B:lle; ↩ lisää sen seuraavaksi soitettaviin.",
+  "Both decks are playing.": "Molemmat dekit soivat.",
+  "Deck %@ is getting ready…": "Dekki %@ valmistautuu…",
+  "Deck %@ is ready.": "Dekki %@ on valmis.",
+  "Follow the beat": "Seuraa tahtia",
+  "Mix to %@": "Miksaa dekille %@",
+  "On %@": "%@:lle",
+  "Play would start it over deck %@.": "Toista käynnistäisi sen dekin %@ päälle.",
+  "Realign": "Kohdista",
+  "Started, it will be heard in the room too.": "Käynnistettynä se kuuluu myös huoneessa.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Ottaa toisen dekin tempon ja pitää iskunsa sen iskujen kohdalla. “Sama tempo” kertoo, että nopeudet täsmäävät; “Samassa tahdissa” että myös iskut osuvat yhteen; “Kohdista” että ne ovat ajautuneet liian kauas toisistaan ja että painallus tuo ne takaisin.",
+  "The crossfader chooses which one is heard.": "Crossfader valitsee, kumpi kuuluu.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Kun Sync palaa, dekki soi hivenen nopeammin tai hitaammin, ei koskaan yli 1,5 %, jotta sen iskut pysyvät toisen dekin iskujen kohdalla. Sammuta se, jos korvasi sanoo, että iskut olivat paremmin ilman."
  }
 }

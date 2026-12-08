@@ -1131,7 +1131,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Nắm nút và kéo, kéo chậm để mờ dần. Bấm đúp để về giữa. Nắm nó trong lúc chuyển bài tự động thì bạn lấy lại quyền điều khiển.",
   "Take its cap and slide it. Double-click to put it back to full.": "Nắm nút và kéo. Bấm đúp để về mức tối đa.",
   "Take the crossfader at any moment to finish by hand.": "Nắm crossfader bất cứ lúc nào để kết thúc bằng tay.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Lấy tempo của deck kia, để hai bài có thể chồng lên nhau. “Cùng tempo” nghĩa là tốc độ khớp nhau; “Đúng nhịp” nghĩa là các nhịp cũng trùng nhau.",
   "Tempo of the track": "Tempo của bài",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Bàn mix được giải thích từ đầu: đặt nhạc lên các deck, chuyển từ bài này sang bài kế, tai nghe.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Bàn mix tự phát: hết mỗi bài thì chuyển sang deck kia, rồi nạp bài kế trong các danh sách.",
@@ -1218,6 +1217,18 @@
   "½ and 2× make the loop shorter or longer.": "½ và 2× làm loop ngắn hơn hoặc dài hơn.",
   "“%@” ends in 30 seconds": "“%@” kết thúc sau 30 giây",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "“Mờ dần” chuyển êm từ deck này sang deck kia. “Cắt” mở một deck ngay lập tức, để scratch.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ và ↓ dạo qua các bài; ⇧← và ⇧→ đặt bài đã chọn lên A hoặc B; ↩ thêm nó vào bài phát tiếp theo."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ và ↓ dạo qua các bài; ⇧← và ⇧→ đặt bài đã chọn lên A hoặc B; ↩ thêm nó vào bài phát tiếp theo.",
+  "Both decks are playing.": "Cả hai deck đang phát.",
+  "Deck %@ is getting ready…": "Deck %@ đang chuẩn bị…",
+  "Deck %@ is ready.": "Deck %@ đã sẵn sàng.",
+  "Follow the beat": "Theo nhịp",
+  "Mix to %@": "Mix sang %@",
+  "On %@": "Lên %@",
+  "Play would start it over deck %@.": "“Phát” sẽ bật nó chồng lên deck %@.",
+  "Realign": "Căn lại",
+  "Started, it will be heard in the room too.": "Khi đã phát, nó cũng sẽ được nghe trong phòng.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Lấy tempo của deck kia và giữ nhịp của nó trùng với nhịp của deck đó. “Cùng tempo” nghĩa là tốc độ khớp nhau; “Đúng nhịp” nghĩa là các nhịp cũng trùng nhau; “Căn lại” nghĩa là chúng đã lệch quá xa, và bấm một lần sẽ đưa chúng về lại.",
+  "The crossfader chooses which one is heard.": "Crossfader chọn deck nào được nghe.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Khi Sync đang sáng, deck được phát nhanh hoặc chậm hơn một chút, không bao giờ quá 1,5%, để nhịp của nó luôn trùng với nhịp của deck kia. Hãy tắt đi nếu tai bạn thấy cứ để nguyên nhịp thì hay hơn."
  }
 }

@@ -476,6 +476,32 @@ struct ContentView: View {
                     HintCenter.shared.shown = (HintText(title: L("Cue: the starting point"), what: L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
                                                         how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(.cueA)), CGRect(x: 150, y: 520, width: 64, height: 48))
                 }
+                if environment["TUNEMENDER_BOOTH_PHASE"] != nil {
+                    // The same track on both decks, Sync lit on B, and B pushed 40 ms away three times: what is left of the gap is told.
+                    let booth = model.booth, a = booth.decks[0], b = booth.decks[1]
+                    if let first = albums.dropFirst().first { b.put(first.tracks, option: true) }
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    a.seek(to: 5); b.seek(to: 5); a.play(); b.play()
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    // Checked with the correction on, whatever was chosen in the settings, and put back as it was.
+                    let chosen = booth.follows
+                    booth.follows = true
+                    b.sync()
+                    var held = true
+                    for round in 1...6 {
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        b.seek(to: b.status.position - 0.040)
+                        try? await Task.sleep(nanoseconds: 8_000_000_000)
+                        // Nothing to measure is a failure too: a track that ended or a tempo that was not found proves nothing.
+                        guard let gap = b.follow.gap else { print("BOOTH PHASE \(round): nothing to measure"); held = false; continue }
+                        if abs(gap) > 0.008 || b.syncState != .locked { held = false }
+                        print(String(format: "BOOTH PHASE %d: %.1f ms left, state %@", round, gap * 1000, "\(b.syncState)"))
+                    }
+                    booth.follows = chosen
+                    print(held ? "BOOTH PHASE: held through 6 pushes of 40 ms" : "BOOTH PHASE FAILED")
+                    fflush(stdout)
+                    if !held { exit(1) }
+                }
                 if environment["TUNEMENDER_BOOTH_CHECK"] != nil {
                     // What is shown must never change what is heard: every way of showing the booth is gone through, and the sound settings compared.
                     let booth = model.booth
@@ -493,6 +519,8 @@ struct ContentView: View {
                     print(same ? "BOOTH CHECK: sound settings unchanged through \(8) displays" : "BOOTH CHECK FAILED: the display changed the sound")
                     print("BOOTH DROPOUTS: \(booth.audio.dropouts)")
                     fflush(stdout)
+                    // Told to whoever runs the check, not only to whoever reads it.
+                    if !same { exit(1) }
                 }
             }
             if environment["TUNEMENDER_SHOW"] == "playlist" {

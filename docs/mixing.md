@@ -15,7 +15,10 @@ turned off in the settings of the booth; they still come while the Option key is
 1. At the bottom, in **Music**, find a track and click **A** beside it (or drag it onto the left
    deck). Press **Play**.
 2. Find the next track and click **B**.
-3. Click **Mix now**. Deck B comes in, the crossfader goes across by itself, and deck A stops.
+3. Deck B says it is ready: click **Mix to B** on it (the same button sits on the line between
+   the decks and the music). Deck B comes in, the crossfader goes across by itself, and deck A
+   stops. Pressing Play on B instead starts it over A: both play, and the crossfader chooses
+   which one is heard.
 
 That is all. The line between the decks and the music always says what is going to happen:
 which track comes next, how (on the beat when the two tempos are close, as a simple fade
@@ -40,7 +43,8 @@ collection, an album, an artist, a genre, a playlist, or what was **already play
 - Type a few letters in the search (`⌘F`).
 - Click the name of a column to sort.
 - **A** or **B**, when the pointer is on a row, puts the track on that deck. A double click puts
-  it on the deck that is not playing. It can also be dragged onto a deck or a list.
+  it on the deck that is not playing. It can also be dragged onto a deck or a list. `⌘` click
+  or `⇧` click takes several rows: dragged, they go together.
 - From the keyboard: `↑` `↓` walk through, `⇧←` and `⇧→` put on A or B, `↩` adds to what plays
   next.
 - **Find the tempos** reads the tracks listed (500 at most) to fill the BPM column ahead of
@@ -58,7 +62,7 @@ The decks play MP3, M4A, FLAC and WAV.
 
 The line has three commands:
 
-- **Mix now**: the transition starts at once.
+- **Mix now** (“Mix to B” once the booth knows where it goes): the transition starts at once.
 - **At the end of the track**: one transition, when the track nears its end.
 - **Auto mix**: the booth plays by itself, from one deck to the other, taking what comes next
   from the lists.
@@ -83,7 +87,12 @@ you if nothing is ready to follow.
 - **The tempo of a track** is found the first time it is loaded, then kept. If it is read twice
   too fast or too slow, or if the beats fall beside the kick, right-click the tempo.
 - **Sync** takes the tempo of the other deck. The button says where things stand: “Same tempo”
-  when the speeds match, “In step” when the beats fall together too.
+  when the speeds match, “In step” when the beats fall together too. While it is lit the deck
+  is kept on the beat of the other one: it is played a touch faster or slower, never more than
+  1.5 %, and never while your hand is on the record. If the two come too far apart the button
+  says “Realign”, and a press brings them back. It follows the tempo the app has found: when
+  that tempo is wrong, so is the result, and “Follow the beat” can be switched off in the
+  settings of the booth.
 - Under the title, small labels say what the deck is doing: playing, **in the room** (told from
   what is set: it plays, and its volume and the crossfader let it through), in the headphones,
   up next.

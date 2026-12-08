@@ -1193,7 +1193,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Prinde butonul și glisează-l, încet pentru o estompare. Dublu clic pentru a-l centra. Dacă îl iei în timpul unei tranziții automate, preiei controlul.",
   "Take its cap and slide it. Double-click to put it back to full.": "Prinde butonul și glisează-l. Dublu clic pentru a-l readuce la maxim.",
   "Take the crossfader at any moment to finish by hand.": "Ia crossfaderul oricând pentru a termina manual.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Preia tempo-ul celuilalt deck, pentru ca cele două piese să poată fi suprapuse. „Același tempo” spune că vitezele se potrivesc; „În ritm” că și beats-urile cad împreună.",
   "Tempo of the track": "Tempo-ul piesei",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Cabina explicată de la început: punerea muzicii pe deckuri, trecerea de la o piesă la alta, căștile.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Cabina redă singură: la sfârșitul fiecărei piese trece la celălalt deck, apoi încarcă următoarea piesă din liste.",
@@ -1280,6 +1279,18 @@
   "½ and 2× make the loop shorter or longer.": "½ și 2× fac bucla mai scurtă sau mai lungă.",
   "“%@” ends in 30 seconds": "„%@” se termină în 30 de secunde",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "„Estompează” trece lin de la un deck la celălalt. „Taie” deschide imediat un deck, pentru scratching.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ și ↓ parcurg piesele; ⇧← și ⇧→ pun piesa aleasă pe A sau B; ↩ o adaugă la ce se redă mai departe."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ și ↓ parcurg piesele; ⇧← și ⇧→ pun piesa aleasă pe A sau B; ↩ o adaugă la ce se redă mai departe.",
+  "Both decks are playing.": "Ambele deckuri redau.",
+  "Deck %@ is getting ready…": "Deck %@ se pregătește…",
+  "Deck %@ is ready.": "Deck %@ este gata.",
+  "Follow the beat": "Urmează ritmul",
+  "Mix to %@": "Mixează spre %@",
+  "On %@": "Pe %@",
+  "Play would start it over deck %@.": "„Redă” l-ar porni peste deckul %@.",
+  "Realign": "Realiniază",
+  "Started, it will be heard in the room too.": "Pornit, se va auzi și în sală.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Preia tempo-ul celuilalt deck și își ține beats-urile pe ale acestuia. „Același tempo” spune că vitezele se potrivesc; „În ritm” că și beats-urile cad împreună; „Realiniază” că s-au îndepărtat prea mult și că o apăsare le aduce înapoi.",
+  "The crossfader chooses which one is heard.": "Crossfaderul alege care se aude.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Cât timp Sync este aprins, deckul este redat puțin mai repede sau mai încet, niciodată cu mai mult de 1,5 %, pentru ca beats-urile lui să rămână pe ale celuilalt deck. Stinge-l dacă urechea îți spune că beats-urile erau mai bine lăsate în pace."
  }
 }

@@ -1162,7 +1162,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Ta tag i dess knapp och skjut den, långsamt för en tonövergång. Dubbelklicka för att centrera den. Tar du den under en automatisk övergång får du kontrollen.",
   "Take its cap and slide it. Double-click to put it back to full.": "Ta tag i dess knapp och skjut den. Dubbelklicka för att sätta tillbaka den på full.",
   "Take the crossfader at any moment to finish by hand.": "Ta crossfadern när som helst för att avsluta för hand.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Tar över det andra däckets tempo, så att de två låtarna kan läggas över varandra. ”Samma tempo” säger att farten stämmer; ”I takt” att taktslagen också faller ihop.",
   "Tempo of the track": "Låtens tempo",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Båset förklarat från början: att lägga musik på däcken, att gå från en låt till nästa, hörlurarna.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Båset spelar av sig självt: i slutet av varje låt går det över till det andra däcket och laddar sedan nästa låt i listorna.",
@@ -1249,6 +1248,18 @@
   "½ and 2× make the loop shorter or longer.": "½ och 2× gör loopen kortare eller längre.",
   "“%@” ends in 30 seconds": "”%@” slutar om 30 sekunder",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "”Tonar” går mjukt från det ena däcket till det andra. ”Klipper” öppnar ett däck direkt, för scratching.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ och ↓ går igenom låtarna; ⇧← och ⇧→ lägger den valda på A eller B; ↩ lägger till den i det som spelas härnäst."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ och ↓ går igenom låtarna; ⇧← och ⇧→ lägger den valda på A eller B; ↩ lägger till den i det som spelas härnäst.",
+  "Both decks are playing.": "Båda däcken spelar.",
+  "Deck %@ is getting ready…": "Däck %@ förbereds…",
+  "Deck %@ is ready.": "Däck %@ är redo.",
+  "Follow the beat": "Följ takten",
+  "Mix to %@": "Mixa till %@",
+  "On %@": "På %@",
+  "Play would start it over deck %@.": "”Spela upp” skulle starta det ovanpå däck %@.",
+  "Realign": "Rätta in",
+  "Started, it will be heard in the room too.": "När det startats hörs det också i rummet.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Tar över det andra däckets tempo och håller sina taktslag på det däckets. ”Samma tempo” säger att farten stämmer; ”I takt” att taktslagen också faller ihop; ”Rätta in” att de har glidit för långt isär, och att ett tryck för ihop dem igen.",
+  "The crossfader chooses which one is heard.": "Crossfadern avgör vilket som hörs.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Så länge Sync lyser spelas däcket en aning snabbare eller långsammare, aldrig mer än 1,5 %, så att dess taktslag ligger kvar på det andra däckets. Stäng av det om örat säger dig att taktslagen var bättre orörda."
  }
 }

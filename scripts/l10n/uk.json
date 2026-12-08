@@ -1224,7 +1224,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Візьміться за ручку й рухайте, повільно для плавного переходу. Подвійний клік — по центру. Якщо взятися під час автоматичного переходу, керування переходить до вас.",
   "Take its cap and slide it. Double-click to put it back to full.": "Візьміться за ручку й рухайте. Подвійний клік — повернути на максимум.",
   "Take the crossfader at any moment to finish by hand.": "У будь-який момент візьміться за кросфейдер, щоб закінчити вручну.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Бере темп іншої деки, щоб два треки можна було накладати один на одного. «Той самий темп» — швидкості збіглися; «У такт» — збіглися ще й удари.",
   "Tempo of the track": "Темп треку",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Пульт, пояснений з самого початку: як ставити музику на деки, переходити від треку до треку, користуватися навушниками.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Пульт грає сам: наприкінці кожного треку він переходить на іншу деку, потім завантажує наступний трек зі списків.",
@@ -1311,6 +1310,18 @@
   "½ and 2× make the loop shorter or longer.": "½ і 2× роблять loop коротшим або довшим.",
   "“%@” ends in 30 seconds": "«%@» закінчиться за 30 секунд",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "«Плавно» переходить з однієї деки на іншу плавно. «Ріже» одразу відкриває деку, для скретчингу.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ і ↓ ходять по треках; ⇧← і ⇧→ ставлять вибраний на A або B; ↩ додає його до наступних."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ і ↓ ходять по треках; ⇧← і ⇧→ ставлять вибраний на A або B; ↩ додає його до наступних.",
+  "Both decks are playing.": "Обидві деки грають.",
+  "Deck %@ is getting ready…": "Дека %@ готується…",
+  "Deck %@ is ready.": "Дека %@ готова.",
+  "Follow the beat": "Слідувати ударам",
+  "Mix to %@": "Перехід на %@",
+  "On %@": "На %@",
+  "Play would start it over deck %@.": "«Відтворити» запустить її поверх деки %@.",
+  "Realign": "Вирівняти",
+  "Started, it will be heard in the room too.": "Після запуску її буде чути й у залі.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Бере темп іншої деки й тримає свої удари на її ударах. «Той самий темп» — швидкості збіглися; «У такт» — збіглися ще й удари; «Вирівняти» — удари надто розійшлися, і натискання поверне їх на місце.",
+  "The crossfader chooses which one is heard.": "Кросфейдер вибирає, яку з них чути.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Поки Sync світиться, дека грає трохи швидше або повільніше, але не більш ніж на 1,5 %, щоб її удари залишалися на ударах іншої деки. Вимкніть його, якщо слух підказує, що удари краще було не чіпати."
  }
 }

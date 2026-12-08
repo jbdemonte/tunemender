@@ -235,8 +235,8 @@ struct BoothView: View {
         case .cueB: down ? b.cueDown() : b.cueUp()
         case .playA: if down { a.toggle() }
         case .playB: if down { b.toggle() }
-        case .syncA: if down { if a.synced { a.synced = false } else { a.sync() } }
-        case .syncB: if down { if b.synced { b.synced = false } else { b.sync() } }
+        case .syncA: if down { a.syncPressed() }
+        case .syncB: if down { b.syncPressed() }
         case .loopA: if down { a.toggleLoop() }
         case .loopB: if down { b.toggleLoop() }
         case .slowA: booth.engine.nudge(0, by: down ? -0.06 : 0)
@@ -409,6 +409,8 @@ struct DeckView: View {
                     if !outer { tempo(tint) } else { phones(tint) }
                     VStack(spacing: 6 * k) {
                         overview.frame(height: 34 * k)
+                        nextStep(tint)
+                        // The record gives its room to what is said above it: the deck keeps its height, and stays level with the other.
                         platter.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     if outer { tempo(tint) } else { phones(tint) }
@@ -434,6 +436,43 @@ struct DeckView: View {
             let forced = NSEvent.modifierFlags.contains(.option)
             library.dropped(providers) { tracks in deck.put(tracks, option: forced) }
             return true
+        }
+    }
+
+    /// On the deck that waits while the other one has the room: what to do next, and the button that does it.
+    private func nextStep(_ tint: Color) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            if let waiting = booth.waiting(deck) {
+                let other = booth.decks[1 - deck.number]
+                let title: String = { switch waiting {
+                case .ready, .queued: return L("Deck %@ is ready.", deck.letter)
+                case .reading, .preparing: return L("Deck %@ is getting ready…", deck.letter)
+                case .blocked(let why): return why
+                } }()
+                // Sent to the headphones and open to the room: started, it would not stay in the headphones.
+                let both = deck.pfl && booth.phonesOn && booth.through(deck) > 0.004
+                let blocked: Bool = { if case .blocked = waiting { return true }; return false }()
+                let note = blocked ? "" : both ? L("Started, it will be heard in the room too.") : waiting == .ready ? L("Play would start it over deck %@.", other.letter) : ""
+                HStack(spacing: 8 * k) {
+                    VStack(alignment: .leading, spacing: 1 * k) {
+                        Text(title).font(.system(size: 13 * k, weight: .bold, design: skin.design)).foregroundStyle(skin.text)
+                            .lineLimit(note.isEmpty ? 3 : 1).minimumScaleFactor(0.75)
+                        if !note.isEmpty { Text(note).font(.system(size: 10.5 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(2).minimumScaleFactor(0.8) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if waiting == .ready || waiting == .reading || waiting == .queued {
+                        Pad(label: L("Mix to %@", deck.letter), symbol: "bolt.fill", tint: tint, lit: true, width: 140, height: 34, fontSize: 12.5) { booth.mixNow() }
+                            .hint(L("Mix to %@", deck.letter), L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
+                                  how: L("Take the crossfader at any moment to finish by hand."), key: BoothKeys.name(.mix))
+                    } else if waiting == .preparing {
+                        Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, width: 110, height: 34) { booth.cancelTransition() }
+                    }
+                }
+                .padding(.horizontal, 8 * k)
+                .frame(height: 44 * k)
+                .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(tint.opacity(0.12)))
+                .overlay(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).strokeBorder(tint.opacity(0.5), lineWidth: 1))
+            }
         }
     }
 
@@ -653,12 +692,12 @@ struct DeckView: View {
                           how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(deck.number == 0 ? .cueA : .cueB))
                 Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, lit: deck.playing, width: 72, height: 48, fontSize: 19) { deck.toggle() }
                     .hint(L("Play or pause"), L("Starts the track of this deck, or stops it where it is."), key: BoothKeys.name(deck.number == 0 ? .playA : .playB))
-                Pad(label: sync == .locked ? L("In step") : sync == .tempo ? L("Same tempo") : L("Sync"), symbol: sync == .locked ? "checkmark" : nil, tint: tint, lit: deck.synced, width: 104, height: 48, fontSize: 13) {
-                    if deck.synced { deck.synced = false } else { deck.sync() }
+                Pad(label: sync == .locked ? L("In step") : sync == .lost ? L("Realign") : sync == .tempo ? L("Same tempo") : L("Sync"), symbol: sync == .locked ? "checkmark" : sync == .lost ? "arrow.triangle.2.circlepath" : nil, tint: tint, lit: deck.synced, width: 104, height: 48, fontSize: 13) {
+                    deck.syncPressed()
                 }
                 .opacity(sync == .unavailable ? 0.45 : 1)
                 .hint(L("Sync"), sync == .unavailable ? L("Not possible yet: the tempo of one of the two tracks is not known.")
-                                                       : L("Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too."),
+                                                       : L("Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back."),
                       how: L("Press again to give the tempo back to the slider."), key: BoothKeys.name(deck.number == 0 ? .syncA : .syncB))
                 Spacer(minLength: 0)
                 if !booth.simple {
@@ -825,7 +864,8 @@ struct TransitionBar: View {
                         .hint(L("Cancel"), running ? L("Comes back to the deck that was leaving, in a one-second fade. If that deck has reached its end, the transition goes on to its own end.")
                                                     : L("Drops the transition asked for: the track plays on, nothing else happens."))
                 }
-                Pad(label: L("Mix now"), symbol: "bolt.fill", tint: skin.accent, width: 150, height: 36, fontSize: 13) { booth.mixNow() }
+                // It says where it goes as soon as that is known, as the button on the deck that waits does.
+                Pad(label: booth.incoming.map { L("Mix to %@", $0.letter) } ?? L("Mix now"), symbol: "bolt.fill", tint: skin.accent, width: 164, height: 36, fontSize: 13) { booth.mixNow() }
                     .disabled(obstacle != nil || running)
                     .hint(L("Mix now"), obstacle ?? L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
                           how: obstacle == nil ? L("Take the crossfader at any moment to finish by hand.") : "", key: BoothKeys.name(.mix))

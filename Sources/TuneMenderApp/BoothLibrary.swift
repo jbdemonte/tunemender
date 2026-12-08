@@ -454,7 +454,10 @@ struct BoothLibraryView: View {
 
     // MARK: Columns
 
-    private let tempoWidth: CGFloat = 54, lengthWidth: CGFloat = 50, stateWidth: CGFloat = 86, sendWidth: CGFloat = 64
+    private let tempoWidth: CGFloat = 54, lengthWidth: CGFloat = 50, stateWidth: CGFloat = 86
+    /// With room to spare, the two buttons of the chosen row say where they send the track.
+    private var named: Bool { tableWidth >= 620 }
+    private var sendWidth: CGFloat { named ? 116 : 64 }
 
     private func heading(_ title: String, _ column: BoothLibrary.Column, width: CGFloat? = nil, trailing: Bool = false) -> some View {
         HStack(spacing: 3) {
@@ -534,14 +537,14 @@ struct BoothLibraryView: View {
             // Their room is kept on every row, so that nothing moves when they show.
             HStack(spacing: 4 * k) {
                 ForEach(booth.decks, id: \.number) { deck in
-                    Pad(label: deck.letter, tint: skin.tint(deck.number), width: 30, height: 28, fontSize: 13) { library.chosen = track.id; deck.put([track]) }
+                    Pad(label: named && on ? L("On %@", deck.letter) : deck.letter, tint: skin.tint(deck.number), width: named && on ? 56 : 30, height: 28, fontSize: named && on ? 12 : 13) { library.chosen = track.id; deck.put([track]) }
                         .accessibilityLabel(L("Put on deck %@", deck.letter))
                         // Tab reaches the two buttons of the chosen row; Return or the space bar presses the one that holds the keyboard.
                         .modifier(PadFocus(on: on, number: deck.number, focus: $padFocus))
                         .overlay { if on, padFocus == deck.number { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.text, lineWidth: 2) } }
                 }
             }
-            .frame(width: sendWidth * k)
+            .frame(width: sendWidth * k, alignment: .trailing)
             .opacity(pointed || on ? 1 : 0)
         }
         .padding(.horizontal, 6 * k)

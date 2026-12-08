@@ -270,4 +270,185 @@ final class MixEngineTests: XCTestCase {
         XCTAssertEqual(ring.read(left: &left, right: &right, count: 4), 1)
         XCTAssertEqual(left, [7, 0, 0, 0], "silence where nothing was written yet")
     }
+
+    // MARK: Kept in step
+
+    /// A track of clicks, one every beat.
+    private func clicks(bpm: Double, seconds: Double = 30, rate: Double = 44_100) -> TrackSamples {
+        let count = Int(seconds * rate), period = 60 / bpm * rate
+        let samples = TrackSamples(rate: rate, capacity: count)
+        let wave = (0..<count).map { index -> Float in
+            let into = Double(index).truncatingRemainder(dividingBy: period)
+            return into < 200 ? Float(sin(into * 0.3)) * 0.8 : 0
+        }
+        wave.withUnsafeBufferPointer { samples.append(left: $0.baseAddress!, right: $0.baseAddress!, count: count) }
+        samples.finish()
+        return samples
+    }
+
+    /// Two decks in step, the second pushed 40 ms late once they play, and led back by the follower. What is left of
+    /// the gap is measured on the sound: only the follower is let into the room, and each of its clicks is set against
+    /// the place the leader, read plainly at its own speed, had reached when it sounded.
+    private func gapAfterFollowing(keylock: Bool, tempo: Double) -> (gap: Double, most: Double) {
+        let engine = MixEngine(sampleRate: 44_100)
+        let leaderGrid = BeatGrid(bpm: 120, first: 0), followerGrid = BeatGrid(bpm: 120 / tempo, first: 0)
+        engine.load(0, clicks(bpm: 120)); engine.load(1, clicks(bpm: 120 / tempo))
+        // The leader turns but is not let through: only the follower is in what is rendered.
+        engine.update(0) { $0.startTime = 0; $0.stopTime = 0; $0.fader = 0 }
+        engine.update(1) { $0.tempo = tempo; $0.keylock = keylock; $0.startTime = 0; $0.stopTime = 0 }
+        engine.update { $0.crossfader = 1 }
+        engine.seek(0, to: 2); engine.seek(1, to: 2 * tempo)
+        engine.setPlaying(0, true, atSpeed: true); engine.setPlaying(1, true, atSpeed: true)
+        _ = run(engine, seconds: 1)
+        engine.seek(1, to: engine.status(1).position - 0.040 * tempo)
+        var follow = BeatFollower(), now = 0.0, most = 0.0
+        var heard = [Float](), leaderAt = [Double]()
+        for _ in 0..<240 {
+            let states = engine.statuses()
+            var decks = [BeatFollower.Deck(), BeatFollower.Deck()]
+            for deck in 0..<2 {
+                decks[deck].position = states[deck].heard; decks[deck].speed = states[deck].speed
+                decks[deck].playing = states[deck].playing
+                decks[deck].handled = states[deck].handled; decks[deck].jumps = states[deck].jumps
+            }
+            decks[0].grid = leaderGrid; decks[1].grid = followerGrid; decks[1].tempo = tempo
+            let trim = follow.step(now: now, follower: decks[1], leader: decks[0])
+            most = max(most, abs(trim))
+            engine.setTrim(1, trim)
+            let start = states[0].position * 44_100
+            let block = run(engine, seconds: 0.05, block: 441).main
+            for index in block.indices { leaderAt.append(start + Double(index)) }
+            heard += block
+            now += 0.05
+        }
+        // The last three seconds: around each beat of the leader, where the loudest of the follower fell.
+        let period = 22_050.0
+        var worst = 0.0, beats = 0
+        var index = heard.count - 3 * 44_100
+        while index < heard.count - Int(period) {
+            let beat = (leaderAt[index] / period).rounded(.up) * period
+            let at = index + Int(beat - leaderAt[index])
+            guard at + Int(period / 2) < heard.count else { break }
+            var level: Float = 0
+            for near in (at - Int(period / 2))..<(at + Int(period / 2)) where abs(heard[near]) > level { level = abs(heard[near]) }
+            XCTAssertGreaterThan(level, 0.3, "no click of the follower around this beat")
+            guard level > 0.3 else { return (1, most) }
+            // Where that click begins, not which of its waves is the tallest.
+            var onset = at - Int(period / 2)
+            while abs(heard[onset]) < level * 0.25 { onset += 1 }
+            worst = max(worst, abs(Double(onset - at)) / 44_100)
+            beats += 1
+            index = at + Int(period / 2)
+        }
+        XCTAssertGreaterThanOrEqual(beats, 4)
+        return (worst, most)
+    }
+
+    func testFollowerBringsTheEngineBackInStep() {
+        let plain = gapAfterFollowing(keylock: false, tempo: 1)
+        XCTAssertLessThan(plain.gap, 0.008)
+        XCTAssertGreaterThan(plain.most, 0.005)
+    }
+
+    func testFollowerBringsTheEngineBackInStepWithThePitchHeld() {
+        XCTAssertLessThan(gapAfterFollowing(keylock: true, tempo: 1.04).gap, 0.008)
+        XCTAssertLessThan(gapAfterFollowing(keylock: true, tempo: 0.95).gap, 0.008)
+        XCTAssertLessThan(gapAfterFollowing(keylock: true, tempo: 0.72).gap, 0.008)
+        XCTAssertLessThan(gapAfterFollowing(keylock: true, tempo: 1.3).gap, 0.008)
+        XCTAssertLessThan(gapAfterFollowing(keylock: true, tempo: 1).gap, 0.008)
+    }
+
+    func testThreeMinutesWithAPushOfFortyMillisecondsEveryThirtySeconds() {
+        // The follower beats a tenth of a beat per minute faster, and its grid says so: left alone the two drift apart
+        // by 150 ms in three minutes. What is asserted is read from the true grids, so it is the gap of the clicks.
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, clicks(bpm: 120, seconds: 190)); engine.load(1, clicks(bpm: 120.1, seconds: 190))
+        for deck in 0..<2 { engine.update(deck) { $0.startTime = 0; $0.stopTime = 0 } }
+        engine.seek(0, to: 2); engine.seek(1, to: 2)
+        engine.setPlaying(0, true, atSpeed: true); engine.setPlaying(1, true, atSpeed: true)
+        var follow = BeatFollower(), now = 0.0, worst = 0.0, checked = 0
+        let grids = [BeatGrid(bpm: 120, first: 0), BeatGrid(bpm: 120.1, first: 0)]
+        for look in 0..<(180 * 20) {
+            let states = engine.statuses()
+            var decks = [BeatFollower.Deck(), BeatFollower.Deck()]
+            for deck in 0..<2 {
+                decks[deck].position = states[deck].heard; decks[deck].speed = states[deck].speed; decks[deck].playing = states[deck].playing
+                decks[deck].handled = states[deck].handled; decks[deck].jumps = states[deck].jumps; decks[deck].grid = grids[deck]
+            }
+            engine.setTrim(1, follow.step(now: now, follower: decks[1], leader: decks[0]))
+            // Ten seconds after each push, what is left of it.
+            if look % 600 == 200, look > 600 { worst = max(worst, abs(follow.gap ?? 1)); checked += 1; XCTAssertEqual(follow.state, .inStep) }
+            if look % 600 == 0, look > 0 { engine.seek(1, to: engine.status(1).position - 0.040) }
+            _ = run(engine, seconds: 0.05, block: 2205)
+            now += 0.05
+        }
+        XCTAssertEqual(checked, 5)
+        // Nothing is done under 8 ms, so that is where a steady drift is caught: one look later at most.
+        XCTAssertLessThan(worst, 0.009)
+    }
+
+    func testAHandOnTheRecordDropsTheCorrectionOnTheSpot() {
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, tone(440))
+        engine.update(0) { $0.startTime = 0 }
+        engine.setPlaying(0, true, atSpeed: true)
+        engine.setTrim(0, 0.01)
+        engine.nudge(0, by: 0.06)
+        _ = run(engine, seconds: 0.01)
+        XCTAssertEqual(engine.status(0).speed, 1.06, accuracy: 1e-6)
+    }
+
+    func testAGestureThatCameAndWentBetweenTwoLooksIsStillKnownOf() {
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, tone(440))
+        let before = engine.status(0).jumps
+        engine.nudge(0, by: 0.06); engine.nudge(0, by: 0)
+        XCTAssertFalse(engine.status(0).handled)
+        XCTAssertGreaterThan(engine.status(0).jumps, before)
+    }
+
+    func testTrimNeverTurnsThePitchLockOnOrOffByItself() {
+        // At its own speed with the pitch held, the record is simply read: a correction that comes and goes around
+        // zero must not start the grains, whose start and stop would be heard.
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, tone(440, seconds: 6))
+        engine.update(0) { $0.keylock = true; $0.startTime = 0; $0.stopTime = 0 }
+        engine.setPlaying(0, true, atSpeed: true)
+        var heard = [Float]()
+        for round in 0..<40 {
+            engine.setTrim(0, round % 2 == 0 ? 0.006 : -0.006)
+            heard += run(engine, seconds: 0.05, block: 441).main
+        }
+        // A sine read plainly never moves by more than its steepest slope from one sample to the next.
+        var steepest: Float = 0
+        for index in 1..<heard.count { steepest = max(steepest, abs(heard[index] - heard[index - 1])) }
+        let slope = Float(2 * Double.pi * 440 / 44_100) * (heard.map(abs).max() ?? 0)
+        XCTAssertLessThan(steepest, slope * 1.1)
+    }
+
+    func testTrimIsBoundedCountsAtAStartAtSpeedAndGoesWithTheTrack() {
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, tone(440))
+        engine.update(0) { $0.startTime = 0.5 }
+        engine.setTrim(0, 0.2)
+        engine.setPlaying(0, true, atSpeed: true)
+        XCTAssertEqual(engine.status(0).speed, 1.015, accuracy: 1e-9)
+        let before = engine.status(0).jumps
+        engine.seek(0, to: 1)
+        XCTAssertEqual(engine.status(0).jumps, before + 1)
+        engine.load(0, tone(440))
+        engine.setPlaying(0, true, atSpeed: true)
+        XCTAssertEqual(engine.status(0).speed, 1, accuracy: 1e-9)
+    }
+
+    func testAHandOnTheRecordIsTold() {
+        let engine = MixEngine(sampleRate: 44_100)
+        engine.load(0, tone(440))
+        XCTAssertFalse(engine.status(0).handled)
+        engine.nudge(0, by: 0.05)
+        XCTAssertTrue(engine.statuses()[0].handled)
+        engine.nudge(0, by: 0)
+        engine.scratch(0, touching: true, speed: 1)
+        XCTAssertTrue(engine.status(0).handled)
+    }
 }

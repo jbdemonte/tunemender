@@ -1162,7 +1162,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "Nimm den Regler und schiebe ihn, langsam für eine Überblendung. Doppelklick zum Zentrieren. Wenn du ihn während eines automatischen Übergangs nimmst, übernimmst du die Kontrolle.",
   "Take its cap and slide it. Double-click to put it back to full.": "Nimm den Regler und schiebe ihn. Doppelklick, um ihn wieder ganz aufzuziehen.",
   "Take the crossfader at any moment to finish by hand.": "Nimm den Crossfader jederzeit, um von Hand zu beenden.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "Übernimmt das Tempo des anderen Decks, damit sich die beiden Tracks übereinanderlegen lassen. „Gleiches Tempo“ heißt, die Geschwindigkeiten stimmen überein; „Im Takt“, dass auch ihre Beats zusammenfallen.",
   "Tempo of the track": "Tempo des Tracks",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "Die Kabine von Anfang an erklärt: Musik auf die Decks legen, von einem Track zum nächsten wechseln, die Kopfhörer.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "Die Kabine spielt von selbst: Am Ende jedes Tracks wechselt sie zum anderen Deck und lädt dann den nächsten Track der Listen.",
@@ -1249,6 +1248,18 @@
   "½ and 2× make the loop shorter or longer.": "½ und 2× machen den Loop kürzer oder länger.",
   "“%@” ends in 30 seconds": "„%@“ endet in 30 Sekunden",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "„Blendet über“ geht sanft von einem Deck zum anderen. „Schneidet“ öffnet ein Deck sofort, zum Scratchen.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ und ↓ gehen durch die Tracks; ⇧← und ⇧→ legen den gewählten auf A oder B; ↩ fügt ihn zu dem hinzu, was als Nächstes spielt."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑ und ↓ gehen durch die Tracks; ⇧← und ⇧→ legen den gewählten auf A oder B; ↩ fügt ihn zu dem hinzu, was als Nächstes spielt.",
+  "Both decks are playing.": "Beide Decks spielen.",
+  "Deck %@ is getting ready…": "Deck %@ wird vorbereitet…",
+  "Deck %@ is ready.": "Deck %@ ist bereit.",
+  "Follow the beat": "Dem Beat folgen",
+  "Mix to %@": "Zu %@ mischen",
+  "On %@": "Auf %@",
+  "Play would start it over deck %@.": "Wiedergabe würde es über Deck %@ starten.",
+  "Realign": "Ausrichten",
+  "Started, it will be heard in the room too.": "Gestartet ist es auch im Raum zu hören.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "Übernimmt das Tempo des anderen Decks und hält seine Beats auf dessen Beats. „Gleiches Tempo“ heißt, die Geschwindigkeiten stimmen überein; „Im Takt“, dass auch ihre Beats zusammenfallen; „Ausrichten“, dass sie zu weit auseinandergelaufen sind und ein Druck sie zurückholt.",
+  "The crossfader chooses which one is heard.": "Der Crossfader bestimmt, welches zu hören ist.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "Solange Sync leuchtet, läuft das Deck eine Spur schneller oder langsamer, nie mehr als 1,5 %, damit seine Beats auf denen des anderen Decks bleiben. Schalte es aus, wenn dein Ohr dir sagt, dass die Beats ohne besser waren."
  }
 }

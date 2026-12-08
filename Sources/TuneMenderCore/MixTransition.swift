@@ -28,6 +28,8 @@ public struct MixDeckView: Equatable, Sendable {
     public var index: Int?
     public var count = 0
     public var nextGrid: BeatGrid?
+    /// The file of the track after it in its list.
+    public var nextPath: String?
     /// Its list carries on by itself at the end of a track.
     public var continues = true
 
@@ -41,6 +43,14 @@ public struct MixDeckView: Equatable, Sendable {
     }
     /// Seconds, as they are heard, before it reaches its end.
     public var left: Double { (duration - position) / max(0.2, tempo) }
+    /// The next track of its list is put on it: nothing of it is read yet.
+    mutating func takeNext(path: String?, grid: BeatGrid?) {
+        guard let next = following else { return }
+        index = next; self.path = path; self.grid = grid; nextPath = nil; nextGrid = nil
+        load += 1; loaded = false; loading = path != nil; buffered = 0
+        position = 0; duration = 0; cue = 0; playing = false; ended = false; tempo = 1; looping = false
+    }
+
     /// Nothing left to bring in from it: empty, or left at the end of its track.
     public var spent: Bool { !hasTrack || loaded && position >= duration - 0.1 && !loading && !playing }
     /// Read far enough to come in from `start` without falling into what is not read yet.
@@ -164,6 +174,8 @@ public struct MixDirector: Sendable {
     private var doneAt: Double?
     private var warned: String?
     private var later: [(at: Double, what: Later)] = []
+    /// The deck whose list was told to carry on by itself at the last end of a track.
+    private var carrying: Int?
 
     public init() {}
 
@@ -221,6 +233,26 @@ public struct MixDirector: Sendable {
         if !other.spent, !other.ready(from: other.cue) { return .stillReading(1 - playing) }
         if other.playing, fade == nil { return .bothPlay }
         return nil
+    }
+
+    /// “Mix now” would start the fade on the spot: the track coming in is on its deck and read far enough to last it.
+    /// When this is false with no obstacle, the request is accepted and kept until it can.
+    public func startsNow(_ view: MixView) -> Bool {
+        guard fade == nil, obstacle(view) == nil, let plan = plan(view) else { return false }
+        let other = view.decks[1 - plan.from]
+        guard !other.spent, other.loaded else { return false }
+        let entry = entry(plan, view)
+        return other.ready(from: entry.start + plan.seconds * entry.speed)
+    }
+
+    /// Where the track coming in starts from and how fast it plays: on the pulse the two share when the tempos are married.
+    private func entry(_ plan: Plan, _ view: MixView) -> (start: Double, speed: Double, married: Bool) {
+        let playing = view.decks[plan.from], other = view.decks[1 - plan.from]
+        guard plan.rate != nil, let mine = other.grid, let theirs = playing.grid else { return (other.cue, 1, false) }
+        // On the pulse the two share: half a beat of the slow one is a whole beat of the fast one.
+        let ratio = theirs.bpm * playing.tempo / max(1, mine.bpm)
+        let beat = theirs.beat(at: playing.position) * (ratio > 1.5 ? 0.5 : ratio < 0.67 ? 2 : 1)
+        return (mine.first + (beat - beat.rounded(.down)) * mine.period, plan.rate ?? 1, true)
     }
 
     /// Seconds before the transition asked for starts, when one is coming.
@@ -311,14 +343,19 @@ public struct MixDirector: Sendable {
 
     // MARK: Twenty times a second
 
-    public mutating func tick(_ view: MixView) -> [MixOrder] {
-        var orders: [MixOrder] = []
+    public mutating func tick(_ shown: MixView) -> [MixOrder] {
+        var orders: [MixOrder] = [], view = shown, taken = 0
+        // What is decided first shows at once on the decks the next decision looks at: nothing is decided from
+        // what an order of this same look has already changed.
+        func absorb(_ view: inout MixView, _ orders: [MixOrder], _ taken: inout Int) {
+            for order in orders[taken...] { MixDirector.apply(order, to: &view) }
+            taken = orders.count
+        }
         runLater(view, &orders)
-        // A track that reached its end is seen to first, deck A before deck B; the rest waits for the next look,
-        // when what was decided shows on both decks.
-        var endedOne = false
+        absorb(&view, orders, &taken)
+        // A track that reached its end is seen to first, deck A before deck B.
         for deck in 0..<2 where view.decks[deck].ended && view.decks[deck].hasTrack {
-            endedOne = true
+            defer { absorb(&view, orders, &taken) }
             orders.append(.seek(deck, view.decks[deck].duration))
             let state = view.decks[deck]
             if state.continues, !leaving(deck, view), state.following != nil {
@@ -326,14 +363,36 @@ public struct MixDirector: Sendable {
                 if once, !auto, fade == nil { once = false; phase = .idle }
                 if pending != nil { pending = nil; phase = .idle }
                 orders.append(.loadNext(deck, start: true))
+                carrying = deck
                 continue
             }
             ended(deck, view, &orders)
         }
-        if endedOne { return orders }
         autoMix(view, &orders)
+        absorb(&view, orders, &taken)
         warn(view, &orders)
         return orders
+    }
+
+    /// What an order does to the decks, as far as the next decision of the same look needs to know.
+    static func apply(_ order: MixOrder, to view: inout MixView) {
+        switch order {
+        case .seek(let deck, let seconds): view.decks[deck].position = seconds; view.decks[deck].ended = false
+        case .play(let deck, _, _): view.decks[deck].playing = view.decks[deck].hasTrack
+        case .pause(let deck): view.decks[deck].playing = false
+        case .crossfader(let value): view.crossfader = value
+        case .fader(let deck, let value): view.decks[deck].fader = value
+        case .tempo(let deck, let rate): view.decks[deck].tempo = rate
+        case .loadNext(let deck, _): view.decks[deck].takeNext(path: view.decks[deck].nextPath, grid: view.decks[deck].nextGrid)
+        case .deal(let from, let to):
+            guard let next = view.decks[from].following else { break }
+            let path = view.decks[from].nextPath, grid = view.decks[from].nextGrid
+            view.decks[from].count -= 1; view.decks[from].nextPath = nil; view.decks[from].nextGrid = nil
+            _ = next
+            view.decks[to].count += 1; view.decks[to].index = view.decks[to].count - 2
+            view.decks[to].takeNext(path: path, grid: grid)
+        case .synced, .cancelSettle, .settleTempo, .endsSoon: break
+        }
     }
 
     private mutating func runLater(_ view: MixView, _ orders: inout [MixOrder]) {
@@ -345,7 +404,8 @@ public struct MixDirector: Sendable {
                 if raised == nil, abs(view.decks[deck].fader - left) < 0.001 { orders.append(.fader(deck, level)) }
             case .recue(let deck, let path, let place):
                 let state = view.decks[deck]
-                if !state.playing, state.path == path, abs(state.position - place) < 1 { orders.append(.seek(deck, state.cue)) }
+                // Started again meanwhile and just come to its end: that end is its list's to carry on from.
+                if !state.playing, !state.ended, state.path == path, abs(state.position - place) < 1 { orders.append(.seek(deck, state.cue)) }
             }
         }
     }
@@ -398,15 +458,7 @@ public struct MixDirector: Sendable {
             phase = .failed(.notReady(playing: plan.from)); doneAt = view.now
             return false
         }
-        var start = other.cue
-        let married = plan.rate != nil && other.grid != nil && playing.grid != nil
-        if married, let mine = other.grid, let theirs = playing.grid {
-            // On the pulse the two share: half a beat of the slow one is a whole beat of the fast one.
-            let ratio = theirs.bpm * playing.tempo / max(1, mine.bpm)
-            let beat = theirs.beat(at: playing.position) * (ratio > 1.5 ? 0.5 : ratio < 0.67 ? 2 : 1)
-            start = mine.first + (beat - beat.rounded(.down)) * mine.period
-        }
-        let speed = married ? plan.rate ?? 1 : 1
+        let (start, speed, married) = entry(plan, view)
         // Read far enough to last the whole fade, at the speed it will play at.
         if !other.ready(from: start + plan.seconds * speed) {
             phase = .failed(.notReady(playing: plan.from)); doneAt = view.now
@@ -526,11 +578,23 @@ public struct MixDirector: Sendable {
         // What was said of the last transition stays a moment, then gives way.
         if let since = doneAt, view.now - since > 4 { doneAt = nil; if phase != .running { phase = .idle } }
         if pending != nil, pendingAsked, !automatic { pending = nil; phase = .idle }
+        if pending == nil { carrying = nil }
         if let target = pending {
             let other = view.decks[target], from = view.decks[1 - target]
             let ended = from.duration > 0 && from.position >= from.duration - 0.1
             // Started by hand meanwhile, or the track that played stopped by hand: nothing is waited for any more.
-            if other.playing || !from.playing && !ended { pending = nil; phase = .idle; return }
+            if other.playing || !from.playing && !ended {
+                // Its own list started it while the other one had run out: nobody else plays, so the room is given
+                // to it rather than left on the side of a deck that is silent.
+                // Only what the booth itself told to start: a deck started by a hand, or heard under a held Cue, is
+                // a hand's business and its levels are left alone.
+                if other.playing, !from.playing, ended, carrying == target, !view.inRoom(target) {
+                    orders.append(.crossfader(target == 0 ? 0 : 1))
+                    if other.fader < 0.02 { orders.append(.fader(target, 1)) }
+                }
+                pending = nil; carrying = nil; phase = .idle
+                return
+            }
             if other.ready(from: other.cue), !other.spent {
                 // The request is kept until the fade has really started.
                 if from.playing, let plan = plan(view) {

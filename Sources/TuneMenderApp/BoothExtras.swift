@@ -71,6 +71,10 @@ struct BoothSettings: View {
                 }
                 note(L("How long the booth takes to go from one track to the next. 16 beats is about eight seconds of dance music; when a tempo is not known it counts half a second a beat."))
             }
+            Section(L("Sync")) {
+                Toggle(L("Follow the beat"), isOn: $booth.follows)
+                note(L("While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone."))
+            }
             Section(L("Look")) {
                 Picker(L("Skin"), selection: $booth.skinID) {
                     ForEach(BoothSkin.all) { skin in Text(skin.title).tag(skin.id) }

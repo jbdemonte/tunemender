@@ -15,8 +15,10 @@ se coupent dans les réglages de la cabine ; elles reviennent tant que la touche
 1. En bas, dans **Musique**, trouvez un morceau et cliquez sur **A** à côté de lui (ou
    glissez-le sur la platine de gauche). Appuyez sur **Lecture**.
 2. Trouvez le morceau suivant et cliquez sur **B**.
-3. Cliquez sur **Mixer maintenant**. La platine B entre, le curseur de fondu traverse tout seul,
-   et la platine A s'arrête.
+3. La platine B dit qu'elle est prête : cliquez dessus sur **Enchaîner vers B** (le même bouton
+   se trouve sur la ligne entre les platines et la musique). La platine B entre, le curseur de
+   fondu traverse tout seul, et la platine A s'arrête. Appuyer sur Lecture de B la lance
+   par-dessus A : les deux jouent, et le curseur de fondu choisit laquelle on entend.
 
 C'est tout. Le bandeau entre les platines et la musique dit toujours ce qui va se passer : quel
 morceau vient ensuite, comment (en rythme quand les deux tempos sont proches, en simple fondu
@@ -43,6 +45,7 @@ la collection, un album, un artiste, un genre, une playlist, ou ce qui a **déj�
 - Cliquez sur le nom d'une colonne pour trier.
 - **A** ou **B**, au survol d'une ligne, pose le morceau sur la platine. Un double clic le pose
   sur la platine qui ne joue pas. On peut aussi le glisser sur une platine ou sur une liste.
+  Un clic avec `⌘` ou `⇧` prend plusieurs lignes : glissées, elles partent ensemble.
 - Au clavier : `↑` `↓` parcourent, `⇧←` et `⇧→` posent sur A ou B, `↩` ajoute à la suite.
 - **Analyser les tempos** lit les morceaux affichés (500 au plus) pour remplir la colonne BPM à
   l'avance. Sans cela, un tempo est trouvé quand son morceau arrive sur une platine.
@@ -59,7 +62,7 @@ Les platines lisent les MP3, M4A, FLAC et WAV.
 
 Le bandeau a trois commandes :
 
-- **Mixer maintenant** : l'enchaînement part tout de suite.
+- **Mixer maintenant** (« Enchaîner vers B » dès que la cabine sait où elle va) : l'enchaînement part tout de suite.
 - **À la fin du morceau** : un seul enchaînement, quand le morceau arrive vers sa fin.
 - **Mix auto** : la cabine joue toute seule, d'une platine à l'autre, en prenant la suite dans
   les listes.
@@ -84,7 +87,12 @@ cabine prévient si rien n'est prêt pour la suite.
 - **Le tempo d'un morceau** est trouvé à son premier chargement, puis gardé. S'il est lu deux
   fois trop vite ou trop lent, ou si les temps tombent à côté du pied, clic droit sur le tempo.
 - **Sync** prend le tempo de l'autre platine. Le bouton dit où on en est : « Même tempo » quand
-  les vitesses sont égales, « Calé » quand les temps tombent aussi ensemble.
+  les vitesses sont égales, « Calé » quand les temps tombent aussi ensemble. Tant qu'il est
+  allumé, la platine est gardée sur le temps de l'autre : elle joue un rien plus vite ou plus
+  lentement, jamais plus de 1,5 %, et jamais pendant que votre main est sur le disque. Si les
+  deux s'écartent trop, le bouton dit « Recaler », et un appui les ramène. Il suit le tempo que
+  l'app a trouvé : quand ce tempo est faux, le résultat l'est aussi, et « Suivre le temps »
+  s'éteint dans les réglages de la cabine.
 - Sous le titre, des pastilles disent ce que fait la platine : en lecture, **dans la salle**
   (déduit des réglages : elle joue, et son volume et le curseur la laissent passer), au casque,
   à suivre.

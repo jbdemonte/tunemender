@@ -1131,7 +1131,6 @@
   "Take its cap and slide it, slowly for a fade. Double-click to centre it. Taking it during an automatic transition gives you the hand.": "캡을 잡고 밀어 주세요. 페이드는 천천히 밉니다. 더블클릭하면 가운데로 돌아갑니다. 자동 전환 중에 잡으면 조작권이 당신에게 넘어옵니다.",
   "Take its cap and slide it. Double-click to put it back to full.": "캡을 잡고 밀어 주세요. 더블클릭하면 최대로 돌아갑니다.",
   "Take the crossfader at any moment to finish by hand.": "언제든 크로스페이더를 잡아 직접 마무리할 수 있습니다.",
-  "Takes the tempo of the other deck, so that the two tracks can be laid over each other. “Same tempo” says the speeds match; “In step” that their beats fall together too.": "다른 덱의 템포를 가져와 두 트랙을 겹칠 수 있게 합니다. “같은 템포”는 속도가 맞는다는 뜻이고, “박자 일치”는 비트도 함께 떨어진다는 뜻입니다.",
   "Tempo of the track": "트랙의 템포",
   "The booth explained from the start: putting music on the decks, going from one track to the next, the headphones.": "부스를 처음부터 설명합니다: 덱에 음악 올리기, 한 트랙에서 다음 트랙으로 넘어가기, 헤드폰.",
   "The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists.": "부스가 저절로 재생합니다: 각 트랙이 끝나면 다른 덱으로 넘어가고, 목록의 다음 트랙을 불러옵니다.",
@@ -1218,6 +1217,18 @@
   "½ and 2× make the loop shorter or longer.": "½과 2×는 루프를 더 짧게 또는 더 길게 합니다.",
   "“%@” ends in 30 seconds": "“%@”가 30초 뒤에 끝납니다",
   "“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching.": "“페이드”는 한 덱에서 다른 덱으로 부드럽게 넘어갑니다. “컷”은 스크래치용으로 덱을 바로 엽니다.",
-  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑와 ↓로 트랙을 둘러보고, ⇧←와 ⇧→로 고른 트랙을 A 또는 B에 올리고, ↩로 다음에 재생할 곡에 추가합니다."
+  "↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next.": "↑와 ↓로 트랙을 둘러보고, ⇧←와 ⇧→로 고른 트랙을 A 또는 B에 올리고, ↩로 다음에 재생할 곡에 추가합니다.",
+  "Both decks are playing.": "두 덱이 모두 재생 중입니다.",
+  "Deck %@ is getting ready…": "덱 %@ 준비 중…",
+  "Deck %@ is ready.": "덱 %@ 준비됨.",
+  "Follow the beat": "비트 따라가기",
+  "Mix to %@": "%@로 믹스",
+  "On %@": "%@에",
+  "Play would start it over deck %@.": "재생을 누르면 덱 %@ 위에 겹쳐 시작됩니다.",
+  "Realign": "다시 맞추기",
+  "Started, it will be heard in the room too.": "시작하면 룸에서도 들립니다.",
+  "Takes the tempo of the other deck and keeps its beats on those of that deck. “Same tempo” says the speeds match; “In step” that their beats fall together too; “Realign” that they came too far apart, and that a press brings them back.": "다른 덱의 템포를 가져와 비트를 그 덱의 비트에 맞춰 유지합니다. “같은 템포”는 속도가 맞는다는 뜻이고, “박자 일치”는 비트도 함께 떨어진다는 뜻이며, “다시 맞추기”는 비트가 너무 벌어졌으니 누르면 다시 맞춰진다는 뜻입니다.",
+  "The crossfader chooses which one is heard.": "어느 쪽이 들릴지는 크로스페이더가 정합니다.",
+  "While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone.": "싱크가 켜져 있는 동안 덱은 비트가 다른 덱의 비트에 계속 맞도록 아주 조금 빠르거나 느리게 재생되며, 1.5%를 넘지 않습니다. 비트를 그대로 두는 편이 낫다고 귀로 느껴지면 끄세요."
  }
 }

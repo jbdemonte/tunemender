@@ -348,7 +348,7 @@ final class BoothDeck: ObservableObject {
     @Published var synced = false
     @Published private(set) var playing = false
     /// The cue button held down plays from the cue point for as long as it is held.
-    private var previewing = false
+    private(set) var previewing = false
     private var loadTicket = 0
     /// Told to a reading that another track took the place of: it stops there.
     private var reading: BoothLoader.Flag?
@@ -564,7 +564,8 @@ final class BoothDeck: ObservableObject {
     }
 
     /// How this deck stands with the other one, from the two grids and the two places: nothing is guessed.
-    enum SyncState { case off, unavailable, tempo, locked }
+    /// `lost`: too far apart to be brought back without a jump, which only a press asks for.
+    enum SyncState { case off, unavailable, tempo, locked, lost }
 
     var syncState: SyncState {
         let other = booth.decks[1 - number]
@@ -574,7 +575,20 @@ final class BoothDeck: ObservableObject {
         let ratio = BeatGrid.rate(from: mine.bpm * tempo, to: theirs.bpm * other.tempo)
         guard abs(ratio - 1) < 0.004 else { return .off }
         guard playing, other.playing else { return .tempo }
-        return abs(apart(mine, theirs, other)) / max(0.2, tempo) < 0.03 ? .locked : .tempo
+        // Told by what keeps the two in step: in step only once the beats have fallen together for a while.
+        switch follow.state {
+        case .inStep: return .locked
+        case .lost: return .lost
+        case .tempo, .apart: return .tempo
+        }
+    }
+
+    /// What keeps this deck in step with the other one while Sync is lit.
+    var follow = BeatFollower()
+
+    /// The Sync button: lit and out of step, a press falls back in step; lit otherwise, it gives the tempo back.
+    func syncPressed() {
+        if synced, syncState == .lost { align() } else if synced { synced = false } else { sync() }
     }
 
     // MARK: Transport
@@ -597,11 +611,18 @@ final class BoothDeck: ObservableObject {
 
     /// Started by hand while it follows the other deck: it comes in on the beat, not wherever the click fell.
     func toggle() { if playing { pause() } else {
+        // Started by hand over a deck the room hears: nothing forbids it, and what it means is said once.
+        let over = track != nil && booth.inRoom(booth.decks[1 - number]) && booth.transition != .running
         // Following a deck that plays, it starts at full speed: a record that winds up would already be late.
         let joining = synced && booth.decks[1 - number].playing
         // Set in step first, then started: nothing is heard from where it was.
         if joining { align() }
         play(atSpeed: joining)
+        // Only once it really plays: a track whose first seconds are not read yet has not started.
+        if over, !booth.toldBoth, booth.engine.status(number).playing {
+            booth.toldBoth = true
+            booth.model?.toast(L("Both decks are playing."), L("The crossfader chooses which one is heard."), kind: .info, lasting: 2)
+        }
     } }
 
     /// The cue button, as on a CD deck: while it plays, back to the cue point and stopped; stopped
@@ -684,30 +705,26 @@ final class BoothDeck: ObservableObject {
         settling = nil
         if abs(rate - 1) > range { range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }
         pitch = min(1, max(-1, (rate - 1) / range))
+        // One deck follows the other: never each the other.
+        if other.synced { other.synced = false }
         synced = true
         align()
     }
 
-    /// Slides this deck by less than half a beat so that its beats fall with those of the other one, when that one plays.
+    /// Slides this deck by less than half a pulse so that its beats fall with those of the other one, when that one
+    /// plays: measured as what keeps the two in step measures it, on both decks read at the same instant.
     private func align() {
         let other = booth.decks[1 - number]
-        guard let mine = grid, let their = other.grid, other.playing else { return }
-        var to = status.position + apart(mine, their, other)
+        guard other.playing else { return }
+        let states = booth.engine.statuses()
+        var me = BeatFollower.Deck(), them = BeatFollower.Deck()
+        me.position = states[number].heard; me.tempo = tempo; me.grid = grid
+        them.position = states[other.number].heard; them.tempo = other.tempo; them.grid = other.grid
+        guard let measured = BeatFollower.apart(me, them) else { return }
+        var to = states[number].position + measured.gap
         // Before the start of the track there is nothing: the same place one pulse later is as much in step.
-        let pulse = their.bpm * other.tempo > mine.bpm * tempo * 1.5 ? mine.period / 2 : mine.period
-        while to < 0, pulse > 0 { to += pulse }
+        while to < 0, measured.pulse > 0 { to += measured.pulse }
         booth.engine.seek(number, to: to)
-    }
-
-    /// Seconds of this track by which it is behind (positive) or ahead of the other one, on the pulse they share:
-    /// when one beats twice as fast as the other, on the faster of the two.
-    private func apart(_ mine: BeatGrid, _ theirs: BeatGrid, _ other: BoothDeck) -> Double {
-        let my = mine.bpm * tempo, their = theirs.bpm * other.tempo
-        let twiceMe = their > my * 1.5 ? 2.0 : 1, twiceThem = my > their * 1.5 ? 2.0 : 1
-        let here = mine.beat(at: status.position) * twiceMe, there = theirs.beat(at: other.status.position) * twiceThem
-        var gap = (there - there.rounded(.down)) - (here - here.rounded(.down))
-        if gap > 0.5 { gap -= 1 } else if gap < -0.5 { gap += 1 }
-        return gap * mine.period / twiceMe
     }
 }
 
@@ -823,6 +840,11 @@ final class Booth: ObservableObject, LiveSound {
     @Published var autoBeats = (UserDefaults.standard.object(forKey: "boothAutoBeats") as? Double) ?? 16 {
         didSet { UserDefaults.standard.set(autoBeats, forKey: "boothAutoBeats") }
     }
+    /// A deck whose Sync is lit is kept on the beat of the other one, not only at its tempo.
+    @Published var follows = (UserDefaults.standard.object(forKey: "boothFollows") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(follows, forKey: "boothFollows") }
+    }
+    private var trims = [0.0, 0.0]
     /// Where the transition from one deck to the other stands.
     enum Transition: Equatable { case idle, preparing, armed, running, done, cancelled, failed(String) }
     @Published private(set) var transition = Transition.idle
@@ -1151,7 +1173,8 @@ final class Booth: ObservableObject, LiveSound {
     // MARK: Twenty times a second
 
     private func tick() {
-        let states = decks.map(\.status)
+        // Both read at the same instant: what keeps them in step compares their places.
+        let states = engine.statuses()
         for (deck, status) in zip(decks, states) { deck.tick(status) }
         let sounding = states.contains { $0.playing || abs($0.speed) > 0.001 }
         if sounding != onAir { onAir = sounding }
@@ -1175,6 +1198,7 @@ final class Booth: ObservableObject, LiveSound {
                 if abs(wanted) <= 1, abs(wanted - deck.pitch) > 0.0005 { deck.pitch = wanted }
             }
         }
+        keepInStep(states)
         carry(out: director.tick(snapshot(states)))
         if recording != nil { drainTape() }
 
@@ -1182,6 +1206,32 @@ final class Booth: ObservableObject, LiveSound {
         if shown || sounding || mix.micOn || recording != nil { idleSince = nil }
         else if let since = idleSince { if Date().timeIntervalSince(since) > 20 { sleep() } }
         else { idleSince = Date() }
+    }
+
+    /// The deck whose Sync is lit is played a touch faster or slower so that its beats stay on those of the other.
+    private func keepInStep(_ states: [DeckStatus]) {
+        func seen(_ deck: BoothDeck) -> BeatFollower.Deck {
+            var one = BeatFollower.Deck(), status = states[deck.number]
+            one.position = status.heard; one.speed = status.speed; one.playing = status.playing
+            one.handled = status.handled; one.jumps = status.jumps
+            one.tempo = deck.tempo; one.grid = deck.grid
+            // In a loop or backwards it is no longer on the way the beats are counted.
+            // Nor while Cue is held: what plays then is only being listened to.
+            if deck.loop != nil || deck.reverse || deck.previewing { one.handled = true }
+            return one
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        for deck in decks {
+            let trim: Double
+            if deck.synced {
+                trim = deck.follow.step(now: now, follower: seen(deck), leader: seen(decks[1 - deck.number]), follows: follows)
+            } else {
+                if deck.follow.state != .apart || deck.follow.trim != 0 { deck.follow.reset() }
+                trim = 0
+            }
+            // Sent every time it is not nil: the engine drops it by itself the instant a hand takes the record.
+            if trim != trims[deck.number] || trim != 0 { trims[deck.number] = trim; engine.setTrim(deck.number, trim) }
+        }
     }
 
     // MARK: From one deck to the other
@@ -1213,6 +1263,7 @@ final class Booth: ObservableObject, LiveSound {
                 one.looping = deck.loop != nil; one.reverse = deck.reverse
                 one.index = deck.index; one.count = deck.list.count; one.continues = deck.continues
                 one.nextGrid = deck.following.flatMap { BeatCache.grid(for: BeatCache.key(deck.list[$0])) }
+                one.nextPath = deck.following.map { deck.list[$0].path }
             }
             view.decks[deck.number] = one
         }
@@ -1305,6 +1356,32 @@ final class Booth: ObservableObject, LiveSound {
         }
     }
 
+    /// What a deck that waits says while the other one has the room: it can be brought in, it is being read
+    /// for a transition already asked for, or something stands in the way.
+    /// `reading`: it can be asked for, and will come in once more of its file is read.
+    /// `queued`: left at the end of its track, with the next of its list to bring in.
+    enum Waiting: Equatable { case ready, queued, reading, preparing, blocked(String) }
+
+    func waiting(_ deck: BoothDeck) -> Waiting? {
+        guard deck.track != nil, !deck.playing, inRoom(decks[1 - deck.number]), transition != .running else { return nil }
+        if urgent == deck.number { return .preparing }
+        if let obstacle { return .blocked(obstacle) }
+        if spent(deck) { return .queued }
+        return director.startsNow(snapshot()) ? .ready : .reading
+    }
+
+    /// The deck “Mix now” would bring in, when it has something to bring.
+    var incoming: BoothDeck? {
+        // While a fade runs the louder deck changes sides: nothing is named until a new one can be asked for.
+        guard transition != .running, let from = outgoing else { return nil }
+        let other = decks[1 - from.number]
+        // Left at its end, what it brings is the next of its list; with none, there is nowhere to go.
+        return spent(other) ? (other.following != nil ? other : nil) : other
+    }
+
+    /// Said once since the app started: two decks playing together is a choice, not a mistake.
+    var toldBoth = false
+
     /// Goes to the other deck now.
     func mixNow() { carry(out: director.mixNow(snapshot())) }
 
@@ -1326,7 +1403,8 @@ final class Booth: ObservableObject, LiveSound {
 
     /// A hand on the crossfader takes over: the automation stops where the crossfader is, both decks play on.
     func takeCrossfader(_ value: Float) {
-        director.crossfaderTaken(snapshot())
+        // Only the two tracks are looked at, and only when a fade is there to be taken over: a slider dragged asks the engine nothing.
+        if director.fading { director.crossfaderTaken(snapshot(light: true)) }
         mix.crossfader = value
         publish()
     }

@@ -34,6 +34,7 @@ private final class Rig {
         state.grid = track.grid; state.tempo = 1; state.playing = false; state.ended = false
         let next = index + 1
         state.nextGrid = next < lists[deck].count ? lists[deck][next].grid : nil
+        state.nextPath = next < lists[deck].count ? lists[deck][next].path : nil
         reading[deck] = track.readPerSecond
         state.loading = track.readPerSecond.isFinite && !track.unreadable
         state.buffered = state.loading ? 0 : track.duration
@@ -43,9 +44,18 @@ private final class Rig {
 
     func play(_ deck: Int) { view.decks[deck].playing = true }
 
+    /// Something the room hears, with sound to play where it is.
+    private var audible: Bool {
+        (0..<2).contains { view.inRoom($0) && view.decks[$0].position < (view.decks[$0].loading ? view.decks[$0].buffered : view.decks[$0].duration) }
+    }
+    /// Orders after which nothing was heard although something was just before.
+    private(set) var cuts = 0
+
     func apply(_ orders: [MixOrder]) {
         log += orders
         for order in orders {
+            let before = audible
+            defer { if before, !audible { cuts += 1 } }
             switch order {
             case .seek(let deck, let seconds): view.decks[deck].position = seconds; view.decks[deck].ended = false
             case .play(let deck, _, _): if view.decks[deck].loaded { view.decks[deck].playing = true }
@@ -176,7 +186,7 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertFalse(rig.view.decks[0].playing)
         XCTAssertEqual(rig.view.decks[0].position, rig.view.decks[0].duration)
         XCTAssertTrue(rig.view.inRoom(1))
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
         XCTAssertLessThanOrEqual(rig.biggestCrossfaderStep, 1 / (8 * 20) + 0.0001)
     }
 
@@ -247,7 +257,7 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(2.1)
         XCTAssertEqual(rig.director.phase, .done)
         XCTAssertEqual(rig.view.crossfader, 1)
-        XCTAssertLessThanOrEqual(rig.worstSilence, 1)
+        XCTAssertLessThanOrEqual(rig.worstSilence, 1); XCTAssertEqual(rig.cuts, 0)
     }
 
     // MARK: Cancelling
@@ -282,7 +292,7 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertEqual(rig.view.decks[1].fader, 0.7, accuracy: 0.001)
         XCTAssertEqual(rig.view.decks[1].position, 0)
         XCTAssertTrue(rig.view.inRoom(0))
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
     }
 
     func testCancelLeavesADeckThatWasShutShutAgain() {
@@ -376,7 +386,7 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(1.2)
         XCTAssertEqual(rig.view.crossfader, 0, accuracy: 0.001)
         XCTAssertTrue(rig.view.inRoom(0))
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
     }
 
     func testPuttingATrackByHandEndsTheTransitionWhereItStands() {
@@ -403,7 +413,7 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertTrue(rig.view.decks[1].playing)
         XCTAssertEqual(rig.view.crossfader, 1)
         XCTAssertEqual(rig.director.phase, .done)
-        XCTAssertLessThanOrEqual(rig.worstSilence, 1)
+        XCTAssertLessThanOrEqual(rig.worstSilence, 1); XCTAssertEqual(rig.cuts, 0)
     }
 
     func testTrackStillBeingReadTakesTheRoomAsSoonAsItCan() {
@@ -461,7 +471,7 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(8)
         XCTAssertNil(rig.director.pending)
         XCTAssertEqual(rig.director.phase, .running)
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
     }
 
     func testMixNowOnADeckLeftAtItsEndReadsItsNextTrackFirst() {
@@ -512,7 +522,7 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(2)
         XCTAssertTrue(rig.view.inRoom(0))
         XCTAssertEqual(rig.view.crossfader, 0, accuracy: 0.001)
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
         // It ran out by itself: it stays at its end, and nobody is said to have taken over.
         XCTAssertEqual(rig.view.decks[1].position, 60)
         rig.director.setAuto(true)
@@ -548,11 +558,17 @@ final class MixTransitionTests: XCTestCase {
     func testBothTracksEndingInTheSameSecondLetAListCarryOn() {
         let rig = Rig()
         rig.put(0, [track("a", 30), track("a2")])
-        rig.put(1, [track("b", 1.2, bpm: nil)])
+        rig.put(1, [track("b", 30)])
         rig.play(0)
         rig.director.setAuto(true)
-        rig.view.decks[0].position = 28.6
-        rig.seconds(3)
+        rig.view.decks[0].position = 22
+        rig.seconds(1)
+        XCTAssertEqual(rig.director.phase, .running)
+        // Both sent to their very end: they run out on the same look.
+        rig.view.decks[0].position = 29.99; rig.view.decks[1].position = 29.99
+        let orders = rig.step(3)
+        XCTAssertTrue(orders.contains(.loadNext(0, start: true)))
+        rig.seconds(1)
         XCTAssertTrue(rig.view.decks.contains(where: \.playing))
         XCTAssertTrue(rig.view.inRoom(0) || rig.view.inRoom(1))
     }
@@ -573,6 +589,126 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertFalse(rig.director.leaving(0, rig.view))
         rig.apply(rig.director.mixNow(rig.view))
         XCTAssertTrue(rig.director.leaving(0, rig.view) && rig.director.leaving(1, rig.view))
+    }
+
+    func testAKeptMixNowTakesTheRoomOnTheVeryLookTheOtherTrackEnds() {
+        let rig = pair(track("a", 100), track("b", 200, slow: 1))
+        rig.seconds(5)
+        rig.apply(rig.director.mixNow(rig.view))
+        XCTAssertEqual(rig.director.pending, 1)
+        rig.view.decks[0].position = 99.99
+        rig.step()
+        XCTAssertTrue(rig.view.decks[1].playing, "no look goes by in silence")
+        XCTAssertEqual(rig.view.crossfader, 1)
+    }
+
+    func testTwoEndsOnTheSameLookLetTheSecondSeeWhatTheFirstDecided() {
+        let rig = Rig()
+        var bad = track("bad"); bad.unreadable = true
+        rig.put(0, [track("a", 30), bad, track("a3")])
+        rig.put(1, [track("b", 30)])
+        rig.play(0); rig.play(1)
+        rig.director.setAuto(true)
+        rig.view.decks[0].position = 29.99; rig.view.decks[1].position = 29.99
+        rig.step()
+        // A carries on with a track that cannot be read; B, which ended on the same look, knows A is taking its next one.
+        XCTAssertEqual(rig.director.pending, 0)
+        rig.seconds(0.5)
+        XCTAssertEqual(rig.view.decks[0].path, "a3")
+        XCTAssertTrue(rig.view.decks[0].playing)
+    }
+
+    func testAListThatCarriesOnAloneAfterBothEndedIsGivenTheRoom() {
+        let rig = Rig()
+        rig.put(0, [track("a", 30), track("a2", 200, slow: 2)])
+        rig.put(1, [track("b", 30)])
+        rig.play(0); rig.play(1)
+        rig.view.crossfader = 1
+        rig.director.setAuto(true)
+        rig.view.decks[0].position = 29.99; rig.view.decks[1].position = 29.99
+        rig.seconds(4)
+        XCTAssertTrue(rig.view.decks[0].playing)
+        XCTAssertTrue(rig.view.inRoom(0), "it plays where nobody hears it")
+        XCTAssertNil(rig.director.pending)
+    }
+
+    func testADeckHeardUnderAHeldCueWhileItIsWaitedForIsNotSentToTheRoom() {
+        let rig = pair(track("a", 10), track("b", 200, slow: 1))
+        rig.view.crossfader = 0
+        rig.view.decks[1].fader = 0
+        rig.director.setAuto(true)
+        rig.view.decks[0].position = 9.99
+        rig.seconds(3.5)
+        XCTAssertEqual(rig.director.pending, 1)
+        // Cue held on B: it plays, for the headphones only.
+        rig.view.decks[1].playing = true
+        let orders = rig.step(2)
+        XCTAssertFalse(orders.contains { if case .crossfader = $0 { return true }; if case .fader = $0 { return true }; return false })
+        XCTAssertEqual(rig.view.decks[1].fader, 0)
+    }
+
+    func testAFadeStartingAsAVolumeIsGivenBackSeesThatVolume() {
+        // The look on which the volume comes back is found by trying each one: the fade is started on that very look.
+        var met = false
+        for wait in 6...16 {
+            let rig = pair(track("a", 100), track("b"))
+            rig.view.crossfader = 0.5
+            rig.view.decks[1].fader = 0.4
+            rig.apply(rig.director.mixNow(rig.view))
+            rig.seconds(3)
+            rig.director.cancel(rig.view)
+            rig.seconds(1.05)
+            rig.director.arm(rig.view)
+            rig.step(wait)
+            rig.view.decks[0].position = 100 - 8.2
+            let orders = rig.step()
+            guard orders.contains(.fader(1, 0.4)), orders.contains(.play(1, atSpeed: true, keepsHeldCue: true)) else { continue }
+            met = true
+            rig.seconds(4)
+            XCTAssertEqual(rig.director.phase, .running)
+            XCTAssertEqual(rig.view.decks[1].fader, 0.4, accuracy: 0.001)
+        }
+        XCTAssertTrue(met, "no look had both the volume given back and the fade started")
+    }
+
+    func testAReCueThatFallsDueOnANaturalEndLeavesTheEndToTheList() {
+        // Called back, started again by hand near its end, and ending on the very look it was to go back to its cue.
+        for wait in 0...12 {
+            for looks in 1...13 {
+                let rig = Rig()
+                rig.put(0, [track("a", 100)])
+                rig.put(1, [track("b", 30), track("b2")])
+                rig.play(0)
+                rig.apply(rig.director.mixNow(rig.view))
+                rig.seconds(3)
+                // Called back with little left to play: it stops within a second of its end.
+                rig.view.decks[1].position = 28.3
+                rig.director.cancel(rig.view)
+                rig.seconds(1.05)
+                XCTAssertFalse(rig.view.decks[1].playing)
+                XCTAssertEqual(rig.view.decks[1].path, "b")
+                rig.step(wait)
+                // Sent near its end and started by hand: it ends `looks` looks from here.
+                rig.view.decks[1].position = 30 - 0.04 - Double(looks - 1) * 0.05
+                rig.play(1)
+                rig.step(looks + 4)
+                XCTAssertEqual(rig.view.decks[1].path, "b2", "the list did not carry on (\(wait), \(looks))")
+            }
+        }
+    }
+
+    func testMixNowSaysWhetherItStartsOnTheSpot() {
+        let slow = pair(track("a"), track("b", 200, slow: 1))
+        slow.seconds(6)
+        XCTAssertNil(slow.director.obstacle(slow.view))
+        XCTAssertFalse(slow.director.startsNow(slow.view), "six seconds read, eight to last")
+        slow.seconds(8)
+        XCTAssertTrue(slow.director.startsNow(slow.view))
+        let spent = pair()
+        spent.put(1, [track("b"), track("b2")])
+        spent.view.decks[1].position = 200
+        XCTAssertNil(spent.director.obstacle(spent.view))
+        XCTAssertFalse(spent.director.startsNow(spent.view), "its next track has to be read first")
     }
 
     // MARK: “At the end of the track”
@@ -597,7 +733,7 @@ final class MixTransitionTests: XCTestCase {
         rig.seconds(9)
         XCTAssertEqual(rig.director.phase, .done)
         XCTAssertFalse(rig.director.once)
-        XCTAssertEqual(rig.worstSilence, 0)
+        XCTAssertEqual(rig.worstSilence, 0); XCTAssertEqual(rig.cuts, 0)
     }
 
     func testArmedRequestDoesNotPassOnToAnotherTrack() {
