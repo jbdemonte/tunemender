@@ -31,51 +31,67 @@ struct PlayerSelection<ID: Hashable> {
     }
 }
 
-/// The collection index and folded search text change independently of clicks and playback ticks.
+/// The workshop's navigation and selection, independent of the booth's source and keyboard.
 @MainActor
 final class PlayerBrowser: ObservableObject {
-    enum Tab { case albums, all }
-    @Published var tab: Tab = .albums { didSet { if tab != oldValue { opened = nil; resetResults() } } }
+    static let tabs: [BrowserCatalog.Source] = [.albums, .artists, .genres, .playlists, .all]
+    @Published var tab = BrowserCatalog.Source.albums {
+        didSet {
+            guard tab != oldValue else { return }
+            picked = nil
+            opened = nil
+            selection = PlayerSelection()
+            reload()
+        }
+    }
     @Published var search = "" { didSet { if search != oldValue { resetResults() } } }
     @Published private(set) var opened: String?
+    @Published private(set) var picked: String?
     @Published var selection = PlayerSelection<String>()
+    private(set) var groups: [BrowserCatalog.Group] = []
     private(set) var albums: [LibraryAlbum] = []
     private(set) var albumIDs: [String] = []
-    private(set) var rows: [LibraryTrack] = []
+    private(set) var rows: [BrowserCatalog.Row] = []
     private(set) var rowIDs: [String] = []
     private(set) var truncated = false
-    private var albumIndex: [String: LibraryAlbum] = [:]
-    private var tracks: [LibraryTrack] = []
-    private var byPath: [String: LibraryTrack] = [:]
-    private var folded: [String: String] = [:]
-    private var subscriptions: Set<AnyCancellable> = []
-    private weak var store: LibraryStore?
-    var album: LibraryAlbum? { opened.flatMap { albumIndex[$0] } }
-    var showsGrid: Bool { tab == .albums && opened == nil && words.isEmpty }
-    var showsAlbum: Bool { album != nil && words.isEmpty }
-    var displayedIDs: [String] { showsGrid ? albumIDs : rowIDs }
+    private(set) var missingTracks = 0
+    private var observing: AnyCancellable?
+    private weak var model: AppModel?
+    private var catalog: BrowserCatalog? { model?.browserLibrary.catalog }
     private var words: [Substring] = []
+    var album: LibraryAlbum? { opened.flatMap { catalog?.byAlbum[$0] } }
+    var groupName: String? { groups.first { $0.id == picked }?.name }
+    var showsGroups: Bool { [.artists, .genres, .playlists].contains(tab) && words.isEmpty && opened == nil }
+    var showsGrid: Bool { [.albums, .artists, .genres].contains(tab) && opened == nil && words.isEmpty }
+    var showsAlbum: Bool { album != nil && words.isEmpty }
+    var showsPlaylist: Bool { tab == .playlists && words.isEmpty && picked != nil }
+    var displayedIDs: [String] { showsGrid ? albumIDs : rowIDs }
 
-    func attach(_ store: LibraryStore) {
-        guard self.store !== store else { return }
-        self.store = store
-        subscriptions.removeAll()
-        store.$albums.sink { [weak self] albums in
-            guard let self else { return }
-            self.albums = albums.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            self.albumIDs = self.albums.map(\.id)
-            self.albumIndex = Dictionary(uniqueKeysWithValues: albums.map { ($0.id, $0) })
-            if let opened = self.opened, self.albumIndex[opened] == nil { self.opened = nil }
-            self.refresh()
-        }.store(in: &subscriptions)
-        store.$tracks.sink { [weak self] tracks in
-            guard let self else { return }
-            self.byPath = Dictionary(tracks.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-            var seen = Set<String>()
-            self.tracks = tracks.filter { seen.insert($0.path).inserted }
-            self.folded.removeAll()
-            self.refresh()
-        }.store(in: &subscriptions)
+    func attach(_ model: AppModel) {
+        guard self.model !== model else { return }
+        self.model = model
+        observing = model.browserLibrary.changed.sink { [weak self] in self?.reload() }
+        reload()
+    }
+
+    private func reload() {
+        guard let catalog else { return }
+        groups = [.artists, .genres, .playlists].contains(tab) ? catalog.groups(in: tab) : []
+        if let picked, !groups.contains(where: { $0.id == picked }) { self.picked = nil; opened = nil }
+        if picked == nil, let first = groups.first { picked = first.id }
+        if let opened {
+            let belongs = picked == nil ? catalog.byAlbum[opened] != nil :
+                catalog.albums(in: tab, group: picked, orderedByTitle: false).contains { $0.id == opened }
+            if !belongs { self.opened = nil }
+        }
+        refresh()
+    }
+
+    func pick(_ id: String) {
+        guard id != picked else { return }
+        picked = id
+        opened = nil
+        resetResults()
     }
 
     private func resetResults() {
@@ -84,23 +100,23 @@ final class PlayerBrowser: ObservableObject {
     }
 
     private func refresh() {
-        words = BoothLibrary.plain(search).split(separator: " ")
+        guard let catalog else { return }
+        words = BrowserCatalog.plain(search).split(separator: " ")
         truncated = false
-        if showsGrid { rows = [] }
-        else if showsAlbum { rows = album?.tracks ?? [] }
+        missingTracks = 0
+        albums = []
+        rows = []
+        if showsGrid {
+            if tab == .albums || picked != nil { albums = catalog.albums(in: tab, group: picked, orderedByTitle: true) }
+        } else if showsAlbum { rows = album?.tracks.map(BrowserCatalog.Row.init) ?? [] }
+        else if tab == .playlists && words.isEmpty { (rows, missingTracks) = catalog.playlistRows(picked) }
         else {
-            rows = []
-            for track in tracks {
-                if !words.isEmpty {
-                    let text = folded[track.path] ?? BoothLibrary.plain([track.title, track.artist, track.album, track.fileName].joined(separator: " "))
-                    folded[track.path] = text
-                    guard words.allSatisfy({ text.contains($0) }) else { continue }
-                }
-                if rows.count == 1500 { truncated = true; break }
-                rows.append(track)
-            }
+            let found = catalog.matching(catalog.tracks, words: words, limit: BrowserCatalog.rowLimit + 1)
+            truncated = found.count > BrowserCatalog.rowLimit
+            rows = found.prefix(BrowserCatalog.rowLimit).map(BrowserCatalog.Row.init)
         }
-        rowIDs = rows.map(\.path)
+        albumIDs = albums.map(\.id)
+        rowIDs = rows.map(\.id)
         selection.retain(Set(displayedIDs))
     }
 
@@ -109,34 +125,24 @@ final class PlayerBrowser: ObservableObject {
         resetResults()
     }
 
-    /// The visible order defines the drag, regardless of the order in which the user selected items.
-    func carried(_ id: String) -> [String] {
-        selection.ids.contains(id) ? displayedIDs.filter(selection.ids.contains) : [id]
-    }
-
     func selectedTracks() -> [LibraryTrack] {
-        let ids = displayedIDs.filter(selection.ids.contains)
-        return showsGrid ? albumTracks(ids) : ids.compactMap { byPath[$0] }
-    }
-
-    private func albumTracks(_ ids: [String]) -> [LibraryTrack] {
-        ids.flatMap { albumIndex[$0]?.tracks ?? [] }
+        if showsGrid { return albums.filter { selection.ids.contains($0.id) }.flatMap(\.tracks) }
+        return rows.filter { selection.ids.contains($0.id) }.map(\.track)
     }
 
     func provider(for id: String) -> NSItemProvider {
-        let ids = carried(id)
         // The sidebar uses its own drag state for transfers and edits to saved playlists.
-        store?.dragging = []
-        store?.model?.draggingAlbums = []
+        model?.library.dragging = []
+        model?.draggingAlbums = []
+        let ids = selection.ids.contains(id) ? selection.ids : [id]
         if showsGrid {
-            return NSItemProvider(object: ids.joined(separator: "\n") as NSString)
+            return NSItemProvider(object: albumIDs.filter(ids.contains).joined(separator: "\n") as NSString)
         }
-        let data = try! JSONEncoder().encode(ids)
-        return NSItemProvider(object: ("tracks:" + String(decoding: data, as: UTF8.self)) as NSString)
+        return BrowserDrag.tracks(rows.filter { ids.contains($0.id) }.map { $0.track.path })
     }
 
     func receive(_ payloads: [String], at place: QueueDrop.Place, into player: Player) {
-        store?.dragging = []
+        model?.library.dragging = []
         let position: Int
         if case .before(let id) = place {
             guard let anchor = player.lineup.ids.firstIndex(of: id) else { return }
@@ -154,11 +160,8 @@ final class PlayerBrowser: ObservableObject {
     }
 
     func resolve(_ payload: String) -> [LibraryTrack] {
-        if payload.hasPrefix("tracks:") {
-            guard let paths = try? JSONDecoder().decode([String].self, from: Data(payload.dropFirst(7).utf8)) else { return [] }
-            return paths.compactMap { byPath[$0] }
-        }
-        if payload.hasPrefix("track:") { return byPath[String(payload.dropFirst(6))].map { [$0] } ?? [] }
-        return albumTracks(payload.components(separatedBy: "\n"))
+        guard let catalog else { return [] }
+        if let paths = BrowserDrag.paths(payload) { return paths.compactMap { catalog.byPath[$0] } }
+        return payload.components(separatedBy: "\n").flatMap { catalog.byAlbum[$0]?.tracks ?? [] }
     }
 }

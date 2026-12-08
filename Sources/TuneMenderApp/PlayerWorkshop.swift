@@ -9,7 +9,7 @@ struct PlayerWorkshop: View {
     @EnvironmentObject private var visual: Visual
     @ObservedObject var browser: PlayerBrowser
     @State private var selected = PlayerSelection<UUID>()
-    private enum Pane { case queue, browser }
+    private enum Pane { case queue, groups, browser }
     @State private var pane: Pane = .browser
     @FocusState private var searching: Bool
     @State private var columns = 1
@@ -28,7 +28,7 @@ struct PlayerWorkshop: View {
             }
         }
         .onAppear {
-            browser.attach(library)
+            browser.attach(model)
             player.workshopKey = handle
         }
         .onDisappear { player.workshopKey = nil }
@@ -174,15 +174,17 @@ struct PlayerWorkshop: View {
 
     private var browse: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker(L("Music"), selection: $browser.tab) {
-                Text(L("Albums")).tag(PlayerBrowser.Tab.albums)
-                Text(L("Everything")).tag(PlayerBrowser.Tab.all)
-            }.pickerStyle(.segmented).labelsHidden()
+            ViewThatFits(in: .horizontal) {
+                tabs.pickerStyle(.segmented).fixedSize()
+                tabs.pickerStyle(.menu)
+            }
+            .controlSize(.small)
+            .onChange(of: browser.tab) { _, _ in focus(browser.showsGroups ? .groups : .browser) }
             TextField(L("Title, artist or album"), text: $browser.search)
                 .textFieldStyle(.roundedBorder).focused($searching)
                 .onChange(of: searching) { _, on in if on { pane = .browser } }
             if browser.showsAlbum, let album = browser.album {
-                Button { browser.open(nil) } label: { Label(L("Albums"), systemImage: "chevron.left") }
+                Button { browser.open(nil) } label: { Label(browser.groupName ?? L("Albums"), systemImage: "chevron.left").lineLimit(1) }
                     .buttonStyle(.borderless)
                 HStack(spacing: 8) {
                     LibraryCover(hash: album.coverHash).frame(width: 44, height: 44)
@@ -196,27 +198,83 @@ struct PlayerWorkshop: View {
                     Button(L("Play")) { player.playNow(album.tracks) }
                 }.controlSize(.small)
             }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    if browser.showsGrid { albumsGrid } else { tracksTable }
-                    if browser.displayedIDs.isEmpty {
-                        Text(browser.search.isEmpty ? L("No tracks in the collection.") : L("No matching tracks."))
-                            .foregroundStyle(.secondary).padding()
-                    }
-                    if model.source == nil, library.connected.isEmpty {
-                        Button { model.playerPage = false } label: { Label(L("Back"), systemImage: "chevron.left") }
-                    }
+            HStack(spacing: 8) {
+                if browser.showsGroups {
+                    groupList.frame(width: 128)
+                    Divider()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: browser.selection.cursor) { _, id in if let id { proxy.scrollTo(id) } }
+                results
             }
             if browser.truncated {
                 Text(L("Showing the first 1,500 tracks.")).font(.caption).foregroundStyle(.secondary)
             }
-            if !browser.selection.ids.isEmpty {
-                Button(L("Add") + " (\(browser.selection.ids.count))") { appendSelection() }
+            HStack {
+                if browser.showsPlaylist && !browser.rows.isEmpty {
+                    Button(L("Add all")) { player.insert(browser.rows.map(\.track), at: player.queue.count) }
+                    if browser.missingTracks > 0 { Text(missingMessage).font(.caption).foregroundStyle(.secondary) }
+                }
+                if !browser.selection.ids.isEmpty {
+                    Button(L("Add") + " (\(browser.selection.ids.count))") { appendSelection() }
+                }
             }
         }.padding(10)
+    }
+
+    private var tabs: some View {
+        Picker(L("Music"), selection: $browser.tab) {
+            ForEach(PlayerBrowser.tabs, id: \.self) { Text($0.title).tag($0) }
+        }.labelsHidden()
+    }
+
+    private var groupList: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(browser.groups) { group in
+                        Button {
+                            focus(.groups)
+                            browser.pick(group.id)
+                        } label: {
+                            Text(group.name).lineLimit(1).padding(5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .background(browser.picked == group.id ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                        .help(group.name)
+                    }
+                }
+            }
+            .onChange(of: browser.picked) { _, id in if let id { proxy.scrollTo(id) } }
+        }
+        .accessibilityLabel(browser.tab.title)
+    }
+
+    private var emptyMessage: String {
+        if !browser.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return L("No matching tracks.") }
+        if browser.tab == .playlists && browser.groups.isEmpty { return L("No playlist yet") }
+        if browser.showsPlaylist { return browser.missingTracks > 0 ? missingMessage : L("This playlist is empty.") }
+        if browser.showsGroups { return L("Nothing here yet.") }
+        return L("No tracks in the collection.")
+    }
+
+    private var missingMessage: String { L("%@ not found", "\(browser.missingTracks)") }
+
+    private var results: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                if browser.showsGrid { albumsGrid } else { tracksTable }
+                if browser.displayedIDs.isEmpty {
+                    Text(emptyMessage)
+                        .foregroundStyle(.secondary).padding()
+                }
+                if model.source == nil, library.connected.isEmpty {
+                    Button { model.playerPage = false } label: { Label(L("Back"), systemImage: "chevron.left") }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: browser.selection.cursor) { _, id in if let id { proxy.scrollTo(id) } }
+        }
     }
 
     private var albumsGrid: some View {
@@ -238,7 +296,8 @@ struct PlayerWorkshop: View {
     private var tracksTable: some View {
         let queued = Set(player.queue.map { $0.url.path })
         return LazyVStack(spacing: 1) {
-            ForEach(browser.rows) { track in
+            ForEach(browser.rows) { row in
+                let track = row.track
                 HStack(spacing: 6) {
                     if browser.showsAlbum { Text(track.trackNumber).frame(width: 26).font(.caption.monospacedDigit()) }
                     VStack(alignment: .leading, spacing: 1) {
@@ -256,9 +315,9 @@ struct PlayerWorkshop: View {
                     Text(Player.clock(Double(track.duration) / 1000)).font(.caption.monospacedDigit())
                 }
                 .padding(.horizontal, 4).frame(height: 34)
-                .modifier(BrowserItem(selected: browser.selection.ids.contains(track.id),
-                    select: { choose(track.id) }, activate: { player.insert([track], at: player.queue.count) },
-                    drag: { browser.provider(for: track.id) }))
+                .modifier(BrowserItem(selected: browser.selection.ids.contains(row.id),
+                    select: { choose(row.id) }, activate: { player.insert([track], at: player.queue.count) },
+                    drag: { browser.provider(for: row.id) }))
             }
         }
     }
@@ -284,6 +343,26 @@ struct PlayerWorkshop: View {
             if event.keyCode == 53 { focus(.browser); if browser.opened != nil { browser.search = ""; browser.open(nil) }; return true }
             guard [125, 126, 36, 76].contains(event.keyCode) else { return false }
             focus(.browser)
+        }
+        if pane == .groups, browser.showsGroups {
+            let ids = browser.groups.map(\.id)
+            switch event.keyCode {
+            case 125, 126:
+                if let i = ids.firstIndex(where: { $0 == browser.picked }) {
+                    let next = i + (event.keyCode == 125 ? 1 : -1)
+                    if ids.indices.contains(next) { browser.pick(ids[next]) }
+                }
+                return true
+            case 124, 36, 76:
+                focus(.browser)
+                if browser.selection.ids.isEmpty { browser.selection.step(1, in: browser.displayedIDs, extend: false) }
+                return true
+            default: break
+            }
+        }
+        if event.keyCode == 123, flags.isEmpty, pane == .browser, browser.showsGroups {
+            let i = browser.selection.cursor.flatMap { browser.displayedIDs.firstIndex(of: $0) } ?? 0
+            if !browser.showsGrid || i % columns == 0 { focus(.groups); return true }
         }
         switch event.keyCode {
         case 123, 124:
@@ -357,17 +436,7 @@ struct QueueDrop: DropDelegate {
         let providers = info.itemProviders(for: [.text])
         marker = nil
         guard !providers.isEmpty else { return false }
-        let group = DispatchGroup(), lock = NSLock()
-        var texts = [String?](repeating: nil, count: providers.count)
-        // Start loading during the drop callback, while the pasteboard grant is valid.
-        for (i, provider) in providers.enumerated() {
-            group.enter()
-            _ = provider.loadObject(ofClass: NSString.self) { item, _ in
-                lock.withLock { texts[i] = item as? String }
-                group.leave()
-            }
-        }
-        group.notify(queue: .main) { receive(texts.compactMap { $0 }, destination) }
+        BrowserDrag.read(providers) { receive($0, destination) }
         return true
     }
 }

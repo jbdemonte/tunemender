@@ -484,7 +484,11 @@ final class LibraryStore: ObservableObject {
     func remove(_ id: UUID) {
         guard let library = libraries.first(where: { $0.id == id }) else { return }
         if activeID == id { activeID = nil }
-        if loadedID == id { loadedID = nil; tracks = []; albums = []; openAlbum = nil }
+        if loadedID == id {
+            loadedID = nil
+            tracks = []
+            regroup(ready: [])
+        }
         gridScroll[id] = nil
         for source in library.sources {
             SourceIndex.remove(source)
@@ -730,19 +734,25 @@ final class LibraryStore: ObservableObject {
         model?.toast(L("Cover removed"), album.title)
     }
 
-    private func applyOnlineCovers() {
-        for index in albums.indices {
-            let hash = albums[index].ownCoverHash.isEmpty ? (onlineCovers[albums[index].matchKey] ?? "") : ""
-            if albums[index].onlineCoverHash != hash { albums[index].onlineCoverHash = hash }
+    /// Publish the complete set once so collection browsers reindex once per batch of covers.
+    private func applyOnlineCovers(to regrouped: [LibraryAlbum]? = nil) {
+        var list = regrouped ?? albums
+        var changed = false
+        for index in list.indices {
+            let hash = list[index].ownCoverHash.isEmpty ? (onlineCovers[list[index].matchKey] ?? "") : ""
+            if list[index].onlineCoverHash != hash {
+                list[index].onlineCoverHash = hash
+                changed = true
+            }
         }
+        if changed || regrouped != nil { albums = list }
     }
 
     /// `ready`: the albums already grouped from these tracks, behind the window.
     private func regroup(ready: [LibraryAlbum]? = nil) {
         var list = ready ?? LibraryGrouper.albums(from: tracks, overrides: overrides)
         if ready == nil { Genres.assign(&list, manual: manualGenres) }
-        albums = list
-        applyOnlineCovers()
+        applyOnlineCovers(to: list)
         artists = LibraryBrowse.artists(from: albums)
         searchIndex = LibrarySearchIndex(albums: albums, artists: artists)
         needsGenres = tracks.contains { $0.genre == nil }

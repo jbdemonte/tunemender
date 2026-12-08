@@ -6,41 +6,9 @@ import TuneMenderCore
 /// track the keyboard is on.
 @MainActor
 final class BoothLibrary: ObservableObject {
-    enum Source: String, CaseIterable {
-        case all, albums, artists, genres, playlists, played
-
-        var title: String {
-            switch self {
-            case .all: return L("Everything")
-            case .albums: return L("Albums")
-            case .artists: return L("Artists")
-            case .genres: return L("Genres")
-            case .playlists: return L("Playlists")
-            case .played: return L("Already played")
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .all: return "music.note.house"
-            case .albums: return "square.stack"
-            case .artists: return "person.2"
-            case .genres: return "guitars"
-            case .playlists: return "music.note.list"
-            case .played: return "clock.arrow.circlepath"
-            }
-        }
-    }
-
     enum Column: String { case title, artist, album, tempo, length }
 
-    struct Group: Identifiable, Equatable {
-        let id: String
-        let name: String
-        var detail = ""
-    }
-
-    @Published var source = Source.all { didSet { picked = nil } }
+    @Published var source = BrowserCatalog.Source.all { didSet { picked = nil } }
     /// The album, artist, genre or playlist opened.
     @Published var picked: String?
     @Published var search = ""
@@ -63,93 +31,32 @@ final class BoothLibrary: ObservableObject {
     /// The table is on screen.
     var visible = false
 
-    /// No more rows than this are listed: beyond it, typing a few letters is the way.
-    static let most = 1500
     private weak var model: AppModel?
     private var memoKey = ""
-    private var folded: (revision: Int, text: [String: String]) = (-1, [:])
     private var memo: [LibraryTrack] = []
-
-    /// Grows whenever the collection or the playlists change: the rows are worked out again.
     @Published private var revision = 0
-    private var watching: [AnyCancellable] = []
+    private var watching: AnyCancellable?
 
     func attach(_ model: AppModel) {
-        guard self.model == nil else { return }
+        guard self.model !== model else { return }
         self.model = model
-        objectWillChange.send()
-        watching = [model.library.$tracks.sink { [weak self] _ in self?.revision += 1 },
-                    model.library.$albums.sink { [weak self] _ in self?.revision += 1 },
-                    model.playlists.objectWillChange.sink { [weak self] _ in self?.revision += 1 }]
+        watching = model.browserLibrary.changed.sink { [weak self] in self?.revision += 1 }
+        revision += 1
     }
 
-    static func plain(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
-
-    /// What the source chosen is made of: its albums, its artists, its genres or the playlists.
-    var groups: [Group] {
-        guard let model else { return [] }
-        switch source {
-        case .all, .played: return []
-        case .albums: return model.library.albums.map { Group(id: $0.id, name: $0.title, detail: $0.artist) }
-        case .artists: return model.library.artists.map { Group(id: $0.id, name: $0.name, detail: "") }
-        case .genres:
-            let present = Set(model.library.albums.map(\.genre))
-            return (Genres.families + [Genres.none]).filter(present.contains).map { Group(id: $0, name: $0) }
-        case .playlists: return model.playlists.all.map { Group(id: $0.id.uuidString, name: $0.name, detail: counted($0.entries.count, "track", "tracks")) }
-        }
-    }
-
-    /// The tracks of what is opened, before any search.
-    private func pool(_ booth: Booth) -> [LibraryTrack] {
-        guard let model else { return [] }
-        let library = model.library
-        switch source {
-        case .all: return library.tracks
-        case .played:
-            let byPath = Dictionary(library.tracks.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-            return booth.played.reversed().compactMap { byPath[$0] ?? booth.playedTracks[$0] }
-        case .albums:
-            guard let picked else { return library.albums.flatMap(\.tracks) }
-            return library.albums.first { $0.id == picked }?.tracks ?? []
-        case .artists:
-            guard let picked, let artist = library.artists.first(where: { $0.id == picked }) else { return library.tracks }
-            let theirs = Set(artist.albums), guest = Set(artist.appearsOn)
-            return library.albums.flatMap { album in
-                theirs.contains(album.id) ? album.tracks : guest.contains(album.id) ? album.tracks.filter { LibraryBrowse.artistKey(LibraryGrouper.primaryArtist($0.artist)) == artist.id } : []
-            }
-        case .genres:
-            guard let picked else { return library.tracks }
-            return library.albums.filter { $0.genre == picked }.flatMap(\.tracks)
-        case .playlists:
-            guard let picked, let list = model.playlists.all.first(where: { $0.id.uuidString == picked }) else { return [] }
-            return model.playlists.tracks(of: list)
-        }
-    }
+    var groups: [BrowserCatalog.Group] { model?.browserLibrary.catalog.groups(in: source) ?? [] }
 
     /// The rows of the table: what is opened, narrowed by the words typed, in the order asked for.
     func rows(_ booth: Booth) -> [LibraryTrack] {
         guard let model else { return [] }
         let key = "\(source.rawValue)|\(picked ?? "")|\(search)|\(sort?.rawValue ?? "")|\(ascending)|\(revision)|\(source == .played ? booth.played.count : 0)|\(sort == .tempo ? booth.analysis.map { -1 - $0.done / 25 } ?? BeatCache.revision : 0)"
         if key == memoKey { return memo }
-        // A track listed twice (played twice, or twice in a playlist) shows once: a row is its track.
-        var seen = Set<String>()
-        let words = BoothLibrary.plain(search).split(separator: " ")
-        if folded.revision != revision { folded = (revision, [:]) }
-        var found: [LibraryTrack] = []
-        for track in pool(booth) where seen.insert(track.path).inserted {
-            if !words.isEmpty {
-                // The text a track is looked up by is worked out once, not at every letter typed.
-                let text = folded.text[track.path] ?? {
-                    let made = BoothLibrary.plain(track.title + " " + track.artist + " " + track.album + " " + track.fileName)
-                    folded.text[track.path] = made
-                    return made
-                }()
-                guard words.allSatisfy({ text.contains($0) }) else { continue }
-            }
-            found.append(track)
-            // In the order of the collection, the table is full: no need to look further.
-            if sort == nil, found.count >= BoothLibrary.most { break }
-        }
+        let catalog = model.browserLibrary.catalog
+        let pool = source == .played
+            ? booth.played.reversed().compactMap { catalog.byPath[$0] ?? booth.playedTracks[$0] }
+            : catalog.tracks(in: source, group: picked)
+        let words = BrowserCatalog.plain(search).split(separator: " ")
+        var found = catalog.matching(pool, words: words, limit: sort == nil ? BrowserCatalog.rowLimit : nil)
         if let sort {
             func order(_ a: String, _ b: String) -> Bool { a.localizedStandardCompare(b) == .orderedAscending }
             switch sort {
@@ -165,7 +72,7 @@ final class BoothLibrary: ObservableObject {
             }
             if !ascending, sort != .tempo { found.reverse() }
         }
-        if found.count > BoothLibrary.most { found = Array(found.prefix(BoothLibrary.most)) }
+        if found.count > BrowserCatalog.rowLimit { found = Array(found.prefix(BrowserCatalog.rowLimit)) }
         memoKey = key
         memo = found
         return found
@@ -206,9 +113,7 @@ final class BoothLibrary: ObservableObject {
     /// What a drag started on this row carries: every row taken with it, in the order shown, or the row alone.
     func carried(_ track: LibraryTrack) -> NSItemProvider {
         let tracks = marked.count > 1 && marked.contains(track.id) ? shown.filter { marked.contains($0.id) } : [track]
-        // A list in JSON: a path may hold any character, a line break included.
-        let paths = (try? JSONEncoder().encode(tracks.map(\.path))).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        return NSItemProvider(object: "tracks:" + paths as NSString)
+        return BrowserDrag.tracks(tracks.map(\.path))
     }
 
     private var track: LibraryTrack? { chosen.flatMap { id in shown.first { $0.id == id } } }
@@ -249,41 +154,32 @@ final class BoothLibrary: ObservableObject {
 
     // MARK: Dragged
 
-    static func carry(_ track: LibraryTrack) -> NSItemProvider { NSItemProvider(object: "track:\(track.path)" as NSString) }
-
-    /// Reads what was dropped: tracks of the music, by their path.
     func dropped(_ providers: [NSItemProvider], row: (@MainActor (Int, Int) -> Void)? = nil, then: @escaping @MainActor ([LibraryTrack]) -> Void) {
-        // Everything dropped is gathered, then handed over once and in order: the first on the deck, the rest behind it.
-        let group = DispatchGroup(), lock = NSLock()
-        var paths = [[String]](repeating: [], count: providers.count)
-        for (place, provider) in providers.enumerated() {
-            group.enter()
-            _ = provider.loadObject(ofClass: NSString.self) { text, _ in
-                defer { group.leave() }
-                guard let text = text as? String else { return }
+        BrowserDrag.read(providers) { [weak self] texts in
+            guard let model = self?.model else { return }
+            var tracks: [LibraryTrack] = []
+            for text in texts {
                 if text.hasPrefix("deck:") {
-                    let parts = text.dropFirst(5).split(separator: ":").compactMap { Int($0) }
-                    if parts.count == 2 { Task { @MainActor in row?(parts[0], parts[1]) } }
-                    return
+                    let parts = text.dropFirst(5).split(separator: ":")
+                    if parts.count == 2, let deck = Int(parts[0]), let index = Int(parts[1]) { row?(deck, index) }
+                } else if let paths = BrowserDrag.paths(text) {
+                    tracks += paths.compactMap { model.browserLibrary.catalog.byPath[$0] ?? model.booth.playedTracks[$0] }
                 }
-                if text.hasPrefix("tracks:"), let data = String(text.dropFirst(7)).data(using: .utf8), let several = try? JSONDecoder().decode([String].self, from: data) {
-                    lock.withLock { paths[place] = several }
-                    return
-                }
-                guard text.hasPrefix("track:") else { return }
-                lock.withLock { paths[place] = [String(text.dropFirst(6))] }
             }
+            if !tracks.isEmpty { then(tracks) }
         }
-        group.notify(queue: .main) {
-            let wanted = lock.withLock { paths.flatMap { $0 } }
-            // A row moved within a list carries no track: nothing to look up.
-            guard !wanted.isEmpty else { return }
-            Task { @MainActor in
-                let byPath = Dictionary(self.model?.library.tracks.map { ($0.path, $0) } ?? [], uniquingKeysWith: { first, _ in first })
-                // What was played from elsewhere than this collection is known to the booth.
-                let tracks = wanted.compactMap { byPath[$0] ?? self.model?.booth.playedTracks[$0] }
-                if !tracks.isEmpty { then(tracks) }
-            }
+    }
+}
+
+private extension BrowserCatalog.Source {
+    var symbol: String {
+        switch self {
+        case .all: return "music.note.house"
+        case .albums: return "square.stack"
+        case .artists: return "person.2"
+        case .genres: return "guitars"
+        case .playlists: return "music.note.list"
+        case .played: return "clock.arrow.circlepath"
         }
     }
 }
@@ -352,7 +248,7 @@ struct BoothLibraryView: View {
     private var sources: some View {
         ScrollView {
             VStack(spacing: 3 * k) {
-                ForEach(BoothLibrary.Source.allCases, id: \.self) { source in
+                ForEach(BrowserCatalog.Source.allCases, id: \.self) { source in
                     Pad(label: source.title, symbol: source.symbol, tint: skin.accent, lit: library.source == source, height: 30, fontSize: 12) { library.source = source }
                 }
             }
@@ -364,8 +260,8 @@ struct BoothLibraryView: View {
 
     private var groups: some View {
         let all = library.groups
-        let words = BoothLibrary.plain(groupSearch)
-        let shown = words.isEmpty ? all : all.filter { BoothLibrary.plain($0.name + " " + $0.detail).contains(words) }
+        let words = BrowserCatalog.plain(groupSearch)
+        let shown = words.isEmpty ? all : all.filter { BrowserCatalog.plain($0.name + " " + $0.detail).contains(words) }
         return VStack(spacing: 3 * k) {
             if all.count > 12 || !groupSearch.isEmpty {
                 TextField("", text: $groupSearch, prompt: Text(L("Filter")).foregroundColor(skin.dim)).textFieldStyle(.plain).font(.system(size: 12 * k, design: skin.design))
@@ -420,7 +316,7 @@ struct BoothLibraryView: View {
             .onAppear { if library.answered != library.focus { library.answered = library.focus; DispatchQueue.main.async { typing = true } } }
             .onDisappear { library.searching = false }
             .hint(L("Search"), L("Type a few letters of a title, an artist or an album: the table keeps what matches, in what is opened on the left."), how: L("↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next."), key: "⌘F")
-            Text(rows.count >= BoothLibrary.most ? L("the first %@ tracks", "\(BoothLibrary.most)") : counted(rows.count, "track", "tracks")).font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).fixedSize()
+            Text(rows.count >= BrowserCatalog.rowLimit ? L("the first %@ tracks", "\(BrowserCatalog.rowLimit)") : counted(rows.count, "track", "tracks")).font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).fixedSize()
             Spacer(minLength: 0)
             if let analysis = booth.analysis {
                 ProgressView(value: Double(analysis.done), total: Double(max(1, analysis.total))).tint(skin.accent).frame(width: 90 * k)

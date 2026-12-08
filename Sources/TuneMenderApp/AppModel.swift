@@ -262,6 +262,7 @@ final class AppModel: ObservableObject {
     let player = Player()
     let library = LibraryStore()
     let playlists = Playlists()
+    lazy var browserLibrary = MusicBrowserLibrary(library, playlists)
     let booth = Booth()
     /// The albums being sent to the drive, behind the window.
     let transfer = TransferQueue()
