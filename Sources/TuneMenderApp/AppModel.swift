@@ -1314,23 +1314,43 @@ final class AppModel: ObservableObject {
         // What macOS leaves behind (._*, .DS_Store) is offered to go first: some car players try to play those files.
         // Only in the music folder of the drive that is shown, and only once it is said and agreed to.
         guard isOpen, let source else { unmount(url); return }
+        // The music folder must really be on that drive: one replaced by a link would lead elsewhere.
+        let inside = source.resolvingSymlinksInPath().standardizedFileURL.path, root = url.resolvingSymlinksInPath().standardizedFileURL.path
+        guard !Scanner.isLink(source), inside == root || inside.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { unmount(url); return }
+        // The drive that is looked at is the one that will be cleaned and ejected, not whatever is mounted there later.
+        let identity = AppModel.identity(of: url)
+        let same: @MainActor () -> Bool = { [weak self] in
+            guard let self, let identity else { return false }
+            return self.openVolume?.url.standardizedFileURL.path == url.standardizedFileURL.path && AppModel.identity(of: url) == identity
+        }
         // A job like any other: nothing else starts on the drive while it is looked at.
-        run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
-            Cleaner.junkFiles(under: source).filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
-        }, completion: { [weak self] hidden in
-            guard let self else { return }
+        run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> [URL]? in
+            let hidden = Cleaner.junkFiles(under: source).filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
+            // Stopped: neither cleaned nor ejected.
+            return flag.isCancelled ? nil : hidden
+        }, completion: { [weak self] found in
+            guard let self, let hidden = found, same() else { return }
             guard !hidden.isEmpty else { self.unmount(url); return }
             self.confirmation = Confirmation(
                 title: L("Eject"), summary: counted(hidden.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + ".",
                 lines: [L("Hidden macOS files (._*, .DS_Store) — %@", "\(hidden.count)")], warning: nil,
                 confirmLabel: L("Delete and eject"), destructive: true,
                 note: L("macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone."),
-                cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in self?.unmount(url) }) { [weak self] in
-                    guard let self, !self.transfer.isActive, !self.isBusy else { return }
-                    let failed = Cleaner.delete(hidden).count
-                    self.unmount(url, removed: hidden.count - failed, failed: failed)
+                cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in if same() { self?.unmount(url) } }) { [weak self] in
+                    guard let self, same(), !self.transfer.isActive, !self.isBusy else { return }
+                    self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in Cleaner.delete(hidden).count }, completion: { [weak self] failed in
+                        guard let self, same() else { return }
+                        self.unmount(url, removed: hidden.count - failed, failed: failed)
+                    })
                 }
         })
+    }
+
+    /// What tells one drive from another mounted at the same place.
+    private nonisolated static func identity(of url: URL) -> String? {
+        guard let values = try? url.resourceValues(forKeys: [.volumeUUIDStringKey, .volumeCreationDateKey, .volumeNameKey, .volumeTotalCapacityKey]) else { return nil }
+        // Some cards have no identifier of their own: when they were formatted, their name and their size stand for it.
+        return values.volumeUUIDString ?? "\(values.volumeCreationDate?.timeIntervalSince1970 ?? 0) \(values.volumeName ?? "") \(values.volumeTotalCapacity ?? 0)"
     }
 
     private func unmount(_ url: URL, removed: Int = 0, failed: Int = 0) {

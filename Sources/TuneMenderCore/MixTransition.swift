@@ -89,8 +89,8 @@ public struct MixView: Equatable, Sendable {
         let playing = (0..<2).filter { decks[$0].playing }
         if playing.count == 1 { return playing[0] }
         guard playing.count == 2 else { return nil }
-        func heard(_ deck: Int) -> Float { decks[deck].fader * (deck == 0 ? 1 - crossfader : crossfader) + 0.001 }
-        return heard(1) > heard(0) ? 1 : 0
+        // What the room hears of each: a deck kept for the headphones is not the one that leaves.
+        return through(1) > through(0) ? 1 : 0
     }
 }
 
@@ -102,8 +102,8 @@ public enum MixOrder: Equatable, Sendable {
     case pause(Int)
     case crossfader(Float)
     case fader(Int, Float)
-    /// Lets into the room a deck that was kept for the headphones.
-    case room(Int)
+    /// Lets a deck into the room, or keeps it for the headphones.
+    case room(Int, Bool)
     /// Brings the deck to this speed, widening the range of its tempo slider when it has to.
     case tempo(Int, rate: Double)
     case synced(Int, Bool)
@@ -157,6 +157,8 @@ public struct MixDirector: Sendable {
     private enum Later: Sendable {
         /// Its volume back, unless a hand moved it from where the fade left it.
         case fader(deck: Int, level: Float, left: Float)
+        /// Kept for the headphones again, as it was before a transition that was called off.
+        case room(deck: Int)
         /// Back to its cue point, unless the hand moved it, started it or changed its track.
         case recue(deck: Int, path: String?, place: Double)
     }
@@ -172,6 +174,8 @@ public struct MixDirector: Sendable {
     private var raised: (deck: Int, level: Float)?
     /// The deck coming in had its volume shut before the transition opened it.
     private var shut: Int?
+    /// The deck coming in was kept for the headphones before the transition let it into the room.
+    private var opened: Int?
     /// The track coming in ran out by itself during the fade.
     private var ranOut = false
     /// Where the fade last put the volume it leads: found elsewhere, a hand has taken it.
@@ -326,7 +330,7 @@ public struct MixDirector: Sendable {
     /// A hand on the crossfader takes over: the automation stops there, both decks play on as they sound.
     public mutating func crossfaderTaken(_ view: MixView) {
         guard fade != nil else { return }
-        raised = nil
+        raised = nil; opened = nil
         handed = Set(view.decks.compactMap(\.path))
         fade = nil; once = false; phase = .idle; progress = 0
     }
@@ -388,7 +392,7 @@ public struct MixDirector: Sendable {
         case .pause(let deck): view.decks[deck].playing = false
         case .crossfader(let value): view.crossfader = value
         case .fader(let deck, let value): view.decks[deck].fader = value
-        case .room(let deck): view.decks[deck].room = true
+        case .room(let deck, let open): view.decks[deck].room = open
         case .tempo(let deck, let rate): view.decks[deck].tempo = rate
         case .loadNext(let deck, _): view.decks[deck].takeNext(path: view.decks[deck].nextPath, grid: view.decks[deck].nextGrid)
         case .deal(let from, let to):
@@ -409,6 +413,8 @@ public struct MixDirector: Sendable {
             switch item.what {
             case .fader(let deck, let level, let left):
                 if raised == nil, abs(view.decks[deck].fader - left) < 0.001 { orders.append(.fader(deck, level)) }
+            case .room(let deck):
+                if !view.decks[deck].playing { orders.append(.room(deck, false)) }
             case .recue(let deck, let path, let place):
                 let state = view.decks[deck]
                 // Started again meanwhile and just come to its end: that end is its list's to carry on from.
@@ -426,6 +432,8 @@ public struct MixDirector: Sendable {
     private mutating func settleLater(_ view: MixView, left: Float? = nil) {
         guard let back = raised else { return }
         raised = nil
+        if opened == back.deck { later.append((view.now + 0.6, .room(deck: back.deck))) }
+        opened = nil
         later.append((view.now + 0.6, .fader(deck: back.deck, level: back.level, left: left ?? view.decks[back.deck].fader)))
     }
 
@@ -452,6 +460,8 @@ public struct MixDirector: Sendable {
     private mutating func takeOver(_ deck: Int, _ view: MixView, _ orders: inout [MixOrder]) {
         orders.append(.crossfader(deck == 0 ? 0 : 1))
         if view.decks[deck].fader < 0.02 { orders.append(.fader(deck, 1)) }
+        // The only deck left to play: the room is not left silent because it was kept for the headphones.
+        if !view.decks[deck].room { orders.append(.room(deck, true)) }
         orders.append(.seek(deck, view.decks[deck].cue))
         orders.append(.play(deck, atSpeed: true, keepsHeldCue: false))
         once = false
@@ -479,7 +489,8 @@ public struct MixDirector: Sendable {
         if let level { raised = (coming, level); orders.append(.fader(coming, 0)) }
         // Kept for the headphones until now: let into the room once its volume is where the fade starts from,
         // and at the level it was set to, not at full.
-        if !other.room { orders.append(.room(coming)) }
+        opened = other.room ? nil : coming
+        if !other.room { orders.append(.room(coming, true)) }
         orders.append(.cancelSettle(plan.from)); orders.append(.cancelSettle(coming))
         if married {
             orders.append(.tempo(coming, rate: speed))
@@ -512,7 +523,7 @@ public struct MixDirector: Sendable {
                 // A return that lost the deck it was going back to: the one that still plays keeps the room.
                 if going.back, view.decks[coming].playing {
                     let level = raised?.level ?? going.level ?? view.decks[coming].fader
-                    raised = nil; shut = nil
+                    raised = nil; shut = nil; opened = nil
                     orders.append(.fader(coming, level > 0.02 ? level : 1))
                     orders.append(.crossfader(going.from == 0 ? 1 : 0))
                     fade = nil; progress = 0; once = false
@@ -601,6 +612,7 @@ public struct MixDirector: Sendable {
                 if other.playing, !from.playing, ended, carrying == target, !view.inRoom(target) {
                     orders.append(.crossfader(target == 0 ? 0 : 1))
                     if other.fader < 0.02 { orders.append(.fader(target, 1)) }
+                    if !other.room { orders.append(.room(target, true)) }
                 }
                 pending = nil; carrying = nil; phase = .idle
                 return

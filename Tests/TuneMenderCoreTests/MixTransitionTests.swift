@@ -57,7 +57,7 @@ private final class Rig {
             let before = audible
             defer { if before, !audible { cuts += 1 } }
             switch order {
-            case .room(let deck): view.decks[deck].room = true
+            case .room(let deck, let open): view.decks[deck].room = open
             case .seek(let deck, let seconds): view.decks[deck].position = seconds; view.decks[deck].ended = false
             case .play(let deck, _, _): if view.decks[deck].loaded { view.decks[deck].playing = true }
             case .pause(let deck): view.decks[deck].playing = false
@@ -199,7 +199,7 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertFalse(rig.view.inRoom(1))
         let orders = rig.director.mixNow(rig.view)
         // Its volume goes to silence before its way to the room opens: nothing bursts in.
-        let shut = orders.firstIndex(of: .fader(1, 0)), opened = orders.firstIndex(of: .room(1))
+        let shut = orders.firstIndex(of: .fader(1, 0)), opened = orders.firstIndex(of: .room(1, true))
         XCTAssertNotNil(shut); XCTAssertNotNil(opened)
         if let shut, let opened { XCTAssertLessThan(shut, opened) }
         XCTAssertFalse(orders.contains(.fader(1, 1)), "the level it was set to is not thrown away")
@@ -209,6 +209,27 @@ final class MixTransitionTests: XCTestCase {
         XCTAssertTrue(rig.view.decks[1].room)
         XCTAssertEqual(rig.view.decks[1].fader, 0.25, accuracy: 0.001)
         XCTAssertTrue(rig.view.inRoom(1))
+    }
+
+    func testAHandoffCalledOffGivesTheDeckBackToTheHeadphones() {
+        let rig = pair()
+        rig.view.decks[1].room = false; rig.view.decks[1].fader = 0.25; rig.view.crossfader = 0.5
+        rig.apply(rig.director.mixNow(rig.view))
+        rig.seconds(2)
+        XCTAssertTrue(rig.view.decks[1].room)
+        rig.director.cancel(rig.view)
+        rig.seconds(3)
+        XCTAssertFalse(rig.view.decks[1].playing)
+        XCTAssertFalse(rig.view.decks[1].room, "a Cue held afterwards stays in the headphones")
+        XCTAssertEqual(rig.view.decks[1].fader, 0.25, accuracy: 0.001)
+    }
+
+    func testTheDeckThatLeavesIsTheOneTheRoomHears() {
+        let rig = pair()
+        rig.play(1)
+        // B louder on its fader, but kept for the headphones: A is the one the room would lose.
+        rig.view.crossfader = 0.5; rig.view.decks[0].fader = 0.6; rig.view.decks[1].fader = 1; rig.view.decks[1].room = false
+        XCTAssertEqual(rig.view.outgoing, 0)
     }
 
     func testMarriedTransitionSetsTheTempoAndStartsOnTheSharedBeat() {

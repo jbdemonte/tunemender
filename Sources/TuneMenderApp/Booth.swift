@@ -1173,7 +1173,8 @@ final class Booth: ObservableObject, LiveSound {
     }
 
     var live: BoothDeck {
-        func heard(_ deck: BoothDeck) -> Float { deck.playing && deck.open ? deck.fader * (deck.number == 0 ? 1 - mix.crossfader : mix.crossfader) + 0.001 : 0 }
+        // What plays in the headphones alone still counts for more than a deck that does not play at all.
+        func heard(_ deck: BoothDeck) -> Float { !deck.playing ? 0 : deck.open ? deck.fader * (deck.number == 0 ? 1 - mix.crossfader : mix.crossfader) + 0.001 : 0.0005 }
         return heard(decks[1]) > heard(decks[0]) ? decks[1] : decks[0]
     }
 
@@ -1296,7 +1297,7 @@ final class Booth: ObservableObject, LiveSound {
             case .pause(let deck): decks[deck].pause()
             case .crossfader(let value): if mix.crossfader != value { mix.crossfader = value }
             case .fader(let deck, let value): if decks[deck].fader != value { decks[deck].fader = value }
-            case .room(let deck): if !decks[deck].room { decks[deck].room = true }
+            case .room(let deck, let open): if decks[deck].room != open { decks[deck].room = open }
             case .tempo(let deck, let rate):
                 let one = decks[deck]
                 if abs(rate - 1) > one.range { one.range = abs(rate - 1) <= 0.16 ? 0.16 : 0.5 }
