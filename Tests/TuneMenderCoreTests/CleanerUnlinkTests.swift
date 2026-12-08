@@ -90,4 +90,34 @@ final class CleanerUnlinkTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("._a").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: aside.appendingPathComponent("._a").path))
     }
+
+    func testWhatIsCountedIsReadFromTheFolderHeldOpen() throws {
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Album"), withIntermediateDirectories: true)
+        try Data([1]).write(to: root.appendingPathComponent("Album/._one.mp3"))
+        try Data([1]).write(to: root.appendingPathComponent(".DS_Store"))
+        try Data([1]).write(to: root.appendingPathComponent("Album/one.mp3"))
+        let pin = try pinned()
+        // Moved aside, another folder under its name: what is counted is still what the pin holds.
+        let aside = root.deletingLastPathComponent().appendingPathComponent(root.lastPathComponent + "-aside")
+        try FileManager.default.moveItem(at: root, to: aside)
+        defer { try? FileManager.default.removeItem(at: aside) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let found = try XCTUnwrap(pin.hiddenFiles(stopped: { false }))
+        XCTAssertEqual(found.map(\.lastPathComponent).sorted(), [".DS_Store", "._one.mp3"])
+        XCTAssertTrue(found.allSatisfy { pin.unlinkFile($0) })
+        XCTAssertTrue(FileManager.default.fileExists(atPath: aside.appendingPathComponent("Album/one.mp3").path))
+        XCTAssertNil(pin.hiddenFiles(stopped: { true }))
+    }
+
+    func testAMusicFolderReachedThroughALinkIsNotHeld() throws {
+        let outside = FileManager.default.temporaryDirectory.appendingPathComponent("tm-outside-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: outside.appendingPathComponent("Music"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: outside) }
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Shelf"), withDestinationURL: outside)
+        XCTAssertNil(Cleaner.Pinned(root.appendingPathComponent("Shelf/Music"), on: root))
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Real/Music"), withIntermediateDirectories: true)
+        XCTAssertNotNil(Cleaner.Pinned(root.appendingPathComponent("Real/Music"), on: root))
+        XCTAssertNotNil(Cleaner.Pinned(root, on: root))
+        XCTAssertNil(Cleaner.Pinned(outside, on: root))
+    }
 }

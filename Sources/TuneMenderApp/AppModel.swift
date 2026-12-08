@@ -1365,15 +1365,17 @@ final class AppModel: ObservableObject {
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> [URL]? in
             looking.flag = flag
             // Held open before anything is read under it: what is removed later is reached from this very folder.
-            guard let pin = Cleaner.Pinned(source) else { return nil }
+            // Opened step by step from the drive itself. A music folder that cannot be opened is not cleaned:
+            // the drive is ejected as it is.
+            guard let pin = Cleaner.Pinned(source, on: url) else { return [] }
             ticket.pin = pin
-            let hidden = Cleaner.junkFiles(under: source, stopped: { flag.isCancelled })
-                .filter { $0.lastPathComponent.hasPrefix("._") || $0.lastPathComponent == ".DS_Store" }
             // Stopped: neither cleaned nor ejected.
-            return flag.isCancelled ? nil : hidden
+            guard let hidden = pin.hiddenFiles(stopped: { flag.isCancelled }), !flag.isCancelled else { return nil }
+            return hidden
         }, completion: { [weak self] found in
             // Stop pressed while the answer was on its way counts too.
-            guard let self, let hidden = found, same(), looking.flag?.isCancelled != true else { return }
+            // Given up: the folder is let go, or the drive would stay in use.
+            guard let self, let hidden = found, same(), looking.flag?.isCancelled != true else { ticket.pin = nil; return }
             guard !hidden.isEmpty else { ticket.pin = nil; self.unmount(url); return }
             self.confirmation = Confirmation(
                 title: L("Eject"), summary: counted(hidden.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + ".",
@@ -1381,7 +1383,7 @@ final class AppModel: ObservableObject {
                 confirmLabel: L("Delete and eject"), destructive: true,
                 note: L("macOS leaves these hidden files on a drive, and some car players try to play them. This cannot be undone."),
                 cancelLabel: L("Eject without deleting"), cancelAction: { [weak self] in if same() { ticket.pin = nil; self?.unmount(url) } }) { [weak self] in
-                    guard let self, same(), !self.transfer.isActive, !self.isBusy else { return }
+                    guard let self, same(), !self.transfer.isActive, !self.isBusy else { ticket.pin = nil; return }
                     let deleting = FlagBox()
                     self.run(L("Looking for useless files…"), keepsPlaying: true, work: { _, flag -> (removed: Int, failed: Int)? in
                         deleting.flag = flag

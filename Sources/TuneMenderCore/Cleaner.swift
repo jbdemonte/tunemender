@@ -120,10 +120,28 @@ public enum Cleaner {
             return Identity(device: info.st_dev, node: UInt64(info.st_ino))
         }
 
-        /// Nil when the folder is not one, or is a link.
-        public init?(_ root: URL) {
+        /// Nil when the folder is not one, or is a link. `volume`: the drive it must be on; every folder from the
+        /// drive down to it is then opened from the one above without following a link.
+        public init?(_ root: URL, on volume: URL? = nil) {
             path = root.standardizedFileURL.path
-            folder = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            if let volume {
+                let base = volume.standardizedFileURL.path
+                let whole = Array(path.utf8), top = Array((base.hasSuffix("/") ? base : base + "/").utf8)
+                guard path == base || whole.starts(with: top) else { return nil }
+                var at = open(base, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                guard at >= 0 else { return nil }
+                if path != base {
+                    for part in whole.dropFirst(top.count).split(separator: UInt8(ascii: "/")).map({ String(decoding: $0, as: UTF8.self) }) {
+                        let next = openat(at, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                        close(at)
+                        at = next
+                        guard at >= 0 else { return nil }
+                    }
+                }
+                folder = at
+            } else {
+                folder = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            }
             guard folder >= 0 else { return nil }
             var info = stat()
             guard fstat(folder, &info) == 0 else { close(folder); return nil }
@@ -131,6 +149,40 @@ public enum Cleaner {
         }
 
         deinit { close(folder) }
+
+        /// The hidden files macOS leaves (`._*`, `.DS_Store`) under this very folder, read from it and not from its
+        /// path: what is counted is what `unlinkFile` will reach. Nil when `stopped` said yes.
+        public func hiddenFiles(stopped: () -> Bool) -> [URL]? {
+            var result: [String] = []
+            // Folders still to read, each with its place under this one.
+            var folders: [(Int32, String)] = [(dup(folder), "")]
+            defer { for (descriptor, _) in folders { close(descriptor) } }
+            while let (descriptor, place) = folders.popLast() {
+                guard descriptor >= 0, let directory = fdopendir(descriptor) else { if descriptor >= 0 { close(descriptor) }; continue }
+                defer { closedir(directory) }
+                if stopped() { return nil }
+                var count = 0
+                while let entry = readdir(directory) {
+                    count += 1
+                    if count % 64 == 0, stopped() { return nil }
+                    let name = withUnsafePointer(to: &entry.pointee.d_name) {
+                        $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
+                    }
+                    guard name != ".", name != ".." else { continue }
+                    var info = stat()
+                    guard fstatat(dirfd(directory), name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { continue }
+                    if info.st_mode & S_IFMT == S_IFDIR {
+                        guard !Cleaner.untouchedDirectories.contains(name) else { continue }
+                        let child = openat(dirfd(directory), name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                        if child >= 0 { folders.append((child, place + name + "/")) }
+                    } else if info.st_mode & S_IFMT == S_IFREG, name.hasPrefix("._") || name == ".DS_Store" {
+                        result.append(place + name)
+                    }
+                }
+            }
+            let top = path.hasSuffix("/") ? path : path + "/"
+            return result.sorted().map { URL(fileURLWithPath: top + $0) }
+        }
 
         /// Removes one plain file and nothing else: never a folder and what it holds, never what a link points to,
         /// never through a folder that has become a link.
