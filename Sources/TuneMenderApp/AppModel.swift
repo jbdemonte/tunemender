@@ -352,6 +352,9 @@ final class AppModel: ObservableObject {
         return titlesMemo?.value[album.folder]
     }
     @Published var progress: Progress?
+    /// How far the reading of a collection is. Told seven times a second: kept apart, so that only the card that
+    /// shows it is drawn again, and not every view that looks at this model.
+    let reading = LibraryReading()
     @Published var confirmation: Confirmation?
     @Published var report: ReportSheet?
     @Published var searchAlbum: Album?
@@ -1435,4 +1438,9 @@ final class AppModel: ObservableObject {
             message = L("Cannot eject: %@", "\(error.localizedDescription)")
         }
     }
+}
+
+/// The running totals of a collection being read, for the one card that shows them.
+@MainActor final class LibraryReading: ObservableObject {
+    @Published var status: LibraryIndex.Status?
 }

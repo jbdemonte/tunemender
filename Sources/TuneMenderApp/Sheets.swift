@@ -7,7 +7,7 @@ struct ProgressCard: View {
 
     var body: some View {
         if let status = model.progress?.library {
-            LibraryProgressCard(title: model.progress?.title ?? "", status: status)
+            LibraryReadingCard(reading: model.reading, title: model.progress?.title ?? "", first: status)
         } else {
             card
         }
@@ -98,6 +98,15 @@ struct ProgressCard: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 30, y: 10)
     }
+}
+
+/// The card of a collection being read, drawn again each time its totals move, and alone in that.
+struct LibraryReadingCard: View {
+    @ObservedObject var reading: LibraryReading
+    let title: String
+    let first: LibraryIndex.Status
+
+    var body: some View { LibraryProgressCard(title: title, status: reading.status ?? first) }
 }
 
 /// What is shown while a library is read: what is being read and running totals. Nothing here touches the card.

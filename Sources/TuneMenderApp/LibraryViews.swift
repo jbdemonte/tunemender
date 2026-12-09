@@ -900,13 +900,14 @@ final class LibraryStore: ObservableObject {
             case .folder(let url): return url.lastPathComponent
             }
         }()
+        model.reading.status = nil
         defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = name }
         model.run(first ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, place: .collection, work: { _, flag in
             LibraryIndex.refresh(folders: folders, known: known, trustsEmpty: trustsEmpty, status: { status in
                 Task { @MainActor in
                     // A late message must not bring back an earlier stage.
-                    guard let shown = model.progress, !(shown.library?.reading == true && !status.reading) else { return }
-                    model.progress?.library = status
+                    guard model.progress != nil, !(model.reading.status?.reading == true && !status.reading) else { return }
+                    model.reading.status = status
                 }
             }, shouldContinue: { !flag.isCancelled })
         }, completion: { [weak self] result in
