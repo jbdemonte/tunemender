@@ -66,6 +66,26 @@ public final class TrackSamples: @unchecked Sendable {
 }
 
 /// Sound handed from one thread to another without either waiting: one writes, one reads.
+/// How much sound is kept waiting for the headphones, and what is done when more or less than that waits.
+/// Two outputs run on two clocks: without this the headphones drift behind the room, up to a quarter of a second.
+public enum PhonesPace {
+    /// What should wait when `count` frames are about to be taken: those, and room for the other clock to be late.
+    public static func wanted(_ count: Int) -> Int { count + max(1024, count) }
+
+    public enum Step: Equatable { case start(keep: Int), wait, jump(keep: Int), drop, stretch, plain }
+
+    /// `primed`: sound is already flowing. Far too much waiting is thrown away at once; a little too much or too
+    /// little is taken back one frame a call, which is not heard.
+    public static func step(waiting: Int, count: Int, primed: Bool) -> Step {
+        let wanted = wanted(count)
+        if !primed { return waiting >= wanted ? .start(keep: wanted) : .wait }
+        if waiting > wanted + 2048 { return .jump(keep: wanted) }
+        if waiting > wanted + 128 { return .drop }
+        if waiting < wanted - 128, count > 1 { return .stretch }
+        return .plain
+    }
+}
+
 public final class SoundRing: @unchecked Sendable {
     private let left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>
     public let capacity: Int
@@ -108,6 +128,11 @@ public final class SoundRing: @unchecked Sendable {
         }
         readIndex = index
         return got
+    }
+
+    /// Lets go of the `frames` oldest, or of all there is. For the reader only.
+    public func skip(_ frames: Int) {
+        readIndex = (readIndex + min(frames, count)) % capacity
     }
 
     /// Lets go of the oldest frames, so that only `keep` wait: a reader whose clock is slower catches up.
@@ -642,6 +667,13 @@ public final class MixEngine: @unchecked Sendable {
     // MARK: What was heard
 
     /// The last `count` frames the room heard, for the scenes.
+    /// How long the sound waited for what else reads the mixer, in ticks of the machine: the longest wait and the
+    /// sum of them since last asked. A wait is time taken from the computing of the sound.
+    public func takeWaits() -> (most: UInt64, total: UInt64) {
+        lock.withLock { defer { waitedMost = 0; waitedTotal = 0 }; return (waitedMost, waitedTotal) }
+    }
+    private var waitedMost: UInt64 = 0, waitedTotal: UInt64 = 0
+
     public func heard(_ count: Int) -> (left: [Float], right: [Float]) {
         let wanted = min(count, MixEngine.heardCount)
         var left = [Float](repeating: 0, count: wanted), right = left
@@ -660,7 +692,11 @@ public final class MixEngine: @unchecked Sendable {
     /// Computes `count` frames: what the room hears in `main`, what the headphones hear in `cue`.
     public func render(count: Int, mainLeft: UnsafeMutablePointer<Float>, mainRight: UnsafeMutablePointer<Float>,
                        cueLeft: UnsafeMutablePointer<Float>, cueRight: UnsafeMutablePointer<Float>) {
+        let asked = mach_absolute_time()
         os_unfair_lock_lock(lock)
+        let waited = mach_absolute_time() - asked
+        if waited > waitedMost { waitedMost = waited }
+        waitedTotal += waited
         var done = 0
         while done < count {
             let part = min(MixEngine.block, count - done)

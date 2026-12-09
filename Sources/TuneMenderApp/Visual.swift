@@ -447,14 +447,18 @@ final class Visual: ObservableObject {
     func trackStarted(_ url: URL, data: Data?) {
         syncQueueWindow()
         outline = nil
+        listen(to: url, data: data)
+        if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
+        panelsTrackStarted()
+    }
+
+    private func listen(to url: URL, data: Data?) {
         analyser.open(url, data: data, buckets: Visual.outlineSlices) { [weak self] shape in
             Task { @MainActor in
                 guard let self, self.player?.current?.url == url else { return }
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
             }
         }
-        if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
-        panelsTrackStarted()
     }
 
     func trackEnded() {
@@ -1063,6 +1067,9 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         let graphics = visual.graphics
         guard let device = graphics.device, let buffer = graphics.commands?.makeCommandBuffer(),
               let drawable = view.currentDrawable, let screen = view.currentRenderPassDescriptor else { return }
+        #if DEBUG
+        Measure.shared.frame(self)
+        #endif
         var uniforms = visual.tick()
         let scene = visual.scene(fixed)
 
@@ -1145,9 +1152,15 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             encoder.endEncoding()
         }
 
+        #if DEBUG
+        if !guarded { buffer.addCompletedHandler { done in Measure.shared.drawn(done.gpuEndTime - done.gpuStartTime) } }
+        #endif
         if guarded, let id = scene?.id {
             buffer.addCompletedHandler { [weak self] done in
                 let seconds = done.gpuEndTime - done.gpuStartTime
+                #if DEBUG
+                Measure.shared.drawn(seconds)
+                #endif
                 Task { @MainActor in self?.measured(seconds, scene: id) }
             }
         }

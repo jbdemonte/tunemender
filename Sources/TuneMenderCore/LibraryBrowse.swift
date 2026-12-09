@@ -262,7 +262,7 @@ public enum LibraryRemover {
         let top = root.standardizedFileURL.path
         var outcome = Outcome()
         for track in album.tracks {
-            let url = URL(fileURLWithPath: track.path)
+            let url = URL(fileURLWithPath: track.path, isDirectory: false)
             guard url.standardizedFileURL.path.hasPrefix(top + "/") else { outcome.failures.append(L("%@: outside the location", "\(track.fileName)")); continue }
             do {
                 if useTrash, (try? manager.trashItem(at: url, resultingItemURL: nil)) != nil { outcome.trashed += 1 }
@@ -275,9 +275,9 @@ public enum LibraryRemover {
         }
         // Deepest folders first, then their parents as they empty.
         var folders = Set(album.tracks.map(\.folder))
-        for folder in folders { folders.insert(URL(fileURLWithPath: folder).deletingLastPathComponent().path) }
+        for folder in folders { folders.insert(URL(fileURLWithPath: folder, isDirectory: true).deletingLastPathComponent().path) }
         for folder in folders.sorted(by: { $0.count > $1.count }) {
-            let path = URL(fileURLWithPath: folder).standardizedFileURL.path
+            let path = URL(fileURLWithPath: folder, isDirectory: true).standardizedFileURL.path
             guard path.hasPrefix(top + "/"), let names = try? manager.contentsOfDirectory(atPath: path) else { continue }
             var isDirectory: ObjCBool = false
             let clearable = names.allSatisfy { name in

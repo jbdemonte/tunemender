@@ -193,6 +193,20 @@ final class BoothAudio: @unchecked Sendable {
     /// Guards `late`: the sound thread only ever tries it, and never waits.
     private let lateLock: UnsafeMutablePointer<os_unfair_lock>
     var dropouts: Int { os_unfair_lock_lock(lateLock); defer { os_unfair_lock_unlock(lateLock) }; return late.pointee }
+    /// What the sound thread measured of itself: how many times it was called, the longest and the summed time of a
+    /// computing in milliseconds, the longest delay of a call on the one before, and the time a call stands for.
+    struct Timing { var calls = 0.0, longest = 0.0, total = 0.0, lateness = 0.0, budget = 0.0, last = 0.0, lateCalls = 0.0, lateAt = 0.0
+                    /// The headphones: how many times they ran dry, how many times waiting sound was thrown away, and how
+                    /// much sound waited for them, in frames.
+                    var dry = 0.0, thrown = 0.0, waitingLeast = Double.infinity, waitingMost = 0.0, waitingTotal = 0.0, listens = 0.0 }
+    private let timing: UnsafeMutablePointer<Timing> = { let made = UnsafeMutablePointer<Timing>.allocate(capacity: 1); made.initialize(to: Timing()); return made }()
+    /// Read, and started again from nothing.
+    func takeTiming() -> Timing {
+        os_unfair_lock_lock(lateLock); defer { os_unfair_lock_unlock(lateLock) }
+        let read = timing.pointee
+        timing.pointee = Timing(); timing.pointee.last = read.last; late.pointee = 0
+        return read
+    }
 
     init(engine: MixEngine) {
         self.engine = engine
@@ -214,7 +228,7 @@ final class BoothAudio: @unchecked Sendable {
     /// another output, the pre-listening there.
     func start(room: AudioDeviceID?, headphones: AudioDeviceID?) throws {
         stop()
-        let mixer = engine, ring = cueRing, left = cueLeft, right = cueRight, late = self.late, lateLock = self.lateLock
+        let mixer = engine, ring = cueRing, left = cueLeft, right = cueRight, late = self.late, lateLock = self.lateLock, timing = self.timing
         var base = mach_timebase_info_data_t()
         mach_timebase_info(&base)
         let nanoseconds = Double(base.numer) / Double(base.denom)
@@ -227,8 +241,18 @@ final class BoothAudio: @unchecked Sendable {
             mixer.render(count: count, mainLeft: one.assumingMemoryBound(to: Float.self), mainRight: two.assumingMemoryBound(to: Float.self),
                          cueLeft: left, cueRight: right)
             ring.write(left: left, right: right, count: count)
-            if Double(mach_absolute_time() - began) * nanoseconds > Double(count) / BoothAudio.rate * 1e9 {
-                if os_unfair_lock_trylock(lateLock) { late.pointee += 1; os_unfair_lock_unlock(lateLock) }
+            let took = Double(mach_absolute_time() - began) * nanoseconds / 1e6, budget = Double(count) / BoothAudio.rate * 1e3
+            if os_unfair_lock_trylock(lateLock) {
+                if took > budget { late.pointee += 1 }
+                let start = Double(began) * nanoseconds / 1e6
+                if timing.pointee.last > 0, timing.pointee.calls > 0 {
+                    let late = start - timing.pointee.last - budget
+                    if late > 3 { timing.pointee.lateCalls += 1 }
+                    if late > timing.pointee.lateness { timing.pointee.lateness = late; timing.pointee.lateAt = start }
+                }
+                timing.pointee.last = start
+                timing.pointee.calls += 1; timing.pointee.total += took; timing.pointee.longest = max(timing.pointee.longest, took); timing.pointee.budget = budget
+                os_unfair_lock_unlock(lateLock)
             }
             return noErr
         }
@@ -249,10 +273,32 @@ final class BoothAudio: @unchecked Sendable {
             let count = Int(frames)
             // Two cards, two clocks: a little is kept waiting so that neither runs dry, and what
             // piles up when this one is the slower is let go.
-            if !self.primed, ring.count >= 2048 { self.primed = true }
-            if ring.count > 12_000 { ring.trim(to: 3000) }
-            guard self.primed else { for index in 0..<count { outLeft[index] = 0; outRight[index] = 0 }; return noErr }
-            if ring.read(left: outLeft, right: outRight, count: count) < count { self.primed = false }
+            let waiting = ring.count
+            var thrown = false, dry = false
+            defer {
+                if os_unfair_lock_trylock(lateLock) {
+                    timing.pointee.listens += 1; timing.pointee.waitingTotal += Double(waiting)
+                    timing.pointee.waitingLeast = min(timing.pointee.waitingLeast, Double(waiting)); timing.pointee.waitingMost = max(timing.pointee.waitingMost, Double(waiting))
+                    if thrown { timing.pointee.thrown += 1 }
+                    if dry { timing.pointee.dry += 1 }
+                    os_unfair_lock_unlock(lateLock)
+                }
+            }
+            // Two cards, two clocks: just enough is kept waiting for neither to run dry, and it is held there, so
+            // that the headphones stay as close behind the room as they can.
+            var taken = count
+            switch PhonesPace.step(waiting: waiting, count: count, primed: self.primed) {
+            case .wait:
+                for index in 0..<count { outLeft[index] = 0; outRight[index] = 0 }
+                return noErr
+            case .start(let keep): ring.trim(to: keep); self.primed = true
+            case .jump(let keep): ring.trim(to: keep); thrown = true
+            case .drop: ring.skip(1)
+            case .stretch: taken = count - 1
+            case .plain: break
+            }
+            if ring.read(left: outLeft, right: outRight, count: taken) < taken { self.primed = false; dry = true }
+            else if taken < count { outLeft[count - 1] = outLeft[count - 2]; outRight[count - 1] = outRight[count - 2] }
             return noErr
         }
         do {

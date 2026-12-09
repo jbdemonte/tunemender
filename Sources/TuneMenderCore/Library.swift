@@ -46,7 +46,9 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
         self.genre = genre
     }
 
-    public var url: URL { URL(fileURLWithPath: path) }
+    /// Said to be a file: left to find out, the system asks the disk, and on a network share every track of a
+    /// list then costs a trip there, on whatever thread asked.
+    public var url: URL { URL(fileURLWithPath: path, isDirectory: false) }
     public var folder: String { (path as NSString).deletingLastPathComponent }
     public var fileName: String { (path as NSString).lastPathComponent }
     public var kind: AudioKind? { AudioKind.from(extension: (path as NSString).pathExtension) }
@@ -492,7 +494,7 @@ public enum LibraryIndex {
                 let given = folder.path.hasSuffix("/") ? folder.path : folder.path + "/"
                 if !url.path.hasPrefix(given), let real = (try? folder.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath {
                     let prefix = real.hasSuffix("/") ? real : real + "/"
-                    if url.path.hasPrefix(prefix) { url = URL(fileURLWithPath: given + url.path.dropFirst(prefix.count)) }
+                    if url.path.hasPrefix(prefix) { url = URL(fileURLWithPath: given + url.path.dropFirst(prefix.count), isDirectory: false) }
                 }
                 files.append((url, Int64(values.fileSize ?? 0), values.contentModificationDate?.timeIntervalSince1970 ?? 0))
                 if status != nil {
@@ -801,7 +803,7 @@ public enum LibrarySender {
                 }
                 plan.totalBytes += track.size
                 var item = ImportPlan.Item(source: track.url, destinationFolder: folder, destinationName: name,
-                                           needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder))
+                                           needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder, isDirectory: true))
                 item.fill["TITLE"] = title
                 item.fill["TRACKNUMBER"] = String(position.number)
                 if multi { item.fill["DISCNUMBER"] = String(position.disc) }

@@ -538,6 +538,125 @@ struct ContentView: View {
                     if !same { exit(1) }
                 }
             }
+            if environment["TUNEMENDER_ACTIONS"] != nil {
+                // How long the things one does take, on whatever collection is there: a track started, the next
+                // one asked, a place sought, a track put on a deck. TUNEMENDER_PANELS as below.
+                let visual = model.player.visual, booth = model.booth, player = model.player
+                for _ in 0..<240 where model.library.albums.count < 3 { try? await Task.sleep(nanoseconds: 250_000_000) }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                // A number given starts further in the collection: files the system has not read yet.
+                let shift = environment["TUNEMENDER_ACTIONS"].flatMap(Int.init) ?? 0
+                let all = model.library.albums.filter { $0.tracks.count >= 4 }
+                let albums = Array(all.dropFirst(shift % max(1, all.count)) + all.prefix(shift % max(1, all.count)))
+                print("ACTIONS albums \(model.library.albums.count), tracks \(model.library.tracks.count)")
+                @MainActor func wait(_ what: String, limit: Double = 30, until done: @MainActor () -> Bool) async -> Double {
+                    let began = CACurrentMediaTime()
+                    while !done(), CACurrentMediaTime() - began < limit { try? await Task.sleep(nanoseconds: 2_000_000) }
+                    let took = (CACurrentMediaTime() - began) * 1000
+                    print(String(format: "ACTIONS @%.0f %@: %.0f ms", CACurrentMediaTime() * 1000, what, took)); fflush(stdout)
+                    return took
+                }
+                do {
+                    // What naming the file of every track costs, as it was done (the disk asked) and as it is now.
+                    let some = Array(model.library.tracks.prefix(2000))
+                    var began = CACurrentMediaTime()
+                    var count = some.reduce(0) { $0 + URL(fileURLWithPath: $1.path).path.count }
+                    let asking = (CACurrentMediaTime() - began) * 1000
+                    began = CACurrentMediaTime()
+                    count += some.reduce(0) { $0 + $1.url.path.count }
+                    print(String(format: "ACTIONS naming 2000 tracks: %.0f ms asking the disk, %.1f ms without (%d)", asking, (CACurrentMediaTime() - began) * 1000, count))
+                }
+                Measure.shared.start()
+                for round in 0..<2 {
+                    let screens = visual.screenNames
+                    if round == 1 {
+                        for (index, letter) in (environment["TUNEMENDER_PANELS"] ?? "ff").enumerated() where !screens.isEmpty {
+                            visual.newPanel(onScreen: screens[index % screens.count].id, full: letter == "f")
+                            try? await Task.sleep(nanoseconds: 600_000_000)
+                        }
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    }
+                    let tag = round == 0 ? "no panel" : "\(visual.panels.count) panels"
+                    Measure.shared.reset()
+                    for pick in 0..<4 where !albums.isEmpty {
+                        let album = albums[(pick * 97 + round * 31) % albums.count]
+                        let megabytes = Double(album.tracks[0].size) / 1e6
+                        player.play(in: album, cover: nil)
+                        _ = await wait(String(format: "[%@] player: album started (%.0f MB %@)", tag, megabytes, (album.tracks[0].path as NSString).pathExtension)) { player.isPlaying && player.currentTime > 0.02 }
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        let before = player.current?.url
+                        player.next()
+                        _ = await wait("[\(tag)] player: next track at once") { player.current?.url != before && player.isPlaying && player.currentTime > 0.02 }
+                        try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        let again = player.current?.url
+                        player.next()
+                        _ = await wait("[\(tag)] player: next track after 2.5 s") { player.current?.url != again && player.isPlaying && player.currentTime > 0.02 }
+                        player.seek(to: 60)
+                        _ = await wait("[\(tag)] player: seek") { abs(player.currentTime - 60) < 2 }
+                    }
+                    print("ACTIONS [\(tag)] player " + Measure.shared.report(over: 1)); Measure.shared.reset()
+                    booth.shown = true
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    for pick in 0..<4 where !albums.isEmpty {
+                        let album = albums[(pick * 53 + 11 + round * 17) % albums.count], deck = booth.decks[pick % 2]
+                        deck.put([album.tracks[1]], option: true)
+                        _ = await wait(String(format: "[%@] booth: track playable on %@ (%.0f MB %@)", tag, deck.letter, Double(album.tracks[1].size) / 1e6, (album.tracks[1].path as NSString).pathExtension)) { deck.status.loaded }
+                        deck.play()
+                        _ = await wait("[\(tag)] booth: play heard") { deck.status.position > 0.02 }
+                        _ = await wait("[\(tag)] booth: whole track read", limit: 90) { !deck.loading }
+                        deck.seek(to: 90)
+                        _ = await wait("[\(tag)] booth: seek") { abs(deck.status.position - 90) < 2 }
+                    }
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    let timing = booth.audio.takeTiming()
+                    print("ACTIONS [\(tag)] booth " + Measure.shared.report(over: 1))
+                    print(String(format: "ACTIONS [%@] booth sound: computing max %.3f ms of %.2f, call late by up to %.2f ms at @%.0f, %.0f calls late by more than 3 ms of %.0f, over budget %d", tag, timing.longest, timing.budget, timing.lateness, timing.lateAt, timing.lateCalls, timing.calls, booth.audio.dropouts))
+                    booth.decks.forEach { $0.pause() }
+                    booth.shown = false
+                }
+                fflush(stdout)
+                exit(0)
+            }
+            if let seconds = environment["TUNEMENDER_MEASURE"].flatMap(Double.init) {
+                // What the sound thread, the main thread and the scenes measure of themselves, told after so many
+                // seconds. TUNEMENDER_PANELS: a letter a panel, "w" in a window, "f" filling a screen, each on the
+                // next screen; TUNEMENDER_SCENE names the scene; TUNEMENDER_KEYLOCK locks the key of both decks.
+                let visual = model.player.visual, booth = model.booth
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let scene = environment["TUNEMENDER_SCENE"] { visual.sceneID = scene }
+                if environment["TUNEMENDER_KEYLOCK"] != nil { booth.decks.forEach { $0.keylock = true } }
+                // TUNEMENDER_PHONES_NAME (with TUNEMENDER_BOOTH_PHONES): the headphones on the output whose name holds
+                // this, and deck B sent there.
+                if let name = environment["TUNEMENDER_PHONES_NAME"], let device = booth.devices.first(where: { $0.outputs > 0 && $0.name.contains(name) }) {
+                    booth.phonesDevice = device.uid; booth.decks[1].pfl = true
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    print("MEASURE headphones on \(device.name), on \(booth.phonesOn), running \(booth.audio.phonesRunning)")
+                }
+                let screens = visual.screenNames
+                for (index, letter) in (environment["TUNEMENDER_PANELS"] ?? "").enumerated() where !screens.isEmpty {
+                    visual.newPanel(onScreen: screens[index % screens.count].id, full: letter == "f")
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                }
+                Measure.shared.start()
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                var base = mach_timebase_info_data_t(); mach_timebase_info(&base)
+                let toMilliseconds = Double(base.numer) / Double(base.denom) / 1e6
+                Measure.shared.reset(); _ = booth.audio.takeTiming(); _ = booth.engine.takeWaits()
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+                let over = booth.audio.dropouts
+                let timing = booth.audio.takeTiming(), waits = booth.engine.takeWaits()
+                print("MEASURE " + Measure.shared.report(over: seconds))
+                print(String(format: "MEASURE sound: %.0f calls of %.2f ms, computing mean %.3f max %.3f ms, call late by up to %.2f ms, lock waited max %.3f total %.2f ms, panels %d, scene %@, screens %d",
+                             timing.calls, timing.budget, timing.calls > 0 ? timing.total / timing.calls : 0, timing.longest, timing.lateness,
+                             Double(waits.most) * toMilliseconds, Double(waits.total) * toMilliseconds, visual.panels.count, visual.sceneID, screens.count))
+                if timing.listens > 0 {
+                    print(String(format: "MEASURE headphones: %.0f calls, sound waiting for them %.0f ms on average (least %.0f, most %.0f), ran dry %.0f times, threw sound away %.0f times",
+                                 timing.listens, timing.waitingTotal / timing.listens / 48, timing.waitingLeast / 48, timing.waitingMost / 48, timing.dry, timing.thrown))
+                }
+                print("MEASURE over budget: \(over) — playing: player \(model.player.isPlaying), decks \(booth.decks.map(\.playing))")
+                fflush(stdout)
+                exit(0)
+            }
             if environment["TUNEMENDER_SHOW"] == "playlist" {
                 // Makes a playlist of the whole collection, shows it and plays it.
                 for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }

@@ -81,6 +81,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// « suivant » and « précédent » start at once even from a network share.
     private var loaded: [URL: Data] = [:]
     private var fetching: Set<URL> = []
+    /// The reads going on, so that one nobody waits for any more can be stopped.
+    private var fetches: [URL: Task<Void, Never>] = [:]
+    private var starting: Task<Void, Never>?
     private var wantedFiles: Set<URL> = []
     /// Changes at every start or stop, so that a late fetch does not start an old request.
     private var request = 0
@@ -297,6 +300,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             visual.trackEnded()
             return
         }
+        let asked = request
+        starting?.cancel(); starting = nil
+        // Reads begun for the neighbours of another track are stopped: they would take the line from this one. The
+        // one already fetching this very track is kept, and waited for.
+        wantedFiles = [url]
+        for (other, fetch) in fetches where other != url { fetch.cancel(); fetches[other] = nil; fetching.remove(other) }
         if let data = loaded[url] {
             isLoading = false
             begin(url, data: data)
@@ -304,9 +313,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
         // Not fetched ahead: read it off the main thread, the window stays alive meanwhile.
         isLoading = true
-        let asked = request
-        Task {
-            let data = await Player.read(url)
+        starting = Task {
+            if let going = self.fetches[url] { await going.value }
+            guard asked == self.request else { return }
+            var data = self.loaded[url]
+            if data == nil { data = await Player.read(url) }
             guard asked == self.request else { return }
             self.isLoading = false
             if let data { self.loaded[url] = data }
@@ -314,8 +325,29 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// The whole file, read a piece at a time so that a read nobody waits for any more stops there: on a network
+    /// share it would otherwise go on taking the line from the track just asked for.
     nonisolated private static func read(_ url: URL) async -> Data? {
-        await Task.detached(priority: .userInitiated) { try? Data(contentsOf: url) }.value
+        let work = Task.detached(priority: .userInitiated) { () -> Data? in
+            let file = open(url.path, O_RDONLY)
+            guard file >= 0 else { return nil }
+            defer { close(file) }
+            var info = stat()
+            guard fstat(file, &info) == 0, info.st_size > 0, let bytes = malloc(Int(info.st_size)) else { return nil }
+            // One block of the size of the file, filled a piece at a time and handed over as it is.
+            let size = Int(info.st_size)
+            var filled = 0
+            while filled < size {
+                if Task.isCancelled { free(bytes); return nil }
+                let got = Darwin.read(file, bytes + filled, min(1 << 20, size - filled))
+                if got < 0, errno == EINTR { continue }
+                guard got > 0 else { break }
+                filled += got
+            }
+            guard filled > 0 else { free(bytes); return nil }
+            return Data(bytesNoCopy: bytes, count: filled, deallocator: .free)
+        }
+        return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
     }
 
     private static func hint(_ url: URL) -> String? {
@@ -430,12 +462,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let keep = Set(wanted.map(\.url) + [queue[index].url])
         wantedFiles = keep
         loaded = loaded.filter { keep.contains($0.key) }
+        for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
         for track in wanted where loaded[track.url] == nil && !fetching.contains(track.url) && track.fileSize <= Player.preloadLimit {
             let url = track.url
             fetching.insert(url)
-            Task {
+            fetches[url] = Task {
                 let data = await Player.read(url)
-                self.fetching.remove(url)
+                // Stopped and maybe asked again since: that other read is the one that counts.
+                guard !Task.isCancelled else { return }
+                self.fetching.remove(url); self.fetches[url] = nil
                 // A read started on a previous track can still be the data needed for this handover.
                 if let data, self.wantedFiles.contains(url) { self.loaded[url] = data; self.handOver() }
             }
@@ -523,6 +558,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         request += 1
         isLoading = false
         loaded = [:]
+        starting?.cancel(); starting = nil
+        fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
         lineup = PlayQueue(shuffled: shuffles)
         workshopQueue = false
