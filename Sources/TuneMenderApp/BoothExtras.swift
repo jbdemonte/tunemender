@@ -402,7 +402,7 @@ struct BoothBar: View {
             .background { shape.fill(.regularMaterial) }
             .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
             .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
-            .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 10)
+            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 6)
         }
     }
 }

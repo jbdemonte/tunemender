@@ -743,14 +743,6 @@ struct ContentView: View {
                     // A job that only reads leaves the player bar free: pause, next, previous still work.
                     // What lies under the panel is frozen; the panel itself and the player bar are not.
                     splitView
-                        .disabled(model.isBusy)
-                        .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
-                    // While the decks have the sound, their bar stands in for the one of the player, which waits in pause.
-                    if !booth.onAir {
-                        PlayerBar()
-                            .disabled(model.progress?.keepsPlaying == false)
-                    }
-                    BoothBar()
                 }
                 // The booth takes the whole window; what it plays goes on when it is left.
                 .overlay { if booth.shown { BoothView().transition(.opacity) } }
@@ -775,7 +767,28 @@ struct ContentView: View {
     private var splitView: some View {
         NavigationSplitView {
             SidebarView().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
+                .disabled(model.isBusy)
         } detail: {
+            // What plays is at the top of every page, where the Player page has it. A job that only reads leaves
+            // this bar free: pause, next, previous still work, while the page under it is frozen.
+            VStack(spacing: 0) {
+                // While the decks have the sound, their bar stands in for the one of the player, which waits in pause.
+                if !booth.onAir {
+                    PlayerBar()
+                        .disabled(model.progress?.keepsPlaying == false)
+                }
+                BoothBar()
+                page
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .disabled(model.isBusy)
+                    .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
+            }
+        }
+    }
+
+    /// The page chosen in the left column.
+    @ViewBuilder private var page: some View {
+        Group {
             if visual.expanded, model.player.current != nil {
                 NowPlayingView()
             } else if model.playerPage {
@@ -1328,7 +1341,9 @@ struct SidebarView: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        .modifier(SideTile(active: booth.onAir, tint: .brand))
+                        // Lit when it sounds, by its picture and its words: framed like a page chosen it would look
+                        // like one that cannot be left.
+                        .modifier(SideTile(active: false, tint: .brand))
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 6)

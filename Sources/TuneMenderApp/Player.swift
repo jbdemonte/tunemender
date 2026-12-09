@@ -937,7 +937,7 @@ struct PlayerBar: View {
                             if visual.queueDetached { visual.queueShown.toggle() } else { showsQueue.toggle() }
                         }
                             .keyboardShortcut("l")
-                            .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                            .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
                                 QueueList(shown: $showsQueue).environmentObject(player)
                             }
                         PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
@@ -968,7 +968,7 @@ struct PlayerBar: View {
                 return true
             }
             .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
-            .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 10)
+            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 6)
         }
     }
 }
