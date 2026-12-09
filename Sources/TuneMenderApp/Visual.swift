@@ -1040,7 +1040,6 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     var guarded = false
     /// Told once, when the first picture of this view has gone to the screen.
     var presented: (() -> Void)?
-    private var asked = false
     private var untimed = 0
 
     private var targets: [MTLTexture] = []
@@ -1192,15 +1191,13 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             }
         }
         // Told when a picture of the scene, not a cleared one, is really on screen.
-        // A drawable the system skipped says a time of zero: the next ones are asked again. A view taken away
+        // A drawable the system skipped says a time of zero: each one is asked until one answers. A view taken away
         // has dropped `presented` meanwhile, and tells nothing.
-        if drewScene, presented != nil, !asked {
-            asked = true
+        if drewScene, presented != nil {
             drawable.addPresentedHandler { [weak self] shown in
                 let time = shown.presentedTime
                 Task { @MainActor in
                     guard let self else { return }
-                    self.asked = false
                     // Some windows never get a time, one covered by another for instance: the third picture
                     // sent without one is taken as shown, so that the bars do not stay for ever.
                     if time <= 0 { self.untimed += 1 }
