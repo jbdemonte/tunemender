@@ -1256,8 +1256,9 @@
   "on the screen of this window": "在此窗口所在的显示器上",
   "New scene window": "新建场景窗口",
   "free, to put on another screen": "可自由移动,可放到另一台显示器",
-  "Close the scene windows": "关闭场景窗口",
   "Reopen the scene windows": "重新打开场景窗口",
-  "Animate the scene preview in the player": "让播放器中的场景预览动起来"
+  "Animate the scene preview in the player": "让播放器中的场景预览动起来",
+  "Close the scene window": "关闭场景窗口",
+  "Close the scene windows (%@)": "关闭场景窗口(%@)"
  }
 }

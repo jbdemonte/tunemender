@@ -1256,8 +1256,9 @@
   "on the screen of this window": "在此視窗所在的顯示器上",
   "New scene window": "新增場景視窗",
   "free, to put on another screen": "可自由移動,可放到另一台顯示器",
-  "Close the scene windows": "關閉場景視窗",
   "Reopen the scene windows": "重新開啟場景視窗",
-  "Animate the scene preview in the player": "讓播放器中的場景預覽動起來"
+  "Animate the scene preview in the player": "讓播放器中的場景預覽動起來",
+  "Close the scene window": "關閉場景視窗",
+  "Close the scene windows (%@)": "關閉場景視窗(%@)"
  }
 }

@@ -1256,8 +1256,9 @@
   "on the screen of this window": "di layar jendela ini",
   "New scene window": "Jendela adegan baru",
   "free, to put on another screen": "bebas, untuk ditaruh di layar lain",
-  "Close the scene windows": "Tutup jendela adegan",
   "Reopen the scene windows": "Buka kembali jendela adegan",
-  "Animate the scene preview in the player": "Animasikan pratinjau adegan di pemutar"
+  "Animate the scene preview in the player": "Animasikan pratinjau adegan di pemutar",
+  "Close the scene window": "Tutup jendela adegan",
+  "Close the scene windows (%@)": "Tutup jendela adegan (%@)"
  }
 }

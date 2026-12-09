@@ -1287,8 +1287,9 @@
   "on the screen of this window": "ennek az ablaknak a képernyőjén",
   "New scene window": "Új jelenetablak",
   "free, to put on another screen": "szabad, másik képernyőre tehető",
-  "Close the scene windows": "Jelenetablakok bezárása",
   "Reopen the scene windows": "Jelenetablakok újranyitása",
-  "Animate the scene preview in the player": "Jelenet előnézetének animálása a lejátszóban"
+  "Animate the scene preview in the player": "Jelenet előnézetének animálása a lejátszóban",
+  "Close the scene window": "Jelenetablak bezárása",
+  "Close the scene windows (%@)": "Jelenetablakok bezárása (%@)"
  }
 }

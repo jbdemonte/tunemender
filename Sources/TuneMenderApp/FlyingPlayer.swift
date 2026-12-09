@@ -350,6 +350,12 @@ final class FlyingPlayerController {
     private func keepGroupOnScreen() {
         guard let screen = reader.screen ?? NSScreen.main else { return }
         let area = screen.visibleFrame
+        // Too narrow a screen for the reader and the smallest queue side by side: the queue goes below.
+        if visual.flyingQueue == .right, area.width < reader.frame.width + 260 {
+            visual.flyingQueue = .below
+            applyQueueState(resize: true)
+            return
+        }
         // A queue too large for this screen is cut to what is left beside or under the reader: moving the pair
         // could not make it fit, and would push the reader out.
         if queueIsChild || queue.isVisible {
@@ -447,6 +453,11 @@ final class FlyingPlayerController {
         observe(NSApplication.didChangeScreenParametersNotification, object: nil) { [weak self] in self?.screensChanged() }
         if let main = mainWindow {
             observe(NSWindow.willCloseNotification, object: main) { [weak self] in self?.visual.closeFlyingPlayer() }
+        }
+        if let main = mainWindow {
+            visual.mainHasSheet = main.attachedSheet != nil
+            observe(NSWindow.willBeginSheetNotification, object: main) { [weak self] in self?.visual.mainHasSheet = true }
+            observe(NSWindow.didEndSheetNotification, object: main) { [weak self] in self?.visual.mainHasSheet = self?.mainHasSheet ?? false }
         }
         // The system moves the reader after the drag was asked for: where it lands is written when it lands.
         observe(NSWindow.didMoveNotification, object: reader) { [weak self] in self?.saveFrames() }
@@ -634,6 +645,8 @@ struct FlyingPlayerView: View {
                 Spacer(minLength: 0)
                 // The same menu as the button of the bar: the only way to it once the player floats.
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
+                    // During a job nothing opens over its card, as from the bar and from the keys.
+                    .disabled(model.isBusy)
                     .popover(isPresented: $sceneMenu, arrowEdge: .bottom) {
                         SceneMenu(visual: visual, shown: $sceneMenu)
                     }
@@ -867,17 +880,23 @@ struct FlyingQueueView: View {
             .font(.callout.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
     }
 
+    /// Looked at again as the button is pressed: a sheet may have come since the view was drawn.
+    private func save() {
+        guard !model.isBusy, model.confirmation == nil, !controller.mainHasSheet else { return }
+        model.playlists.saveQueue(player.queue)
+    }
+
     private var saveButton: some View {
-        Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
+        Button(L("Save as playlist…")) { save() }
             // Nothing is asked over a question the main window is still waiting on.
-            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || controller.mainHasSheet)
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet)
     }
 
     private var saveIconButton: some View {
-        Button { model.playlists.saveQueue(player.queue) } label: { Image(systemName: "music.note.list") }
+        Button { save() } label: { Image(systemName: "music.note.list") }
             .help(L("Save as playlist…")).accessibilityLabel(L("Save as playlist…"))
             // Nothing is asked over a question the main window is still waiting on.
-            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || controller.mainHasSheet)
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet)
     }
 }
 

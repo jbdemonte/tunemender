@@ -1287,8 +1287,9 @@
   "on the screen of this window": "op het scherm van dit venster",
   "New scene window": "Nieuw scènevenster",
   "free, to put on another screen": "vrij, om op een ander scherm te zetten",
-  "Close the scene windows": "Scènevensters sluiten",
   "Reopen the scene windows": "Scènevensters opnieuw openen",
-  "Animate the scene preview in the player": "Scènevoorbeeld in de speler animeren"
+  "Animate the scene preview in the player": "Scènevoorbeeld in de speler animeren",
+  "Close the scene window": "Scènevenster sluiten",
+  "Close the scene windows (%@)": "Scènevensters sluiten (%@)"
  }
 }

@@ -1287,8 +1287,9 @@
   "on the screen of this window": "na tela desta janela",
   "New scene window": "Nova janela de cena",
   "free, to put on another screen": "livre, para colocar em outra tela",
-  "Close the scene windows": "Fechar as janelas de cena",
   "Reopen the scene windows": "Reabrir as janelas de cena",
-  "Animate the scene preview in the player": "Animar a prévia da cena no reprodutor"
+  "Animate the scene preview in the player": "Animar a prévia da cena no reprodutor",
+  "Close the scene window": "Fechar a janela de cena",
+  "Close the scene windows (%@)": "Fechar as janelas de cena (%@)"
  }
 }

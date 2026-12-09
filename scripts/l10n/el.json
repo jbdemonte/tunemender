@@ -1287,8 +1287,9 @@
   "on the screen of this window": "στην οθόνη αυτού του παραθύρου",
   "New scene window": "Νέο παράθυρο σκηνής",
   "free, to put on another screen": "ελεύθερο, για να μπει σε άλλη οθόνη",
-  "Close the scene windows": "Κλείσιμο των παραθύρων σκηνής",
   "Reopen the scene windows": "Άνοιγμα ξανά των παραθύρων σκηνής",
-  "Animate the scene preview in the player": "Κίνηση στην προεπισκόπηση σκηνής του player"
+  "Animate the scene preview in the player": "Κίνηση στην προεπισκόπηση σκηνής του player",
+  "Close the scene window": "Κλείσιμο του παραθύρου σκηνής",
+  "Close the scene windows (%@)": "Κλείσιμο των παραθύρων σκηνής (%@)"
  }
 }

@@ -1256,8 +1256,9 @@
   "on the screen of this window": "บนจอของหน้าต่างนี้",
   "New scene window": "หน้าต่างฉากใหม่",
   "free, to put on another screen": "อิสระ วางบนจออื่นได้",
-  "Close the scene windows": "ปิดหน้าต่างฉาก",
   "Reopen the scene windows": "เปิดหน้าต่างฉากอีกครั้ง",
-  "Animate the scene preview in the player": "ให้ตัวอย่างฉากในตัวเล่นเคลื่อนไหว"
+  "Animate the scene preview in the player": "ให้ตัวอย่างฉากในตัวเล่นเคลื่อนไหว",
+  "Close the scene window": "ปิดหน้าต่างฉาก",
+  "Close the scene windows (%@)": "ปิดหน้าต่างฉาก (%@)"
  }
 }

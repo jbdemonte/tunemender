@@ -1256,8 +1256,9 @@
   "on the screen of this window": "이 윈도우가 있는 화면에서",
   "New scene window": "새 장면 윈도우",
   "free, to put on another screen": "자유롭게 옮겨 다른 화면에 둘 수 있음",
-  "Close the scene windows": "장면 윈도우 닫기",
   "Reopen the scene windows": "장면 윈도우 다시 열기",
-  "Animate the scene preview in the player": "플레이어의 장면 미리보기에 움직임 표시"
+  "Animate the scene preview in the player": "플레이어의 장면 미리보기에 움직임 표시",
+  "Close the scene window": "장면 윈도우 닫기",
+  "Close the scene windows (%@)": "장면 윈도우 닫기 (%@)"
  }
 }

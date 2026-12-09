@@ -1287,8 +1287,9 @@
   "on the screen of this window": "bu pencerenin ekranında",
   "New scene window": "Yeni sahne penceresi",
   "free, to put on another screen": "serbest, başka bir ekrana konabilir",
-  "Close the scene windows": "Sahne pencerelerini kapat",
   "Reopen the scene windows": "Sahne pencerelerini yeniden aç",
-  "Animate the scene preview in the player": "Oynatıcıdaki sahne önizlemesini canlandır"
+  "Animate the scene preview in the player": "Oynatıcıdaki sahne önizlemesini canlandır",
+  "Close the scene window": "Sahne penceresini kapat",
+  "Close the scene windows (%@)": "Sahne pencerelerini kapat (%@)"
  }
 }

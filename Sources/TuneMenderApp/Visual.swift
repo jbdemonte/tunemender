@@ -225,6 +225,8 @@ final class Visual: ObservableObject {
         didSet { UserDefaults.standard.set(playerDetached, forKey: "playerDetached") }
     }
     /// Where the queue module of the detached player is.
+    /// A sheet hangs from the main window: told by the detached player, which must not ask over it.
+    @Published var mainHasSheet = false
     @Published var flyingQueue: FlyingQueue {
         didSet { UserDefaults.standard.set(flyingQueue.rawValue, forKey: "flyingQueue") }
     }

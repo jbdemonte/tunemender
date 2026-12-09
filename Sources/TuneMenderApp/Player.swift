@@ -151,8 +151,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if code == 35 { visual.newPanel() } else { visual.togglePanels() }
             return true
         }
-        // Detached, the bar that carried ⌘P has left the window: the key is kept here.
+        // Detached, the bar that carried ⌘P has left the window: the key is kept here. Not while the booth is
+        // on air: starting the player would cut the mix.
         if visual.playerDetached, !visual.expanded, modifiers == .command, typed.lowercased() == "p" {
+            if model.booth.onAir { return true }
             if !repeating { toggle() }
             return true
         }

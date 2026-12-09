@@ -1256,8 +1256,9 @@
   "on the screen of this window": "このウインドウのあるディスプレイで",
   "New scene window": "新しいシーンウインドウ",
   "free, to put on another screen": "自由に動かせて、別のディスプレイに置けます",
-  "Close the scene windows": "シーンウインドウを閉じる",
   "Reopen the scene windows": "シーンウインドウを開き直す",
-  "Animate the scene preview in the player": "プレーヤー内のシーンプレビューを動かす"
+  "Animate the scene preview in the player": "プレーヤー内のシーンプレビューを動かす",
+  "Close the scene window": "シーンウインドウを閉じる",
+  "Close the scene windows (%@)": "シーンウインドウを閉じる(%@)"
  }
 }

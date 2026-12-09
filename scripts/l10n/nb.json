@@ -1287,8 +1287,9 @@
   "on the screen of this window": "på skjermen til dette vinduet",
   "New scene window": "Nytt scenevindu",
   "free, to put on another screen": "fritt, til å legge på en annen skjerm",
-  "Close the scene windows": "Lukk scenevinduene",
   "Reopen the scene windows": "Åpne scenevinduene igjen",
-  "Animate the scene preview in the player": "Animer sceneforhåndsvisningen i spilleren"
+  "Animate the scene preview in the player": "Animer sceneforhåndsvisningen i spilleren",
+  "Close the scene window": "Lukk scenevinduet",
+  "Close the scene windows (%@)": "Lukk scenevinduene (%@)"
  }
 }

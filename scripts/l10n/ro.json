@@ -1318,8 +1318,9 @@
   "on the screen of this window": "pe ecranul acestei ferestre",
   "New scene window": "Fereastră de scenă nouă",
   "free, to put on another screen": "liberă, de pus pe alt ecran",
-  "Close the scene windows": "Închide ferestrele de scenă",
   "Reopen the scene windows": "Redeschide ferestrele de scenă",
-  "Animate the scene preview in the player": "Animează previzualizarea scenei în player"
+  "Animate the scene preview in the player": "Animează previzualizarea scenei în player",
+  "Close the scene window": "Închide fereastra de scenă",
+  "Close the scene windows (%@)": "Închide ferestrele de scenă (%@)"
  }
 }

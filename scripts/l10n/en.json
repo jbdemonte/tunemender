@@ -246,6 +246,8 @@
   "free, to put on another screen": "free, to put on another screen",
   "Close the scene windows": "Close the scene windows",
   "Reopen the scene windows": "Reopen the scene windows",
-  "Animate the scene preview in the player": "Animate the scene preview in the player"
+  "Animate the scene preview in the player": "Animate the scene preview in the player",
+  "Close the scene window": "Close the scene window",
+  "Close the scene windows (%@)": "Close the scene windows (%@)"
  }
 }

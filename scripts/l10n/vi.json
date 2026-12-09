@@ -1256,8 +1256,9 @@
   "on the screen of this window": "trên màn hình của cửa sổ này",
   "New scene window": "Cửa sổ cảnh mới",
   "free, to put on another screen": "tự do, có thể đặt sang màn hình khác",
-  "Close the scene windows": "Đóng các cửa sổ cảnh",
   "Reopen the scene windows": "Mở lại các cửa sổ cảnh",
-  "Animate the scene preview in the player": "Tạo chuyển động cho bản xem trước cảnh trong trình phát"
+  "Animate the scene preview in the player": "Tạo chuyển động cho bản xem trước cảnh trong trình phát",
+  "Close the scene window": "Đóng cửa sổ cảnh",
+  "Close the scene windows (%@)": "Đóng các cửa sổ cảnh (%@)"
  }
 }

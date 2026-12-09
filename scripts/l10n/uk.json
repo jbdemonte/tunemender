@@ -1349,8 +1349,9 @@
   "on the screen of this window": "на екрані цього вікна",
   "New scene window": "Нове вікно сцени",
   "free, to put on another screen": "вільне, можна перенести на інший екран",
-  "Close the scene windows": "Закрити вікна сцен",
   "Reopen the scene windows": "Знову відкрити вікна сцен",
-  "Animate the scene preview in the player": "Анімувати мініатюру сцени у програвачі"
+  "Animate the scene preview in the player": "Анімувати мініатюру сцени у програвачі",
+  "Close the scene window": "Закрити вікно сцени",
+  "Close the scene windows (%@)": "Закрити вікна сцен (%@)"
  }
 }

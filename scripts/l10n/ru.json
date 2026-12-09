@@ -1349,8 +1349,9 @@
   "on the screen of this window": "на экране этого окна",
   "New scene window": "Новое окно сцены",
   "free, to put on another screen": "свободное, можно перенести на другой экран",
-  "Close the scene windows": "Закрыть окна сцен",
   "Reopen the scene windows": "Снова открыть окна сцен",
-  "Animate the scene preview in the player": "Анимировать миниатюру сцены в плеере"
+  "Animate the scene preview in the player": "Анимировать миниатюру сцены в плеере",
+  "Close the scene window": "Закрыть окно сцены",
+  "Close the scene windows (%@)": "Закрыть окна сцен (%@)"
  }
 }

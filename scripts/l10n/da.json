@@ -1287,8 +1287,9 @@
   "on the screen of this window": "på skærmen med dette vindue",
   "New scene window": "Nyt scenevindue",
   "free, to put on another screen": "frit, til at lægge på en anden skærm",
-  "Close the scene windows": "Luk scenevinduerne",
   "Reopen the scene windows": "Åbn scenevinduerne igen",
-  "Animate the scene preview in the player": "Animer sceneeksemplet i afspilleren"
+  "Animate the scene preview in the player": "Animer sceneeksemplet i afspilleren",
+  "Close the scene window": "Luk scenevinduet",
+  "Close the scene windows (%@)": "Luk scenevinduerne (%@)"
  }
 }

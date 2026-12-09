@@ -1287,8 +1287,9 @@
   "on the screen of this window": "tämän ikkunan näytöllä",
   "New scene window": "Uusi kohtausikkuna",
   "free, to put on another screen": "vapaa, siirrettävissä toiselle näytölle",
-  "Close the scene windows": "Sulje kohtausikkunat",
   "Reopen the scene windows": "Avaa kohtausikkunat uudelleen",
-  "Animate the scene preview in the player": "Animoi kohtauksen esikatselu soittimessa"
+  "Animate the scene preview in the player": "Animoi kohtauksen esikatselu soittimessa",
+  "Close the scene window": "Sulje kohtausikkuna",
+  "Close the scene windows (%@)": "Sulje kohtausikkunat (%@)"
  }
 }

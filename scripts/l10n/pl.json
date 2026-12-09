@@ -1349,8 +1349,9 @@
   "on the screen of this window": "na ekranie tego okna",
   "New scene window": "Nowe okno sceny",
   "free, to put on another screen": "swobodne, do umieszczenia na innym ekranie",
-  "Close the scene windows": "Zamknij okna scen",
   "Reopen the scene windows": "Otwórz ponownie okna scen",
-  "Animate the scene preview in the player": "Animuj podgląd sceny w odtwarzaczu"
+  "Animate the scene preview in the player": "Animuj podgląd sceny w odtwarzaczu",
+  "Close the scene window": "Zamknij okno sceny",
+  "Close the scene windows (%@)": "Zamknij okna scen (%@)"
  }
 }

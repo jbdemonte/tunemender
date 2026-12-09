@@ -1287,8 +1287,9 @@
   "on the screen of this window": "på skärmen med det här fönstret",
   "New scene window": "Nytt scenfönster",
   "free, to put on another screen": "fritt, att lägga på en annan skärm",
-  "Close the scene windows": "Stäng scenfönstren",
   "Reopen the scene windows": "Öppna scenfönstren igen",
-  "Animate the scene preview in the player": "Animera scenförhandsvisningen i spelaren"
+  "Animate the scene preview in the player": "Animera scenförhandsvisningen i spelaren",
+  "Close the scene window": "Stäng scenfönstret",
+  "Close the scene windows (%@)": "Stäng scenfönstren (%@)"
  }
 }

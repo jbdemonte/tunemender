@@ -49,8 +49,10 @@ struct SceneThumb: View {
                 SceneBars()
             }
         }
-        .onChange(of: paused, initial: true) { _, held in if !held { ran = true } }
-        .onChange(of: draws) { _, on in if !on { ran = false } }
+        // A surface made anew has drawn nothing: it counts as run only once it is there and not held.
+        .onChange(of: [draws, paused], initial: true) { _, now in
+            if !now[0] { ran = false } else if !now[1] { ran = true }
+        }
         .frame(width: width, height: height)
         .clipped()
         .background(HostWindowProbe { onScreen = $0 })
@@ -155,20 +157,22 @@ struct SceneMenu: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            row(.window, L("Scene in this window"), L("in place of the page · key V")) {
+            // Each line does something or is greyed: the page of the scene needs a track, the others a sound.
+            row(.window, L("Scene in this window"), L("in place of the page · key V"), enabled: visual.player?.current != nil) {
+                visual.setStage(false)
                 visual.expanded = true
             }
-            row(.screen, L("Scene in full screen"), L("on the screen of this window")) {
+            row(.screen, L("Scene in full screen"), L("on the screen of this window"), enabled: visual.sounding) {
                 visual.setStage(true)
             }
-            row(.floating, L("New scene window"), L("free, to put on another screen")) {
+            row(.floating, L("New scene window"), L("free, to put on another screen"), enabled: visual.sounding) {
                 visual.newPanel()
             }
             if !visual.panels.isEmpty {
-                closeRow(L("Close the scene windows")) {
+                closeRow(visual.panels.count == 1 ? L("Close the scene window") : L("Close the scene windows (%@)", String(visual.panels.count))) {
                     visual.closePanels()
                 }
-            } else if visual.hasSavedPanels {
+            } else if visual.hasSavedPanels, visual.sounding {
                 closeRow(L("Reopen the scene windows")) {
                     visual.togglePanels()
                 }
@@ -178,7 +182,7 @@ struct SceneMenu: View {
         .padding(.vertical, 6)
     }
 
-    private func row(_ kind: SceneSketch.Kind, _ title: String, _ subtitle: String,
+    private func row(_ kind: SceneSketch.Kind, _ title: String, _ subtitle: String, enabled: Bool,
                      action: @escaping () -> Void) -> some View {
         Button {
             action()
@@ -198,6 +202,8 @@ struct SceneMenu: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
     }
 
     private func closeRow(_ title: String, action: @escaping () -> Void) -> some View {

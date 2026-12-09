@@ -1349,8 +1349,9 @@
   "on the screen of this window": "na obrazovce tohoto okna",
   "New scene window": "Nové okno scény",
   "free, to put on another screen": "volné, lze dát na jinou obrazovku",
-  "Close the scene windows": "Zavřít okna scén",
   "Reopen the scene windows": "Znovu otevřít okna scén",
-  "Animate the scene preview in the player": "Animovat náhled scény v přehrávači"
+  "Animate the scene preview in the player": "Animovat náhled scény v přehrávači",
+  "Close the scene window": "Zavřít okno scény",
+  "Close the scene windows (%@)": "Zavřít okna scén (%@)"
  }
 }

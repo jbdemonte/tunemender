@@ -1287,8 +1287,9 @@
   "on the screen of this window": "sur l'écran de cette fenêtre",
   "New scene window": "Nouvelle fenêtre de scène",
   "free, to put on another screen": "libre, à poser sur un autre écran",
-  "Close the scene windows": "Fermer les fenêtres de scène",
   "Reopen the scene windows": "Rouvrir les fenêtres de scène",
-  "Animate the scene preview in the player": "Animer l'aperçu de la scène dans le lecteur"
+  "Animate the scene preview in the player": "Animer l'aperçu de la scène dans le lecteur",
+  "Close the scene window": "Fermer la fenêtre de scène",
+  "Close the scene windows (%@)": "Fermer les fenêtres de scène (%@)"
  }
 }
