@@ -131,6 +131,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         // The letter, wherever the layout of the keyboard puts it.
         if typed.lowercased() == "l", modifiers.isEmpty || modifiers == .command {
             guard !repeating else { return true }
+            // The detached player keeps its queue in a floating module: the same two keys show or
+            // hide it, wherever the pointer is in the main window.
+            if visual.playerDetached {
+                visual.toggleFlyingQueue()
+                return true
+            }
             let welcome = model.source == nil
                 && (model.library.connected.isEmpty || (model.library.active == nil && model.playlists.playlist(model.playlists.open) == nil))
             if !welcome, !visual.expanded, !visual.stage {
@@ -831,11 +837,13 @@ struct PlayerVolume: View {
     @EnvironmentObject var player: Player
     /// The room kept for the slider; zero shows the loudspeaker alone.
     var sliderWidth: CGFloat = 72
+    /// The side of the square around the loudspeaker; 36 everywhere but in the flying player.
+    var buttonSide: CGFloat = 36
 
     var body: some View {
         HStack(spacing: 0) {
             let icon = player.volume == 0 ? "speaker.slash.fill" : (player.volume < 0.34 ? "speaker.wave.1.fill" : (player.volume < 0.67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
-            PlayerButton(icon: icon, size: 13, tint: player.volume == 0 ? .secondary : .primary, help: player.volume == 0 ? L("Unmute") : L("Mute")) { player.toggleMute() }
+            PlayerButton(icon: icon, size: 13, side: buttonSide, tint: player.volume == 0 ? .secondary : .primary, help: player.volume == 0 ? L("Unmute") : L("Mute")) { player.toggleMute() }
             if sliderWidth > 0 {
                 Slider(value: $player.volume, in: 0...1).controlSize(.mini).frame(width: sliderWidth)
                     .help(L("Volume of the player"))
@@ -848,6 +856,8 @@ struct PlayerVolume: View {
 struct PlayerButton: View {
     let icon: String
     var size: CGFloat = 15
+    /// The square around the icon; 36 everywhere but in the flying player, which asks for 34.
+    var side: CGFloat = 36
     var tint: Color = .primary
     let help: String
     let action: () -> Void
@@ -857,7 +867,7 @@ struct PlayerButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: size, weight: .semibold)).foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
-                .frame(width: 36, height: 36)
+                .frame(width: side, height: side)
                 .background(Color.primary.opacity(hovered && enabled ? 0.12 : 0), in: Circle())
                 .contentShape(Circle())
         }
@@ -868,39 +878,90 @@ struct PlayerButton: View {
     }
 }
 
-/// Previous, play or pause, next: in the bar of the player and in the large player.
+/// Previous, play or pause, next: in the bar of the player and in the large player. The compact
+/// variant fits the flying player: smaller squares and a smaller play button.
 struct Transport: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
+    var compact = false
+
+    private var side: CGFloat { compact ? 34 : 36 }
+    private var playSide: CGFloat { compact ? 40 : 46 }
 
     var body: some View {
-        HStack(spacing: 4) {
-            PlayerButton(icon: "shuffle", size: 13, tint: player.shuffles ? .brand : .secondary, help: player.shuffles ? L("Shuffle: on") : L("Shuffle: off")) { player.shuffles.toggle() }
-            PlayerButton(icon: "backward.fill", help: L("Previous track") + (visual.expanded ? " (↑)" : " (⌘←)")) { player.previous() }
-            Button { player.toggle() } label: {
-                ZStack {
-                    Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
-                    if player.isLoading { ProgressView().controlSize(.small).tint(.white) }
-                    else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
-                            .offset(x: player.isPlaying ? 0 : 1.5)
-                    }
-                }
-                .frame(width: 46, height: 46)
-                .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut("p")
-            .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
-            .accessibilityLabel(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
-            .padding(.horizontal, 4)
-            PlayerButton(icon: "forward.fill", help: L("Next track") + (visual.expanded ? " (↓)" : " (⌘→)")) { player.next() }
-                .disabled(!player.hasNext)
-            PlayerButton(icon: player.again == .one ? "repeat.1" : "repeat", size: 13, tint: player.again == .off ? .secondary : .brand,
-                         help: player.again == .off ? L("Repeat: off") : player.again == .all ? L("Repeat: the whole queue") : L("Repeat: this track")) {
-                player.again = player.again == .off ? .all : player.again == .all ? .one : .off
+        HStack(spacing: compact ? 2 : 4) {
+            // The flying player reads: previous, play, next, then the two modes.
+            if compact {
+                previousButton
+                playButton
+                nextButton
+                shuffleButton
+                repeatButton
+            } else {
+                shuffleButton
+                previousButton
+                playButton
+                nextButton
+                repeatButton
             }
         }
+    }
+
+    private var shuffleButton: some View {
+        PlayerButton(icon: "shuffle", size: compact ? 11 : 13, side: side,
+                     tint: player.shuffles ? .brand : .secondary,
+                     help: player.shuffles ? L("Shuffle: on") : L("Shuffle: off")) { player.shuffles.toggle() }
+    }
+
+    private var previousButton: some View {
+        let hint = compact ? "" : (visual.expanded ? " (↑)" : " (⌘←)")
+        return PlayerButton(icon: "backward.fill", size: compact ? 12 : 15, side: side,
+                            help: L("Previous track") + hint) { player.previous() }
+    }
+
+    private var playButton: some View {
+        Button { player.toggle() } label: {
+            ZStack {
+                Circle().fill(Color.brand.gradient).shadow(color: Color.brand.opacity(0.5), radius: 8, y: 2)
+                if player.isLoading { ProgressView().controlSize(.small).tint(.white) }
+                else {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.system(size: compact ? 17 : 19, weight: .bold)).foregroundStyle(.white)
+                        .offset(x: player.isPlaying ? 0 : 1.5)
+                }
+            }
+            .frame(width: playSide, height: playSide)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        // The compact transport lives in its own window: no second ⌘P beside the large player's.
+        .modifier(PlayShortcut(enabled: !compact))
+        .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
+        .accessibilityLabel(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
+        .padding(.horizontal, compact ? 0 : 4)
+    }
+
+    private var nextButton: some View {
+        let hint = compact ? "" : (visual.expanded ? " (↓)" : " (⌘→)")
+        return PlayerButton(icon: "forward.fill", size: compact ? 12 : 15, side: side,
+                            help: L("Next track") + hint) { player.next() }
+            .disabled(!player.hasNext)
+    }
+
+    private var repeatButton: some View {
+        PlayerButton(icon: player.again == .one ? "repeat.1" : "repeat", size: compact ? 11 : 13, side: side,
+                     tint: player.again == .off ? .secondary : .brand,
+                     help: player.again == .off ? L("Repeat: off") : player.again == .all ? L("Repeat: the whole queue") : L("Repeat: this track")) {
+            player.again = player.again == .off ? .all : player.again == .all ? .one : .off
+        }
+    }
+}
+
+/// The ⌘P of the play button, left out in the flying player where no shortcut is wanted.
+private struct PlayShortcut: ViewModifier {
+    let enabled: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.keyboardShortcut("p") } else { content }
     }
 }
 
@@ -951,6 +1012,9 @@ struct PlayerBar: View {
                                          help: L("Full screen (F)")) { visual.setStage(true) }
                                 .disabled(model.isBusy)
                             PanelsButton()
+                                .disabled(model.isBusy)
+                            PlayerButton(icon: "arrow.up.forward.square", size: 13,
+                                         help: L("Detach the player")) { visual.playerDetached = true }
                                 .disabled(model.isBusy)
                             PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
                         }

@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Τίποτα για ακρόαση",
   "Collapse the queue": "Σύμπτυξη ουράς",
   "Expand the queue": "Ανάπτυξη ουράς",
-  "Drag tracks or albums here, or double-click a track.": "Σύρετε εδώ κομμάτια ή άλμπουμ, ή κάντε διπλό κλικ σε ένα κομμάτι."
+  "Drag tracks or albums here, or double-click a track.": "Σύρετε εδώ κομμάτια ή άλμπουμ, ή κάντε διπλό κλικ σε ένα κομμάτι.",
+  "Attach to the window": "Επαναφορά στο παράθυρο",
+  "Detach the player": "Αποσύνδεση του player",
+  "Keep the detached player above other windows": "Διατήρηση του αποσυνδεδεμένου player πάνω από τα άλλα παράθυρα",
+  "Mixing — on air": "Μίξη — on air"
  }
 }

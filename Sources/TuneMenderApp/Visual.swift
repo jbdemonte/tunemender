@@ -185,6 +185,11 @@ enum SceneCycle: String, CaseIterable {
 /// Nothing here is published sixty times a second: views of the scenes draw on their own clock.
 @MainActor
 final class Visual: ObservableObject {
+    /// Where the module of the queue of the detached player is.
+    enum FlyingQueue: String {
+        case hidden, below, right, free
+    }
+
     /// The player shown large, in place of the content of the window.
     @Published var expanded = false
     /// A scene over the whole window, in full screen.
@@ -215,6 +220,18 @@ final class Visual: ObservableObject {
     @Published var dim: Double { didSet { UserDefaults.standard.set(dim, forKey: "visualDim") } }
     /// Whether the list of the tracks shows in the column at the right of every page.
     @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown") } }
+    /// The player is a floating window of its own, with its queue in a second module.
+    @Published var playerDetached: Bool {
+        didSet { UserDefaults.standard.set(playerDetached, forKey: "playerDetached") }
+    }
+    /// Where the queue module of the detached player is.
+    @Published var flyingQueue: FlyingQueue {
+        didSet { UserDefaults.standard.set(flyingQueue.rawValue, forKey: "flyingQueue") }
+    }
+    /// The detached player stays above the other applications.
+    @Published var flyingOnTop: Bool {
+        didSet { UserDefaults.standard.set(flyingOnTop, forKey: "flyingOnTop") }
+    }
     /// What the column of the queue takes of the right of the window, so that nothing is laid over it.
     @Published var queueWidth: CGFloat = 0
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
@@ -240,6 +257,8 @@ final class Visual: ObservableObject {
     var panelCycled: [UUID: Date] = [:]
     var panelAwake: NSObjectProtocol?
     var screensWatch: NSObjectProtocol?
+    /// The detached player, when it is up: it holds its two panels (see FlyingPlayer.swift).
+    var flyingPlayer: FlyingPlayerController?
 
     weak var player: Player?
     /// The mixing booth, when it is the one making the sound: the scenes then follow what the room hears.
@@ -276,6 +295,9 @@ final class Visual: ObservableObject {
         shuffles = defaults.object(forKey: "visualShuffle") as? Bool ?? true
         dim = defaults.object(forKey: "visualDim") as? Double ?? 0.5
         queueShown = defaults.object(forKey: "queueShown") as? Bool ?? true
+        playerDetached = defaults.object(forKey: "playerDetached") as? Bool ?? false
+        flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
+        flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         Analyser.sweep()
         reload()
     }

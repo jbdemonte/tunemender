@@ -22,6 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// One window: closing it quits.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    /// The flying player closes with the app, without changing the state it is remembered by.
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { AppModel.current?.player.visual.closeFlyingPlayer() }
+    }
+
     /// Quitting stops the job at hand: asked first, since files are being written.
     @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // A mix being recorded is closed first: a file left open would not play.
@@ -144,6 +149,8 @@ struct ToastStack: View {
     /// What the bar at the bottom of the window occupies, so that no notice is laid over it.
     private var bottomBar: CGFloat {
         if booth.onAir, !booth.shown { return 164 }
+        // The detached player has left the window: nothing is laid over nothing.
+        if visual.playerDetached { return 0 }
         if player.current != nil, !visual.expanded || model.isBusy { return 164 }
         return 0
     }
@@ -404,6 +411,14 @@ struct ContentView: View {
         content
         // No blue ring around the button that has the keyboard.
         .focusEffectDisabled()
+        // The flying player is created with its state, and lives as long as it is detached.
+        .onAppear {
+            if visual.playerDetached { visual.openFlyingPlayer(model: model) }
+        }
+        .onChange(of: visual.playerDetached) { _, detached in
+            if detached { visual.openFlyingPlayer(model: model) } else { visual.closeFlyingPlayer() }
+        }
+        .onChange(of: visual.flyingOnTop) { _, _ in visual.flyingPlayer?.applyTopLevel() }
         #if DEBUG
         // For screen captures while developing: TUNEMENDER_SHOW=settings:car opens that section,
         // TUNEMENDER_OPEN=<folder> opens that folder.
@@ -807,7 +822,9 @@ struct ContentView: View {
     /// The bar shows while a track is loaded, unless the large player has the page. During a job it
     /// comes back, as the page under the panel is frozen.
     private var showsPlayerBar: Bool {
-        !booth.onAir && player.current != nil && (!visual.expanded || model.isBusy)
+        // Detached, the player leaves the window: the bar goes down and the page takes its height.
+        if visual.playerDetached { return false }
+        return !booth.onAir && player.current != nil && (!visual.expanded || model.isBusy)
     }
 
     private var showsBoothBar: Bool { booth.onAir && !booth.shown }
@@ -827,6 +844,8 @@ struct ContentView: View {
     /// The queue is at the right of every page, but not of the welcome screen (either path that
     /// shows it), and not under the large player.
     private var showsQueueColumn: Bool {
+        // The detached player carries the queue in its own module.
+        if visual.playerDetached { return false }
         if visual.expanded { return false }
         if model.source == nil, library.connected.isEmpty { return false }
         if model.source == nil, library.active == nil, playlists.playlist(playlists.open) == nil { return false }

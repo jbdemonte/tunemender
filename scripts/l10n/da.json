@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Intet at lytte til",
   "Collapse the queue": "Fold køen sammen",
   "Expand the queue": "Fold køen ud",
-  "Drag tracks or albums here, or double-click a track.": "Træk numre eller album hertil, eller dobbeltklik på et nummer."
+  "Drag tracks or albums here, or double-click a track.": "Træk numre eller album hertil, eller dobbeltklik på et nummer.",
+  "Attach to the window": "Sæt tilbage i vinduet",
+  "Detach the player": "Løsn afspilleren",
+  "Keep the detached player above other windows": "Hold den løsnede afspiller over andre vinduer",
+  "Mixing — on air": "Mixer — on air"
  }
 }

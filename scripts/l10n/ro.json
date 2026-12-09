@@ -1309,6 +1309,10 @@
   "Nothing to listen to": "Nimic de ascultat",
   "Collapse the queue": "Restrânge coada",
   "Expand the queue": "Extinde coada",
-  "Drag tracks or albums here, or double-click a track.": "Trage aici piese sau albume, sau fă dublu clic pe o piesă."
+  "Drag tracks or albums here, or double-click a track.": "Trage aici piese sau albume, sau fă dublu clic pe o piesă.",
+  "Attach to the window": "Atașează înapoi la fereastră",
+  "Detach the player": "Detașează playerul",
+  "Keep the detached player above other windows": "Păstrează playerul detașat deasupra celorlalte ferestre",
+  "Mixing — on air": "Mixaj — în emisie"
  }
 }

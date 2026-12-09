@@ -213,36 +213,18 @@ struct QueueColumn: View {
         }
     }
 
-    private func shuffleButton(labels: Bool) -> some View {
-        Button { player.shuffles.toggle() } label: {
-            Group {
-                if labels { Label(L("Shuffle"), systemImage: "shuffle") }
-                else { Image(systemName: "shuffle") }
-            }
-            .font(.body.weight(.medium)).lineLimit(1)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .foregroundStyle(player.shuffles ? Color.brand : Color.primary)
-            .background(player.shuffles ? Color.brand.opacity(0.22) : Color.primary.opacity(0.09),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .help(L("Shuffle"))
-        .accessibilityLabel(L("Shuffle")).accessibilityValue(player.shuffles ? L("On") : L("Off"))
-    }
-
     private var footer: some View {
         HStack(spacing: 10) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
-                    shuffleButton(labels: true)
+                    QueueShuffleButton(labels: true)
                     Spacer(minLength: 8)
                     Button(L("Clear queue")) { player.clearRest() }.disabled(player.queue.isEmpty)
                     Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
                         .disabled(player.queue.isEmpty || model.isBusy)
                 }
                 HStack(spacing: 10) {
-                    shuffleButton(labels: false)
+                    QueueShuffleButton(labels: false)
                     Spacer(minLength: 8)
                     Button { player.clearRest() } label: { Image(systemName: "trash") }
                         .help(L("Clear queue")).accessibilityLabel(L("Clear queue")).disabled(player.queue.isEmpty)
@@ -257,8 +239,35 @@ struct QueueColumn: View {
     }
 }
 
+/// The shuffle button of the queue: with its word in the column, alone where the room is short.
+struct QueueShuffleButton: View {
+    @EnvironmentObject private var player: Player
+    let labels: Bool
+    /// The flying queue can be as low as 120 points: its footer keeps smaller buttons.
+    var compact = false
+
+    var body: some View {
+        Button { player.shuffles.toggle() } label: {
+            Group {
+                if labels { Label(L("Shuffle"), systemImage: "shuffle") }
+                else { Image(systemName: "shuffle") }
+            }
+            .font(.body.weight(.medium)).lineLimit(1)
+            .padding(.horizontal, compact ? 10 : 14).padding(.vertical, compact ? 6 : 10)
+            .foregroundStyle(player.shuffles ? Color.brand : Color.primary)
+            .background(player.shuffles ? Color.brand.opacity(0.22) : Color.primary.opacity(0.09),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .help(L("Shuffle"))
+        .accessibilityLabel(L("Shuffle")).accessibilityValue(player.shuffles ? L("On") : L("Off"))
+    }
+}
+
 /// A line of the listening queue: chosen, playing or under the pointer, and removable there.
-private struct QueueRow: View {
+/// The flying queue uses the compact form: one line, no cover, and a smaller row.
+struct QueueRow: View {
     let track: Track
     let index: Int
     let current: Bool
@@ -271,48 +280,61 @@ private struct QueueRow: View {
     let remove: () -> Void
     let drag: () -> NSItemProvider
     let drop: QueueDrop
+    var compact = false
     @State private var hovered = false
+
+    private var title: String {
+        track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title
+    }
 
     var body: some View {
         HStack(spacing: 8) {
             Text("\(index + 1)").font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary).frame(width: 22, alignment: .trailing)
-            Group {
-                if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit) }
-                else { CoverPlaceholder() }
-            }
-            .frame(width: 36, height: 36)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(alignment: .bottomTrailing) {
-                if current {
-                    Image(systemName: isPlaying ? "speaker.wave.2.fill" : "pause.fill")
-                        .font(.system(size: 9)).foregroundStyle(.white).padding(2)
-                        .background(Color.brand, in: Circle())
+            if compact {
+                Text(track.artist.isEmpty ? title : track.artist + " — " + title)
+                    .font(.callout)
+                    .foregroundStyle(current ? Color.brand : .primary).lineLimit(1)
+            } else {
+                Group {
+                    if let image { Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit) }
+                    else { CoverPlaceholder() }
+                }
+                .frame(width: 36, height: 36)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    if current {
+                        Image(systemName: isPlaying ? "speaker.wave.2.fill" : "pause.fill")
+                            .font(.system(size: 9)).foregroundStyle(.white).padding(2)
+                            .background(Color.brand, in: Circle())
+                    }
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(current ? Color.brand : .primary).lineLimit(1)
+                    Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(current ? Color.brand : .primary).lineLimit(1)
-                Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
             Spacer(minLength: 4)
-            Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
-                .font(.callout).monospacedDigit().foregroundStyle(.secondary)
-            Button(action: remove) {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
-                    .frame(width: 36, height: 36).contentShape(Rectangle())
+            if !compact {
+                Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
+                    .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                Button(action: remove) {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                        .frame(width: 36, height: 36).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
+                .help(L("Remove from the queue"))
+                .accessibilityLabel(L("Remove from the queue"))
             }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
-            .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
-            .help(L("Remove from the queue"))
-            .accessibilityLabel(L("Remove from the queue"))
         }
-        .padding(.horizontal, 6).frame(height: 48)
+        .padding(.horizontal, compact ? 8 : 6).frame(height: compact ? 30 : 48)
         .background(selected ? Color.brand.opacity(0.22)
-                    : current ? Color.brand.opacity(0.13)
+                    : current ? Color.brand.opacity(compact ? 0.14 : 0.13)
                     : hovered ? Color.primary.opacity(0.06) : .clear,
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: compact ? 6 : 10, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .onTapGesture(perform: select)
@@ -364,11 +386,18 @@ struct QueueDrop: DropDelegate {
 /// else in the window leaves it; Tab leaves it too.
 @MainActor
 final class QueueKeyboard: ObservableObject {
+    /// The column of the main window, or the queue module of the flying player, whose keys come
+    /// from its own window and not from the main one.
+    enum Scope { case main, flying }
+
     @Published var focused = false
     @Published var selection = PlayerSelection<UUID>()
     @Published var target: QueueDrop.Place?
     var frame: CGRect = .zero
     var acceptsKeys = true
+    var scope: Scope = .main
+    /// The window of the flying queue; nil for the column of the main window.
+    weak var window: NSWindow?
     weak var model: AppModel?
     weak var player: Player?
     private var mouse: Any?
@@ -376,9 +405,13 @@ final class QueueKeyboard: ObservableObject {
     func startMouseMonitor() {
         guard mouse == nil else { return }
         mouse = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
-            guard let self, let window = event.window, window.identifier?.rawValue.hasPrefix("main") == true else { return event }
+            guard let self else { return event }
             MainActor.assumeIsolated {
-                self.focused = self.frame.contains(event.locationInWindow)
+                if let window = self.window {
+                    self.focused = event.window === window
+                } else if let window = event.window, window.identifier?.rawValue.hasPrefix("main") == true {
+                    self.focused = self.frame.contains(event.locationInWindow)
+                }
             }
             return event
         }
@@ -391,10 +424,18 @@ final class QueueKeyboard: ObservableObject {
     /// True when the key was for the queue; the others go to the player and the pages.
     func handle(_ event: NSEvent) -> Bool {
         guard acceptsKeys, focused, let model, let player else { return false }
-        guard !model.booth.shown, !model.player.visual.stage, !model.player.visual.expanded else { return false }
+        // The column of the main window gives way to the booth, the stage and the large player; the
+        // flying queue, which none of them covers, keeps working.
+        if scope == .main {
+            guard !model.booth.shown, !model.player.visual.stage, !model.player.visual.expanded else { return false }
+        }
         guard !(model.isBusy && model.progress?.keepsPlaying != true) else { return false }
-        guard let window = event.window, window.identifier?.rawValue.hasPrefix("main") == true,
-              window.attachedSheet == nil, !(window.firstResponder is NSText) else { return false }
+        if let target = window {
+            guard event.window === target, target.attachedSheet == nil, !(target.firstResponder is NSText) else { return false }
+        } else {
+            guard let target = event.window, target.identifier?.rawValue.hasPrefix("main") == true,
+                  target.attachedSheet == nil, !(target.firstResponder is NSText) else { return false }
+        }
         let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let ids = player.lineup.ids
         switch event.keyCode {

@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Nada para ouvir",
   "Collapse the queue": "Recolher a fila",
   "Expand the queue": "Expandir a fila",
-  "Drag tracks or albums here, or double-click a track.": "Arraste faixas ou álbuns para cá, ou clique duas vezes em uma faixa."
+  "Drag tracks or albums here, or double-click a track.": "Arraste faixas ou álbuns para cá, ou clique duas vezes em uma faixa.",
+  "Attach to the window": "Reencaixar na janela",
+  "Detach the player": "Destacar o reprodutor",
+  "Keep the detached player above other windows": "Manter o reprodutor destacado acima das outras janelas",
+  "Mixing — on air": "Mixagem — no ar"
  }
 }

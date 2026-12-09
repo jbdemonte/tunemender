@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Niente da ascoltare",
   "Collapse the queue": "Comprimi la coda",
   "Expand the queue": "Espandi la coda",
-  "Drag tracks or albums here, or double-click a track.": "Trascina qui brani o album, oppure fai doppio clic su un brano."
+  "Drag tracks or albums here, or double-click a track.": "Trascina qui brani o album, oppure fai doppio clic su un brano.",
+  "Attach to the window": "Riaggancia alla finestra",
+  "Detach the player": "Sgancia il lettore",
+  "Keep the detached player above other windows": "Tieni il lettore sganciato sopra le altre finestre",
+  "Mixing — on air": "Mix — in onda"
  }
 }

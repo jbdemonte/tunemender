@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Ei kuunneltavaa",
   "Collapse the queue": "Pienennä jono",
   "Expand the queue": "Laajenna jono",
-  "Drag tracks or albums here, or double-click a track.": "Vedä kappaleita tai albumeita tähän tai kaksoisnapsauta kappaletta."
+  "Drag tracks or albums here, or double-click a track.": "Vedä kappaleita tai albumeita tähän tai kaksoisnapsauta kappaletta.",
+  "Attach to the window": "Kiinnitä takaisin ikkunaan",
+  "Detach the player": "Irrota soitin",
+  "Keep the detached player above other windows": "Pidä irrotettu soitin muiden ikkunoiden päällä",
+  "Mixing — on air": "Miksaus — on air"
  }
 }

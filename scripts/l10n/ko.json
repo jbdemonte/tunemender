@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "들을 항목이 없습니다",
   "Collapse the queue": "대기열 접기",
   "Expand the queue": "대기열 펼치기",
-  "Drag tracks or albums here, or double-click a track.": "트랙이나 앨범을 여기로 드래그하거나 트랙을 더블 클릭하세요."
+  "Drag tracks or albums here, or double-click a track.": "트랙이나 앨범을 여기로 드래그하거나 트랙을 더블 클릭하세요.",
+  "Attach to the window": "윈도우에 다시 붙이기",
+  "Detach the player": "플레이어 분리",
+  "Keep the detached player above other windows": "분리된 플레이어를 다른 윈도우 위에 유지",
+  "Mixing — on air": "믹싱 — 온에어"
  }
 }

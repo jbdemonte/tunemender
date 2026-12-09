@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Niets om te beluisteren",
   "Collapse the queue": "Wachtrij inklappen",
   "Expand the queue": "Wachtrij uitklappen",
-  "Drag tracks or albums here, or double-click a track.": "Sleep nummers of albums hierheen, of dubbelklik op een nummer."
+  "Drag tracks or albums here, or double-click a track.": "Sleep nummers of albums hierheen, of dubbelklik op een nummer.",
+  "Attach to the window": "Weer aan het venster koppelen",
+  "Detach the player": "Speler loskoppelen",
+  "Keep the detached player above other windows": "Losgekoppelde speler boven andere vensters houden",
+  "Mixing — on air": "Mix — on air"
  }
 }

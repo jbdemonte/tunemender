@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "再生するものがありません",
   "Collapse the queue": "キューを折りたたむ",
   "Expand the queue": "キューを展開",
-  "Drag tracks or albums here, or double-click a track.": "曲やアルバムをここにドラッグするか、曲をダブルクリックしてください。"
+  "Drag tracks or albums here, or double-click a track.": "曲やアルバムをここにドラッグするか、曲をダブルクリックしてください。",
+  "Attach to the window": "ウインドウに戻す",
+  "Detach the player": "プレーヤーを切り離す",
+  "Keep the detached player above other windows": "切り離したプレーヤーをほかのウインドウより手前に表示",
+  "Mixing — on air": "ミキシング — オンエア"
  }
 }

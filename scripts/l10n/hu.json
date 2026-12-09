@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Nincs mit hallgatni",
   "Collapse the queue": "Sor összecsukása",
   "Expand the queue": "Sor kibontása",
-  "Drag tracks or albums here, or double-click a track.": "Húzz ide számokat vagy albumokat, vagy kattints duplán egy számra."
+  "Drag tracks or albums here, or double-click a track.": "Húzz ide számokat vagy albumokat, vagy kattints duplán egy számra.",
+  "Attach to the window": "Visszacsatolás az ablakhoz",
+  "Detach the player": "Lejátszó leválasztása",
+  "Keep the detached player above other windows": "A leválasztott lejátszó maradjon a többi ablak fölött",
+  "Mixing — on air": "Keverés — on air"
  }
 }

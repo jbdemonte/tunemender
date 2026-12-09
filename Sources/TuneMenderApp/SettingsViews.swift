@@ -333,6 +333,7 @@ enum AppLanguage {
 
 struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject private var visual: Visual
     @AppStorage(AppLanguage.key) private var language = ""
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
@@ -413,6 +414,7 @@ struct GeneralSettings: View {
                     ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
                 }
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
+                Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
             } header: { Text(L("Player")) } footer: {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }

@@ -1340,6 +1340,10 @@
   "Nothing to listen to": "Nic do słuchania",
   "Collapse the queue": "Zwiń kolejkę",
   "Expand the queue": "Rozwiń kolejkę",
-  "Drag tracks or albums here, or double-click a track.": "Przeciągnij tutaj utwory lub albumy albo kliknij dwukrotnie utwór."
+  "Drag tracks or albums here, or double-click a track.": "Przeciągnij tutaj utwory lub albumy albo kliknij dwukrotnie utwór.",
+  "Attach to the window": "Przypnij z powrotem do okna",
+  "Detach the player": "Odepnij odtwarzacz",
+  "Keep the detached player above other windows": "Trzymaj odpięty odtwarzacz nad innymi oknami",
+  "Mixing — on air": "Miks — na antenie"
  }
 }

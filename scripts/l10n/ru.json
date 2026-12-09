@@ -1340,6 +1340,10 @@
   "Nothing to listen to": "Нечего слушать",
   "Collapse the queue": "Свернуть очередь",
   "Expand the queue": "Развернуть очередь",
-  "Drag tracks or albums here, or double-click a track.": "Перетащите сюда треки или альбомы либо дважды щёлкните трек."
+  "Drag tracks or albums here, or double-click a track.": "Перетащите сюда треки или альбомы либо дважды щёлкните трек.",
+  "Attach to the window": "Вернуть в окно",
+  "Detach the player": "Открепить плеер",
+  "Keep the detached player above other windows": "Держать откреплённый плеер поверх других окон",
+  "Mixing — on air": "Микширование — в эфире"
  }
 }

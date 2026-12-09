@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Nichts zu hören",
   "Collapse the queue": "Warteschlange einklappen",
   "Expand the queue": "Warteschlange ausklappen",
-  "Drag tracks or albums here, or double-click a track.": "Ziehe Titel oder Alben hierher oder doppelklicke auf einen Titel."
+  "Drag tracks or albums here, or double-click a track.": "Ziehe Titel oder Alben hierher oder doppelklicke auf einen Titel.",
+  "Attach to the window": "Wieder ans Fenster andocken",
+  "Detach the player": "Player abkoppeln",
+  "Keep the detached player above other windows": "Abgekoppelten Player über anderen Fenstern halten",
+  "Mixing — on air": "Mix — On Air"
  }
 }

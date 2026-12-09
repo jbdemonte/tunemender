@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "没有要听的内容",
   "Collapse the queue": "收起队列",
   "Expand the queue": "展开队列",
-  "Drag tracks or albums here, or double-click a track.": "将曲目或专辑拖到此处,或双击一首曲目。"
+  "Drag tracks or albums here, or double-click a track.": "将曲目或专辑拖到此处,或双击一首曲目。",
+  "Attach to the window": "放回窗口",
+  "Detach the player": "分离播放器",
+  "Keep the detached player above other windows": "让分离的播放器保持在其他窗口之上",
+  "Mixing — on air": "混音 — 播放中"
  }
 }

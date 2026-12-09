@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "ไม่มีอะไรให้ฟัง",
   "Collapse the queue": "ย่อคิว",
   "Expand the queue": "ขยายคิว",
-  "Drag tracks or albums here, or double-click a track.": "ลากเพลงหรืออัลบั้มมาที่นี่ หรือดับเบิลคลิกที่เพลง"
+  "Drag tracks or albums here, or double-click a track.": "ลากเพลงหรืออัลบั้มมาที่นี่ หรือดับเบิลคลิกที่เพลง",
+  "Attach to the window": "นำกลับเข้าหน้าต่าง",
+  "Detach the player": "แยกตัวเล่นออก",
+  "Keep the detached player above other windows": "ให้ตัวเล่นที่แยกออกอยู่เหนือหน้าต่างอื่น",
+  "Mixing — on air": "การมิกซ์ — ออนแอร์"
  }
 }

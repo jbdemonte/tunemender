@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "Tidak ada yang didengarkan",
   "Collapse the queue": "Ciutkan antrean",
   "Expand the queue": "Bentangkan antrean",
-  "Drag tracks or albums here, or double-click a track.": "Seret lagu atau album ke sini, atau klik dua kali sebuah lagu."
+  "Drag tracks or albums here, or double-click a track.": "Seret lagu atau album ke sini, atau klik dua kali sebuah lagu.",
+  "Attach to the window": "Pasang kembali ke jendela",
+  "Detach the player": "Lepaskan pemutar",
+  "Keep the detached player above other windows": "Jaga pemutar yang dilepas tetap di atas jendela lain",
+  "Mixing — on air": "Mixing — on air"
  }
 }

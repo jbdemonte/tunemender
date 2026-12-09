@@ -1340,6 +1340,10 @@
   "Nothing to listen to": "Нічого слухати",
   "Collapse the queue": "Згорнути чергу",
   "Expand the queue": "Розгорнути чергу",
-  "Drag tracks or albums here, or double-click a track.": "Перетягніть сюди треки чи альбоми або двічі клацніть трек."
+  "Drag tracks or albums here, or double-click a track.": "Перетягніть сюди треки чи альбоми або двічі клацніть трек.",
+  "Attach to the window": "Повернути у вікно",
+  "Detach the player": "Відкріпити програвач",
+  "Keep the detached player above other windows": "Тримати відкріплений програвач поверх інших вікон",
+  "Mixing — on air": "Мікшування — в ефірі"
  }
 }

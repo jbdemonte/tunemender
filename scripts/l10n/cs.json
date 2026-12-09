@@ -1340,6 +1340,10 @@
   "Nothing to listen to": "Nic k poslechu",
   "Collapse the queue": "Sbalit frontu",
   "Expand the queue": "Rozbalit frontu",
-  "Drag tracks or albums here, or double-click a track.": "Přetáhněte sem skladby nebo alba, nebo na skladbu dvakrát klikněte."
+  "Drag tracks or albums here, or double-click a track.": "Přetáhněte sem skladby nebo alba, nebo na skladbu dvakrát klikněte.",
+  "Attach to the window": "Připojit k oknu",
+  "Detach the player": "Odpojit přehrávač",
+  "Keep the detached player above other windows": "Držet odpojený přehrávač nad ostatními okny",
+  "Mixing — on air": "Mixování — on air"
  }
 }

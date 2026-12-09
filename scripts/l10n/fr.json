@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Rien à l'écoute",
   "Collapse the queue": "Replier la file",
   "Expand the queue": "Déplier la file",
-  "Drag tracks or albums here, or double-click a track.": "Glissez ici des morceaux ou des albums, ou double-cliquez sur un morceau."
+  "Drag tracks or albums here, or double-click a track.": "Glissez ici des morceaux ou des albums, ou double-cliquez sur un morceau.",
+  "Attach to the window": "Rattacher à la fenêtre",
+  "Detach the player": "Détacher le lecteur",
+  "Keep the detached player above other windows": "Garder le lecteur détaché au-dessus des autres fenêtres",
+  "Mixing — on air": "Mixage — en lecture"
  }
 }

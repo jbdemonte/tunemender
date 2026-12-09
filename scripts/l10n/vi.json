@@ -1247,6 +1247,10 @@
   "Nothing to listen to": "Không có gì để nghe",
   "Collapse the queue": "Thu gọn hàng đợi",
   "Expand the queue": "Mở rộng hàng đợi",
-  "Drag tracks or albums here, or double-click a track.": "Kéo bài hát hoặc album vào đây, hoặc nhấp đúp vào một bài hát."
+  "Drag tracks or albums here, or double-click a track.": "Kéo bài hát hoặc album vào đây, hoặc nhấp đúp vào một bài hát.",
+  "Attach to the window": "Gắn lại vào cửa sổ",
+  "Detach the player": "Tách trình phát",
+  "Keep the detached player above other windows": "Giữ trình phát đã tách phía trên các cửa sổ khác",
+  "Mixing — on air": "Mixing — on air"
  }
 }

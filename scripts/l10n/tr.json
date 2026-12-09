@@ -1278,6 +1278,10 @@
   "Nothing to listen to": "Dinlenecek bir şey yok",
   "Collapse the queue": "Kuyruğu daralt",
   "Expand the queue": "Kuyruğu genişlet",
-  "Drag tracks or albums here, or double-click a track.": "Parçaları veya albümleri buraya sürükleyin ya da bir parçaya çift tıklayın."
+  "Drag tracks or albums here, or double-click a track.": "Parçaları veya albümleri buraya sürükleyin ya da bir parçaya çift tıklayın.",
+  "Attach to the window": "Pencereye geri tak",
+  "Detach the player": "Oynatıcıyı ayır",
+  "Keep the detached player above other windows": "Ayrılmış oynatıcıyı diğer pencerelerin üstünde tut",
+  "Mixing — on air": "Miksleme — on air"
  }
 }
