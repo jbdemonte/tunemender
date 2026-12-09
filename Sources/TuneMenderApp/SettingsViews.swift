@@ -338,6 +338,7 @@ struct GeneralSettings: View {
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
     @AppStorage("playerResume") private var resume = true
+    @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
 
     /// Where the ffmpeg in use comes from, in words.
@@ -418,6 +419,8 @@ struct GeneralSettings: View {
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
                 Toggle(L("Resume where I left off"), isOn: $resume)
                     .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }
+                Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)
+                    .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
                 Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
             } header: { Text(L("Player")) } footer: {

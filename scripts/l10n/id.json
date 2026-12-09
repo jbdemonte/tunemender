@@ -1268,6 +1268,21 @@
   "Not enough free space to play this track.": "Ruang kosong tidak cukup untuk memutar lagu ini.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg dan Opus memerlukan ffmpeg untuk diputar.",
   "Resume where I left off": "Lanjutkan dari terakhir kali",
-  "At launch the player finds its queue and its place again, paused.": "Saat dibuka, pemutar menemukan kembali antrean dan posisinya, dalam keadaan jeda."
+  "At launch the player finds its queue and its place again, paused.": "Saat dibuka, pemutar menemukan kembali antrean dan posisinya, dalam keadaan jeda.",
+  "Favorites": "Favorit",
+  "History": "Riwayat",
+  "Keep a history of what I listen to": "Simpan riwayat yang saya dengarkan",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Lagu yang Anda dengarkan tercantum di Riwayat, yang terbaru lebih dulu. Jika dimatikan, tidak ada lagi yang ditambahkan; yang sudah ada tetap sampai Anda menghapusnya.",
+  "Clear the listening history?": "Hapus riwayat mendengarkan?",
+  "Clear": "Hapus",
+  "The tracks you marked with a heart.": "Lagu yang Anda tandai dengan hati.",
+  "What you listened to, most recent first.": "Yang Anda dengarkan, yang terbaru lebih dulu.",
+  "Clear history…": "Hapus riwayat…",
+  "Forget every listen in the History list.": "Lupakan semua yang didengarkan di daftar Riwayat.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Tandai lagu dengan hati, di pemutar atau di barisnya, untuk menemukannya di sini.",
+  "The tracks you listen to will be listed here.": "Lagu yang Anda dengarkan akan tercantum di sini.",
+  "Remove from the history": "Hapus dari riwayat",
+  "Remove from favorites": "Hapus dari favorit",
+  "Add to favorites": "Tambahkan ke favorit"
  }
 }

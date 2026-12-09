@@ -1268,6 +1268,21 @@
   "Not enough free space to play this track.": "พื้นที่ว่างไม่พอสำหรับเล่นแทร็กนี้",
   "Ogg and Opus need ffmpeg to be played.": "Ogg และ Opus ต้องใช้ ffmpeg ในการเล่น",
   "Resume where I left off": "เล่นต่อจากที่ค้างไว้",
-  "At launch the player finds its queue and its place again, paused.": "เมื่อเปิดแอป เครื่องเล่นจะกลับไปที่คิวและตำแหน่งเดิมโดยหยุดชั่วคราวไว้"
+  "At launch the player finds its queue and its place again, paused.": "เมื่อเปิดแอป เครื่องเล่นจะกลับไปที่คิวและตำแหน่งเดิมโดยหยุดชั่วคราวไว้",
+  "Favorites": "รายการโปรด",
+  "History": "ประวัติ",
+  "Keep a history of what I listen to": "เก็บประวัติสิ่งที่ฉันฟัง",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "แทร็กที่คุณฟังจะแสดงในประวัติ โดยรายการล่าสุดอยู่บนสุด เมื่อปิด จะไม่มีการเพิ่มอีก สิ่งที่มีอยู่จะยังคงอยู่จนกว่าคุณจะล้าง",
+  "Clear the listening history?": "ล้างประวัติการฟังหรือไม่",
+  "Clear": "ล้าง",
+  "The tracks you marked with a heart.": "แทร็กที่คุณทำเครื่องหมายหัวใจไว้",
+  "What you listened to, most recent first.": "สิ่งที่คุณฟัง ล่าสุดอยู่บนสุด",
+  "Clear history…": "ล้างประวัติ…",
+  "Forget every listen in the History list.": "ลืมการฟังทั้งหมดในรายการประวัติ",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "ทำเครื่องหมายหัวใจที่แทร็ก ในเครื่องเล่นหรือบนบรรทัดของแทร็ก เพื่อให้พบได้ที่นี่",
+  "The tracks you listen to will be listed here.": "แทร็กที่คุณฟังจะแสดงที่นี่",
+  "Remove from the history": "เอาออกจากประวัติ",
+  "Remove from favorites": "เอาออกจากรายการโปรด",
+  "Add to favorites": "เพิ่มในรายการโปรด"
  }
 }

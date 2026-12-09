@@ -1361,6 +1361,21 @@
   "Not enough free space to play this track.": "Недостатньо вільного місця для відтворення цієї доріжки.",
   "Ogg and Opus need ffmpeg to be played.": "Для відтворення Ogg та Opus потрібен ffmpeg.",
   "Resume where I left off": "Продовжувати з місця зупинки",
-  "At launch the player finds its queue and its place again, paused.": "Під час запуску програвач відновлює чергу й місце в ній, на паузі."
+  "At launch the player finds its queue and its place again, paused.": "Під час запуску програвач відновлює чергу й місце в ній, на паузі.",
+  "Favorites": "Вибране",
+  "History": "Історія",
+  "Keep a history of what I listen to": "Вести історію прослуханого",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Прослухані доріжки відображаються в Історії, спочатку найновіші. Якщо вимкнено, нічого не додається; те, що там є, лишається, доки ви його не очистите.",
+  "Clear the listening history?": "Очистити історію прослуховування?",
+  "Clear": "Очистити",
+  "The tracks you marked with a heart.": "Доріжки, позначені сердечком.",
+  "What you listened to, most recent first.": "Що ви слухали, спочатку найновіше.",
+  "Clear history…": "Очистити історію…",
+  "Forget every listen in the History list.": "Забути всі прослуховування зі списку «Історія».",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Позначте доріжку сердечком у програвачі або в її рядку, щоб знайти її тут.",
+  "The tracks you listen to will be listed here.": "Прослухані доріжки з'являться тут.",
+  "Remove from the history": "Вилучити з історії",
+  "Remove from favorites": "Вилучити з вибраного",
+  "Add to favorites": "Додати до вибраного"
  }
 }

@@ -1330,6 +1330,21 @@
   "Not enough free space to play this track.": "Nu este suficient spațiu liber pentru a reda această piesă.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg și Opus au nevoie de ffmpeg pentru a fi redate.",
   "Resume where I left off": "Reia de unde am rămas",
-  "At launch the player finds its queue and its place again, paused.": "La lansare, playerul își regăsește coada și locul, în pauză."
+  "At launch the player finds its queue and its place again, paused.": "La lansare, playerul își regăsește coada și locul, în pauză.",
+  "Favorites": "Favorite",
+  "History": "Istoric",
+  "Keep a history of what I listen to": "Păstrează un istoric a ceea ce ascult",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Piesele pe care le asculți apar în Istoric, cea mai recentă prima. Dezactivat, nu se mai adaugă nimic; ce există rămâne până îl ștergi.",
+  "Clear the listening history?": "Ștergi istoricul de ascultare?",
+  "Clear": "Șterge",
+  "The tracks you marked with a heart.": "Piesele pe care le-ai marcat cu o inimă.",
+  "What you listened to, most recent first.": "Ce ai ascultat, cel mai recent primul.",
+  "Clear history…": "Șterge istoricul…",
+  "Forget every listen in the History list.": "Uită toate ascultările din lista Istoric.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Marchează o piesă cu inima, în player sau pe rândul ei, pentru a o găsi aici.",
+  "The tracks you listen to will be listed here.": "Piesele pe care le asculți vor apărea aici.",
+  "Remove from the history": "Elimină din istoric",
+  "Remove from favorites": "Elimină din favorite",
+  "Add to favorites": "Adaugă la favorite"
  }
 }

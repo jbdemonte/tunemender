@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Bu parçayı çalmak için yeterli boş alan yok.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg ve Opus'un çalınması için ffmpeg gerekir.",
   "Resume where I left off": "Kaldığım yerden devam et",
-  "At launch the player finds its queue and its place again, paused.": "Açılışta oynatıcı kuyruğunu ve kaldığı yeri duraklatılmış olarak bulur."
+  "At launch the player finds its queue and its place again, paused.": "Açılışta oynatıcı kuyruğunu ve kaldığı yeri duraklatılmış olarak bulur.",
+  "Favorites": "Favoriler",
+  "History": "Geçmiş",
+  "Keep a history of what I listen to": "Dinlediklerimin geçmişini tut",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Dinlediğiniz parçalar Geçmiş'te, en yenisi önce olacak şekilde listelenir. Kapalıyken başka bir şey eklenmez; orada olanlar siz temizleyene kadar kalır.",
+  "Clear the listening history?": "Dinleme geçmişi temizlensin mi?",
+  "Clear": "Temizle",
+  "The tracks you marked with a heart.": "Kalple işaretlediğiniz parçalar.",
+  "What you listened to, most recent first.": "Dinledikleriniz, en yenisi önce.",
+  "Clear history…": "Geçmişi temizle…",
+  "Forget every listen in the History list.": "Geçmiş listesindeki tüm dinlemeleri unut.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Bir parçayı oynatıcıda veya satırında kalple işaretleyin; burada bulursunuz.",
+  "The tracks you listen to will be listed here.": "Dinlediğiniz parçalar burada listelenir.",
+  "Remove from the history": "Geçmişten kaldır",
+  "Remove from favorites": "Favorilerden kaldır",
+  "Add to favorites": "Favorilere ekle"
  }
 }

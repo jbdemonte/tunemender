@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Inte tillräckligt med ledigt utrymme för att spela det här spåret.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg och Opus behöver ffmpeg för att spelas upp.",
   "Resume where I left off": "Fortsätt där jag slutade",
-  "At launch the player finds its queue and its place again, paused.": "Vid start hittar spelaren sin kö och sin plats igen, pausad."
+  "At launch the player finds its queue and its place again, paused.": "Vid start hittar spelaren sin kö och sin plats igen, pausad.",
+  "Favorites": "Favoriter",
+  "History": "Historik",
+  "Keep a history of what I listen to": "Spara en historik över det jag lyssnar på",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Spåren du lyssnar på visas i Historik, det senaste först. Av: inget mer läggs till; det som finns där ligger kvar tills du rensar det.",
+  "Clear the listening history?": "Rensa lyssningshistoriken?",
+  "Clear": "Rensa",
+  "The tracks you marked with a heart.": "Spåren du har markerat med ett hjärta.",
+  "What you listened to, most recent first.": "Det du har lyssnat på, det senaste först.",
+  "Clear history…": "Rensa historik…",
+  "Forget every listen in the History list.": "Glöm alla lyssningar i listan Historik.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Markera ett spår med hjärtat, i spelaren eller på dess rad, för att hitta det här.",
+  "The tracks you listen to will be listed here.": "Spåren du lyssnar på visas här.",
+  "Remove from the history": "Ta bort från historiken",
+  "Remove from favorites": "Ta bort från favoriter",
+  "Add to favorites": "Lägg till i favoriter"
  }
 }

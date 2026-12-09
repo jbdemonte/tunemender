@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Δεν υπάρχει αρκετός ελεύθερος χώρος για την αναπαραγωγή αυτού του κομματιού.",
   "Ogg and Opus need ffmpeg to be played.": "Τα Ogg και Opus χρειάζονται το ffmpeg για αναπαραγωγή.",
   "Resume where I left off": "Συνέχεια από εκεί που σταμάτησα",
-  "At launch the player finds its queue and its place again, paused.": "Στην εκκίνηση, το πρόγραμμα αναπαραγωγής ξαναβρίσκει την ουρά και τη θέση του, σε παύση."
+  "At launch the player finds its queue and its place again, paused.": "Στην εκκίνηση, το πρόγραμμα αναπαραγωγής ξαναβρίσκει την ουρά και τη θέση του, σε παύση.",
+  "Favorites": "Αγαπημένα",
+  "History": "Ιστορικό",
+  "Keep a history of what I listen to": "Διατήρηση ιστορικού όσων ακούω",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Τα κομμάτια που ακούτε εμφανίζονται στο Ιστορικό, με το πιο πρόσφατο πρώτο. Όταν είναι ανενεργό, δεν προστίθεται τίποτα άλλο· ό,τι υπάρχει μένει μέχρι να το διαγράψετε.",
+  "Clear the listening history?": "Διαγραφή του ιστορικού ακρόασης;",
+  "Clear": "Διαγραφή",
+  "The tracks you marked with a heart.": "Τα κομμάτια που σημειώσατε με καρδιά.",
+  "What you listened to, most recent first.": "Όσα ακούσατε, με το πιο πρόσφατο πρώτο.",
+  "Clear history…": "Διαγραφή ιστορικού…",
+  "Forget every listen in the History list.": "Διαγραφή κάθε ακρόασης από τη λίστα Ιστορικό.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Σημειώστε ένα κομμάτι με την καρδιά, στο πρόγραμμα αναπαραγωγής ή στη γραμμή του, για να το βρείτε εδώ.",
+  "The tracks you listen to will be listed here.": "Τα κομμάτια που ακούτε θα εμφανίζονται εδώ.",
+  "Remove from the history": "Αφαίρεση από το ιστορικό",
+  "Remove from favorites": "Αφαίρεση από τα αγαπημένα",
+  "Add to favorites": "Προσθήκη στα αγαπημένα"
  }
 }

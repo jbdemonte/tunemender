@@ -1708,6 +1708,8 @@ struct LibraryAlbumPage: View {
                         Text(L("Title")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Artist")).frame(maxWidth: .infinity, alignment: .leading)
                         Text(L("Quality")).frame(width: 110, alignment: .trailing)
+                        // The heart of each row, shown under the pointer or when the track is one.
+                        Text("").frame(width: 28)
                         Image(systemName: "clock").frame(width: 50, alignment: .trailing)
                     }
                     .font(.caption.weight(.semibold)).textCase(.uppercase).kerning(0.5).foregroundStyle(.tertiary)
@@ -1740,6 +1742,7 @@ struct LibraryAlbumPage: View {
 struct LibraryTrackRow: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: Player
+    @EnvironmentObject var playlists: Playlists
     let track: LibraryTrack
     let album: LibraryAlbum
     /// In search results: the album replaces the artist column's second half.
@@ -1763,6 +1766,7 @@ struct LibraryTrackRow: View {
 
     private var row: some View {
         let current = player.isCurrent(track.url)
+        let favorite = playlists.isFavorite(track.url)
         return HStack(spacing: 10) {
             Button(action: play) {
                 Group {
@@ -1786,6 +1790,10 @@ struct LibraryTrackRow: View {
                 .foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             Text(Quality.text(track)).font(.caption).monospacedDigit().foregroundStyle(Quality.tint(track))
                 .frame(width: 110, alignment: .trailing).lineLimit(1)
+            // Under the pointer as the other buttons of a row; a full heart stays when the track is one.
+            FavoriteButton(track: track)
+                .opacity(hovered || favorite ? 1 : 0)
+                .allowsHitTesting(hovered || favorite)
             Text(Player.clock(Double(track.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
         }
@@ -1798,6 +1806,7 @@ struct LibraryTrackRow: View {
         .help(track.path)
         .contextMenu {
             Button(L("Play")) { player.play(track.url, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
+            Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
             AddToMenu(tracks: { carried?() ?? [track] })
         }
     }

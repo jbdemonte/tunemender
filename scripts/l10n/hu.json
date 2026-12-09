@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Nincs elég szabad hely a szám lejátszásához.",
   "Ogg and Opus need ffmpeg to be played.": "Az Ogg és az Opus lejátszásához ffmpeg szükséges.",
   "Resume where I left off": "Folytatás ott, ahol abbahagytam",
-  "At launch the player finds its queue and its place again, paused.": "Indításkor a lejátszó újra megtalálja a sorát és a helyét, szüneteltetve."
+  "At launch the player finds its queue and its place again, paused.": "Indításkor a lejátszó újra megtalálja a sorát és a helyét, szüneteltetve.",
+  "Favorites": "Kedvencek",
+  "History": "Előzmények",
+  "Keep a history of what I listen to": "Előzmények vezetése arról, amit hallgatok",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "A meghallgatott számok az Előzményekben jelennek meg, a legfrissebb elöl. Kikapcsolva semmi sem kerül hozzá; ami ott van, megmarad, amíg nem törli.",
+  "Clear the listening history?": "Törli a hallgatási előzményeket?",
+  "Clear": "Törlés",
+  "The tracks you marked with a heart.": "A szívvel megjelölt számok.",
+  "What you listened to, most recent first.": "Amit hallgatott, a legfrissebb elöl.",
+  "Clear history…": "Előzmények törlése…",
+  "Forget every listen in the History list.": "Az Előzmények lista minden meghallgatásának elfelejtése.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Jelöljön meg egy számot a szívvel a lejátszóban vagy a sorában, hogy itt megtalálja.",
+  "The tracks you listen to will be listed here.": "A meghallgatott számok itt jelennek meg.",
+  "Remove from the history": "Eltávolítás az előzményekből",
+  "Remove from favorites": "Eltávolítás a kedvencek közül",
+  "Add to favorites": "Hozzáadás a kedvencekhez"
  }
 }

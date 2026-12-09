@@ -736,6 +736,8 @@ struct FlyingPlayerView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Spacer(minLength: 8)
+                    // The lists are not in the environment of this module: the player hands its own.
+                    FavoriteButton(playlists: model.playlists, track: player.current, side: 26)
                     FlyingClock()
                 }
                 if let warning = soloWarning {

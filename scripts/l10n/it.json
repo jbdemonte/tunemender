@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Spazio libero insufficiente per riprodurre questa traccia.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg e Opus richiedono ffmpeg per essere riprodotti.",
   "Resume where I left off": "Riprendi da dove ero rimasto",
-  "At launch the player finds its queue and its place again, paused.": "All'avvio il lettore ritrova la coda e il punto in cui era, in pausa."
+  "At launch the player finds its queue and its place again, paused.": "All'avvio il lettore ritrova la coda e il punto in cui era, in pausa.",
+  "Favorites": "Preferiti",
+  "History": "Cronologia",
+  "Keep a history of what I listen to": "Conserva una cronologia di ciò che ascolto",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Le tracce che ascolti sono elencate nella Cronologia, la più recente per prima. Disattivato, non viene aggiunto altro; ciò che c'è resta finché non lo cancelli.",
+  "Clear the listening history?": "Cancellare la cronologia di ascolto?",
+  "Clear": "Cancella",
+  "The tracks you marked with a heart.": "Le tracce che hai contrassegnato con un cuore.",
+  "What you listened to, most recent first.": "Ciò che hai ascoltato, dal più recente.",
+  "Clear history…": "Cancella cronologia…",
+  "Forget every listen in the History list.": "Dimentica tutti gli ascolti dell'elenco Cronologia.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Contrassegna una traccia con il cuore, nel lettore o sulla sua riga, per ritrovarla qui.",
+  "The tracks you listen to will be listed here.": "Le tracce che ascolti compariranno qui.",
+  "Remove from the history": "Rimuovi dalla cronologia",
+  "Remove from favorites": "Rimuovi dai preferiti",
+  "Add to favorites": "Aggiungi ai preferiti"
  }
 }

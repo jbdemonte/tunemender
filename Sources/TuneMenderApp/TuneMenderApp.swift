@@ -178,8 +178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.decoded.clear()
-            // The application is leaving: the place is kept now, before nothing else can.
+            // The application is leaving: the place and the listening are kept now, before nothing else can.
             AppModel.current?.player.saveSessionNow()
+            AppModel.current?.playlists.saveListeningNow()
         }
     }
 
@@ -881,6 +882,9 @@ struct ContentView: View {
                 fflush(stdout)
                 exit(0)
             }
+            // The two lists the app keeps itself, as they are in the data folder.
+            if environment["TUNEMENDER_SHOW"] == "favorites" { model.playlists.open = Listening.favoritesID }
+            if environment["TUNEMENDER_SHOW"] == "history" { model.playlists.open = Listening.historyID }
             if environment["TUNEMENDER_SHOW"] == "playlist" {
                 // Makes a playlist of the whole collection, shows it and plays it.
                 for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }

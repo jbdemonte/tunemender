@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Vapaa tila ei riitä tämän kappaleen toistamiseen.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg ja Opus tarvitsevat ffmpegin toistoon.",
   "Resume where I left off": "Jatka siitä, mihin jäin",
-  "At launch the player finds its queue and its place again, paused.": "Käynnistyessään soitin löytää jononsa ja kohtansa uudelleen, tauolla."
+  "At launch the player finds its queue and its place again, paused.": "Käynnistyessään soitin löytää jononsa ja kohtansa uudelleen, tauolla.",
+  "Favorites": "Suosikit",
+  "History": "Historia",
+  "Keep a history of what I listen to": "Säilytä historia kuuntelemastani",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Kuuntelemasi kappaleet näkyvät Historiassa, uusin ensin. Pois päältä mitään ei enää lisätä; siellä oleva säilyy, kunnes tyhjennät sen.",
+  "Clear the listening history?": "Tyhjennetäänkö kuunteluhistoria?",
+  "Clear": "Tyhjennä",
+  "The tracks you marked with a heart.": "Sydämellä merkitsemäsi kappaleet.",
+  "What you listened to, most recent first.": "Mitä olet kuunnellut, uusin ensin.",
+  "Clear history…": "Tyhjennä historia…",
+  "Forget every listen in the History list.": "Unohda kaikki Historia-luettelon kuuntelut.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Merkitse kappale sydämellä soittimessa tai sen rivillä, niin löydät sen täältä.",
+  "The tracks you listen to will be listed here.": "Kuuntelemasi kappaleet näkyvät täällä.",
+  "Remove from the history": "Poista historiasta",
+  "Remove from favorites": "Poista suosikeista",
+  "Add to favorites": "Lisää suosikkeihin"
  }
 }

@@ -110,6 +110,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var silentStart = false
     /// Counts the ticks of the timer, to keep the place every ten seconds.
     private var sessionTicks = 0
+    /// Seconds of the track being played actually heard since it started, and whether it has been
+    /// kept in the history. Reset whenever a track starts, including the same one again.
+    private var heardSeconds: Double = 0
+    private var countedListen = false
     /// Bigger files are not kept in memory.
     private static let preloadLimit: Int64 = 250_000_000
 
@@ -582,6 +586,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// The player that sounds from now on is this one. `audio` is the file it was made from when
     /// that is a decoded copy, the analyser reading that rather than the source.
     private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, playing: Bool = true) {
+        // A track starts, the same one again, or the next through a handover: a new listen to count.
+        heardSeconds = 0
+        countedListen = false
         audio = player
         duration = player.duration
         position = 0
@@ -843,7 +850,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         sessionTicks = 0
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, let audio = self.audio, !self.isScrubbing else { return }
+                guard let self, let audio = self.audio else { return }
+                // Counted from what is played, not from the position: moving in the track counts nothing.
+                self.countListenTick()
+                guard !self.isScrubbing else { return }
                 self.position = audio.currentTime
                 self.handOver()
                 self.sessionTicks += 1
@@ -854,6 +864,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 }
             }
         }
+    }
+
+    /// A quarter of a second of listening at each tick of the timer. Once the track has been heard
+    /// long enough it enters the history, once: no more for this passage.
+    private func countListenTick() {
+        guard isPlaying, !countedListen, let track = current else { return }
+        heardSeconds += 0.25
+        guard Listening.counts(heard: heardSeconds, of: duration) else { return }
+        countedListen = true
+        AppModel.current?.playlists.played(track)
     }
 
     /// Where the track is, from 0 to 1, read from the sound at this very instant; while the slider
@@ -1311,8 +1331,12 @@ struct PlayerBar: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(track.title.isEmpty ? track.url.lastPathComponent : track.title)
-                                .font(.title3.weight(.semibold)).lineLimit(1)
+                            HStack(spacing: 8) {
+                                Text(track.title.isEmpty ? track.url.lastPathComponent : track.title)
+                                    .font(.title3.weight(.semibold)).lineLimit(1)
+                                // Beside the title of the track being played.
+                                FavoriteButton(track: track, side: 28)
+                            }
                             Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
                                 .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         }

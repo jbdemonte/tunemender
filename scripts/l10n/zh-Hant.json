@@ -1268,6 +1268,21 @@
   "Not enough free space to play this track.": "可用空間不足，無法播放此曲目。",
   "Ogg and Opus need ffmpeg to be played.": "播放 Ogg 和 Opus 需要 ffmpeg。",
   "Resume where I left off": "從上次停下的地方繼續",
-  "At launch the player finds its queue and its place again, paused.": "啟動時，播放器會找回佇列和播放位置，並保持暫停。"
+  "At launch the player finds its queue and its place again, paused.": "啟動時，播放器會找回佇列和播放位置，並保持暫停。",
+  "Favorites": "喜好項目",
+  "History": "歷史記錄",
+  "Keep a history of what I listen to": "保留我聽過內容的歷史記錄",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "你聽過的曲目會列在歷史記錄中，最新的在前。關閉後不再加入；已有內容會保留，直到你清除。",
+  "Clear the listening history?": "清除聆聽歷史記錄？",
+  "Clear": "清除",
+  "The tracks you marked with a heart.": "你用心形標記的曲目。",
+  "What you listened to, most recent first.": "你聽過的內容，最新的在前。",
+  "Clear history…": "清除歷史記錄…",
+  "Forget every listen in the History list.": "忘記歷史記錄列表中的所有聆聽記錄。",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "在播放器或曲目所在列用心形標記曲目，即可在這裡找到。",
+  "The tracks you listen to will be listed here.": "你聽過的曲目會列在這裡。",
+  "Remove from the history": "從歷史記錄中移除",
+  "Remove from favorites": "從喜好項目中移除",
+  "Add to favorites": "加入喜好項目"
  }
 }

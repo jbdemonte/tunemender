@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Der er ikke nok ledig plads til at afspille dette nummer.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg og Opus kræver ffmpeg for at blive afspillet.",
   "Resume where I left off": "Fortsæt, hvor jeg slap",
-  "At launch the player finds its queue and its place again, paused.": "Ved start finder afspilleren sin kø og sit sted igen, sat på pause."
+  "At launch the player finds its queue and its place again, paused.": "Ved start finder afspilleren sin kø og sit sted igen, sat på pause.",
+  "Favorites": "Favoritter",
+  "History": "Historik",
+  "Keep a history of what I listen to": "Gem en historik over det, jeg lytter til",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "De numre, du lytter til, står i Historik, det nyeste først. Slået fra tilføjes intet mere; det, der er der, bliver, indtil du rydder det.",
+  "Clear the listening history?": "Ryd lyttehistorikken?",
+  "Clear": "Ryd",
+  "The tracks you marked with a heart.": "De numre, du har markeret med et hjerte.",
+  "What you listened to, most recent first.": "Det, du har lyttet til, det nyeste først.",
+  "Clear history…": "Ryd historik…",
+  "Forget every listen in the History list.": "Glem alle lytninger på listen Historik.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Markér et nummer med hjertet, i afspilleren eller på dets linje, for at finde det her.",
+  "The tracks you listen to will be listed here.": "De numre, du lytter til, vises her.",
+  "Remove from the history": "Fjern fra historikken",
+  "Remove from favorites": "Fjern fra favoritter",
+  "Add to favorites": "Føj til favoritter"
  }
 }

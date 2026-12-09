@@ -258,6 +258,21 @@
   "Not enough free space to play this track.": "Not enough free space to play this track.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg and Opus need ffmpeg to be played.",
   "Resume where I left off": "Resume where I left off",
-  "At launch the player finds its queue and its place again, paused.": "At launch the player finds its queue and its place again, paused."
+  "At launch the player finds its queue and its place again, paused.": "At launch the player finds its queue and its place again, paused.",
+  "Favorites": "Favorites",
+  "History": "History",
+  "Keep a history of what I listen to": "Keep a history of what I listen to",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.",
+  "Clear the listening history?": "Clear the listening history?",
+  "Clear": "Clear",
+  "The tracks you marked with a heart.": "The tracks you marked with a heart.",
+  "What you listened to, most recent first.": "What you listened to, most recent first.",
+  "Clear history…": "Clear history…",
+  "Forget every listen in the History list.": "Forget every listen in the History list.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Mark a track with the heart, in the player or on its line, to find it here.",
+  "The tracks you listen to will be listed here.": "The tracks you listen to will be listed here.",
+  "Remove from the history": "Remove from the history",
+  "Remove from favorites": "Remove from favorites",
+  "Add to favorites": "Add to favorites"
  }
 }

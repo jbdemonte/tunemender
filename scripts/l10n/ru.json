@@ -1361,6 +1361,21 @@
   "Not enough free space to play this track.": "Недостаточно свободного места для воспроизведения этой дорожки.",
   "Ogg and Opus need ffmpeg to be played.": "Для воспроизведения Ogg и Opus нужен ffmpeg.",
   "Resume where I left off": "Продолжать с того места, где я остановился",
-  "At launch the player finds its queue and its place again, paused.": "При запуске плеер восстанавливает очередь и место в ней, на паузе."
+  "At launch the player finds its queue and its place again, paused.": "При запуске плеер восстанавливает очередь и место в ней, на паузе.",
+  "Favorites": "Избранное",
+  "History": "История",
+  "Keep a history of what I listen to": "Вести историю прослушанного",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Прослушанные дорожки отображаются в Истории, сначала самые новые. Если выключено, ничего не добавляется; уже записанное остаётся, пока вы его не очистите.",
+  "Clear the listening history?": "Очистить историю прослушивания?",
+  "Clear": "Очистить",
+  "The tracks you marked with a heart.": "Дорожки, отмеченные сердечком.",
+  "What you listened to, most recent first.": "Что вы слушали, сначала самое новое.",
+  "Clear history…": "Очистить историю…",
+  "Forget every listen in the History list.": "Забыть все прослушивания из списка «История».",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Отметьте дорожку сердечком в плеере или в её строке, чтобы найти её здесь.",
+  "The tracks you listen to will be listed here.": "Прослушанные дорожки появятся здесь.",
+  "Remove from the history": "Удалить из истории",
+  "Remove from favorites": "Удалить из избранного",
+  "Add to favorites": "Добавить в избранное"
  }
 }

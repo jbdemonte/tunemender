@@ -1361,6 +1361,21 @@
   "Not enough free space to play this track.": "Na přehrání této skladby není dost volného místa.",
   "Ogg and Opus need ffmpeg to be played.": "K přehrání Ogg a Opus je potřeba ffmpeg.",
   "Resume where I left off": "Pokračovat tam, kde jsem skončil",
-  "At launch the player finds its queue and its place again, paused.": "Při spuštění přehrávač znovu najde svou frontu a místo, pozastavený."
+  "At launch the player finds its queue and its place again, paused.": "Při spuštění přehrávač znovu najde svou frontu a místo, pozastavený.",
+  "Favorites": "Oblíbené",
+  "History": "Historie",
+  "Keep a history of what I listen to": "Uchovávat historii toho, co poslouchám",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Skladby, které posloucháte, jsou uvedeny v Historii, nejnovější první. Po vypnutí se už nic nepřidává; co tam je, zůstane, dokud to nevymažete.",
+  "Clear the listening history?": "Vymazat historii poslechu?",
+  "Clear": "Vymazat",
+  "The tracks you marked with a heart.": "Skladby, které jste označili srdcem.",
+  "What you listened to, most recent first.": "Co jste poslouchali, nejnovější první.",
+  "Clear history…": "Vymazat historii…",
+  "Forget every listen in the History list.": "Zapomenout všechny poslechy v seznamu Historie.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Označte skladbu srdcem v přehrávači nebo na jejím řádku a najdete ji zde.",
+  "The tracks you listen to will be listed here.": "Zde se zobrazí skladby, které posloucháte.",
+  "Remove from the history": "Odebrat z historie",
+  "Remove from favorites": "Odebrat z oblíbených",
+  "Add to favorites": "Přidat do oblíbených"
  }
 }

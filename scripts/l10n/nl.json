@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Niet genoeg vrije ruimte om dit nummer af te spelen.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg en Opus hebben ffmpeg nodig om afgespeeld te worden.",
   "Resume where I left off": "Verdergaan waar ik was gebleven",
-  "At launch the player finds its queue and its place again, paused.": "Bij het starten vindt de speler zijn wachtrij en zijn plek terug, gepauzeerd."
+  "At launch the player finds its queue and its place again, paused.": "Bij het starten vindt de speler zijn wachtrij en zijn plek terug, gepauzeerd.",
+  "Favorites": "Favorieten",
+  "History": "Geschiedenis",
+  "Keep a history of what I listen to": "Geschiedenis bijhouden van wat ik beluister",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "De nummers die je beluistert staan in Geschiedenis, het recentste eerst. Uit: er komt niets meer bij; wat er staat blijft tot je het wist.",
+  "Clear the listening history?": "Luistergeschiedenis wissen?",
+  "Clear": "Wis",
+  "The tracks you marked with a heart.": "De nummers die je met een hartje hebt gemarkeerd.",
+  "What you listened to, most recent first.": "Wat je hebt beluisterd, het recentste eerst.",
+  "Clear history…": "Wis geschiedenis…",
+  "Forget every listen in the History list.": "Alle beluisteringen in de lijst Geschiedenis vergeten.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Markeer een nummer met het hartje, in de speler of op zijn regel, om het hier terug te vinden.",
+  "The tracks you listen to will be listed here.": "De nummers die je beluistert verschijnen hier.",
+  "Remove from the history": "Verwijder uit geschiedenis",
+  "Remove from favorites": "Verwijder uit favorieten",
+  "Add to favorites": "Voeg toe aan favorieten"
  }
 }

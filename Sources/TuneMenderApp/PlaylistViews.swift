@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import Combine
 import TuneMenderCore
 
@@ -6,6 +7,8 @@ import TuneMenderCore
 @MainActor
 final class Playlists: ObservableObject {
     @Published private(set) var store: PlaylistStore
+    /// The favorites and the history, kept apart from the playlists of the user.
+    @Published private(set) var listening: Listening
     /// The playlist whose page is shown.
     @Published var open: UUID?
     /// The playlist whose name is being typed.
@@ -14,12 +17,21 @@ final class Playlists: ObservableObject {
     weak var model: AppModel?
 
     private static var file: URL { LibraryIndex.supportDirectory.appendingPathComponent("playlists.json") }
+    private static var listeningFile: URL { LibraryIndex.supportDirectory.appendingPathComponent("listening.json") }
     private var watching: AnyCancellable?
     /// The tracks and the albums of the collection by the path of their files, built when first asked.
     private var byPath: [String: LibraryTrack]?
     private var albumOf: [String: Int]?
+    /// Writes of the listening file: off the main thread, at most once a second.
+    private let listeningIO = DispatchQueue(label: "TuneMender.listening", qos: .utility)
+    private var listeningPending: Task<Void, Never>?
+    private var listeningLastWrite = Date.distantPast
+    private var listeningDirty = false
 
-    init() { store = PlaylistStore.load(from: Playlists.file) }
+    init() {
+        store = PlaylistStore.load(from: Playlists.file)
+        listening = Listening.load(from: Playlists.listeningFile)
+    }
 
     func attach(_ library: LibraryStore) {
         self.library = library
@@ -27,11 +39,105 @@ final class Playlists: ObservableObject {
     }
 
     var all: [Playlist] { store.playlists }
-    func playlist(_ id: UUID?) -> Playlist? { id.flatMap { wanted in store.playlists.first { $0.id == wanted } } }
+
+    /// A playlist of the user, or one of the two lists the app keeps itself.
+    func playlist(_ id: UUID?) -> Playlist? {
+        guard let id else { return nil }
+        if id == Listening.favoritesID { return listening.favoritesList(named: L("Favorites")) }
+        if id == Listening.historyID { return listening.historyList(named: L("History")) }
+        return store.playlists.first { $0.id == id }
+    }
+
+    func isBuiltIn(_ id: UUID) -> Bool { id == Listening.favoritesID || id == Listening.historyID }
 
     private func change(_ body: (inout PlaylistStore) -> Void) {
         body(&store)
         do { try store.save(to: Playlists.file) } catch { model?.message = error.localizedDescription }
+    }
+
+    // MARK: Favorites and history
+
+    /// The setting that keeps what is listened to; on by default.
+    static var keepsHistory: Bool { UserDefaults.standard.object(forKey: "keepsHistory") as? Bool ?? true }
+
+    func isFavorite(_ url: URL) -> Bool { listening.isFavorite(url.path) }
+
+    func toggleFavorite(_ track: LibraryTrack) { toggleFavorite(PlaylistEntry(track)) }
+
+    /// A track of the player, wherever its file comes from.
+    func toggleFavorite(_ track: Track) {
+        toggleFavorite(PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
+                                     album: track.album, duration: track.lengthMilliseconds))
+    }
+
+    private func toggleFavorite(_ entry: PlaylistEntry) {
+        updateListening { $0.toggleFavorite(entry) }
+    }
+
+    /// One listen of a track of the player. Nothing is kept when the setting is off.
+    func played(_ track: Track) {
+        guard Playlists.keepsHistory else { return }
+        let entry = PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
+                                  album: track.album, duration: track.lengthMilliseconds)
+        updateListening { $0.played(entry, at: Date()) }
+    }
+
+    func clearHistory() { updateListening { $0.clearHistory() } }
+
+    /// Asks before forgetting every listen, as deleting a playlist asks before it goes.
+    func askClearHistory() {
+        guard !listening.history.isEmpty else { return }
+        model?.confirmation = Confirmation(
+            title: L("Clear the listening history?"), summary: counted(listening.history.count, "track", "tracks"),
+            lines: [], warning: nil, confirmLabel: L("Clear"), symbol: "clock.arrow.circlepath", destructive: true) { [weak self] in
+                self?.clearHistory()
+            }
+    }
+
+    private func updateListening(_ body: (inout Listening) -> Void) {
+        var updated = listening
+        body(&updated)
+        guard updated != listening else { return }
+        listening = updated
+        listeningDidChange()
+    }
+
+    /// One write a second at most, off the main thread: a burst of hearts costs one file write.
+    private func listeningDidChange() {
+        listeningDirty = true
+        guard listeningPending == nil else { return }
+        let delay = max(0, 1 - Date().timeIntervalSince(listeningLastWrite))
+        listeningPending = Task { @MainActor [weak self] in
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            guard let self, !Task.isCancelled else { return }
+            self.listeningPending = nil
+            self.writeListening()
+        }
+    }
+
+    private func writeListening() {
+        guard listeningDirty else { return }
+        listeningDirty = false
+        listeningLastWrite = Date()
+        let snapshot = listening
+        let file = Playlists.listeningFile
+        listeningIO.async { _ = try? snapshot.save(to: file) }
+    }
+
+    /// Writes at once, synchronously: the application is leaving. A write asked for but not yet made
+    /// is waited for even when nothing is new.
+    func saveListeningNow() {
+        listeningPending?.cancel()
+        listeningPending = nil
+        guard listeningDirty else {
+            listeningIO.sync {}
+            return
+        }
+        listeningDirty = false
+        listeningLastWrite = Date()
+        let snapshot = listening
+        let file = Playlists.listeningFile
+        listeningIO.sync { _ = try? snapshot.save(to: file) }
     }
 
     // MARK: The collection behind the names
@@ -86,17 +192,57 @@ final class Playlists: ObservableObject {
     /// `announce` is for a drop, which says what it did in its own words.
     func add(_ tracks: [LibraryTrack], to id: UUID, announce: Bool = true) {
         guard !tracks.isEmpty, let list = playlist(id) else { return }
+        if id == Listening.historyID { return }
+        if id == Listening.favoritesID {
+            // Only what is not there yet, in the order given; the first stays at the top.
+            var added = 0
+            updateListening { updated in
+                for track in tracks.reversed() where !updated.isFavorite(track.path) {
+                    updated.toggleFavorite(PlaylistEntry(track))
+                    added += 1
+                }
+            }
+            guard added > 0 else { return }
+            if announce { model?.toast(L("%1$@ added to “%2$@”", counted(added, "track", "tracks"), list.name)) }
+            return
+        }
         change { $0.append(tracks.map(PlaylistEntry.init), to: id) }
         if announce { model?.toast(L("%1$@ added to “%2$@”", counted(tracks.count, "track", "tracks"), list.name)) }
     }
 
-    func rename(_ id: UUID, to name: String) { change { $0.rename(id, to: name) } }
-    func duplicate(_ id: UUID) { var made: Playlist?; change { made = $0.duplicate(id) }; open = made?.id }
-    func remove(_ entry: UUID, from id: UUID) { change { $0.removeEntries([entry], from: id) } }
-    func move(in id: UUID, from source: Int, to destination: Int) { change { $0.move(in: id, from: source, to: destination) } }
+    func rename(_ id: UUID, to name: String) {
+        guard !isBuiltIn(id) else { return }
+        change { $0.rename(id, to: name) }
+    }
+
+    func duplicate(_ id: UUID) {
+        guard !isBuiltIn(id) else { return }
+        var made: Playlist?
+        change { made = $0.duplicate(id) }
+        open = made?.id
+    }
+
+    func remove(_ entry: UUID, from id: UUID) {
+        if id == Listening.favoritesID {
+            guard let path = listening.favorites.first(where: { $0.id == entry })?.path else { return }
+            updateListening { $0.removeFavorite(path: path) }
+            return
+        }
+        if id == Listening.historyID {
+            updateListening { $0.removePlay(id: entry) }
+            return
+        }
+        change { $0.removeEntries([entry], from: id) }
+    }
+
+    func move(in id: UUID, from source: Int, to destination: Int) {
+        // The favorites keep the order they were added in; the history has no order to change.
+        guard !isBuiltIn(id) else { return }
+        change { $0.move(in: id, from: source, to: destination) }
+    }
 
     func delete(_ id: UUID) {
-        guard let list = playlist(id) else { return }
+        guard !isBuiltIn(id), let list = playlist(id) else { return }
         model?.confirmation = Confirmation(
             title: L("Delete the playlist “%@”?", list.name), summary: counted(list.entries.count, "track", "tracks"), lines: [],
             warning: nil, confirmLabel: L("Delete"), symbol: "trash.fill", note: L("The music files are not touched.")) { [weak self] in
@@ -200,6 +346,108 @@ struct AddToButton: View {
     }
 }
 
+/// The heart of a track: filled, in the brand colour, when the track is a favorite. In the window it
+/// finds the lists in its environment; the detached player, which has none, hands it its own.
+struct FavoriteButton: View {
+    /// The track the heart stands for; nil greys the heart, as in the player when nothing is loaded.
+    private let entry: PlaylistEntry?
+    /// The square around the heart.
+    private let side: CGFloat
+    /// The lists handed by a view that has none in its environment: the detached player.
+    private let given: Playlists?
+
+    /// The lists of the environment, where there are some.
+    init(entry: PlaylistEntry?, side: CGFloat = 28) {
+        self.entry = entry
+        self.side = side
+        given = nil
+    }
+
+    init(track: Track?, side: CGFloat = 28) {
+        self.init(entry: track.map {
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
+        }, side: side)
+    }
+
+    init(track: LibraryTrack, side: CGFloat = 28) {
+        self.init(entry: PlaylistEntry(track), side: side)
+    }
+
+    /// The detached player has no lists in its environment: it gives its own.
+    init(playlists: Playlists, entry: PlaylistEntry?, side: CGFloat = 28) {
+        self.entry = entry
+        self.side = side
+        given = playlists
+    }
+
+    init(playlists: Playlists, track: Track?, side: CGFloat = 28) {
+        self.init(playlists: playlists, entry: track.map {
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
+        }, side: side)
+    }
+
+    init(playlists: Playlists, track: LibraryTrack, side: CGFloat = 28) {
+        self.init(playlists: playlists, entry: PlaylistEntry(track), side: side)
+    }
+
+    var body: some View {
+        if let given {
+            FavoriteHeart(playlists: given, entry: entry, side: side)
+        } else {
+            FavoriteHeartInEnvironment(entry: entry, side: side)
+        }
+    }
+}
+
+/// The heart where the lists are the ones of the environment: the window and its pages.
+private struct FavoriteHeartInEnvironment: View {
+    @EnvironmentObject private var playlists: Playlists
+    let entry: PlaylistEntry?
+    let side: CGFloat
+
+    var body: some View { FavoriteHeart(playlists: playlists, entry: entry, side: side) }
+}
+
+/// The heart itself: it observes the lists it is given, so that it changes wherever it is shown.
+private struct FavoriteHeart: View {
+    @ObservedObject var playlists: Playlists
+    let entry: PlaylistEntry?
+    var side: CGFloat = 28
+    @State private var hovered = false
+
+    private var favorite: Bool {
+        entry.map { playlists.isFavorite(URL(fileURLWithPath: $0.path)) } ?? false
+    }
+    private var help: String { favorite ? L("Remove from favorites") : L("Add to favorites") }
+
+    init(playlists: Playlists, entry: PlaylistEntry?, side: CGFloat = 28) {
+        self.playlists = playlists
+        self.entry = entry
+        self.side = side
+    }
+
+    var body: some View {
+        Button {
+            guard let entry else { return }
+            playlists.toggleFavorite(LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
+                                                  album: entry.album, duration: entry.duration))
+        } label: {
+            Image(systemName: favorite ? "heart.fill" : "heart")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(favorite ? Color.brand : Color.secondary)
+                .frame(width: side, height: side)
+                .background(Color.primary.opacity(hovered && entry != nil ? 0.12 : 0), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(entry == nil)
+        .opacity(entry == nil ? 0.35 : 1)
+        .onHover { hovered = $0 }
+        .help(help)
+        .accessibilityLabel(help)
+    }
+}
+
 /// The playlists in the left column: a click opens one, albums dropped on one are added to it.
 struct SidebarPlaylists: View {
     @EnvironmentObject var model: AppModel
@@ -223,8 +471,60 @@ struct SidebarPlaylists: View {
         return true
     }
 
+    /// A tile of the two lists the app keeps itself: the same shape as a playlist, with its own menu.
+    @ViewBuilder
+    private func builtInTile(_ list: Playlist, symbol: String, tint: Color, help: String, takesDrops: Bool) -> some View {
+        let active = playlists.open == list.id && !model.player.visual.expanded
+        let tile = Button {
+            playlists.open = list.id
+            model.player.visual.expanded = false
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).font(.callout).foregroundStyle(tint)
+                    .frame(width: 32, height: 32)
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(list.name).font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(counted(list.entries.count, "track", "tracks")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(SideTile(active: active, tint: .brand, compact: true))
+        }
+        .buttonStyle(.plain)
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: target == list.id ? 2 : 0) }
+        .contextMenu {
+            Button(L("Play")) { playlists.play(list) }.disabled(list.entries.isEmpty)
+            if list.id == Listening.historyID {
+                Divider()
+                Button(L("Clear history…"), role: .destructive) { playlists.askClearHistory() }
+                    .disabled(list.entries.isEmpty)
+            }
+        }
+        .help(help)
+        .accessibilityLabel(help)
+
+        if takesDrops {
+            tile.onDrop(of: [.text], isTargeted: Binding(get: { target == list.id }, set: { target = $0 ? list.id : (target == list.id ? nil : target) })) { providers in
+                BrowserDrag.read(providers) { texts in _ = dropped(on: list.id, texts: texts) }
+                return true
+            }
+        } else {
+            tile
+        }
+    }
+
     var body: some View {
         VStack(spacing: 2) {
+            if let favorites = playlists.playlist(Listening.favoritesID) {
+                builtInTile(favorites, symbol: "heart.fill", tint: .brand,
+                            help: L("The tracks you marked with a heart."), takesDrops: true)
+            }
+            if let history = playlists.playlist(Listening.historyID) {
+                builtInTile(history, symbol: "clock.arrow.circlepath", tint: .secondary,
+                            help: L("What you listened to, most recent first."), takesDrops: false)
+            }
             ForEach(playlists.all) { list in
                 let active = playlists.open == list.id && !model.player.visual.expanded
                 let covers = playlists.covers(of: list)
@@ -302,6 +602,33 @@ struct PlaylistPage: View {
     @State private var over: UUID?
 
     private var playing: Bool { player.libraryAlbumID == "playlist:" + list.id.uuidString }
+    private var isBuiltIn: Bool { playlists.isBuiltIn(list.id) }
+    private var isHistory: Bool { list.id == Listening.historyID }
+    private var isFavorites: Bool { list.id == Listening.favoritesID }
+    /// The symbol of the list itself, for the head when it has no cover.
+    private var listSymbol: String {
+        if isHistory { return "clock.arrow.circlepath" }
+        if isFavorites { return "heart.fill" }
+        return "music.note.list"
+    }
+
+    private static let relativeDates: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        formatter.dateTimeStyle = .named
+        return formatter
+    }()
+
+    private func listened(_ date: Date) -> String {
+        Self.relativeDates.localizedString(for: date, relativeTo: Date())
+    }
+
+    /// What the remove button of a row says: a playlist, the favorites and the history are not alike.
+    private var removeHelp: String {
+        if isHistory { return L("Remove from the history") }
+        if isFavorites { return L("Remove from favorites") }
+        return L("Remove from the playlist")
+    }
 
     private func commitName() {
         let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -323,12 +650,12 @@ struct PlaylistPage: View {
         let missing = list.entries.count - found.count
         return HStack(alignment: .bottom, spacing: spacing) {
             if cover > 0 {
-                CoverMosaic(hashes: playlists.covers(of: list), symbol: "music.note.list", radius: 12).frame(width: cover, height: cover)
+                CoverMosaic(hashes: playlists.covers(of: list), symbol: listSymbol, radius: 12).frame(width: cover, height: cover)
                     .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("Playlist").uppercased()).font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(.secondary)
-                if playlists.naming == list.id {
+                if !isBuiltIn, playlists.naming == list.id {
                     TextField(L("Name of the playlist"), text: $name)
                         .textFieldStyle(.plain).font(.system(size: 34, weight: .bold))
                         .focused($typing)
@@ -336,6 +663,9 @@ struct PlaylistPage: View {
                         .onExitCommand { playlists.naming = nil }
                         .onAppear { name = list.name; typing = true }
                         .onChange(of: typing) { _, focused in if !focused { commitName() } }
+                } else if isBuiltIn {
+                    // The two lists keep their name: simple text, never a field.
+                    Text(list.name).font(.system(size: 34, weight: .bold)).lineLimit(2)
                 } else {
                     Text(list.name).font(.system(size: 34, weight: .bold)).lineLimit(2)
                         .onTapGesture(count: 2) { playlists.naming = list.id }
@@ -355,11 +685,22 @@ struct PlaylistPage: View {
                         .buttonStyle(.pill(.secondary))
                     SendButton(help: L("Copy to the drive the whole albums these tracks come from")) { playlists.send(list, to: $0) }
                     AddToButton(tracks: { playlists.tracks(of: list) })
-                    PopMenu(items: [
-                        PopItem(title: L("Rename"), icon: "pencil") { playlists.naming = list.id },
-                        PopItem(title: L("Duplicate"), icon: "plus.square.on.square") { playlists.duplicate(list.id) },
-                        PopItem(title: L("Delete…"), icon: "trash", destructive: true, dividerBefore: true) { playlists.delete(list.id) },
-                    ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+                    if isHistory {
+                        Button(role: .destructive) { playlists.askClearHistory() } label: {
+                            // The icon alone, as the menu of a playlist beside it: the row of buttons keeps its width.
+                            Label(L("Clear history…"), systemImage: "trash").labelStyle(.iconOnly).frame(height: 18)
+                        }
+                        .accessibilityLabel(L("Clear history…"))
+                        .buttonStyle(.pill(.secondary))
+                        .disabled(list.entries.isEmpty)
+                        .help(L("Clear history…") + "\n" + L("Forget every listen in the History list."))
+                    } else if !isBuiltIn {
+                        PopMenu(items: [
+                            PopItem(title: L("Rename"), icon: "pencil") { playlists.naming = list.id },
+                            PopItem(title: L("Duplicate"), icon: "plus.square.on.square") { playlists.duplicate(list.id) },
+                            PopItem(title: L("Delete…"), icon: "trash", destructive: true, dividerBefore: true) { playlists.delete(list.id) },
+                        ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
+                    }
                 }
                 .controlSize(.large)
                 .fixedSize()
@@ -374,7 +715,9 @@ struct PlaylistPage: View {
         let playable = track.map { $0.kind != nil && ($0.kind != .ogg || PlayQueue.decodesOgg) } ?? false
         let current = playing && track.map { player.isCurrent($0.url) } == true
         let album = track.flatMap { playlists.album(ofPath: $0.path) }
-        return HStack(spacing: 12) {
+        let listenedAt: Date? = isHistory ? playlists.listening.history.first(where: { $0.entry.id == entry.id })?.date : nil
+        let favorite = playlists.isFavorite(URL(fileURLWithPath: entry.path))
+        let base = HStack(spacing: 12) {
             Button {
                 if current { player.toggle() } else { playlists.play(list, from: entry) }
             } label: {
@@ -394,41 +737,67 @@ struct PlaylistPage: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.map { $0.title.isEmpty ? entry.shownTitle : $0.title } ?? entry.shownTitle).font(.body.weight(.medium))
                     .foregroundStyle(current ? Color.brand : .primary).lineLimit(1)
-                Text(track?.artist ?? entry.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                // In the history, when the listen happened follows the artist: the row keeps its two lines.
+                Text([track?.artist ?? entry.artist, listenedAt.map(listened) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(track == nil ? L("not found") : (album?.title ?? entry.album))
                 .foregroundStyle(track == nil ? Color.orange : .secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            RoundIconButton(icon: "xmark", help: L("Remove from the playlist")) { playlists.remove(entry.id, from: list.id) }
+            // In the favorites themselves every track is one: the remove button says enough there.
+            if !isFavorites {
+                FavoriteButton(entry: entry, side: 26)
+                    .opacity(hovered == entry.id || favorite ? 1 : 0)
+                    .allowsHitTesting(hovered == entry.id || favorite)
+            }
+            RoundIconButton(icon: "xmark", help: removeHelp) { playlists.remove(entry.id, from: list.id) }
                 .opacity(hovered == entry.id ? 1 : 0)
             Text(Player.clock(Double(track?.duration ?? entry.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).frame(height: 48)
         .background(current ? Color.brand.opacity(0.13) : hovered == entry.id ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        // Where a row being dragged would land: a line above this one.
-        .overlay(alignment: .top) { if over == entry.id, carried != entry.id { Capsule().fill(Color.brand).frame(height: 3).offset(y: -2) } }
         .opacity(track == nil ? 0.55 : 1)
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? entry.id : (hovered == entry.id ? nil : hovered) }
-        .onDrag { carried = entry.id; return NSItemProvider(object: entry.id.uuidString as NSString) }
-        .onDrop(of: [.text], isTargeted: Binding(get: { over == entry.id }, set: { over = $0 ? entry.id : (over == entry.id ? nil : over) })) { _ in
-            // What is let go here must be the row taken here: a row of the queue, or a row taken a while ago and let go
-            // elsewhere, moves nothing.
-            guard let carried, NSPasteboard(name: .drag).string(forType: .string) == carried.uuidString,
-                  let source = list.entries.firstIndex(where: { $0.id == carried }) else { self.carried = nil; return false }
-            playlists.move(in: list.id, from: source, to: offset)
-            self.carried = nil
-            return true
-        }
-        .contextMenu {
-            if let track {
-                Button(L("Play")) { playlists.play(list, from: entry) }.disabled(!playable)
-                AddToMenu(tracks: { [track] })
-                if let album { Button(L("Show the album")) { playlists.open = nil; store.openAlbum = album.id } }
-                Divider()
+        return reorderable(base, entry: entry, offset: offset)
+            // Where a row being dragged would land: a line above this one.
+            .overlay(alignment: .top) { if over == entry.id, carried != entry.id { Capsule().fill(Color.brand).frame(height: 3).offset(y: -2) } }
+            .contextMenu {
+                if !isFavorites {
+                    Button(favorite ? L("Remove from favorites") : L("Add to favorites")) {
+                        playlists.toggleFavorite(track ?? LibraryTrack(path: entry.path, title: entry.title,
+                                                                      artist: entry.artist, album: entry.album,
+                                                                      duration: entry.duration))
+                    }
+                }
+                if let track {
+                    Button(L("Play")) { playlists.play(list, from: entry) }.disabled(!playable)
+                    AddToMenu(tracks: { [track] })
+                    if let album { Button(L("Show the album")) { playlists.open = nil; store.openAlbum = album.id } }
+                    Divider()
+                }
+                Button(removeHelp, role: .destructive) { playlists.remove(entry.id, from: list.id) }
             }
-            Button(L("Remove from the playlist"), role: .destructive) { playlists.remove(entry.id, from: list.id) }
+    }
+
+    /// Only a playlist of the user is reordered by dragging: the favorites and the history do not move.
+    @ViewBuilder
+    private func reorderable<Content: View>(_ content: Content, entry: PlaylistEntry, offset: Int) -> some View {
+        if isBuiltIn {
+            content
+        } else {
+            content
+                .onDrag { carried = entry.id; return NSItemProvider(object: entry.id.uuidString as NSString) }
+                .onDrop(of: [.text], isTargeted: Binding(get: { over == entry.id }, set: { over = $0 ? entry.id : (over == entry.id ? nil : over) })) { _ in
+                    // What is let go here must be the row taken here: a row of the queue, or a row taken a while ago and let go
+                    // elsewhere, moves nothing.
+                    guard let carried, NSPasteboard(name: .drag).string(forType: .string) == carried.uuidString,
+                          let source = list.entries.firstIndex(where: { $0.id == carried }) else { self.carried = nil; return false }
+                    playlists.move(in: list.id, from: source, to: offset)
+                    self.carried = nil
+                    return true
+                }
         }
     }
 
@@ -437,9 +806,20 @@ struct PlaylistPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 head
                 if list.entries.isEmpty {
-                    EmptyState(symbol: "music.note.list", title: L("This playlist is empty."),
-                               message: L("Drop albums on its name in the left column, or use “Add to a playlist” in the menu of an album or of a track."))
-                        .padding(.top, 40)
+                    if isBuiltIn {
+                        VStack(spacing: 12) {
+                            Image(systemName: listSymbol).font(.system(size: 40)).foregroundStyle(.secondary)
+                            Text(isHistory ? L("The tracks you listen to will be listed here.")
+                                           : L("Mark a track with the heart, in the player or on its line, to find it here."))
+                                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                .frame(maxWidth: 360)
+                        }
+                        .frame(maxWidth: .infinity).padding(40)
+                    } else {
+                        EmptyState(symbol: "music.note.list", title: L("This playlist is empty."),
+                                   message: L("Drop albums on its name in the left column, or use “Add to a playlist” in the menu of an album or of a track."))
+                            .padding(.top, 40)
+                    }
                 }
                 LazyVStack(spacing: 1) {
                     ForEach(Array(list.entries.enumerated()), id: \.element.id) { offset, entry in row(offset, entry) }

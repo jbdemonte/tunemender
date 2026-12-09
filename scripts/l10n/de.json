@@ -1299,6 +1299,21 @@
   "Not enough free space to play this track.": "Nicht genug freier Speicherplatz, um diesen Titel abzuspielen.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg und Opus benötigen ffmpeg zur Wiedergabe.",
   "Resume where I left off": "Dort weitermachen, wo ich aufgehört habe",
-  "At launch the player finds its queue and its place again, paused.": "Beim Start findet der Player seine Warteschlange und seine Stelle wieder, pausiert."
+  "At launch the player finds its queue and its place again, paused.": "Beim Start findet der Player seine Warteschlange und seine Stelle wieder, pausiert.",
+  "Favorites": "Favoriten",
+  "History": "Verlauf",
+  "Keep a history of what I listen to": "Verlauf meiner gehörten Titel führen",
+  "The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it.": "Die Titel, die du hörst, stehen im Verlauf, der neueste zuerst. Ausgeschaltet kommt nichts mehr hinzu; was dort steht, bleibt, bis du es löschst.",
+  "Clear the listening history?": "Hörverlauf löschen?",
+  "Clear": "Löschen",
+  "The tracks you marked with a heart.": "Die Titel, die du mit einem Herz markiert hast.",
+  "What you listened to, most recent first.": "Was du gehört hast, das Neueste zuerst.",
+  "Clear history…": "Verlauf löschen …",
+  "Forget every listen in the History list.": "Alle Einträge der Liste „Verlauf“ vergessen.",
+  "Mark a track with the heart, in the player or on its line, to find it here.": "Markiere einen Titel mit dem Herz, im Player oder in seiner Zeile, um ihn hier zu finden.",
+  "The tracks you listen to will be listed here.": "Die Titel, die du hörst, erscheinen hier.",
+  "Remove from the history": "Aus dem Verlauf entfernen",
+  "Remove from favorites": "Aus den Favoriten entfernen",
+  "Add to favorites": "Zu den Favoriten hinzufügen"
  }
 }
