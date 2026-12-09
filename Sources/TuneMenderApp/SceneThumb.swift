@@ -44,7 +44,11 @@ struct SceneThumb: View {
         Group {
             // A scene held before it ever drew would be a black square: the bars stand in until it has run once.
             if draws, ran || !paused {
-                SceneView(scene: nil, framesPerSecond: 15, small: true, paused: paused, firstFrame: { ran = true })
+                // The bars stay over the surface until its first picture is there.
+                ZStack {
+                    SceneView(scene: nil, framesPerSecond: 15, small: true, paused: paused, firstFrame: { ran = true })
+                    if !ran { SceneBars() }
+                }
             } else {
                 SceneBars()
             }

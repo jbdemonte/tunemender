@@ -1129,7 +1129,9 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         }
 
         let target = targets[1 - current], previous = targets[current]
+        var drewScene = false
         if let scene, let pipeline = graphics.pipeline(for: scene) {
+            drewScene = true
             uniforms.resolution = SIMD2(Float(width), Float(height))
             let ownClock = !(fixed == nil || sharesClock), instant = CACurrentMediaTime()
             uniforms.time = ownClock ? Float(instant - began) : uniforms.time
@@ -1186,9 +1188,13 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
                 Task { @MainActor in self?.measured(seconds, scene: id) }
             }
         }
+        // Told when a picture of the scene, not a cleared one, is really on screen.
+        if drewScene, let told = presented {
+            presented = nil
+            drawable.addPresentedHandler { _ in Task { @MainActor in told() } }
+        }
         buffer.present(drawable)
         buffer.commit()
-        if let told = presented { presented = nil; told() }
     }
 
     /// A third of a second of pictures that each take most of a frame's time: the scene is drawn

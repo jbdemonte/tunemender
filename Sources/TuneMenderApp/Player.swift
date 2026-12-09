@@ -984,6 +984,7 @@ struct PlayerButton: View {
 struct Transport: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
+    @EnvironmentObject private var booth: Booth
     var compact = false
 
     private var side: CGFloat { compact ? 34 : 36 }
@@ -1035,7 +1036,8 @@ struct Transport: View {
         }
         .buttonStyle(.plain)
         // The compact transport lives in its own window: no second ⌘P beside the large player's.
-        .modifier(PlayShortcut(enabled: !compact))
+        // Nor while the booth is on air out of sight: starting the player would cut the mix, whatever has the focus.
+        .modifier(PlayShortcut(enabled: !compact && !(booth.onAir && !booth.shown)))
         .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
         .accessibilityLabel(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
         .padding(.horizontal, compact ? 0 : 4)
