@@ -1038,6 +1038,8 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     var small = false
     /// Whether this view watches how long the scene takes, and sets a heavy one aside.
     var guarded = false
+    /// Told once, when the first picture of this view has gone to the screen.
+    var presented: (() -> Void)?
 
     private var targets: [MTLTexture] = []
     private var drawnAt = CACurrentMediaTime()
@@ -1186,6 +1188,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         }
         buffer.present(drawable)
         buffer.commit()
+        if let told = presented { presented = nil; told() }
     }
 
     /// A third of a second of pictures that each take most of a frame's time: the scene is drawn
@@ -1239,6 +1242,8 @@ struct SceneView: NSViewRepresentable {
     var small = false
     /// A paused scene keeps its last picture and leaves the graphics card alone.
     var paused = false
+    /// Called once the view has shown a first picture.
+    var firstFrame: (() -> Void)?
 
     func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
 
@@ -1255,6 +1260,7 @@ struct SceneView: NSViewRepresentable {
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock
         context.coordinator.small = small
+        context.coordinator.presented = firstFrame
         return view
     }
 

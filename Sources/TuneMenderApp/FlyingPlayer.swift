@@ -648,7 +648,7 @@ struct FlyingPlayerView: View {
                     // During a job nothing opens over its card, as from the bar and from the keys.
                     .disabled(model.isBusy)
                     .popover(isPresented: $sceneMenu, arrowEdge: .bottom) {
-                        SceneMenu(visual: visual, shown: $sceneMenu)
+                        SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $sceneMenu)
                     }
                 FlyingTitleButton(icon: "list.bullet",
                                   help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue")) {

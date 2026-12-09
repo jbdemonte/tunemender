@@ -144,6 +144,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
         // During a job that keeps playing, nothing opens over its card: the booth and the panels wait too.
         if code == 46, modifiers.isEmpty, !model.library.connected.isEmpty { if !model.isBusy { model.booth.open() }; return true }
+        // While the booth is on air and out of sight, ⌘P does not start the player: that would cut the mix.
+        if modifiers == .command, typed.lowercased() == "p", model.booth.onAir, !model.booth.shown { return true }
         let panels = modifiers == .shift && (code == 35 || code == 3)
         if panels, model.isBusy { return true }
         guard current != nil, panels || flags.intersection([.option, .control, .shift]).isEmpty else { return false }
@@ -151,10 +153,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if code == 35 { visual.newPanel() } else { visual.togglePanels() }
             return true
         }
-        // Detached, the bar that carried ⌘P has left the window: the key is kept here. Not while the booth is
-        // on air: starting the player would cut the mix.
+        // Detached, the bar that carried ⌘P has left the window: the key is kept here.
         if visual.playerDetached, !visual.expanded, modifiers == .command, typed.lowercased() == "p" {
-            if model.booth.onAir { return true }
             if !repeating { toggle() }
             return true
         }
@@ -820,6 +820,8 @@ struct Scrubber: View {
 /// menu in words. It replaces the three buttons of the large player, the stage and the panels.
 struct SceneButton: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var player: Player
+    @EnvironmentObject private var booth: Booth
     @EnvironmentObject private var visual: Visual
     @State private var shown = false
 
@@ -861,7 +863,7 @@ struct SceneButton: View {
         .help(L("Visualization"))
         .accessibilityLabel(L("Visualization"))
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            SceneMenu(visual: visual, shown: $shown)
+            SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $shown)
         }
     }
 }

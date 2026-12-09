@@ -18,7 +18,7 @@ struct SceneThumb: View {
     @AppStorage(ScenePreviewSetting.key) private var animates = true
     /// The host window is on screen, not reduced, and the application is not hidden.
     @State private var onScreen = true
-    /// The scene has drawn at least once since it was last made.
+    /// The surface in place has put a first picture on screen.
     @State private var ran = false
 
     /// The scene that would be drawn, nil when there is none or when the graphics card refused it.
@@ -44,15 +44,13 @@ struct SceneThumb: View {
         Group {
             // A scene held before it ever drew would be a black square: the bars stand in until it has run once.
             if draws, ran || !paused {
-                SceneView(scene: nil, framesPerSecond: 15, small: true, paused: paused)
+                SceneView(scene: nil, framesPerSecond: 15, small: true, paused: paused, firstFrame: { ran = true })
             } else {
                 SceneBars()
             }
         }
-        // A surface made anew has drawn nothing: it counts as run only once it is there and not held.
-        .onChange(of: [draws, paused], initial: true) { _, now in
-            if !now[0] { ran = false } else if !now[1] { ran = true }
-        }
+        // A surface made anew has drawn nothing: it says itself when its first picture is on screen.
+        .onChange(of: draws) { _, on in if !on { ran = false } }
         .frame(width: width, height: height)
         .clipped()
         .background(HostWindowProbe { onScreen = $0 })
@@ -152,13 +150,17 @@ struct SceneSketch: View {
 
 /// The menu of the single button of the visualisations: words, fixed drawings, and the panels.
 struct SceneMenu: View {
+    @ObservedObject var model: AppModel
     @ObservedObject var visual: Visual
+    /// Watched too: what the lines can do depends on what plays, and the scene reads it without telling.
+    @ObservedObject var player: Player
+    @ObservedObject var booth: Booth
     @Binding var shown: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             // Each line does something or is greyed: the page of the scene needs a track, the others a sound.
-            row(.window, L("Scene in this window"), L("in place of the page · key V"), enabled: visual.player?.current != nil) {
+            row(.window, L("Scene in this window"), L("in place of the page · key V"), enabled: player.current != nil && !booth.shown) {
                 visual.setStage(false)
                 visual.expanded = true
             }
@@ -172,14 +174,16 @@ struct SceneMenu: View {
                 closeRow(visual.panels.count == 1 ? L("Close the scene window") : L("Close the scene windows (%@)", String(visual.panels.count))) {
                     visual.closePanels()
                 }
-            } else if visual.hasSavedPanels, visual.sounding {
-                closeRow(L("Reopen the scene windows")) {
+            } else if visual.hasSavedPanels {
+                closeRow(L("Reopen the scene windows"), enabled: visual.sounding) {
                     visual.togglePanels()
                 }
             }
         }
         .frame(width: 350)
         .padding(.vertical, 6)
+        // A job that starts while the menu is open closes it: nothing opens over its card.
+        .onChange(of: model.isBusy) { _, busy in if busy { shown = false } }
     }
 
     private func row(_ kind: SceneSketch.Kind, _ title: String, _ subtitle: String, enabled: Bool,
@@ -206,7 +210,7 @@ struct SceneMenu: View {
         .opacity(enabled ? 1 : 0.4)
     }
 
-    private func closeRow(_ title: String, action: @escaping () -> Void) -> some View {
+    private func closeRow(_ title: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         Button {
             action()
             shown = false
@@ -224,6 +228,8 @@ struct SceneMenu: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
     }
 }
 

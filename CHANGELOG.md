@@ -2,12 +2,14 @@
 
 ## Unreleased
 
+- **One view to listen from.** The player sits across the bottom of the window and slides up when music starts, with the shape of the track over its whole width; the queue is a column at the right of every page, that folds to a narrow band (`L`). The Player page is gone: albums, tracks and playlists are dragged to the queue from the pages where they already are.
+- **A player that detaches.** A button lifts the player out of the window into a wide, low floating module; its queue sticks under it or at its right, floats on its own, or hides. A setting keeps them above other windows.
+- **One button for the scenes**, where the scene really plays: it opens a menu in words (scene in this window, in full screen, in a new scene window) in place of three icons. A setting stops its animation.
 - **A collection on a network share no longer freezes the window.** Playing or showing a list asked the share about every track in it: 15 seconds for 2,000 tracks. It is 9 milliseconds now, and shuffling a whole collection starts at once. A track asked for no longer waits behind the reading of tracks that are not wanted any more.
 - **Headphones that keep up with the room.** In the booth, with the headphones on another output, their sound was between 53 and 245 ms behind the room and stayed there. It is now held at 32 ms.
 - **The player keeps its queue when the booth takes the sound**, and is found in pause on the Player page. The bar of the booth shows where each deck is. Two fingers sideways on the picture of a track move it without a wait.
 - **A track dragged is a track.** On the page of an album and in search results, dragging a track to a playlist added its whole album. A click now chooses a track (Command and Shift choose more, a double click plays), and what is dragged is what is chosen. Playlists of the left column, “New playlist”, the Player tile and the bar of the player all take tracks and albums.
 - **One look for the collection, the playlists and the player.** Playlists of the left column are tiles like the rest, with their picture; the Player page uses the tabs, search, rows and buttons of the collection; page titles are no longer cut short while a button can still give up its name; the buttons of the player bar are grouped by what they do.
-- **Player page (L).** Browse by album, artist, genre or saved playlist, or search the whole collection beside the live queue. Drag whole albums or selected tracks into place, reorder them while listening, or drop them on the player to hear them immediately.
 
 - **Custom booth shortcuts.** Click a key in the booth’s keyboard panel to reassign it. Two actions can swap keys, and you can restore one shortcut or all of them to their defaults.
 - **Room and headphones, each with its button.** With headphones set up, every deck has two switches: one lets it into the room, the other sends it to the headphones. Both, either, or neither. A transition towards a deck kept out of the room lets it in.
