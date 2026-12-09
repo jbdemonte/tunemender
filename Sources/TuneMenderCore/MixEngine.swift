@@ -69,35 +69,43 @@ public final class TrackSamples: @unchecked Sendable {
 /// How much sound is kept waiting for the headphones, and what is done when more or less than that waits.
 /// Two outputs run on two clocks: without this the headphones drift behind the room, up to a quarter of a second.
 public struct PhonesPace {
-    /// What waits on average, seen each time the headphones ask: two outputs that hand sound over in pieces of
-    /// different sizes make it go up and down within a turn, and that is not a clock running away.
-    private var usual: Double?
+    /// The least that waited, each time the headphones asked, over the turns being counted: two outputs that hand
+    /// sound over in pieces of different sizes make what waits go up and down, and only its low point says whether
+    /// the headphones are about to run dry, or lag for nothing.
+    private var low = Int.max, calls = 0
+    /// What the turns counted before said to do at each call of these ones.
+    private var mending = Step.plain
 
     public init() {}
 
-    /// What should wait when `count` frames are about to be taken and the room writes `written` at a time: what is
-    /// taken, and enough for the room to be a piece late, or the headphones a piece early.
-    public static func wanted(_ count: Int, written: Int = 0) -> Int { count + max(1024, count, written) }
+    /// The least that should wait when `count` frames are about to be taken: those, and a margin.
+    public static func floor(_ count: Int) -> Int { count + max(768, count) }
+
+    /// What is kept when sound starts to flow: the floor, and what the room hands over beyond one call's worth,
+    /// which will be eaten before it writes again.
+    public static func wanted(_ count: Int, written: Int = 0) -> Int { floor(count) + max(0, written - count) }
 
     public enum Step: Hashable { case start(keep: Int), wait, jump(keep: Int), drop, stretch, plain }
 
-    /// `primed`: sound is already flowing. Far too much waiting is thrown away at once; a little too much or too
-    /// little, on average, is taken back one frame a call, which is not heard.
+    /// `primed`: sound is already flowing. Far too much waiting is thrown away at once; a low point a little too
+    /// high or too low is brought back one frame a call, which is not heard.
     public mutating func step(waiting: Int, count: Int, written: Int = 0, primed: Bool) -> Step {
         let wanted = PhonesPace.wanted(count, written: written)
         if !primed {
-            usual = nil
+            low = Int.max; calls = 0; mending = .plain
             return waiting >= wanted ? .start(keep: wanted) : .wait
         }
-        if waiting > wanted + 2048 + max(count, written) { usual = nil; return .jump(keep: wanted) }
-        let average = usual.map { $0 + (Double(waiting) - $0) / 64 } ?? Double(waiting)
-        usual = average
-        // Seen as the headphones ask, what waits is at its fullest: on average half a piece of the room less.
-        let centre = Double(wanted) - Double(max(0, written - count)) / 2
-        let slack = 192 + Double(max(count, written)) / 4
-        if average > centre + slack { return .drop }
-        if average < centre - slack, count > 1 { return .stretch }
-        return .plain
+        if waiting > wanted + 2048 + max(count, written) { low = Int.max; calls = 0; mending = .plain; return .jump(keep: wanted) }
+        low = min(low, waiting); calls += 1
+        // Long enough to hold several pieces of the room, short enough to act well before anything runs dry.
+        if calls >= 32 {
+            let floor = PhonesPace.floor(count)
+            mending = low > floor + 192 ? .drop : low < floor - 192 && count > 1 ? .stretch : .plain
+            low = Int.max; calls = 0
+        }
+        // About to run dry whatever was counted: stretched at once.
+        if waiting < count + 64, count > 1 { return .stretch }
+        return mending
     }
 }
 

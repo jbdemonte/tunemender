@@ -39,14 +39,14 @@ final class PhonesPaceTests: XCTestCase {
     func testSoundPiledUpAtTheStartIsNotKeptWaiting() {
         // A quarter of a second was there before the headphones took their first frame, as when they start late.
         let result = run(written: 512, taken: 512, turns: 400, startWith: 11_000)
-        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(512) + 512)
+        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(512) + 768)
         XCTAssertEqual(result.dry, 0)
     }
 
     func testHeadphonesThatRunSlowerDoNotFallBehind() {
         // They take 511 frames when the room writes 512: two thousandths slower, far more than any two cards differ.
         let result = run(written: 512, taken: 511, turns: 20_000, startWith: 0)
-        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(511) + 512, "held near what is wanted, not left to pile up")
+        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(511) + 768, "held near what is wanted, not left to pile up")
         XCTAssertEqual(result.dry, 0)
         XCTAssertEqual(result.jumps, 0, "taken back a frame at a time, never thrown away")
     }
@@ -61,7 +61,7 @@ final class PhonesPaceTests: XCTestCase {
         // A wireless output asking for 2048 frames once in four turns of the room.
         let result = run(written: 512, taken: 2048, every: 4, turns: 8000, startWith: 0)
         XCTAssertEqual(result.dry, 0)
-        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(2048) + 512)
+        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(2048) + 768)
     }
 
     func testARoomThatHandsOverBigPiecesDoesNotStarveTheHeadphones() {
@@ -69,6 +69,21 @@ final class PhonesPaceTests: XCTestCase {
         let result = run(written: 2048, writeEvery: 4, taken: 512, turns: 8000, startWith: 0)
         XCTAssertEqual(result.dry, 0)
         XCTAssertEqual(result.mended, 0, "the same rate on both sides: nothing to take back")
+    }
+
+    func testBigPiecesFromARoomThatRunsSlowerNeverRunDry() {
+        // 1023 frames written once in four turns against 256 taken every turn: unequal pieces and a clock that
+        // drifts a thousandth, ten times more than two cards do.
+        let result = run(written: 1023, writeEvery: 4, taken: 256, turns: 60_000, startWith: 0)
+        XCTAssertEqual(result.dry, 0)
+        XCTAssertGreaterThan(result.mended, 0)
+    }
+
+    func testBigPiecesFromARoomThatRunsFasterDoNotPileUp() {
+        let result = run(written: 1025, writeEvery: 4, taken: 256, turns: 60_000, startWith: 0)
+        XCTAssertEqual(result.dry, 0)
+        XCTAssertEqual(result.jumps, 0)
+        XCTAssertLessThanOrEqual(result.most, PhonesPace.wanted(256, written: 1025) + 768)
     }
 
     func testPiecesOfDifferentSizesAtTheSameRateAreLeftAlone() {
