@@ -25,16 +25,16 @@ private enum PlaylistImport: Sendable {
 /// The playlists of the user and the one shown. They name tracks of the collection; the files are never touched.
 @MainActor
 final class Playlists: ObservableObject {
-    @Published private(set) var store: PlaylistStore
+    @Published private(set) var store: PlaylistStore { didSet { forgetFound() } }
     /// The favorites and the history, kept apart from the playlists of the user.
-    @Published private(set) var listening: Listening
+    @Published private(set) var listening: Listening { didSet { forgetFound() } }
     /// The playlist whose page is shown.
     @Published var open: UUID?
     /// The playlist whose name is being typed.
     @Published var naming: UUID?
     /// The entries of the favorites and of the history that are not in the collection but whose file is
     /// there: their line plays as the others.
-    @Published private(set) var outside: Set<String> = []
+    @Published private(set) var outside: Set<String> = [] { didSet { forgetFound() } }
     weak var library: LibraryStore?
     weak var model: AppModel?
 
@@ -47,6 +47,11 @@ final class Playlists: ObservableObject {
     /// What the search by title, artist, album and length found for an entry, a miss kept too: the
     /// search over the whole collection is made once per entry and per state of the collection.
     private var resolved: [UUID: LibraryTrack?] = [:]
+    /// The tracks and the covers of each list, kept until a list, the collection or the files outside it
+    /// change: the head of a page asks for them at each drawing, and a list may hold thousands of entries.
+    private var foundTracks: [UUID: [LibraryTrack]] = [:]
+    private var foundCovers: [UUID: [String]] = [:]
+    private func forgetFound() { foundTracks = [:]; foundCovers = [:] }
     /// The check of the files outside the collection, waiting for the collection to settle.
     private var outsidePending: Task<Void, Never>?
     /// Writes of the listening file: off the main thread, at most once a second.
@@ -66,6 +71,7 @@ final class Playlists: ObservableObject {
             self?.byPath = nil
             self?.albumOf = nil
             self?.resolved = [:]
+            self?.forgetFound()
             self?.refreshOutside()
         }
         refreshOutside()
@@ -260,7 +266,12 @@ final class Playlists: ObservableObject {
         return found
     }
 
-    func tracks(of list: Playlist) -> [LibraryTrack] { list.entries.compactMap(track) }
+    func tracks(of list: Playlist) -> [LibraryTrack] {
+        if let known = foundTracks[list.id] { return known }
+        let found = list.entries.compactMap(track)
+        foundTracks[list.id] = found
+        return found
+    }
 
     // MARK: M3U
 
@@ -493,12 +504,14 @@ final class Playlists: ObservableObject {
 
     /// The covers of the first albums of a list, for its picture.
     func covers(of list: Playlist) -> [String] {
+        if let known = foundCovers[list.id] { return known }
         var seen = Set<String>(), result: [String] = []
         for entry in list.entries {
             guard let track = track(entry), let hash = album(ofPath: track.path)?.coverHash, !hash.isEmpty, seen.insert(hash).inserted else { continue }
             result.append(hash)
             if result.count == 4 { break }
         }
+        foundCovers[list.id] = result
         return result
     }
 }
