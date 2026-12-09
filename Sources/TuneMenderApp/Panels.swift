@@ -277,7 +277,11 @@ extension Visual {
     func showPanelPicker(_ id: UUID?) {
         if let old = panelPicker, let window = panelWindows[old] {
             window.wantsKey = false
-            if window.isKeyWindow { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.makeKey() }
+            if window.isKeyWindow {
+                // Alone, the keys go back to the floating player; the main window is not there.
+                if solo { flyingPlayer?.reader.makeKey() }
+                else { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.makeKey() }
+            }
         }
         panelPicker = id
         if let id, let window = panelWindows[id] {

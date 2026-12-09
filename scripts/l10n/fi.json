@@ -1294,6 +1294,8 @@
   "A job is running: open the files again once it is done.": "Työ on käynnissä: avaa tiedostot uudelleen, kun se on valmis.",
   "Not found and left out: %@": "Ei löytynyt, jätettiin pois: %@",
   "This playlist could not be read: %@": "Tätä soittolistaa ei voitu lukea: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender ei vielä toista tätä muotoa: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender ei vielä toista tätä muotoa: %@",
+  "Open TuneMender": "Avaa TuneMender",
+  "Quit TuneMender": "Lopeta TuneMender"
  }
 }

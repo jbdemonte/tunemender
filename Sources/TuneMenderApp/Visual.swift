@@ -222,7 +222,14 @@ final class Visual: ObservableObject {
     @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown") } }
     /// The player is a floating window of its own, with its queue in a second module.
     @Published var playerDetached: Bool {
-        didSet { UserDefaults.standard.set(playerDetached, forKey: "playerDetached") }
+        didSet {
+            UserDefaults.standard.set(playerDetached, forKey: "playerDetached")
+            syncFlyingPlayer()
+        }
+    }
+    /// The player alone, with no main window: decided at launch, never remembered.
+    @Published var solo = false {
+        didSet { syncFlyingPlayer() }
     }
     /// Where the queue module of the detached player is.
     /// A sheet hangs from the main window: told by the detached player, which must not ask over it.

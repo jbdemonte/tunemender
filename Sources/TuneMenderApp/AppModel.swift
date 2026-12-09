@@ -262,6 +262,10 @@ enum AlbumSort: String, CaseIterable, Identifiable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    /// What the launch decided: until the first lot is looked at, nothing of the window is shown.
+    enum Launch { case undecided, solo, normal }
+
+    @Published private(set) var launch: Launch = .undecided
     @Published var volumes: [VolumeInfo] = []
     @Published var source: URL?
     @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
@@ -589,7 +593,8 @@ final class AppModel: ObservableObject {
         open(url)
     }
 
-    /// The model of the running application, for the application delegate.
+    /// The model of the running application, for the application delegate. The scene uses the same one.
+    static let shared = AppModel()
     static weak var current: AppModel?
 
     init() {
@@ -612,7 +617,6 @@ final class AppModel: ObservableObject {
         }
         library.preload()
         loadProfiles()
-        refreshVolumes()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
@@ -632,6 +636,14 @@ final class AppModel: ObservableObject {
                 if self.converter.map({ !FileManager.default.isExecutableFile(atPath: $0.ffmpeg.path) }) ?? true { self.detectConverter() }
             }
         })
+    }
+
+    /// Decides the launch, once: the ordinary one, or the player alone in front of a window nobody sees.
+    /// What used to run in `init` runs here, in the same order; the decision comes first.
+    func start(solo: Bool) {
+        guard launch == .undecided else { return }
+        launch = solo ? .solo : .normal
+        refreshVolumes()
         // `TuneMender <folder>` opens that folder straight away.
         // `TuneMender --library <folder>` registers that folder as a library and shows it.
         var arguments = Array(CommandLine.arguments.dropFirst())
@@ -650,10 +662,26 @@ final class AppModel: ObservableObject {
             if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue {
                 open(URL(fileURLWithPath: path))
             }
-        } else if volumes.count == 1, volumes[0].opensByItself, !CommandLine.arguments.contains("--no-auto-open") {
+        } else if !solo, volumes.count == 1, volumes[0].opensByItself, !CommandLine.arguments.contains("--no-auto-open") {
             open(volume: volumes[0])      // One card or stick inserted: no need to ask which one.
         }
         if source == nil { afterFirstScan?(); afterFirstScan = nil }
+        player.visual.syncFlyingPlayer()
+    }
+
+    /// Leaves the player alone for the window, once. The player stays where it is; the music does not stop.
+    func leaveSolo() {
+        guard launch == .solo || player.visual.solo else { return }
+        player.visual.solo = false
+        launch = .normal
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+            window.alphaValue = 1
+            window.ignoresMouseEvents = false
+            window.makeKeyAndOrderFront(nil)
+        }
+        // The window may only be arriving now: the detached player watches it from here on.
+        player.visual.flyingPlayer?.watchMainWindow()
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Total and free bytes of the volume holding `url`.
@@ -800,7 +828,7 @@ final class AppModel: ObservableObject {
         if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { revokeEject() }
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains($0.url) }
-        if source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
+        if launch == .normal, source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
             open(volume: inserted[0]); return
         }
         // A drive of the album being copied went away: the conversion at hand is killed, the copy reports the

@@ -1294,6 +1294,8 @@
   "A job is running: open the files again once it is done.": "Há um trabalho em curso: volte a abrir os ficheiros quando terminar.",
   "Not found and left out: %@": "Não encontradas e deixadas de fora: %@",
   "This playlist could not be read: %@": "Não foi possível ler esta playlist: %@",
-  "TuneMender does not play this format yet: %@": "O TuneMender ainda não reproduz este formato: %@"
+  "TuneMender does not play this format yet: %@": "O TuneMender ainda não reproduz este formato: %@",
+  "Open TuneMender": "Abrir o TuneMender",
+  "Quit TuneMender": "Sair do TuneMender"
  }
 }

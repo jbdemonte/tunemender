@@ -1263,6 +1263,8 @@
   "A job is running: open the files again once it is done.": "処理を実行中です。完了してからファイルを開き直してください。",
   "Not found and left out: %@": "見つからないため除外:%@",
   "This playlist could not be read: %@": "このプレイリストを読み込めませんでした:%@",
-  "TuneMender does not play this format yet: %@": "TuneMender はまだこのフォーマットを再生できません:%@"
+  "TuneMender does not play this format yet: %@": "TuneMender はまだこのフォーマットを再生できません:%@",
+  "Open TuneMender": "TuneMender を開く",
+  "Quit TuneMender": "TuneMender を終了"
  }
 }

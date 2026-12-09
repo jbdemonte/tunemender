@@ -63,16 +63,22 @@ struct OpenedBatch: Sendable {
         }
         let asset = AVURLAsset(url: placeholder.url)
         var title: String?, artist: String?, album: String?
-        if let metadata = try? await asset.load(.commonMetadata) {
+        var milliseconds: Int?
+        // TagLib reads the tags of WAV and AIFF files, which the system often does not show; read-only.
+        if let file = TagFile(url: placeholder.url, readOnly: true) {
+            title = file.property("TITLE"); artist = file.property("ARTIST"); album = file.property("ALBUM")
+            if file.lengthMilliseconds > 0 { milliseconds = file.lengthMilliseconds }
+            file.close()
+        }
+        if title?.isEmpty != false || artist?.isEmpty != false, let metadata = try? await asset.load(.commonMetadata) {
             for item in metadata {
                 guard let key = item.commonKey, let value = item.stringValue else { continue }
-                if key == .commonKeyTitle { title = value }
-                else if key == .commonKeyArtist { artist = value }
-                else if key == .commonKeyAlbumName { album = value }
+                if key == .commonKeyTitle, title?.isEmpty != false { title = value }
+                else if key == .commonKeyArtist, artist?.isEmpty != false { artist = value }
+                else if key == .commonKeyAlbumName, album?.isEmpty != false { album = value }
             }
         }
-        var milliseconds: Int?
-        if let duration = try? await asset.load(.duration) {
+        if milliseconds == nil, let duration = try? await asset.load(.duration) {
             let seconds = duration.seconds
             // An endless or unknown duration is left out: the old value stays.
             if seconds.isFinite, seconds > 0 { milliseconds = Int((seconds * 1000).rounded()) }

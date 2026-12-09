@@ -1294,6 +1294,8 @@
   "A job is running: open the files again once it is done.": "Bir iş sürüyor: bittiğinde dosyaları yeniden açın.",
   "Not found and left out: %@": "Bulunamadı ve dışarıda bırakıldı: %@",
   "This playlist could not be read: %@": "Bu çalma listesi okunamadı: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender bu biçimi henüz çalmıyor: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender bu biçimi henüz çalmıyor: %@",
+  "Open TuneMender": "TuneMender'ı aç",
+  "Quit TuneMender": "TuneMender'dan çık"
  }
 }

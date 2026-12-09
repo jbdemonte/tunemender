@@ -1294,6 +1294,8 @@
   "A job is running: open the files again once it is done.": "Ett jobb körs: öppna filerna igen när det är klart.",
   "Not found and left out: %@": "Hittades inte och utelämnades: %@",
   "This playlist could not be read: %@": "Den här spellistan kunde inte läsas: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender spelar inte det här formatet än: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender spelar inte det här formatet än: %@",
+  "Open TuneMender": "Öppna TuneMender",
+  "Quit TuneMender": "Avsluta TuneMender"
  }
 }

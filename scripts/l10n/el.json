@@ -1294,6 +1294,8 @@
   "A job is running: open the files again once it is done.": "Εκτελείται μια εργασία: ανοίξτε ξανά τα αρχεία όταν ολοκληρωθεί.",
   "Not found and left out: %@": "Δεν βρέθηκαν και παραλείφθηκαν: %@",
   "This playlist could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτής της λίστας: %@",
-  "TuneMender does not play this format yet: %@": "Το TuneMender δεν αναπαράγει ακόμη αυτή τη μορφή: %@"
+  "TuneMender does not play this format yet: %@": "Το TuneMender δεν αναπαράγει ακόμη αυτή τη μορφή: %@",
+  "Open TuneMender": "Άνοιγμα του TuneMender",
+  "Quit TuneMender": "Τερματισμός του TuneMender"
  }
 }

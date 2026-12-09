@@ -1325,6 +1325,8 @@
   "A job is running: open the files again once it is done.": "O sarcină este în curs: deschide din nou fișierele după ce se termină.",
   "Not found and left out: %@": "Negăsite și lăsate deoparte: %@",
   "This playlist could not be read: %@": "Acest playlist nu a putut fi citit: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender nu redă încă acest format: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender nu redă încă acest format: %@",
+  "Open TuneMender": "Deschide TuneMender",
+  "Quit TuneMender": "Închide TuneMender"
  }
 }

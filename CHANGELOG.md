@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Open with TuneMender.** MP3, M4A, FLAC, WAV, AIFF, CAF and AAC files and M3U, M3U8 and PLS playlists can be opened from the Finder; TuneMender offers itself without replacing your default player. Opened while the application is closed, a file brings up the small player alone, which plays it at once: a button of its title bar opens the large window, and its cross quits. Opened while it runs, a file joins the end of the queue and plays.
 - **One view to listen from.** The player sits across the bottom of the window and slides up when music starts, with the shape of the track over its whole width; the queue is a column at the right of every page, that folds to a narrow band (`L`). The Player page is gone: albums, tracks and playlists are dragged to the queue from the pages where they already are.
 - **A player that detaches.** A button lifts the player out of the window into a wide, low floating module; its queue sticks under it or at its right, floats on its own, or hides. A setting keeps them above other windows.
 - **One button for the scenes**, where the scene really plays: it opens a menu in words (scene in this window, in full screen, in a new scene window) in place of three icons. A setting stops its animation.

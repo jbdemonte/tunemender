@@ -25,6 +25,10 @@ final class FlyingPlayerController {
     }
 
     private var observers: [NSObjectProtocol] = []
+    /// The main window has its own observers: in solo it is hidden, not closed, and the reader
+    /// must not go away with it.
+    private var mainObservers: [NSObjectProtocol] = []
+    private weak var watchedMain: NSWindow?
     private var queueObservers: [NSObjectProtocol] = []
     private var keyMonitor: Any?
     /// The child relation is added and removed once, as the magnet arms and lets go.
@@ -128,6 +132,9 @@ final class FlyingPlayerController {
         stopQueueObservers()
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers.removeAll()
+        mainObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        mainObservers.removeAll()
+        watchedMain = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor); self.keyMonitor = nil }
         keyboard.stopMouseMonitor()
         keyboard.model = nil
@@ -194,7 +201,10 @@ final class FlyingPlayerController {
     /// Hidden, the module keeps its last frame for when it comes back, but nothing is observed.
     private func hideQueueWindow() {
         detachQueue()
-        if queue.isKeyWindow, let main = mainWindow { main.makeKey() }
+        // The keys go back where the player is alone, or to the window.
+        if queue.isKeyWindow {
+            if visual.solo { reader.makeKey() } else { mainWindow?.makeKey() }
+        }
         queue.orderOut(nil)
         keyboard.focused = false
         keyboard.acceptsKeys = false
@@ -455,16 +465,32 @@ final class FlyingPlayerController {
 
     private func watchWindows() {
         observe(NSApplication.didChangeScreenParametersNotification, object: nil) { [weak self] in self?.screensChanged() }
-        if let main = mainWindow {
-            observe(NSWindow.willCloseNotification, object: main) { [weak self] in self?.visual.closeFlyingPlayer() }
-        }
-        if let main = mainWindow {
-            visual.mainHasSheet = main.attachedSheet != nil
-            observe(NSWindow.willBeginSheetNotification, object: main) { [weak self] in self?.visual.mainHasSheet = true }
-            observe(NSWindow.didEndSheetNotification, object: main) { [weak self] in self?.visual.mainHasSheet = self?.mainHasSheet ?? false }
-        }
         // The system moves the reader after the drag was asked for: where it lands is written when it lands.
         observe(NSWindow.didMoveNotification, object: reader) { [weak self] in self?.saveFrames() }
+        watchMainWindow()
+    }
+
+    /// Watches the main window for its closing and its sheets. Apart from the screens and the reader,
+    /// because in solo that window is hidden, not closed; called again whenever it arrives.
+    func watchMainWindow() {
+        guard let main = mainWindow else { return }
+        // Read again each time: a sheet may have come while no window was watched.
+        visual.mainHasSheet = main.attachedSheet != nil
+        guard watchedMain !== main else { return }
+        mainObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        mainObservers.removeAll()
+        watchedMain = main
+        mainObservers.append(NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: main, queue: .main) { [weak self] _ in
+            // Alone, the player does not leave with a window nobody sees: the system closes and shows it
+            // again on its own when a file is opened.
+            Task { @MainActor in if self?.visual.solo == false { self?.visual.closeFlyingPlayer() } }
+        })
+        mainObservers.append(NotificationCenter.default.addObserver(forName: NSWindow.willBeginSheetNotification, object: main, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.visual.mainHasSheet = true }
+        })
+        mainObservers.append(NotificationCenter.default.addObserver(forName: NSWindow.didEndSheetNotification, object: main, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.visual.mainHasSheet = main.attachedSheet != nil }
+        })
     }
 
     private func startQueueObservers() {
@@ -530,6 +556,22 @@ extension Visual {
         flyingPlayer = FlyingPlayerController(visual: self, model: model)
     }
 
+    /// The floating player follows the two reasons to have it: detached, or alone. In solo its
+    /// reader takes the keyboard; out of it, the keys go back to the window.
+    func syncFlyingPlayer() {
+        if solo || playerDetached {
+            if flyingPlayer == nil, let model = AppModel.current { openFlyingPlayer(model: model) }
+        } else {
+            closeFlyingPlayer()
+        }
+        flyingPlayer?.reader.takesKeys = solo
+        if solo, let controller = flyingPlayer {
+            NSApp.activate(ignoringOtherApps: true)
+            controller.reader.makeKey()
+        }
+        flyingPlayer?.applyTopLevel()
+    }
+
     /// Puts the two modules away, without changing whether the player is detached.
     func closeFlyingPlayer() {
         flyingPlayer?.close()
@@ -544,8 +586,8 @@ extension Visual {
 
 // MARK: - The panels
 
-/// A borderless panel of the detached player. Only the queue module may become key, and only when
-/// it is clicked: the reader never takes the keyboard of the application.
+/// A borderless panel of the detached player. The queue module may always become key, when it is
+/// clicked; the reader only in solo, where it is the only window of the application.
 final class FlyingPanel: NSPanel {
     var takesKeys = false
 
@@ -558,7 +600,7 @@ final class FlyingPanel: NSPanel {
     }
 }
 
-/// The reader never becomes key: a first click still has to reach its title bar buttons.
+/// A first click still reaches the title bar buttons of the reader, key or not.
 final class FlyingHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
@@ -619,7 +661,12 @@ struct FlyingPlayerView: View {
     var body: some View {
         VStack(spacing: 0) {
             titleBar
-            if booth.onAir { onAir } else { trackBody }
+            // Alone, “Quit TuneMender” and “Open TuneMender” stay live during a blocking job:
+            // what they do is not the player's business.
+            Group {
+                if booth.onAir { onAir } else { trackBody }
+            }
+            .disabled(controller.isBlocked)
         }
         .frame(width: 470, height: 180)
         .background(FlyingBackdrop())
@@ -630,7 +677,6 @@ struct FlyingPlayerView: View {
         .overlay(alignment: .trailing) {
             if visual.flyingQueue == .right { FlyingEdge(horizontal: false) }
         }
-        .disabled(controller.isBlocked)
     }
 
     private var shape: UnevenRoundedRectangle {
@@ -645,12 +691,19 @@ struct FlyingPlayerView: View {
                 .foregroundStyle(.secondary)
                 .allowsHitTesting(false)
             HStack(spacing: 2) {
-                FlyingTitleButton(icon: "xmark", help: L("Attach to the window")) { visual.playerDetached = false }
+                if visual.solo {
+                    // Alone, the player has no window to go back to: it quits the application.
+                    // A blocking job does not stop it.
+                    FlyingTitleButton(icon: "xmark", help: L("Quit TuneMender")) { NSApp.terminate(nil) }
+                } else {
+                    FlyingTitleButton(icon: "xmark", help: L("Attach to the window")) { visual.playerDetached = false }
+                        .disabled(controller.isBlocked)
+                }
                 Spacer(minLength: 0)
                 // The same menu as the button of the bar: the only way to it once the player floats.
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
-                    .disabled(model.isBusy)
+                    .disabled(model.isBusy || controller.isBlocked)
                     .popover(isPresented: $sceneMenu, arrowEdge: .bottom) { Group {
                         SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $sceneMenu)
                     }.focusEffectDisabled() }
@@ -658,7 +711,17 @@ struct FlyingPlayerView: View {
                                   help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue")) {
                     controller.toggleQueue()
                 }
-                FlyingTitleButton(icon: "arrow.down.to.line", help: L("Attach to the window")) { visual.playerDetached = false }
+                .disabled(controller.isBlocked)
+                if visual.solo {
+                    // The only way to the window; the music goes on, the reader folds into its bar.
+                    // A blocking job does not stop it.
+                    FlyingTitleButton(icon: "macwindow", help: L("Open TuneMender"), side: 36, tint: .brand) {
+                        model.leaveSolo()
+                    }
+                } else {
+                    FlyingTitleButton(icon: "arrow.down.to.line", help: L("Attach to the window")) { visual.playerDetached = false }
+                        .disabled(controller.isBlocked)
+                }
             }
             .padding(.horizontal, 6)
         }
@@ -675,7 +738,15 @@ struct FlyingPlayerView: View {
                     Spacer(minLength: 8)
                     FlyingClock()
                 }
-                Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                if let warning = soloWarning {
+                    // Alone, the notices of the application are read nowhere else: the last one takes
+                    // the place of the artist and the album.
+                    Text(warning.title).font(.system(size: 12)).foregroundStyle(.orange)
+                        .lineLimit(1).truncationMode(.tail)
+                        .help([warning.title, warning.message].filter { !$0.isEmpty }.joined(separator: "\n"))
+                } else {
+                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
                 OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 34)
                     .help(L("← and →: 5 seconds back or forward"))
                     .disabled(player.current == nil)
@@ -716,10 +787,23 @@ struct FlyingPlayerView: View {
         return [track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — ")
     }
 
+    /// In solo, the last warning is the only thing the application has to say that can be read.
+    private var soloWarning: Toast? {
+        guard visual.solo else { return nil }
+        return model.toasts.last { $0.kind == .warning }
+    }
+
     /// The booth has the sound: the track of the player is not what is heard, and the module says so.
     private var onAir: some View {
         VStack(spacing: 12) {
             Text(L("Mixing — on air")).font(.system(size: 15, weight: .semibold))
+            // Alone, a warning is still read over the mixing booth.
+            if let warning = soloWarning {
+                Text(warning.title).font(.system(size: 12)).foregroundStyle(.orange)
+                    .lineLimit(1).truncationMode(.tail)
+                    .help([warning.title, warning.message].filter { !$0.isEmpty }.joined(separator: "\n"))
+                    .padding(.horizontal, 16)
+            }
             Button { booth.decks.forEach { $0.pause() } } label: {
                 Label(L("Stop"), systemImage: "stop.fill")
             }
@@ -886,21 +970,22 @@ struct FlyingQueueView: View {
 
     /// Looked at again as the button is pressed: a sheet may have come since the view was drawn.
     private func save() {
-        guard !model.isBusy, model.confirmation == nil, !controller.mainHasSheet else { return }
+        // In solo there is no window to ask the name of the playlist in.
+        guard !model.isBusy, model.confirmation == nil, !controller.mainHasSheet, !visual.solo else { return }
         model.playlists.saveQueue(player.queue)
     }
 
     private var saveButton: some View {
         Button(L("Save as playlist…")) { save() }
-            // Nothing is asked over a question the main window is still waiting on.
-            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet)
+            // Nothing is asked over a question the main window is still waiting on, nor in solo.
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet || visual.solo)
     }
 
     private var saveIconButton: some View {
         Button { save() } label: { Image(systemName: "music.note.list") }
             .help(L("Save as playlist…")).accessibilityLabel(L("Save as playlist…"))
-            // Nothing is asked over a question the main window is still waiting on.
-            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet)
+            // Nothing is asked over a question the main window is still waiting on, nor in solo.
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || visual.mainHasSheet || visual.solo)
     }
 }
 
@@ -909,14 +994,17 @@ struct FlyingQueueView: View {
 private struct FlyingTitleButton: View {
     let icon: String
     let help: String
+    /// The width of the button; “Open TuneMender” is wider than the others.
+    var side: CGFloat = 28
+    var tint: Color = .secondary
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 24)
+                .foregroundStyle(tint)
+                .frame(width: side, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

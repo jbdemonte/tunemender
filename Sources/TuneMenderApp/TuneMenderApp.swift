@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import OSLog
 import AppKit
 import UniformTypeIdentifiers
@@ -9,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The lots of files the Finder hands over, kept in order: one is developed at a time.
     private var pending: [[URL]] = []
     private var expanding = false
+    /// Before the launch is decided the lots wait here: the first one tells whether TuneMender opens alone.
+    private var launching = true
 
     /// A click outside the text being typed ends the typing: a search field kept the keyboard
     /// after a click on an album, and the keys of the player went to it.
@@ -20,15 +23,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return event
         }
-        // A lot that waited for the model is taken now.
-        MainActor.assumeIsolated { expandNext() }
+        // AppKit has handed over the files of the launch already: they are waiting in `pending`.
+        MainActor.assumeIsolated { beginLaunch() }
+    }
+
+    /// The launch is decided once, from the first lot: a file to play opens the player alone;
+    /// anything else opens the window as before.
+    @MainActor
+    private func beginLaunch() {
+        launching = false
         #if DEBUG
         // TUNEMENDER_OPEN_FILES=<path>:<path> is handled as a lot received from the Finder.
         if let list = ProcessInfo.processInfo.environment["TUNEMENDER_OPEN_FILES"], !list.isEmpty {
-            let urls = list.split(separator: ":").map { URL(fileURLWithPath: String($0)) }
-            MainActor.assumeIsolated { enqueue(urls) }
+            pending.append(list.split(separator: ":").map { URL(fileURLWithPath: String($0)) })
         }
         #endif
+        guard !pending.isEmpty else {
+            AppModel.shared.start(solo: false)
+            return
+        }
+        expanding = true
+        let urls = pending.removeFirst()
+        Task { @MainActor in
+            let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
+            let model = AppModel.shared
+            if batch.tracks.isEmpty {
+                // Nothing to play: the window opens as usual, and the batch still says why.
+                model.start(solo: false)
+            } else {
+                model.player.visual.solo = true
+                model.start(solo: true)
+            }
+            model.receive(batch)
+            NSApp.activate(ignoringOtherApps: true)
+            self.expanding = false
+            self.expandNext()
+        }
     }
 
     /// Files opened from the Finder, now or while the application was starting.
@@ -40,6 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func enqueue(_ urls: [URL]) {
         pending.append(urls)
+        // Before the launch is decided, the first lot is kept for the decision.
+        guard !launching else { return }
         expandNext()
     }
 
@@ -52,23 +84,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let urls = pending.removeFirst()
         Task { @MainActor in
             let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
-            guard let model = AppModel.current else {
-                // The model is not born yet: the lot waits for the scene to be made.
-                pending.insert(urls, at: 0)
-                expanding = false
-                try? await Task.sleep(nanoseconds: 100_000_000)
-                expandNext()
-                return
-            }
-            model.receive(batch)
+            // The model lives as long as the application: a lot never waits for it.
+            AppModel.shared.receive(batch)
             NSApp.activate(ignoringOtherApps: true)
-            expanding = false
-            expandNext()
+            self.expanding = false
+            self.expandNext()
         }
     }
 
-    /// One window: closing it quits.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// Clicking the Dock icon brings the window back, unless the player is alone.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated {
+            guard let model = AppModel.current, model.player.visual.solo else { return true }
+            model.leaveSolo()
+            return false
+        }
+    }
+
+    /// Alone, the player is the application: closing every window does not quit it.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        MainActor.assumeIsolated { !(AppModel.current?.player.visual.solo ?? false) }
+    }
 
     /// The flying player closes with the app, without changing the state it is remembered by.
     func applicationWillTerminate(_ notification: Notification) {
@@ -87,8 +123,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: L("Quit anyway"))
         alert.alertStyle = .warning
         guard alert.runModal() == .alertSecondButtonReturn else {
-            // The window may have been closed to quit: bring it back.
-            for window in sender.windows where window.identifier?.rawValue.hasPrefix("main") == true { window.makeKeyAndOrderFront(nil) }
+            // The window may have been closed to quit: bring it back, unless the player is alone.
+            if !model.player.visual.solo {
+                for window in sender.windows where window.identifier?.rawValue.hasPrefix("main") == true { window.makeKeyAndOrderFront(nil) }
+            }
             return .terminateCancel
         }
         // The file being written is finished first: the app leaves when the job has stopped.
@@ -103,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct TuneMenderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @StateObject private var model = AppModel()
+    @StateObject private var model = AppModel.shared
 
     init() {
         // Lets the window come to the front when the binary is run outside its bundle.
@@ -125,6 +163,9 @@ struct TuneMenderApp: App {
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Color.brand)
         }
+        // A file opened from the Finder goes to the delegate, and to the player: it is not a reason to
+        // show this window, which the player alone keeps out of sight.
+        .handlesExternalEvents(matching: [])
         .commands {
             // One window, no documents: nothing to create, save or print.
             CommandGroup(replacing: .newItem) {}
@@ -457,15 +498,14 @@ struct ContentView: View {
 
     var body: some View {
         content
+        // The window stays out of sight until the launch is decided, and goes away when it is solo.
+        .background(MainWindowGate(model: model))
         // No blue ring around the button that has the keyboard.
         .focusEffectDisabled()
-        // The flying player is created with its state, and lives as long as it is detached.
-        .onAppear {
-            if visual.playerDetached { visual.openFlyingPlayer(model: model) }
-        }
-        .onChange(of: visual.playerDetached) { _, detached in
-            if detached { visual.openFlyingPlayer(model: model) } else { visual.closeFlyingPlayer() }
-        }
+        // The flying player follows the two reasons to have it: detached, or alone.
+        .onAppear { visual.syncFlyingPlayer() }
+        .onChange(of: visual.playerDetached) { _, _ in visual.syncFlyingPlayer() }
+        .onChange(of: visual.solo) { _, _ in visual.syncFlyingPlayer() }
         .onChange(of: visual.flyingOnTop) { _, _ in visual.flyingPlayer?.applyTopLevel() }
         #if DEBUG
         // For screen captures while developing: TUNEMENDER_SHOW=settings:car opens that section,
@@ -989,6 +1029,91 @@ struct ContentView: View {
             }
         }
         return true
+    }
+}
+
+/// Keeps the main window out of sight until the launch is decided, and puts it away when the
+/// player is alone. No launch may show the window for an instant before the decision.
+struct MainWindowGate: NSViewRepresentable {
+    let model: AppModel
+
+    func makeNSView(context: Context) -> GateView {
+        let view = GateView()
+        view.model = model
+        view.launch = model.launch
+        view.watchLaunch()
+        return view
+    }
+
+    func updateNSView(_ view: GateView, context: Context) {
+        view.model = model
+        view.apply()
+    }
+
+    @MainActor
+    final class GateView: NSView {
+        weak var model: AppModel?
+        var launch = AppModel.Launch.undecided
+        private weak var watched: NSWindow?
+        private var occlusion: NSObjectProtocol?
+        private var key: NSObjectProtocol?
+        private var watching: AnyCancellable?
+
+        /// The launch is applied as soon as it is decided, not at the next drawing.
+        func watchLaunch() {
+            guard watching == nil, let model = model else { return }
+            watching = model.$launch.sink { [weak self] launch in
+                self?.launch = launch
+                self?.apply()
+            }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            watch(window)
+            apply()
+        }
+
+        private func watch(_ window: NSWindow?) {
+            guard window !== watched else { return }
+            if let occlusion { NotificationCenter.default.removeObserver(occlusion); self.occlusion = nil }
+            if let key { NotificationCenter.default.removeObserver(key); self.key = nil }
+            watched = window
+            guard let window else { return }
+            // The detached player has a window to watch now: its closing and its sheets.
+            model?.player.visual.flyingPlayer?.watchMainWindow()
+            // Any other way of showing the window (the Window menu) leaves the player alone.
+            occlusion = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.shown() }
+            }
+            // An invisible window tells nothing of what hides it: becoming key is how it says it was shown.
+            key = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.shown() }
+            }
+        }
+
+        /// Undecided, the window is there but invisible and untouchable; alone, it is put away.
+        func apply() {
+            guard let window = watched ?? self.window else { return }
+            switch launch {
+            case .undecided:
+                window.alphaValue = 0
+                window.ignoresMouseEvents = true
+            case .solo:
+                window.alphaValue = 0
+                window.ignoresMouseEvents = true
+                window.orderOut(nil)
+            case .normal:
+                window.alphaValue = 1
+                window.ignoresMouseEvents = false
+            }
+        }
+
+        private func shown() {
+            guard let model = model, model.player.visual.solo,
+                  let window = watched ?? self.window, window.isVisible else { return }
+            model.leaveSolo()
+        }
     }
 }
 

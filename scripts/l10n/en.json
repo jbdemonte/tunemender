@@ -252,6 +252,8 @@
   "A job is running: open the files again once it is done.": "A job is running: open the files again once it is done.",
   "Not found and left out: %@": "Not found and left out: %@",
   "This playlist could not be read: %@": "This playlist could not be read: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender does not play this format yet: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender does not play this format yet: %@",
+  "Open TuneMender": "Open TuneMender",
+  "Quit TuneMender": "Quit TuneMender"
  }
 }

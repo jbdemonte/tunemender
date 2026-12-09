@@ -1263,6 +1263,8 @@
   "A job is running: open the files again once it is done.": "有工作正在進行:完成後請重新打開這些檔案。",
   "Not found and left out: %@": "找不到並已略過:%@",
   "This playlist could not be read: %@": "無法讀取此播放列表:%@",
-  "TuneMender does not play this format yet: %@": "TuneMender 尚無法播放此格式:%@"
+  "TuneMender does not play this format yet: %@": "TuneMender 尚無法播放此格式:%@",
+  "Open TuneMender": "打開 TuneMender",
+  "Quit TuneMender": "結束 TuneMender"
  }
 }

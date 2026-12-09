@@ -130,12 +130,38 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int, repeating: Bool) -> Bool {
         // Shift with P opens a panel, with F closes the panels or brings them back.
         // M opens the mixing booth, with or without music playing.
-        guard let model = AppModel.current, !model.booth.shown,
-              let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+        guard let model = AppModel.current, !model.booth.shown else { return false }
+        // In solo the reader of the floating player takes the keys too.
+        let flying = visual.solo ? visual.flyingPlayer?.reader : nil
+        let fromFlying = flying?.windowNumber == windowNumber
+        guard let window = fromFlying ? flying : NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil, !(window.firstResponder is NSText) else { return false }
         // A job that rewrites files blocks everything, the keys of the player included.
         if model.isBusy, model.progress?.keepsPlaying != true { return false }
         let modifiers = flags.intersection([.option, .control, .command, .shift])
+        // From the floating reader: Space, ⌘P and ⌘←/⌘→, by this same code and with the same guards.
+        // L and ⌘L stay to the floating player; V, F, M and the rest do nothing.
+        if fromFlying {
+            // While the booth is on air and out of sight, ⌘P does not start the player: that would cut the mix.
+            let plays = (code == 49 && modifiers.isEmpty) || (modifiers == .command && typed.lowercased() == "p")
+            if plays, model.booth.onAir { return true }
+            guard current != nil else { return false }
+            if code == 49, modifiers.isEmpty {
+                toggle()
+                return true
+            }
+            if modifiers == .command, typed.lowercased() == "p" {
+                if !repeating { toggle() }
+                return true
+            }
+            if modifiers == .command, code == 123 || code == 124 {
+                if visual.expanded || visual.stage {
+                    if !visual.picker { visual.step(code == 123 ? -1 : 1) }
+                } else if code == 123 { previous() } else if hasNext { next() }
+                return true
+            }
+            return false
+        }
         // L and ⌘L show or fold the listening queue, on an ordinary page. In the large player ⌘L
         // belongs to the list of that page, and the welcome screen keeps its keys.
         // The letter, wherever the layout of the keyboard puts it.

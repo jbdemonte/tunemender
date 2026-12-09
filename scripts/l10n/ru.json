@@ -1356,6 +1356,8 @@
   "A job is running: open the files again once it is done.": "Выполняется задача: откройте файлы снова, когда она завершится.",
   "Not found and left out: %@": "Не найдено и пропущено: %@",
   "This playlist could not be read: %@": "Не удалось прочитать этот плейлист: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender пока не воспроизводит этот формат: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender пока не воспроизводит этот формат: %@",
+  "Open TuneMender": "Открыть TuneMender",
+  "Quit TuneMender": "Завершить TuneMender"
  }
 }

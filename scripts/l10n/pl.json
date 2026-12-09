@@ -1356,6 +1356,8 @@
   "A job is running: open the files again once it is done.": "Trwa zadanie: otwórz pliki ponownie, gdy się zakończy.",
   "Not found and left out: %@": "Nie znaleziono i pominięto: %@",
   "This playlist could not be read: %@": "Nie udało się odczytać tej playlisty: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender nie odtwarza jeszcze tego formatu: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender nie odtwarza jeszcze tego formatu: %@",
+  "Open TuneMender": "Otwórz TuneMender",
+  "Quit TuneMender": "Zakończ TuneMender"
  }
 }

@@ -1263,6 +1263,8 @@
   "A job is running: open the files again once it is done.": "Ada pekerjaan yang berjalan: buka lagi berkasnya setelah selesai.",
   "Not found and left out: %@": "Tidak ditemukan dan dilewati: %@",
   "This playlist could not be read: %@": "Daftar putar ini tidak dapat dibaca: %@",
-  "TuneMender does not play this format yet: %@": "TuneMender belum memutar format ini: %@"
+  "TuneMender does not play this format yet: %@": "TuneMender belum memutar format ini: %@",
+  "Open TuneMender": "Buka TuneMender",
+  "Quit TuneMender": "Keluar dari TuneMender"
  }
 }
