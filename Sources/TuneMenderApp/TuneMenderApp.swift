@@ -138,6 +138,15 @@ struct BusyLayer: View {
 struct ToastStack: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
+    @EnvironmentObject var visual: Visual
+    @EnvironmentObject var booth: Booth
+
+    /// What the bar at the bottom of the window occupies, so that no notice is laid over it.
+    private var bottomBar: CGFloat {
+        if booth.onAir, !booth.shown { return 164 }
+        if player.current != nil, !visual.expanded || model.isBusy { return 164 }
+        return 0
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -163,8 +172,8 @@ struct ToastStack: View {
             TransferCard()
         }
         .padding(.trailing, 18)
-        // Above the player bar when it is shown.
-        .padding(.bottom, player.current == nil ? 18 : 74)
+        // Above the bar of the player or of the booth when either is shown.
+        .padding(.bottom, 18 + bottomBar)
         .animation(.spring(duration: 0.3), value: model.toasts)
     }
 }
@@ -381,8 +390,8 @@ extension Severity {
 }
 
 struct ContentView: View {
-    @StateObject private var playerBrowser = PlayerBrowser()
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var player: Player
     @EnvironmentObject var library: LibraryStore
     @EnvironmentObject var visual: Visual
     @EnvironmentObject var playlists: Playlists
@@ -648,12 +657,11 @@ struct ContentView: View {
                 await move("search emptied") { store.search = "" }
                 await move("an album opened") { store.openAlbum = albums.dropFirst(5).first?.id }
                 await move("back to the grid") { store.openAlbum = nil }
-                await move("the Player page") { model.openPlayer() }
-                await move("the collection again") { model.playerPage = false }
+                await move("the queue unfolded") { player.visual.queueShown = true }
                 await move("shuffle of the whole collection") { player.play(tracks: store.albums.flatMap(\.tracks), id: "shuffle", name: "all", cover: nil, shuffled: true, mixed: true) }
                 await move("next track in the shuffle") { player.next() }
-                await move("the Player page with 18 000 tracks queued") { model.openPlayer() }
-                await move("the booth opened") { model.playerPage = false; model.booth.open() }
+                await move("the queue folded with 18 000 tracks queued") { player.visual.queueShown = false }
+                await move("the booth opened") { model.booth.open() }
                 await move("the booth closed") { model.booth.shown = false }
                 exit(0)
             }
@@ -719,7 +727,7 @@ struct ContentView: View {
                 case "artist": model.library.openArtist = model.library.artists.first?.id
                 case "artists": model.library.mode = .artists
                 case "genres": model.library.mode = .genres
-                case "player": model.playerPage = true
+                case "player": model.player.visual.queueShown = true
                 default: break
                 }
             }
@@ -738,7 +746,7 @@ struct ContentView: View {
 
     private var content: some View {
         Group {
-            if model.source == nil, library.connected.isEmpty, !model.playerPage { WelcomeView() } else {
+            if model.source == nil, library.connected.isEmpty { WelcomeView() } else {
                 VStack(spacing: 0) {
                     // A job that only reads leaves the player bar free: pause, next, previous still work.
                     // What lies under the panel is frozen; the panel itself and the player bar are not.
@@ -756,34 +764,72 @@ struct ContentView: View {
             .overlay { dropHighlight }
             .onDrop(of: Drops.types, isTargeted: $dropTargeted, perform: handleDrop)
             .modifier(SheetsModifier())
-            // Going to an album, an artist or another collection leaves the page of a playlist.
-            .onChange(of: playlists.open) { _, id in if id != nil { model.playerPage = false } }
-            .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil; model.playerPage = false } }
-            .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil; model.playerPage = false } }
+            // Going to an album or an artist leaves the page of a playlist.
+            .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil } }
+            .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil } }
             // The name of the page is its large title: the bar of the window does not say it again.
             .navigationTitle("TuneMender")
     }
 
+    /// The two columns, and below them the bar of the player or of the booth, across the whole window.
     private var splitView: some View {
-        NavigationSplitView {
-            SidebarView().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
-                .disabled(model.isBusy)
-        } detail: {
-            // What plays is at the top of every page, where the Player page has it. A job that only reads leaves
-            // this bar free: pause, next, previous still work, while the page under it is frozen.
-            VStack(spacing: 0) {
-                // While the decks have the sound, their bar stands in for the one of the player, which waits in pause.
-                if !booth.onAir {
-                    PlayerBar()
-                        .disabled(model.progress?.keepsPlaying == false)
-                }
-                BoothBar()
-                page
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                SidebarView().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
                     .disabled(model.isBusy)
-                    .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
+            } detail: {
+                GeometryReader { area in
+                    HStack(spacing: 0) {
+                        // The page gives way: a wide header never pushes the queue out of the window.
+                        page
+                            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .clipped()
+                            .disabled(model.isBusy)
+                            .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
+                        if showsQueueColumn {
+                            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
+                            QueueColumn(forcedCollapsed: area.size.width < 900)
+                                .layoutPriority(1)
+                                // A job that leaves the music playing keeps the queue usable; a job
+                                // that writes or deletes blocks it.
+                                .disabled(model.isBusy && model.progress?.keepsPlaying != true)
+                        }
+                    }
+                }
             }
+            bottomBar
         }
+        .animation(.spring(duration: 0.38, bounce: 0.12), value: showsPlayerBar)
+        .animation(.spring(duration: 0.38, bounce: 0.12), value: showsBoothBar)
+    }
+
+    /// The bar shows while a track is loaded, unless the large player has the page. During a job it
+    /// comes back, as the page under the panel is frozen.
+    private var showsPlayerBar: Bool {
+        !booth.onAir && player.current != nil && (!visual.expanded || model.isBusy)
+    }
+
+    private var showsBoothBar: Bool { booth.onAir && !booth.shown }
+
+    @ViewBuilder private var bottomBar: some View {
+        if showsPlayerBar {
+            PlayerBar()
+                .transition(.move(edge: .bottom))
+                .disabled(model.progress?.keepsPlaying == false)
+        } else if showsBoothBar {
+            BoothBar()
+                .transition(.move(edge: .bottom))
+                .disabled(model.progress?.keepsPlaying == false)
+        }
+    }
+
+    /// The queue is at the right of every page, but not of the welcome screen (either path that
+    /// shows it), and not under the large player.
+    private var showsQueueColumn: Bool {
+        if visual.expanded { return false }
+        if model.source == nil, library.connected.isEmpty { return false }
+        if model.source == nil, library.active == nil, playlists.playlist(playlists.open) == nil { return false }
+        return true
     }
 
     /// The page chosen in the left column.
@@ -791,8 +837,6 @@ struct ContentView: View {
         Group {
             if visual.expanded, model.player.current != nil {
                 NowPlayingView()
-            } else if model.playerPage {
-                PlayerWorkshop(browser: playerBrowser)
             } else if let list = playlists.playlist(playlists.open) {
                 PlaylistPage(list: list).id(list.id)
             } else if let active = library.active {
@@ -830,7 +874,8 @@ struct ContentView: View {
         let fromFinder = providers.contains { $0.hasItemConformingToTypeIdentifier("public.file-url") }
         if !library.dragging.isEmpty { library.dragging = []; if !fromFinder { return false } }
         if !model.draggingAlbums.isEmpty { model.draggingAlbums = []; if !fromFinder { return false } }
-        if model.playerPage, !fromFinder { return false }
+        // Occurrences moved inside the queue: not music to import, and nothing to say.
+        if NSPasteboard(name: .drag).string(forType: .string)?.hasPrefix("occurrences:") == true { return false }
         // Tracks carried from a page and let go on the window itself: not music to import, and nothing to say.
         if providers.contains(where: { $0.hasItemConformingToTypeIdentifier(TracksDrag.mark) }) { return false }
         // While a library is shown, what is dropped belongs to no album of the card.
@@ -1096,8 +1141,6 @@ struct SidebarView: View {
     @EnvironmentObject var booth: Booth
     @Environment(\.openSettings) private var openSettings
     @State private var cardTargeted = false
-    /// The player tile of the left column tracks are being dragged over.
-    @State private var playerTargeted = false
     /// The drive of the left column albums are being dragged over.
     @State private var dropVolume: URL?
 
@@ -1132,12 +1175,12 @@ struct SidebarView: View {
     }
 
     private func libraryCard(_ item: LibraryInfo) -> some View {
-        let active = library.activeID == item.id && playlists.open == nil && !model.playerPage
+        let active = library.activeID == item.id && playlists.open == nil
         let connected = library.isConnected(item)
         let places = library.sources(of: item).count
         let facts = [library.bytes(item).map(AppModel.size), counted(places, "location", "locations")].compactMap { $0 }
         // From the large player too, a click on the collection goes back to its albums.
-        return Button { model.playerPage = false; library.activeID = item.id; library.openAlbum = nil; playlists.open = nil; model.player.visual.expanded = false } label: {
+        return Button { library.activeID = item.id; library.openAlbum = nil; playlists.open = nil; model.player.visual.expanded = false } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     SideIcon(name: connected ? "music.note.house.fill" : "wifi.slash", active: active, tint: connected ? Color.collection : .gray)
@@ -1308,28 +1351,6 @@ struct SidebarView: View {
                 // What is listened to here, then where it comes from.
                 title(L("Listen")).padding(.top, 8)
 
-                let onPlayerPage = model.playerPage && !model.player.visual.expanded
-                Button { model.openPlayer() } label: {
-                    HStack(spacing: 10) {
-                        SideIcon(name: "rectangle.split.2x1", active: onPlayerPage, tint: .brand)
-                        Text(L("Music player")).font(.headline)
-                        Spacer(minLength: 0)
-                    }
-                    .modifier(SideTile(active: onPlayerPage, tint: .brand))
-                }
-                .buttonStyle(.plain)
-                .help(L("Music player") + " (L)")
-                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: playerTargeted ? 2 : 0) }
-                .onDrop(of: [.text], isTargeted: $playerTargeted) { providers in
-                    BrowserDrag.read(providers) { texts in
-                        let tracks = library.carried(texts)
-                        guard !tracks.isEmpty else { return }
-                        model.player.insert(tracks, at: model.player.queue.count)
-                        model.toast(L("Added to the queue"), counted(tracks.count, "track", "tracks"))
-                    }
-                    return true
-                }
-
                 if !library.connected.isEmpty {
                     // The mixing booth: two decks and a mixer over the whole window.
                     Button { booth.open() } label: {
@@ -1365,10 +1386,9 @@ struct SidebarView: View {
                     sourceCard(name: volume.name, detail: dropVolume == volume.url ? L("Drop to send")
                                    : detail(volume),
                                icon: volume.kind.icon,
-                               url: volume.url, active: !model.playerPage && isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
+                               url: volume.url, active: isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
                                eject: { model.eject(volume.url) }) {
                         let shown = isOpen(volume.url) && library.activeID == nil && playlists.open == nil
-                        model.playerPage = false
                         model.player.visual.expanded = false
                         library.activeID = nil
                         playlists.open = nil
@@ -1387,9 +1407,8 @@ struct SidebarView: View {
                 }
                 if let source = model.source, !model.sourceIsVolume {
                     sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
-                               url: source, active: !model.playerPage && library.activeID == nil) {
+                               url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
-                        model.playerPage = false
                         model.player.visual.expanded = false
                         library.activeID = nil
                         playlists.open = nil
@@ -1983,6 +2002,8 @@ struct AlbumDetailView: View {
                     return NSItemProvider(object: album.displayName as NSString)
                 }
                 .onDrop(of: Drops.types, isTargeted: $coverTargeted) { providers in
+                    // Occurrences moved inside the queue: not a picture, and nothing to say.
+                    if NSPasteboard(name: .drag).string(forType: .string)?.hasPrefix("occurrences:") == true { return false }
                     // The album itself, let go where it was taken: not a picture.
                     if !model.draggingAlbums.isEmpty, !providers.contains(where: { $0.hasItemConformingToTypeIdentifier("public.file-url") }) {
                         model.draggingAlbums = []

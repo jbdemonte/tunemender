@@ -381,13 +381,14 @@ private struct ScreenTile: View {
     }
 }
 
-/// At the bottom of the window while the booth plays behind it: what is on each deck, and the way back.
+/// At the bottom of the window while the booth plays behind it: what is on each deck, and the way
+/// back. Same height, same material and same edges as the player: the two bars replace each other
+/// without the page moving.
 struct BoothBar: View {
     @EnvironmentObject var booth: Booth
 
     var body: some View {
         if booth.onAir, !booth.shown {
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             HStack(spacing: 14) {
                 SideIcon(name: "dial.medium.fill", active: true, tint: .brand)
                 ForEach(booth.decks, id: \.number) { deck in BoothBarDeck(deck: deck) }
@@ -398,11 +399,12 @@ struct BoothBar: View {
                 Button(L("Open the booth")) { booth.open() }.buttonStyle(.pill)
                 PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
             }
-            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
-            .background { shape.fill(.regularMaterial) }
-            .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
-            .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
-            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 6)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 164)
+            .background { Rectangle().fill(.regularMaterial) }
+            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+            .shadow(color: .black.opacity(0.3), radius: 14, y: -4)
         }
     }
 }

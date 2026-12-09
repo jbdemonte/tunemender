@@ -121,8 +121,8 @@ struct NowPlayingView: View {
                                 HStack(spacing: 2) {
                                     PlayerVolume()
                                     PlayerButton(icon: "waveform", tint: .brand, help: L("Close the large player (V)")) { visual.expanded = false }
-                                    // The list over the scene, or in its window, is shown and hidden; in a narrow window it is under the button.
-                                    let floats = geometry.size.width >= 720 || visual.queueDetached
+                                    // The list over the scene is shown and hidden; in a narrow window it is under the button.
+                                    let floats = geometry.size.width >= 720
                                     PlayerButton(icon: "list.bullet", tint: (floats ? visual.queueShown : showsQueue) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
                                         if floats { visual.queueShown.toggle() } else { showsQueue.toggle() }
                                     }
@@ -138,7 +138,7 @@ struct NowPlayingView: View {
                     .padding(24)
                     // The list floats over the scene when the window is wide enough; it is behind a button otherwise.
                     .overlay {
-                        if geometry.size.width >= 720, visual.queueShown, !visual.queueDetached {
+                        if geometry.size.width >= 720, visual.queueShown {
                             FloatingQueue(page: CGSize(width: geometry.size.width, height: geometry.size.height + geometry.safeAreaInsets.top), top: geometry.safeAreaInsets.top)
                         }
                     }
@@ -235,13 +235,9 @@ private struct FloatingQueue: View {
                     .help(L("Drag to move the list; double-click to put it back"))
             }
             .overlay(alignment: .topTrailing) {
-                HStack(spacing: 6) {
-                    CoverButton(symbol: "arrow.up.forward.square", side: 24) { visual.queueDetached = true }
-                        .help(L("Show the list in its own window"))
-                    CoverButton(symbol: "xmark", side: 24) { visual.queueShown = false }
-                        .help(L("Hide the list"))
-                }
-                .padding(.top, 8).padding(.trailing, 10)
+                CoverButton(symbol: "xmark", side: 24) { visual.queueShown = false }
+                    .help(L("Hide the list"))
+                    .padding(.top, 8).padding(.trailing, 10)
             }
             // Every edge and every corner resizes.
             .overlay {

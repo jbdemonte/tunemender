@@ -264,15 +264,6 @@ enum AlbumSort: String, CaseIterable, Identifiable {
 final class AppModel: ObservableObject {
     @Published var volumes: [VolumeInfo] = []
     @Published var source: URL?
-    @Published var playerPage = false
-
-    func openPlayer() {
-        playlists.open = nil
-        player.visual.expanded = false
-        if player.visual.stage { player.visual.setStage(false) }
-        playerPage = true
-    }
-
     @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
     /// Changes with the albums of the drive: what is worked out from them is kept until then.
     private(set) var albumsStamp = 0
@@ -815,7 +806,6 @@ final class AppModel: ObservableObject {
             message = L("“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.", url.lastPathComponent, place.label)
             return
         }
-        playerPage = false
         stopDrivePlayback()
         library.activeID = nil
         source = url

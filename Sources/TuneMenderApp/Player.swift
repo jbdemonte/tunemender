@@ -92,7 +92,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// The left and right arrows move within the track being played.
     private var keys: Any?
-    var workshopKey: ((NSEvent) -> Bool)?
+    /// The keys of the listening queue, while its column has the focus.
+    var queueKey: (@MainActor (NSEvent) -> Bool)?
     static let step: Double = 5
 
     override init() {
@@ -103,7 +104,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             let code = event.keyCode, flags = event.modifierFlags.rawValue, number = event.windowNumber
             let typed = event.charactersIgnoringModifiers ?? ""
             let moved = MainActor.assumeIsolated {
-                self?.workshopKey?(event) == true || self?.arrow(code, typed, flags: NSEvent.ModifierFlags(rawValue: flags), windowNumber: number) == true
+                self?.queueKey?(event) == true
+                    || self?.arrow(code, typed, flags: NSEvent.ModifierFlags(rawValue: flags), windowNumber: number, repeating: event.isARepeat) == true
             }
             return moved ? nil : event
         }
@@ -113,14 +115,27 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// within the track, with Command it goes to the previous or next track, as in the music players
     /// of the Mac. Keys are left alone
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
-    private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
+    private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int, repeating: Bool) -> Bool {
         // Shift with P opens a panel, with F closes the panels or brings them back.
         // M opens the mixing booth, with or without music playing.
         guard let model = AppModel.current, !model.booth.shown,
               let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
               window.windowNumber == windowNumber, window.attachedSheet == nil, !(window.firstResponder is NSText) else { return false }
+        // A job that rewrites files blocks everything, the keys of the player included.
+        if model.isBusy, model.progress?.keepsPlaying != true { return false }
         let modifiers = flags.intersection([.option, .control, .command, .shift])
-        if code == 37, modifiers.isEmpty, !model.isBusy { model.openPlayer(); return true }
+        // L and ⌘L show or fold the listening queue, on an ordinary page. In the large player ⌘L
+        // belongs to the list of that page, and the welcome screen keeps its keys.
+        if code == 37, modifiers.isEmpty || modifiers == .command {
+            guard !repeating else { return true }
+            let welcome = model.source == nil
+                && (model.library.connected.isEmpty || (model.library.active == nil && model.playlists.playlist(model.playlists.open) == nil))
+            if !welcome, !visual.expanded, !visual.stage {
+                visual.queueShown.toggle()
+                return true
+            }
+            return false
+        }
         if code == 46, modifiers.isEmpty, !model.library.connected.isEmpty { model.booth.open(); return true }
         let panels = modifiers == .shift && (code == 35 || code == 3)
         guard current != nil, panels || flags.intersection([.option, .control, .shift]).isEmpty else { return false }
@@ -129,7 +144,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             return true
         }
         // The large player and the scenes have their own keys: V, F, S, up, down, Escape.
-        if !flags.contains(.command), visual.key(typed, code: code) { return true }
+        // During a job that keeps playing, opening the large player or the stage waits: only the
+        // transport, the volume and the queue stay.
+        let opens = model.isBusy && ["v", "f"].contains(typed.lowercased())
+        if !flags.contains(.command), !opens, visual.key(typed, code: code) { return true }
         guard code == 123 || code == 124 || code == 49 else { return false }
         if code == 49 {
             guard !flags.contains(.command) else { return false }
@@ -240,19 +258,23 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         insert(list, at: queue.isEmpty ? 0 : index + 1, playNext: true, startNow: true, workshop: true)
     }
 
-    func remove(at target: Int) { if queue.indices.contains(target) { remove(IndexSet(integer: target)) } }
+    func remove(at target: Int, byHand: Bool = false) {
+        if queue.indices.contains(target) { remove(IndexSet(integer: target), byHand: byHand) }
+    }
 
-    func remove(_ offsets: IndexSet) {
-        if !offsets.isEmpty, AppModel.current?.playerPage == true { workshopQueue = true }
+    /// `byHand` marks the queue as edited by the user: the column of the queue and the flying
+    /// queue pass `true`, everything else leaves the mark alone.
+    func remove(_ offsets: IndexSet, byHand: Bool = false) {
+        if byHand, !offsets.isEmpty { workshopQueue = true }
         apply(lineup.remove(offsets, playing: isPlaying || (isLoading && wantsPlayback), repeatAll: again == .all))
     }
 
-    func move(from source: Int, to destination: Int) {
-        if queue.indices.contains(source) { move(IndexSet(integer: source), to: destination) }
+    func move(from source: Int, to destination: Int, byHand: Bool = false) {
+        if queue.indices.contains(source) { move(IndexSet(integer: source), to: destination, byHand: byHand) }
     }
 
-    func move(_ offsets: IndexSet, to position: Int) {
-        if !offsets.isEmpty, AppModel.current?.playerPage == true { workshopQueue = true }
+    func move(_ offsets: IndexSet, to position: Int, byHand: Bool = false) {
+        if byHand, !offsets.isEmpty { workshopQueue = true }
         lineup.move(offsets, to: position)
         updateSuccessor()
     }
@@ -801,13 +823,17 @@ struct PanelsButton: View {
 /// The volume of the player: the loudspeaker cuts the sound, the slider sets it.
 struct PlayerVolume: View {
     @EnvironmentObject var player: Player
+    /// The room kept for the slider; zero shows the loudspeaker alone.
+    var sliderWidth: CGFloat = 72
 
     var body: some View {
         HStack(spacing: 0) {
             let icon = player.volume == 0 ? "speaker.slash.fill" : (player.volume < 0.34 ? "speaker.wave.1.fill" : (player.volume < 0.67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"))
             PlayerButton(icon: icon, size: 13, tint: player.volume == 0 ? .secondary : .primary, help: player.volume == 0 ? L("Unmute") : L("Mute")) { player.toggleMute() }
-            Slider(value: $player.volume, in: 0...1).controlSize(.mini).frame(width: 72)
-                .help(L("Volume of the player"))
+            if sliderWidth > 0 {
+                Slider(value: $player.volume, in: 0...1).controlSize(.mini).frame(width: sliderWidth)
+                    .help(L("Volume of the player"))
+            }
         }
         .padding(.trailing, 6)
     }
@@ -832,6 +858,7 @@ struct PlayerButton: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .help(help)
+        .accessibilityLabel(help)
     }
 }
 
@@ -859,6 +886,7 @@ struct Transport: View {
             .buttonStyle(.plain)
             .keyboardShortcut("p")
             .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
+            .accessibilityLabel(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
             .padding(.horizontal, 4)
             PlayerButton(icon: "forward.fill", help: L("Next track") + (visual.expanded ? " (↓)" : " (⌘→)")) { player.next() }
                 .disabled(!player.hasNext)
@@ -870,96 +898,90 @@ struct Transport: View {
     }
 }
 
-/// The player, floating at the bottom of the window while something is loaded: cover, track, controls and the line of the track.
+/// The player, across the bottom of the window: cover, track, controls and the line of the track.
 struct PlayerBar: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
-    @State private var showsQueue = false
     /// Tracks are being dragged over the bar, to be added to the queue.
     @State private var dropTargeted = false
 
     var body: some View {
-        // The large player has the same controls on its page: the bar would say it all twice. It
-        // comes back during a job, when the page under the panel is frozen.
-        if let track = player.current, (!visual.expanded && !model.playerPage) || model.isBusy {
+        if let track = player.current {
             let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            HStack(spacing: 18) {
+            HStack(spacing: 14) {
+                // First click: the grid, on the album being played. Second click: its page, on the track.
                 Button {
-                    // First click: the grid, on the album being played. Second click: its page, on the track.
                     if let folder = player.albumFolder { model.showPlaying(folder) }
                     else { model.library.showPlaying(track.url) }
                 } label: {
-                    HStack(spacing: 12) {
-                        CoverThumbnail(image: cover, side: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(track.title.isEmpty ? track.url.lastPathComponent : track.title).font(.headline).lineLimit(1)
-                            Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
-                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                    .frame(width: 290, alignment: .leading)
-                    .contentShape(Rectangle())
+                    CoverThumbnail(image: cover, side: 140)
+                        .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isBusy)
                 .help(L("Show the album in the grid; a second click opens its page"))
+                .accessibilityLabel(L("Show the album in the grid; a second click opens its page"))
 
-                Transport()
-
-                VStack(spacing: 2) {
-                    // The shape of the track once it is read; the plain bar until then.
-                    Group {
-                        OutlineScrubber(outline: visual.outline ?? Visual.flat)
-                    }
-                    .help(L("← and →: 5 seconds back or forward"))
-                    PlayerClocks()
-                }
-
-                HStack(spacing: 2) {
-                    PlayerVolume()
-                    // Where to listen.
-                    HStack(spacing: 2) {
-                        PlayerButton(icon: "rectangle.split.2x1", tint: model.playerPage ? .brand : .primary,
-                                     help: L("Music player") + " (L)") { model.openPlayer() }.disabled(model.isBusy)
-                        PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary, help: L("Large player (V)")) { visual.expanded.toggle() }
-                        PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13, help: L("Full screen (F)")) { visual.setStage(true) }
-                        PanelsButton()
-                    }
-                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 20)
-                    // The queue and stopping.
-                    HStack(spacing: 2) {
-                        // The list in a window of its own is shown and hidden by the same button.
-                        PlayerButton(icon: "list.bullet", tint: showsQueue || (visual.queueDetached && visual.queueShown) ? .brand : .primary, help: L("List of the tracks being played (⌘L)")) {
-                            if visual.queueDetached { visual.queueShown.toggle() } else { showsQueue.toggle() }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(track.title.isEmpty ? track.url.lastPathComponent : track.title)
+                                .font(.title3.weight(.semibold)).lineLimit(1)
+                            Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
+                                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         }
-                            .keyboardShortcut("l")
-                            .popover(isPresented: $showsQueue, arrowEdge: .bottom) {
-                                QueueList(shown: $showsQueue).environmentObject(player)
+                        Spacer(minLength: 8)
+                        HStack(spacing: 0) {
+                            // The slider when it fits, the loudspeaker alone otherwise.
+                            ViewThatFits(in: .horizontal) {
+                                PlayerVolume()
+                                PlayerVolume(sliderWidth: 0)
                             }
-                        PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                            PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary,
+                                         help: L("Large player (V)")) { visual.expanded.toggle() }
+                                .disabled(model.isBusy)
+                            PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13,
+                                         help: L("Full screen (F)")) { visual.setStage(true) }
+                                .disabled(model.isBusy)
+                            PanelsButton()
+                                .disabled(model.isBusy)
+                            PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
+                        }
                     }
+                    HStack(spacing: 8) {
+                        BarClock(side: .elapsed)
+                        // The shape of the track once it is read; the plain bar until then.
+                        OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 40)
+                            .help(L("← and →: 5 seconds back or forward"))
+                        BarClock(side: .duration)
+                    }
+                    Transport()
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
+                .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
+                .padding(.trailing, 16)
             }
-            .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
+            .padding(.leading, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 164)
             .background {
-                // The colours of the cover, washed out, behind the controls: laid over the shape so that it keeps its size.
-                shape.fill(.regularMaterial)
+                // The colours of the cover, washed out, behind the controls.
+                Rectangle().fill(.regularMaterial)
                     .overlay {
                         if let cover {
                             Image(decorative: cover, scale: 1).resizable().aspectRatio(contentMode: .fill)
                                 .blur(radius: 50).opacity(0.3).allowsHitTesting(false)
                         }
                     }
-                    .clipShape(shape)
+                    .clipped()
             }
-            .overlay { shape.strokeBorder(Color.white.opacity(0.1)) }
-            .overlay { shape.strokeBorder(Color.brand, lineWidth: dropTargeted ? 2 : 0) }
+            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+            .overlay { Rectangle().strokeBorder(Color.brand, lineWidth: dropTargeted ? 2 : 0) }
             .onDrop(of: [.text], isTargeted: $dropTargeted) { providers in
                 BrowserDrag.read(providers) { texts in
+                    // Checked again when the drop is delivered: a job may have started meanwhile.
+                    guard model.progress?.keepsPlaying == true || !model.isBusy else { return }
                     let tracks = model.library.carried(texts)
                     guard !tracks.isEmpty else { return }
                     model.player.insert(tracks, at: model.player.queue.count)
@@ -967,8 +989,21 @@ struct PlayerBar: View {
                 }
                 return true
             }
-            .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
-            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 6)
+            .shadow(color: .black.opacity(0.3), radius: 14, y: -4)
         }
+    }
+}
+
+/// One of the two times of the bar, drawn by the view that observes the playhead: a tick of the
+/// player redraws this text alone, not the whole bar.
+private struct BarClock: View {
+    enum Side { case elapsed, duration }
+    let side: Side
+    @EnvironmentObject private var playhead: Playhead
+
+    var body: some View {
+        Text(Player.clock(side == .elapsed ? playhead.position : playhead.duration))
+            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            .lineLimit(1).fixedSize()
     }
 }

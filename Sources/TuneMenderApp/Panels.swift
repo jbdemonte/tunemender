@@ -302,62 +302,6 @@ extension Visual {
     }
 }
 
-// MARK: The list of the tracks in a window of its own
-
-extension Visual {
-    /// Opens or closes the window of the list, after what is asked: it shows while something plays,
-    /// when the list is shown and detached.
-    func syncQueueWindow(playing: Bool? = nil) {
-        let wanted = queueShown && queueDetached && (playing ?? (player?.current != nil))
-        if !wanted {
-            if let watch = queueWatch { NotificationCenter.default.removeObserver(watch); queueWatch = nil }
-            if let window = queueWindow { queueWindow = nil; window.contentView = nil; window.close() }
-            return
-        }
-        guard queueWindow == nil, let player else { return }
-        let window = PanelWindow(contentRect: CGRect(x: 0, y: 0, width: 380, height: 520),
-                                 styleMask: [.titled, .closable, .resizable, .utilityWindow, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
-        window.isFloatingPanel = true
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
-        window.appearance = NSAppearance(named: .darkAqua)
-        window.minSize = CGSize(width: 260, height: 180)
-        window.collectionBehavior = [.fullScreenAuxiliary, .canJoinAllSpaces]
-        window.contentView = NSHostingView(rootView: DetachedQueue().environmentObject(self).environmentObject(player))
-        if !window.setFrameUsingName("queue") {
-            let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
-            if let frame = main?.frame { window.setFrameTopLeftPoint(CGPoint(x: frame.maxX - 420, y: frame.maxY - 120)) } else { window.center() }
-        }
-        window.setFrameAutosaveName("queue")
-        // Its red button hides the list; the button of the player brings it back.
-        queueWatch = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-            Task { @MainActor in if self?.queueWindow != nil { self?.queueShown = false } }
-        }
-        queueWindow = window
-        window.orderFrontRegardless()
-    }
-}
-
-/// The list in its window: the same list, and a button that puts it back in the player.
-private struct DetachedQueue: View {
-    @EnvironmentObject var visual: Visual
-
-    var body: some View {
-        QueueList(shown: .constant(true), fills: true, reserved: 34)
-            .overlay(alignment: .topTrailing) {
-                CoverButton(symbol: "arrow.down.backward.square", side: 24) { visual.queueDetached = false }
-                    .help(L("Put the list back in the player"))
-                    .padding(.top, 8).padding(.trailing, 10)
-            }
-            .padding(.top, 14)
-            .background(.black.opacity(0.35))
-            .ignoresSafeArea()
-    }
-}
-
 /// What lies under the bar of a panel: it moves the window when dragged, puts it in full screen on
 /// two clicks, opens the menu on a right click, and says when the pointer moves over it.
 private struct PanelSurface: NSViewRepresentable {

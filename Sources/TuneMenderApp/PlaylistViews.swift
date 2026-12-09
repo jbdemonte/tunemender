@@ -226,7 +226,7 @@ struct SidebarPlaylists: View {
     var body: some View {
         VStack(spacing: 2) {
             ForEach(playlists.all) { list in
-                let active = playlists.open == list.id && !model.player.visual.expanded && !model.playerPage
+                let active = playlists.open == list.id && !model.player.visual.expanded
                 let covers = playlists.covers(of: list)
                 Button {
                     playlists.open = list.id

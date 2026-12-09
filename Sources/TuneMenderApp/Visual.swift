@@ -213,11 +213,8 @@ final class Visual: ObservableObject {
     @Published var cycle: SceneCycle { didSet { UserDefaults.standard.set(cycle.rawValue, forKey: "visualCycle") } }
     /// How dark the list of tracks is over the scene in the large player, from 0 to 1.
     @Published var dim: Double { didSet { UserDefaults.standard.set(dim, forKey: "visualDim") } }
-    /// Whether the list of the tracks shows, and whether it is in a window of its own (see Panels.swift).
-    @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown"); syncQueueWindow() } }
-    @Published var queueDetached: Bool { didSet { UserDefaults.standard.set(queueDetached, forKey: "queueDetached"); syncQueueWindow() } }
-    var queueWindow: PanelWindow?
-    var queueWatch: NSObjectProtocol?
+    /// Whether the list of the tracks shows in the column at the right of every page.
+    @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown") } }
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
     static let flat = [Float](repeating: 0.02, count: 8)
     @Published var shuffles: Bool { didSet { UserDefaults.standard.set(shuffles, forKey: "visualShuffle") } }
@@ -277,7 +274,6 @@ final class Visual: ObservableObject {
         shuffles = defaults.object(forKey: "visualShuffle") as? Bool ?? true
         dim = defaults.object(forKey: "visualDim") as? Double ?? 0.5
         queueShown = defaults.object(forKey: "queueShown") as? Bool ?? true
-        queueDetached = defaults.bool(forKey: "queueDetached")
         Analyser.sweep()
         reload()
     }
@@ -445,7 +441,6 @@ final class Visual: ObservableObject {
     // MARK: The track
 
     func trackStarted(_ url: URL, data: Data?) {
-        syncQueueWindow()
         outline = nil
         listen(to: url, data: data)
         if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
@@ -466,10 +461,9 @@ final class Visual: ObservableObject {
         outline = nil
         expanded = false
         // The booth took over: the panels and the stage go on with what it plays.
-        if live?.onAir == true { syncQueueWindow(playing: false); return }
+        if live?.onAir == true { return }
         setStage(false)
         closePanels()
-        syncQueueWindow(playing: false)
     }
 
     // MARK: The instant

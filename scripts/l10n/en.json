@@ -229,6 +229,9 @@
   "No tracks in the collection.": "No tracks in the collection.",
   "Already in queue": "Already in queue",
   "Music player": "Player",
-  "Showing the first 1,500 tracks.": "Showing the first 1,500 tracks."
+  "Showing the first 1,500 tracks.": "Showing the first 1,500 tracks.",
+  "Collapse the queue": "Collapse the queue",
+  "Expand the queue": "Expand the queue",
+  "Drag tracks or albums here, or double-click a track.": "Drag tracks or albums here, or double-click a track."
  }
 }
