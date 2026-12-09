@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "此檔案中的曲目均不在收藏中。",
   "%@ not in the collection": "%@ 首不在收藏中",
   "Right-click to import an M3U file.": "按右鍵可輸入 M3U 檔案。",
-  "This playlist is too large (at most 8 MB).": "此播放列表過大(最大 8 MB)。"
+  "This playlist is too large (at most 8 MB).": "此播放列表過大(最大 8 MB)。",
+  "Lyrics": "歌詞",
+  "No lyrics in this file": "此檔案中沒有歌詞",
+  "Click a line to jump there.": "按一下某一行即可跳到該處。"
  }
 }

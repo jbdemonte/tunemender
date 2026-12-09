@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "Không có bài nào trong tệp này nằm trong bộ sưu tập.",
   "%@ not in the collection": "%@ không có trong bộ sưu tập",
   "Right-click to import an M3U file.": "Nhấp chuột phải để nhập tệp M3U.",
-  "This playlist is too large (at most 8 MB).": "Danh sách phát này quá lớn (tối đa 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Danh sách phát này quá lớn (tối đa 8 MB).",
+  "Lyrics": "Lời bài hát",
+  "No lyrics in this file": "Không có lời bài hát trong tệp này",
+  "Click a line to jump there.": "Nhấp vào một dòng để chuyển đến đó."
  }
 }

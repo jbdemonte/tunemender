@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "ไม่มีแทร็กใดในไฟล์นี้อยู่ในคอลเลกชัน",
   "%@ not in the collection": "%@ ไม่อยู่ในคอลเลกชัน",
   "Right-click to import an M3U file.": "คลิกขวาเพื่อนำเข้าไฟล์ M3U",
-  "This playlist is too large (at most 8 MB).": "เพลย์ลิสต์นี้ใหญ่เกินไป (ไม่เกิน 8 MB)"
+  "This playlist is too large (at most 8 MB).": "เพลย์ลิสต์นี้ใหญ่เกินไป (ไม่เกิน 8 MB)",
+  "Lyrics": "เนื้อเพลง",
+  "No lyrics in this file": "ไม่มีเนื้อเพลงในไฟล์นี้",
+  "Click a line to jump there.": "คลิกบรรทัดเพื่อข้ามไปตรงนั้น"
  }
 }

@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "Yksikään tämän tiedoston kappaleista ei ole kokoelmassa.",
   "%@ not in the collection": "%@ ei kokoelmassa",
   "Right-click to import an M3U file.": "Tuo M3U-tiedosto napsauttamalla hiiren oikealla painikkeella.",
-  "This playlist is too large (at most 8 MB).": "Tämä soittolista on liian suuri (enintään 8 Mt)."
+  "This playlist is too large (at most 8 MB).": "Tämä soittolista on liian suuri (enintään 8 Mt).",
+  "Lyrics": "Sanat",
+  "No lyrics in this file": "Tässä tiedostossa ei ole sanoja",
+  "Click a line to jump there.": "Siirry kohtaan napsauttamalla riviä."
  }
 }

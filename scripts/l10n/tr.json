@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "Bu dosyadaki parçaların hiçbiri koleksiyonda değil.",
   "%@ not in the collection": "%@ koleksiyonda değil",
   "Right-click to import an M3U file.": "Bir M3U dosyası içe aktarmak için sağ tıklayın.",
-  "This playlist is too large (at most 8 MB).": "Bu çalma listesi çok büyük (en fazla 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Bu çalma listesi çok büyük (en fazla 8 MB).",
+  "Lyrics": "Şarkı sözleri",
+  "No lyrics in this file": "Bu dosyada şarkı sözü yok",
+  "Click a line to jump there.": "Oraya atlamak için bir satıra tıklayın."
  }
 }

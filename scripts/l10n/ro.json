@@ -1366,6 +1366,9 @@
   "None of the tracks of this file are in the collection.": "Niciuna dintre piesele din acest fișier nu este în colecție.",
   "%@ not in the collection": "%@ în afara colecției",
   "Right-click to import an M3U file.": "Clic dreapta pentru a importa un fișier M3U.",
-  "This playlist is too large (at most 8 MB).": "Această listă de redare este prea mare (cel mult 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Această listă de redare este prea mare (cel mult 8 MB).",
+  "Lyrics": "Versuri",
+  "No lyrics in this file": "Fără versuri în acest fișier",
+  "Click a line to jump there.": "Fă clic pe un rând pentru a sări acolo."
  }
 }

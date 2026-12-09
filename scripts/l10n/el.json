@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "Κανένα από τα κομμάτια αυτού του αρχείου δεν βρίσκεται στη συλλογή.",
   "%@ not in the collection": "%@ εκτός συλλογής",
   "Right-click to import an M3U file.": "Κάντε δεξί κλικ για εισαγωγή αρχείου M3U.",
-  "This playlist is too large (at most 8 MB).": "Αυτή η λίστα αναπαραγωγής είναι πολύ μεγάλη (έως 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Αυτή η λίστα αναπαραγωγής είναι πολύ μεγάλη (έως 8 MB).",
+  "Lyrics": "Στίχοι",
+  "No lyrics in this file": "Δεν υπάρχουν στίχοι σε αυτό το αρχείο",
+  "Click a line to jump there.": "Κάντε κλικ σε μια γραμμή για μετάβαση εκεί."
  }
 }

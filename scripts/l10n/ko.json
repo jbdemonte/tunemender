@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "이 파일의 트랙이 컬렉션에 없습니다.",
   "%@ not in the collection": "컬렉션에 없음: %@",
   "Right-click to import an M3U file.": "M3U 파일을 가져오려면 오른쪽 클릭하세요.",
-  "This playlist is too large (at most 8 MB).": "이 재생목록은 너무 큽니다(최대 8MB)."
+  "This playlist is too large (at most 8 MB).": "이 재생목록은 너무 큽니다(최대 8MB).",
+  "Lyrics": "가사",
+  "No lyrics in this file": "이 파일에 가사가 없습니다",
+  "Click a line to jump there.": "줄을 클릭하면 그 위치로 이동합니다."
  }
 }

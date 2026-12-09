@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "このファイルのトラックはコレクションにありません。",
   "%@ not in the collection": "%@件はコレクション外",
   "Right-click to import an M3U file.": "右クリックでM3Uファイルを読み込めます。",
-  "This playlist is too large (at most 8 MB).": "このプレイリストは大きすぎます(最大8 MB)。"
+  "This playlist is too large (at most 8 MB).": "このプレイリストは大きすぎます(最大8 MB)。",
+  "Lyrics": "歌詞",
+  "No lyrics in this file": "このファイルに歌詞はありません",
+  "Click a line to jump there.": "行をクリックするとその位置に移動します。"
  }
 }

@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "Geen van de nummers in dit bestand staat in de collectie.",
   "%@ not in the collection": "%@ niet in de collectie",
   "Right-click to import an M3U file.": "Klik met rechts om een M3U-bestand te importeren.",
-  "This playlist is too large (at most 8 MB).": "Deze afspeellijst is te groot (maximaal 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Deze afspeellijst is te groot (maximaal 8 MB).",
+  "Lyrics": "Songtekst",
+  "No lyrics in this file": "Geen songtekst in dit bestand",
+  "Click a line to jump there.": "Klik op een regel om erheen te gaan."
  }
 }

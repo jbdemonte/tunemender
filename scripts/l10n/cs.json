@@ -1397,6 +1397,9 @@
   "None of the tracks of this file are in the collection.": "Žádná ze skladeb v tomto souboru není ve sbírce.",
   "%@ not in the collection": "%@ mimo sbírku",
   "Right-click to import an M3U file.": "Kliknutím pravým tlačítkem importujete soubor M3U.",
-  "This playlist is too large (at most 8 MB).": "Tento playlist je příliš velký (nejvýše 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Tento playlist je příliš velký (nejvýše 8 MB).",
+  "Lyrics": "Text písně",
+  "No lyrics in this file": "V tomto souboru není text písně",
+  "Click a line to jump there.": "Kliknutím na řádek na něj přejdete."
  }
 }

@@ -657,6 +657,7 @@ struct FlyingPlayerView: View {
     @EnvironmentObject private var visual: Visual
     @EnvironmentObject private var booth: Booth
     @State private var sceneMenu = false
+    @State private var lyricsMenu = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -700,6 +701,20 @@ struct FlyingPlayerView: View {
                         .disabled(controller.isBlocked)
                 }
                 Spacer(minLength: 0)
+                // The words of the track, in the same panel as in the bar and the large player.
+                FlyingTitleButton(icon: "quote.bubble",
+                                  help: player.lyrics == nil ? L("No lyrics in this file") : L("Lyrics"),
+                                  tint: lyricsMenu ? .brand : .secondary) {
+                    lyricsMenu = true
+                }
+                // Greyed when the track has no words, and during a blocking job, as in the window.
+                .disabled(player.lyrics == nil || controller.isBlocked)
+                .popover(isPresented: $lyricsMenu, arrowEdge: .bottom) { Group {
+                    LyricsPanel()
+                        .environmentObject(player)
+                        .environmentObject(player.playhead)
+                }.focusEffectDisabled() }
+                .onChange(of: player.current?.url) { _, _ in if lyricsMenu { lyricsMenu = false } }
                 // The same menu as the button of the bar: the only way to it once the player floats.
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
@@ -1001,12 +1016,13 @@ private struct FlyingTitleButton: View {
     var side: CGFloat = 28
     var tint: Color = .secondary
     let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
                 .frame(width: side, height: 24)
                 .contentShape(Rectangle())
         }

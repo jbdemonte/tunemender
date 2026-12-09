@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "Inget av spåren i den här filen finns i samlingen.",
   "%@ not in the collection": "%@ inte i samlingen",
   "Right-click to import an M3U file.": "Högerklicka för att importera en M3U-fil.",
-  "This playlist is too large (at most 8 MB).": "Den här spellistan är för stor (högst 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Den här spellistan är för stor (högst 8 MB).",
+  "Lyrics": "Låttext",
+  "No lyrics in this file": "Ingen låttext i den här filen",
+  "Click a line to jump there.": "Klicka på en rad för att hoppa dit."
  }
 }

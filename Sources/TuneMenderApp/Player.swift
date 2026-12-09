@@ -27,6 +27,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var libraryAlbumID: String?
     @Published private(set) var cover: CGImage?
     @Published private(set) var albumName = ""
+    /// The lyrics of the track being played, from its tag or the `.lrc` beside it.
+    @Published private(set) var lyrics: Lyrics?
     @Published private(set) var isPlaying = false
     /// Where the track is: in its own object, so that the half-second tick redraws the slider and the
     /// clocks, and nothing else of the window.
@@ -57,6 +59,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     var lookup: ((URL) -> (album: String, cover: CGImage?)?)?
     /// True once the queue holds more than what one album, artist or genre gave.
     private var mixed = false
+    /// The track whose lyrics are asked for, and a number that discards a late answer about another.
+    private var lyricsTrack: URL?
+    private var lyricsRequest = 0
 
     /// True while the file of the track asked for is being fetched (a network share takes a moment).
     @Published private(set) var isLoading = false
@@ -476,6 +481,23 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         cover = found?.cover ?? AppModel.current?.thumbnails[current.url.deletingLastPathComponent()]
     }
 
+    /// Reads the lyrics of the track that now plays, off the main thread; nil clears them.
+    private func readLyrics(_ url: URL?) {
+        // The same track is not read again: a pause, a resume or a move within it changes nothing.
+        guard url != lyricsTrack else { return }
+        lyricsTrack = url
+        lyricsRequest += 1
+        lyrics = nil
+        guard let url else { return }
+        let asked = lyricsRequest
+        Task {
+            let found = await Task.detached(priority: .utility) { Lyrics.read(for: url) }.value
+            // Another track was asked for meanwhile: this answer is about a track that is gone.
+            guard asked == self.lyricsRequest, self.current?.url == url else { return }
+            self.lyrics = found
+        }
+    }
+
     /// What the session file keeps of the player, as it is now. Nil when the queue is empty.
     var sessionSnapshot: Session? {
         guard !queue.isEmpty else { return nil }
@@ -532,6 +554,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         isPlaying = false
         let track = queue[newIndex]
         let url = track.url
+        readLyrics(url)
         if !playing, !Player.canPlay(track) {
             isLoading = false
             visual.trackEnded()
@@ -650,6 +673,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// The player that sounds from now on is this one. `audio` is the file it was made from when
     /// that is a decoded copy, the analyser reading that rather than the source.
     private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, playing: Bool = true) {
+        // The file of the track, never the decoded copy it may be played from: its words are there.
+        readLyrics(url)
         // A track starts, the same one again, or the next through a handover: a new listen to count.
         heardSeconds = 0
         countedListen = false
@@ -880,6 +905,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func stop() {
         // The scenes read the same file: it is let go first.
         visual.trackEnded()
+        readLyrics(nil)
         isScrubbing = false
         timer?.invalidate()
         timer = nil
@@ -1412,6 +1438,7 @@ struct PlayerBar: View {
                                 PlayerVolume()
                                 PlayerVolume(sliderWidth: 0)
                             }
+                            LyricsButton()
                             SceneButton()
                             DetachButton()
                             PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }

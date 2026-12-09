@@ -40,6 +40,8 @@ enum DebugScript {
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
+            case "seek": player.seek(to: Double(value) ?? 0)
+            case "lyrics": print("DO lyrics " + (player.lyrics.map { "\($0.synced ? "synced" : "plain") \($0.lines.count) lines: " + $0.lines.prefix(3).map(\.text).joined(separator: " / ") } ?? "none"))
             case "print":
                 let queue = player.queue.enumerated().map { ($0.offset == player.index ? "▶" : "") + $0.element.title }.joined(separator: ", ")
                 print("DO queue [\(queue)] playing \(player.isPlaying) album \(player.libraryAlbumID ?? "-") “\(player.albumName)”")

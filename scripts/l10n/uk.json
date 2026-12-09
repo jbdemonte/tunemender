@@ -1397,6 +1397,9 @@
   "None of the tracks of this file are in the collection.": "Жодного треку з цього файлу немає в колекції.",
   "%@ not in the collection": "%@ не в колекції",
   "Right-click to import an M3U file.": "Клацніть правою кнопкою, щоб імпортувати файл M3U.",
-  "This playlist is too large (at most 8 MB).": "Цей плейлист завеликий (не більше 8 МБ)."
+  "This playlist is too large (at most 8 MB).": "Цей плейлист завеликий (не більше 8 МБ).",
+  "Lyrics": "Текст пісні",
+  "No lyrics in this file": "У цьому файлі немає тексту пісні",
+  "Click a line to jump there.": "Натисніть рядок, щоб перейти до нього."
  }
 }

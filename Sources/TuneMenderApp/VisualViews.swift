@@ -120,6 +120,7 @@ struct NowPlayingView: View {
                             if !model.isBusy {
                                 HStack(spacing: 2) {
                                     PlayerVolume()
+                                    LyricsButton()
                                     PlayerButton(icon: "waveform", tint: .brand, help: L("Close the large player (V)")) { visual.expanded = false }
                                     // The list over the scene is shown and hidden; in a narrow window it is under the button.
                                     let floats = geometry.size.width >= 720

@@ -294,6 +294,9 @@
   "None of the tracks of this file are in the collection.": "None of the tracks of this file are in the collection.",
   "%@ not in the collection": "%@ not in the collection",
   "Right-click to import an M3U file.": "Right-click to import an M3U file.",
-  "This playlist is too large (at most 8 MB).": "This playlist is too large (at most 8 MB)."
+  "This playlist is too large (at most 8 MB).": "This playlist is too large (at most 8 MB).",
+  "Lyrics": "Lyrics",
+  "No lyrics in this file": "No lyrics in this file",
+  "Click a line to jump there.": "Click a line to jump there."
  }
 }

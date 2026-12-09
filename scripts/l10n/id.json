@@ -1304,6 +1304,9 @@
   "None of the tracks of this file are in the collection.": "Tidak ada lagu dari file ini yang ada di koleksi.",
   "%@ not in the collection": "%@ tidak ada di koleksi",
   "Right-click to import an M3U file.": "Klik kanan untuk mengimpor file M3U.",
-  "This playlist is too large (at most 8 MB).": "Playlist ini terlalu besar (paling banyak 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Playlist ini terlalu besar (paling banyak 8 MB).",
+  "Lyrics": "Lirik",
+  "No lyrics in this file": "Tidak ada lirik di file ini",
+  "Click a line to jump there.": "Klik sebuah baris untuk melompat ke sana."
  }
 }

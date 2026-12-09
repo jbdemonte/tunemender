@@ -1335,6 +1335,9 @@
   "None of the tracks of this file are in the collection.": "A fájl egyetlen száma sincs a gyűjteményben.",
   "%@ not in the collection": "%@ nincs a gyűjteményben",
   "Right-click to import an M3U file.": "Kattintson a jobb gombbal egy M3U-fájl importálásához.",
-  "This playlist is too large (at most 8 MB).": "Ez a lejátszási lista túl nagy (legfeljebb 8 MB)."
+  "This playlist is too large (at most 8 MB).": "Ez a lejátszási lista túl nagy (legfeljebb 8 MB).",
+  "Lyrics": "Dalszöveg",
+  "No lyrics in this file": "Ebben a fájlban nincs dalszöveg",
+  "Click a line to jump there.": "Kattintson egy sorra az odaugráshoz."
  }
 }
