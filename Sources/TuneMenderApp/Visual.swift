@@ -215,6 +215,8 @@ final class Visual: ObservableObject {
     @Published var dim: Double { didSet { UserDefaults.standard.set(dim, forKey: "visualDim") } }
     /// Whether the list of the tracks shows in the column at the right of every page.
     @Published var queueShown: Bool { didSet { UserDefaults.standard.set(queueShown, forKey: "queueShown") } }
+    /// What the column of the queue takes of the right of the window, so that nothing is laid over it.
+    @Published var queueWidth: CGFloat = 0
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
     static let flat = [Float](repeating: 0.02, count: 8)
     @Published var shuffles: Bool { didSet { UserDefaults.standard.set(shuffles, forKey: "visualShuffle") } }

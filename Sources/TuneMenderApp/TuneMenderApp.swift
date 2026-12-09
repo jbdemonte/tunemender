@@ -171,7 +171,8 @@ struct ToastStack: View {
             CoverSearchCard()
             TransferCard()
         }
-        .padding(.trailing, 18)
+        // Beside the queue, not over its last rows and its buttons.
+        .padding(.trailing, 18 + (visual.expanded ? 0 : visual.queueWidth))
         // Above the bar of the player or of the booth when either is shown.
         .padding(.bottom, 18 + bottomBar)
         .animation(.spring(duration: 0.3), value: model.toasts)

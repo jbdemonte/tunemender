@@ -16,6 +16,8 @@ struct QueueColumn: View {
     /// The length of the queue, recomputed when its content changes, not at every drawing.
     @State private var total: Double = 0
     @State private var bandTargeted = false
+    /// The list shown beside the band, where the page is too narrow for the column.
+    @State private var peeks = false
 
     private var expanded: Bool { visual.queueShown && !forcedCollapsed }
 
@@ -41,15 +43,20 @@ struct QueueColumn: View {
             keyboard.player = player
             keyboard.acceptsKeys = expanded
             player.queueKey = { [weak keyboard] event in keyboard?.handle(event) ?? false }
+            // Opened from the keyboard, the queue takes the keys: no mouse is needed to reach its rows.
+            player.queueFocus = { [weak keyboard] in keyboard?.focused = true }
             keyboard.startMouseMonitor()
         }
         .onDisappear {
             player.queueKey = nil
+            player.queueFocus = nil
+            visual.queueWidth = 0
             keyboard.stopMouseMonitor()
         }
         .onChange(of: expanded, initial: true) { _, on in
             keyboard.acceptsKeys = on
             if !on { keyboard.focused = false }
+            visual.queueWidth = on ? 301 : 65
         }
         .onChange(of: player.lineup.ids, initial: true) { old, ids in
             total = player.queue.reduce(0) { $0 + Double($1.lengthMilliseconds) / 1000 }
@@ -113,7 +120,11 @@ struct QueueColumn: View {
     /// The folded column: the way back, how many tracks, and the covers of what is coming.
     private var band: some View {
         VStack(spacing: 10) {
-            PlayerButton(icon: "list.bullet", help: L("Expand the queue")) { visual.queueShown = true }
+            // Too narrow for the column: the list opens beside the band for as long as it is needed.
+            PlayerButton(icon: "list.bullet", tint: peeks ? .brand : .primary, help: L("Expand the queue")) {
+                if forcedCollapsed { peeks.toggle() } else { visual.queueShown = true; keyboard.focused = true }
+            }
+            .popover(isPresented: $peeks, arrowEdge: .leading) { QueueList(shown: $peeks).environmentObject(player) }
             Text("\(player.queue.count)")
                 .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 .accessibilityLabel(counted(player.queue.count, "track", "tracks"))
@@ -130,6 +141,7 @@ struct QueueColumn: View {
             BrowserDrag.read(providers) { texts in
                 // Checked again when the drop is delivered: a job may have started meanwhile.
                 guard model.progress?.keepsPlaying == true || !model.isBusy else { return }
+                model.draggingAlbums = []
                 let tracks = model.library.carried(texts)
                 guard !tracks.isEmpty else { return }
                 player.insert(tracks, at: player.queue.count)
@@ -405,7 +417,7 @@ final class QueueKeyboard: ObservableObject {
             guard !offsets.isEmpty else { return true }
             player.remove(offsets, byHand: true)
             return true
-        case 0 where flags == .command:
+        case _ where flags == .command && event.charactersIgnoringModifiers?.lowercased() == "a":
             guard !event.isARepeat else { return true }
             selection.selectAll(ids, cursor: player.lineup.currentID)
             return true

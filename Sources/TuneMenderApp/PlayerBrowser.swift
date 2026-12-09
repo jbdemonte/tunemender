@@ -49,6 +49,8 @@ enum PlayerBrowser {
             guard let anchor = player.lineup.ids.firstIndex(of: id) else { return }
             position = anchor
         } else { position = player.queue.count }
+        // What was taken from a drive is not for the queue, and must not be sent by a later drop on a drive.
+        model.draggingAlbums = []
         if payloads.count == 1, let text = payloads.first, text.hasPrefix("occurrences:") {
             // Occurrences of the queue itself, duplicates included, moved as one.
             model.library.dragging = []

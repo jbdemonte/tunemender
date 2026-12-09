@@ -309,12 +309,23 @@ struct PlaylistPage: View {
         playlists.naming = nil
     }
 
+    /// Beside the queue the page can be narrow: a smaller cover first, so that every button stays in reach.
     private var head: some View {
+        ViewThatFits(in: .horizontal) {
+            head(cover: 200, spacing: 28)
+            head(cover: 120, spacing: 18)
+            head(cover: 0, spacing: 0)
+        }
+    }
+
+    private func head(cover: CGFloat, spacing: CGFloat) -> some View {
         let found = playlists.tracks(of: list)
         let missing = list.entries.count - found.count
-        return HStack(alignment: .bottom, spacing: 28) {
-            CoverMosaic(hashes: playlists.covers(of: list), symbol: "music.note.list", radius: 12).frame(width: 200, height: 200)
-                .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+        return HStack(alignment: .bottom, spacing: spacing) {
+            if cover > 0 {
+                CoverMosaic(hashes: playlists.covers(of: list), symbol: "music.note.list", radius: 12).frame(width: cover, height: cover)
+                    .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+            }
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("Playlist").uppercased()).font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(.secondary)
                 if playlists.naming == list.id {
@@ -354,7 +365,6 @@ struct PlaylistPage: View {
                 .fixedSize()
                 .padding(.top, 4)
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 28).padding(.top, 28).padding(.bottom, 20)
     }
@@ -403,7 +413,10 @@ struct PlaylistPage: View {
         .onHover { hovered = $0 ? entry.id : (hovered == entry.id ? nil : hovered) }
         .onDrag { carried = entry.id; return NSItemProvider(object: entry.id.uuidString as NSString) }
         .onDrop(of: [.text], isTargeted: Binding(get: { over == entry.id }, set: { over = $0 ? entry.id : (over == entry.id ? nil : over) })) { _ in
-            guard let carried, let source = list.entries.firstIndex(where: { $0.id == carried }) else { return false }
+            // What is let go here must be the row taken here: a row of the queue, or a row taken a while ago and let go
+            // elsewhere, moves nothing.
+            guard let carried, NSPasteboard(name: .drag).string(forType: .string) == carried.uuidString,
+                  let source = list.entries.firstIndex(where: { $0.id == carried }) else { self.carried = nil; return false }
             playlists.move(in: list.id, from: source, to: offset)
             self.carried = nil
             return true

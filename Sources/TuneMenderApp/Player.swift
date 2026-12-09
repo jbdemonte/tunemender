@@ -94,6 +94,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var keys: Any?
     /// The keys of the listening queue, while its column has the focus.
     var queueKey: (@MainActor (NSEvent) -> Bool)?
+    /// Gives the keys to the queue, when it is opened from the keyboard.
+    var queueFocus: (@MainActor () -> Void)?
     static let step: Double = 5
 
     override init() {
@@ -126,18 +128,22 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let modifiers = flags.intersection([.option, .control, .command, .shift])
         // L and ⌘L show or fold the listening queue, on an ordinary page. In the large player ⌘L
         // belongs to the list of that page, and the welcome screen keeps its keys.
-        if code == 37, modifiers.isEmpty || modifiers == .command {
+        // The letter, wherever the layout of the keyboard puts it.
+        if typed.lowercased() == "l", modifiers.isEmpty || modifiers == .command {
             guard !repeating else { return true }
             let welcome = model.source == nil
                 && (model.library.connected.isEmpty || (model.library.active == nil && model.playlists.playlist(model.playlists.open) == nil))
             if !welcome, !visual.expanded, !visual.stage {
                 visual.queueShown.toggle()
+                if visual.queueShown { queueFocus?() }
                 return true
             }
             return false
         }
-        if code == 46, modifiers.isEmpty, !model.library.connected.isEmpty { model.booth.open(); return true }
+        // During a job that keeps playing, nothing opens over its card: the booth and the panels wait too.
+        if code == 46, modifiers.isEmpty, !model.library.connected.isEmpty { if !model.isBusy { model.booth.open() }; return true }
         let panels = modifiers == .shift && (code == 35 || code == 3)
+        if panels, model.isBusy { return true }
         guard current != nil, panels || flags.intersection([.option, .control, .shift]).isEmpty else { return false }
         if panels {
             if code == 35 { visual.newPanel() } else { visual.togglePanels() }
@@ -982,6 +988,7 @@ struct PlayerBar: View {
                 BrowserDrag.read(providers) { texts in
                     // Checked again when the drop is delivered: a job may have started meanwhile.
                     guard model.progress?.keepsPlaying == true || !model.isBusy else { return }
+                    model.draggingAlbums = []
                     let tracks = model.library.carried(texts)
                     guard !tracks.isEmpty else { return }
                     model.player.insert(tracks, at: model.player.queue.count)

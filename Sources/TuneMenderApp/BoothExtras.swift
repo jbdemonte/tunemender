@@ -397,6 +397,7 @@ struct BoothBar: View {
                     LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5)
                 }
                 Button(L("Open the booth")) { booth.open() }.buttonStyle(.pill)
+                    .disabled(AppModel.current?.isBusy == true)
                 PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
             }
             .padding(.horizontal, 12)
