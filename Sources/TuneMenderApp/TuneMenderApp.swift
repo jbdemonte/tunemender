@@ -617,6 +617,46 @@ struct ContentView: View {
                 fflush(stdout)
                 exit(0)
             }
+            if environment["TUNEMENDER_CHURN"] != nil {
+                // Going about the collection as one does, a track playing: how long each move keeps the window busy.
+                let store = model.library, player = model.player
+                for _ in 0..<240 where store.albums.count < 3 { try? await Task.sleep(nanoseconds: 250_000_000) }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                let albums = store.albums.filter { $0.tracks.count >= 4 }
+                if let first = albums.first { player.play(in: first, cover: nil) }
+                for (index, letter) in (environment["TUNEMENDER_PANELS"] ?? "").enumerated() where !player.visual.screenNames.isEmpty {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    player.visual.newPanel(onScreen: player.visual.screenNames[index % player.visual.screenNames.count].id, full: letter == "f")
+                }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                Measure.shared.start()
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                @MainActor func move(_ what: String, _ act: @MainActor () -> Void) async {
+                    Measure.shared.reset()
+                    let began = CACurrentMediaTime()
+                    act()
+                    let inside = (CACurrentMediaTime() - began) * 1000
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    print(String(format: "CHURN %@: %.0f ms in the call — ", what, inside) + Measure.shared.report(over: 1.2)); fflush(stdout)
+                }
+                await move("nothing, a track playing") {}
+                await move("artists") { store.mode = LibraryMode.allCases[1] }
+                await move("genres") { store.mode = LibraryMode.allCases[2] }
+                await move("albums") { store.mode = LibraryMode.allCases[0] }
+                await move("search for 'a'") { store.search = "a" }
+                await move("search for 'love'") { store.search = "love" }
+                await move("search emptied") { store.search = "" }
+                await move("an album opened") { store.openAlbum = albums.dropFirst(5).first?.id }
+                await move("back to the grid") { store.openAlbum = nil }
+                await move("the Player page") { model.openPlayer() }
+                await move("the collection again") { model.playerPage = false }
+                await move("shuffle of the whole collection") { player.play(tracks: store.albums.flatMap(\.tracks), id: "shuffle", name: "all", cover: nil, shuffled: true, mixed: true) }
+                await move("next track in the shuffle") { player.next() }
+                await move("the Player page with 18 000 tracks queued") { model.openPlayer() }
+                await move("the booth opened") { model.playerPage = false; model.booth.open() }
+                await move("the booth closed") { model.booth.shown = false }
+                exit(0)
+            }
             if let seconds = environment["TUNEMENDER_MEASURE"].flatMap(Double.init) {
                 // What the sound thread, the main thread and the scenes measure of themselves, told after so many
                 // seconds. TUNEMENDER_PANELS: a letter a panel, "w" in a window, "f" filling a screen, each on the
