@@ -1386,6 +1386,17 @@
   "Reorder the queue": "Změnit pořadí fronty",
   "Reorder the playlist": "Změnit pořadí playlistu",
   "Delete the playlist": "Smazat playlist",
-  "Clear the queue": "Vyprázdnit frontu"
+  "Clear the queue": "Vyprázdnit frontu",
+  "Export the playlist": "Exportovat playlist",
+  "Export the playlist…": "Exportovat playlist…",
+  "Import a playlist": "Importovat playlist",
+  "Import a playlist…": "Importovat playlist…",
+  "Export as M3U…": "Exportovat jako M3U…",
+  "Playlist exported": "Playlist exportován",
+  "No track of this list can be exported.": "Žádnou skladbu z tohoto seznamu nelze exportovat.",
+  "None of the tracks of this file are in the collection.": "Žádná ze skladeb v tomto souboru není ve sbírce.",
+  "%@ not in the collection": "%@ mimo sbírku",
+  "Right-click to import an M3U file.": "Kliknutím pravým tlačítkem importujete soubor M3U.",
+  "This playlist is too large (at most 8 MB).": "Tento playlist je příliš velký (nejvýše 8 MB)."
  }
 }

@@ -37,6 +37,9 @@ enum DebugScript {
             case "pl.del": if let list = lists.all.last { lists.delete(list.id) }
             case "confirm": if let asked = model.confirmation { model.confirmation = nil; asked.action() }
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
+            case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }
+            case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
+            case "fav.open": lists.open = Listening.favoritesID
             case "print":
                 let queue = player.queue.enumerated().map { ($0.offset == player.index ? "▶" : "") + $0.element.title }.joined(separator: ", ")
                 print("DO queue [\(queue)] playing \(player.isPlaying) album \(player.libraryAlbumID ?? "-") “\(player.albumName)”")

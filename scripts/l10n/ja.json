@@ -1293,6 +1293,17 @@
   "Reorder the queue": "キューを並べ替え",
   "Reorder the playlist": "プレイリストを並べ替え",
   "Delete the playlist": "プレイリストを削除",
-  "Clear the queue": "キューを消去"
+  "Clear the queue": "キューを消去",
+  "Export the playlist": "プレイリストを書き出す",
+  "Export the playlist…": "プレイリストを書き出す…",
+  "Import a playlist": "プレイリストを読み込む",
+  "Import a playlist…": "プレイリストを読み込む…",
+  "Export as M3U…": "M3Uとして書き出す…",
+  "Playlist exported": "プレイリストを書き出しました",
+  "No track of this list can be exported.": "このリストには書き出せるトラックがありません。",
+  "None of the tracks of this file are in the collection.": "このファイルのトラックはコレクションにありません。",
+  "%@ not in the collection": "%@件はコレクション外",
+  "Right-click to import an M3U file.": "右クリックでM3Uファイルを読み込めます。",
+  "This playlist is too large (at most 8 MB).": "このプレイリストは大きすぎます(最大8 MB)。"
  }
 }

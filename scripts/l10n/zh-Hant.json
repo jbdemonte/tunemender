@@ -1293,6 +1293,17 @@
   "Reorder the queue": "重新排列佇列",
   "Reorder the playlist": "重新排列播放列表",
   "Delete the playlist": "刪除播放列表",
-  "Clear the queue": "清空佇列"
+  "Clear the queue": "清空佇列",
+  "Export the playlist": "輸出播放列表",
+  "Export the playlist…": "輸出播放列表…",
+  "Import a playlist": "輸入播放列表",
+  "Import a playlist…": "輸入播放列表…",
+  "Export as M3U…": "輸出為 M3U…",
+  "Playlist exported": "播放列表已輸出",
+  "No track of this list can be exported.": "此列表中沒有可輸出的曲目。",
+  "None of the tracks of this file are in the collection.": "此檔案中的曲目均不在收藏中。",
+  "%@ not in the collection": "%@ 首不在收藏中",
+  "Right-click to import an M3U file.": "按右鍵可輸入 M3U 檔案。",
+  "This playlist is too large (at most 8 MB).": "此播放列表過大(最大 8 MB)。"
  }
 }

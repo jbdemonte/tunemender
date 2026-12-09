@@ -1293,6 +1293,17 @@
   "Reorder the queue": "대기열 순서 변경",
   "Reorder the playlist": "재생목록 순서 변경",
   "Delete the playlist": "재생목록 삭제",
-  "Clear the queue": "대기열 비우기"
+  "Clear the queue": "대기열 비우기",
+  "Export the playlist": "재생목록 내보내기",
+  "Export the playlist…": "재생목록 내보내기…",
+  "Import a playlist": "재생목록 가져오기",
+  "Import a playlist…": "재생목록 가져오기…",
+  "Export as M3U…": "M3U로 내보내기…",
+  "Playlist exported": "재생목록을 내보냈습니다",
+  "No track of this list can be exported.": "이 목록에는 내보낼 수 있는 트랙이 없습니다.",
+  "None of the tracks of this file are in the collection.": "이 파일의 트랙이 컬렉션에 없습니다.",
+  "%@ not in the collection": "컬렉션에 없음: %@",
+  "Right-click to import an M3U file.": "M3U 파일을 가져오려면 오른쪽 클릭하세요.",
+  "This playlist is too large (at most 8 MB).": "이 재생목록은 너무 큽니다(최대 8MB)."
  }
 }

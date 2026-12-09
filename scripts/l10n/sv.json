@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Ordna om kön",
   "Reorder the playlist": "Ordna om spellistan",
   "Delete the playlist": "Radera spellistan",
-  "Clear the queue": "Rensa kön"
+  "Clear the queue": "Rensa kön",
+  "Export the playlist": "Exportera spellistan",
+  "Export the playlist…": "Exportera spellistan…",
+  "Import a playlist": "Importera en spellista",
+  "Import a playlist…": "Importera en spellista…",
+  "Export as M3U…": "Exportera som M3U…",
+  "Playlist exported": "Spellistan har exporterats",
+  "No track of this list can be exported.": "Inget spår i den här listan kan exporteras.",
+  "None of the tracks of this file are in the collection.": "Inget av spåren i den här filen finns i samlingen.",
+  "%@ not in the collection": "%@ inte i samlingen",
+  "Right-click to import an M3U file.": "Högerklicka för att importera en M3U-fil.",
+  "This playlist is too large (at most 8 MB).": "Den här spellistan är för stor (högst 8 MB)."
  }
 }

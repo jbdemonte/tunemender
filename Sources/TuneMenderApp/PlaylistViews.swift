@@ -1,7 +1,26 @@
 import SwiftUI
 import Foundation
 import Combine
+import AppKit
+import UniformTypeIdentifiers
 import TuneMenderCore
+
+/// What reading a playlist file to import gave: its entries, a file too heavy, or why it could not be read.
+private enum PlaylistImport: Sendable {
+    case listing(OpenedFiles.Listing)
+    case tooLarge
+    case failed(String)
+
+    static func read(_ file: URL) -> PlaylistImport {
+        do {
+            let data = try Data(contentsOf: file)
+            guard data.count <= 8 * 1024 * 1024 else { return .tooLarge }
+            return .listing(OpenedFiles.entries(ofPlaylist: OpenedFiles.text(ofPlaylist: data), at: file))
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+}
 
 /// The playlists of the user and the one shown. They name tracks of the collection; the files are never touched.
 @MainActor
@@ -243,6 +262,104 @@ final class Playlists: ObservableObject {
 
     func tracks(of list: Playlist) -> [LibraryTrack] { list.entries.compactMap(track) }
 
+    // MARK: M3U
+
+    /// Asks where to save, then writes the file. Only the tracks found are written.
+    func export(_ list: Playlist) {
+        guard let model, !model.isBusy, model.confirmation == nil else { return }
+        let found = tracks(of: list)
+        guard !found.isEmpty else { model.message = L("No track of this list can be exported."); return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = list.name.replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-") + ".m3u8"
+        panel.allowedContentTypes = [UTType(filenameExtension: "m3u8")].compactMap { $0 }
+        panel.canCreateDirectories = true
+        panel.title = L("Export the playlist")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        export(list, to: url)
+    }
+
+    /// The heart of the export, without the panel: writes the tracks found to `url`, off the main thread.
+    func export(_ list: Playlist, to url: URL) {
+        guard let model else { return }
+        let items = tracks(of: list).map { track in
+            M3U.Item(path: track.path, title: track.title, artist: track.artist,
+                     seconds: Int((Double(track.duration) / 1000).rounded()))
+        }
+        let text = M3U.text(items, savedIn: url.deletingLastPathComponent())
+        // The disk is asked behind the window: a slow drive must not freeze the list.
+        Task.detached(priority: .userInitiated) {
+            do {
+                try text.write(to: url, atomically: true, encoding: .utf8)
+                await MainActor.run { model.toast(L("Playlist exported"), counted(items.count, "track", "tracks")) }
+            } catch {
+                await MainActor.run { model.message = error.localizedDescription }
+            }
+        }
+    }
+
+    /// Asks for an M3U, M3U8 or PLS file, then makes a playlist of it.
+    func importList() {
+        guard let model, !model.isBusy, model.confirmation == nil else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = ["m3u", "m3u8", "pls"].compactMap { UTType(filenameExtension: $0) }
+        panel.title = L("Import a playlist")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importList(from: url)
+    }
+
+    /// The heart of the import, without the panel: reads `file` off the main thread, then keeps the
+    /// tracks of the collection it names, in order.
+    func importList(from file: URL) {
+        guard let model, !model.isBusy, model.confirmation == nil else { return }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let read = PlaylistImport.read(file)
+            await MainActor.run {
+                guard let self else { return }
+                switch read {
+                case .tooLarge:
+                    self.model?.message = L("This playlist is too large (at most 8 MB).")
+                case .failed(let why):
+                    self.model?.message = why
+                case .listing(let listing):
+                    self.addImported(listing, named: file.deletingPathExtension().lastPathComponent)
+                }
+            }
+        }
+    }
+
+    /// The tracks of an imported list that the collection holds: exact paths first, then the same
+    /// path once Unicode is normalized. A path the collection does not know is left out.
+    private func addImported(_ listing: OpenedFiles.Listing, named name: String) {
+        guard let model else { return }
+        let paths = listing.tracks.map { $0.standardizedFileURL.path }
+        let collection = index()
+        var found: [LibraryTrack] = []
+        // Built only when a path is not found as it is: most imports need no second table.
+        var precomposed: [String: LibraryTrack]?
+        for path in paths {
+            if let track = collection[path] { found.append(track); continue }
+            if precomposed == nil {
+                precomposed = Dictionary(collection.values.map { ($0.path.precomposedStringWithCanonicalMapping, $0) },
+                                         uniquingKeysWith: { first, _ in first })
+            }
+            if let track = precomposed?[path.precomposedStringWithCanonicalMapping] { found.append(track) }
+        }
+        guard !found.isEmpty else {
+            model.message = L("None of the tracks of this file are in the collection.")
+            return
+        }
+        let missing = paths.count - found.count
+        create(with: found, named: name)
+        guard let id = open, let made = playlist(id) else { return }
+        var message = counted(found.count, "track", "tracks")
+        if missing > 0 { message += " · " + L("%@ not in the collection", "\(missing)") }
+        model.toast(made.name, message)
+    }
+
     /// The track of an entry as the player takes it. A file outside the collection is told by its
     /// extension, as one opened from the Finder: the formats the collection does not keep play too.
     func playerTrack(_ entry: PlaylistEntry) -> Track? {
@@ -383,6 +500,23 @@ final class Playlists: ObservableObject {
             if result.count == 4 { break }
         }
         return result
+    }
+}
+
+/// The File menu's playlist commands: a view of their own, so that a page opening or a job starting
+/// greys them out at once.
+struct PlaylistCommands: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var playlists: Playlists
+
+    var body: some View {
+        Button(L("Import a playlist…")) { playlists.importList() }
+            .disabled(model.isBusy)
+        Button(L("Export the playlist…")) {
+            guard let list = playlists.playlist(playlists.open) else { return }
+            playlists.export(list)
+        }
+        .disabled(model.isBusy || playlists.open == nil)
     }
 }
 
@@ -616,6 +750,7 @@ struct SidebarPlaylists: View {
         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brand, lineWidth: target == list.id ? 2 : 0) }
         .contextMenu {
             Button(L("Play")) { playlists.play(list) }.disabled(list.entries.isEmpty)
+            Button(L("Export as M3U…")) { playlists.export(list) }.disabled(list.entries.isEmpty)
             if list.id == Listening.historyID {
                 Divider()
                 Button(L("Clear history…"), role: .destructive) { playlists.askClearHistory() }
@@ -681,6 +816,7 @@ struct SidebarPlaylists: View {
                     Button(L("Play")) { playlists.play(list) }.disabled(list.entries.isEmpty)
                     Button(L("Rename")) { playlists.open = list.id; playlists.naming = list.id }
                     Button(L("Duplicate")) { playlists.duplicate(list.id) }
+                    Button(L("Export as M3U…")) { playlists.export(list) }.disabled(list.entries.isEmpty)
                     Divider()
                     Button(L("Delete…"), role: .destructive) { playlists.delete(list.id) }
                 }
@@ -703,7 +839,11 @@ struct SidebarPlaylists: View {
                 BrowserDrag.read(providers) { texts in _ = dropped(on: nil, texts: texts) }
                 return true
             }
-            .help(L("A list of tracks of the collection, played in the order you choose. Albums can be dropped here."))
+            .contextMenu {
+                Button(L("Import a playlist…")) { playlists.importList() }
+            }
+            .help(L("A list of tracks of the collection, played in the order you choose. Albums can be dropped here.")
+                  + " " + L("Right-click to import an M3U file."))
         }
     }
 }
@@ -818,6 +958,7 @@ struct PlaylistPage: View {
                         PopMenu(items: [
                             PopItem(title: L("Rename"), icon: "pencil") { playlists.naming = list.id },
                             PopItem(title: L("Duplicate"), icon: "plus.square.on.square") { playlists.duplicate(list.id) },
+                            PopItem(title: L("Export as M3U…"), icon: "square.and.arrow.up") { playlists.export(list) },
                             PopItem(title: L("Delete…"), icon: "trash", destructive: true, dividerBefore: true) { playlists.delete(list.id) },
                         ]) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
                     }

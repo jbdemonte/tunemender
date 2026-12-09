@@ -244,7 +244,9 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .saveItem) {}
             CommandGroup(replacing: .printItem) {}
-            CommandGroup(replacing: .importExport) {}
+            CommandGroup(replacing: .importExport) {
+                PlaylistCommands(model: model, playlists: model.playlists)
+            }
             CommandGroup(replacing: .undoRedo) {
                 UndoCommands(undo: model.undo)
             }

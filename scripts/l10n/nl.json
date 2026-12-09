@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Wachtrij herschikken",
   "Reorder the playlist": "Afspeellijst herschikken",
   "Delete the playlist": "Afspeellijst verwijderen",
-  "Clear the queue": "Wachtrij legen"
+  "Clear the queue": "Wachtrij legen",
+  "Export the playlist": "Afspeellijst exporteren",
+  "Export the playlist…": "Afspeellijst exporteren…",
+  "Import a playlist": "Afspeellijst importeren",
+  "Import a playlist…": "Afspeellijst importeren…",
+  "Export as M3U…": "Exporteren als M3U…",
+  "Playlist exported": "Afspeellijst geëxporteerd",
+  "No track of this list can be exported.": "Geen enkel nummer van deze lijst kan worden geëxporteerd.",
+  "None of the tracks of this file are in the collection.": "Geen van de nummers in dit bestand staat in de collectie.",
+  "%@ not in the collection": "%@ niet in de collectie",
+  "Right-click to import an M3U file.": "Klik met rechts om een M3U-bestand te importeren.",
+  "This playlist is too large (at most 8 MB).": "Deze afspeellijst is te groot (maximaal 8 MB)."
  }
 }

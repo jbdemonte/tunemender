@@ -1355,6 +1355,17 @@
   "Reorder the queue": "Reordonează coada",
   "Reorder the playlist": "Reordonează lista de redare",
   "Delete the playlist": "Șterge lista de redare",
-  "Clear the queue": "Golește coada"
+  "Clear the queue": "Golește coada",
+  "Export the playlist": "Exportă lista de redare",
+  "Export the playlist…": "Exportă lista de redare…",
+  "Import a playlist": "Importă o listă de redare",
+  "Import a playlist…": "Importă o listă de redare…",
+  "Export as M3U…": "Exportă ca M3U…",
+  "Playlist exported": "Listă de redare exportată",
+  "No track of this list can be exported.": "Nicio piesă din această listă nu poate fi exportată.",
+  "None of the tracks of this file are in the collection.": "Niciuna dintre piesele din acest fișier nu este în colecție.",
+  "%@ not in the collection": "%@ în afara colecției",
+  "Right-click to import an M3U file.": "Clic dreapta pentru a importa un fișier M3U.",
+  "This playlist is too large (at most 8 MB).": "Această listă de redare este prea mare (cel mult 8 MB)."
  }
 }

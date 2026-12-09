@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Omarranger køen",
   "Reorder the playlist": "Omarranger spillelisten",
   "Delete the playlist": "Slet spillelisten",
-  "Clear the queue": "Ryd køen"
+  "Clear the queue": "Ryd køen",
+  "Export the playlist": "Eksporter spillelisten",
+  "Export the playlist…": "Eksporter spillelisten…",
+  "Import a playlist": "Importer en spilleliste",
+  "Import a playlist…": "Importer en spilleliste…",
+  "Export as M3U…": "Eksporter som M3U…",
+  "Playlist exported": "Spillelisten er eksporteret",
+  "No track of this list can be exported.": "Ingen numre på denne liste kan eksporteres.",
+  "None of the tracks of this file are in the collection.": "Ingen af numrene i denne fil findes i samlingen.",
+  "%@ not in the collection": "%@ ikke i samlingen",
+  "Right-click to import an M3U file.": "Højreklik for at importere en M3U-fil.",
+  "This playlist is too large (at most 8 MB).": "Denne spilleliste er for stor (højst 8 MB)."
  }
 }

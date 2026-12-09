@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Playlists go out and come in as M3U.** A playlist, the favorites or the history are exported to an `.m3u8` file other players and car stereos read (paths relative to the file when the music sits beside it); an `.m3u`, `.m3u8` or `.pls` file becomes a playlist of the tracks the collection holds. In the File menu, in the menu of a playlist, and by a right-click on “New playlist”.
 - **Undo and redo (⌘Z, ⇧⌘Z)** for the queue and the playlists: a track removed, a queue cleared or reordered, tracks added, a playlist deleted, renamed, reordered, a favorite taken out of its page. The Edit menu names what will be undone and a notice says what was. Undoing never cuts the music while the track being played is still in the queue put back.
 - **Favorites and history take any file, and the queue has its heart.** A track opened from the Finder that is in no collection plays again from Favorites and History as long as its file is there. The lines of the queue show a heart under the pointer and a small one beside the length of a favorite, and have a menu: play, favorite, remove.
 - **Favorites and listening history.** A heart in the player, in the detached player and on the lines of tracks marks a favorite. Two lists kept by TuneMender sit above your playlists: Favorites, and History, where a track enters once half of it (or four minutes) has been heard; both play, shuffle and go to the drive as a playlist does. Nothing is written in the music files; a setting of the player stops the history.

@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Järjestä jono uudelleen",
   "Reorder the playlist": "Järjestä soittolista uudelleen",
   "Delete the playlist": "Poista soittolista",
-  "Clear the queue": "Tyhjennä jono"
+  "Clear the queue": "Tyhjennä jono",
+  "Export the playlist": "Vie soittolista",
+  "Export the playlist…": "Vie soittolista…",
+  "Import a playlist": "Tuo soittolista",
+  "Import a playlist…": "Tuo soittolista…",
+  "Export as M3U…": "Vie M3U-muodossa…",
+  "Playlist exported": "Soittolista viety",
+  "No track of this list can be exported.": "Yhtään tämän luettelon kappaletta ei voi viedä.",
+  "None of the tracks of this file are in the collection.": "Yksikään tämän tiedoston kappaleista ei ole kokoelmassa.",
+  "%@ not in the collection": "%@ ei kokoelmassa",
+  "Right-click to import an M3U file.": "Tuo M3U-tiedosto napsauttamalla hiiren oikealla painikkeella.",
+  "This playlist is too large (at most 8 MB).": "Tämä soittolista on liian suuri (enintään 8 Mt)."
  }
 }

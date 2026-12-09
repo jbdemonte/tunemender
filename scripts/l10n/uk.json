@@ -1386,6 +1386,17 @@
   "Reorder the queue": "Змінити порядок черги",
   "Reorder the playlist": "Змінити порядок плейлиста",
   "Delete the playlist": "Видалити плейлист",
-  "Clear the queue": "Очистити чергу"
+  "Clear the queue": "Очистити чергу",
+  "Export the playlist": "Експортувати плейлист",
+  "Export the playlist…": "Експортувати плейлист…",
+  "Import a playlist": "Імпортувати плейлист",
+  "Import a playlist…": "Імпортувати плейлист…",
+  "Export as M3U…": "Експортувати як M3U…",
+  "Playlist exported": "Плейлист експортовано",
+  "No track of this list can be exported.": "Жоден трек із цього списку не можна експортувати.",
+  "None of the tracks of this file are in the collection.": "Жодного треку з цього файлу немає в колекції.",
+  "%@ not in the collection": "%@ не в колекції",
+  "Right-click to import an M3U file.": "Клацніть правою кнопкою, щоб імпортувати файл M3U.",
+  "This playlist is too large (at most 8 MB).": "Цей плейлист завеликий (не більше 8 МБ)."
  }
 }

@@ -1293,6 +1293,17 @@
   "Reorder the queue": "จัดลำดับคิวใหม่",
   "Reorder the playlist": "จัดลำดับเพลย์ลิสต์ใหม่",
   "Delete the playlist": "ลบเพลย์ลิสต์",
-  "Clear the queue": "ล้างคิว"
+  "Clear the queue": "ล้างคิว",
+  "Export the playlist": "ส่งออกเพลย์ลิสต์",
+  "Export the playlist…": "ส่งออกเพลย์ลิสต์…",
+  "Import a playlist": "นำเข้าเพลย์ลิสต์",
+  "Import a playlist…": "นำเข้าเพลย์ลิสต์…",
+  "Export as M3U…": "ส่งออกเป็น M3U…",
+  "Playlist exported": "ส่งออกเพลย์ลิสต์แล้ว",
+  "No track of this list can be exported.": "ไม่มีแทร็กในรายการนี้ที่ส่งออกได้",
+  "None of the tracks of this file are in the collection.": "ไม่มีแทร็กใดในไฟล์นี้อยู่ในคอลเลกชัน",
+  "%@ not in the collection": "%@ ไม่อยู่ในคอลเลกชัน",
+  "Right-click to import an M3U file.": "คลิกขวาเพื่อนำเข้าไฟล์ M3U",
+  "This playlist is too large (at most 8 MB).": "เพลย์ลิสต์นี้ใหญ่เกินไป (ไม่เกิน 8 MB)"
  }
 }

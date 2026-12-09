@@ -283,6 +283,17 @@
   "Reorder the queue": "Reorder the queue",
   "Reorder the playlist": "Reorder the playlist",
   "Delete the playlist": "Delete the playlist",
-  "Clear the queue": "Clear the queue"
+  "Clear the queue": "Clear the queue",
+  "Export the playlist": "Export the playlist",
+  "Export the playlist…": "Export the playlist…",
+  "Import a playlist": "Import a playlist",
+  "Import a playlist…": "Import a playlist…",
+  "Export as M3U…": "Export as M3U…",
+  "Playlist exported": "Playlist exported",
+  "No track of this list can be exported.": "No track of this list can be exported.",
+  "None of the tracks of this file are in the collection.": "None of the tracks of this file are in the collection.",
+  "%@ not in the collection": "%@ not in the collection",
+  "Right-click to import an M3U file.": "Right-click to import an M3U file.",
+  "This playlist is too large (at most 8 MB).": "This playlist is too large (at most 8 MB)."
  }
 }

@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Kuyruğu yeniden sırala",
   "Reorder the playlist": "Çalma listesini yeniden sırala",
   "Delete the playlist": "Çalma listesini sil",
-  "Clear the queue": "Kuyruğu temizle"
+  "Clear the queue": "Kuyruğu temizle",
+  "Export the playlist": "Çalma listesini dışa aktar",
+  "Export the playlist…": "Çalma listesini dışa aktar…",
+  "Import a playlist": "Çalma listesi içe aktar",
+  "Import a playlist…": "Çalma listesi içe aktar…",
+  "Export as M3U…": "M3U olarak dışa aktar…",
+  "Playlist exported": "Çalma listesi dışa aktarıldı",
+  "No track of this list can be exported.": "Bu listedeki hiçbir parça dışa aktarılamıyor.",
+  "None of the tracks of this file are in the collection.": "Bu dosyadaki parçaların hiçbiri koleksiyonda değil.",
+  "%@ not in the collection": "%@ koleksiyonda değil",
+  "Right-click to import an M3U file.": "Bir M3U dosyası içe aktarmak için sağ tıklayın.",
+  "This playlist is too large (at most 8 MB).": "Bu çalma listesi çok büyük (en fazla 8 MB)."
  }
 }

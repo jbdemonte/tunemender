@@ -1324,6 +1324,17 @@
   "Reorder the queue": "Sor átrendezése",
   "Reorder the playlist": "Lejátszási lista átrendezése",
   "Delete the playlist": "Lejátszási lista törlése",
-  "Clear the queue": "Sor ürítése"
+  "Clear the queue": "Sor ürítése",
+  "Export the playlist": "Lejátszási lista exportálása",
+  "Export the playlist…": "Lejátszási lista exportálása…",
+  "Import a playlist": "Lejátszási lista importálása",
+  "Import a playlist…": "Lejátszási lista importálása…",
+  "Export as M3U…": "Exportálás M3U-ként…",
+  "Playlist exported": "Lejátszási lista exportálva",
+  "No track of this list can be exported.": "A lista egyetlen száma sem exportálható.",
+  "None of the tracks of this file are in the collection.": "A fájl egyetlen száma sincs a gyűjteményben.",
+  "%@ not in the collection": "%@ nincs a gyűjteményben",
+  "Right-click to import an M3U file.": "Kattintson a jobb gombbal egy M3U-fájl importálásához.",
+  "This playlist is too large (at most 8 MB).": "Ez a lejátszási lista túl nagy (legfeljebb 8 MB)."
  }
 }
