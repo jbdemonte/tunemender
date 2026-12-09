@@ -752,7 +752,6 @@
   "info": "ข้อมูล",
   "less than a minute": "น้อยกว่าหนึ่งนาที",
   "line": "บรรทัด",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS เล่น OGG ไม่ได้: แปลงอัลบั้มเป็น MP3 เพื่อฟัง",
   "no extension": "ไม่มีนามสกุล",
   "not connected": "ไม่ได้เชื่อมต่อ",
   "not enough room left on the drive for the temporary copy": "พื้นที่ว่างบนไดรฟ์ไม่พอสำหรับสำเนาชั่วคราว",
@@ -1265,6 +1264,8 @@
   "This playlist could not be read: %@": "อ่านเพลย์ลิสต์นี้ไม่ได้: %@",
   "TuneMender does not play this format yet: %@": "TuneMender ยังเล่นรูปแบบนี้ไม่ได้: %@",
   "Open TuneMender": "เปิด TuneMender",
-  "Quit TuneMender": "ออกจาก TuneMender"
+  "Quit TuneMender": "ออกจาก TuneMender",
+  "Not enough free space to play this track.": "พื้นที่ว่างไม่พอสำหรับเล่นแทร็กนี้",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg และ Opus ต้องใช้ ffmpeg ในการเล่น"
  }
 }

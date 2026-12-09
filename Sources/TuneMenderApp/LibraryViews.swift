@@ -1752,7 +1752,8 @@ struct LibraryTrackRow: View {
     var carried: (() -> [LibraryTrack])?
     @State private var hovered = false
 
-    private var playable: Bool { track.kind != nil && track.kind != .ogg }
+    /// Ogg and Opus play when ffmpeg is there to decode them.
+    private var playable: Bool { track.kind != nil && (track.kind != .ogg || PlayQueue.decodesOgg) }
 
     /// The play button, and a double-click on the row.
     private func play() {

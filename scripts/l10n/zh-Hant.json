@@ -752,7 +752,6 @@
   "info": "資訊",
   "less than a minute": "不到一分鐘",
   "line": "行",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS 無法播放 OGG：請將專輯轉換為 MP3 後再聆聽",
   "no extension": "無副檔名",
   "not connected": "未連接",
   "not enough room left on the drive for the temporary copy": "儲存裝置上的剩餘空間不足以建立暫存副本",
@@ -1265,6 +1264,8 @@
   "This playlist could not be read: %@": "無法讀取此播放列表:%@",
   "TuneMender does not play this format yet: %@": "TuneMender 尚無法播放此格式:%@",
   "Open TuneMender": "打開 TuneMender",
-  "Quit TuneMender": "結束 TuneMender"
+  "Quit TuneMender": "結束 TuneMender",
+  "Not enough free space to play this track.": "可用空間不足，無法播放此曲目。",
+  "Ogg and Opus need ffmpeg to be played.": "播放 Ogg 和 Opus 需要 ffmpeg。"
  }
 }

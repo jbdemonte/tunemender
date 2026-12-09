@@ -783,7 +783,6 @@
   "info": "bilgi",
   "less than a minute": "bir dakikadan az",
   "line": "satır",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS OGG çalamaz: dinlemek için albümü MP3’e dönüştürün",
   "no extension": "uzantı yok",
   "not connected": "bağlı değil",
   "not enough room left on the drive for the temporary copy": "sürücüde geçici kopya için yeterli yer kalmadı",
@@ -1296,6 +1295,8 @@
   "This playlist could not be read: %@": "Bu çalma listesi okunamadı: %@",
   "TuneMender does not play this format yet: %@": "TuneMender bu biçimi henüz çalmıyor: %@",
   "Open TuneMender": "TuneMender'ı aç",
-  "Quit TuneMender": "TuneMender'dan çık"
+  "Quit TuneMender": "TuneMender'dan çık",
+  "Not enough free space to play this track.": "Bu parçayı çalmak için yeterli boş alan yok.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg ve Opus'un çalınması için ffmpeg gerekir."
  }
 }

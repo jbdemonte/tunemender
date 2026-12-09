@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds the ffmpeg shipped inside TuneMender: one static executable that reads the audio
-# formats the application handles and writes MP3, nothing else. LGPL: no --enable-gpl,
-# no --enable-nonfree. Result in vendor/ffmpeg/ (not versioned), rebuilt only when a
-# version or an option below changes.
+# formats the application handles, writes MP3, and decodes Ogg to WAV for the player.
+# LGPL: no --enable-gpl, no --enable-nonfree. Result in vendor/ffmpeg/ (not versioned),
+# rebuilt only when a version or an option below changes.
 #   FORCE=1   builds again even when vendor/ffmpeg/ is up to date
 set -eu
 cd "$(dirname "$0")/.."
@@ -18,7 +18,7 @@ target=14.0
 
 # Relative paths to LAME below: the configure line is kept in the binary, and must not
 # carry the folders of whoever built it.
-# What the application needs: its formats in, MP3 out.
+# What the application needs: its formats in, MP3 out; WAV too, for the player's copies.
 options="--disable-everything --disable-autodetect --disable-doc --disable-debug
 --disable-network --disable-ffplay --disable-ffprobe --disable-avdevice --disable-swscale
 --disable-shared --enable-static --enable-libmp3lame
@@ -26,8 +26,8 @@ options="--disable-everything --disable-autodetect --disable-doc --disable-debug
 --enable-demuxer=mp3,flac,mov,ogg
 --enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus
 --enable-parser=mpegaudio,flac,aac,vorbis,opus
---enable-encoder=libmp3lame
---enable-muxer=mp3
+--enable-encoder=libmp3lame,pcm_s16le
+--enable-muxer=mp3,wav
 --enable-filter=aresample,aformat,anull"
 options=$(echo $options)
 lame="--extra-cflags=-I../prefix/include --extra-ldflags=-L../prefix/lib"

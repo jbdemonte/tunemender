@@ -254,6 +254,8 @@
   "This playlist could not be read: %@": "This playlist could not be read: %@",
   "TuneMender does not play this format yet: %@": "TuneMender does not play this format yet: %@",
   "Open TuneMender": "Open TuneMender",
-  "Quit TuneMender": "Quit TuneMender"
+  "Quit TuneMender": "Quit TuneMender",
+  "Not enough free space to play this track.": "Not enough free space to play this track.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg and Opus need ffmpeg to be played."
  }
 }

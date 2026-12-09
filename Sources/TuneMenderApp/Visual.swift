@@ -308,6 +308,7 @@ final class Visual: ObservableObject {
         flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         Analyser.sweep()
+        Decoded.sweep()
         reload()
     }
 
@@ -473,17 +474,19 @@ final class Visual: ObservableObject {
 
     // MARK: The track
 
-    func trackStarted(_ url: URL, data: Data?) {
+    /// `reading` is the file the samples are read from when it is not the track's own: a decoded
+    /// copy of an Ogg track. `url` stays the identity of the track in the queue.
+    func trackStarted(_ url: URL, data: Data?, reading: URL? = nil) {
         outline = nil
-        listen(to: url, data: data)
+        listen(to: reading ?? url, data: data, identity: url)
         if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
         panelsTrackStarted()
     }
 
-    private func listen(to url: URL, data: Data?) {
+    private func listen(to url: URL, data: Data?, identity: URL) {
         analyser.open(url, data: data, buckets: Visual.outlineSlices) { [weak self] shape in
             Task { @MainActor in
-                guard let self, self.player?.current?.url == url else { return }
+                guard let self, self.player?.current?.url == identity else { return }
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
             }
         }

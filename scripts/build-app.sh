@@ -77,6 +77,17 @@ cat > "$app/Contents/Info.plist" <<PLIST
                 <string>public.pls-playlist</string>
             </array>
         </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Ogg audio</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>ogg</string>
+                <string>oga</string>
+                <string>opus</string>
+            </array>
+        </dict>
     </array>
 </dict>
 </plist>

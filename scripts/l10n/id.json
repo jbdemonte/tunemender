@@ -752,7 +752,6 @@
   "info": "info",
   "less than a minute": "kurang dari semenit",
   "line": "baris",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS tidak dapat memutar OGG: konversi album ke MP3 untuk mendengarkannya",
   "no extension": "tanpa ekstensi",
   "not connected": "tidak terhubung",
   "not enough room left on the drive for the temporary copy": "ruang di drive tidak cukup untuk salinan sementara",
@@ -1265,6 +1264,8 @@
   "This playlist could not be read: %@": "Daftar putar ini tidak dapat dibaca: %@",
   "TuneMender does not play this format yet: %@": "TuneMender belum memutar format ini: %@",
   "Open TuneMender": "Buka TuneMender",
-  "Quit TuneMender": "Keluar dari TuneMender"
+  "Quit TuneMender": "Keluar dari TuneMender",
+  "Not enough free space to play this track.": "Ruang kosong tidak cukup untuk memutar lagu ini.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg dan Opus memerlukan ffmpeg untuk diputar."
  }
 }

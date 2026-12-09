@@ -1,4 +1,5 @@
 import Foundation
+import Dispatch
 
 public enum ConversionError: Error, LocalizedError {
     case ffmpegFailed(String)
@@ -133,5 +134,81 @@ public struct Converter: Sendable {
             }
         }
         guard converted.save() else { throw ConversionError.saveFailed }
+    }
+
+    /// Decodes `source` into `folder` for the player, and returns the file written: lossless WAV
+    /// when this ffmpeg can write it, else a 320 kbit/s MP3. Blocking: called off the main thread.
+    /// `cancelled` is asked every tenth of a second; when it says yes the process is stopped alone
+    /// and `CancellationError` is thrown. A partial file is removed.
+    public func decodeForPlayback(source: URL, into folder: URL, name: String,
+                                  cancelled: @escaping @Sendable () -> Bool) throws -> URL {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let common = ["-nostdin", "-v", "error", "-y", "-i", source.path, "-vn", "-map_metadata", "-1"]
+        let wav = folder.appendingPathComponent("\(name).wav")
+        do {
+            try Converter.decode(ffmpeg, arguments: common + ["-c:a", "pcm_s16le", "-f", "wav", wav.path],
+                                 cancelled: cancelled)
+            return wav
+        } catch {
+            try? FileManager.default.removeItem(at: wav)
+            // Cancelled: the MP3 fallback is not another chance to take.
+            if error is CancellationError { throw error }
+        }
+        let mp3 = folder.appendingPathComponent("\(name).mp3")
+        do {
+            try Converter.decode(ffmpeg, arguments: common + ["-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3", mp3.path],
+                                 cancelled: cancelled)
+            return mp3
+        } catch {
+            try? FileManager.default.removeItem(at: mp3)
+            throw error
+        }
+    }
+
+    /// What ffmpeg said, read on its own queue so that a long message cannot fill the pipe.
+    private final class Output: @unchecked Sendable {
+        private let lock = NSLock()
+        private var data = Data()
+        func store(_ value: Data) { lock.lock(); data = value; lock.unlock() }
+        var text: String {
+            lock.lock(); defer { lock.unlock() }
+            return String(decoding: data, as: UTF8.self)
+        }
+    }
+
+    /// Runs one decoding process, followed apart from `Converter.run`: it can be stopped on its own.
+    private static func decode(_ executable: URL, arguments: [String],
+                               cancelled: @escaping @Sendable () -> Bool) throws {
+        if cancelled() { throw CancellationError() }
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        process.standardInput = FileHandle.nullDevice
+        try process.run()
+        let output = Output()
+        let read = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) let handle = pipe.fileHandleForReading
+        DispatchQueue.global(qos: .utility).async {
+            output.store(handle.readDataToEndOfFile())
+            read.signal()
+        }
+        var stopped = false
+        while process.isRunning {
+            if cancelled() {
+                stopped = true
+                process.terminate()
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        process.waitUntilExit()
+        read.wait()
+        if stopped || cancelled() { throw CancellationError() }
+        guard process.terminationStatus == 0 else {
+            throw ConversionError.ffmpegFailed(output.text.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
     }
 }

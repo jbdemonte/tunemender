@@ -16,7 +16,10 @@ public struct PlayQueue {
         order = PlayOrder(count: tracks.count, shuffled: shuffled, first: index)
     }
 
-    public static func canPlay(_ track: Track) -> Bool { track.playOnly || track.kind != .ogg }
+    /// Set by the application: ffmpeg is there to decode Ogg Vorbis and Opus for the player.
+    public static var decodesOgg = false
+
+    public static func canPlay(_ track: Track) -> Bool { track.playOnly || track.kind != .ogg || decodesOgg }
 
     public mutating func setShuffle(_ enabled: Bool) {
         drawnRound = nil

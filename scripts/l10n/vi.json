@@ -752,7 +752,6 @@
   "info": "thông tin",
   "less than a minute": "chưa đến một phút",
   "line": "dòng",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS không phát được OGG: hãy chuyển đổi album sang MP3 để nghe",
   "no extension": "không có phần mở rộng",
   "not connected": "chưa kết nối",
   "not enough room left on the drive for the temporary copy": "ổ đĩa không còn đủ chỗ cho bản sao tạm thời",
@@ -1265,6 +1264,8 @@
   "This playlist could not be read: %@": "Không đọc được danh sách phát này: %@",
   "TuneMender does not play this format yet: %@": "TuneMender chưa phát được định dạng này: %@",
   "Open TuneMender": "Mở TuneMender",
-  "Quit TuneMender": "Thoát TuneMender"
+  "Quit TuneMender": "Thoát TuneMender",
+  "Not enough free space to play this track.": "Không đủ dung lượng trống để phát bản nhạc này.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg và Opus cần ffmpeg để phát."
  }
 }

@@ -107,6 +107,18 @@ final class PlayQueueTests: XCTestCase {
         XCTAssertTrue(PlayQueue.canPlay(wav))
     }
 
+    func testCanPlayOggWhenFfmpegDecodesIt() throws {
+        defer { PlayQueue.decodesOgg = false }
+        let ogg = try XCTUnwrap(LibraryTrack(path: "/music/a.ogg").asTrack)
+        PlayQueue.decodesOgg = false
+        XCTAssertFalse(PlayQueue.canPlay(ogg))
+        PlayQueue.decodesOgg = true
+        XCTAssertTrue(PlayQueue.canPlay(ogg))
+        // A file opened only to be played still needs no decoder of ours.
+        let wav = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/a.wav")))
+        XCTAssertTrue(PlayQueue.canPlay(wav))
+    }
+
     func testRefreshUpdatesEveryOccurrenceKeepingIdentifiersOrderAndIndex() throws {
         let same = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/same.mp3")))
         let other = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/other.mp3")))

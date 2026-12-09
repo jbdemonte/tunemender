@@ -23,13 +23,16 @@ public enum OpenedFiles {
     private static let collectionExtensions: Set<String> = ["mp3", "m4a", "flac"]
     private static let playOnlyExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
     private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls"]
-    private static let unplayedExtensions: Set<String> = ["ogg", "opus", "oga", "wma", "ape", "wv", "dsf", "dff", "mka", "cue", "xspf"]
+    /// Ogg Vorbis, Opus and the older Ogg audio extension: played when ffmpeg can decode them.
+    private static let oggExtensions: Set<String> = ["ogg", "opus", "oga"]
+    private static let unplayedExtensions: Set<String> = ["wma", "ape", "wv", "dsf", "dff", "mka", "cue", "xspf"]
 
     /// The family of an URL from its extension alone (case-insensitive). Reads nothing.
     public static func sort(_ url: URL) -> Sort {
         guard url.scheme?.lowercased() == "file" else { return .other }
         let ext = url.pathExtension.lowercased()
         if collectionExtensions.contains(ext) || playOnlyExtensions.contains(ext) { return .track }
+        if oggExtensions.contains(ext) { return PlayQueue.decodesOgg ? .track : .unplayed }
         if playlistExtensions.contains(ext) { return .playlist }
         if unplayedExtensions.contains(ext) { return .unplayed }
         return .other
@@ -94,7 +97,8 @@ public enum OpenedFiles {
         let ext = url.pathExtension.lowercased()
         let playOnly = playOnlyExtensions.contains(ext)
         let kind: AudioKind?
-        if playOnly { kind = .m4a } else { kind = AudioKind.from(extension: ext) }
+        // `AudioKind.from(extension:)` does not know the older `.oga`: it is Ogg all the same.
+        if playOnly { kind = .m4a } else { kind = ext == "oga" ? .ogg : AudioKind.from(extension: ext) }
         guard let kind else { return nil }
         return Track(url: url, kind: kind, title: url.deletingPathExtension().lastPathComponent,
                      artist: "", album: "", albumArtist: "", trackNumber: "", year: "",

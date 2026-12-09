@@ -783,7 +783,6 @@
   "info": "tieto",
   "less than a minute": "alle minuutti",
   "line": "rivi",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS ei voi toistaa OGG-tiedostoja: muunna albumi MP3-muotoon kuunnellaksesi sitä",
   "no extension": "ei tiedostopäätettä",
   "not connected": "ei yhdistetty",
   "not enough room left on the drive for the temporary copy": "tallennusvälineellä ei ole enää tarpeeksi tilaa väliaikaiselle kopiolle",
@@ -1296,6 +1295,8 @@
   "This playlist could not be read: %@": "Tätä soittolistaa ei voitu lukea: %@",
   "TuneMender does not play this format yet: %@": "TuneMender ei vielä toista tätä muotoa: %@",
   "Open TuneMender": "Avaa TuneMender",
-  "Quit TuneMender": "Lopeta TuneMender"
+  "Quit TuneMender": "Lopeta TuneMender",
+  "Not enough free space to play this track.": "Vapaa tila ei riitä tämän kappaleen toistamiseen.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg ja Opus tarvitsevat ffmpegin toistoon."
  }
 }

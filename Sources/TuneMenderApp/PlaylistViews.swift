@@ -371,7 +371,7 @@ struct PlaylistPage: View {
 
     private func row(_ offset: Int, _ entry: PlaylistEntry) -> some View {
         let track = playlists.track(entry)
-        let playable = track.map { $0.kind != nil && $0.kind != .ogg } ?? false
+        let playable = track.map { $0.kind != nil && ($0.kind != .ogg || PlayQueue.decodesOgg) } ?? false
         let current = playing && track.map { player.isCurrent($0.url) } == true
         let album = track.flatMap { playlists.album(ofPath: $0.path) }
         return HStack(spacing: 12) {

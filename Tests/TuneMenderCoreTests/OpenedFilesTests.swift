@@ -18,6 +18,23 @@ final class OpenedFilesTests: XCTestCase {
         XCTAssertEqual(OpenedFiles.sort(URL(string: "https://example.com/a.mp3")!), .other)
     }
 
+    func testOggSortAndPlaceholderFollowTheDecoder() throws {
+        defer { PlayQueue.decodesOgg = false }
+        PlayQueue.decodesOgg = false
+        for name in ["x.ogg", "x.opus", "x.oga"] {
+            XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .unplayed, name)
+            XCTAssertNil(OpenedFiles.placeholder(file("/music/" + name)), name)
+        }
+        PlayQueue.decodesOgg = true
+        for name in ["x.ogg", "x.opus", "x.oga"] {
+            XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .track, name)
+            let track = try XCTUnwrap(OpenedFiles.placeholder(file("/music/" + name)), name)
+            XCTAssertEqual(track.kind, .ogg, name)
+            XCTAssertFalse(track.playOnly, name)
+            XCTAssertEqual(track.title, "x", name)
+        }
+    }
+
     func testPlayableKeepsOrderAndDropsDuplicates() {
         let a = file("/music/a.mp3"), b = file("/music/b.wav"), other = file("/music/c.txt")
         XCTAssertEqual(OpenedFiles.playable([a, b, other, a]).map(\.path), [a.path, b.path])

@@ -783,7 +783,6 @@
   "info": "info",
   "less than a minute": "kevesebb mint egy perc",
   "line": "sor",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "a macOS nem tudja lejátszani az OGG-t: a meghallgatáshoz alakítsa át az albumot MP3-má",
   "no extension": "nincs kiterjesztés",
   "not connected": "nincs csatlakoztatva",
   "not enough room left on the drive for the temporary copy": "nincs elég hely a meghajtón az ideiglenes másolathoz",
@@ -1296,6 +1295,8 @@
   "This playlist could not be read: %@": "Ezt a lejátszási listát nem sikerült beolvasni: %@",
   "TuneMender does not play this format yet: %@": "A TuneMender még nem játssza le ezt a formátumot: %@",
   "Open TuneMender": "A TuneMender megnyitása",
-  "Quit TuneMender": "Kilépés a TuneMenderből"
+  "Quit TuneMender": "Kilépés a TuneMenderből",
+  "Not enough free space to play this track.": "Nincs elég szabad hely a szám lejátszásához.",
+  "Ogg and Opus need ffmpeg to be played.": "Az Ogg és az Opus lejátszásához ffmpeg szükséges."
  }
 }

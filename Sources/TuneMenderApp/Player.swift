@@ -58,7 +58,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// The track that fades out under the one that plays.
     private var leaving: AVAudioPlayer?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
-    private var upcoming: (player: AVAudioPlayer, id: UUID, url: URL, data: Data?)?
+    /// `url` names the track in the queue; `audio` is the file it is read from, when that is a decoded copy.
+    private var upcoming: (player: AVAudioPlayer, id: UUID, url: URL, data: Data?, audio: URL)?
     private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
     /// Seconds one track fades into the next; 0 is none.
     static var fade: Double { UserDefaults.standard.double(forKey: "playerFade") }
@@ -79,6 +80,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func toggleMute() { volume = volume > 0 ? 0 : max(0.1, audible) }
     /// What the music looks like: the scenes and the shape of the track.
     let visual = Visual()
+    /// The copies ffmpeg makes of the tracks macOS cannot decode.
+    let decoded = Decoded()
     /// Where the track is at this very instant; `position` follows it twice a second.
     var currentTime: Double { audio?.currentTime ?? 0 }
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
@@ -214,8 +217,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         return true
     }
 
-    /// macOS has no Ogg Vorbis decoder.
+    /// macOS has no Ogg Vorbis decoder: ffmpeg writes a copy for the player when it is there.
     static func canPlay(_ track: Track) -> Bool { PlayQueue.canPlay(track) }
+
+    /// A track macOS cannot decode itself, which ffmpeg has to turn into a file the player reads.
+    static func needsDecoding(_ track: Track) -> Bool { !track.playOnly && track.kind == .ogg }
 
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var hasNext: Bool { successor != nil }
@@ -402,8 +408,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         position = 0
         duration = 0
         isPlaying = false
-        let url = queue[newIndex].url
-        if !playing, !Player.canPlay(queue[newIndex]) {
+        let track = queue[newIndex]
+        let url = track.url
+        if !playing, !Player.canPlay(track) {
             isLoading = false
             visual.trackEnded()
             return
@@ -414,6 +421,28 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         // one already fetching this very track is kept, and waited for.
         wantedFiles = [url]
         for (other, fetch) in fetches where other != url { fetch.cancel(); fetches[other] = nil; fetching.remove(other) }
+        // Only this track and the one after it keep a decoded copy.
+        var decodedKeep: Set<URL> = [url]
+        if let next = successor { decodedKeep.insert(queue[next.index].url) }
+        decoded.keep(decodedKeep)
+        // A format macOS does not read is decoded by ffmpeg first, on its own thread. Without
+        // ffmpeg the track is not one the player starts at all (the queue greys it out).
+        if Player.needsDecoding(track), Player.canPlay(track) {
+            isLoading = true
+            starting = Task {
+                do {
+                    let file = try await self.decoded.file(for: url)
+                    guard asked == self.request else { return }
+                    self.isLoading = false
+                    self.begin(url, data: nil, audio: file)
+                } catch {
+                    guard asked == self.request else { return }
+                    self.isLoading = false
+                    self.failedToPlay(error, url: url)
+                }
+            }
+            return
+        }
         if let data = loaded[url] {
             isLoading = false
             begin(url, data: data)
@@ -496,15 +525,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         return player
     }
 
-    /// The player that sounds from now on is this one.
-    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, playing: Bool = true) {
+    /// The player that sounds from now on is this one. `audio` is the file it was made from when
+    /// that is a decoded copy, the analyser reading that rather than the source.
+    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, playing: Bool = true) {
         audio = player
         duration = player.duration
         position = 0
         isPlaying = playing
         if playing { startTimer() }
         updateSuccessor()
-        visual.trackStarted(url, data: data)
+        visual.trackStarted(url, data: data, reading: source)
         // One sound at a time: the decks of the booth give way.
         if playing { AppModel.current?.booth.playerStarted() }
     }
@@ -523,11 +553,25 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         var fade = Player.fade
         guard let next = successor, next.id != lineup.currentID else { return }
         let target = next.index
-        let url = queue[target].url
+        let track = queue[target]
+        let url = track.url
         // Inside an album the tracks follow each other as on the record, unless asked otherwise.
         if !Player.fadesInAlbum, url.deletingLastPathComponent() == queue[index].url.deletingLastPathComponent() { fade = 0 }
         if audio.duration < fade * 3 { fade = 0 }
-        guard left <= max(fade, 0.8), left > 0.05, let data = loaded[url], let player = try? make(url, data: data) else { return }
+        guard left <= max(fade, 0.8), left > 0.05 else { return }
+        // The next track is read from its decoded copy when macOS cannot read it itself.
+        let reading: URL
+        let data: Data?
+        if Player.needsDecoding(track) {
+            guard let file = decoded.fileIfReady(for: url) else { return }
+            reading = file
+            data = nil
+        } else {
+            guard let held = loaded[url] else { return }
+            reading = url
+            data = held
+        }
+        guard let player = try? make(reading, data: data) else { return }
         if fade > 0 {
             player.volume = 0
             guard player.play() else { return }
@@ -538,19 +582,19 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             player.setVolume(hushed ? 0 : volume, fadeDuration: min(fade, left))
             refreshAlbum()
             request += 1
-            adopt(player, url, data: data)
+            adopt(player, url, data: data, audio: reading)
         } else {
             player.prepareToPlay()
             guard player.play(atTime: player.deviceCurrentTime + left) else { return }
-            upcoming = (player, next.id, url, data)
+            upcoming = (player, next.id, url, data, reading)
         }
     }
 
-    private func begin(_ url: URL, data: Data?) {
+    private func begin(_ url: URL, data: Data?, audio source: URL? = nil) {
         do {
-            let player = try make(url, data: data)
+            let player = try make(source ?? url, data: data)
             guard wantsPlayback ? player.play() : player.prepareToPlay() else { throw CocoaError(.fileReadCorruptFile) }
-            adopt(player, url, data: data, playing: wantsPlayback)
+            adopt(player, url, data: data, audio: source, playing: wantsPlayback)
         } catch {
             // Preparing a queue may encounter an unplugged drive. Keep the queue available for editing.
             if wantsPlayback && !workshopQueue { stop() }
@@ -562,6 +606,19 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             }
             self.error = L("Cannot play: %@.", url.lastPathComponent)
         }
+    }
+
+    /// A decoded copy that could not be made: the usual error of the player, with what went wrong.
+    private func failedToPlay(_ error: Error, url: URL) {
+        if wantsPlayback && !workshopQueue { stop() }
+        else {
+            wantsPlayback = false
+            duration = Double(current?.lengthMilliseconds ?? 0) / 1000
+            visual.trackEnded()
+            updateSuccessor()
+        }
+        let text = error.localizedDescription
+        self.error = text.isEmpty ? L("Cannot play: %@.", url.lastPathComponent) : text
     }
 
     /// Reconcile an already scheduled audio player by occurrence, even if its queue index moved.
@@ -582,7 +639,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         wantedFiles = keep
         loaded = loaded.filter { keep.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
-        for track in wanted where loaded[track.url] == nil && !fetching.contains(track.url) && Player.fileSize(of: track) <= Player.preloadLimit {
+        // Decoded copies: only the current track's and the next's, never the previous one's.
+        var decodedKeep: Set<URL> = [queue[index].url]
+        if let next { decodedKeep.insert(queue[next].url) }
+        decoded.keep(decodedKeep)
+        for track in wanted where !Player.needsDecoding(track) && loaded[track.url] == nil && !fetching.contains(track.url) && Player.fileSize(of: track) <= Player.preloadLimit {
             let url = track.url
             fetching.insert(url)
             fetches[url] = Task {
@@ -592,6 +653,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 self.fetching.remove(url); self.fetches[url] = nil
                 // A read started on a previous track can still be the data needed for this handover.
                 if let data, self.wantedFiles.contains(url) { self.loaded[url] = data; self.handOver() }
+            }
+        }
+        // The next track in a format macOS cannot read is decoded ahead, like the others are read ahead.
+        if let next, Player.needsDecoding(queue[next]), Player.canPlay(queue[next]), decoded.fileIfReady(for: queue[next].url) == nil {
+            let url = queue[next].url
+            Task {
+                _ = try? await self.decoded.file(for: url)
+                guard self.wantedFiles.contains(url) else { return }
+                self.handOver()
             }
         }
     }
@@ -680,6 +750,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         starting?.cancel(); starting = nil
         fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
+        // The decoded copies go with the queue.
+        decoded.clear()
         finderURLs.removeAll()
         lineup = PlayQueue(shuffled: shuffles)
         workshopQueue = false
@@ -727,7 +799,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                     self.audio = nil
                     self.refreshAlbum()
                     self.request += 1
-                    self.adopt(ready.player, ready.url, data: ready.data)
+                    self.adopt(ready.player, ready.url, data: ready.data, audio: ready.audio)
                     return
                 }
                 ready.player.stop()

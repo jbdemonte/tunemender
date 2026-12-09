@@ -814,7 +814,6 @@
   "info": "info",
   "less than a minute": "mai puțin de un minut",
   "line": "linia",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS nu poate reda OGG: convertiți albumul în MP3 pentru a-l asculta",
   "no extension": "fără extensie",
   "not connected": "neconectată",
   "not enough room left on the drive for the temporary copy": "nu mai este suficient spațiu pe unitate pentru copia temporară",
@@ -1327,6 +1326,8 @@
   "This playlist could not be read: %@": "Acest playlist nu a putut fi citit: %@",
   "TuneMender does not play this format yet: %@": "TuneMender nu redă încă acest format: %@",
   "Open TuneMender": "Deschide TuneMender",
-  "Quit TuneMender": "Închide TuneMender"
+  "Quit TuneMender": "Închide TuneMender",
+  "Not enough free space to play this track.": "Nu este suficient spațiu liber pentru a reda această piesă.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg și Opus au nevoie de ffmpeg pentru a fi redate."
  }
 }

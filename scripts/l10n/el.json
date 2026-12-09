@@ -783,7 +783,6 @@
   "info": "πληροφορία",
   "less than a minute": "λιγότερο από ένα λεπτό",
   "line": "γραμμή",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "Το macOS δεν αναπαράγει OGG: μετατρέψτε το άλμπουμ σε MP3 για να το ακούσετε",
   "no extension": "χωρίς επέκταση",
   "not connected": "δεν είναι συνδεδεμένη",
   "not enough room left on the drive for the temporary copy": "δεν υπάρχει αρκετός χώρος στη μονάδα για το προσωρινό αντίγραφο",
@@ -1296,6 +1295,8 @@
   "This playlist could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτής της λίστας: %@",
   "TuneMender does not play this format yet: %@": "Το TuneMender δεν αναπαράγει ακόμη αυτή τη μορφή: %@",
   "Open TuneMender": "Άνοιγμα του TuneMender",
-  "Quit TuneMender": "Τερματισμός του TuneMender"
+  "Quit TuneMender": "Τερματισμός του TuneMender",
+  "Not enough free space to play this track.": "Δεν υπάρχει αρκετός ελεύθερος χώρος για την αναπαραγωγή αυτού του κομματιού.",
+  "Ogg and Opus need ffmpeg to be played.": "Τα Ogg και Opus χρειάζονται το ffmpeg για αναπαραγωγή."
  }
 }

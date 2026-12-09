@@ -752,7 +752,6 @@
   "info": "정보",
   "less than a minute": "1분 미만",
   "line": "줄",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS는 OGG를 재생할 수 없습니다. 들으려면 앨범을 MP3로 변환하십시오",
   "no extension": "확장자 없음",
   "not connected": "연결되지 않음",
   "not enough room left on the drive for the temporary copy": "드라이브에 임시 사본을 만들 공간이 부족합니다",
@@ -1265,6 +1264,8 @@
   "This playlist could not be read: %@": "이 재생목록을 읽을 수 없습니다: %@",
   "TuneMender does not play this format yet: %@": "TuneMender는 아직 이 포맷을 재생하지 못합니다: %@",
   "Open TuneMender": "TuneMender 열기",
-  "Quit TuneMender": "TuneMender 종료"
+  "Quit TuneMender": "TuneMender 종료",
+  "Not enough free space to play this track.": "이 트랙을 재생할 여유 공간이 부족합니다.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg와 Opus를 재생하려면 ffmpeg가 필요합니다."
  }
 }

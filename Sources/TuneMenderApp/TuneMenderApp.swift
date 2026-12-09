@@ -44,9 +44,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         expanding = true
         let urls = pending.removeFirst()
+        // The model knows whether ffmpeg is there to play Ogg and Opus: it is made before the sort
+        // asks, since the sort is what decides whether those files are tracks or unplayed formats.
+        let model = AppModel.shared
         Task { @MainActor in
             let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
-            let model = AppModel.shared
             if batch.tracks.isEmpty {
                 // Nothing to play: the window opens as usual, and the batch still says why.
                 model.start(solo: false)
@@ -82,10 +84,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !expanding, !pending.isEmpty else { return }
         expanding = true
         let urls = pending.removeFirst()
+        // The model lives as long as the application: a lot never waits for it. Made here, before
+        // the sort, so that it has already said whether Ogg and Opus can be decoded.
+        let model = AppModel.shared
         Task { @MainActor in
             let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
-            // The model lives as long as the application: a lot never waits for it.
-            AppModel.shared.receive(batch)
+            model.receive(batch)
             NSApp.activate(ignoringOtherApps: true)
             self.expanding = false
             self.expandNext()
@@ -171,7 +175,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The flying player closes with the app, without changing the state it is remembered by.
     func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated { AppModel.current?.player.visual.closeFlyingPlayer() }
+        MainActor.assumeIsolated {
+            AppModel.current?.player.visual.closeFlyingPlayer()
+            AppModel.current?.player.decoded.clear()
+        }
     }
 
     /// Quitting stops the job at hand: asked first, since files are being written.
@@ -2525,7 +2532,7 @@ struct TrackRow: View {
             }
             .buttonStyle(.plain)
             .disabled(!playable)
-            .help(playable ? L("Listen to %@", "\(row.url.lastPathComponent)") : L("macOS cannot play OGG: convert the album to MP3 to listen to it"))
+            .help(playable ? L("Listen to %@", "\(row.url.lastPathComponent)") : L("Ogg and Opus need ffmpeg to be played."))
             Group {
                 TextField(L("No."), text: $row.number).frame(width: 36).foregroundStyle(.secondary).monospacedDigit().modifier(EditableCell(shown: hovered && row.editable))
                 TextField(row.url.lastPathComponent, text: $row.title).font(.body.weight(.medium))

@@ -421,7 +421,9 @@ final class AppModel: ObservableObject {
 
     /// The path to ffmpeg set by the user; empty, it is looked for in the usual places.
     @AppStorage("ffmpegPath") var ffmpegPath = ""
-    @Published private(set) var converter = Converter.locate(preferred: UserDefaults.standard.string(forKey: "ffmpegPath") ?? "")
+    @Published private(set) var converter = Converter.locate(preferred: UserDefaults.standard.string(forKey: "ffmpegPath") ?? "") {
+        didSet { PlayQueue.decodesOgg = converter != nil }
+    }
 
     /// Looks for ffmpeg again: after the path was changed, or when it was just installed.
     func detectConverter() { converter = Converter.locate(preferred: ffmpegPath) }
@@ -601,6 +603,8 @@ final class AppModel: ObservableObject {
 
     init() {
         AppModel.current = self
+        // Ogg and Opus play only when ffmpeg is there to decode them.
+        PlayQueue.decodesOgg = converter != nil
         library.model = self
         playlists.model = self
         booth.model = self

@@ -783,7 +783,6 @@
   "info": "info",
   "less than a minute": "minder dan een minuut",
   "line": "regel",
-  "macOS cannot play OGG: convert the album to MP3 to listen to it": "macOS kan geen OGG afspelen: converteer het album naar MP3 om ernaar te luisteren",
   "no extension": "geen extensie",
   "not connected": "niet verbonden",
   "not enough room left on the drive for the temporary copy": "niet genoeg ruimte meer op de schijf voor de tijdelijke kopie",
@@ -1296,6 +1295,8 @@
   "This playlist could not be read: %@": "Deze afspeellijst kon niet worden gelezen: %@",
   "TuneMender does not play this format yet: %@": "TuneMender speelt dit formaat nog niet af: %@",
   "Open TuneMender": "Open TuneMender",
-  "Quit TuneMender": "Stop TuneMender"
+  "Quit TuneMender": "Stop TuneMender",
+  "Not enough free space to play this track.": "Niet genoeg vrije ruimte om dit nummer af te spelen.",
+  "Ogg and Opus need ffmpeg to be played.": "Ogg en Opus hebben ffmpeg nodig om afgespeeld te worden."
  }
 }
