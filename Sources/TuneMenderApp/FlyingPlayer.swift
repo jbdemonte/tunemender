@@ -35,7 +35,10 @@ final class FlyingPlayerController {
     private var dragDocked = false
     /// The magnet works again only once the queue has left the zone where it was stuck.
     private var magnetArmed = true
-    private var lastVisiblePlace: Visual.FlyingQueue = .below
+    /// Where the queue was when it was last shown: kept apart from whether it shows, and from one launch to the next.
+    private var lastVisiblePlace: Visual.FlyingQueue = Visual.FlyingQueue(rawValue: UserDefaults.standard.string(forKey: "flyingQueueLast") ?? "") ?? .below {
+        didSet { UserDefaults.standard.set(lastVisiblePlace.rawValue, forKey: "flyingQueueLast") }
+    }
     private var closing = false
 
     /// A job that writes or deletes blocks everything, the flying modules and their keys included.
@@ -164,6 +167,8 @@ final class FlyingPlayerController {
         case .below, .right:
             showQueueWindow()
             snapQueue(to: place, resize: resize)
+            // Shown again beside a reader that went to the edge of the screen: both stay in reach.
+            keepGroupOnScreen()
         case .free:
             showQueueWindow()
             detachQueue()
@@ -265,6 +270,8 @@ final class FlyingPlayerController {
             guard dx * dx + dy * dy >= 14 * 14 else { return }
             detachQueue()
             if visual.flyingQueue != .free { visual.flyingQueue = .free }
+            // Free, it is resized both ways at once.
+            sizeLimits(for: .free)
             queue.setFrame(dragStartFrame.offsetBy(dx: dx, dy: dy), display: true)
             dragDocked = false
             magnetArmed = false
@@ -288,7 +295,7 @@ final class FlyingPlayerController {
         // Out of the zone, the magnet arms again; inside it, it waits until the queue leaves.
         if target == nil { magnetArmed = true }
         queue.setFrame(proposed, display: true)
-        if visual.flyingQueue != .free { visual.flyingQueue = .free }
+        if visual.flyingQueue != .free { visual.flyingQueue = .free; sizeLimits(for: .free) }
     }
 
     func queueDragEnded() {
@@ -343,6 +350,21 @@ final class FlyingPlayerController {
     private func keepGroupOnScreen() {
         guard let screen = reader.screen ?? NSScreen.main else { return }
         let area = screen.visibleFrame
+        // A queue too large for this screen is cut to what is left beside or under the reader: moving the pair
+        // could not make it fit, and would push the reader out.
+        if queueIsChild || queue.isVisible {
+            var cut = queue.frame
+            if visual.flyingQueue == .right {
+                cut.size.width = min(cut.width, max(260, area.width - reader.frame.width))
+                cut.size.height = min(cut.height, area.height)
+            } else if visual.flyingQueue == .below {
+                cut.size.height = min(cut.height, max(120, area.height - reader.frame.height))
+            }
+            if cut.size != queue.frame.size, let place = dockedPlace {
+                queue.setFrame(cut, display: true)
+                snapQueue(to: place, resize: false)
+            }
+        }
         var bounds = reader.frame
         if visual.flyingQueue == .below || visual.flyingQueue == .right { bounds = bounds.union(queue.frame) }
         var dx: CGFloat = 0, dy: CGFloat = 0
@@ -382,6 +404,8 @@ final class FlyingPlayerController {
         let rect = NSRectFromString(text)
         return rect.width > 1 && rect.height > 1 ? rect : nil
     }
+
+    var mainHasSheet: Bool { mainWindow?.attachedSheet != nil }
 
     private var mainWindow: NSWindow? {
         NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
@@ -424,6 +448,8 @@ final class FlyingPlayerController {
         if let main = mainWindow {
             observe(NSWindow.willCloseNotification, object: main) { [weak self] in self?.visual.closeFlyingPlayer() }
         }
+        // The system moves the reader after the drag was asked for: where it lands is written when it lands.
+        observe(NSWindow.didMoveNotification, object: reader) { [weak self] in self?.saveFrames() }
     }
 
     private func startQueueObservers() {
@@ -573,6 +599,7 @@ struct FlyingPlayerView: View {
     @EnvironmentObject private var player: Player
     @EnvironmentObject private var visual: Visual
     @EnvironmentObject private var booth: Booth
+    @State private var sceneMenu = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -605,6 +632,11 @@ struct FlyingPlayerView: View {
             HStack(spacing: 2) {
                 FlyingTitleButton(icon: "xmark", help: L("Attach to the window")) { visual.playerDetached = false }
                 Spacer(minLength: 0)
+                // The same menu as the button of the bar: the only way to it once the player floats.
+                FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
+                    .popover(isPresented: $sceneMenu, arrowEdge: .bottom) {
+                        SceneMenu(visual: visual, shown: $sceneMenu)
+                    }
                 FlyingTitleButton(icon: "list.bullet",
                                   help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue")) {
                     controller.toggleQueue()
@@ -742,9 +774,7 @@ struct FlyingQueueView: View {
                     .padding(2).allowsHitTesting(false)
             }
         }
-        .onChange(of: player.lineup.ids, initial: true) { _, ids in
-            keyboard.selection.retain(Set(ids))
-        }
+        .onChange(of: player.lineup.ids, initial: true) { old, ids in keyboard.reconcile(old: old, ids: ids) }
         .disabled(controller.isBlocked)
     }
 
@@ -839,13 +869,15 @@ struct FlyingQueueView: View {
 
     private var saveButton: some View {
         Button(L("Save as playlist…")) { model.playlists.saveQueue(player.queue) }
-            .disabled(player.queue.isEmpty || model.isBusy)
+            // Nothing is asked over a question the main window is still waiting on.
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || controller.mainHasSheet)
     }
 
     private var saveIconButton: some View {
         Button { model.playlists.saveQueue(player.queue) } label: { Image(systemName: "music.note.list") }
             .help(L("Save as playlist…")).accessibilityLabel(L("Save as playlist…"))
-            .disabled(player.queue.isEmpty || model.isBusy)
+            // Nothing is asked over a question the main window is still waiting on.
+            .disabled(player.queue.isEmpty || model.isBusy || model.confirmation != nil || controller.mainHasSheet)
     }
 }
 

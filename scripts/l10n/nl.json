@@ -294,7 +294,6 @@
   "Click the albums to send": "Klik op de albums die u wilt versturen",
   "Click to close": "Klik om te sluiten",
   "Close": "Sluit",
-  "Close all the panels (⇧F)": "Alle panelen sluiten (⇧F)",
   "Close the large player (V)": "Sluit de grote speler (V)",
   "Collection": "Collectie",
   "Collection locations": "Locaties van de collectie",
@@ -455,7 +454,6 @@
   "Keep the current title": "Huidige titel behouden",
   "Keep working": "Blijf werken",
   "Language": "Taal",
-  "Large player (V)": "Grote speler (V)",
   "Last album": "Laatste album",
   "Last step: covers stored in the folders": "Laatste stap: hoezen opgeslagen in de mappen",
   "Last: %@": "Laatste: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "“%@” verwijderen uit TuneMender",
   "Rename": "Hernoem",
   "Rename…": "Hernoem…",
-  "Reopen the panels (⇧F)": "Panelen opnieuw openen (⇧F)",
   "Replace": "Vervang",
   "Resume": "Hervat",
   "Revert": "Zet terug",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Weer aan het venster koppelen",
   "Detach the player": "Speler loskoppelen",
   "Keep the detached player above other windows": "Losgekoppelde speler boven andere vensters houden",
-  "Mixing — on air": "Mix — on air"
+  "Mixing — on air": "Mix — on air",
+  "Visualization": "Visualisatie",
+  "Scene in this window": "Scène in dit venster",
+  "in place of the page · key V": "in plaats van de pagina · toets V",
+  "Scene in full screen": "Scène in volledig scherm",
+  "on the screen of this window": "op het scherm van dit venster",
+  "New scene window": "Nieuw scènevenster",
+  "free, to put on another screen": "vrij, om op een ander scherm te zetten",
+  "Close the scene windows": "Scènevensters sluiten",
+  "Reopen the scene windows": "Scènevensters opnieuw openen",
+  "Animate the scene preview in the player": "Scènevoorbeeld in de speler animeren"
  }
 }

@@ -294,7 +294,6 @@
   "Click the albums to send": "Göndermek istediğiniz albümlere tıklayın",
   "Click to close": "Kapatmak için tıklayın",
   "Close": "Kapat",
-  "Close all the panels (⇧F)": "Tüm panelleri kapat (⇧F)",
   "Close the large player (V)": "Büyük oynatıcıyı kapat (V)",
   "Collection": "Koleksiyon",
   "Collection locations": "Koleksiyonun konumları",
@@ -455,7 +454,6 @@
   "Keep the current title": "Geçerli adı koru",
   "Keep working": "Çalışmaya devam et",
   "Language": "Dil",
-  "Large player (V)": "Büyük oynatıcı (V)",
   "Last album": "Son albüm",
   "Last step: covers stored in the folders": "Son adım: klasörlere yerleştirilen kapaklar",
   "Last: %@": "Son: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "“%@” öğesini TuneMender’dan kaldır",
   "Rename": "Yeniden adlandır",
   "Rename…": "Yeniden Adlandır…",
-  "Reopen the panels (⇧F)": "Panelleri yeniden aç (⇧F)",
   "Replace": "Değiştir",
   "Resume": "Sürdür",
   "Revert": "Geri al",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Pencereye geri tak",
   "Detach the player": "Oynatıcıyı ayır",
   "Keep the detached player above other windows": "Ayrılmış oynatıcıyı diğer pencerelerin üstünde tut",
-  "Mixing — on air": "Miksleme — on air"
+  "Mixing — on air": "Miksleme — on air",
+  "Visualization": "Görselleştirme",
+  "Scene in this window": "Sahne bu pencerede",
+  "in place of the page · key V": "sayfanın yerinde · V tuşu",
+  "Scene in full screen": "Sahne tam ekranda",
+  "on the screen of this window": "bu pencerenin ekranında",
+  "New scene window": "Yeni sahne penceresi",
+  "free, to put on another screen": "serbest, başka bir ekrana konabilir",
+  "Close the scene windows": "Sahne pencerelerini kapat",
+  "Reopen the scene windows": "Sahne pencerelerini yeniden aç",
+  "Animate the scene preview in the player": "Oynatıcıdaki sahne önizlemesini canlandır"
  }
 }

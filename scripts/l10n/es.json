@@ -294,7 +294,6 @@
   "Click the albums to send": "Haz clic en los álbumes que quieras enviar",
   "Click to close": "Haz clic para cerrar",
   "Close": "Cerrar",
-  "Close all the panels (⇧F)": "Cerrar todos los paneles (⇧F)",
   "Close the large player (V)": "Cerrar el reproductor grande (V)",
   "Collection": "Colección",
   "Collection locations": "Ubicaciones de la colección",
@@ -455,7 +454,6 @@
   "Keep the current title": "Conservar el título actual",
   "Keep working": "Seguir trabajando",
   "Language": "Idioma",
-  "Large player (V)": "Reproductor grande (V)",
   "Last album": "Último álbum",
   "Last step: covers stored in the folders": "Último paso: carátulas guardadas en las carpetas",
   "Last: %@": "Última: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "Quitar “%@” de TuneMender",
   "Rename": "Renombrar",
   "Rename…": "Renombrar…",
-  "Reopen the panels (⇧F)": "Reabrir los paneles (⇧F)",
   "Replace": "Sustituir",
   "Resume": "Reanudar",
   "Revert": "Revertir",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Volver a acoplar a la ventana",
   "Detach the player": "Separar el reproductor",
   "Keep the detached player above other windows": "Mantener el reproductor separado por encima de las demás ventanas",
-  "Mixing — on air": "Mezcla — en el aire"
+  "Mixing — on air": "Mezcla — en el aire",
+  "Visualization": "Visualización",
+  "Scene in this window": "Escena en esta ventana",
+  "in place of the page · key V": "en lugar de la página · tecla V",
+  "Scene in full screen": "Escena a pantalla completa",
+  "on the screen of this window": "en la pantalla de esta ventana",
+  "New scene window": "Nueva ventana de escena",
+  "free, to put on another screen": "libre, para poner en otra pantalla",
+  "Close the scene windows": "Cerrar las ventanas de escena",
+  "Reopen the scene windows": "Volver a abrir las ventanas de escena",
+  "Animate the scene preview in the player": "Animar la vista previa de la escena en el reproductor"
  }
 }

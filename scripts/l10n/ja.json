@@ -263,7 +263,6 @@
   "Click the albums to send": "送信するアルバムをクリックしてください",
   "Click to close": "クリックして閉じる",
   "Close": "閉じる",
-  "Close all the panels (⇧F)": "すべてのパネルを閉じる (⇧F)",
   "Close the large player (V)": "大きなプレーヤーを閉じる（V）",
   "Collection": "コレクション",
   "Collection locations": "コレクションの場所",
@@ -424,7 +423,6 @@
   "Keep the current title": "現在のタイトルをそのまま使う",
   "Keep working": "作業を続ける",
   "Language": "言語",
-  "Large player (V)": "大きなプレーヤー（V）",
   "Last album": "最後のアルバム",
   "Last step: covers stored in the folders": "最後の手順: フォルダに保存されたアートワーク",
   "Last: %@": "最後: %@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "「%@」をTuneMenderから削除",
   "Rename": "名前を変更",
   "Rename…": "名前を変更…",
-  "Reopen the panels (⇧F)": "パネルを再度開く (⇧F)",
   "Replace": "置き換える",
   "Resume": "再開",
   "Revert": "元に戻す",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "ウインドウに戻す",
   "Detach the player": "プレーヤーを切り離す",
   "Keep the detached player above other windows": "切り離したプレーヤーをほかのウインドウより手前に表示",
-  "Mixing — on air": "ミキシング — オンエア"
+  "Mixing — on air": "ミキシング — オンエア",
+  "Visualization": "ビジュアライザ",
+  "Scene in this window": "このウインドウにシーンを表示",
+  "in place of the page · key V": "ページの代わりに表示 · V キー",
+  "Scene in full screen": "シーンをフルスクリーン表示",
+  "on the screen of this window": "このウインドウのあるディスプレイで",
+  "New scene window": "新しいシーンウインドウ",
+  "free, to put on another screen": "自由に動かせて、別のディスプレイに置けます",
+  "Close the scene windows": "シーンウインドウを閉じる",
+  "Reopen the scene windows": "シーンウインドウを開き直す",
+  "Animate the scene preview in the player": "プレーヤー内のシーンプレビューを動かす"
  }
 }

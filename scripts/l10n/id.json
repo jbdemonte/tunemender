@@ -263,7 +263,6 @@
   "Click the albums to send": "Klik album yang akan dikirim",
   "Click to close": "Klik untuk menutup",
   "Close": "Tutup",
-  "Close all the panels (⇧F)": "Tutup semua panel (⇧F)",
   "Close the large player (V)": "Tutup pemutar besar (V)",
   "Collection": "Koleksi",
   "Collection locations": "Lokasi koleksi",
@@ -424,7 +423,6 @@
   "Keep the current title": "Pertahankan judul saat ini",
   "Keep working": "Lanjutkan bekerja",
   "Language": "Bahasa",
-  "Large player (V)": "Pemutar besar (V)",
   "Last album": "Album terakhir",
   "Last step: covers stored in the folders": "Langkah terakhir: sampul disimpan di folder",
   "Last: %@": "Terakhir: %@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "Lepaskan “%@” dari TuneMender",
   "Rename": "Ubah nama",
   "Rename…": "Ubah nama…",
-  "Reopen the panels (⇧F)": "Buka kembali panel (⇧F)",
   "Replace": "Ganti",
   "Resume": "Lanjutkan",
   "Revert": "Kembalikan",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "Pasang kembali ke jendela",
   "Detach the player": "Lepaskan pemutar",
   "Keep the detached player above other windows": "Jaga pemutar yang dilepas tetap di atas jendela lain",
-  "Mixing — on air": "Mixing — on air"
+  "Mixing — on air": "Mixing — on air",
+  "Visualization": "Visualisasi",
+  "Scene in this window": "Adegan di jendela ini",
+  "in place of the page · key V": "menggantikan halaman · tombol V",
+  "Scene in full screen": "Adegan layar penuh",
+  "on the screen of this window": "di layar jendela ini",
+  "New scene window": "Jendela adegan baru",
+  "free, to put on another screen": "bebas, untuk ditaruh di layar lain",
+  "Close the scene windows": "Tutup jendela adegan",
+  "Reopen the scene windows": "Buka kembali jendela adegan",
+  "Animate the scene preview in the player": "Animasikan pratinjau adegan di pemutar"
  }
 }

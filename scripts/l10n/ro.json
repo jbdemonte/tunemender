@@ -325,7 +325,6 @@
   "Click the albums to send": "Faceți clic pe albumele de trimis",
   "Click to close": "Faceți clic pentru a închide",
   "Close": "Închideți",
-  "Close all the panels (⇧F)": "Închide toate panourile (⇧F)",
   "Close the large player (V)": "Închideți playerul mare (V)",
   "Collection": "Colecție",
   "Collection locations": "Locațiile colecției",
@@ -486,7 +485,6 @@
   "Keep the current title": "Păstrează titlul actual",
   "Keep working": "Continuă lucrul",
   "Language": "Limbă",
-  "Large player (V)": "Player mare (V)",
   "Last album": "Ultimul album",
   "Last step: covers stored in the folders": "Ultimul pas: coperți stocate în foldere",
   "Last: %@": "Ultima: %@",
@@ -640,7 +638,6 @@
   "Remove “%@” from TuneMender": "Elimină „%@” din TuneMender",
   "Rename": "Redenumește",
   "Rename…": "Redenumește…",
-  "Reopen the panels (⇧F)": "Redeschide panourile (⇧F)",
   "Replace": "Înlocuiește",
   "Resume": "Reia",
   "Revert": "Restabilește",
@@ -1313,6 +1310,16 @@
   "Attach to the window": "Atașează înapoi la fereastră",
   "Detach the player": "Detașează playerul",
   "Keep the detached player above other windows": "Păstrează playerul detașat deasupra celorlalte ferestre",
-  "Mixing — on air": "Mixaj — în emisie"
+  "Mixing — on air": "Mixaj — în emisie",
+  "Visualization": "Vizualizare",
+  "Scene in this window": "Scenă în această fereastră",
+  "in place of the page · key V": "în locul paginii · tasta V",
+  "Scene in full screen": "Scenă pe tot ecranul",
+  "on the screen of this window": "pe ecranul acestei ferestre",
+  "New scene window": "Fereastră de scenă nouă",
+  "free, to put on another screen": "liberă, de pus pe alt ecran",
+  "Close the scene windows": "Închide ferestrele de scenă",
+  "Reopen the scene windows": "Redeschide ferestrele de scenă",
+  "Animate the scene preview in the player": "Animează previzualizarea scenei în player"
  }
 }

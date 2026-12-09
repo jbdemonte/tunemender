@@ -131,15 +131,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         // The letter, wherever the layout of the keyboard puts it.
         if typed.lowercased() == "l", modifiers.isEmpty || modifiers == .command {
             guard !repeating else { return true }
-            // The detached player keeps its queue in a floating module: the same two keys show or
-            // hide it, wherever the pointer is in the main window.
-            if visual.playerDetached {
-                visual.toggleFlyingQueue()
-                return true
-            }
             let welcome = model.source == nil
                 && (model.library.connected.isEmpty || (model.library.active == nil && model.playlists.playlist(model.playlists.open) == nil))
             if !welcome, !visual.expanded, !visual.stage {
+                // The detached player keeps its queue in a floating module: the same two keys show or hide it.
+                if visual.playerDetached { visual.toggleFlyingQueue(); return true }
                 visual.queueShown.toggle()
                 if visual.queueShown { queueFocus?() }
                 return true
@@ -153,6 +149,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard current != nil, panels || flags.intersection([.option, .control, .shift]).isEmpty else { return false }
         if panels {
             if code == 35 { visual.newPanel() } else { visual.togglePanels() }
+            return true
+        }
+        // Detached, the bar that carried ⌘P has left the window: the key is kept here.
+        if visual.playerDetached, !visual.expanded, modifiers == .command, typed.lowercased() == "p" {
+            if !repeating { toggle() }
             return true
         }
         // The large player and the scenes have their own keys: V, F, S, up, down, Escape.
@@ -813,22 +814,118 @@ struct Scrubber: View {
     }
 }
 
-/// A round button of the player: an icon that lights up under the pointer.
-/// Opens a panel: a floating window that shows the scene, to drag to another screen. Its menu
-/// closes the panels or brings back those of last time.
-struct PanelsButton: View {
-    @EnvironmentObject var visual: Visual
+/// The single button of the visualisations: a small floating window where the scene plays, and a
+/// menu in words. It replaces the three buttons of the large player, the stage and the panels.
+struct SceneButton: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var visual: Visual
+    @State private var shown = false
 
     var body: some View {
-        PlayerButton(icon: "rectangle.on.rectangle", size: 13, tint: visual.panels.isEmpty ? .primary : .brand, help: L("New panel (⇧P)")) { visual.newPanel() }
-            .contextMenu {
-                Button(L("New panel (⇧P)")) { visual.newPanel() }
-                if visual.panels.isEmpty {
-                    if visual.hasSavedPanels { Button(L("Reopen the panels (⇧F)")) { visual.togglePanels() } }
-                } else {
-                    Button(L("Close all the panels (⇧F)")) { visual.closePanels() }
+        Button { shown = true } label: {
+            ZStack {
+                // The small window is drawn 56×40, with its shadow three points off.
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(Color.white.opacity(0.25))
+                    .frame(width: 56, height: 40)
+                    .offset(x: 3, y: 3)
+                VStack(spacing: 0) {
+                    HStack(spacing: 2) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Circle().fill(Color.black.opacity(0.6)).frame(width: 2, height: 2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 8)
+                    .background(Color.white.opacity(0.85))
+                    SceneThumb(width: 50, height: 30)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(width: 56, height: 40, alignment: .top)
+                .background(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
                 }
             }
+            .frame(width: 68, height: 52)
+            .background(visual.panels.isEmpty && !visual.expanded ? Color.clear : Color.brand.opacity(0.18),
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isBusy)
+        .help(L("Visualization"))
+        .accessibilityLabel(L("Visualization"))
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            SceneMenu(visual: visual, shown: $shown)
+        }
+    }
+}
+
+/// The button of the detached player: the drawn icon alone, in a larger square.
+struct DetachButton: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var visual: Visual
+
+    var body: some View {
+        Button { visual.playerDetached = true } label: {
+            DetachIcon()
+                .frame(width: 50, height: 40)
+                .frame(width: 62, height: 52)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isBusy)
+        .help(L("Detach the player"))
+        .accessibilityLabel(L("Detach the player"))
+    }
+}
+
+/// The icon of “detach”: the window open at its top right corner, with an arrow leaving it.
+struct DetachIcon: View {
+    private static let paper = Color(hue: 0.055, saturation: 0.55, brightness: 0.72)
+
+    var body: some View {
+        Canvas { context, _ in
+            // The frame, open from its top right corner around to its right side.
+            var frame = Path()
+            frame.move(to: CGPoint(x: 24, y: 9))
+            frame.addLine(to: CGPoint(x: 10, y: 9))
+            frame.addCurve(to: CGPoint(x: 6, y: 13),
+                           control1: CGPoint(x: 7.791, y: 9), control2: CGPoint(x: 6, y: 10.791))
+            frame.addLine(to: CGPoint(x: 6, y: 32))
+            frame.addCurve(to: CGPoint(x: 10, y: 36),
+                           control1: CGPoint(x: 6, y: 34.209), control2: CGPoint(x: 7.791, y: 36))
+            frame.addLine(to: CGPoint(x: 33, y: 36))
+            frame.addCurve(to: CGPoint(x: 37, y: 32),
+                           control1: CGPoint(x: 35.209, y: 36), control2: CGPoint(x: 37, y: 34.209))
+            frame.addLine(to: CGPoint(x: 37, y: 22))
+            context.stroke(frame, with: .color(.white.opacity(0.8)),
+                           style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
+
+            // The small cover and the line of a title, inside.
+            context.fill(Path(roundedRect: CGRect(x: 13, y: 23, width: 9, height: 9), cornerRadius: 1.5),
+                         with: .color(Self.paper))
+            var line = Path()
+            line.move(to: CGPoint(x: 26, y: 27.5))
+            line.addLine(to: CGPoint(x: 34, y: 27.5))
+            context.stroke(line, with: .color(.white.opacity(0.8)),
+                           style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+
+            // The arrow that leaves through the open corner.
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: 32, y: 4))
+            arrow.addLine(to: CGPoint(x: 44, y: 4))
+            arrow.addLine(to: CGPoint(x: 44, y: 16))
+            arrow.move(to: CGPoint(x: 44, y: 4))
+            arrow.addLine(to: CGPoint(x: 25, y: 23))
+            context.stroke(arrow, with: .color(Color.brand),
+                           style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 50, height: 40)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1005,17 +1102,8 @@ struct PlayerBar: View {
                                 PlayerVolume()
                                 PlayerVolume(sliderWidth: 0)
                             }
-                            PlayerButton(icon: "waveform", tint: visual.expanded ? .brand : .primary,
-                                         help: L("Large player (V)")) { visual.expanded.toggle() }
-                                .disabled(model.isBusy)
-                            PlayerButton(icon: "arrow.up.left.and.arrow.down.right", size: 13,
-                                         help: L("Full screen (F)")) { visual.setStage(true) }
-                                .disabled(model.isBusy)
-                            PanelsButton()
-                                .disabled(model.isBusy)
-                            PlayerButton(icon: "arrow.up.forward.square", size: 13,
-                                         help: L("Detach the player")) { visual.playerDetached = true }
-                                .disabled(model.isBusy)
+                            SceneButton()
+                            DetachButton()
                             PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
                         }
                     }

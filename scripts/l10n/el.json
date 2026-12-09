@@ -294,7 +294,6 @@
   "Click the albums to send": "Κάντε κλικ στα άλμπουμ που θέλετε να στείλετε",
   "Click to close": "Κάντε κλικ για κλείσιμο",
   "Close": "Κλείσιμο",
-  "Close all the panels (⇧F)": "Κλείσιμο όλων των πλαισίων (⇧F)",
   "Close the large player (V)": "Κλείσιμο του μεγάλου player (V)",
   "Collection": "Συλλογή",
   "Collection locations": "Τοποθεσίες της συλλογής",
@@ -455,7 +454,6 @@
   "Keep the current title": "Διατήρηση του τρέχοντος τίτλου",
   "Keep working": "Συνέχεια εργασίας",
   "Language": "Γλώσσα",
-  "Large player (V)": "Μεγάλος player (V)",
   "Last album": "Τελευταίο άλμπουμ",
   "Last step: covers stored in the folders": "Τελευταίο βήμα: αποθήκευση εξωφύλλων στους φακέλους",
   "Last: %@": "Τελευταίο: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "Αφαίρεση του «%@» από το TuneMender",
   "Rename": "Μετονομασία",
   "Rename…": "Μετονομασία…",
-  "Reopen the panels (⇧F)": "Άνοιγμα των πλαισίων ξανά (⇧F)",
   "Replace": "Αντικατάσταση",
   "Resume": "Συνέχιση",
   "Revert": "Επαναφορά",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Επαναφορά στο παράθυρο",
   "Detach the player": "Αποσύνδεση του player",
   "Keep the detached player above other windows": "Διατήρηση του αποσυνδεδεμένου player πάνω από τα άλλα παράθυρα",
-  "Mixing — on air": "Μίξη — on air"
+  "Mixing — on air": "Μίξη — on air",
+  "Visualization": "Οπτικοποίηση",
+  "Scene in this window": "Σκηνή σε αυτό το παράθυρο",
+  "in place of the page · key V": "στη θέση της σελίδας · πλήκτρο V",
+  "Scene in full screen": "Σκηνή σε πλήρη οθόνη",
+  "on the screen of this window": "στην οθόνη αυτού του παραθύρου",
+  "New scene window": "Νέο παράθυρο σκηνής",
+  "free, to put on another screen": "ελεύθερο, για να μπει σε άλλη οθόνη",
+  "Close the scene windows": "Κλείσιμο των παραθύρων σκηνής",
+  "Reopen the scene windows": "Άνοιγμα ξανά των παραθύρων σκηνής",
+  "Animate the scene preview in the player": "Κίνηση στην προεπισκόπηση σκηνής του player"
  }
 }

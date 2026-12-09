@@ -356,7 +356,6 @@
   "Click the albums to send": "Натискайте альбоми, які потрібно надіслати",
   "Click to close": "Натисніть, щоб закрити",
   "Close": "Закрити",
-  "Close all the panels (⇧F)": "Закрити всі панелі (⇧F)",
   "Close the large player (V)": "Закрити великий програвач (V)",
   "Collection": "Колекція",
   "Collection locations": "Розташування колекції",
@@ -517,7 +516,6 @@
   "Keep the current title": "Залишити поточну назву",
   "Keep working": "Продовжити роботу",
   "Language": "Мова",
-  "Large player (V)": "Великий програвач (V)",
   "Last album": "Останній альбом",
   "Last step: covers stored in the folders": "Останній крок: обкладинки, збережені в папках",
   "Last: %@": "Остання: %@",
@@ -671,7 +669,6 @@
   "Remove “%@” from TuneMender": "Вилучити «%@» з TuneMender",
   "Rename": "Перейменувати",
   "Rename…": "Перейменувати…",
-  "Reopen the panels (⇧F)": "Знову відкрити панелі (⇧F)",
   "Replace": "Замінити",
   "Resume": "Відновити",
   "Revert": "Повернути",
@@ -1344,6 +1341,16 @@
   "Attach to the window": "Повернути у вікно",
   "Detach the player": "Відкріпити програвач",
   "Keep the detached player above other windows": "Тримати відкріплений програвач поверх інших вікон",
-  "Mixing — on air": "Мікшування — в ефірі"
+  "Mixing — on air": "Мікшування — в ефірі",
+  "Visualization": "Візуалізація",
+  "Scene in this window": "Сцена в цьому вікні",
+  "in place of the page · key V": "замість сторінки · клавіша V",
+  "Scene in full screen": "Сцена на весь екран",
+  "on the screen of this window": "на екрані цього вікна",
+  "New scene window": "Нове вікно сцени",
+  "free, to put on another screen": "вільне, можна перенести на інший екран",
+  "Close the scene windows": "Закрити вікна сцен",
+  "Reopen the scene windows": "Знову відкрити вікна сцен",
+  "Animate the scene preview in the player": "Анімувати мініатюру сцени у програвачі"
  }
 }

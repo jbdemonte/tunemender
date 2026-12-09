@@ -294,7 +294,6 @@
   "Click the albums to send": "Klicka på albumen som ska skickas",
   "Click to close": "Klicka för att stänga",
   "Close": "Stäng",
-  "Close all the panels (⇧F)": "Stäng alla paneler (⇧F)",
   "Close the large player (V)": "Stäng den stora spelaren (V)",
   "Collection": "Samling",
   "Collection locations": "Samlingens platser",
@@ -455,7 +454,6 @@
   "Keep the current title": "Behåll nuvarande titel",
   "Keep working": "Fortsätt arbeta",
   "Language": "Språk",
-  "Large player (V)": "Stor spelare (V)",
   "Last album": "Sista albumet",
   "Last step: covers stored in the folders": "Sista steget: omslag sparade i mapparna",
   "Last: %@": "Senast: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "Ta bort ”%@” från TuneMender",
   "Rename": "Byt namn",
   "Rename…": "Byt namn …",
-  "Reopen the panels (⇧F)": "Öppna panelerna igen (⇧F)",
   "Replace": "Ersätt",
   "Resume": "Återuppta",
   "Revert": "Återställ",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Fäst i fönstret igen",
   "Detach the player": "Lossa spelaren",
   "Keep the detached player above other windows": "Håll den lossade spelaren ovanför andra fönster",
-  "Mixing — on air": "Mixning — on air"
+  "Mixing — on air": "Mixning — on air",
+  "Visualization": "Visualisering",
+  "Scene in this window": "Scen i det här fönstret",
+  "in place of the page · key V": "i stället för sidan · tangent V",
+  "Scene in full screen": "Scen i helskärm",
+  "on the screen of this window": "på skärmen med det här fönstret",
+  "New scene window": "Nytt scenfönster",
+  "free, to put on another screen": "fritt, att lägga på en annan skärm",
+  "Close the scene windows": "Stäng scenfönstren",
+  "Reopen the scene windows": "Öppna scenfönstren igen",
+  "Animate the scene preview in the player": "Animera scenförhandsvisningen i spelaren"
  }
 }

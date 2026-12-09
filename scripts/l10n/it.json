@@ -294,7 +294,6 @@
   "Click the albums to send": "Clicca sugli album da inviare",
   "Click to close": "Clicca per chiudere",
   "Close": "Chiudi",
-  "Close all the panels (⇧F)": "Chiudi tutti i pannelli (⇧F)",
   "Close the large player (V)": "Chiudi il lettore grande (V)",
   "Collection": "Collezione",
   "Collection locations": "Posizioni della raccolta",
@@ -455,7 +454,6 @@
   "Keep the current title": "Mantieni il titolo attuale",
   "Keep working": "Continua a lavorare",
   "Language": "Lingua",
-  "Large player (V)": "Lettore grande (V)",
   "Last album": "Ultimo album",
   "Last step: covers stored in the folders": "Ultimo passaggio: copertine salvate nelle cartelle",
   "Last: %@": "Ultima: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "Rimuovi “%@” da TuneMender",
   "Rename": "Rinomina",
   "Rename…": "Rinomina…",
-  "Reopen the panels (⇧F)": "Riapri i pannelli (⇧F)",
   "Replace": "Sostituisci",
   "Resume": "Riprendi",
   "Revert": "Ripristina",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Riaggancia alla finestra",
   "Detach the player": "Sgancia il lettore",
   "Keep the detached player above other windows": "Tieni il lettore sganciato sopra le altre finestre",
-  "Mixing — on air": "Mix — in onda"
+  "Mixing — on air": "Mix — in onda",
+  "Visualization": "Visualizzazione",
+  "Scene in this window": "Scena in questa finestra",
+  "in place of the page · key V": "al posto della pagina · tasto V",
+  "Scene in full screen": "Scena a tutto schermo",
+  "on the screen of this window": "sullo schermo di questa finestra",
+  "New scene window": "Nuova finestra di scena",
+  "free, to put on another screen": "libera, da mettere su un altro schermo",
+  "Close the scene windows": "Chiudi le finestre di scena",
+  "Reopen the scene windows": "Riapri le finestre di scena",
+  "Animate the scene preview in the player": "Anima l'anteprima della scena nel lettore"
  }
 }

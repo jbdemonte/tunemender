@@ -1208,6 +1208,9 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
 /// late, and would stay undrawn: it takes the size it is given each time it is laid out, and starts
 /// drawing when it reaches a window.
 final class SceneSurface: MTKView {
+    /// A held surface keeps its last picture and draws nothing more.
+    var held = false
+
     override func layout() {
         super.layout()
         let size = convertToBacking(bounds).size
@@ -1217,7 +1220,7 @@ final class SceneSurface: MTKView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window != nil else { return }
-        isPaused = false
+        isPaused = held
         needsLayout = true
         needsDisplay = true
     }
@@ -1232,6 +1235,8 @@ struct SceneView: NSViewRepresentable {
     var guarded = false
     var sharesClock = false
     var small = false
+    /// A paused scene keeps its last picture and leaves the graphics card alone.
+    var paused = false
 
     func makeCoordinator() -> SceneRenderer { SceneRenderer(visual: visual) }
 
@@ -1242,6 +1247,8 @@ struct SceneView: NSViewRepresentable {
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         view.preferredFramesPerSecond = framesPerSecond
         view.delegate = context.coordinator
+        view.held = paused
+        view.isPaused = paused
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock
@@ -1255,5 +1262,7 @@ struct SceneView: NSViewRepresentable {
         context.coordinator.sharesClock = sharesClock
         context.coordinator.small = small
         view.preferredFramesPerSecond = framesPerSecond
+        (view as? SceneSurface)?.held = paused
+        view.isPaused = paused
     }
 }

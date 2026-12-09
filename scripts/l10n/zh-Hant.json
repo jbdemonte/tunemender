@@ -263,7 +263,6 @@
   "Click the albums to send": "點按要傳送的專輯",
   "Click to close": "點按以關閉",
   "Close": "關閉",
-  "Close all the panels (⇧F)": "關閉所有面板 (⇧F)",
   "Close the large player (V)": "關閉大播放器 (V)",
   "Collection": "收藏",
   "Collection locations": "收藏的位置",
@@ -424,7 +423,6 @@
   "Keep the current title": "保留目前標題",
   "Keep working": "繼續作業",
   "Language": "語言",
-  "Large player (V)": "大播放器 (V)",
   "Last album": "最後一張專輯",
   "Last step: covers stored in the folders": "最後一步：將封面存放於檔案夾中",
   "Last: %@": "最後：%@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "從 TuneMender 移除「%@」",
   "Rename": "重新命名",
   "Rename…": "重新命名…",
-  "Reopen the panels (⇧F)": "重新打開面板 (⇧F)",
   "Replace": "取代",
   "Resume": "繼續",
   "Revert": "還原",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "放回視窗",
   "Detach the player": "分離播放器",
   "Keep the detached player above other windows": "讓分離的播放器保持在其他視窗之上",
-  "Mixing — on air": "混音 — 播放中"
+  "Mixing — on air": "混音 — 播放中",
+  "Visualization": "視覺化",
+  "Scene in this window": "在此視窗顯示場景",
+  "in place of the page · key V": "取代頁面 · V 鍵",
+  "Scene in full screen": "全螢幕顯示場景",
+  "on the screen of this window": "在此視窗所在的顯示器上",
+  "New scene window": "新增場景視窗",
+  "free, to put on another screen": "可自由移動,可放到另一台顯示器",
+  "Close the scene windows": "關閉場景視窗",
+  "Reopen the scene windows": "重新開啟場景視窗",
+  "Animate the scene preview in the player": "讓播放器中的場景預覽動起來"
  }
 }

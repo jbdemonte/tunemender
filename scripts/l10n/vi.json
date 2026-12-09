@@ -263,7 +263,6 @@
   "Click the albums to send": "Nhấp vào các album cần gửi",
   "Click to close": "Nhấp để đóng",
   "Close": "Đóng",
-  "Close all the panels (⇧F)": "Đóng tất cả các bảng (⇧F)",
   "Close the large player (V)": "Đóng trình phát lớn (V)",
   "Collection": "Bộ sưu tập",
   "Collection locations": "Các vị trí của bộ sưu tập",
@@ -424,7 +423,6 @@
   "Keep the current title": "Giữ tên hiện tại",
   "Keep working": "Tiếp tục làm việc",
   "Language": "Ngôn ngữ",
-  "Large player (V)": "Trình phát lớn (V)",
   "Last album": "Album cuối cùng",
   "Last step: covers stored in the folders": "Bước cuối: ảnh bìa được lưu trong các thư mục",
   "Last: %@": "Gần nhất: %@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "Gỡ “%@” khỏi TuneMender",
   "Rename": "Đổi tên",
   "Rename…": "Đổi tên…",
-  "Reopen the panels (⇧F)": "Mở lại các bảng (⇧F)",
   "Replace": "Thay thế",
   "Resume": "Tiếp tục",
   "Revert": "Hoàn nguyên",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "Gắn lại vào cửa sổ",
   "Detach the player": "Tách trình phát",
   "Keep the detached player above other windows": "Giữ trình phát đã tách phía trên các cửa sổ khác",
-  "Mixing — on air": "Mixing — on air"
+  "Mixing — on air": "Mixing — on air",
+  "Visualization": "Hình ảnh hóa",
+  "Scene in this window": "Cảnh trong cửa sổ này",
+  "in place of the page · key V": "thay cho trang · phím V",
+  "Scene in full screen": "Cảnh toàn màn hình",
+  "on the screen of this window": "trên màn hình của cửa sổ này",
+  "New scene window": "Cửa sổ cảnh mới",
+  "free, to put on another screen": "tự do, có thể đặt sang màn hình khác",
+  "Close the scene windows": "Đóng các cửa sổ cảnh",
+  "Reopen the scene windows": "Mở lại các cửa sổ cảnh",
+  "Animate the scene preview in the player": "Tạo chuyển động cho bản xem trước cảnh trong trình phát"
  }
 }

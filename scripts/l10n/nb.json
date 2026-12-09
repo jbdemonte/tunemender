@@ -294,7 +294,6 @@
   "Click the albums to send": "Klikk på albumene som skal sendes",
   "Click to close": "Klikk for å lukke",
   "Close": "Lukk",
-  "Close all the panels (⇧F)": "Lukk alle paneler (⇧F)",
   "Close the large player (V)": "Lukk den store spilleren (V)",
   "Collection": "Samling",
   "Collection locations": "Samlingens plasseringer",
@@ -455,7 +454,6 @@
   "Keep the current title": "Behold gjeldende tittel",
   "Keep working": "Fortsett arbeidet",
   "Language": "Språk",
-  "Large player (V)": "Stor spiller (V)",
   "Last album": "Siste album",
   "Last step: covers stored in the folders": "Siste trinn: omslag lagret i mappene",
   "Last: %@": "Sist: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "Fjern «%@» fra TuneMender",
   "Rename": "Gi nytt navn",
   "Rename…": "Gi nytt navn …",
-  "Reopen the panels (⇧F)": "Åpne panelene igjen (⇧F)",
   "Replace": "Erstatt",
   "Resume": "Fortsett",
   "Revert": "Tilbakestill",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Fest til vinduet igjen",
   "Detach the player": "Løsne spilleren",
   "Keep the detached player above other windows": "Hold den løsnede spilleren over andre vinduer",
-  "Mixing — on air": "Miksing — on air"
+  "Mixing — on air": "Miksing — on air",
+  "Visualization": "Visualisering",
+  "Scene in this window": "Scene i dette vinduet",
+  "in place of the page · key V": "i stedet for siden · tast V",
+  "Scene in full screen": "Scene i fullskjerm",
+  "on the screen of this window": "på skjermen til dette vinduet",
+  "New scene window": "Nytt scenevindu",
+  "free, to put on another screen": "fritt, til å legge på en annen skjerm",
+  "Close the scene windows": "Lukk scenevinduene",
+  "Reopen the scene windows": "Åpne scenevinduene igjen",
+  "Animate the scene preview in the player": "Animer sceneforhåndsvisningen i spilleren"
  }
 }

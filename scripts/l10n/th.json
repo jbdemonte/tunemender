@@ -263,7 +263,6 @@
   "Click the albums to send": "คลิกอัลบั้มที่จะส่ง",
   "Click to close": "คลิกเพื่อปิด",
   "Close": "ปิด",
-  "Close all the panels (⇧F)": "ปิดแผงทั้งหมด (⇧F)",
   "Close the large player (V)": "ปิดเครื่องเล่นขนาดใหญ่ (V)",
   "Collection": "คอลเลกชัน",
   "Collection locations": "ตำแหน่งของคอลเลกชัน",
@@ -424,7 +423,6 @@
   "Keep the current title": "ใช้ชื่อปัจจุบันต่อไป",
   "Keep working": "ทำงานต่อ",
   "Language": "ภาษา",
-  "Large player (V)": "เครื่องเล่นขนาดใหญ่ (V)",
   "Last album": "อัลบั้มสุดท้าย",
   "Last step: covers stored in the folders": "ขั้นตอนสุดท้าย: จัดเก็บปกในโฟลเดอร์",
   "Last: %@": "ล่าสุด: %@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "นำ “%@” ออกจาก TuneMender",
   "Rename": "เปลี่ยนชื่อ",
   "Rename…": "เปลี่ยนชื่อ…",
-  "Reopen the panels (⇧F)": "เปิดแผงอีกครั้ง (⇧F)",
   "Replace": "แทนที่",
   "Resume": "ทำต่อ",
   "Revert": "ย้อนกลับ",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "นำกลับเข้าหน้าต่าง",
   "Detach the player": "แยกตัวเล่นออก",
   "Keep the detached player above other windows": "ให้ตัวเล่นที่แยกออกอยู่เหนือหน้าต่างอื่น",
-  "Mixing — on air": "การมิกซ์ — ออนแอร์"
+  "Mixing — on air": "การมิกซ์ — ออนแอร์",
+  "Visualization": "ภาพประกอบเสียง",
+  "Scene in this window": "ฉากในหน้าต่างนี้",
+  "in place of the page · key V": "แทนที่หน้า · ปุ่ม V",
+  "Scene in full screen": "ฉากเต็มหน้าจอ",
+  "on the screen of this window": "บนจอของหน้าต่างนี้",
+  "New scene window": "หน้าต่างฉากใหม่",
+  "free, to put on another screen": "อิสระ วางบนจออื่นได้",
+  "Close the scene windows": "ปิดหน้าต่างฉาก",
+  "Reopen the scene windows": "เปิดหน้าต่างฉากอีกครั้ง",
+  "Animate the scene preview in the player": "ให้ตัวอย่างฉากในตัวเล่นเคลื่อนไหว"
  }
 }

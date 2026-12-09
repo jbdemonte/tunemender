@@ -337,6 +337,7 @@ struct GeneralSettings: View {
     @AppStorage(AppLanguage.key) private var language = ""
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
+    @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
 
     /// Where the ffmpeg in use comes from, in words.
     private static func origin(_ converter: Converter) -> String {
@@ -415,6 +416,7 @@ struct GeneralSettings: View {
                 }
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
+                Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
             } header: { Text(L("Player")) } footer: {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }

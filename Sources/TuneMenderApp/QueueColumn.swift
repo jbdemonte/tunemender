@@ -60,13 +60,7 @@ struct QueueColumn: View {
         }
         .onChange(of: player.lineup.ids, initial: true) { old, ids in
             total = player.queue.reduce(0) { $0 + Double($1.lengthMilliseconds) / 1000 }
-            let previous = keyboard.selection.cursor.flatMap { old.firstIndex(of: $0) }
-            let valid = Set(ids)
-            keyboard.selection.retain(valid)
-            if keyboard.selection.cursor == nil, keyboard.selection.ids.isEmpty, let previous,
-               let neighbor = old[previous...].first(where: valid.contains) ?? old[..<previous].last(where: valid.contains) {
-                keyboard.selection.choose(neighbor, in: ids)
-            }
+            keyboard.reconcile(old: old, ids: ids)
         }
     }
 
@@ -401,6 +395,18 @@ final class QueueKeyboard: ObservableObject {
     weak var model: AppModel?
     weak var player: Player?
     private var mouse: Any?
+
+    /// After the queue changed: what is gone leaves the selection, and the row next to a removed cursor takes it,
+    /// so that the arrows go on from there and not from the top.
+    func reconcile(old: [UUID], ids: [UUID]) {
+        let previous = selection.cursor.flatMap { old.firstIndex(of: $0) }
+        let valid = Set(ids)
+        selection.retain(valid)
+        if selection.cursor == nil, selection.ids.isEmpty, let previous,
+           let neighbor = old[previous...].first(where: valid.contains) ?? old[..<previous].last(where: valid.contains) {
+            selection.choose(neighbor, in: ids)
+        }
+    }
 
     func startMouseMonitor() {
         guard mouse == nil else { return }

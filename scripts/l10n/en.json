@@ -236,6 +236,16 @@
   "Attach to the window": "Attach to the window",
   "Detach the player": "Detach the player",
   "Keep the detached player above other windows": "Keep the detached player above other windows",
-  "Mixing — on air": "Mixing — on air"
+  "Mixing — on air": "Mixing — on air",
+  "Visualization": "Visualization",
+  "Scene in this window": "Scene in this window",
+  "in place of the page · key V": "in place of the page · key V",
+  "Scene in full screen": "Scene in full screen",
+  "on the screen of this window": "on the screen of this window",
+  "New scene window": "New scene window",
+  "free, to put on another screen": "free, to put on another screen",
+  "Close the scene windows": "Close the scene windows",
+  "Reopen the scene windows": "Reopen the scene windows",
+  "Animate the scene preview in the player": "Animate the scene preview in the player"
  }
 }

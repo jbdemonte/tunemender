@@ -294,7 +294,6 @@
   "Click the albums to send": "Kattintson a küldendő albumokra",
   "Click to close": "Kattintson a bezáráshoz",
   "Close": "Bezárás",
-  "Close all the panels (⇧F)": "Összes panel bezárása (⇧F)",
   "Close the large player (V)": "A nagy lejátszó bezárása (V)",
   "Collection": "Gyűjtemény",
   "Collection locations": "A gyűjtemény helyei",
@@ -455,7 +454,6 @@
   "Keep the current title": "Jelenlegi cím megtartása",
   "Keep working": "Munka folytatása",
   "Language": "Nyelv",
-  "Large player (V)": "Nagy lejátszó (V)",
   "Last album": "Utolsó album",
   "Last step: covers stored in the folders": "Utolsó lépés: a mappákban tárolt borítók",
   "Last: %@": "Utolsó: %@",
@@ -609,7 +607,6 @@
   "Remove “%@” from TuneMender": "„%@” eltávolítása a TuneMenderből",
   "Rename": "Átnevezés",
   "Rename…": "Átnevezés…",
-  "Reopen the panels (⇧F)": "Panelek újranyitása (⇧F)",
   "Replace": "Csere",
   "Resume": "Folytatás",
   "Revert": "Visszaállítás",
@@ -1282,6 +1279,16 @@
   "Attach to the window": "Visszacsatolás az ablakhoz",
   "Detach the player": "Lejátszó leválasztása",
   "Keep the detached player above other windows": "A leválasztott lejátszó maradjon a többi ablak fölött",
-  "Mixing — on air": "Keverés — on air"
+  "Mixing — on air": "Keverés — on air",
+  "Visualization": "Vizualizáció",
+  "Scene in this window": "Jelenet ebben az ablakban",
+  "in place of the page · key V": "az oldal helyén · V billentyű",
+  "Scene in full screen": "Jelenet teljes képernyőn",
+  "on the screen of this window": "ennek az ablaknak a képernyőjén",
+  "New scene window": "Új jelenetablak",
+  "free, to put on another screen": "szabad, másik képernyőre tehető",
+  "Close the scene windows": "Jelenetablakok bezárása",
+  "Reopen the scene windows": "Jelenetablakok újranyitása",
+  "Animate the scene preview in the player": "Jelenet előnézetének animálása a lejátszóban"
  }
 }

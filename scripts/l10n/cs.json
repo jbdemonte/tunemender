@@ -356,7 +356,6 @@
   "Click the albums to send": "Klikněte na alba k odeslání",
   "Click to close": "Kliknutím zavřete",
   "Close": "Zavřít",
-  "Close all the panels (⇧F)": "Zavřít všechny panely (⇧F)",
   "Close the large player (V)": "Zavřít velký přehrávač (V)",
   "Collection": "Sbírka",
   "Collection locations": "Umístění sbírky",
@@ -517,7 +516,6 @@
   "Keep the current title": "Ponechat současný název",
   "Keep working": "Pokračovat v práci",
   "Language": "Jazyk",
-  "Large player (V)": "Velký přehrávač (V)",
   "Last album": "Poslední album",
   "Last step: covers stored in the folders": "Poslední krok: obaly uložené ve složkách",
   "Last: %@": "Poslední: %@",
@@ -671,7 +669,6 @@
   "Remove “%@” from TuneMender": "Odebrat „%@“ z TuneMender",
   "Rename": "Přejmenovat",
   "Rename…": "Přejmenovat…",
-  "Reopen the panels (⇧F)": "Znovu otevřít panely (⇧F)",
   "Replace": "Nahradit",
   "Resume": "Pokračovat",
   "Revert": "Vrátit",
@@ -1344,6 +1341,16 @@
   "Attach to the window": "Připojit k oknu",
   "Detach the player": "Odpojit přehrávač",
   "Keep the detached player above other windows": "Držet odpojený přehrávač nad ostatními okny",
-  "Mixing — on air": "Mixování — on air"
+  "Mixing — on air": "Mixování — on air",
+  "Visualization": "Vizualizace",
+  "Scene in this window": "Scéna v tomto okně",
+  "in place of the page · key V": "místo stránky · klávesa V",
+  "Scene in full screen": "Scéna na celou obrazovku",
+  "on the screen of this window": "na obrazovce tohoto okna",
+  "New scene window": "Nové okno scény",
+  "free, to put on another screen": "volné, lze dát na jinou obrazovku",
+  "Close the scene windows": "Zavřít okna scén",
+  "Reopen the scene windows": "Znovu otevřít okna scén",
+  "Animate the scene preview in the player": "Animovat náhled scény v přehrávači"
  }
 }

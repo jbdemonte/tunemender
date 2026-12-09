@@ -263,7 +263,6 @@
   "Click the albums to send": "보낼 앨범을 클릭하십시오",
   "Click to close": "클릭하여 닫기",
   "Close": "닫기",
-  "Close all the panels (⇧F)": "모든 패널 닫기 (⇧F)",
   "Close the large player (V)": "큰 플레이어 닫기 (V)",
   "Collection": "컬렉션",
   "Collection locations": "컬렉션 위치",
@@ -424,7 +423,6 @@
   "Keep the current title": "현재 제목 유지",
   "Keep working": "계속 작업",
   "Language": "언어",
-  "Large player (V)": "큰 플레이어 (V)",
   "Last album": "마지막 앨범",
   "Last step: covers stored in the folders": "마지막 단계: 폴더에 커버 저장",
   "Last: %@": "마지막: %@",
@@ -578,7 +576,6 @@
   "Remove “%@” from TuneMender": "TuneMender에서 “%@” 제거",
   "Rename": "이름 변경",
   "Rename…": "이름 변경…",
-  "Reopen the panels (⇧F)": "패널 다시 열기 (⇧F)",
   "Replace": "대체",
   "Resume": "계속",
   "Revert": "되돌리기",
@@ -1251,6 +1248,16 @@
   "Attach to the window": "윈도우에 다시 붙이기",
   "Detach the player": "플레이어 분리",
   "Keep the detached player above other windows": "분리된 플레이어를 다른 윈도우 위에 유지",
-  "Mixing — on air": "믹싱 — 온에어"
+  "Mixing — on air": "믹싱 — 온에어",
+  "Visualization": "시각화",
+  "Scene in this window": "이 윈도우에 장면 표시",
+  "in place of the page · key V": "페이지 자리에 표시 · V 키",
+  "Scene in full screen": "장면 전체 화면",
+  "on the screen of this window": "이 윈도우가 있는 화면에서",
+  "New scene window": "새 장면 윈도우",
+  "free, to put on another screen": "자유롭게 옮겨 다른 화면에 둘 수 있음",
+  "Close the scene windows": "장면 윈도우 닫기",
+  "Reopen the scene windows": "장면 윈도우 다시 열기",
+  "Animate the scene preview in the player": "플레이어의 장면 미리보기에 움직임 표시"
  }
 }
