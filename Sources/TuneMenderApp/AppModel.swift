@@ -286,6 +286,8 @@ final class AppModel: ObservableObject {
     let playlists = Playlists()
     lazy var browserLibrary = MusicBrowserLibrary(library, playlists)
     let booth = Booth()
+    /// The media keys, the headsets and the Control Centre: they command the player and show its track.
+    private(set) var nowPlaying: NowPlaying!
     /// The albums being sent to the drive, behind the window.
     let transfer = TransferQueue()
     @Published var sort = AlbumSort(rawValue: UserDefaults.standard.string(forKey: "albumSort") ?? "") ?? .name {
@@ -636,6 +638,8 @@ final class AppModel: ObservableObject {
                 if self.converter.map({ !FileManager.default.isExecutableFile(atPath: $0.ffmpeg.path) }) ?? true { self.detectConverter() }
             }
         })
+        // The media keys, the headsets and the Control Centre are told of the player from here on.
+        nowPlaying = NowPlaying(player: player, booth: booth)
     }
 
     /// Decides the launch, once: the ordinary one, or the player alone in front of a window nobody sees.

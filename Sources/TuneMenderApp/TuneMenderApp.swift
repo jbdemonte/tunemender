@@ -101,6 +101,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The menu of the icon in the Dock: what is playing, and the transport, without opening the window.
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        MainActor.assumeIsolated { dockMenu() }
+    }
+
+    /// Built at each call, as the system asks for it: what the player shows at that instant.
+    @MainActor
+    private func dockMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        guard let model = AppModel.current else { return menu }
+        let player = model.player
+        // The same guards as the media keys: nothing without a track, during a blocking job, or
+        // while the booth is on air.
+        let ready = dockReady
+        if let track = player.current {
+            let title = track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title
+            let item = NSMenuItem(title: track.artist.isEmpty ? title : "\(title) — \(track.artist)",
+                                  action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        let play = NSMenuItem(title: player.isPlaying ? L("Pause") : L("Play"),
+                              action: #selector(togglePlayback(_:)), keyEquivalent: "")
+        play.target = self
+        play.isEnabled = ready
+        menu.addItem(play)
+        let next = NSMenuItem(title: L("Next track"), action: #selector(nextTrack(_:)), keyEquivalent: "")
+        next.target = self
+        next.isEnabled = ready && player.hasNext
+        menu.addItem(next)
+        let previous = NSMenuItem(title: L("Previous track"), action: #selector(previousTrack(_:)), keyEquivalent: "")
+        previous.target = self
+        previous.isEnabled = ready
+        menu.addItem(previous)
+        return menu
+    }
+
+    /// Looked at again when a line is chosen: the menu may have stayed open while things changed.
+    @MainActor
+    private var dockReady: Bool {
+        guard let model = AppModel.current else { return false }
+        return model.player.current != nil && !(model.isBusy && model.progress?.keepsPlaying != true) && !model.booth.onAir
+    }
+
+    /// The Play or Pause line of the Dock menu.
+    @objc private func togglePlayback(_ sender: Any?) {
+        MainActor.assumeIsolated { if dockReady { AppModel.current?.player.toggle() } }
+    }
+
+    /// The Next track line of the Dock menu.
+    @objc private func nextTrack(_ sender: Any?) {
+        MainActor.assumeIsolated {
+            guard dockReady, let player = AppModel.current?.player, player.hasNext else { return }
+            player.next()
+        }
+    }
+
+    /// The Previous track line of the Dock menu.
+    @objc private func previousTrack(_ sender: Any?) {
+        MainActor.assumeIsolated { if dockReady { AppModel.current?.player.previous() } }
+    }
+
     /// Alone, the player is the application: closing every window does not quit it.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         MainActor.assumeIsolated { !(AppModel.current?.player.visual.solo ?? false) }
