@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Åbn scenevinduerne igen",
   "Animate the scene preview in the player": "Animer sceneeksemplet i afspilleren",
   "Close the scene window": "Luk scenevinduet",
-  "Close the scene windows (%@)": "Luk scenevinduerne (%@)"
+  "Close the scene windows (%@)": "Luk scenevinduerne (%@)",
+  "A job is running: open the files again once it is done.": "Et job kører: åbn filerne igen, når det er færdigt.",
+  "Not found and left out: %@": "Ikke fundet og udeladt: %@",
+  "This playlist could not be read: %@": "Denne playliste kunne ikke læses: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender afspiller ikke dette format endnu: %@"
  }
 }

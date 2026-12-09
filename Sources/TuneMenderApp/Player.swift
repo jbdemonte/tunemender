@@ -11,6 +11,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var successor: PlayQueue.Next?
     private var wantsPlayback = false
     private var workshopQueue = false
+    /// Files opened from the Finder while they are in the queue: ejecting a drive must stop them too.
+    private(set) var finderURLs: Set<URL> = []
+    /// Looked up in the queue as it is now: a queue made anew from the collection holds none of them.
+    var playsFinderFiles: Bool { !finderURLs.isEmpty && queue.contains { finderURLs.contains($0.url) } }
     @Published private(set) var albumFolder: URL?
     /// Id of the library album being played, when it does not come from the card.
     @Published private(set) var libraryAlbumID: String?
@@ -89,6 +93,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var request = 0
     /// Bigger files are not kept in memory.
     private static let preloadLimit: Int64 = 250_000_000
+
+    /// The size of the file, asked of the disk when the track does not know it yet (opened from the Finder).
+    private static func fileSize(of track: Track) -> Int64 {
+        guard track.fileSize == 0 else { return track.fileSize }
+        return Int64((try? track.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+    }
 
     /// The left and right arrows move within the track being played.
     private var keys: Any?
@@ -228,6 +238,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func isCurrent(_ url: URL) -> Bool { current?.url == url }
 
+    /// Takes what was read for a file opened from the Finder, wherever its occurrences sit in the queue.
+    /// The audio is never restarted, and a file that has left the queue is left alone.
+    func refresh(_ track: Track) {
+        guard let old = lineup.tracks.first(where: { $0.url == track.url }) else { return }
+        let merged = OpenedFiles.enriched(old, title: track.title, artist: track.artist, album: track.album,
+                                          lengthMilliseconds: track.lengthMilliseconds, fileSize: track.fileSize)
+        lineup.refresh(merged)
+        if isCurrent(track) { refreshAlbum() }
+    }
+
     // MARK: The queue, changed while it plays
 
     /// Puts `tracks` right after the one being played, or starts them when nothing plays.
@@ -271,6 +291,31 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func playNow(_ list: [LibraryTrack]) {
         insert(list, at: queue.isEmpty ? 0 : index + 1, playNext: true, startNow: true, workshop: true)
+    }
+
+    /// Adds files opened from the Finder at the end of the queue, then starts the first of them.
+    /// Nothing already queued is moved, and the booth on air keeps the sound: the files then wait.
+    func openFiles(_ tracks: [Track]) {
+        guard !tracks.isEmpty else { return }
+        let empty = queue.isEmpty
+        let first = empty ? 0 : queue.count
+        let oldCover = cover ?? albumFolder.flatMap { AppModel.current?.thumbnails[$0] }
+        if empty {
+            lineup = PlayQueue(shuffled: shuffles)
+            workshopQueue = false
+        }
+        lineup.insert(tracks, at: first)
+        mixed = true
+        cover = oldCover
+        libraryAlbumID = "queue"
+        albumFolder = nil
+        finderURLs.formUnion(tracks.map(\.url))
+        guard AppModel.current?.booth.onAir != true else {
+            // The booth has the sound: the files wait in the queue, and nothing is started for later.
+            updateSuccessor()
+            return
+        }
+        start(at: first)
     }
 
     func remove(at target: Int, byHand: Bool = false) {
@@ -348,6 +393,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             begin(url, data: data)
             return
         }
+        // Too large to be kept in memory: read by URL, without the whole file in the way. A track opened
+        // from the Finder has no size yet, so the disk is asked before deciding.
+        if Player.fileSize(of: queue[newIndex]) > Player.preloadLimit {
+            isLoading = false
+            begin(url, data: nil)
+            return
+        }
         // Not fetched ahead: read it off the main thread, the window stays alive meanwhile.
         isLoading = true
         starting = Task {
@@ -390,9 +442,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private static func hint(_ url: URL) -> String? {
         switch url.pathExtension.lowercased() {
         case "mp3": return AVFileType.mp3.rawValue
-        case "m4a", "aac", "mp4": return AVFileType.m4a.rawValue
+        // A raw .aac is not an M4A: nothing is said, and the decoder recognises it.
+        case "m4a", "mp4": return AVFileType.m4a.rawValue
         case "flac": return "org.xiph.flac"
-        case "wav": return AVFileType.wav.rawValue
+        case "wav", "wave": return AVFileType.wav.rawValue
+        case "aif", "aiff": return AVFileType.aiff.rawValue
+        case "aifc": return AVFileType.aifc.rawValue
+        case "caf": return AVFileType.caf.rawValue
         default: return nil
         }
     }
@@ -500,7 +556,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         wantedFiles = keep
         loaded = loaded.filter { keep.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
-        for track in wanted where loaded[track.url] == nil && !fetching.contains(track.url) && track.fileSize <= Player.preloadLimit {
+        for track in wanted where loaded[track.url] == nil && !fetching.contains(track.url) && Player.fileSize(of: track) <= Player.preloadLimit {
             let url = track.url
             fetching.insert(url)
             fetches[url] = Task {
@@ -598,6 +654,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         starting?.cancel(); starting = nil
         fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
+        finderURLs.removeAll()
         lineup = PlayQueue(shuffled: shuffles)
         workshopQueue = false
         successor = nil

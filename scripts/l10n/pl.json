@@ -1352,6 +1352,10 @@
   "Reopen the scene windows": "Otwórz ponownie okna scen",
   "Animate the scene preview in the player": "Animuj podgląd sceny w odtwarzaczu",
   "Close the scene window": "Zamknij okno sceny",
-  "Close the scene windows (%@)": "Zamknij okna scen (%@)"
+  "Close the scene windows (%@)": "Zamknij okna scen (%@)",
+  "A job is running: open the files again once it is done.": "Trwa zadanie: otwórz pliki ponownie, gdy się zakończy.",
+  "Not found and left out: %@": "Nie znaleziono i pominięto: %@",
+  "This playlist could not be read: %@": "Nie udało się odczytać tej playlisty: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender nie odtwarza jeszcze tego formatu: %@"
  }
 }

@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Riapri le finestre di scena",
   "Animate the scene preview in the player": "Anima l'anteprima della scena nel lettore",
   "Close the scene window": "Chiudi la finestra di scena",
-  "Close the scene windows (%@)": "Chiudi le finestre di scena (%@)"
+  "Close the scene windows (%@)": "Chiudi le finestre di scena (%@)",
+  "A job is running: open the files again once it is done.": "È in corso un lavoro: riapri i file quando sarà terminato.",
+  "Not found and left out: %@": "Non trovate e lasciate fuori: %@",
+  "This playlist could not be read: %@": "Impossibile leggere questa playlist: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender non riproduce ancora questo formato: %@"
  }
 }

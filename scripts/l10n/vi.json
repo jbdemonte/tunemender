@@ -1259,6 +1259,10 @@
   "Reopen the scene windows": "Mở lại các cửa sổ cảnh",
   "Animate the scene preview in the player": "Tạo chuyển động cho bản xem trước cảnh trong trình phát",
   "Close the scene window": "Đóng cửa sổ cảnh",
-  "Close the scene windows (%@)": "Đóng các cửa sổ cảnh (%@)"
+  "Close the scene windows (%@)": "Đóng các cửa sổ cảnh (%@)",
+  "A job is running: open the files again once it is done.": "Một tác vụ đang chạy: hãy mở lại các tệp khi tác vụ xong.",
+  "Not found and left out: %@": "Không tìm thấy và bị bỏ qua: %@",
+  "This playlist could not be read: %@": "Không đọc được danh sách phát này: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender chưa phát được định dạng này: %@"
  }
 }

@@ -6,6 +6,9 @@ import TuneMenderCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clicks: Any?
+    /// The lots of files the Finder hands over, kept in order: one is developed at a time.
+    private var pending: [[URL]] = []
+    private var expanding = false
 
     /// A click outside the text being typed ends the typing: a search field kept the keyboard
     /// after a click on an album, and the keys of the player went to it.
@@ -16,6 +19,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 window.makeFirstResponder(nil)
             }
             return event
+        }
+        // A lot that waited for the model is taken now.
+        MainActor.assumeIsolated { expandNext() }
+        #if DEBUG
+        // TUNEMENDER_OPEN_FILES=<path>:<path> is handled as a lot received from the Finder.
+        if let list = ProcessInfo.processInfo.environment["TUNEMENDER_OPEN_FILES"], !list.isEmpty {
+            let urls = list.split(separator: ":").map { URL(fileURLWithPath: String($0)) }
+            MainActor.assumeIsolated { enqueue(urls) }
+        }
+        #endif
+    }
+
+    /// Files opened from the Finder, now or while the application was starting.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // AppKit calls this on the main thread.
+        MainActor.assumeIsolated { enqueue(urls) }
+    }
+
+    @MainActor
+    private func enqueue(_ urls: [URL]) {
+        pending.append(urls)
+        expandNext()
+    }
+
+    /// Develops the oldest lot off the main thread, then hands it to the model, on the main thread.
+    /// A slow lot cannot be passed by the next one.
+    @MainActor
+    private func expandNext() {
+        guard !expanding, !pending.isEmpty else { return }
+        expanding = true
+        let urls = pending.removeFirst()
+        Task { @MainActor in
+            let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
+            guard let model = AppModel.current else {
+                // The model is not born yet: the lot waits for the scene to be made.
+                pending.insert(urls, at: 0)
+                expanding = false
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                expandNext()
+                return
+            }
+            model.receive(batch)
+            NSApp.activate(ignoringOtherApps: true)
+            expanding = false
+            expandNext()
         }
     }
 
@@ -762,7 +810,7 @@ struct ContentView: View {
 
     private var content: some View {
         Group {
-            if model.source == nil, library.connected.isEmpty { WelcomeView() } else {
+            if model.source == nil, library.connected.isEmpty, model.player.current == nil { WelcomeView() } else {
                 VStack(spacing: 0) {
                     // A job that only reads leaves the player bar free: pause, next, previous still work.
                     // What lies under the panel is frozen; the panel itself and the player bar are not.

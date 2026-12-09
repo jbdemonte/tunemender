@@ -248,6 +248,10 @@
   "Reopen the scene windows": "Reopen the scene windows",
   "Animate the scene preview in the player": "Animate the scene preview in the player",
   "Close the scene window": "Close the scene window",
-  "Close the scene windows (%@)": "Close the scene windows (%@)"
+  "Close the scene windows (%@)": "Close the scene windows (%@)",
+  "A job is running: open the files again once it is done.": "A job is running: open the files again once it is done.",
+  "Not found and left out: %@": "Not found and left out: %@",
+  "This playlist could not be read: %@": "This playlist could not be read: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender does not play this format yet: %@"
  }
 }

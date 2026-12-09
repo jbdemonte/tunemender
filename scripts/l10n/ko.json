@@ -1259,6 +1259,10 @@
   "Reopen the scene windows": "장면 윈도우 다시 열기",
   "Animate the scene preview in the player": "플레이어의 장면 미리보기에 움직임 표시",
   "Close the scene window": "장면 윈도우 닫기",
-  "Close the scene windows (%@)": "장면 윈도우 닫기 (%@)"
+  "Close the scene windows (%@)": "장면 윈도우 닫기 (%@)",
+  "A job is running: open the files again once it is done.": "작업이 진행 중입니다. 끝난 뒤 파일을 다시 여십시오.",
+  "Not found and left out: %@": "찾을 수 없어 제외됨: %@",
+  "This playlist could not be read: %@": "이 재생목록을 읽을 수 없습니다: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender는 아직 이 포맷을 재생하지 못합니다: %@"
  }
 }

@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Jelenetablakok újranyitása",
   "Animate the scene preview in the player": "Jelenet előnézetének animálása a lejátszóban",
   "Close the scene window": "Jelenetablak bezárása",
-  "Close the scene windows (%@)": "Jelenetablakok bezárása (%@)"
+  "Close the scene windows (%@)": "Jelenetablakok bezárása (%@)",
+  "A job is running: open the files again once it is done.": "Egy feladat fut: nyissa meg újra a fájlokat, amikor befejeződött.",
+  "Not found and left out: %@": "Nem található, kihagyva: %@",
+  "This playlist could not be read: %@": "Ezt a lejátszási listát nem sikerült beolvasni: %@",
+  "TuneMender does not play this format yet: %@": "A TuneMender még nem játssza le ezt a formátumot: %@"
  }
 }

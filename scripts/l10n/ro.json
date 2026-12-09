@@ -1321,6 +1321,10 @@
   "Reopen the scene windows": "Redeschide ferestrele de scenă",
   "Animate the scene preview in the player": "Animează previzualizarea scenei în player",
   "Close the scene window": "Închide fereastra de scenă",
-  "Close the scene windows (%@)": "Închide ferestrele de scenă (%@)"
+  "Close the scene windows (%@)": "Închide ferestrele de scenă (%@)",
+  "A job is running: open the files again once it is done.": "O sarcină este în curs: deschide din nou fișierele după ce se termină.",
+  "Not found and left out: %@": "Negăsite și lăsate deoparte: %@",
+  "This playlist could not be read: %@": "Acest playlist nu a putut fi citit: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender nu redă încă acest format: %@"
  }
 }

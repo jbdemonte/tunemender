@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Sahne pencerelerini yeniden aç",
   "Animate the scene preview in the player": "Oynatıcıdaki sahne önizlemesini canlandır",
   "Close the scene window": "Sahne penceresini kapat",
-  "Close the scene windows (%@)": "Sahne pencerelerini kapat (%@)"
+  "Close the scene windows (%@)": "Sahne pencerelerini kapat (%@)",
+  "A job is running: open the files again once it is done.": "Bir iş sürüyor: bittiğinde dosyaları yeniden açın.",
+  "Not found and left out: %@": "Bulunamadı ve dışarıda bırakıldı: %@",
+  "This playlist could not be read: %@": "Bu çalma listesi okunamadı: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender bu biçimi henüz çalmıyor: %@"
  }
 }

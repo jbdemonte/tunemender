@@ -1259,6 +1259,10 @@
   "Reopen the scene windows": "重新開啟場景視窗",
   "Animate the scene preview in the player": "讓播放器中的場景預覽動起來",
   "Close the scene window": "關閉場景視窗",
-  "Close the scene windows (%@)": "關閉場景視窗(%@)"
+  "Close the scene windows (%@)": "關閉場景視窗(%@)",
+  "A job is running: open the files again once it is done.": "有工作正在進行:完成後請重新打開這些檔案。",
+  "Not found and left out: %@": "找不到並已略過:%@",
+  "This playlist could not be read: %@": "無法讀取此播放列表:%@",
+  "TuneMender does not play this format yet: %@": "TuneMender 尚無法播放此格式:%@"
  }
 }

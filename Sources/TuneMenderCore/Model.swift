@@ -59,6 +59,8 @@ public struct Track: Identifiable, Sendable {
     public let flacHasID3v2: Bool
     public let pictures: [PictureRef]
     public var discNumber = ""
+    /// Opened from the Finder in a format the app only plays; `kind` then means nothing.
+    public var playOnly = false
 
     /// Exactly one canonical front cover.
     public var hasConformingCover: Bool {

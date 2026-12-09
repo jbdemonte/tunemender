@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Scènevensters opnieuw openen",
   "Animate the scene preview in the player": "Scènevoorbeeld in de speler animeren",
   "Close the scene window": "Scènevenster sluiten",
-  "Close the scene windows (%@)": "Scènevensters sluiten (%@)"
+  "Close the scene windows (%@)": "Scènevensters sluiten (%@)",
+  "A job is running: open the files again once it is done.": "Er loopt een taak: open de bestanden opnieuw zodra die klaar is.",
+  "Not found and left out: %@": "Niet gevonden en weggelaten: %@",
+  "This playlist could not be read: %@": "Deze afspeellijst kon niet worden gelezen: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender speelt dit formaat nog niet af: %@"
  }
 }

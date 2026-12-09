@@ -99,4 +99,41 @@ final class PlayQueueTests: XCTestCase {
         XCTAssertEqual(queue.currentID, planned)
         XCTAssertEqual(queue.index, queue.order.order.first)
     }
+
+    func testCanPlayAcceptsAFileOpenedOnlyToBePlayed() throws {
+        let ogg = try XCTUnwrap(LibraryTrack(path: "/music/a.ogg").asTrack)
+        XCTAssertFalse(PlayQueue.canPlay(ogg))
+        let wav = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/a.wav")))
+        XCTAssertTrue(PlayQueue.canPlay(wav))
+    }
+
+    func testRefreshUpdatesEveryOccurrenceKeepingIdentifiersOrderAndIndex() throws {
+        let same = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/same.mp3")))
+        let other = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/other.mp3")))
+        var queue = PlayQueue([same, other, same], first: 2)
+        let ids = queue.ids, order = queue.order.order, index = queue.index
+
+        let refreshed = OpenedFiles.enriched(same, title: "Title", artist: "Artist", album: nil,
+                                             lengthMilliseconds: 12_000, fileSize: 999)
+        queue.refresh(refreshed)
+        XCTAssertEqual(queue.ids, ids)
+        XCTAssertEqual(queue.order.order, order)
+        XCTAssertEqual(queue.index, index)
+        let occurrences = queue.tracks.filter { $0.url == same.url }
+        XCTAssertEqual(occurrences.count, 2)
+        XCTAssertTrue(occurrences.allSatisfy {
+            $0.title == "Title" && $0.artist == "Artist" && $0.lengthMilliseconds == 12_000 && $0.fileSize == 999
+        })
+        XCTAssertEqual(queue.tracks[1].title, "other")
+        XCTAssertEqual(queue.tracks[1].lengthMilliseconds, 0)
+
+        // A file the queue does not hold changes nothing.
+        let before = queue.tracks.map(\.title)
+        let absent = OpenedFiles.enriched(try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/absent.mp3"))),
+                                          title: "Absent", artist: nil, album: nil, lengthMilliseconds: nil, fileSize: nil)
+        queue.refresh(absent)
+        XCTAssertEqual(queue.tracks.map(\.title), before)
+        XCTAssertEqual(queue.ids, ids)
+        XCTAssertEqual(queue.index, index)
+    }
 }

@@ -1290,6 +1290,10 @@
   "Reopen the scene windows": "Άνοιγμα ξανά των παραθύρων σκηνής",
   "Animate the scene preview in the player": "Κίνηση στην προεπισκόπηση σκηνής του player",
   "Close the scene window": "Κλείσιμο του παραθύρου σκηνής",
-  "Close the scene windows (%@)": "Κλείσιμο των παραθύρων σκηνής (%@)"
+  "Close the scene windows (%@)": "Κλείσιμο των παραθύρων σκηνής (%@)",
+  "A job is running: open the files again once it is done.": "Εκτελείται μια εργασία: ανοίξτε ξανά τα αρχεία όταν ολοκληρωθεί.",
+  "Not found and left out: %@": "Δεν βρέθηκαν και παραλείφθηκαν: %@",
+  "This playlist could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτής της λίστας: %@",
+  "TuneMender does not play this format yet: %@": "Το TuneMender δεν αναπαράγει ακόμη αυτή τη μορφή: %@"
  }
 }

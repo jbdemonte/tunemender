@@ -1352,6 +1352,10 @@
   "Reopen the scene windows": "Znovu otevřít okna scén",
   "Animate the scene preview in the player": "Animovat náhled scény v přehrávači",
   "Close the scene window": "Zavřít okno scény",
-  "Close the scene windows (%@)": "Zavřít okna scén (%@)"
+  "Close the scene windows (%@)": "Zavřít okna scén (%@)",
+  "A job is running: open the files again once it is done.": "Probíhá úloha: soubory otevřete znovu, až skončí.",
+  "Not found and left out: %@": "Nenalezeno a vynecháno: %@",
+  "This playlist could not be read: %@": "Tento playlist se nepodařilo přečíst: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender tento formát zatím nepřehrává: %@"
  }
 }

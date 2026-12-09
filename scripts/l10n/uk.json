@@ -1352,6 +1352,10 @@
   "Reopen the scene windows": "Знову відкрити вікна сцен",
   "Animate the scene preview in the player": "Анімувати мініатюру сцени у програвачі",
   "Close the scene window": "Закрити вікно сцени",
-  "Close the scene windows (%@)": "Закрити вікна сцен (%@)"
+  "Close the scene windows (%@)": "Закрити вікна сцен (%@)",
+  "A job is running: open the files again once it is done.": "Виконується завдання: відкрийте файли знову, коли воно завершиться.",
+  "Not found and left out: %@": "Не знайдено й пропущено: %@",
+  "This playlist could not be read: %@": "Не вдалося прочитати цей плейлист: %@",
+  "TuneMender does not play this format yet: %@": "TuneMender поки не відтворює цей формат: %@"
  }
 }

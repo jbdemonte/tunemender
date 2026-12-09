@@ -758,9 +758,39 @@ final class AppModel: ObservableObject {
     }
 
     /// Stops the music only when it is played from the drive: what comes from the collection is
-    /// elsewhere, and ejecting, opening or fixing a drive does not touch it.
+    /// elsewhere, and ejecting, opening or fixing a drive does not touch it. A file opened from the
+    /// Finder may sit on the drive being ejected: stopping too much is harmless.
     func stopDrivePlayback() {
-        if player.libraryAlbumID == nil { player.stop() }
+        if player.libraryAlbumID == nil || player.playsFinderFiles { player.stop() }
+    }
+
+    /// A lot of files handed over by the Finder: those that can be played join the end of the queue and
+    /// the first of them starts. Their tags are read behind the window, one file at a time.
+    func receive(_ batch: OpenedBatch) {
+        // A job that rewrites files blocks everything, the queue included.
+        guard !(isBusy && progress?.keepsPlaying != true) else {
+            message = L("A job is running: open the files again once it is done.")
+            return
+        }
+        let tracks = batch.tracks.compactMap(OpenedFiles.placeholder)
+        player.openFiles(tracks)
+        if !tracks.isEmpty {
+            Task.detached(priority: .utility) {
+                for track in tracks {
+                    if let enriched = await OpenedBatch.read(track) {
+                        await MainActor.run { AppModel.current?.player.refresh(enriched) }
+                    }
+                }
+            }
+        }
+        // One message only: what kept the files from playing, else what was left out.
+        if tracks.isEmpty, let ext = batch.unplayed {
+            message = L("TuneMender does not play this format yet: %@", ext.uppercased())
+        } else if tracks.isEmpty, let name = batch.unreadablePlaylist {
+            message = L("This playlist could not be read: %@", name)
+        } else if batch.missing > 0 {
+            message = L("Not found and left out: %@", counted(batch.missing, "track", "tracks"))
+        }
     }
 
     private func volumesChanged() {

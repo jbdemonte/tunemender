@@ -62,6 +62,11 @@ struct QueueColumn: View {
             total = player.queue.reduce(0) { $0 + Double($1.lengthMilliseconds) / 1000 }
             keyboard.reconcile(old: old, ids: ids)
         }
+        // The lengths can arrive after the tracks were queued (a file opened from the Finder):
+        // the total follows them, while the reconciliation of the selection stays on the identifiers.
+        .onChange(of: player.queue.map(\.lengthMilliseconds)) { _, _ in
+            total = player.queue.reduce(0) { $0 + Double($1.lengthMilliseconds) / 1000 }
+        }
     }
 
     private var rule: some View {

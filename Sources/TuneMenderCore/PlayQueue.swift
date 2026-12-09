@@ -16,7 +16,7 @@ public struct PlayQueue {
         order = PlayOrder(count: tracks.count, shuffled: shuffled, first: index)
     }
 
-    public static func canPlay(_ track: Track) -> Bool { track.kind != .ogg }
+    public static func canPlay(_ track: Track) -> Bool { track.playOnly || track.kind != .ogg }
 
     public mutating func setShuffle(_ enabled: Bool) {
         drawnRound = nil
@@ -69,6 +69,11 @@ public struct PlayQueue {
         tracks.insert(contentsOf: added, at: position)
         ids.insert(contentsOf: added.map { _ in UUID() }, at: position)
         if position <= index { index += added.count }
+    }
+
+    /// Replaces what every occurrence of the same file says, keeping their places and identities.
+    public mutating func refresh(_ track: Track) {
+        for index in tracks.indices where tracks[index].url == track.url { tracks[index] = track }
     }
 
     /// New positions are expressed in the old queue so that one permutation updates both orders.
