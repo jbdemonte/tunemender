@@ -118,7 +118,7 @@ struct QueueColumn: View {
             PlayerButton(icon: "list.bullet", tint: peeks ? .brand : .primary, help: L("Expand the queue")) {
                 if forcedCollapsed { peeks.toggle() } else { visual.queueShown = true; keyboard.focused = true }
             }
-            .popover(isPresented: $peeks, arrowEdge: .leading) { QueueList(shown: $peeks).environmentObject(player) }
+            .popover(isPresented: $peeks, arrowEdge: .leading) { Group { QueueList(shown: $peeks).environmentObject(player) }.focusEffectDisabled() }
             Text("\(player.queue.count)")
                 .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 .accessibilityLabel(counted(player.queue.count, "track", "tracks"))

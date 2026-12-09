@@ -344,7 +344,7 @@ private struct ScreenTile: View {
                 Pad(symbol: "chevron.left", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous scene"))
                 Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, height: 28, fontSize: 11) { choosing = true }
                     .help(L("Choose the scene"))
-                    .popover(isPresented: $choosing, arrowEdge: .top) {
+                    .popover(isPresented: $choosing, arrowEdge: .top) { Group {
                         VStack(spacing: 6) {
                             SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
                             ScrollView {
@@ -360,7 +360,7 @@ private struct ScreenTile: View {
                             }
                         }
                         .padding(10).frame(width: 260, height: 320)
-                    }
+                    }.focusEffectDisabled() }
                 Pad(symbol: "chevron.right", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, 1) }.help(L("Next scene"))
             }
             HStack(spacing: 4) {

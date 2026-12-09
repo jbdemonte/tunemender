@@ -92,7 +92,7 @@ extension Visual {
         window.hasShadow = true
         window.minSize = CGSize(width: 240, height: 135)
         window.collectionBehavior = [.fullScreenAuxiliary, .canJoinAllSpaces]
-        window.contentView = NSHostingView(rootView: PanelContent(id: panel.id).environmentObject(self).environmentObject(player))
+        window.contentView = NSHostingView(rootView: PanelContent(id: panel.id).environmentObject(self).environmentObject(player).focusEffectDisabled())
         panelWindows[panel.id] = window
         panels.append(panel)
         let id = panel.id

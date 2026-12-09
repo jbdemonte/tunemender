@@ -862,9 +862,9 @@ struct SceneButton: View {
         .disabled(model.isBusy)
         .help(L("Visualization"))
         .accessibilityLabel(L("Visualization"))
-        .popover(isPresented: $shown, arrowEdge: .bottom) {
+        .popover(isPresented: $shown, arrowEdge: .bottom) { Group {
             SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $shown)
-        }
+        }.focusEffectDisabled() }
     }
 }
 
@@ -887,46 +887,20 @@ struct DetachButton: View {
     }
 }
 
-/// The icon of “detach”: the window open at its top right corner, with an arrow leaving it.
+/// The icon of “detach”: a small full window that has left the outline of a large one, in white alone.
 struct DetachIcon: View {
-    private static let paper = Color(hue: 0.055, saturation: 0.55, brightness: 0.72)
-
     var body: some View {
         Canvas { context, _ in
-            // The frame, open from its top right corner around to its right side.
-            var frame = Path()
-            frame.move(to: CGPoint(x: 24, y: 9))
-            frame.addLine(to: CGPoint(x: 10, y: 9))
-            frame.addCurve(to: CGPoint(x: 6, y: 13),
-                           control1: CGPoint(x: 7.791, y: 9), control2: CGPoint(x: 6, y: 10.791))
-            frame.addLine(to: CGPoint(x: 6, y: 32))
-            frame.addCurve(to: CGPoint(x: 10, y: 36),
-                           control1: CGPoint(x: 6, y: 34.209), control2: CGPoint(x: 7.791, y: 36))
-            frame.addLine(to: CGPoint(x: 33, y: 36))
-            frame.addCurve(to: CGPoint(x: 37, y: 32),
-                           control1: CGPoint(x: 35.209, y: 36), control2: CGPoint(x: 37, y: 34.209))
-            frame.addLine(to: CGPoint(x: 37, y: 22))
-            context.stroke(frame, with: .color(.white.opacity(0.8)),
-                           style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
-
-            // The small cover and the line of a title, inside.
-            context.fill(Path(roundedRect: CGRect(x: 13, y: 23, width: 9, height: 9), cornerRadius: 1.5),
-                         with: .color(Self.paper))
-            var line = Path()
-            line.move(to: CGPoint(x: 26, y: 27.5))
-            line.addLine(to: CGPoint(x: 34, y: 27.5))
-            context.stroke(line, with: .color(.white.opacity(0.8)),
-                           style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-
-            // The arrow that leaves through the open corner.
-            var arrow = Path()
-            arrow.move(to: CGPoint(x: 32, y: 4))
-            arrow.addLine(to: CGPoint(x: 44, y: 4))
-            arrow.addLine(to: CGPoint(x: 44, y: 16))
-            arrow.move(to: CGPoint(x: 44, y: 4))
-            arrow.addLine(to: CGPoint(x: 25, y: 23))
-            context.stroke(arrow, with: .color(Color.brand),
-                           style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
+            // The window, as an outline.
+            context.stroke(Path(roundedRect: CGRect(x: 4, y: 4, width: 34, height: 26), cornerRadius: 4, style: .continuous),
+                           with: .color(.white.opacity(0.8)), lineWidth: 2.8)
+            // The small one that has left it, full, with a gap cut around it so that it stands off the outline.
+            let small = Path(roundedRect: CGRect(x: 22, y: 19, width: 24, height: 17), cornerRadius: 3, style: .continuous)
+            context.blendMode = .destinationOut
+            context.fill(small, with: .color(.black))
+            context.stroke(small, with: .color(.black), lineWidth: 5.6)
+            context.blendMode = .normal
+            context.fill(small, with: .color(.white.opacity(0.8)))
         }
         .frame(width: 50, height: 40)
         .accessibilityHidden(true)

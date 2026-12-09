@@ -94,6 +94,8 @@ final class FlyingPlayerController {
             .environment(\.colorScheme, .dark)
             .tint(Color.brand)
             .buttonStyle(.pill)
+            // No ring around the button that has the keyboard, here as in the main window.
+            .focusEffectDisabled()
         let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
             .environmentObject(model)
             .environmentObject(player)
@@ -104,6 +106,8 @@ final class FlyingPlayerController {
             .environment(\.colorScheme, .dark)
             .tint(Color.brand)
             .buttonStyle(.pill)
+            // No ring around the button that has the keyboard, here as in the main window.
+            .focusEffectDisabled()
         let readerHost = FlyingHostingView(rootView: readerRoot)
         readerHost.autoresizingMask = [.width, .height]
         reader.contentView = readerHost
@@ -647,9 +651,9 @@ struct FlyingPlayerView: View {
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
                     .disabled(model.isBusy)
-                    .popover(isPresented: $sceneMenu, arrowEdge: .bottom) {
+                    .popover(isPresented: $sceneMenu, arrowEdge: .bottom) { Group {
                         SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $sceneMenu)
-                    }
+                    }.focusEffectDisabled() }
                 FlyingTitleButton(icon: "list.bullet",
                                   help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue")) {
                     controller.toggleQueue()

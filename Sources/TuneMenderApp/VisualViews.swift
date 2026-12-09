@@ -127,9 +127,9 @@ struct NowPlayingView: View {
                                         if floats { visual.queueShown.toggle() } else { showsQueue.toggle() }
                                     }
                                         .keyboardShortcut("l")
-                                        .popover(isPresented: $showsQueue, arrowEdge: .top) {
+                                        .popover(isPresented: $showsQueue, arrowEdge: .top) { Group {
                                             QueueList(shown: $showsQueue).environmentObject(player)
-                                        }
+                                        }.focusEffectDisabled() }
                                     PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }
                                 }
                             }
@@ -629,7 +629,7 @@ private struct SceneTile: View {
                 CoverButton(symbol: "questionmark", side: 26) { card = true }
                     .help(L("About this scene"))
                     .padding(8)
-                    .popover(isPresented: $card, arrowEdge: .bottom) { SceneCard(scene: scene) { card = false } }
+                    .popover(isPresented: $card, arrowEdge: .bottom) { Group { SceneCard(scene: scene) { card = false } }.focusEffectDisabled() }
             }
         }
         .onHover { over = $0 }

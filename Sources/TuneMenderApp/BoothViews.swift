@@ -115,18 +115,18 @@ struct BoothView: View {
             RecordButton()
             Pad(symbol: "questionmark", tint: skin.text, lit: showsGuide, width: 36, height: 32) { showsGuide.toggle() }
                 .hint(L("Guide"), L("The booth explained from the start: putting music on the decks, going from one track to the next, the headphones."))
-                .popover(isPresented: $showsGuide, arrowEdge: .bottom) { BoothGuide() }
+                .popover(isPresented: $showsGuide, arrowEdge: .bottom) { Group { BoothGuide() }.focusEffectDisabled() }
             Pad(symbol: "keyboard", tint: skin.text, lit: showsKeys, width: 36, height: 32) { showsKeys.toggle() }
                 .hint(L("Keys"), L("The keys of the booth, with the letters of your keyboard."))
-                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { BoothKeys(keyboard: keyboard).environment(\.boothSkin, skin)
-                    .onDisappear { keyboard.endEditing(booth) } }
+                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { Group { BoothKeys(keyboard: keyboard).environment(\.boothSkin, skin)
+                    .onDisappear { keyboard.endEditing(booth) } }.focusEffectDisabled() }
             Pad(symbol: library.visible ? "rectangle.bottomthird.inset.filled" : "rectangle", tint: skin.text, lit: !library.visible, width: 36, height: 32) {
                 if library.visible { booth.libraryShown = false; booth.libraryForced = false } else { booth.showLibrary() }
             }
                 .hint(L("Music and lists"), L("Hides what is under the decks to mix with larger waveforms, and brings it back."))
             Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: showsSettings, width: 36, height: 32) { showsSettings.toggle() }
                 .hint(L("Settings of the booth"), L("What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size."))
-                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { BoothSettings().environmentObject(booth).frame(width: 420) }
+                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { Group { BoothSettings().environmentObject(booth).frame(width: 420) }.focusEffectDisabled() }
         }
         .frame(height: 36 * k)
     }

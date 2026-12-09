@@ -366,7 +366,7 @@ struct PopMenu<Content: View>: View {
 
     var body: some View {
         Button { shown.toggle() } label: { label() }
-            .popover(isPresented: $shown, arrowEdge: .bottom) {
+            .popover(isPresented: $shown, arrowEdge: .bottom) { Group {
                 let rows = VStack(alignment: .leading, spacing: 2) {
                     // By position: the items are built again at each redraw of the page behind (several
                     // times a second while music plays), and rows that changed identity lost clicks.
@@ -379,7 +379,7 @@ struct PopMenu<Content: View>: View {
                 .frame(minWidth: 250)
                 // A long list scrolls instead of leaving the screen.
                 if items.count > 14 { ScrollView { rows }.frame(height: 440) } else { rows }
-            }
+            }.focusEffectDisabled() }
     }
 }
 
