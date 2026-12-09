@@ -341,10 +341,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 if Task.isCancelled { free(bytes); return nil }
                 let got = Darwin.read(file, bytes + filled, min(1 << 20, size - filled))
                 if got < 0, errno == EINTR { continue }
-                guard got > 0 else { break }
+                // Cut short: part of a track is not the track, and would be played as a shorter one.
+                guard got > 0 else { free(bytes); return nil }
                 filled += got
             }
-            guard filled > 0 else { free(bytes); return nil }
             return Data(bytesNoCopy: bytes, count: filled, deallocator: .free)
         }
         return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }

@@ -12,9 +12,13 @@ final class Measure: @unchecked Sendable {
     private var frames: [ObjectIdentifier: Int] = [:]
     private var gpu: [Double] = []
     private var timer: DispatchSourceTimer?
+    private var since = CACurrentMediaTime()
+    /// Nothing is kept unless a check is running.
+    private var active = false
 
     /// Every 5 ms something is sent to the main thread; how long it waited there is kept.
     func start() {
+        lock.lock(); active = true; lock.unlock()
         let made = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "measure", qos: .userInteractive))
         made.schedule(deadline: .now(), repeating: .milliseconds(5))
         made.setEventHandler { [self] in
@@ -30,14 +34,14 @@ final class Measure: @unchecked Sendable {
         timer = made
     }
 
-    func frame(_ view: AnyObject) { lock.lock(); frames[ObjectIdentifier(view), default: 0] += 1; lock.unlock() }
-    func drawn(_ seconds: Double) { lock.lock(); gpu.append(seconds * 1000); lock.unlock() }
+    func frame(_ view: AnyObject) { lock.lock(); if active { frames[ObjectIdentifier(view), default: 0] += 1 }; lock.unlock() }
+    func drawn(_ seconds: Double) { lock.lock(); if active { gpu.append(seconds * 1000) }; lock.unlock() }
 
-    func reset() { lock.lock(); delays = []; frames = [:]; gpu = []; lock.unlock() }
+    func reset() { lock.lock(); delays = []; frames = [:]; gpu = []; since = CACurrentMediaTime(); lock.unlock() }
 
-    /// One line of numbers for `seconds` of running.
-    func report(over seconds: Double) -> String {
-        lock.lock(); let waits = delays.sorted(), counts = frames.values.sorted(), times = gpu.sorted(); lock.unlock()
+    /// One line of numbers for what ran since the last reset.
+    func report(over _: Double = 0) -> String {
+        lock.lock(); let waits = delays.sorted(), counts = frames.values.sorted(), times = gpu.sorted(), seconds = max(0.001, CACurrentMediaTime() - since); lock.unlock()
         func at(_ list: [Double], _ part: Double) -> Double { list.isEmpty ? 0 : list[min(list.count - 1, Int(Double(list.count) * part))] }
         let late = { (limit: Double) in waits.filter { $0 > limit }.count }
         return String(format: "main p50 %.1f p99 %.1f max %.1f ms, over16 %d over50 %d over100 %d | frames/s %@ | gpu p50 %.1f p99 %.1f ms",

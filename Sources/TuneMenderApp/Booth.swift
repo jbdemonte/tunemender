@@ -186,6 +186,10 @@ final class BoothAudio: @unchecked Sendable {
     private let cueLeft: UnsafeMutablePointer<Float>, cueRight: UnsafeMutablePointer<Float>
     private static let most = 8192
     private var primed = false
+    /// Read and written by the thread of the headphones only.
+    private var pace = PhonesPace()
+    /// How many frames the room hands over at a time: written by its thread, read by that of the headphones.
+    private var roomPiece = 0
     /// Screen captures make no sound.
     var silent = false
     /// How many times the mix took longer to compute than the time it lasts: each one may be heard as a click.
@@ -233,7 +237,7 @@ final class BoothAudio: @unchecked Sendable {
         mach_timebase_info(&base)
         let nanoseconds = Double(base.numer) / Double(base.denom)
         let made = AVAudioEngine()
-        let source = AVAudioSourceNode(format: BoothAudio.format) { _, _, frames, list -> OSStatus in
+        let source = AVAudioSourceNode(format: BoothAudio.format) { [weak self] _, _, frames, list -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(list)
             guard buffers.count >= 2, let one = buffers[0].mData, let two = buffers[1].mData else { return noErr }
             let count = min(Int(frames), BoothAudio.most)
@@ -241,6 +245,7 @@ final class BoothAudio: @unchecked Sendable {
             mixer.render(count: count, mainLeft: one.assumingMemoryBound(to: Float.self), mainRight: two.assumingMemoryBound(to: Float.self),
                          cueLeft: left, cueRight: right)
             ring.write(left: left, right: right, count: count)
+            self?.roomPiece = count
             let took = Double(mach_absolute_time() - began) * nanoseconds / 1e6, budget = Double(count) / BoothAudio.rate * 1e3
             if os_unfair_lock_trylock(lateLock) {
                 if took > budget { late.pointee += 1 }
@@ -287,7 +292,7 @@ final class BoothAudio: @unchecked Sendable {
             // Two cards, two clocks: just enough is kept waiting for neither to run dry, and it is held there, so
             // that the headphones stay as close behind the room as they can.
             var taken = count
-            switch PhonesPace.step(waiting: waiting, count: count, primed: self.primed) {
+            switch self.pace.step(waiting: waiting, count: count, written: self.roomPiece, primed: self.primed) {
             case .wait:
                 for index in 0..<count { outLeft[index] = 0; outRight[index] = 0 }
                 return noErr
@@ -297,8 +302,10 @@ final class BoothAudio: @unchecked Sendable {
             case .stretch: taken = count - 1
             case .plain: break
             }
-            if ring.read(left: outLeft, right: outRight, count: taken) < taken { self.primed = false; dry = true }
-            else if taken < count { outLeft[count - 1] = outLeft[count - 2]; outRight[count - 1] = outRight[count - 2] }
+            if ring.read(left: outLeft, right: outRight, count: taken) < taken {
+                self.primed = false; dry = true
+                if taken < count { outLeft[count - 1] = 0; outRight[count - 1] = 0 }
+            } else if taken < count { outLeft[count - 1] = outLeft[count - 2]; outRight[count - 1] = outRight[count - 2] }
             return noErr
         }
         do {

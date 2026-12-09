@@ -68,20 +68,35 @@ public final class TrackSamples: @unchecked Sendable {
 /// Sound handed from one thread to another without either waiting: one writes, one reads.
 /// How much sound is kept waiting for the headphones, and what is done when more or less than that waits.
 /// Two outputs run on two clocks: without this the headphones drift behind the room, up to a quarter of a second.
-public enum PhonesPace {
-    /// What should wait when `count` frames are about to be taken: those, and room for the other clock to be late.
-    public static func wanted(_ count: Int) -> Int { count + max(1024, count) }
+public struct PhonesPace {
+    /// What waits on average, seen each time the headphones ask: two outputs that hand sound over in pieces of
+    /// different sizes make it go up and down within a turn, and that is not a clock running away.
+    private var usual: Double?
 
-    public enum Step: Equatable { case start(keep: Int), wait, jump(keep: Int), drop, stretch, plain }
+    public init() {}
+
+    /// What should wait when `count` frames are about to be taken and the room writes `written` at a time: what is
+    /// taken, and enough for the room to be a piece late, or the headphones a piece early.
+    public static func wanted(_ count: Int, written: Int = 0) -> Int { count + max(1024, count, written) }
+
+    public enum Step: Hashable { case start(keep: Int), wait, jump(keep: Int), drop, stretch, plain }
 
     /// `primed`: sound is already flowing. Far too much waiting is thrown away at once; a little too much or too
-    /// little is taken back one frame a call, which is not heard.
-    public static func step(waiting: Int, count: Int, primed: Bool) -> Step {
-        let wanted = wanted(count)
-        if !primed { return waiting >= wanted ? .start(keep: wanted) : .wait }
-        if waiting > wanted + 2048 { return .jump(keep: wanted) }
-        if waiting > wanted + 128 { return .drop }
-        if waiting < wanted - 128, count > 1 { return .stretch }
+    /// little, on average, is taken back one frame a call, which is not heard.
+    public mutating func step(waiting: Int, count: Int, written: Int = 0, primed: Bool) -> Step {
+        let wanted = PhonesPace.wanted(count, written: written)
+        if !primed {
+            usual = nil
+            return waiting >= wanted ? .start(keep: wanted) : .wait
+        }
+        if waiting > wanted + 2048 + max(count, written) { usual = nil; return .jump(keep: wanted) }
+        let average = usual.map { $0 + (Double(waiting) - $0) / 64 } ?? Double(waiting)
+        usual = average
+        // Seen as the headphones ask, what waits is at its fullest: on average half a piece of the room less.
+        let centre = Double(wanted) - Double(max(0, written - count)) / 2
+        let slack = 192 + Double(max(count, written)) / 4
+        if average > centre + slack { return .drop }
+        if average < centre - slack, count > 1 { return .stretch }
         return .plain
     }
 }
