@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Den här spellistan är för stor (högst 8 MB).",
   "Lyrics": "Låttext",
   "No lyrics in this file": "Ingen låttext i den här filen",
-  "Click a line to jump there.": "Klicka på en rad för att hoppa dit."
+  "Click a line to jump there.": "Klicka på en rad för att hoppa dit.",
+  "Even out the volume between tracks": "Jämna ut volymen mellan låtar",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Använder korrigeringen som sparats i filerna (ReplayGain, Sound Check). Starka låtar sänks; låtar utan den spelas som de är."
  }
 }

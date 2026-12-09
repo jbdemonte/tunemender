@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Ez a lejátszási lista túl nagy (legfeljebb 8 MB).",
   "Lyrics": "Dalszöveg",
   "No lyrics in this file": "Ebben a fájlban nincs dalszöveg",
-  "Click a line to jump there.": "Kattintson egy sorra az odaugráshoz."
+  "Click a line to jump there.": "Kattintson egy sorra az odaugráshoz.",
+  "Even out the volume between tracks": "Hangerő kiegyenlítése a számok között",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "A fájlokban tárolt korrekciót használja (ReplayGain, Sound Check). A hangos számokat lehalkítja; a korrekció nélküliek változatlanul szólnak."
  }
 }

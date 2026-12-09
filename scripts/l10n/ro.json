@@ -1369,6 +1369,8 @@
   "This playlist is too large (at most 8 MB).": "Această listă de redare este prea mare (cel mult 8 MB).",
   "Lyrics": "Versuri",
   "No lyrics in this file": "Fără versuri în acest fișier",
-  "Click a line to jump there.": "Fă clic pe un rând pentru a sări acolo."
+  "Click a line to jump there.": "Fă clic pe un rând pentru a sări acolo.",
+  "Even out the volume between tracks": "Uniformizează volumul între piese",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Folosește corecția stocată în fișiere (ReplayGain, Sound Check). Piesele tari sunt date mai încet; cele fără corecție se redau așa cum sunt."
  }
 }

@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Denne spilleliste er for stor (højst 8 MB).",
   "Lyrics": "Sangtekst",
   "No lyrics in this file": "Ingen sangtekst i denne fil",
-  "Click a line to jump there.": "Klik på en linje for at hoppe dertil."
+  "Click a line to jump there.": "Klik på en linje for at hoppe dertil.",
+  "Even out the volume between tracks": "Udjævn lydstyrken mellem numre",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Bruger den korrektion, der er gemt i filerne (ReplayGain, Sound Check). Høje numre skrues ned; numre uden den afspilles, som de er."
  }
 }

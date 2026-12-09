@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Αυτή η λίστα αναπαραγωγής είναι πολύ μεγάλη (έως 8 MB).",
   "Lyrics": "Στίχοι",
   "No lyrics in this file": "Δεν υπάρχουν στίχοι σε αυτό το αρχείο",
-  "Click a line to jump there.": "Κάντε κλικ σε μια γραμμή για μετάβαση εκεί."
+  "Click a line to jump there.": "Κάντε κλικ σε μια γραμμή για μετάβαση εκεί.",
+  "Even out the volume between tracks": "Εξίσωση έντασης μεταξύ κομματιών",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Χρησιμοποιεί τη διόρθωση που είναι αποθηκευμένη στα αρχεία (ReplayGain, Sound Check). Τα δυνατά κομμάτια χαμηλώνουν· όσα δεν την έχουν παίζουν ως έχουν."
  }
 }

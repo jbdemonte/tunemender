@@ -297,6 +297,8 @@
   "This playlist is too large (at most 8 MB).": "This playlist is too large (at most 8 MB).",
   "Lyrics": "Lyrics",
   "No lyrics in this file": "No lyrics in this file",
-  "Click a line to jump there.": "Click a line to jump there."
+  "Click a line to jump there.": "Click a line to jump there.",
+  "Even out the volume between tracks": "Even out the volume between tracks",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are."
  }
 }

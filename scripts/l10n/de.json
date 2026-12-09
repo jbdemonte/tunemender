@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Diese Playlist ist zu groß (höchstens 8 MB).",
   "Lyrics": "Liedtext",
   "No lyrics in this file": "Kein Liedtext in dieser Datei",
-  "Click a line to jump there.": "Klicke auf eine Zeile, um dorthin zu springen."
+  "Click a line to jump there.": "Klicke auf eine Zeile, um dorthin zu springen.",
+  "Even out the volume between tracks": "Lautstärke zwischen Titeln angleichen",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Nutzt die in den Dateien gespeicherte Korrektur (ReplayGain, Sound Check). Laute Titel werden leiser gestellt; Titel ohne Korrektur spielen unverändert."
  }
 }

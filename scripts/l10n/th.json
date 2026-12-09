@@ -1307,6 +1307,8 @@
   "This playlist is too large (at most 8 MB).": "เพลย์ลิสต์นี้ใหญ่เกินไป (ไม่เกิน 8 MB)",
   "Lyrics": "เนื้อเพลง",
   "No lyrics in this file": "ไม่มีเนื้อเพลงในไฟล์นี้",
-  "Click a line to jump there.": "คลิกบรรทัดเพื่อข้ามไปตรงนั้น"
+  "Click a line to jump there.": "คลิกบรรทัดเพื่อข้ามไปตรงนั้น",
+  "Even out the volume between tracks": "ปรับระดับเสียงระหว่างเพลงให้เท่ากัน",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "ใช้ค่าปรับแก้ที่เก็บไว้ในไฟล์ (ReplayGain, Sound Check) เพลงที่ดังจะถูกลดเสียงลง ส่วนเพลงที่ไม่มีค่านี้จะเล่นตามเดิม"
  }
 }

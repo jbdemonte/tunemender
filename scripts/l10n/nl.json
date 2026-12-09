@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Deze afspeellijst is te groot (maximaal 8 MB).",
   "Lyrics": "Songtekst",
   "No lyrics in this file": "Geen songtekst in dit bestand",
-  "Click a line to jump there.": "Klik op een regel om erheen te gaan."
+  "Click a line to jump there.": "Klik op een regel om erheen te gaan.",
+  "Even out the volume between tracks": "Volume tussen nummers gelijktrekken",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Gebruikt de correctie die in de bestanden is opgeslagen (ReplayGain, Sound Check). Luide nummers worden zachter gezet; nummers zonder correctie spelen zoals ze zijn."
  }
 }

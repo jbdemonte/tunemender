@@ -1400,6 +1400,8 @@
   "This playlist is too large (at most 8 MB).": "Цей плейлист завеликий (не більше 8 МБ).",
   "Lyrics": "Текст пісні",
   "No lyrics in this file": "У цьому файлі немає тексту пісні",
-  "Click a line to jump there.": "Натисніть рядок, щоб перейти до нього."
+  "Click a line to jump there.": "Натисніть рядок, щоб перейти до нього.",
+  "Even out the volume between tracks": "Вирівнювати гучність між треками",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Використовує поправку, збережену у файлах (ReplayGain, Sound Check). Гучні треки приглушуються; треки без неї грають як є."
  }
 }

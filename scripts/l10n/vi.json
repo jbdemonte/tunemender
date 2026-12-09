@@ -1307,6 +1307,8 @@
   "This playlist is too large (at most 8 MB).": "Danh sách phát này quá lớn (tối đa 8 MB).",
   "Lyrics": "Lời bài hát",
   "No lyrics in this file": "Không có lời bài hát trong tệp này",
-  "Click a line to jump there.": "Nhấp vào một dòng để chuyển đến đó."
+  "Click a line to jump there.": "Nhấp vào một dòng để chuyển đến đó.",
+  "Even out the volume between tracks": "Cân bằng âm lượng giữa các bài",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Dùng mức hiệu chỉnh lưu trong tệp (ReplayGain, Sound Check). Bài to tiếng được giảm xuống; bài không có mức này phát nguyên trạng."
  }
 }

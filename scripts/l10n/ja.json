@@ -1307,6 +1307,8 @@
   "This playlist is too large (at most 8 MB).": "このプレイリストは大きすぎます(最大8 MB)。",
   "Lyrics": "歌詞",
   "No lyrics in this file": "このファイルに歌詞はありません",
-  "Click a line to jump there.": "行をクリックするとその位置に移動します。"
+  "Click a line to jump there.": "行をクリックするとその位置に移動します。",
+  "Even out the volume between tracks": "トラック間の音量をそろえる",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "ファイルに保存された補正値(ReplayGain、Sound Check)を使います。音の大きいトラックは下げられ、補正値のないトラックはそのまま再生されます。"
  }
 }

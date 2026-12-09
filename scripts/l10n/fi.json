@@ -1338,6 +1338,8 @@
   "This playlist is too large (at most 8 MB).": "Tämä soittolista on liian suuri (enintään 8 Mt).",
   "Lyrics": "Sanat",
   "No lyrics in this file": "Tässä tiedostossa ei ole sanoja",
-  "Click a line to jump there.": "Siirry kohtaan napsauttamalla riviä."
+  "Click a line to jump there.": "Siirry kohtaan napsauttamalla riviä.",
+  "Even out the volume between tracks": "Tasaa äänenvoimakkuus kappaleiden välillä",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Käyttää tiedostoihin tallennettua korjausta (ReplayGain, Sound Check). Kovaäänisiä kappaleita hiljennetään; kappaleet ilman korjausta soivat sellaisinaan."
  }
 }

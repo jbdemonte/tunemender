@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import QuartzCore
 import TuneMenderCore
 
 /// For checks while developing: `TUNEMENDER_DO="listen:Night;wait:1;q.remove:1;undo;print"` plays those
@@ -42,6 +43,25 @@ enum DebugScript {
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
             case "lyrics": print("DO lyrics " + (player.lyrics.map { "\($0.synced ? "synced" : "plain") \($0.lines.count) lines: " + $0.lines.prefix(3).map(\.text).joined(separator: " / ") } ?? "none"))
+            case "hist.open": lists.open = Listening.historyID
+            case "time.lists":
+                // What drawing the head of the two lists costs: the tracks behind the entries, and their covers.
+                for id in [Listening.favoritesID, Listening.historyID] {
+                    guard let list = lists.playlist(id) else { continue }
+                    let began = CACurrentMediaTime()
+                    var found = 0
+                    for _ in 0..<20 { found = lists.tracks(of: list).count; _ = lists.covers(of: list) }
+                    print(String(format: "DO time %@: %d entries, %d found, %.2f ms a pass", list.name, list.entries.count, found, (CACurrentMediaTime() - began) * 1000 / 20))
+                }
+            case "level": print("DO level \(player.current?.title ?? "-"): \(player.debugLevel)")
+            case "set":
+                // "set:playerEvenVolume=1": a setting, as its switch would write it.
+                let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
+                if pair.count == 2 {
+                    if let flag = Int(pair[1]) { UserDefaults.standard.set(flag != 0, forKey: pair[0]) } else { UserDefaults.standard.set(pair[1], forKey: pair[0]) }
+                    if pair[0] == "playerEvenVolume" { player.evenVolumeChanged() }
+                }
+            case "next": player.next()
             case "print":
                 let queue = player.queue.enumerated().map { ($0.offset == player.index ? "▶" : "") + $0.element.title }.joined(separator: ", ")
                 print("DO queue [\(queue)] playing \(player.isPlaying) album \(player.libraryAlbumID ?? "-") “\(player.albumName)”")

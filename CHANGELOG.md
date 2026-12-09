@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Even volume between tracks.** A setting of the player, off by default, applies the correction the files carry in their tags (ReplayGain, Opus R128, the Sound Check of iTunes): loud tracks are turned down, from their first sample and across a gapless change. Nothing is measured and nothing is written; a track without the tag plays as before.
 - **Lyrics.** A button of the player, of the large player and of the detached player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music, the sung line lit, and a click on a line moves there. Nothing is fetched from the Internet and nothing is written.
 - **Playlists go out and come in as M3U.** A playlist, the favorites or the history are exported to an `.m3u8` file other players and car stereos read (paths relative to the file when the music sits beside it); an `.m3u`, `.m3u8` or `.pls` file becomes a playlist of the tracks the collection holds. In the File menu, in the menu of a playlist, and by a right-click on “New playlist”.
 - **Undo and redo (⌘Z, ⇧⌘Z)** for the queue and the playlists: a track removed, a queue cleared or reordered, tracks added, a playlist deleted, renamed, reordered, a favorite taken out of its page. The Edit menu names what will be undone and a notice says what was. Undoing never cuts the music while the track being played is still in the queue put back.

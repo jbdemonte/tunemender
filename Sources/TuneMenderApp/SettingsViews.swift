@@ -337,6 +337,7 @@ struct GeneralSettings: View {
     @AppStorage(AppLanguage.key) private var language = ""
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
+    @AppStorage("playerEvenVolume") private var evensVolume = false
     @AppStorage("playerResume") private var resume = true
     @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
@@ -417,6 +418,9 @@ struct GeneralSettings: View {
                     ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
                 }
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
+                Toggle(L("Even out the volume between tracks"), isOn: $evensVolume)
+                    .onChange(of: evensVolume) { _, _ in model.player.evenVolumeChanged() }
+                note(L("Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are."))
                 Toggle(L("Resume where I left off"), isOn: $resume)
                     .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }
                 Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)

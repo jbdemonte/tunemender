@@ -1400,6 +1400,8 @@
   "This playlist is too large (at most 8 MB).": "Этот плейлист слишком большой (не более 8 МБ).",
   "Lyrics": "Текст песни",
   "No lyrics in this file": "В этом файле нет текста песни",
-  "Click a line to jump there.": "Нажмите строку, чтобы перейти к ней."
+  "Click a line to jump there.": "Нажмите строку, чтобы перейти к ней.",
+  "Even out the volume between tracks": "Выравнивать громкость между треками",
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Использует поправку, сохранённую в файлах (ReplayGain, Sound Check). Громкие треки приглушаются; треки без неё играют как есть."
  }
 }

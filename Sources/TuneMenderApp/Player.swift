@@ -67,21 +67,29 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var isLoading = false
 
     private var audio: AVAudioPlayer?
+    /// The factor applied to `audio`'s volume: 1 when nothing corrects it.
+    private var audioGain: Float = 1
     /// The track that fades out under the one that plays.
     private var leaving: AVAudioPlayer?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
     /// `url` names the track in the queue; `audio` is the file it is read from, when that is a decoded copy.
-    private var upcoming: (player: AVAudioPlayer, id: UUID, url: URL, data: Data?, audio: URL)?
+    private var upcoming: (player: AVAudioPlayer, id: UUID, url: URL, data: Data?, audio: URL, gain: Float)?
     private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
     /// Seconds one track fades into the next; 0 is none.
     static var fade: Double { UserDefaults.standard.double(forKey: "playerFade") }
     /// Whether the tracks of one album fade into each other too.
     static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
+    /// Whether the correction stored in the tags of a track is applied to its volume.
+    static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
         didSet {
-            audio?.volume = volume
+            audio?.volume = level(audioGain)
+            if var ready = upcoming {
+                ready.player.volume = level(ready.gain)
+                upcoming = ready
+            }
             UserDefaults.standard.set(volume, forKey: "playerVolume")
             if volume > 0 { audible = volume }
         }
@@ -90,6 +98,46 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var audible: Float = 1
     /// Cuts the sound, or puts it back where it was.
     func toggleMute() { volume = volume > 0 ? 0 : max(0.1, audible) }
+
+    /// The setting was changed: the track playing takes the correction at once, or gives it up,
+    /// in a ramp; the track already ready to follow takes it too, before it sounds.
+    func evenVolumeChanged() {
+        if let audio, let url = current?.url {
+            if Player.evensVolume {
+                if let gain = gains[url] {
+                    audioGain = gain
+                    audio.setVolume(level(gain), fadeDuration: 0.4)
+                } else {
+                    // It started at full volume: the correction comes in as soon as it is read.
+                    readGainLater(url, player: audio)
+                }
+            } else {
+                audioGain = 1
+                audio.setVolume(level(1), fadeDuration: 0.4)
+            }
+        }
+        if var ready = upcoming {
+            if Player.evensVolume {
+                if let gain = gains[ready.url] {
+                    ready.gain = gain
+                    ready.player.volume = level(gain)
+                    upcoming = ready
+                } else {
+                    readGainLater(ready.url, player: ready.player)
+                }
+            } else if ready.gain != 1 {
+                ready.gain = 1
+                ready.player.volume = level(1)
+                upcoming = ready
+            }
+        }
+    }
+
+    #if DEBUG
+    /// For checks while developing: what the player that sounds is set to, and its correction.
+    var debugLevel: String { "volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system")" }
+    #endif
+
     /// What the music looks like: the scenes and the shape of the track.
     let visual = Visual()
     /// The copies ffmpeg makes of the tracks macOS cannot decode.
@@ -99,6 +147,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
     /// « suivant » and « précédent » start at once even from a network share.
     private var loaded: [URL: Data] = [:]
+    /// The correction read from the tags of each track, by the URL of the track in the queue.
+    private var gains: [URL: Float] = [:]
     private var fetching: Set<URL> = []
     /// The reads going on, so that one nobody waits for any more can be stopped.
     private var fetches: [URL: Task<Void, Never>] = [:]
@@ -578,8 +628,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 do {
                     let file = try await self.decoded.file(for: url)
                     guard asked == self.request else { return }
+                    // The tags are those of the track in the queue, never of the decoded copy.
+                    let gain = await self.readGain(for: url)
+                    guard asked == self.request else { return }
                     self.isLoading = false
-                    self.begin(url, data: nil, audio: file)
+                    self.begin(url, data: nil, audio: file, gain: gain)
                 } catch {
                     guard asked == self.request else { return }
                     self.isLoading = false
@@ -608,9 +661,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             var data = self.loaded[url]
             if data == nil { data = await Player.read(url) }
             guard asked == self.request else { return }
-            self.isLoading = false
             if let data { self.loaded[url] = data }
-            self.begin(url, data: data)
+            // The correction is read before the track sounds, off the main thread.
+            let gain = await self.readGain(for: url)
+            guard asked == self.request else { return }
+            self.isLoading = false
+            self.begin(url, data: data, gain: gain)
         }
     }
 
@@ -661,24 +717,64 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         return false
     }
 
-    private func make(_ url: URL, data: Data?) throws -> AVAudioPlayer {
+    /// What a player sounds at: the volume chosen, corrected by the factor of its track, or
+    /// silence for a screen capture.
+    private func level(_ gain: Float) -> Float {
+        hushed ? 0 : volume * gain
+    }
+
+    /// The correction to give a track, from what is already read: none when the setting is off.
+    private func effectiveGain(for url: URL) -> Float {
+        guard Player.evensVolume else { return 1 }
+        return gains[url] ?? 1
+    }
+
+    /// Reads the correction of a track off the main thread; nil when the setting is off. What is
+    /// read is kept for the next time the track plays.
+    private func readGain(for url: URL) async -> Float? {
+        guard Player.evensVolume else { return nil }
+        if let known = gains[url] { return known }
+        let factor = await Task.detached(priority: .utility) { TrackGain.factor(of: url) }.value
+        gains[url] = factor
+        return factor
+    }
+
+    /// Gives a player the correction of its track once read: the track playing takes it in a
+    /// ramp of 0.4 s; the next one takes it before it starts.
+    private func readGainLater(_ url: URL, player: AVAudioPlayer) {
+        Task {
+            guard let gain = await self.readGain(for: url), Player.evensVolume else { return }
+            // The player may have started meanwhile: it then takes the correction while playing.
+            if var ready = self.upcoming, ready.player === player {
+                ready.gain = gain
+                ready.player.volume = self.level(gain)
+                self.upcoming = ready
+            } else if self.audio === player {
+                self.audioGain = gain
+                player.setVolume(self.level(gain), fadeDuration: 0.4)
+            }
+        }
+    }
+
+    private func make(_ url: URL, data: Data?, gain: Float) throws -> AVAudioPlayer {
         let player: AVAudioPlayer
         if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
         else { player = try AVAudioPlayer(contentsOf: url) }
         player.delegate = self
-        player.volume = hushed ? 0 : volume
+        player.volume = level(gain)
         return player
     }
 
     /// The player that sounds from now on is this one. `audio` is the file it was made from when
     /// that is a decoded copy, the analyser reading that rather than the source.
-    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, playing: Bool = true) {
+    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, gain: Float, playing: Bool = true) {
         // The file of the track, never the decoded copy it may be played from: its words are there.
         readLyrics(url)
         // A track starts, the same one again, or the next through a handover: a new listen to count.
         heardSeconds = 0
         countedListen = false
         audio = player
+        audioGain = gain
         duration = player.duration
         position = 0
         // The place kept from the last launch, once the track is ready: the same move as a scrub.
@@ -727,7 +823,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             reading = url
             data = held
         }
-        guard let player = try? make(reading, data: data) else { return }
+        let gain = effectiveGain(for: url)
+        // The correction is normally read with the neighbour; a track toggled in later may lack it.
+        let uncorrected = Player.evensVolume && gains[url] == nil
+        guard let player = try? make(reading, data: data, gain: gain) else { return }
         if fade > 0 {
             player.volume = 0
             guard player.play() else { return }
@@ -735,22 +834,28 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             leaving?.stop()
             leaving = audio
             audio.setVolume(0, fadeDuration: left)
-            player.setVolume(hushed ? 0 : volume, fadeDuration: min(fade, left))
+            player.setVolume(level(gain), fadeDuration: min(fade, left))
             refreshAlbum()
             request += 1
-            adopt(player, url, data: data, audio: reading)
+            adopt(player, url, data: data, audio: reading, gain: gain)
+            if uncorrected { readGainLater(url, player: player) }
         } else {
             player.prepareToPlay()
             guard player.play(atTime: player.deviceCurrentTime + left) else { return }
-            upcoming = (player, next.id, url, data, reading)
+            upcoming = (player, next.id, url, data, reading, gain)
+            if uncorrected { readGainLater(url, player: player) }
         }
     }
 
-    private func begin(_ url: URL, data: Data?, audio source: URL? = nil) {
+    private func begin(_ url: URL, data: Data?, audio source: URL? = nil, gain read: Float? = nil) {
+        // A read made while the setting was on may come back after it was turned off.
+        let gain = Player.evensVolume ? (read ?? gains[url] ?? 1) : 1
         do {
-            let player = try make(source ?? url, data: data)
+            let player = try make(source ?? url, data: data, gain: gain)
             guard wantsPlayback ? player.play() : player.prepareToPlay() else { throw CocoaError(.fileReadCorruptFile) }
-            adopt(player, url, data: data, audio: source, playing: wantsPlayback)
+            adopt(player, url, data: data, audio: source, gain: gain, playing: wantsPlayback)
+            // Nothing was read yet: the track starts at full volume and settles once its tags are read.
+            if Player.evensVolume, gains[url] == nil { readGainLater(url, player: player) }
         } catch {
             // Preparing a queue may encounter an unplugged drive. Keep the queue available for editing.
             if wantsPlayback && !workshopQueue { stop() }
@@ -797,6 +902,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let keep = Set(wanted.map(\.url) + [queue[index].url])
         wantedFiles = keep
         loaded = loaded.filter { keep.contains($0.key) }
+        gains = gains.filter { keep.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
         // Decoded copies: only the current track's and the next's, never the previous one's.
         var decodedKeep: Set<URL> = [queue[index].url]
@@ -809,6 +915,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 let data = await Player.read(url)
                 // Stopped and maybe asked again since: that other read is the one that counts.
                 guard !Task.isCancelled else { return }
+                // The correction is read with the data, before this neighbour can start.
+                if data != nil { _ = await self.readGain(for: url) }
+                guard !Task.isCancelled else { return }
                 self.fetching.remove(url); self.fetches[url] = nil
                 // A read started on a previous track can still be the data needed for this handover.
                 if let data, self.wantedFiles.contains(url) { self.loaded[url] = data; self.handOver() }
@@ -819,6 +928,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             let url = queue[next].url
             Task {
                 _ = try? await self.decoded.file(for: url)
+                guard self.wantedFiles.contains(url), self.decoded.fileIfReady(for: url) != nil else { return }
+                // The tags are those of the original track, read once its decoded copy is ready.
+                _ = await self.readGain(for: url)
                 guard self.wantedFiles.contains(url) else { return }
                 self.handOver()
             }
@@ -917,6 +1029,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         silentStart = false
         isLoading = false
         loaded = [:]
+        gains = [:]
         starting?.cancel(); starting = nil
         fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
@@ -990,7 +1103,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                     self.audio = nil
                     self.refreshAlbum()
                     self.request += 1
-                    self.adopt(ready.player, ready.url, data: ready.data, audio: ready.audio)
+                    self.adopt(ready.player, ready.url, data: ready.data, audio: ready.audio, gain: ready.gain)
                     return
                 }
                 ready.player.stop()
