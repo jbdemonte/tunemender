@@ -256,6 +256,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let first else { error = L("No playable track in this album."); return }
         workshopQueue = false
         lineup = PlayQueue(tracks, first: first, shuffled: shuffles)
+        AppModel.current?.undo.forget(.queue)
         mixed = false
         albumFolder = album.folder
         libraryAlbumID = nil
@@ -284,6 +285,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         workshopQueue = false
         if shuffled { shuffles = true }
         lineup = PlayQueue(tracks, first: first, shuffled: shuffles)
+        AppModel.current?.undo.forget(.queue)
         self.mixed = mixed
         albumFolder = nil
         libraryAlbumID = id
@@ -329,13 +331,19 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard !added.isEmpty, (0...queue.count).contains(position) else { return }
         if workshop { workshopQueue = true }
         let empty = queue.isEmpty
-        if empty { lineup = PlayQueue(shuffled: shuffles) }
         let oldCover = cover ?? albumFolder.flatMap { AppModel.current?.thumbnails[$0] }
-        lineup.insert(added, at: position, playNext: playNext)
-        mixed = true
-        cover = oldCover
-        libraryAlbumID = "queue"
-        albumFolder = nil
+        if empty {
+            lineup = PlayQueue(shuffled: shuffles)
+            AppModel.current?.undo.forget(.queue)
+        }
+        // What the queue is said to be changes with it, and comes back with it.
+        undoable(L("Add to the queue"), unless: empty) {
+            lineup.insert(added, at: position, playNext: playNext)
+            mixed = true
+            cover = oldCover
+            libraryAlbumID = "queue"
+            albumFolder = nil
+        }
         if startNow, let offset = added.firstIndex(where: Player.canPlay) {
             start(at: position + offset)
         } else if empty {
@@ -359,12 +367,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if empty {
             lineup = PlayQueue(shuffled: shuffles)
             workshopQueue = false
+            AppModel.current?.undo.forget(.queue)
         }
-        lineup.insert(tracks, at: first)
-        mixed = true
-        cover = oldCover
-        libraryAlbumID = "queue"
-        albumFolder = nil
+        undoable(L("Add to the queue"), unless: empty) {
+            lineup.insert(tracks, at: first)
+            mixed = true
+            cover = oldCover
+            libraryAlbumID = "queue"
+            albumFolder = nil
+        }
         finderURLs.formUnion(tracks.map(\.url))
         guard AppModel.current?.booth.onAir != true else {
             // The booth has the sound: the files wait in the queue, and nothing is started for later.
@@ -382,7 +393,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// queue pass `true`, everything else leaves the mark alone.
     func remove(_ offsets: IndexSet, byHand: Bool = false) {
         if byHand, !offsets.isEmpty { workshopQueue = true }
-        apply(lineup.remove(offsets, playing: isPlaying || (isLoading && wantsPlayback), repeatAll: again == .all))
+        undoable(L("Remove from the queue")) {
+            apply(lineup.remove(offsets, playing: isPlaying || (isLoading && wantsPlayback), repeatAll: again == .all))
+        }
     }
 
     func move(from source: Int, to destination: Int, byHand: Bool = false) {
@@ -391,13 +404,59 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func move(_ offsets: IndexSet, to position: Int, byHand: Bool = false) {
         if byHand, !offsets.isEmpty { workshopQueue = true }
-        lineup.move(offsets, to: position)
-        updateSuccessor()
+        undoable(L("Reorder the queue")) {
+            lineup.move(offsets, to: position)
+            updateSuccessor()
+        }
     }
 
     func clearRest() {
         let keep = isPlaying || (isLoading && wantsPlayback) || currentTime > 0
-        apply(lineup.clear(keepCurrent: keep))
+        undoable(L("Clear the queue")) {
+            apply(lineup.clear(keepCurrent: keep))
+        }
+    }
+
+    /// The queue and what is said of it: the album it stands for, or a mix of several.
+    private struct QueueState {
+        let lineup: PlayQueue
+        let mixed: Bool
+        let libraryAlbumID: String?
+        let albumFolder: URL?
+        let albumName: String
+        let cover: CGImage?
+    }
+
+    private var queueState: QueueState {
+        QueueState(lineup: lineup, mixed: mixed, libraryAlbumID: libraryAlbumID, albumFolder: albumFolder,
+                   albumName: albumName, cover: cover)
+    }
+
+    /// Runs a change of the queue and makes it undoable under `name`. `unless` runs it without a
+    /// way back: a queue that starts has nothing before it.
+    private func undoable(_ name: String, unless skipped: Bool = false, _ body: () -> Void) {
+        let before = queueState
+        body()
+        let after = queueState
+        guard !skipped, before.lineup.ids != after.lineup.ids else { return }
+        AppModel.current?.undo.did(name, in: .queue,
+                                   back: { [weak self] in self?.restoreQueue(before) },
+                                   again: { [weak self] in self?.restoreQueue(after) })
+    }
+
+    /// Puts the queue back as it was, keeping the sound on when the track being played is still there.
+    private func restoreQueue(_ state: QueueState) {
+        let change = lineup.restore(state.lineup, playing: isPlaying || (isLoading && wantsPlayback), repeatAll: again == .all)
+        mixed = state.mixed
+        libraryAlbumID = state.libraryAlbumID
+        albumFolder = state.albumFolder
+        // One album has one name and one cover; a mix takes those of the track being played.
+        if !state.mixed {
+            albumName = state.albumName
+            cover = state.cover
+        }
+        apply(change)
+        refreshAlbum()
     }
 
     private func apply(_ change: PlayQueue.PlaybackChange) {
@@ -434,6 +493,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard !tracks.isEmpty else { return }
         workshopQueue = false
         lineup = PlayQueue(tracks, first: session.index, shuffled: shuffles)
+        AppModel.current?.undo.forget(.queue)
         mixed = session.mixed
         albumName = session.albumName
         albumFolder = session.albumFolder.map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -838,6 +898,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         decoded.clear()
         finderURLs.removeAll()
         lineup = PlayQueue(shuffled: shuffles)
+        AppModel.current?.undo.forget(.queue)
         workshopQueue = false
         successor = nil
         mixed = false

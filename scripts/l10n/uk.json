@@ -1376,6 +1376,16 @@
   "The tracks you listen to will be listed here.": "Прослухані доріжки з'являться тут.",
   "Remove from the history": "Вилучити з історії",
   "Remove from favorites": "Вилучити з вибраного",
-  "Add to favorites": "Додати до вибраного"
+  "Add to favorites": "Додати до вибраного",
+  "Undo": "Скасувати",
+  "Redo": "Повторити",
+  "Undo %@": "Скасувати «%@»",
+  "Redo %@": "Повторити «%@»",
+  "Undone: %@": "Скасовано: %@",
+  "Redone: %@": "Повторено: %@",
+  "Reorder the queue": "Змінити порядок черги",
+  "Reorder the playlist": "Змінити порядок плейлиста",
+  "Delete the playlist": "Видалити плейлист",
+  "Clear the queue": "Очистити чергу"
  }
 }

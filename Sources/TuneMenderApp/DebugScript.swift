@@ -1,0 +1,57 @@
+#if DEBUG
+import AppKit
+import TuneMenderCore
+
+/// For checks while developing: `TUNEMENDER_DO="listen:Night;wait:1;q.remove:1;undo;print"` plays those
+/// gestures one after the other, without the pointer, and `print` writes what the app holds to the
+/// standard output. Not in a release build.
+@MainActor
+enum DebugScript {
+    static func run(_ script: String, model: AppModel) async {
+        for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        for step in script.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
+            let name = parts[0], value = parts.count > 1 ? parts[1] : ""
+            let numbers = value.split(separator: ",").compactMap { Int($0) }
+            let player = model.player, lists = model.playlists
+            func album(_ title: String) -> LibraryAlbum? { model.library.albums.first { $0.title.localizedCaseInsensitiveContains(title) } }
+            switch name {
+            case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
+            case "listen": if let found = album(value) { player.play(in: found, cover: model.library.image(found.coverHash)) }
+            case "pause": if player.isPlaying { player.toggle() }
+            case "q.remove": if let first = numbers.first { player.remove(at: first, byHand: true) }
+            case "q.clear": player.clearRest()
+            case "q.move": if numbers.count == 2 { player.move(from: numbers[0], to: numbers[1], byHand: true) }
+            case "q.next": if let found = album(value) { player.playNext(found.tracks) }
+            case "q.add": if let found = album(value) { player.enqueue(found.tracks) }
+            case "q.jump": if let first = numbers.first { player.jump(to: first) }
+            case "stop": player.stop()
+            case "undo": model.undo.undo()
+            case "redo": model.undo.redo()
+            case "pl.new": lists.create(with: model.library.albums.flatMap(\.tracks), named: value.isEmpty ? "Test" : value)
+            case "pl.open": lists.open = lists.all.first { $0.name == value }?.id
+            case "pl.rm": if let list = lists.all.last, let first = numbers.first, list.entries.indices.contains(first) { lists.remove(list.entries[first].id, from: list.id) }
+            case "pl.move": if let list = lists.all.last, numbers.count == 2 { lists.move(in: list.id, from: numbers[0], to: numbers[1]) }
+            case "pl.rename": if let list = lists.all.last { lists.rename(list.id, to: value) }
+            case "pl.del": if let list = lists.all.last { lists.delete(list.id) }
+            case "confirm": if let asked = model.confirmation { model.confirmation = nil; asked.action() }
+            case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
+            case "print":
+                let queue = player.queue.enumerated().map { ($0.offset == player.index ? "▶" : "") + $0.element.title }.joined(separator: ", ")
+                print("DO queue [\(queue)] playing \(player.isPlaying) album \(player.libraryAlbumID ?? "-") “\(player.albumName)”")
+                print("DO undo \(model.undo.undoName ?? "-") redo \(model.undo.redoName ?? "-")")
+                print("DO playlists " + lists.all.map { "\($0.name)(\($0.entries.map(\.shownTitle).joined(separator: ",")))" }.joined(separator: " | "))
+                print("DO favorites " + lists.listening.favorites.map(\.shownTitle).joined(separator: ", "))
+                for item in NSApp.mainMenu?.items ?? [] { if let menu = item.submenu { menu.delegate?.menuNeedsUpdate?(menu); menu.update() } }
+                let menus = (NSApp.mainMenu?.items ?? []).map { ($0.submenu?.title ?? "?") + "{" + ($0.submenu?.items ?? []).map { $0.isSeparatorItem ? "—" : $0.title + ($0.isEnabled ? "" : "(off)") }.joined(separator: ",") + "}" }
+                print("DO menus " + menus.joined(separator: " "))
+                print("DO toasts " + model.toasts.map(\.title).joined(separator: " | "))
+            default: print("DO unknown step \(step)")
+            }
+            fflush(stdout)
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        }
+    }
+}
+#endif

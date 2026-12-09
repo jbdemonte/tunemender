@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Dinlediğiniz parçalar burada listelenir.",
   "Remove from the history": "Geçmişten kaldır",
   "Remove from favorites": "Favorilerden kaldır",
-  "Add to favorites": "Favorilere ekle"
+  "Add to favorites": "Favorilere ekle",
+  "Undo": "Geri Al",
+  "Redo": "Yinele",
+  "Undo %@": "Geri Al: %@",
+  "Redo %@": "Yinele: %@",
+  "Undone: %@": "Geri alındı: %@",
+  "Redone: %@": "Yinelendi: %@",
+  "Reorder the queue": "Kuyruğu yeniden sırala",
+  "Reorder the playlist": "Çalma listesini yeniden sırala",
+  "Delete the playlist": "Çalma listesini sil",
+  "Clear the queue": "Kuyruğu temizle"
  }
 }

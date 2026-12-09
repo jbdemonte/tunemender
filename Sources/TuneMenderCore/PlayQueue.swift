@@ -121,4 +121,36 @@ public struct PlayQueue {
         if keepCurrent { offsets.remove(index) }
         return remove(offsets, playing: keepCurrent)
     }
+
+    /// Puts the queue back as it was in `target` (tracks, identities, play order), without cutting what
+    /// plays when the occurrence being played is still there.
+    public mutating func restore(_ target: PlayQueue, playing: Bool, repeatAll: Bool = false) -> PlaybackChange {
+        // 1. What was playing, and what followed it in the order being played.
+        let wasEmpty = tracks.isEmpty
+        let playingID = currentID
+        var followingIDs: [UUID] = []
+        if playingID != nil, let place = order.order.firstIndex(of: index) {
+            followingIDs = order.order.dropFirst(place + 1).compactMap { ids.indices.contains($0) ? ids[$0] : nil }
+        }
+        // 2. The queue of before, the shuffle of now.
+        let shuffling = order.shuffled
+        self = target
+        drawnRound = nil
+        if order.shuffled != shuffling { setShuffle(shuffling) }
+        // 3. Nothing to put back.
+        guard !tracks.isEmpty else { return wasEmpty ? .unchanged : .stop }
+        // 4. The occurrence being played is still there: the sound goes on where it is.
+        if let playingID, let position = ids.firstIndex(of: playingID) {
+            index = position
+            return .unchanged
+        }
+        // 5. Else the first occurrence that followed it and is still there and playable.
+        for id in followingIDs {
+            guard let position = ids.firstIndex(of: id), Self.canPlay(tracks[position]) else { continue }
+            index = position
+            return playing ? .play : .prepare
+        }
+        // 6 and 7. Nothing starts by itself: the queue keeps the index it had, prepared.
+        return .prepare
+    }
 }

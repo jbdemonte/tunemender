@@ -1345,6 +1345,16 @@
   "The tracks you listen to will be listed here.": "Piesele pe care le asculți vor apărea aici.",
   "Remove from the history": "Elimină din istoric",
   "Remove from favorites": "Elimină din favorite",
-  "Add to favorites": "Adaugă la favorite"
+  "Add to favorites": "Adaugă la favorite",
+  "Undo": "Anulează",
+  "Redo": "Refă",
+  "Undo %@": "Anulează „%@”",
+  "Redo %@": "Refă „%@”",
+  "Undone: %@": "Anulat: %@",
+  "Redone: %@": "Refăcut: %@",
+  "Reorder the queue": "Reordonează coada",
+  "Reorder the playlist": "Reordonează lista de redare",
+  "Delete the playlist": "Șterge lista de redare",
+  "Clear the queue": "Golește coada"
  }
 }

@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "你听过的曲目会列在这里。",
   "Remove from the history": "从历史记录中移除",
   "Remove from favorites": "从收藏中移除",
-  "Add to favorites": "添加到收藏"
+  "Add to favorites": "添加到收藏",
+  "Undo": "撤销",
+  "Redo": "重做",
+  "Undo %@": "撤销“%@”",
+  "Redo %@": "重做“%@”",
+  "Undone: %@": "已撤销:%@",
+  "Redone: %@": "已重做:%@",
+  "Reorder the queue": "重新排列队列",
+  "Reorder the playlist": "重新排列播放列表",
+  "Delete the playlist": "删除播放列表",
+  "Clear the queue": "清空队列"
  }
 }

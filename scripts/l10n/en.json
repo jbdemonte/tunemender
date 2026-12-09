@@ -273,6 +273,16 @@
   "The tracks you listen to will be listed here.": "The tracks you listen to will be listed here.",
   "Remove from the history": "Remove from the history",
   "Remove from favorites": "Remove from favorites",
-  "Add to favorites": "Add to favorites"
+  "Add to favorites": "Add to favorites",
+  "Undo": "Undo",
+  "Redo": "Redo",
+  "Undo %@": "Undo %@",
+  "Redo %@": "Redo %@",
+  "Undone: %@": "Undone: %@",
+  "Redone: %@": "Redone: %@",
+  "Reorder the queue": "Reorder the queue",
+  "Reorder the playlist": "Reorder the playlist",
+  "Delete the playlist": "Delete the playlist",
+  "Clear the queue": "Clear the queue"
  }
 }

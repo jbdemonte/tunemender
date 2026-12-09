@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "De numre, du lytter til, vises her.",
   "Remove from the history": "Fjern fra historikken",
   "Remove from favorites": "Fjern fra favoritter",
-  "Add to favorites": "Føj til favoritter"
+  "Add to favorites": "Føj til favoritter",
+  "Undo": "Fortryd",
+  "Redo": "Gentag",
+  "Undo %@": "Fortryd “%@”",
+  "Redo %@": "Gentag “%@”",
+  "Undone: %@": "Fortrudt: %@",
+  "Redone: %@": "Gentaget: %@",
+  "Reorder the queue": "Omarranger køen",
+  "Reorder the playlist": "Omarranger spillelisten",
+  "Delete the playlist": "Slet spillelisten",
+  "Clear the queue": "Ryd køen"
  }
 }

@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Τα κομμάτια που ακούτε θα εμφανίζονται εδώ.",
   "Remove from the history": "Αφαίρεση από το ιστορικό",
   "Remove from favorites": "Αφαίρεση από τα αγαπημένα",
-  "Add to favorites": "Προσθήκη στα αγαπημένα"
+  "Add to favorites": "Προσθήκη στα αγαπημένα",
+  "Undo": "Αναίρεση",
+  "Redo": "Επανάληψη",
+  "Undo %@": "Αναίρεση: %@",
+  "Redo %@": "Επανάληψη: %@",
+  "Undone: %@": "Αναιρέθηκε: %@",
+  "Redone: %@": "Επαναλήφθηκε: %@",
+  "Reorder the queue": "Αναδιάταξη της ουράς",
+  "Reorder the playlist": "Αναδιάταξη της λίστας αναπαραγωγής",
+  "Delete the playlist": "Διαγραφή της λίστας αναπαραγωγής",
+  "Clear the queue": "Εκκαθάριση της ουράς"
  }
 }

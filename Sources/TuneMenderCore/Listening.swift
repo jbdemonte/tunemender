@@ -53,6 +53,12 @@ public struct Listening: Codable, Equatable, Sendable {
         favorites.removeAll { $0.path == path }
     }
 
+    /// Puts a favorite back at `index` (bounded to the list); does nothing when the track is already one.
+    public mutating func insertFavorite(_ entry: PlaylistEntry, at index: Int) {
+        guard !isFavorite(entry.path) else { return }
+        favorites.insert(entry, at: min(max(index, 0), favorites.count))
+    }
+
     /// Adds a listen at the top. The same track as the last one heard stays one line, its date updated.
     /// Beyond `historyLimit`, the oldest listens are forgotten.
     public mutating func played(_ entry: PlaylistEntry, at date: Date) {
@@ -66,6 +72,13 @@ public struct Listening: Codable, Equatable, Sendable {
 
     public mutating func removePlay(id: UUID) {
         history.removeAll { $0.entry.id == id }
+    }
+
+    /// Puts a listen back at `index` (bounded); does nothing when a listen of the same `entry.id` is there.
+    public mutating func insertPlay(_ play: Play, at index: Int) {
+        guard !history.contains(where: { $0.entry.id == play.entry.id }) else { return }
+        history.insert(play, at: min(max(index, 0), history.count))
+        if history.count > Self.historyLimit { history.removeLast(history.count - Self.historyLimit) }
     }
 
     public mutating func clearHistory() {

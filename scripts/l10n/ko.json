@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "들은 트랙이 여기에 표시됩니다.",
   "Remove from the history": "기록에서 제거",
   "Remove from favorites": "즐겨찾기에서 제거",
-  "Add to favorites": "즐겨찾기에 추가"
+  "Add to favorites": "즐겨찾기에 추가",
+  "Undo": "실행 취소",
+  "Redo": "실행 복귀",
+  "Undo %@": "실행 취소: %@",
+  "Redo %@": "실행 복귀: %@",
+  "Undone: %@": "실행 취소됨: %@",
+  "Redone: %@": "실행 복귀됨: %@",
+  "Reorder the queue": "대기열 순서 변경",
+  "Reorder the playlist": "재생목록 순서 변경",
+  "Delete the playlist": "재생목록 삭제",
+  "Clear the queue": "대기열 비우기"
  }
 }

@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "Lagu yang Anda dengarkan akan tercantum di sini.",
   "Remove from the history": "Hapus dari riwayat",
   "Remove from favorites": "Hapus dari favorit",
-  "Add to favorites": "Tambahkan ke favorit"
+  "Add to favorites": "Tambahkan ke favorit",
+  "Undo": "Urungkan",
+  "Redo": "Ulangi",
+  "Undo %@": "Urungkan “%@”",
+  "Redo %@": "Ulangi “%@”",
+  "Undone: %@": "Diurungkan: %@",
+  "Redone: %@": "Diulangi: %@",
+  "Reorder the queue": "Urutkan ulang antrean",
+  "Reorder the playlist": "Urutkan ulang playlist",
+  "Delete the playlist": "Hapus playlist",
+  "Clear the queue": "Kosongkan antrean"
  }
 }

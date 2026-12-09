@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "De nummers die je beluistert verschijnen hier.",
   "Remove from the history": "Verwijder uit geschiedenis",
   "Remove from favorites": "Verwijder uit favorieten",
-  "Add to favorites": "Voeg toe aan favorieten"
+  "Add to favorites": "Voeg toe aan favorieten",
+  "Undo": "Herstel",
+  "Redo": "Opnieuw",
+  "Undo %@": "Herstel ‘%@’",
+  "Redo %@": "Opnieuw ‘%@’",
+  "Undone: %@": "Hersteld: %@",
+  "Redone: %@": "Opnieuw gedaan: %@",
+  "Reorder the queue": "Wachtrij herschikken",
+  "Reorder the playlist": "Afspeellijst herschikken",
+  "Delete the playlist": "Afspeellijst verwijderen",
+  "Clear the queue": "Wachtrij legen"
  }
 }

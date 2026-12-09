@@ -245,6 +245,9 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .saveItem) {}
             CommandGroup(replacing: .printItem) {}
             CommandGroup(replacing: .importExport) {}
+            CommandGroup(replacing: .undoRedo) {
+                UndoCommands(undo: model.undo)
+            }
             CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
             CommandGroup(replacing: .appInfo) {
@@ -729,6 +732,9 @@ struct ContentView: View {
                     if !same { exit(1) }
                 }
             }
+            #if DEBUG
+            if let script = environment["TUNEMENDER_DO"] { await DebugScript.run(script, model: model) }
+            #endif
             if environment["TUNEMENDER_ACTIONS"] != nil {
                 // How long the things one does take, on whatever collection is there: a track started, the next
                 // one asked, a place sought, a track put on a deck. TUNEMENDER_PANELS as below.

@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Las pistas que escuches aparecerán aquí.",
   "Remove from the history": "Quitar del historial",
   "Remove from favorites": "Quitar de favoritos",
-  "Add to favorites": "Añadir a favoritos"
+  "Add to favorites": "Añadir a favoritos",
+  "Undo": "Deshacer",
+  "Redo": "Rehacer",
+  "Undo %@": "Deshacer «%@»",
+  "Redo %@": "Rehacer «%@»",
+  "Undone: %@": "Deshecho: %@",
+  "Redone: %@": "Rehecho: %@",
+  "Reorder the queue": "Reordenar la cola",
+  "Reorder the playlist": "Reordenar la lista de reproducción",
+  "Delete the playlist": "Eliminar la lista de reproducción",
+  "Clear the queue": "Vaciar la cola"
  }
 }

@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Spåren du lyssnar på visas här.",
   "Remove from the history": "Ta bort från historiken",
   "Remove from favorites": "Ta bort från favoriter",
-  "Add to favorites": "Lägg till i favoriter"
+  "Add to favorites": "Lägg till i favoriter",
+  "Undo": "Ångra",
+  "Redo": "Gör om",
+  "Undo %@": "Ångra ”%@”",
+  "Redo %@": "Gör om ”%@”",
+  "Undone: %@": "Ångrat: %@",
+  "Redone: %@": "Gjort om: %@",
+  "Reorder the queue": "Ordna om kön",
+  "Reorder the playlist": "Ordna om spellistan",
+  "Delete the playlist": "Radera spellistan",
+  "Clear the queue": "Rensa kön"
  }
 }

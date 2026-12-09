@@ -1376,6 +1376,16 @@
   "The tracks you listen to will be listed here.": "Прослушанные дорожки появятся здесь.",
   "Remove from the history": "Удалить из истории",
   "Remove from favorites": "Удалить из избранного",
-  "Add to favorites": "Добавить в избранное"
+  "Add to favorites": "Добавить в избранное",
+  "Undo": "Отменить",
+  "Redo": "Повторить",
+  "Undo %@": "Отменить «%@»",
+  "Redo %@": "Повторить «%@»",
+  "Undone: %@": "Отменено: %@",
+  "Redone: %@": "Повторено: %@",
+  "Reorder the queue": "Изменить порядок очереди",
+  "Reorder the playlist": "Изменить порядок плейлиста",
+  "Delete the playlist": "Удалить плейлист",
+  "Clear the queue": "Очистить очередь"
  }
 }

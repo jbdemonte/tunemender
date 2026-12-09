@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "聴いたトラックがここに表示されます。",
   "Remove from the history": "履歴から削除",
   "Remove from favorites": "お気に入りから削除",
-  "Add to favorites": "お気に入りに追加"
+  "Add to favorites": "お気に入りに追加",
+  "Undo": "取り消す",
+  "Redo": "やり直す",
+  "Undo %@": "取り消す：%@",
+  "Redo %@": "やり直す：%@",
+  "Undone: %@": "取り消しました：%@",
+  "Redone: %@": "やり直しました：%@",
+  "Reorder the queue": "キューを並べ替え",
+  "Reorder the playlist": "プレイリストを並べ替え",
+  "Delete the playlist": "プレイリストを削除",
+  "Clear the queue": "キューを消去"
  }
 }

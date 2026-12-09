@@ -284,6 +284,8 @@ final class AppModel: ObservableObject {
     let player = Player()
     let library = LibraryStore()
     let playlists = Playlists()
+    /// ⌘Z and ⇧⌘Z, for the queue, the playlists, the favorites and the history.
+    let undo = UndoCenter()
     lazy var browserLibrary = MusicBrowserLibrary(library, playlists)
     let booth = Booth()
     /// The media keys, the headsets and the Control Centre: they command the player and show its track.
@@ -603,6 +605,7 @@ final class AppModel: ObservableObject {
 
     init() {
         AppModel.current = self
+        undo.model = self
         // Ogg and Opus play only when ffmpeg is there to decode them.
         PlayQueue.decodesOgg = converter != nil
         library.model = self

@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "แทร็กที่คุณฟังจะแสดงที่นี่",
   "Remove from the history": "เอาออกจากประวัติ",
   "Remove from favorites": "เอาออกจากรายการโปรด",
-  "Add to favorites": "เพิ่มในรายการโปรด"
+  "Add to favorites": "เพิ่มในรายการโปรด",
+  "Undo": "เลิกทำ",
+  "Redo": "ทำซ้ำ",
+  "Undo %@": "เลิกทำ: %@",
+  "Redo %@": "ทำซ้ำ: %@",
+  "Undone: %@": "เลิกทำแล้ว: %@",
+  "Redone: %@": "ทำซ้ำแล้ว: %@",
+  "Reorder the queue": "จัดลำดับคิวใหม่",
+  "Reorder the playlist": "จัดลำดับเพลย์ลิสต์ใหม่",
+  "Delete the playlist": "ลบเพลย์ลิสต์",
+  "Clear the queue": "ล้างคิว"
  }
 }

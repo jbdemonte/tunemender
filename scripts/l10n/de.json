@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Die Titel, die du hörst, erscheinen hier.",
   "Remove from the history": "Aus dem Verlauf entfernen",
   "Remove from favorites": "Aus den Favoriten entfernen",
-  "Add to favorites": "Zu den Favoriten hinzufügen"
+  "Add to favorites": "Zu den Favoriten hinzufügen",
+  "Undo": "Widerrufen",
+  "Redo": "Wiederholen",
+  "Undo %@": "„%@“ widerrufen",
+  "Redo %@": "„%@“ wiederholen",
+  "Undone: %@": "Widerrufen: %@",
+  "Redone: %@": "Wiederholt: %@",
+  "Reorder the queue": "Warteschlange neu ordnen",
+  "Reorder the playlist": "Playlist neu ordnen",
+  "Delete the playlist": "Playlist löschen",
+  "Clear the queue": "Warteschlange leeren"
  }
 }

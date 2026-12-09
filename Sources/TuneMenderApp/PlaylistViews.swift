@@ -64,9 +64,27 @@ final class Playlists: ObservableObject {
 
     func isBuiltIn(_ id: UUID) -> Bool { id == Listening.favoritesID || id == Listening.historyID }
 
-    private func change(_ body: (inout PlaylistStore) -> Void) {
+    private func change(_ name: String, _ body: (inout PlaylistStore) -> Void) {
+        let before = store
         body(&store)
-        do { try store.save(to: Playlists.file) } catch { model?.message = error.localizedDescription }
+        let after = store
+        guard after != before else { return }
+        write(after)
+        model?.undo.did(name, in: .playlists,
+                        back: { [weak self] in self?.put(before) },
+                        again: { [weak self] in self?.put(after) })
+    }
+
+    /// Puts a store back and writes it; a page whose playlist is gone closes.
+    private func put(_ target: PlaylistStore) {
+        store = target
+        write(target)
+        if let shown = open, playlist(shown) == nil { open = nil }
+        if let named = naming, playlist(named) == nil { naming = nil }
+    }
+
+    private func write(_ target: PlaylistStore) {
+        do { try target.save(to: Playlists.file) } catch { model?.message = error.localizedDescription }
     }
 
     // MARK: Favorites and history
@@ -258,7 +276,7 @@ final class Playlists: ObservableObject {
             return
         }
         var made: Playlist?
-        change { made = $0.add(named: name ?? L("New playlist"), entries: kept.map(PlaylistEntry.init)) }
+        change(L("New playlist")) { made = $0.add(named: name ?? L("New playlist"), entries: kept.map(PlaylistEntry.init)) }
         open = made?.id
         naming = name == nil ? made?.id : nil
         model?.player.visual.expanded = false
@@ -288,39 +306,48 @@ final class Playlists: ObservableObject {
             model?.message = L("Only tracks of the collection go into a playlist.")
             return
         }
-        change { $0.append(kept.map(PlaylistEntry.init), to: id) }
+        change(L("Add to a playlist")) { $0.append(kept.map(PlaylistEntry.init), to: id) }
         if announce { model?.toast(L("%1$@ added to “%2$@”", counted(kept.count, "track", "tracks"), list.name)) }
     }
 
     func rename(_ id: UUID, to name: String) {
         guard !isBuiltIn(id) else { return }
-        change { $0.rename(id, to: name) }
+        change(L("Rename")) { $0.rename(id, to: name) }
     }
 
     func duplicate(_ id: UUID) {
         guard !isBuiltIn(id) else { return }
         var made: Playlist?
-        change { made = $0.duplicate(id) }
+        change(L("Duplicate")) { made = $0.duplicate(id) }
         open = made?.id
     }
 
     func remove(_ entry: UUID, from id: UUID) {
         if id == Listening.favoritesID {
-            guard let path = listening.favorites.first(where: { $0.id == entry })?.path else { return }
-            updateListening { $0.removeFavorite(path: path) }
+            guard let rank = listening.favorites.firstIndex(where: { $0.id == entry }) else { return }
+            let favorite = listening.favorites[rank]
+            updateListening { $0.removeFavorite(path: favorite.path) }
+            model?.undo.did(L("Remove from favorites"), in: .listening,
+                            back: { [weak self] in self?.updateListening { $0.insertFavorite(favorite, at: rank) } },
+                            again: { [weak self] in self?.updateListening { $0.removeFavorite(path: favorite.path) } })
             return
         }
         if id == Listening.historyID {
+            guard let rank = listening.history.firstIndex(where: { $0.entry.id == entry }) else { return }
+            let play = listening.history[rank]
             updateListening { $0.removePlay(id: entry) }
+            model?.undo.did(L("Remove from the history"), in: .listening,
+                            back: { [weak self] in self?.updateListening { $0.insertPlay(play, at: rank) } },
+                            again: { [weak self] in self?.updateListening { $0.removePlay(id: entry) } })
             return
         }
-        change { $0.removeEntries([entry], from: id) }
+        change(L("Remove from the playlist")) { $0.removeEntries([entry], from: id) }
     }
 
     func move(in id: UUID, from source: Int, to destination: Int) {
         // The favorites keep the order they were added in; the history has no order to change.
         guard !isBuiltIn(id) else { return }
-        change { $0.move(in: id, from: source, to: destination) }
+        change(L("Reorder the playlist")) { $0.move(in: id, from: source, to: destination) }
     }
 
     func delete(_ id: UUID) {
@@ -328,7 +355,7 @@ final class Playlists: ObservableObject {
         model?.confirmation = Confirmation(
             title: L("Delete the playlist “%@”?", list.name), summary: counted(list.entries.count, "track", "tracks"), lines: [],
             warning: nil, confirmLabel: L("Delete"), symbol: "trash.fill", note: L("The music files are not touched.")) { [weak self] in
-                self?.change { $0.remove(id) }
+                self?.change(L("Delete the playlist")) { $0.remove(id) }
                 if self?.open == id { self?.open = nil }
             }
     }

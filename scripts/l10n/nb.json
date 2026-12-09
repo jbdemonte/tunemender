@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Sporene du hører på, vises her.",
   "Remove from the history": "Fjern fra historikken",
   "Remove from favorites": "Fjern fra favoritter",
-  "Add to favorites": "Legg til i favoritter"
+  "Add to favorites": "Legg til i favoritter",
+  "Undo": "Angre",
+  "Redo": "Utfør likevel",
+  "Undo %@": "Angre «%@»",
+  "Redo %@": "Utfør likevel «%@»",
+  "Undone: %@": "Angret: %@",
+  "Redone: %@": "Utført likevel: %@",
+  "Reorder the queue": "Endre rekkefølgen i køen",
+  "Reorder the playlist": "Endre rekkefølgen i spillelisten",
+  "Delete the playlist": "Slett spillelisten",
+  "Clear the queue": "Tøm køen"
  }
 }

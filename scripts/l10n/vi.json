@@ -1283,6 +1283,16 @@
   "The tracks you listen to will be listed here.": "Các bản nhạc bạn nghe sẽ được liệt kê ở đây.",
   "Remove from the history": "Xóa khỏi lịch sử",
   "Remove from favorites": "Xóa khỏi yêu thích",
-  "Add to favorites": "Thêm vào yêu thích"
+  "Add to favorites": "Thêm vào yêu thích",
+  "Undo": "Hoàn tác",
+  "Redo": "Làm lại",
+  "Undo %@": "Hoàn tác “%@”",
+  "Redo %@": "Làm lại “%@”",
+  "Undone: %@": "Đã hoàn tác: %@",
+  "Redone: %@": "Đã làm lại: %@",
+  "Reorder the queue": "Sắp xếp lại hàng đợi",
+  "Reorder the playlist": "Sắp xếp lại danh sách phát",
+  "Delete the playlist": "Xóa danh sách phát",
+  "Clear the queue": "Xóa hàng đợi"
  }
 }

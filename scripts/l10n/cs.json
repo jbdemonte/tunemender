@@ -1376,6 +1376,16 @@
   "The tracks you listen to will be listed here.": "Zde se zobrazí skladby, které posloucháte.",
   "Remove from the history": "Odebrat z historie",
   "Remove from favorites": "Odebrat z oblíbených",
-  "Add to favorites": "Přidat do oblíbených"
+  "Add to favorites": "Přidat do oblíbených",
+  "Undo": "Zpět",
+  "Redo": "Znovu",
+  "Undo %@": "Zpět: %@",
+  "Redo %@": "Znovu: %@",
+  "Undone: %@": "Vráceno zpět: %@",
+  "Redone: %@": "Provedeno znovu: %@",
+  "Reorder the queue": "Změnit pořadí fronty",
+  "Reorder the playlist": "Změnit pořadí playlistu",
+  "Delete the playlist": "Smazat playlist",
+  "Clear the queue": "Vyprázdnit frontu"
  }
 }

@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "A meghallgatott számok itt jelennek meg.",
   "Remove from the history": "Eltávolítás az előzményekből",
   "Remove from favorites": "Eltávolítás a kedvencek közül",
-  "Add to favorites": "Hozzáadás a kedvencekhez"
+  "Add to favorites": "Hozzáadás a kedvencekhez",
+  "Undo": "Visszavonás",
+  "Redo": "Mégis",
+  "Undo %@": "Visszavonás: %@",
+  "Redo %@": "Mégis: %@",
+  "Undone: %@": "Visszavonva: %@",
+  "Redone: %@": "Újra végrehajtva: %@",
+  "Reorder the queue": "Sor átrendezése",
+  "Reorder the playlist": "Lejátszási lista átrendezése",
+  "Delete the playlist": "Lejátszási lista törlése",
+  "Clear the queue": "Sor ürítése"
  }
 }

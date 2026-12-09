@@ -1376,6 +1376,16 @@
   "The tracks you listen to will be listed here.": "Słuchane utwory pojawią się tutaj.",
   "Remove from the history": "Usuń z historii",
   "Remove from favorites": "Usuń z ulubionych",
-  "Add to favorites": "Dodaj do ulubionych"
+  "Add to favorites": "Dodaj do ulubionych",
+  "Undo": "Cofnij",
+  "Redo": "Ponów",
+  "Undo %@": "Cofnij „%@”",
+  "Redo %@": "Ponów „%@”",
+  "Undone: %@": "Cofnięto: %@",
+  "Redone: %@": "Ponowiono: %@",
+  "Reorder the queue": "Zmień kolejność kolejki",
+  "Reorder the playlist": "Zmień kolejność playlisty",
+  "Delete the playlist": "Usuń playlistę",
+  "Clear the queue": "Wyczyść kolejkę"
  }
 }

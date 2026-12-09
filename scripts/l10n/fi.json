@@ -1314,6 +1314,16 @@
   "The tracks you listen to will be listed here.": "Kuuntelemasi kappaleet näkyvät täällä.",
   "Remove from the history": "Poista historiasta",
   "Remove from favorites": "Poista suosikeista",
-  "Add to favorites": "Lisää suosikkeihin"
+  "Add to favorites": "Lisää suosikkeihin",
+  "Undo": "Kumoa",
+  "Redo": "Tee sittenkin",
+  "Undo %@": "Kumoa ”%@”",
+  "Redo %@": "Tee sittenkin ”%@”",
+  "Undone: %@": "Kumottu: %@",
+  "Redone: %@": "Tehty uudelleen: %@",
+  "Reorder the queue": "Järjestä jono uudelleen",
+  "Reorder the playlist": "Järjestä soittolista uudelleen",
+  "Delete the playlist": "Poista soittolista",
+  "Clear the queue": "Tyhjennä jono"
  }
 }
