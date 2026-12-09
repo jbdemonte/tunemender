@@ -418,6 +418,19 @@ private struct BoothBarDeck: View {
                 Text(deck.track?.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(width: 170, alignment: .leading)
+            // Where the track is: a line that fills, and the time left to it.
+            if deck.track != nil {
+                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                    let status = deck.status
+                    let part = status.duration > 0 ? min(1, max(0, status.position / status.duration)) : 0
+                    HStack(spacing: 8) {
+                        Capsule().fill(Color.primary.opacity(0.14)).frame(width: 90, height: 4)
+                            .overlay(alignment: .leading) { Capsule().fill(deck.playing ? Color.brand : Color.secondary).frame(width: 90 * part, height: 4) }
+                        Text("-" + Player.clock(max(0, status.duration - status.position))).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            .lineLimit(1).fixedSize()
+                    }
+                }
+            }
             PlayerButton(icon: deck.playing ? "pause.fill" : "play.fill", size: 13, help: L("Play or pause")) { deck.toggle() }.disabled(deck.track == nil)
         }
     }

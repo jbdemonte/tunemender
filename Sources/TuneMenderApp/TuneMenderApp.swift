@@ -586,8 +586,11 @@ struct ContentView: View {
                     splitView
                         .disabled(model.isBusy)
                         .overlay { BusyLayer(shown: model.progress?.keepsPlaying == true) }
-                    PlayerBar()
-                        .disabled(model.progress?.keepsPlaying == false)
+                    // While the decks have the sound, their bar stands in for the one of the player, which waits in pause.
+                    if !booth.onAir {
+                        PlayerBar()
+                            .disabled(model.progress?.keepsPlaying == false)
+                    }
                     BoothBar()
                 }
                 // The booth takes the whole window; what it plays goes on when it is left.

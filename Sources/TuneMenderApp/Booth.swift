@@ -1145,10 +1145,10 @@ final class Booth: ObservableObject, LiveSound {
 
     // MARK: Who makes the sound
 
-    /// A deck starts: the player gives way, its panels and its scenes stay.
+    /// A deck starts: the player gives way, its panels and its scenes stay. Its queue stays too, in pause.
     func deckStarted() {
         onAir = true
-        if model?.player.current != nil, carried == nil { model?.player.stop() }
+        if model?.player.current != nil, carried == nil { model?.player.giveWay() }
     }
 
     /// The player starts: the decks give way.
@@ -1202,7 +1202,8 @@ final class Booth: ObservableObject, LiveSound {
                 engine.seek(0, to: player.currentTime)
                 if waiting.wasPlaying { decks[0].play(atSpeed: true) }
                 carried = nil
-                player.stop()
+                // The queue of the player is still there, in pause, when the Player page is come back to.
+                player.giveWay()
             }
         }
 

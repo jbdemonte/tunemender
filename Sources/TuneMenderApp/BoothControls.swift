@@ -364,13 +364,19 @@ struct ScrollCatcher: NSViewRepresentable {
         var moved: ((CGFloat) -> Bool)?
         var sideways: ((CGFloat) -> Bool)?
         var ended: (() -> Void)?
+        /// The gesture going began on this control: one that only crosses it on its way was never for it.
+        private(set) var own = false
         override func scrollWheel(with event: NSEvent) {
+            if event.phase.contains(.began) || event.phase.contains(.mayBegin) { own = true }
+            // A wheel that says nothing of its gestures is taken as it comes.
+            if event.phase.isEmpty, event.momentumPhase.isEmpty { own = true }
+            defer { if event.phase.contains(.ended) || event.phase.contains(.cancelled) { own = false } }
             if event.phase.contains(.ended) || event.phase.contains(.cancelled) { ended?() }
             // What still rolls after the fingers left was never meant for the control.
             guard event.momentumPhase.isEmpty else { return super.scrollWheel(with: event) }
             let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 8
             let taken = abs(event.scrollingDeltaY) >= abs(event.scrollingDeltaX) ? moved?(event.scrollingDeltaY * scale)
-                                                                                 : sideways?(event.scrollingDeltaX * scale)
+                                                                                 : own ? sideways?(event.scrollingDeltaX * scale) : false
             if taken != true { super.scrollWheel(with: event) }
         }
         // Clicks go through to what is under it.
@@ -979,8 +985,7 @@ struct ScrollingWave: View {
                 ScrollCatcher(sideways: { delta in
                     guard deck.track != nil, lastX == nil else { return false }
                     let now = Date()
-                    // Taken once the pointer has rested there, or while a gesture already taken goes on.
-                    guard now.timeIntervalSince(scrolledAt) < 0.3 || restingSince.map({ now.timeIntervalSince($0) > 0.4 }) == true else { return false }
+                    // Only a gesture begun on the picture gets here: no wait is asked of the pointer first.
                     scrolledAt = now
                     let elapsed = min(0.05, max(0.004, now.timeIntervalSince(lastTime)))
                     lastTime = now

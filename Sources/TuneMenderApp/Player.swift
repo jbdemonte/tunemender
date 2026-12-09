@@ -501,6 +501,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     /// Stops and lets go of the file, so that it can be rewritten, deleted or the card ejected.
+    /// The booth takes the sound: the player falls silent where it is, and keeps its queue for when it is come back to.
+    func giveWay() {
+        if isLoading { wantsPlayback = false; return }
+        guard let audio, audio.isPlaying else { return }
+        dropNeighbours()
+        audio.pause()
+        isPlaying = false
+        timer?.invalidate(); timer = nil
+    }
+
     func stop() {
         // The scenes read the same file: it is let go first.
         visual.trackEnded()
