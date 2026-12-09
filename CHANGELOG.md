@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Favorites and history take any file, and the queue has its heart.** A track opened from the Finder that is in no collection plays again from Favorites and History as long as its file is there. The lines of the queue show a heart under the pointer and a small one beside the length of a favorite, and have a menu: play, favorite, remove.
 - **Favorites and listening history.** A heart in the player, in the detached player and on the lines of tracks marks a favorite. Two lists kept by TuneMender sit above your playlists: Favorites, and History, where a track enters once half of it (or four minutes) has been heard; both play, shuffle and go to the drive as a playlist does. Nothing is written in the music files; a setting of the player stops the history.
 - **The player resumes where you left off.** At launch it finds its queue, the track and the place in it again, paused: nothing starts by itself. Files that are gone are left out without a word. A setting of the player turns this off.
 - **Ogg Vorbis and Opus play.** macOS cannot decode them, so ffmpeg makes a temporary copy the player reads; at most two copies exist at a time, in the caches, and they are erased when the player stops and when TuneMender quits. The files themselves are never touched. Without ffmpeg these tracks stay greyed, as before; the mixing booth still does not load them.

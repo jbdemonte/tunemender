@@ -912,6 +912,7 @@ struct FlyingQueueView: View {
     private func row(index: Int, id: UUID) -> some View {
         let track = player.queue[index]
         return QueueRow(
+            playlists: model.playlists,
             track: track, index: index, current: id == player.lineup.currentID, isPlaying: player.isPlaying,
             image: nil,
             selected: keyboard.selection.ids.contains(id),

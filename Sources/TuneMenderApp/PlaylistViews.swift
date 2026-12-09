@@ -13,6 +13,9 @@ final class Playlists: ObservableObject {
     @Published var open: UUID?
     /// The playlist whose name is being typed.
     @Published var naming: UUID?
+    /// The entries of the favorites and of the history that are not in the collection but whose file is
+    /// there: their line plays as the others.
+    @Published private(set) var outside: Set<String> = []
     weak var library: LibraryStore?
     weak var model: AppModel?
 
@@ -22,6 +25,11 @@ final class Playlists: ObservableObject {
     /// The tracks and the albums of the collection by the path of their files, built when first asked.
     private var byPath: [String: LibraryTrack]?
     private var albumOf: [String: Int]?
+    /// What the search by title, artist, album and length found for an entry, a miss kept too: the
+    /// search over the whole collection is made once per entry and per state of the collection.
+    private var resolved: [UUID: LibraryTrack?] = [:]
+    /// The check of the files outside the collection, waiting for the collection to settle.
+    private var outsidePending: Task<Void, Never>?
     /// Writes of the listening file: off the main thread, at most once a second.
     private let listeningIO = DispatchQueue(label: "TuneMender.listening", qos: .utility)
     private var listeningPending: Task<Void, Never>?
@@ -35,7 +43,13 @@ final class Playlists: ObservableObject {
 
     func attach(_ library: LibraryStore) {
         self.library = library
-        watching = library.objectWillChange.sink { [weak self] _ in self?.byPath = nil; self?.albumOf = nil }
+        watching = library.objectWillChange.sink { [weak self] _ in
+            self?.byPath = nil
+            self?.albumOf = nil
+            self?.resolved = [:]
+            self?.refreshOutside()
+        }
+        refreshOutside()
     }
 
     var all: [Playlist] { store.playlists }
@@ -66,6 +80,8 @@ final class Playlists: ObservableObject {
 
     /// A track of the player, wherever its file comes from.
     func toggleFavorite(_ track: Track) {
+        // The player plays it, so the file is there: the line is playable before the check of the files.
+        if index()[track.url.path] == nil { outside.insert(track.url.path) }
         toggleFavorite(PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
                                      album: track.album, duration: track.lengthMilliseconds))
     }
@@ -77,6 +93,8 @@ final class Playlists: ObservableObject {
     /// One listen of a track of the player. Nothing is kept when the setting is off.
     func played(_ track: Track) {
         guard Playlists.keepsHistory else { return }
+        // The player plays it, so the file is there: the line is playable before the check of the files.
+        if index()[track.url.path] == nil { outside.insert(track.url.path) }
         let entry = PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
                                   album: track.album, duration: track.lengthMilliseconds)
         updateListening { $0.played(entry, at: Date()) }
@@ -100,6 +118,7 @@ final class Playlists: ObservableObject {
         guard updated != listening else { return }
         listening = updated
         listeningDidChange()
+        refreshOutside()
     }
 
     /// One write a second at most, off the main thread: a burst of hearts costs one file write.
@@ -149,6 +168,34 @@ final class Playlists: ObservableObject {
         return built
     }
 
+    /// Finds, of the favorites and of the history, what is not in the collection and whose file is there.
+    /// The calls come together, as the collection publishes its changes in bursts: one call cancels the
+    /// one waiting, and nothing is checked before half a second. The disk is asked off the main thread.
+    func refreshOutside() {
+        outsidePending?.cancel()
+        outsidePending = nil
+        guard !listening.favorites.isEmpty || !listening.history.isEmpty else {
+            if !outside.isEmpty { outside = [] }
+            return
+        }
+        outsidePending = Task { @MainActor [weak self] in
+            // The collection says it is about to change, not that it has: its tracks are read after the wait.
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let self, !Task.isCancelled else { return }
+            let collection = self.index()
+            var missing: Set<String> = []
+            for entry in self.listening.favorites where collection[entry.path] == nil { missing.insert(entry.path) }
+            for play in self.listening.history where collection[play.entry.path] == nil { missing.insert(play.entry.path) }
+            let wanted = missing
+            let present = wanted.isEmpty ? [] : await Task.detached(priority: .utility) {
+                Set(wanted.filter { FileManager.default.fileExists(atPath: $0) })
+            }.value
+            guard !Task.isCancelled else { return }
+            self.outsidePending = nil
+            if self.outside != present { self.outside = present }
+        }
+    }
+
     /// The album a file of the collection belongs to.
     func album(ofPath path: String) -> LibraryAlbum? {
         guard let library else { return nil }
@@ -160,12 +207,33 @@ final class Playlists: ObservableObject {
         return albumOf?[path].flatMap { library.albums.indices.contains($0) ? library.albums[$0] : nil }
     }
 
-    /// The track an entry stands for, or nil when its file is nowhere in the collection.
+    /// The track an entry stands for: one of the collection, else the file outside the collection that
+    /// is there, else the one the collection found under another name. Nil when there is none.
     func track(_ entry: PlaylistEntry) -> LibraryTrack? {
-        PlaylistStore.resolve(entry, byPath: index(), all: library?.tracks ?? [])
+        let collection = index()
+        if let there = collection[entry.path] { return there }
+        if outside.contains(entry.path) {
+            return LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
+                                album: entry.album, duration: entry.duration)
+        }
+        // A miss is remembered too: the search over the whole collection is not made again at each drawing.
+        if let found = resolved[entry.id] { return found }
+        let found = PlaylistStore.resolve(entry, byPath: collection, all: library?.tracks ?? [])
+        resolved[entry.id] = .some(found)
+        return found
     }
 
     func tracks(of list: Playlist) -> [LibraryTrack] { list.entries.compactMap(track) }
+
+    /// The track of an entry as the player takes it. A file outside the collection is told by its
+    /// extension, as one opened from the Finder: the formats the collection does not keep play too.
+    func playerTrack(_ entry: PlaylistEntry) -> Track? {
+        guard let found = track(entry) else { return nil }
+        if index()[found.path] != nil { return found.asTrack }
+        guard let placeholder = OpenedFiles.placeholder(found.url) else { return nil }
+        return OpenedFiles.enriched(placeholder, title: entry.title, artist: entry.artist, album: entry.album,
+                                    lengthMilliseconds: entry.duration, fileSize: nil)
+    }
 
     // MARK: What the menus do
 
@@ -182,8 +250,15 @@ final class Playlists: ObservableObject {
     }
 
     func create(with tracks: [LibraryTrack] = [], named name: String? = nil) {
+        // A playlist of the user names tracks of the collection: one outside it would be shown as lost.
+        let collection = index()
+        let kept = tracks.filter { collection[$0.path] != nil }
+        guard tracks.isEmpty || !kept.isEmpty else {
+            model?.message = L("Only tracks of the collection go into a playlist.")
+            return
+        }
         var made: Playlist?
-        change { made = $0.add(named: name ?? L("New playlist"), entries: tracks.map(PlaylistEntry.init)) }
+        change { made = $0.add(named: name ?? L("New playlist"), entries: kept.map(PlaylistEntry.init)) }
         open = made?.id
         naming = name == nil ? made?.id : nil
         model?.player.visual.expanded = false
@@ -206,8 +281,15 @@ final class Playlists: ObservableObject {
             if announce { model?.toast(L("%1$@ added to “%2$@”", counted(added, "track", "tracks"), list.name)) }
             return
         }
-        change { $0.append(tracks.map(PlaylistEntry.init), to: id) }
-        if announce { model?.toast(L("%1$@ added to “%2$@”", counted(tracks.count, "track", "tracks"), list.name)) }
+        // A playlist of the user names tracks of the collection: one outside it would be shown as lost.
+        let collection = index()
+        let kept = tracks.filter { collection[$0.path] != nil }
+        guard !kept.isEmpty else {
+            model?.message = L("Only tracks of the collection go into a playlist.")
+            return
+        }
+        change { $0.append(kept.map(PlaylistEntry.init), to: id) }
+        if announce { model?.toast(L("%1$@ added to “%2$@”", counted(kept.count, "track", "tracks"), list.name)) }
     }
 
     func rename(_ id: UUID, to name: String) {
@@ -253,9 +335,9 @@ final class Playlists: ObservableObject {
 
     func play(_ list: Playlist, from entry: PlaylistEntry? = nil, shuffled: Bool = false) {
         guard let player = model?.player else { return }
-        let found = tracks(of: list)
+        let found = list.entries.compactMap(playerTrack)
         let first = entry.flatMap(track)?.url
-        player.play(first, tracks: found, id: "playlist:" + list.id.uuidString, name: list.name, cover: nil, shuffled: shuffled, mixed: true)
+        player.play(first, queue: found, id: "playlist:" + list.id.uuidString, name: list.name, cover: nil, shuffled: shuffled, mixed: true)
     }
 
     /// Sends the whole albums the playlist takes tracks from: the drive sorts music by album.
@@ -351,50 +433,55 @@ struct AddToButton: View {
 struct FavoriteButton: View {
     /// The track the heart stands for; nil greys the heart, as in the player when nothing is loaded.
     private let entry: PlaylistEntry?
+    /// The track of the player, when the heart knows it: its file plays, so its line can play at once.
+    private let playing: Track?
     /// The square around the heart.
     private let side: CGFloat
     /// The lists handed by a view that has none in its environment: the detached player.
     private let given: Playlists?
 
+    private init(entry: PlaylistEntry?, playing: Track?, side: CGFloat, given: Playlists?) {
+        self.entry = entry
+        self.playing = playing
+        self.side = side
+        self.given = given
+    }
+
     /// The lists of the environment, where there are some.
     init(entry: PlaylistEntry?, side: CGFloat = 28) {
-        self.entry = entry
-        self.side = side
-        given = nil
+        self.init(entry: entry, playing: nil, side: side, given: nil)
     }
 
     init(track: Track?, side: CGFloat = 28) {
         self.init(entry: track.map {
             PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
-        }, side: side)
+        }, playing: track, side: side, given: nil)
     }
 
     init(track: LibraryTrack, side: CGFloat = 28) {
-        self.init(entry: PlaylistEntry(track), side: side)
+        self.init(entry: PlaylistEntry(track), playing: nil, side: side, given: nil)
     }
 
     /// The detached player has no lists in its environment: it gives its own.
     init(playlists: Playlists, entry: PlaylistEntry?, side: CGFloat = 28) {
-        self.entry = entry
-        self.side = side
-        given = playlists
+        self.init(entry: entry, playing: nil, side: side, given: playlists)
     }
 
     init(playlists: Playlists, track: Track?, side: CGFloat = 28) {
-        self.init(playlists: playlists, entry: track.map {
+        self.init(entry: track.map {
             PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
-        }, side: side)
+        }, playing: track, side: side, given: playlists)
     }
 
     init(playlists: Playlists, track: LibraryTrack, side: CGFloat = 28) {
-        self.init(playlists: playlists, entry: PlaylistEntry(track), side: side)
+        self.init(entry: PlaylistEntry(track), playing: nil, side: side, given: playlists)
     }
 
     var body: some View {
         if let given {
-            FavoriteHeart(playlists: given, entry: entry, side: side)
+            FavoriteHeart(playlists: given, entry: entry, playing: playing, side: side)
         } else {
-            FavoriteHeartInEnvironment(entry: entry, side: side)
+            FavoriteHeartInEnvironment(entry: entry, playing: playing, side: side)
         }
     }
 }
@@ -403,15 +490,19 @@ struct FavoriteButton: View {
 private struct FavoriteHeartInEnvironment: View {
     @EnvironmentObject private var playlists: Playlists
     let entry: PlaylistEntry?
+    let playing: Track?
     let side: CGFloat
 
-    var body: some View { FavoriteHeart(playlists: playlists, entry: entry, side: side) }
+    var body: some View { FavoriteHeart(playlists: playlists, entry: entry, playing: playing, side: side) }
 }
 
 /// The heart itself: it observes the lists it is given, so that it changes wherever it is shown.
 private struct FavoriteHeart: View {
     @ObservedObject var playlists: Playlists
     let entry: PlaylistEntry?
+    /// The track of the player, when the heart knows it: what it does goes through the player's method,
+    /// which says at once that the file is there.
+    let playing: Track?
     var side: CGFloat = 28
     @State private var hovered = false
 
@@ -420,14 +511,16 @@ private struct FavoriteHeart: View {
     }
     private var help: String { favorite ? L("Remove from favorites") : L("Add to favorites") }
 
-    init(playlists: Playlists, entry: PlaylistEntry?, side: CGFloat = 28) {
+    init(playlists: Playlists, entry: PlaylistEntry?, playing: Track?, side: CGFloat = 28) {
         self.playlists = playlists
         self.entry = entry
+        self.playing = playing
         self.side = side
     }
 
     var body: some View {
         Button {
+            if let playing { playlists.toggleFavorite(playing); return }
             guard let entry else { return }
             playlists.toggleFavorite(LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
                                                   album: entry.album, duration: entry.duration))
@@ -712,7 +805,7 @@ struct PlaylistPage: View {
 
     private func row(_ offset: Int, _ entry: PlaylistEntry) -> some View {
         let track = playlists.track(entry)
-        let playable = track.map { $0.kind != nil && ($0.kind != .ogg || PlayQueue.decodesOgg) } ?? false
+        let playable = playlists.playerTrack(entry).map(Player.canPlay) ?? false
         let current = playing && track.map { player.isCurrent($0.url) } == true
         let album = track.flatMap { playlists.album(ofPath: $0.path) }
         let listenedAt: Date? = isHistory ? playlists.listening.history.first(where: { $0.entry.id == entry.id })?.date : nil

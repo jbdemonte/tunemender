@@ -182,6 +182,7 @@ struct QueueColumn: View {
     private func queueRow(_ track: Track, index: Int, id: UUID) -> some View {
         let current = id == player.lineup.currentID
         return QueueRow(
+            playlists: model.playlists,
             track: track, index: index, current: current, isPlaying: player.isPlaying, image: cover(of: track),
             selected: keyboard.selection.ids.contains(id),
             insertion: keyboard.target == .before(id),
@@ -267,6 +268,8 @@ struct QueueShuffleButton: View {
 /// A line of the listening queue: chosen, playing or under the pointer, and removable there.
 /// The flying queue uses the compact form: one line, no cover, and a smaller row.
 struct QueueRow: View {
+    /// Observed so that the heart follows the favorites changed anywhere else.
+    @ObservedObject var playlists: Playlists
     let track: Track
     let index: Int
     let current: Bool
@@ -285,6 +288,8 @@ struct QueueRow: View {
     private var title: String {
         track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title
     }
+
+    private var favorite: Bool { playlists.isFavorite(track.url) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -317,16 +322,31 @@ struct QueueRow: View {
             }
             Spacer(minLength: 4)
             if !compact {
-                Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
-                    .font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                Button(action: remove) {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
-                        .frame(width: 36, height: 36).contentShape(Rectangle())
+                // The column is narrow: the length gives its place to the heart and the cross while the
+                // pointer is on the line, so that the title keeps the room.
+                ZStack(alignment: .trailing) {
+                    HStack(spacing: 5) {
+                        if favorite {
+                            Image(systemName: "heart.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.brand)
+                        }
+                        Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
+                            .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .padding(.trailing, 6)
+                    .opacity(hovered ? 0 : 1)
+                    HStack(spacing: 0) {
+                        FavoriteButton(playlists: playlists, track: track, side: 28)
+                        Button(action: remove) {
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                                .frame(width: 36, height: 36).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                        .help(L("Remove from the queue"))
+                        .accessibilityLabel(L("Remove from the queue"))
+                    }
+                    .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
                 }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
-                .opacity(hovered ? 1 : 0).allowsHitTesting(hovered)
-                .help(L("Remove from the queue"))
-                .accessibilityLabel(L("Remove from the queue"))
+                .frame(width: 64, alignment: .trailing)
             }
         }
         .padding(.horizontal, compact ? 8 : 6).frame(height: compact ? 30 : 48)
@@ -336,6 +356,12 @@ struct QueueRow: View {
                     in: RoundedRectangle(cornerRadius: compact ? 6 : 10, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
+        .contextMenu {
+            Button(L("Play")) { activate() }
+            Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
+            Divider()
+            Button(L("Remove from the queue"), role: .destructive) { remove() }
+        }
         .onTapGesture(perform: select)
         .simultaneousGesture(TapGesture(count: 2).onEnded { activate() })
         .onDrag(drag)

@@ -589,6 +589,11 @@ struct ContentView: View {
             // TUNEMENDER_SNAP=<file.png> draws the window into that file after TUNEMENDER_SNAP_AFTER seconds (7) and
             // quits: a look at a page that needs no screen, so it works while the display sleeps.
             if let path = environment["TUNEMENDER_SNAP"] {
+                // TUNEMENDER_SIZE=1500x900 gives the window that size first: some parts fold in a small one.
+                let size = (environment["TUNEMENDER_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
+                if size.count == 2, let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+                    window.setContentSize(NSSize(width: size[0], height: size[1]))
+                }
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: UInt64((Double(environment["TUNEMENDER_SNAP_AFTER"] ?? "") ?? 7) * 1_000_000_000))
                     if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
@@ -885,6 +890,13 @@ struct ContentView: View {
             // The two lists the app keeps itself, as they are in the data folder.
             if environment["TUNEMENDER_SHOW"] == "favorites" { model.playlists.open = Listening.favoritesID }
             if environment["TUNEMENDER_SHOW"] == "history" { model.playlists.open = Listening.historyID }
+            if let place = environment["TUNEMENDER_PLAY"].flatMap(Int.init) {
+                // With one of the two above: plays the list shown from that line, once the files are known.
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                if let list = model.playlists.playlist(model.playlists.open), list.entries.indices.contains(place) {
+                    model.playlists.play(list, from: list.entries[place])
+                }
+            }
             if environment["TUNEMENDER_SHOW"] == "playlist" {
                 // Makes a playlist of the whole collection, shows it and plays it.
                 for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }

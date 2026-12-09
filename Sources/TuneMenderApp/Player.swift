@@ -273,7 +273,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// `shuffled` turns the shuffle on and starts anywhere; `mixed` says the tracks come from several
     /// albums, each then shown with its own cover.
     func play(_ url: URL? = nil, tracks list: [LibraryTrack], id: String, name: String, cover: CGImage?, shuffled: Bool = false, mixed: Bool = false) {
-        let tracks = list.compactMap(\.asTrack)
+        play(url, queue: list.compactMap(\.asTrack), id: id, name: name, cover: cover, shuffled: shuffled, mixed: mixed)
+    }
+
+    /// The same with tracks ready for the player: a list may hold files that are in no collection.
+    func play(_ url: URL? = nil, queue tracks: [Track], id: String, name: String, cover: CGImage?, shuffled: Bool = false, mixed: Bool = false) {
         let playable = tracks.indices.filter { Player.canPlay(tracks[$0]) }
         let first = url.flatMap { wanted in tracks.firstIndex { $0.url == wanted } } ?? (shuffled ? playable.randomElement() : playable.first)
         guard let first else { error = L("No playable track."); return }
