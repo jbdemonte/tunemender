@@ -1309,6 +1309,10 @@
   "No lyrics in this file": "Tidak ada lirik di file ini",
   "Click a line to jump there.": "Klik sebuah baris untuk melompat ke sana.",
   "Even out the volume between tracks": "Ratakan volume antarlagu",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Menggunakan koreksi yang tersimpan di file (ReplayGain, Sound Check). Lagu yang keras dikecilkan; lagu tanpa koreksi diputar apa adanya."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Menggunakan koreksi yang tersimpan di file (ReplayGain, Sound Check). Lagu yang keras dikecilkan; lagu tanpa koreksi diputar apa adanya.",
+  "Sound output of the player": "Output suara pemutar",
+  "%@ (unplugged)": "%@ (tidak terhubung)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Bagian lain Mac tetap memakai output-nya sendiri. Jika output ini dicabut, musik berlanjut di output sistem.",
+  "The player's output is unplugged: the sound plays on the system's.": "Output pemutar tidak terhubung: suara diputar di output sistem."
  }
 }

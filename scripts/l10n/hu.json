@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "Ebben a fájlban nincs dalszöveg",
   "Click a line to jump there.": "Kattintson egy sorra az odaugráshoz.",
   "Even out the volume between tracks": "Hangerő kiegyenlítése a számok között",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "A fájlokban tárolt korrekciót használja (ReplayGain, Sound Check). A hangos számokat lehalkítja; a korrekció nélküliek változatlanul szólnak."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "A fájlokban tárolt korrekciót használja (ReplayGain, Sound Check). A hangos számokat lehalkítja; a korrekció nélküliek változatlanul szólnak.",
+  "Sound output of the player": "A lejátszó hangkimenete",
+  "%@ (unplugged)": "%@ (leválasztva)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "A Mac többi része megtartja a saját kimenetét. Ha ezt leválasztják, a zene a rendszer kimenetén szól tovább.",
+  "The player's output is unplugged: the sound plays on the system's.": "A lejátszó kimenete le van választva: a hang a rendszer kimenetén szól."
  }
 }

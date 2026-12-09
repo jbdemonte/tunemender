@@ -1309,6 +1309,10 @@
   "No lyrics in this file": "此文件中没有歌词",
   "Click a line to jump there.": "点按一行即可跳到该处。",
   "Even out the volume between tracks": "统一曲目之间的音量",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "使用文件中保存的校正值(ReplayGain、Sound Check)。响亮的曲目会被调低;没有校正值的曲目照原样播放。"
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "使用文件中保存的校正值(ReplayGain、Sound Check)。响亮的曲目会被调低;没有校正值的曲目照原样播放。",
+  "Sound output of the player": "播放器的声音输出",
+  "%@ (unplugged)": "%@(已断开)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac 的其余声音保持原有输出。如果此输出断开,音乐将通过系统输出继续播放。",
+  "The player's output is unplugged: the sound plays on the system's.": "播放器的输出已断开:声音将通过系统输出播放。"
  }
 }

@@ -1402,6 +1402,10 @@
   "No lyrics in this file": "V tomto souboru není text písně",
   "Click a line to jump there.": "Kliknutím na řádek na něj přejdete.",
   "Even out the volume between tracks": "Vyrovnat hlasitost mezi skladbami",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Používá korekci uloženou v souborech (ReplayGain, Sound Check). Hlasité skladby se ztlumí; skladby bez ní hrají beze změny."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Používá korekci uloženou v souborech (ReplayGain, Sound Check). Hlasité skladby se ztlumí; skladby bez ní hrají beze změny.",
+  "Sound output of the player": "Zvukový výstup přehrávače",
+  "%@ (unplugged)": "%@ (odpojeno)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Zbytek Macu si ponechá vlastní výstup. Pokud se tento odpojí, hudba hraje dál přes výstup systému.",
+  "The player's output is unplugged: the sound plays on the system's.": "Výstup přehrávače je odpojen: zvuk hraje přes výstup systému."
  }
 }

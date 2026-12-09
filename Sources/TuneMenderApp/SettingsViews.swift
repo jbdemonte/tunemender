@@ -413,6 +413,8 @@ struct GeneralSettings: View {
                      : L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
             }
             Section {
+                PlayerOutputPicker(player: model.player)
+                note(L("The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's."))
                 Picker(L("Fade between tracks"), selection: $fade) {
                     Text(L("Off")).tag(0.0)
                     ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
@@ -442,6 +444,35 @@ struct GeneralSettings: View {
             } header: { Text(L("Notifications")) } footer: {
                 note(L("Notifications appear at the bottom right of the window, for instance after an album is deleted, then go away by themselves. A click closes them right away."))
             }
+        }
+    }
+}
+
+/// Where the player sends its sound: a card of its own, or the output of the Mac.
+private struct PlayerOutputPicker: View {
+    @ObservedObject var player: Player
+    @AppStorage("playerOutput") private var output = ""
+    /// The name of the card chosen, kept to show it in the list once it is gone.
+    @AppStorage("playerOutputName") private var name = ""
+
+    var body: some View {
+        let devices = player.outputs.filter { $0.outputs > 0 }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        // The kept name, or the one of a card that is there without outputs to give.
+        let missingName = player.outputs.first { $0.uid == output }?.name ?? (name.isEmpty ? output : name)
+        Picker(L("Sound output of the player"), selection: $output) {
+            Text(L("Output of the system")).tag("")
+            ForEach(devices) { device in
+                Text(device.name).tag(device.uid)
+            }
+            // The chosen card is gone: it stays in the list, so that it is seen and can be chosen again.
+            if player.outputMissing {
+                Text(L("%@ (unplugged)", missingName)).tag(output)
+            }
+        }
+        .onChange(of: output) { _, uid in
+            name = player.outputs.first { $0.uid == uid }?.name ?? ""
+            player.outputChanged()
         }
     }
 }

@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "Ingen sangtekst i denne fil",
   "Click a line to jump there.": "Klik på en linje for at hoppe dertil.",
   "Even out the volume between tracks": "Udjævn lydstyrken mellem numre",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Bruger den korrektion, der er gemt i filerne (ReplayGain, Sound Check). Høje numre skrues ned; numre uden den afspilles, som de er."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Bruger den korrektion, der er gemt i filerne (ReplayGain, Sound Check). Høje numre skrues ned; numre uden den afspilles, som de er.",
+  "Sound output of the player": "Afspillerens lydoutput",
+  "%@ (unplugged)": "%@ (afbrudt)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Resten af Mac'en beholder sit eget output. Hvis dette afbrydes, fortsætter musikken på systemets.",
+  "The player's output is unplugged: the sound plays on the system's.": "Afspillerens output er afbrudt: lyden afspilles på systemets."
  }
 }

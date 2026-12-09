@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "Geen songtekst in dit bestand",
   "Click a line to jump there.": "Klik op een regel om erheen te gaan.",
   "Even out the volume between tracks": "Volume tussen nummers gelijktrekken",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Gebruikt de correctie die in de bestanden is opgeslagen (ReplayGain, Sound Check). Luide nummers worden zachter gezet; nummers zonder correctie spelen zoals ze zijn."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Gebruikt de correctie die in de bestanden is opgeslagen (ReplayGain, Sound Check). Luide nummers worden zachter gezet; nummers zonder correctie spelen zoals ze zijn.",
+  "Sound output of the player": "Geluidsuitgang van de speler",
+  "%@ (unplugged)": "%@ (losgekoppeld)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "De rest van de Mac houdt zijn eigen uitgang. Als deze wordt losgekoppeld, speelt de muziek verder via die van het systeem.",
+  "The player's output is unplugged: the sound plays on the system's.": "De uitgang van de speler is losgekoppeld: het geluid speelt via die van het systeem."
  }
 }

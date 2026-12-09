@@ -1371,6 +1371,10 @@
   "No lyrics in this file": "Fără versuri în acest fișier",
   "Click a line to jump there.": "Fă clic pe un rând pentru a sări acolo.",
   "Even out the volume between tracks": "Uniformizează volumul între piese",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Folosește corecția stocată în fișiere (ReplayGain, Sound Check). Piesele tari sunt date mai încet; cele fără corecție se redau așa cum sunt."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Folosește corecția stocată în fișiere (ReplayGain, Sound Check). Piesele tari sunt date mai încet; cele fără corecție se redau așa cum sunt.",
+  "Sound output of the player": "Ieșirea de sunet a playerului",
+  "%@ (unplugged)": "%@ (deconectată)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Restul Mac-ului își păstrează propria ieșire. Dacă aceasta este deconectată, muzica continuă pe cea a sistemului.",
+  "The player's output is unplugged: the sound plays on the system's.": "Ieșirea playerului este deconectată: sunetul se redă pe cea a sistemului."
  }
 }

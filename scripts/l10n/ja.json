@@ -1309,6 +1309,10 @@
   "No lyrics in this file": "このファイルに歌詞はありません",
   "Click a line to jump there.": "行をクリックするとその位置に移動します。",
   "Even out the volume between tracks": "トラック間の音量をそろえる",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "ファイルに保存された補正値(ReplayGain、Sound Check)を使います。音の大きいトラックは下げられ、補正値のないトラックはそのまま再生されます。"
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "ファイルに保存された補正値(ReplayGain、Sound Check)を使います。音の大きいトラックは下げられ、補正値のないトラックはそのまま再生されます。",
+  "Sound output of the player": "プレーヤーの音声出力",
+  "%@ (unplugged)": "%@(取り外し済み)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Macのほかの音は元の出力のままです。この出力が取り外されると、音楽はシステムの出力で続きます。",
+  "The player's output is unplugged: the sound plays on the system's.": "プレーヤーの出力が取り外されています。音はシステムの出力で再生されます。"
  }
 }

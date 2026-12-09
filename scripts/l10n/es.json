@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "No hay letra en este archivo",
   "Click a line to jump there.": "Haz clic en una línea para ir a ella.",
   "Even out the volume between tracks": "Igualar el volumen entre pistas",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Usa la corrección guardada en los archivos (ReplayGain, Sound Check). Las pistas fuertes se bajan; las que no la tienen suenan tal cual."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Usa la corrección guardada en los archivos (ReplayGain, Sound Check). Las pistas fuertes se bajan; las que no la tienen suenan tal cual.",
+  "Sound output of the player": "Salida de sonido del reproductor",
+  "%@ (unplugged)": "%@ (desconectada)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "El resto del Mac conserva su propia salida. Si esta se desconecta, la música sigue por la del sistema.",
+  "The player's output is unplugged: the sound plays on the system's.": "La salida del reproductor está desconectada: el sonido se reproduce por la del sistema."
  }
 }

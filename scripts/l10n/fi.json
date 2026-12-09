@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "Tässä tiedostossa ei ole sanoja",
   "Click a line to jump there.": "Siirry kohtaan napsauttamalla riviä.",
   "Even out the volume between tracks": "Tasaa äänenvoimakkuus kappaleiden välillä",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Käyttää tiedostoihin tallennettua korjausta (ReplayGain, Sound Check). Kovaäänisiä kappaleita hiljennetään; kappaleet ilman korjausta soivat sellaisinaan."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Käyttää tiedostoihin tallennettua korjausta (ReplayGain, Sound Check). Kovaäänisiä kappaleita hiljennetään; kappaleet ilman korjausta soivat sellaisinaan.",
+  "Sound output of the player": "Soittimen äänen ulostulo",
+  "%@ (unplugged)": "%@ (irrotettu)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Muu Mac käyttää omaa ulostuloaan. Jos tämä irrotetaan, musiikki jatkuu järjestelmän ulostulossa.",
+  "The player's output is unplugged: the sound plays on the system's.": "Soittimen ulostulo on irrotettu: ääni toistetaan järjestelmän ulostulossa."
  }
 }

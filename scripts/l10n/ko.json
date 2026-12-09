@@ -1309,6 +1309,10 @@
   "No lyrics in this file": "이 파일에 가사가 없습니다",
   "Click a line to jump there.": "줄을 클릭하면 그 위치로 이동합니다.",
   "Even out the volume between tracks": "트랙 간 음량 맞추기",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "파일에 저장된 보정값(ReplayGain, Sound Check)을 사용합니다. 소리가 큰 트랙은 낮추고, 보정값이 없는 트랙은 그대로 재생합니다."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "파일에 저장된 보정값(ReplayGain, Sound Check)을 사용합니다. 소리가 큰 트랙은 낮추고, 보정값이 없는 트랙은 그대로 재생합니다.",
+  "Sound output of the player": "플레이어의 사운드 출력",
+  "%@ (unplugged)": "%@(연결 해제됨)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac의 나머지는 원래 출력을 그대로 씁니다. 이 출력이 연결 해제되면 음악은 시스템 출력으로 계속됩니다.",
+  "The player's output is unplugged: the sound plays on the system's.": "플레이어 출력이 연결 해제되었습니다. 소리는 시스템 출력으로 재생됩니다."
  }
 }

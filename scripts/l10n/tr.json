@@ -1340,6 +1340,10 @@
   "No lyrics in this file": "Bu dosyada şarkı sözü yok",
   "Click a line to jump there.": "Oraya atlamak için bir satıra tıklayın.",
   "Even out the volume between tracks": "Parçalar arasında ses düzeyini eşitle",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Dosyalarda kayıtlı düzeltmeyi kullanır (ReplayGain, Sound Check). Yüksek sesli parçalar kısılır; düzeltmesi olmayanlar olduğu gibi çalar."
+  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Dosyalarda kayıtlı düzeltmeyi kullanır (ReplayGain, Sound Check). Yüksek sesli parçalar kısılır; düzeltmesi olmayanlar olduğu gibi çalar.",
+  "Sound output of the player": "Oynatıcının ses çıkışı",
+  "%@ (unplugged)": "%@ (çıkarılmış)",
+  "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac'in geri kalanı kendi çıkışını korur. Bu çıkış çıkarılırsa müzik sistemin çıkışından devam eder.",
+  "The player's output is unplugged: the sound plays on the system's.": "Oynatıcının çıkışı çıkarılmış: ses sistemin çıkışından çalıyor."
  }
 }

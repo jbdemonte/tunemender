@@ -62,6 +62,13 @@ enum DebugScript {
                     if pair[0] == "playerEvenVolume" { player.evenVolumeChanged() }
                 }
             case "next": player.next()
+            case "outputs": print("DO outputs " + player.outputs.filter { $0.outputs > 0 }.map { "\($0.name)=\($0.uid)" }.joined(separator: " | ") + " missing \(player.outputMissing)")
+            case "output":
+                // "output:1": the second card with outputs; "output:" the system's; "output:gone" one that is not there.
+                let cards = player.outputs.filter { $0.outputs > 0 }
+                let uid = value == "gone" ? "no-such-card" : (Int(value).flatMap { cards.indices.contains($0) ? cards[$0].uid : nil } ?? "")
+                UserDefaults.standard.set(uid, forKey: "playerOutput")
+                player.outputChanged()
             case "print":
                 let queue = player.queue.enumerated().map { ($0.offset == player.index ? "▶" : "") + $0.element.title }.joined(separator: ", ")
                 print("DO queue [\(queue)] playing \(player.isPlaying) album \(player.libraryAlbumID ?? "-") “\(player.albumName)”")

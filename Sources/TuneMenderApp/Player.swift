@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import CoreAudio
 import TuneMenderCore
 
 /// Plays the tracks of one album, one after the other.
@@ -99,6 +100,60 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Cuts the sound, or puts it back where it was.
     func toggleMute() { volume = volume > 0 ? 0 : max(0.1, audible) }
 
+    // MARK: Sound output
+
+    /// The sound cards of the Mac, asked again when one comes or goes: never at each track.
+    @Published private(set) var outputs: [AudioDevice] = []
+    /// The output chosen for the player is not there: its sound is on that of the system.
+    @Published private(set) var outputMissing = false
+    /// The card the player sends its sound to; empty is the output of the system.
+    static var outputUID: String { UserDefaults.standard.string(forKey: "playerOutput") ?? "" }
+
+    /// The card chosen, when it is there to take the sound.
+    private var chosenOutput: String? {
+        let uid = Player.outputUID
+        guard !uid.isEmpty, outputs.contains(where: { $0.uid == uid && $0.outputs > 0 }) else { return nil }
+        return uid
+    }
+
+    /// True when the setting names a card that is not there.
+    private var isOutputMissing: Bool {
+        let uid = Player.outputUID
+        return !uid.isEmpty && !outputs.contains(where: { $0.uid == uid && $0.outputs > 0 })
+    }
+
+    /// The setting was changed: the track goes on at the same place on the new output. A player
+    /// that sounds keeps the card it was made for, so the track is made again; the one set to
+    /// follow is made again with it.
+    func outputChanged() {
+        let missing = isOutputMissing
+        if missing != outputMissing { outputMissing = missing }
+        moveToOutput()
+    }
+
+    /// Makes the track being played again where it is, on the output that is now the right one.
+    private func moveToOutput() {
+        guard let audio, queue.indices.contains(index) else { return }
+        let wanted = chosenOutput
+        // Already there: nothing to cut. A player on the output of the system names no card of ours.
+        let sounding = outputs.contains { $0.uid == audio.currentDevice } ? audio.currentDevice : nil
+        guard sounding != wanted else { return }
+        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+    }
+
+    /// Reads the sound cards again: one came or went. When the card of the player went away, the
+    /// track goes on through the output of the system, and the loss is said once.
+    private func refreshOutputs() {
+        let found = AudioDevice.all()
+        if found != outputs { outputs = found }
+        let missing = isOutputMissing
+        let went = missing && !outputMissing
+        if missing != outputMissing { outputMissing = missing }
+        guard went, audio != nil else { return }
+        AppModel.current?.toast(L("The player's output is unplugged: the sound plays on the system's."), kind: .warning)
+        moveToOutput()
+    }
+
     /// The setting was changed: the track playing takes the correction at once, or gives it up,
     /// in a ramp; the track already ready to follow takes it too, before it sounds.
     func evenVolumeChanged() {
@@ -189,6 +244,18 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     override init() {
         super.init()
         visual.player = self
+        // A card plugged in or pulled out can take the player's output away, or give it back.
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { [weak self] _, _ in
+            Task { @MainActor in
+                self?.refreshOutputs()
+                // Wireless cards give their name and their channels a moment after they appear.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                self?.refreshOutputs()
+            }
+        }
+        // The sound cards that are there now.
+        refreshOutputs()
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             // Key events come on the main thread.
             let code = event.keyCode, flags = event.modifierFlags.rawValue, number = event.windowNumber
@@ -762,6 +829,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         else { player = try AVAudioPlayer(contentsOf: url) }
         player.delegate = self
         player.volume = level(gain)
+        // The player's own output when that card is there; otherwise the one of the system.
+        if let device = chosenOutput { player.currentDevice = device }
         return player
     }
 
