@@ -982,6 +982,12 @@ struct PlayerButton: View {
 /// Previous, play or pause, next: in the bar of the player and in the large player. The compact
 /// variant fits the flying player: smaller squares and a smaller play button.
 struct Transport: View {
+    /// The ⌘P of the play button: not in the flying player, nor while the booth is on air out of sight.
+    private var shortcut: Bool { !compact && !(booth.onAir && !booth.shown) }
+    private var playHint: String {
+        if shortcut { return player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)") }
+        return player.isPlaying ? L("Pause") : L("Play")
+    }
     @EnvironmentObject var player: Player
     @EnvironmentObject var visual: Visual
     @EnvironmentObject private var booth: Booth
@@ -1037,9 +1043,9 @@ struct Transport: View {
         .buttonStyle(.plain)
         // The compact transport lives in its own window: no second ⌘P beside the large player's.
         // Nor while the booth is on air out of sight: starting the player would cut the mix, whatever has the focus.
-        .modifier(PlayShortcut(enabled: !compact && !(booth.onAir && !booth.shown)))
-        .help(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
-        .accessibilityLabel(player.isPlaying ? L("Pause (⌘P)") : L("Play (⌘P)"))
+        .modifier(PlayShortcut(enabled: shortcut))
+        .help(playHint)
+        .accessibilityLabel(playHint)
         .padding(.horizontal, compact ? 0 : 4)
     }
 

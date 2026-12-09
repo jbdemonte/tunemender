@@ -1040,6 +1040,8 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     var guarded = false
     /// Told once, when the first picture of this view has gone to the screen.
     var presented: (() -> Void)?
+    private var asked = false
+    private var untimed = 0
 
     private var targets: [MTLTexture] = []
     private var drawnAt = CACurrentMediaTime()
@@ -1129,9 +1131,8 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         }
 
         let target = targets[1 - current], previous = targets[current]
-        var drewScene = false
+        var sceneEncoded = false, drewScene = false
         if let scene, let pipeline = graphics.pipeline(for: scene) {
-            drewScene = true
             uniforms.resolution = SIMD2(Float(width), Float(height))
             let ownClock = !(fixed == nil || sharesClock), instant = CACurrentMediaTime()
             uniforms.time = ownClock ? Float(instant - began) : uniforms.time
@@ -1158,6 +1159,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
                 encoder.setFragmentSamplerState(graphics.sampler, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 encoder.endEncoding()
+                sceneEncoded = true
             }
             current = 1 - current
         } else {
@@ -1174,6 +1176,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             encoder.setFragmentSamplerState(graphics.sampler, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             encoder.endEncoding()
+            drewScene = sceneEncoded
         }
 
         #if DEBUG
@@ -1189,9 +1192,21 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
             }
         }
         // Told when a picture of the scene, not a cleared one, is really on screen.
-        if drewScene, let told = presented {
-            presented = nil
-            drawable.addPresentedHandler { _ in Task { @MainActor in told() } }
+        // A drawable the system skipped says a time of zero: the next ones are asked again. A view taken away
+        // has dropped `presented` meanwhile, and tells nothing.
+        if drewScene, presented != nil, !asked {
+            asked = true
+            drawable.addPresentedHandler { [weak self] shown in
+                let time = shown.presentedTime
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.asked = false
+                    // Some windows never get a time, one covered by another for instance: the third picture
+                    // sent without one is taken as shown, so that the bars do not stay for ever.
+                    if time <= 0 { self.untimed += 1 }
+                    if time > 0 || self.untimed >= 3, let told = self.presented { self.presented = nil; told() }
+                }
+            }
         }
         buffer.present(drawable)
         buffer.commit()
@@ -1268,6 +1283,10 @@ struct SceneView: NSViewRepresentable {
         context.coordinator.small = small
         context.coordinator.presented = firstFrame
         return view
+    }
+
+    static func dismantleNSView(_ view: MTKView, coordinator: SceneRenderer) {
+        coordinator.presented = nil
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
