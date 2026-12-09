@@ -1359,6 +1359,8 @@
   "Open TuneMender": "Открыть TuneMender",
   "Quit TuneMender": "Завершить TuneMender",
   "Not enough free space to play this track.": "Недостаточно свободного места для воспроизведения этой дорожки.",
-  "Ogg and Opus need ffmpeg to be played.": "Для воспроизведения Ogg и Opus нужен ffmpeg."
+  "Ogg and Opus need ffmpeg to be played.": "Для воспроизведения Ogg и Opus нужен ffmpeg.",
+  "Resume where I left off": "Продолжать с того места, где я остановился",
+  "At launch the player finds its queue and its place again, paused.": "При запуске плеер восстанавливает очередь и место в ней, на паузе."
  }
 }

@@ -178,6 +178,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.decoded.clear()
+            // The application is leaving: the place is kept now, before nothing else can.
+            AppModel.current?.player.saveSessionNow()
         }
     }
 

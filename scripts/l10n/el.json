@@ -1297,6 +1297,8 @@
   "Open TuneMender": "Άνοιγμα του TuneMender",
   "Quit TuneMender": "Τερματισμός του TuneMender",
   "Not enough free space to play this track.": "Δεν υπάρχει αρκετός ελεύθερος χώρος για την αναπαραγωγή αυτού του κομματιού.",
-  "Ogg and Opus need ffmpeg to be played.": "Τα Ogg και Opus χρειάζονται το ffmpeg για αναπαραγωγή."
+  "Ogg and Opus need ffmpeg to be played.": "Τα Ogg και Opus χρειάζονται το ffmpeg για αναπαραγωγή.",
+  "Resume where I left off": "Συνέχεια από εκεί που σταμάτησα",
+  "At launch the player finds its queue and its place again, paused.": "Στην εκκίνηση, το πρόγραμμα αναπαραγωγής ξαναβρίσκει την ουρά και τη θέση του, σε παύση."
  }
 }

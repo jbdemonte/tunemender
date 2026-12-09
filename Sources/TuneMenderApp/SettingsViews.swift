@@ -337,6 +337,7 @@ struct GeneralSettings: View {
     @AppStorage(AppLanguage.key) private var language = ""
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
+    @AppStorage("playerResume") private var resume = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
 
     /// Where the ffmpeg in use comes from, in words.
@@ -415,10 +416,15 @@ struct GeneralSettings: View {
                     ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
                 }
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
+                Toggle(L("Resume where I left off"), isOn: $resume)
+                    .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
                 Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
             } header: { Text(L("Player")) } footer: {
-                note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
+                VStack(alignment: .leading, spacing: 6) {
+                    note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
+                    note(L("At launch the player finds its queue and its place again, paused."))
+                }
             }
             Section {
                 Picker(L("Display time"), selection: model.$toastSeconds) {

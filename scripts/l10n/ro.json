@@ -1328,6 +1328,8 @@
   "Open TuneMender": "Deschide TuneMender",
   "Quit TuneMender": "Închide TuneMender",
   "Not enough free space to play this track.": "Nu este suficient spațiu liber pentru a reda această piesă.",
-  "Ogg and Opus need ffmpeg to be played.": "Ogg și Opus au nevoie de ffmpeg pentru a fi redate."
+  "Ogg and Opus need ffmpeg to be played.": "Ogg și Opus au nevoie de ffmpeg pentru a fi redate.",
+  "Resume where I left off": "Reia de unde am rămas",
+  "At launch the player finds its queue and its place again, paused.": "La lansare, playerul își regăsește coada și locul, în pauză."
  }
 }

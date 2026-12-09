@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The player resumes where you left off.** At launch it finds its queue, the track and the place in it again, paused: nothing starts by itself. Files that are gone are left out without a word. A setting of the player turns this off.
 - **Ogg Vorbis and Opus play.** macOS cannot decode them, so ffmpeg makes a temporary copy the player reads; at most two copies exist at a time, in the caches, and they are erased when the player stops and when TuneMender quits. The files themselves are never touched. Without ffmpeg these tracks stay greyed, as before; the mixing booth still does not load them.
 - **Media keys, headsets and the Control Centre.** The play, next and previous keys of the keyboard and the buttons of a headset command the player, and the Control Centre shows the track, its cover and its position. The Dock icon has a menu with the same commands. Nothing is taken from another player while TuneMender has no track.
 - **Open with TuneMender.** MP3, M4A, FLAC, WAV, AIFF, CAF and AAC files and M3U, M3U8 and PLS playlists can be opened from the Finder; TuneMender offers itself without replacing your default player. Opened while the application is closed, a file brings up the small player alone, which plays it at once: a button of its title bar opens the large window, and its cross quits. Opened while it runs, a file joins the end of the queue and plays.

@@ -1297,6 +1297,8 @@
   "Open TuneMender": "TuneMender'ı aç",
   "Quit TuneMender": "TuneMender'dan çık",
   "Not enough free space to play this track.": "Bu parçayı çalmak için yeterli boş alan yok.",
-  "Ogg and Opus need ffmpeg to be played.": "Ogg ve Opus'un çalınması için ffmpeg gerekir."
+  "Ogg and Opus need ffmpeg to be played.": "Ogg ve Opus'un çalınması için ffmpeg gerekir.",
+  "Resume where I left off": "Kaldığım yerden devam et",
+  "At launch the player finds its queue and its place again, paused.": "Açılışta oynatıcı kuyruğunu ve kaldığı yeri duraklatılmış olarak bulur."
  }
 }

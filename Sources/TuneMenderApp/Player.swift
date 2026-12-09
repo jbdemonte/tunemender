@@ -5,7 +5,14 @@ import TuneMenderCore
 /// Plays the tracks of one album, one after the other.
 @MainActor
 final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
-    @Published private(set) var lineup = PlayQueue()
+    @Published private(set) var lineup = PlayQueue() {
+        didSet {
+            // Stopping a player that was already empty must not erase the session of the last launch.
+            guard !oldValue.tracks.isEmpty || !lineup.tracks.isEmpty else { return }
+            sessionTouched = true
+            saveSession()
+        }
+    }
     var queue: [Track] { lineup.tracks }
     var index: Int { lineup.index }
     private var successor: PlayQueue.Next?
@@ -94,6 +101,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var wantedFiles: Set<URL> = []
     /// Changes at every start or stop, so that a late fetch does not start an old request.
     private var request = 0
+    /// Where a resumed track has to start, once it is ready; applied once, then forgotten.
+    private var pendingSeek: Double?
+    /// True once this launch had a queue: a launch that never had one (its drive was not plugged in,
+    /// nothing was played) leaves the session of the last one as it is when it quits.
+    private(set) var sessionTouched = false
+    /// A track prepared for the resumed session says nothing when it cannot be prepared.
+    private var silentStart = false
+    /// Counts the ticks of the timer, to keep the place every ten seconds.
+    private var sessionTicks = 0
     /// Bigger files are not kept in memory.
     private static let preloadLimit: Int64 = 250_000_000
 
@@ -393,7 +409,43 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         cover = found?.cover ?? AppModel.current?.thumbnails[current.url.deletingLastPathComponent()]
     }
 
-    private func start(at newIndex: Int, playing: Bool = true) {
+    /// What the session file keeps of the player, as it is now. Nil when the queue is empty.
+    var sessionSnapshot: Session? {
+        guard !queue.isEmpty else { return nil }
+        // The sound knows the place better than the tick that follows it; a scrub not yet let go
+        // leaves the slider's place alone.
+        let place = pendingSeek ?? (isPlaying && !isScrubbing ? currentTime : position)
+        return Session(tracks: lineup.tracks, index: index, position: place,
+                       albumName: albumName, albumFolder: albumFolder, libraryAlbumID: libraryAlbumID,
+                       mixed: mixed, finder: finderURLs)
+    }
+
+    /// Finds the queue and the place in it again, paused: nothing starts.
+    func resume(_ session: Session) {
+        let tracks = session.tracks
+        guard !tracks.isEmpty else { return }
+        workshopQueue = false
+        lineup = PlayQueue(tracks, first: session.index, shuffled: shuffles)
+        mixed = session.mixed
+        albumName = session.albumName
+        albumFolder = session.albumFolder.map { URL(fileURLWithPath: $0, isDirectory: true) }
+        libraryAlbumID = session.libraryAlbumID
+        finderURLs = Set(session.finderPaths.map { URL(fileURLWithPath: $0, isDirectory: false) })
+        cover = nil
+        let first = lineup.index
+        let playable = Player.canPlay(tracks[first])
+        // Without a playable track the queue is put back all the same, on that track, unprepared.
+        start(at: first, playing: false, resumingAt: playable ? session.position : nil, silent: true)
+        if !mixed {
+            // A mixed queue followed the track above; an album keeps its name and finds its cover
+            // from the collection or the folder, as `refreshAlbum()` does.
+            let track = tracks[first]
+            cover = lookup?(track.url)?.cover ?? AppModel.current?.thumbnails[track.url.deletingLastPathComponent()]
+        }
+    }
+
+    private func start(at newIndex: Int, playing: Bool = true, resumingAt seconds: Double? = nil, silent: Bool = false) {
+        silentStart = silent
         wantsPlayback = playing
         isScrubbing = false
         wantedFiles.removeAll()
@@ -405,6 +457,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         successor = lineup.next(repeatAll: again == .all)
         refreshAlbum()
         request += 1
+        // A place asked for once: another track being asked for forgets it.
+        pendingSeek = seconds
         position = 0
         duration = 0
         isPlaying = false
@@ -531,6 +585,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         audio = player
         duration = player.duration
         position = 0
+        // The place kept from the last launch, once the track is ready: the same move as a scrub.
+        if let seconds = pendingSeek {
+            pendingSeek = nil
+            seek(to: seconds)
+        }
+        silentStart = false
         isPlaying = playing
         if playing { startTimer() }
         updateSuccessor()
@@ -604,7 +664,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 visual.trackEnded()
                 updateSuccessor()
             }
-            self.error = L("Cannot play: %@.", url.lastPathComponent)
+            // A file of the resumed queue that cannot be prepared is left as it is, without a word.
+            if !silentStart || wantsPlayback { self.error = L("Cannot play: %@.", url.lastPathComponent) }
         }
     }
 
@@ -618,7 +679,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             updateSuccessor()
         }
         let text = error.localizedDescription
-        self.error = text.isEmpty ? L("Cannot play: %@.", url.lastPathComponent) : text
+        if !silentStart || wantsPlayback {
+            self.error = text.isEmpty ? L("Cannot play: %@.", url.lastPathComponent) : text
+        }
     }
 
     /// Reconcile an already scheduled audio player by occurrence, even if its queue index moved.
@@ -673,10 +736,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             return
         }
         dropNeighbours()
-        if audio.isPlaying { audio.pause() } else { audio.play() }
+        if audio.isPlaying {
+            audio.pause()
+            position = audio.currentTime
+        } else {
+            audio.play()
+        }
         isPlaying = audio.isPlaying
-        // Nothing moves in pause: no tick.
-        if isPlaying { AppModel.current?.booth.playerStarted(); startTimer() } else { timer?.invalidate(); timer = nil }
+        // Nothing moves in pause: no tick. The place is kept on the spot.
+        if isPlaying { AppModel.current?.booth.playerStarted(); startTimer() }
+        else { timer?.invalidate(); timer = nil; saveSession() }
     }
 
     /// Jumps to a track of the list being played.
@@ -731,8 +800,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let audio, audio.isPlaying else { return }
         dropNeighbours()
         audio.pause()
+        position = audio.currentTime
         isPlaying = false
         timer?.invalidate(); timer = nil
+        saveSession()
     }
 
     func stop() {
@@ -745,6 +816,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         audio?.stop()
         audio = nil
         request += 1
+        pendingSeek = nil
+        silentStart = false
         isLoading = false
         loaded = [:]
         starting?.cancel(); starting = nil
@@ -767,11 +840,18 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func startTimer() {
         timer?.invalidate()
+        sessionTicks = 0
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, let audio = self.audio, !self.isScrubbing else { return }
                 self.position = audio.currentTime
                 self.handOver()
+                self.sessionTicks += 1
+                if self.sessionTicks >= 40 {
+                    self.sessionTicks = 0
+                    // Every ten seconds the place is kept: a crash loses no more than that.
+                    self.saveSession()
+                }
             }
         }
     }

@@ -1297,6 +1297,8 @@
   "Open TuneMender": "A TuneMender megnyitása",
   "Quit TuneMender": "Kilépés a TuneMenderből",
   "Not enough free space to play this track.": "Nincs elég szabad hely a szám lejátszásához.",
-  "Ogg and Opus need ffmpeg to be played.": "Az Ogg és az Opus lejátszásához ffmpeg szükséges."
+  "Ogg and Opus need ffmpeg to be played.": "Az Ogg és az Opus lejátszásához ffmpeg szükséges.",
+  "Resume where I left off": "Folytatás ott, ahol abbahagytam",
+  "At launch the player finds its queue and its place again, paused.": "Indításkor a lejátszó újra megtalálja a sorát és a helyét, szüneteltetve."
  }
 }

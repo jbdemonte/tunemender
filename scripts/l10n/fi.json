@@ -1297,6 +1297,8 @@
   "Open TuneMender": "Avaa TuneMender",
   "Quit TuneMender": "Lopeta TuneMender",
   "Not enough free space to play this track.": "Vapaa tila ei riitä tämän kappaleen toistamiseen.",
-  "Ogg and Opus need ffmpeg to be played.": "Ogg ja Opus tarvitsevat ffmpegin toistoon."
+  "Ogg and Opus need ffmpeg to be played.": "Ogg ja Opus tarvitsevat ffmpegin toistoon.",
+  "Resume where I left off": "Jatka siitä, mihin jäin",
+  "At launch the player finds its queue and its place again, paused.": "Käynnistyessään soitin löytää jononsa ja kohtansa uudelleen, tauolla."
  }
 }

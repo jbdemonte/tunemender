@@ -675,6 +675,24 @@ final class AppModel: ObservableObject {
         }
         if source == nil { afterFirstScan?(); afterFirstScan = nil }
         player.visual.syncFlyingPlayer()
+        resumeLastSession(unless: solo)
+    }
+
+    /// Finds the queue of the last launch again, unless this launch is the player alone (a file
+    /// from the Finder is about to play) or something has already filled the queue. The file is
+    /// read off the main thread: a sleeping network share must not hold the launch.
+    private func resumeLastSession(unless solo: Bool) {
+        guard !solo, SessionKeeper.enabled, player.queue.isEmpty else { return }
+        let file = SessionKeeper.file
+        Task { [weak self] in
+            let session = await Task.detached(priority: .userInitiated) { () -> Session? in
+                Session.load(from: file)?.keeping { FileManager.default.fileExists(atPath: $0.path) }
+            }.value
+            // Something may have started meanwhile, from the Finder or from a page; and the
+            // setting may have been turned off while the file was being read.
+            guard let self, let session, self.player.queue.isEmpty, SessionKeeper.enabled else { return }
+            self.player.resume(session)
+        }
     }
 
     /// Leaves the player alone for the window, once. The player stays where it is; the music does not stop.

@@ -1297,6 +1297,8 @@
   "Open TuneMender": "Open TuneMender",
   "Quit TuneMender": "Stop TuneMender",
   "Not enough free space to play this track.": "Niet genoeg vrije ruimte om dit nummer af te spelen.",
-  "Ogg and Opus need ffmpeg to be played.": "Ogg en Opus hebben ffmpeg nodig om afgespeeld te worden."
+  "Ogg and Opus need ffmpeg to be played.": "Ogg en Opus hebben ffmpeg nodig om afgespeeld te worden.",
+  "Resume where I left off": "Verdergaan waar ik was gebleven",
+  "At launch the player finds its queue and its place again, paused.": "Bij het starten vindt de speler zijn wachtrij en zijn plek terug, gepauzeerd."
  }
 }
