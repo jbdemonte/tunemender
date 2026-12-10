@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Resten av datorn behåller sin egen utgång. Om den här kopplas från fortsätter musiken på systemets.",
   "The player's output is unplugged: the sound plays on the system's.": "Spelarens utgång är frånkopplad: ljudet spelas på systemets.",
   "New sound engine (trial)": "Ny ljudmotor (test)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Spelar musiken genom TuneMenders egen motor, den som equalizern kommer att behöva. Stäng av den om något låter fel."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Spelar musiken genom TuneMenders egen motor, den som equalizern kommer att behöva. Stäng av den om något låter fel.",
+  "Where the player sends its sound, and how it sounds.": "Vart spelaren skickar ljudet och hur det låter.",
+  "Output": "Utgång",
+  "Between tracks": "Mellan spår",
+  "Equaliser": "Equalizer",
+  "Flat": "Platt",
+  "More bass": "Mer bas",
+  "More treble": "Mer diskant",
+  "Loudness": "Loudness",
+  "Voice": "Röst",
+  "Acoustic": "Akustisk",
+  "Spoken word": "Tal",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Att höja ett band sänker hela volymen lika mycket, så att inget förvrängs. Equalizern spelar musiken genom TuneMenders egen ljudmotor."
  }
 }

@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Muu Mac käyttää omaa ulostuloaan. Jos tämä irrotetaan, musiikki jatkuu järjestelmän ulostulossa.",
   "The player's output is unplugged: the sound plays on the system's.": "Soittimen ulostulo on irrotettu: ääni toistetaan järjestelmän ulostulossa.",
   "New sound engine (trial)": "Uusi äänimoottori (kokeilu)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Toistaa musiikin TuneMenderin omalla moottorilla, jota taajuuskorjain tulee tarvitsemaan. Poista se käytöstä, jos jokin kuulostaa väärältä."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Toistaa musiikin TuneMenderin omalla moottorilla, jota taajuuskorjain tulee tarvitsemaan. Poista se käytöstä, jos jokin kuulostaa väärältä.",
+  "Where the player sends its sound, and how it sounds.": "Minne soitin lähettää äänen ja miltä se kuulostaa.",
+  "Output": "Ulostulo",
+  "Between tracks": "Kappaleiden välissä",
+  "Equaliser": "Taajuuskorjain",
+  "Flat": "Tasainen",
+  "More bass": "Enemmän bassoa",
+  "More treble": "Enemmän diskanttia",
+  "Loudness": "Loudness",
+  "Voice": "Ääni",
+  "Acoustic": "Akustinen",
+  "Spoken word": "Puhe",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Kaistan nostaminen laskee koko äänenvoimakkuutta saman verran, jotta mikään ei särö. Taajuuskorjain toistaa musiikin TuneMenderin omalla äänimoottorilla."
  }
 }

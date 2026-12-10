@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "A Mac többi része megtartja a saját kimenetét. Ha ezt leválasztják, a zene a rendszer kimenetén szól tovább.",
   "The player's output is unplugged: the sound plays on the system's.": "A lejátszó kimenete le van választva: a hang a rendszer kimenetén szól.",
   "New sound engine (trial)": "Új hangmotor (próba)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "A zenét a TuneMender saját motorjával játssza le, amelyre a hangszínszabályzónak szüksége lesz. Kapcsold ki, ha valami rosszul szól."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "A zenét a TuneMender saját motorjával játssza le, amelyre a hangszínszabályzónak szüksége lesz. Kapcsold ki, ha valami rosszul szól.",
+  "Where the player sends its sound, and how it sounds.": "Hová küldi a lejátszó a hangot, és hogyan szól.",
+  "Output": "Kimenet",
+  "Between tracks": "Számok között",
+  "Equaliser": "Hangszínszabályzó",
+  "Flat": "Sík",
+  "More bass": "Több basszus",
+  "More treble": "Több magas",
+  "Loudness": "Loudness",
+  "Voice": "Ének",
+  "Acoustic": "Akusztikus",
+  "Spoken word": "Beszéd",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Egy sáv emelése ugyanannyival csökkenti a teljes hangerőt, hogy semmi ne torzítson. A hangszínszabályzó a TuneMender saját hangmotorjával játssza le a zenét."
  }
 }

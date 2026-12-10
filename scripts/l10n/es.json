@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "El resto del Mac conserva su propia salida. Si esta se desconecta, la música sigue por la del sistema.",
   "The player's output is unplugged: the sound plays on the system's.": "La salida del reproductor está desconectada: el sonido se reproduce por la del sistema.",
   "New sound engine (trial)": "Nuevo motor de sonido (prueba)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Reproduce la música con el motor propio de TuneMender, el que necesitará el ecualizador. Desactívalo si algo suena mal."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Reproduce la música con el motor propio de TuneMender, el que necesitará el ecualizador. Desactívalo si algo suena mal.",
+  "Where the player sends its sound, and how it sounds.": "Adónde envía el sonido el reproductor y cómo suena.",
+  "Output": "Salida",
+  "Between tracks": "Entre pistas",
+  "Equaliser": "Ecualizador",
+  "Flat": "Plano",
+  "More bass": "Más graves",
+  "More treble": "Más agudos",
+  "Loudness": "Loudness",
+  "Voice": "Voz",
+  "Acoustic": "Acústico",
+  "Spoken word": "Voz hablada",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Subir una banda baja otro tanto el volumen general, para que nada distorsione. El ecualizador reproduce la música con el motor de sonido propio de TuneMender."
  }
 }

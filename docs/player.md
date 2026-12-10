@@ -48,13 +48,19 @@ The **Lyrics** button of the player shows the words of the track when its file c
 
 ## Settings
 
+The sound is set in **Settings › Sound**:
+
+| Setting | What it does |
+|---|---|
+| **Equaliser** | Ten bands and presets (More bass, Voice, Rock…). Raising a band lowers the whole volume by as much, so that nothing distorts. |
+| **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
+| **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
+| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
+
 In **Settings › General**, under **Player**:
 
 | Setting | What it does |
 |---|---|
-| **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
-| **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
-| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
 | **Resume where I left off** | At launch the player finds its queue, its track and its place again, paused. |
 | **Keep a history of what I listen to** | Off, nothing more is added to History. |
 | **Keep the detached player above other windows** | The detached player stays over the other applications. |

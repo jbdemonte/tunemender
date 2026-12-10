@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Το υπόλοιπο Mac κρατά τη δική του έξοδο. Αν αυτή αποσυνδεθεί, η μουσική συνεχίζει στην έξοδο του συστήματος.",
   "The player's output is unplugged: the sound plays on the system's.": "Η έξοδος του προγράμματος αναπαραγωγής έχει αποσυνδεθεί: ο ήχος παίζει στην έξοδο του συστήματος.",
   "New sound engine (trial)": "Νέα μηχανή ήχου (δοκιμή)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Παίζει τη μουσική με τη μηχανή του ίδιου του TuneMender, αυτή που θα χρειαστεί ο ισοσταθμιστής. Απενεργοποιήστε την αν κάτι δεν ακούγεται σωστά."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Παίζει τη μουσική με τη μηχανή του ίδιου του TuneMender, αυτή που θα χρειαστεί ο ισοσταθμιστής. Απενεργοποιήστε την αν κάτι δεν ακούγεται σωστά.",
+  "Where the player sends its sound, and how it sounds.": "Πού στέλνει τον ήχο το πρόγραμμα αναπαραγωγής και πώς ακούγεται.",
+  "Output": "Έξοδος",
+  "Between tracks": "Ανάμεσα στα κομμάτια",
+  "Equaliser": "Ισοσταθμιστής",
+  "Flat": "Επίπεδο",
+  "More bass": "Περισσότερα μπάσα",
+  "More treble": "Περισσότερα πρίμα",
+  "Loudness": "Loudness",
+  "Voice": "Φωνή",
+  "Acoustic": "Ακουστικό",
+  "Spoken word": "Ομιλία",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Η ανύψωση μιας ζώνης χαμηλώνει εξίσου τη συνολική ένταση, ώστε τίποτα να μην παραμορφώνεται. Ο ισοσταθμιστής παίζει τη μουσική με τη μηχανή ήχου του ίδιου του TuneMender."
  }
 }

@@ -83,9 +83,11 @@ final class PlayerEngine {
     static let shared = PlayerEngine()
 
     let engine = AVAudioEngine()
-    /// Every voice of the player goes through this mixer. The equaliser to come goes between it and
-    /// the main mixer, in `wire()` alone.
+    /// Every voice of the player goes through this mixer. The equaliser sits between it and the
+    /// main mixer, in `wire()` alone.
     private let input = AVAudioMixerNode()
+    /// The ten bands of the equaliser of the player, attached once and never rebuilt.
+    private let eq = AVAudioUnitEQ(numberOfBands: Equaliser.frequencies.count)
     private var voices: [WeakVoice] = []
     private var idle: Task<Void, Never>?
     private var retrying = false
@@ -112,6 +114,14 @@ final class PlayerEngine {
 
     private init() {
         engine.attach(input)
+        engine.attach(eq)
+        for (band, frequency) in zip(eq.bands, Equaliser.frequencies) {
+            band.filterType = .parametric
+            band.frequency = Float(frequency)
+            band.bandwidth = 1.0
+            band.bypass = false
+        }
+        apply(Equaliser.load())
         wire()
         // This engine alone: the booth has its own, and a headset plugged in must not wake it.
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
@@ -131,10 +141,21 @@ final class PlayerEngine {
 
     // MARK: The graph
 
-    /// The one place the mixer of the voices meets the main mixer: an equaliser goes there next.
+    /// The one place the mixer of the voices meets the main mixer: the equaliser sits between them.
     private func wire() {
         engine.disconnectNodeOutput(input)
-        engine.connect(input, to: engine.mainMixerNode, format: nil)
+        engine.disconnectNodeOutput(eq)
+        engine.connect(input, to: eq, format: nil)
+        engine.connect(eq, to: engine.mainMixerNode, format: nil)
+    }
+
+    /// Puts an equaliser on the bands. Safe while the engine runs: nothing is stopped or rebuilt.
+    func apply(_ equaliser: Equaliser) {
+        for (band, gain) in zip(eq.bands, equaliser.gains) {
+            band.gain = Float(gain)
+        }
+        eq.globalGain = Float(equaliser.headroom)
+        eq.bypass = !equaliser.enabled || equaliser.isFlat
     }
 
     /// Puts a voice in the graph, on its own format: the input mixer converts what it needs.

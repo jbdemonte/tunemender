@@ -62,6 +62,30 @@ enum DebugScript {
                     if let flag = Int(pair[1]) { UserDefaults.standard.set(flag != 0, forKey: pair[0]) } else { UserDefaults.standard.set(pair[1], forKey: pair[0]) }
                     if pair[0] == "playerEvenVolume" { player.evenVolumeChanged() }
                 }
+            case "eq":
+                // "eq:bass", or its name as shown, puts a preset and turns the equaliser on; "eq:off" turns it off.
+                let wanted = value.lowercased()
+                if wanted == "off" {
+                    var equaliser = player.equaliser
+                    equaliser.enabled = false
+                    player.setEqualiser(equaliser)
+                } else if let preset = Equaliser.Preset.allCases.first(where: { $0.rawValue.lowercased() == wanted || $0.title.lowercased() == wanted }) {
+                    var equaliser = player.equaliser
+                    equaliser.gains = preset.gains
+                    equaliser.enabled = true
+                    player.setEqualiser(equaliser)
+                } else {
+                    print("DO unknown preset \(value)")
+                }
+            case "eq.band":
+                // "eq.band:3,4.5": the band by its place, then its gain in dB.
+                let fields = value.split(separator: ",", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
+                if fields.count == 2, let band = Int(fields[0]), let gain = Double(fields[1]) {
+                    var equaliser = player.equaliser
+                    equaliser.set(gain, band: band)
+                    equaliser.enabled = true
+                    player.setEqualiser(equaliser)
+                }
             case "engine": player.engineChanged()
             case "next": player.next()
             case "outputs": print("DO outputs " + player.outputs.filter { $0.outputs > 0 }.map { "\($0.name)=\($0.uid)" }.joined(separator: " | ") + " missing \(player.outputMissing)")

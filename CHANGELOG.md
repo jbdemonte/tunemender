@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **An equaliser.** Ten bands from 31 Hz to 16 kHz and twelve presets (More bass, Voice, Rock, Spoken word…), heard as they are moved; raising a band lowers the whole volume by as much, so that nothing distorts. It sits in a new “Sound” section of the settings, with the output of the player, the fade and the even volume.
 - **A sound engine of its own, on trial.** A setting of the player plays the music through TuneMender's own engine instead of the player of macOS: the same queue, fades, even volume and output, with the next track starting on the very sample after the last (measured: under one sample of error between two files of one recording). Off by default; the equaliser and formats decoded as they play will be built on it.
 - **An output of its own for the player.** A setting sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output; changing it moves the track where it is, without starting it over. If that output is unplugged the music goes on through the system's, and the app says so.
 - **Even volume between tracks.** A setting of the player, off by default, applies the correction the files carry in their tags (ReplayGain, Opus R128, the Sound Check of iTunes): loud tracks are turned down, from their first sample and across a gapless change. Nothing is measured and nothing is written; a track without the tag plays as before.

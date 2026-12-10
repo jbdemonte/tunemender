@@ -43,6 +43,8 @@ final class Player: NSObject, ObservableObject {
         set { playhead.duration = newValue }
     }
     @Published var error: String?
+    /// The equaliser of the player, kept from one launch to the next.
+    @Published private(set) var equaliser = Equaliser.load()
 
     /// In which order the queue is played. Shuffling lays an order over the queue and leaves it as it is.
     @Published var shuffles = UserDefaults.standard.bool(forKey: "playerShuffle") {
@@ -82,8 +84,11 @@ final class Player: NSObject, ObservableObject {
     static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
     /// Whether the correction stored in the tags of a track is applied to its volume.
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
-    /// Whether the tracks are played by TuneMender's own engine rather than by the one of macOS.
-    static var usesEngine: Bool { UserDefaults.standard.bool(forKey: "playerEngine") }
+    /// Whether the equaliser is on. Kept here so that `usesEngine` decodes nothing at each track.
+    static var equaliserOn = false
+    /// Whether the tracks are played by TuneMender's own engine rather than by the one of macOS:
+    /// the setting, or the equaliser, which only the engine knows how to play.
+    static var usesEngine: Bool { UserDefaults.standard.bool(forKey: "playerEngine") || equaliserOn }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
@@ -149,6 +154,18 @@ final class Player: NSObject, ObservableObject {
         start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
     }
 
+    /// Puts another equaliser on the player, at once: kept, shown, and heard while the track plays.
+    /// Turning it on or off may change the player that sounds, which is then made again.
+    func setEqualiser(_ new: Equaliser) {
+        guard new != equaliser else { return }
+        let toggled = new.enabled != equaliser.enabled
+        new.save()
+        equaliser = new
+        Player.equaliserOn = new.enabled
+        PlayerEngine.shared.apply(new)
+        if toggled { engineChanged() }
+    }
+
     /// Reads the sound cards again: one came or went. When the card of the player went away, the
     /// track goes on through the output of the system, and the loss is said once.
     private func refreshOutputs() {
@@ -198,7 +215,7 @@ final class Player: NSObject, ObservableObject {
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
-    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system")" }
+    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom))" }
     #endif
 
     /// What the music looks like: the scenes and the shape of the track.
@@ -251,6 +268,7 @@ final class Player: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        Player.equaliserOn = equaliser.enabled
         visual.player = self
         // The card changed under the engine: the track set to follow is let go, and set again later.
         PlayerEngine.shared.willRecover = { [weak self] in self?.dropUpcoming() }

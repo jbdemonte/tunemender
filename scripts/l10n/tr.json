@@ -1346,6 +1346,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac'in geri kalanı kendi çıkışını korur. Bu çıkış çıkarılırsa müzik sistemin çıkışından devam eder.",
   "The player's output is unplugged: the sound plays on the system's.": "Oynatıcının çıkışı çıkarılmış: ses sistemin çıkışından çalıyor.",
   "New sound engine (trial)": "Yeni ses motoru (deneme)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Müziği TuneMender'ın kendi motoruyla çalar; ekolayzırın ihtiyaç duyacağı motor budur. Bir şey yanlış duyulursa kapatın."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Müziği TuneMender'ın kendi motoruyla çalar; ekolayzırın ihtiyaç duyacağı motor budur. Bir şey yanlış duyulursa kapatın.",
+  "Where the player sends its sound, and how it sounds.": "Oynatıcının sesi nereye gönderdiği ve nasıl duyulduğu.",
+  "Output": "Çıkış",
+  "Between tracks": "Parçalar arasında",
+  "Equaliser": "Ekolayzır",
+  "Flat": "Düz",
+  "More bass": "Daha fazla bas",
+  "More treble": "Daha fazla tiz",
+  "Loudness": "Loudness",
+  "Voice": "Vokal",
+  "Acoustic": "Akustik",
+  "Spoken word": "Konuşma",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Bir bandı yükseltmek, hiçbir şey bozulmasın diye genel sesi aynı miktarda düşürür. Ekolayzır müziği TuneMender'ın kendi ses motoruyla çalar."
  }
 }

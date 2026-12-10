@@ -1315,6 +1315,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Bagian lain Mac tetap memakai output-nya sendiri. Jika output ini dicabut, musik berlanjut di output sistem.",
   "The player's output is unplugged: the sound plays on the system's.": "Output pemutar tidak terhubung: suara diputar di output sistem.",
   "New sound engine (trial)": "Mesin suara baru (uji coba)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Memutar musik melalui mesin milik TuneMender sendiri, yang akan dibutuhkan ekualiser. Matikan jika ada yang terdengar salah."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Memutar musik melalui mesin milik TuneMender sendiri, yang akan dibutuhkan ekualiser. Matikan jika ada yang terdengar salah.",
+  "Where the player sends its sound, and how it sounds.": "Ke mana pemutar mengirim suaranya, dan bagaimana bunyinya.",
+  "Output": "Keluaran",
+  "Between tracks": "Antar lagu",
+  "Equaliser": "Ekualiser",
+  "Flat": "Datar",
+  "More bass": "Lebih banyak bass",
+  "More treble": "Lebih banyak treble",
+  "Loudness": "Loudness",
+  "Voice": "Vokal",
+  "Acoustic": "Akustik",
+  "Spoken word": "Ucapan",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Menaikkan satu pita menurunkan seluruh volume sebesar itu, agar tidak ada yang terdistorsi. Ekualiser memutar musik melalui mesin suara milik TuneMender sendiri."
  }
 }

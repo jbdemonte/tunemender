@@ -3,7 +3,7 @@ import TuneMenderCore
 
 /// The sections of the settings window.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case car, send, online, collection, visual, general
+    case car, send, online, collection, visual, sound, general
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .online: return L("Online search")
         case .collection: return L("Collection")
         case .visual: return L("Visualizations")
+        case .sound: return L("Sound")
         case .general: return L("General")
         }
     }
@@ -28,6 +29,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .online: return L("What TuneMender looks up on the Internet, and what it sends there.")
         case .collection: return L("How your music is gathered.")
         case .visual: return L("What the music looks like while it plays, and how to add scenes of your own.")
+        case .sound: return L("Where the player sends its sound, and how it sounds.")
         case .general: return L("The language and how the application behaves.")
         }
     }
@@ -39,6 +41,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .online: return "globe"
         case .collection: return "music.note.house.fill"
         case .visual: return "waveform"
+        case .sound: return "slider.horizontal.3"
         case .general: return "gearshape.fill"
         }
     }
@@ -50,6 +53,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .online: return .blue
         case .collection: return .collection
         case .visual: return .pink
+        case .sound: return .purple
         case .general: return .gray
         }
     }
@@ -93,6 +97,7 @@ struct SettingsView: View {
                     case .online: OnlineSettings()
                     case .collection: CollectionSettings(library: model.library)
                     case .visual: VisualSettings()
+                    case .sound: SoundSettings(player: model.player)
                     case .general: GeneralSettings()
                     }
                 }
@@ -335,13 +340,9 @@ struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject private var visual: Visual
     @AppStorage(AppLanguage.key) private var language = ""
-    @AppStorage("playerFade") private var fade = 0.0
-    @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
-    @AppStorage("playerEvenVolume") private var evensVolume = false
     @AppStorage("playerResume") private var resume = true
     @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
-    @AppStorage("playerEngine") private var usesEngine = false
 
     /// Where the ffmpeg in use comes from, in words.
     private static func origin(_ converter: Converter) -> String {
@@ -414,30 +415,14 @@ struct GeneralSettings: View {
                      : L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
             }
             Section {
-                PlayerOutputPicker(player: model.player)
-                note(L("The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's."))
-                Picker(L("Fade between tracks"), selection: $fade) {
-                    Text(L("Off")).tag(0.0)
-                    ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
-                }
-                Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
-                Toggle(L("Even out the volume between tracks"), isOn: $evensVolume)
-                    .onChange(of: evensVolume) { _, _ in model.player.evenVolumeChanged() }
-                note(L("Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are."))
                 Toggle(L("Resume where I left off"), isOn: $resume)
                     .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }
                 Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
                 Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
-                Toggle(L("New sound engine (trial)"), isOn: $usesEngine)
-                    .onChange(of: usesEngine) { _, _ in model.player.engineChanged() }
-                note(L("Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong."))
             } header: { Text(L("Player")) } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
-                    note(L("At launch the player finds its queue and its place again, paused."))
-                }
+                note(L("At launch the player finds its queue and its place again, paused."))
             }
             Section {
                 Picker(L("Display time"), selection: model.$toastSeconds) {
@@ -477,6 +462,266 @@ private struct PlayerOutputPicker: View {
         .onChange(of: output) { _, uid in
             name = player.outputs.first { $0.uid == uid }?.name ?? ""
             player.outputChanged()
+        }
+    }
+}
+
+/// The names the presets of the equaliser are shown with.
+extension Equaliser.Preset {
+    var title: String {
+        switch self {
+        case .flat: return L("Flat")
+        case .bass: return L("More bass")
+        case .treble: return L("More treble")
+        case .loudness: return L("Loudness")
+        case .vocal: return L("Voice")
+        case .rock: return L("Rock")
+        case .pop: return L("Pop")
+        case .jazz: return L("Jazz")
+        case .classical: return L("Classical")
+        case .electronic: return L("Electronic")
+        case .acoustic: return L("Acoustic")
+        case .podcast: return L("Spoken word")
+        }
+    }
+}
+
+/// Settings → Sound: where the player sends its sound, how one track follows another, and the equaliser.
+struct SoundSettings: View {
+    @ObservedObject var player: Player
+    @AppStorage("playerFade") private var fade = 0.0
+    @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
+    @AppStorage("playerEvenVolume") private var evensVolume = false
+    @AppStorage("playerEngine") private var usesEngine = false
+
+    init(player: Player) {
+        _player = ObservedObject(wrappedValue: player)
+    }
+
+    /// The preset chosen, or nil for a curve of one's own.
+    private var preset: Binding<Equaliser.Preset?> {
+        Binding(get: { player.equaliser.preset },
+                set: { chosen in
+                    guard let chosen else { return }
+                    var changed = player.equaliser
+                    changed.gains = chosen.gains
+                    player.setEqualiser(changed)
+                })
+    }
+
+    private var isOn: Binding<Bool> {
+        Binding(get: { player.equaliser.enabled },
+                set: { on in
+                    var changed = player.equaliser
+                    changed.enabled = on
+                    player.setEqualiser(changed)
+                })
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                HStack {
+                    Toggle(L("Equaliser"), isOn: isOn)
+                        .fixedSize()
+                    Spacer(minLength: 16)
+                    Picker("", selection: preset) {
+                        ForEach(Equaliser.Preset.allCases, id: \.rawValue) { item in
+                            Text(item.title).tag(Optional(item))
+                        }
+                        // A curve that is no preset: the menu says so, and it is the one checked.
+                        if player.equaliser.preset == nil {
+                            Text(L("Custom")).tag(Optional<Equaliser.Preset>.none)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .accessibilityLabel(L("Equaliser"))
+                }
+                EqualiserBands(gains: player.equaliser.gains, enabled: player.equaliser.enabled) { index, gain in
+                    var changed = player.equaliser
+                    changed.set(gain, band: index)
+                    player.setEqualiser(changed)
+                }
+                HStack {
+                    Spacer()
+                    Button(L("Reset")) {
+                        var changed = player.equaliser
+                        changed.gains = Array(repeating: 0, count: Equaliser.frequencies.count)
+                        player.setEqualiser(changed)
+                    }
+                    .disabled(player.equaliser.isFlat)
+                }
+                note(L("Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine."))
+            } header: { Text(L("Equaliser")) }
+            Section {
+                PlayerOutputPicker(player: player)
+                note(L("The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's."))
+            } header: { Text(L("Output")) }
+            Section {
+                Picker(L("Fade between tracks"), selection: $fade) {
+                    Text(L("Off")).tag(0.0)
+                    ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
+                }
+                Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
+                Toggle(L("Even out the volume between tracks"), isOn: $evensVolume)
+                    .onChange(of: evensVolume) { _, _ in player.evenVolumeChanged() }
+                note(L("Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are."))
+            } header: { Text(L("Between tracks")) } footer: {
+                note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
+            }
+            Section {
+                // The engine is the one that plays the equaliser: shown on and left alone while it is.
+                Toggle(L("New sound engine (trial)"),
+                       isOn: Binding(get: { usesEngine || player.equaliser.enabled }, set: { usesEngine = $0 }))
+                    .disabled(player.equaliser.enabled)
+                    .onChange(of: usesEngine) { _, _ in player.engineChanged() }
+                note(L("Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong."))
+            }
+        }
+    }
+}
+
+/// The ten bands of the equaliser, side by side, with the scale of their gains at the left.
+private struct EqualiserBands: View {
+    let gains: [Double]
+    let enabled: Bool
+    let change: (_ band: Int, _ gain: Double) -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 0) {
+                Text("+12")
+                Spacer(minLength: 0)
+                Text("0")
+                Spacer(minLength: 0)
+                Text("-12")
+            }
+            .font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .frame(width: 26, height: 140, alignment: .trailing)
+            // The value shown above each band while it is dragged keeps the same room.
+            .padding(.top, 15)
+            .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 4) {
+                ForEach(Equaliser.frequencies.indices, id: \.self) { index in
+                    EqualiserBand(frequency: Equaliser.frequencies[index],
+                                  gain: index < gains.count ? gains[index] : 0,
+                                  enabled: enabled) { gain in change(index, gain) }
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// One band of the equaliser: a vertical track, a round handle to drag, and its frequency below.
+private struct EqualiserBand: View {
+    let frequency: Double
+    let gain: Double
+    let enabled: Bool
+    let change: (Double) -> Void
+
+    @State private var dragging = false
+
+    private static let trackHeight: CGFloat = 140
+    private static let knobSide: CGFloat = 16
+
+    init(frequency: Double, gain: Double, enabled: Bool, change: @escaping (Double) -> Void) {
+        self.frequency = frequency
+        self.gain = gain
+        self.enabled = enabled
+        self.change = change
+    }
+
+    private var label: String {
+        switch Int(frequency) {
+        case 1000: return "1k"
+        case 2000: return "2k"
+        case 4000: return "4k"
+        case 8000: return "8k"
+        case 16000: return "16k"
+        default: return "\(Int(frequency))"
+        }
+    }
+
+    /// Where the middle of the handle sits, in the track.
+    private func knobY(in height: CGFloat) -> CGFloat {
+        let part = (gain + Equaliser.range) / (2 * Equaliser.range)
+        return Self.knobSide / 2 + CGFloat(1 - part) * (height - Self.knobSide)
+    }
+
+    /// The gain at a place of the track: the top is the highest, the bottom the lowest, near the
+    /// middle is silence. The handle stays inside the track, so its travel is inset by half of it.
+    private func value(at y: CGFloat, in height: CGFloat) -> Double {
+        let travel = max(height - Self.knobSide, 1)
+        let part = (y - Self.knobSide / 2) / travel
+        let raw = Equaliser.range - Double(part) * (2 * Equaliser.range)
+        let bounded = min(max(raw, -Equaliser.range), Equaliser.range)
+        if abs(bounded) < 0.5 { return 0 }
+        return (bounded * 10).rounded() / 10
+    }
+
+    var body: some View {
+        VStack(spacing: 3) {
+            // Shown while the band is dragged, and nothing otherwise.
+            Text(String(format: "%+.1f dB", gain))
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .opacity(dragging ? 1 : 0)
+                .frame(height: 12)
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                let height = geometry.size.height
+                let middle = height / 2
+                let y = knobY(in: height)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(0.06))
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.18))
+                        .frame(height: 1)
+                    if abs(middle - y) > 0.5 {
+                        Capsule()
+                            .fill(Color.brand)
+                            .frame(width: 4, height: abs(middle - y))
+                            .position(x: width / 2, y: (middle + y) / 2)
+                    }
+                    Circle()
+                        .fill(Color.brand)
+                        .frame(width: Self.knobSide, height: Self.knobSide)
+                        .position(x: width / 2, y: y)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            dragging = true
+                            change(value(at: drag.location.y, in: height))
+                        }
+                        .onEnded { _ in dragging = false }
+                )
+                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change(0) })
+            }
+            .frame(height: Self.trackHeight)
+            Text(label)
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(minWidth: 28)
+        .opacity(enabled ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(String(format: "%+.1f dB", gain))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: change(min(gain + 1, Equaliser.range))
+            case .decrement: change(max(gain - 1, -Equaliser.range))
+            @unknown default: break
+            }
         }
     }
 }

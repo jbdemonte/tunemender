@@ -1315,6 +1315,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac의 나머지는 원래 출력을 그대로 씁니다. 이 출력이 연결 해제되면 음악은 시스템 출력으로 계속됩니다.",
   "The player's output is unplugged: the sound plays on the system's.": "플레이어 출력이 연결 해제되었습니다. 소리는 시스템 출력으로 재생됩니다.",
   "New sound engine (trial)": "새 사운드 엔진(시험)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "TuneMender 자체 엔진으로 음악을 재생합니다. 이퀄라이저에 필요한 엔진입니다. 소리가 이상하면 끄십시오."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "TuneMender 자체 엔진으로 음악을 재생합니다. 이퀄라이저에 필요한 엔진입니다. 소리가 이상하면 끄십시오.",
+  "Where the player sends its sound, and how it sounds.": "플레이어가 소리를 보내는 곳과 소리가 나는 방식.",
+  "Output": "출력",
+  "Between tracks": "트랙 사이",
+  "Equaliser": "이퀄라이저",
+  "Flat": "플랫",
+  "More bass": "저음 강조",
+  "More treble": "고음 강조",
+  "Loudness": "라우드니스",
+  "Voice": "보컬",
+  "Acoustic": "어쿠스틱",
+  "Spoken word": "음성",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "대역을 올리면 소리가 왜곡되지 않도록 전체 음량이 그만큼 낮아집니다. 이퀄라이저는 TuneMender 자체 사운드 엔진으로 음악을 재생합니다."
  }
 }

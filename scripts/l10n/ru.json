@@ -1408,6 +1408,18 @@
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Остальной Mac сохраняет свой выход. Если этот отключить, музыка продолжит играть через выход системы.",
   "The player's output is unplugged: the sound plays on the system's.": "Выход плеера отключён: звук воспроизводится через выход системы.",
   "New sound engine (trial)": "Новый звуковой движок (пробный)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Воспроизводит музыку через собственный движок TuneMender, который понадобится эквалайзеру. Отключите, если что-то звучит не так."
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Воспроизводит музыку через собственный движок TuneMender, который понадобится эквалайзеру. Отключите, если что-то звучит не так.",
+  "Where the player sends its sound, and how it sounds.": "Куда плеер отправляет звук и как он звучит.",
+  "Output": "Выход",
+  "Between tracks": "Между треками",
+  "Equaliser": "Эквалайзер",
+  "Flat": "Ровный",
+  "More bass": "Больше басов",
+  "More treble": "Больше высоких",
+  "Loudness": "Тонкомпенсация",
+  "Voice": "Вокал",
+  "Acoustic": "Акустика",
+  "Spoken word": "Речь",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Подъём полосы настолько же снижает общую громкость, чтобы ничего не искажалось. Эквалайзер воспроизводит музыку через собственный звуковой движок TuneMender."
  }
 }
