@@ -2,146 +2,276 @@ import Foundation
 import SwiftUI
 import TuneMenderCore
 
-// MARK: - Bands
+// MARK: - The scale of a gain
 
-/// The ten bands of the equaliser, and the preamp before them, with the scale of their gains at the left.
-struct EqualiserBands: View {
-    let equaliser: Equaliser
-    let trackHeight: CGFloat
-    let curveHeight: CGFloat
-    /// Shown under the pointer on the title of the preamp, where the panel has no room for a note.
-    var preampHelp: String?
-    let change: (_ band: Int, _ gain: Double) -> Void
-    let changePreamp: (Double) -> Void
+/// Where a gain sits in a tile, and the gain a place of the tile stands for. The top is the most,
+/// the bottom the least; the handle stays inside the tile, so its travel is inset.
+private enum GainScale {
+    /// The room kept above the highest place of a handle and under its lowest.
+    static let inset: CGFloat = 13
+    static let knobSide: CGFloat = 14
 
-    var body: some View {
-        let top = curveHeight + 6
-        HStack(alignment: .top, spacing: 4) {
-            VStack(alignment: .trailing, spacing: 0) {
-                Text("+12")
-                Spacer(minLength: 0)
-                Text("0")
-                Spacer(minLength: 0)
-                Text("-12")
-            }
-            .font(.system(size: 10).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .frame(width: 26, height: trackHeight, alignment: .trailing)
-            .padding(.trailing, 2)
-            .padding(.top, top + 15)
-            .accessibilityHidden(true)
-            EqualiserBand(label: L("Preamp"), gain: equaliser.preamp, enabled: equaliser.enabled,
-                          trackHeight: trackHeight, help: preampHelp, shrinkLabel: true, change: changePreamp)
-                .frame(width: 48)
-                .padding(.top, top)
-            Rectangle().fill(Color.primary.opacity(0.15))
-                .frame(width: 1, height: trackHeight)
-                .padding(.top, top + 15)
-                .padding(.horizontal, 6)
-                .allowsHitTesting(false)
-            // The curve and its ten bands share the same left and right edges.
-            VStack(spacing: 6) {
-                EqualiserCurve(equaliser: equaliser).equatable()
-                    .frame(height: curveHeight)
-                HStack(spacing: 4) {
-                    ForEach(Equaliser.frequencies.indices, id: \.self) { index in
-                        EqualiserBand(label: frequencyLabel(Equaliser.frequencies[index]),
-                                      gain: equaliser.gains[index], enabled: equaliser.enabled,
-                                      trackHeight: trackHeight, help: nil,
-                                      change: { gain in change(index, gain) })
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// One band of the equaliser: a vertical track, a round handle to drag, and its name below.
-struct EqualiserBand: View {
-    let label: String
-    let gain: Double
-    let enabled: Bool
-    var trackHeight: CGFloat = 140
-    /// Shown under the pointer on the name, when the panel has no room for a note.
-    var help: String?
-    /// The name may be longer than the band: “Preamp”, in a narrow module.
-    var shrinkLabel = false
-    let change: (Double) -> Void
-
-    @State private var dragging = false
-
-    private static let knobSide: CGFloat = 16
-
-    /// Where the middle of the handle sits, in the track.
-    private func knobY(in height: CGFloat) -> CGFloat {
+    static func y(_ gain: Double, in height: CGFloat) -> CGFloat {
         let part = (gain + Equaliser.range) / (2 * Equaliser.range)
-        return Self.knobSide / 2 + CGFloat(1 - part) * (height - Self.knobSide)
+        return inset + CGFloat(1 - part) * (height - 2 * inset)
     }
 
-    /// The gain at a place of the track: the top is the highest, the bottom the lowest, near the
-    /// middle is silence. The handle stays inside the track, so its travel is inset by half of it.
-    private func value(at y: CGFloat, in height: CGFloat) -> Double {
-        let travel = max(height - Self.knobSide, 1)
-        let part = (y - Self.knobSide / 2) / travel
+    /// Near the middle is exactly nothing; elsewhere a tenth is the finest step.
+    static func gain(at y: CGFloat, in height: CGFloat) -> Double {
+        let travel = max(height - 2 * inset, 1)
+        let part = (y - inset) / travel
         let raw = Equaliser.range - Double(part) * (2 * Equaliser.range)
         let bounded = min(max(raw, -Equaliser.range), Equaliser.range)
         if abs(bounded) < 0.5 { return 0 }
         return (bounded * 10).rounded() / 10
     }
 
+    /// "+4.5", "−3", "0": how much is added or taken away, with a true minus sign.
+    static func text(_ gain: Double) -> String {
+        guard gain != 0 else { return "0" }
+        var text = String(format: "%+.1f", gain)
+        if text.hasSuffix(".0") { text.removeLast(2) }
+        return text.replacingOccurrences(of: "-", with: "−")
+    }
+}
+
+/// The handle of a band or of the preamp: a teal dot in a white ring, larger while it is held.
+private struct GainKnob: View {
+    let enabled: Bool
+    let held: Bool
+
     var body: some View {
-        VStack(spacing: 3) {
-            // The value can extend over its neighbours without widening the band.
-            Color.clear.frame(height: 12)
-                .overlay {
-                    if dragging {
-                        Text(String(format: "%+.1f dB", gain))
-                            .font(.system(size: 10, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
+        let side = GainScale.knobSide + (held ? 4 : 0)
+        Circle()
+            .fill(enabled ? Color.brand : Color.gray)
+            .overlay(Circle().strokeBorder(Color.white.opacity(enabled ? 0.95 : 0.6), lineWidth: 2))
+            .frame(width: side, height: side)
+    }
+}
+
+/// The value of the handle being dragged, beside it.
+private struct GainBubble: View {
+    let gain: Double
+
+    var body: some View {
+        Text(GainScale.text(gain))
+            .font(.system(size: 10, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Color.black.opacity(0.8), in: Capsule())
+            .fixedSize()
+            .allowsHitTesting(false)
+    }
+}
+
+// MARK: - The graph
+
+/// The ten bands of the equaliser in one tile: one line through ten handles, from the bass at the
+/// left to the treble at the right. A band is its whole column: dragging anywhere in it moves it.
+struct EqualiserGraph: View {
+    let equaliser: Equaliser
+    let change: (_ band: Int, _ gain: Double) -> Void
+
+    /// The band being dragged: the drag keeps it even when the pointer leaves its column.
+    @State private var dragged: Int?
+    @State private var hovered: Int?
+
+    private static let count = Equaliser.frequencies.count
+
+    private func column(at x: CGFloat, in width: CGFloat) -> Int {
+        min(max(Int(x / max(width, 1) * CGFloat(Self.count)), 0), Self.count - 1)
+    }
+
+    private func centre(_ band: Int, in width: CGFloat) -> CGFloat {
+        width * (CGFloat(band) + 0.5) / CGFloat(Self.count)
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        GeometryReader { geometry in
+            let size = geometry.size
+            ZStack(alignment: .topLeading) {
+                // The column under the pointer: what a click or a drag would move.
+                if let lit = dragged ?? hovered {
+                    Rectangle().fill(Color.primary.opacity(0.06))
+                        .frame(width: size.width / CGFloat(Self.count), height: size.height)
+                        .offset(x: size.width * CGFloat(lit) / CGFloat(Self.count))
                 }
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                let height = geometry.size.height
-                let middle = height / 2
-                let y = knobY(in: height)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary.opacity(0.06))
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.18))
-                        .frame(height: 1)
-                    if abs(middle - y) > 0.5 {
-                        Capsule()
-                            .fill(Color.brand)
-                            .frame(width: 4, height: abs(middle - y))
-                            .position(x: width / 2, y: (middle + y) / 2)
-                    }
-                    Circle()
-                        .fill(Color.brand)
-                        .frame(width: Self.knobSide, height: Self.knobSide)
-                        .position(x: width / 2, y: y)
+                EqualiserLine(gains: equaliser.gains, enabled: equaliser.enabled).equatable()
+                ForEach(equaliser.gains.indices, id: \.self) { band in
+                    GainKnob(enabled: equaliser.enabled, held: dragged == band)
+                        .position(x: centre(band, in: size.width), y: GainScale.y(equaliser.gains[band], in: size.height))
                 }
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            dragging = true
-                            change(value(at: drag.location.y, in: height))
-                        }
-                        .onEnded { _ in dragging = false }
-                )
-                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change(0) })
+                if let band = dragged {
+                    let y = GainScale.y(equaliser.gains[band], in: size.height)
+                    // Above the handle, or under it near the top of the tile.
+                    GainBubble(gain: equaliser.gains[band])
+                        .position(x: min(max(centre(band, in: size.width), 20), size.width - 20), y: y < 34 ? y + 22 : y - 22)
+                }
             }
-            .frame(height: trackHeight)
-            labelText.frame(height: 12)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        let band = dragged ?? column(at: drag.startLocation.x, in: size.width)
+                        if dragged != band { dragged = band }
+                        change(band, GainScale.gain(at: drag.location.y, in: size.height))
+                    }
+                    .onEnded { _ in dragged = nil }
+            )
+            .simultaneousGesture(SpatialTapGesture(count: 2).onEnded { tap in
+                change(column(at: tap.location.x, in: size.width), 0)
+            })
+            .onContinuousHover { phase in
+                switch phase {
+                case .active(let place):
+                    let band = column(at: place.x, in: size.width)
+                    if hovered != band { hovered = band }
+                case .ended:
+                    hovered = nil
+                }
+            }
         }
-        .frame(minWidth: 28)
-        .opacity(enabled ? 1 : 0.45)
+        .background(Color.primary.opacity(0.06), in: shape)
+        .clipShape(shape)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityChildren {
+            ForEach(equaliser.gains.indices, id: \.self) { band in
+                let gain = equaliser.gains[band]
+                Rectangle()
+                    .accessibilityLabel(frequencyLabel(Equaliser.frequencies[band]))
+                    .accessibilityValue(String(format: "%+.1f dB", gain))
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: change(band, min(gain + 1, Equaliser.range))
+                        case .decrement: change(band, max(gain - 1, -Equaliser.range))
+                        @unknown default: break
+                        }
+                    }
+            }
+        }
+    }
+}
+
+/// What lies under the handles: a rail for each band, the line of “nothing changed”, and one smooth
+/// line through the ten settings. Drawn again only when a setting changes.
+private struct EqualiserLine: View, Equatable {
+    let gains: [Double]
+    let enabled: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let count = gains.count
+            guard count > 1 else { return }
+            let zero = size.height / 2
+            let step = size.width / CGFloat(count)
+            var rails = Path()
+            for band in 0..<count {
+                let x = step * (CGFloat(band) + 0.5)
+                rails.move(to: CGPoint(x: x, y: GainScale.inset))
+                rails.addLine(to: CGPoint(x: x, y: size.height - GainScale.inset))
+            }
+            context.stroke(rails, with: .color(.primary.opacity(0.09)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            var middle = Path()
+            middle.move(to: CGPoint(x: 0, y: zero))
+            middle.addLine(to: CGPoint(x: size.width, y: zero))
+            context.stroke(middle, with: .color(.primary.opacity(0.22)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+
+            let points = gains.enumerated().map { band, gain in
+                CGPoint(x: step * (CGFloat(band) + 0.5), y: GainScale.y(gain, in: size.height))
+            }
+            // The slope at each handle: none where the line turns, so that it never goes past a handle.
+            var slopes = Array(repeating: CGFloat(0), count: count)
+            for band in 1..<(count - 1) {
+                let before = (points[band].y - points[band - 1].y) / step
+                let after = (points[band + 1].y - points[band].y) / step
+                if before * after > 0 { slopes[band] = 2 * before * after / (before + after) }
+            }
+            // Flat from the edge of the tile to the first handle, and from the last one to the other edge.
+            var line = Path()
+            line.move(to: CGPoint(x: 0, y: points[0].y))
+            line.addLine(to: points[0])
+            for band in 1..<count {
+                let from = points[band - 1], to = points[band]
+                line.addCurve(to: to,
+                              control1: CGPoint(x: from.x + step / 3, y: from.y + slopes[band - 1] * step / 3),
+                              control2: CGPoint(x: to.x - step / 3, y: to.y - slopes[band] * step / 3))
+            }
+            line.addLine(to: CGPoint(x: size.width, y: points[count - 1].y))
+            if enabled {
+                var area = line
+                area.addLine(to: CGPoint(x: size.width, y: zero))
+                area.addLine(to: CGPoint(x: 0, y: zero))
+                area.closeSubpath()
+                context.fill(area, with: .color(Color.brand.opacity(0.22)))
+            }
+            context.stroke(line, with: .color(enabled ? Color.brand : Color.gray.opacity(0.7)),
+                           style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The name read out for a band of the equaliser.
+private func frequencyLabel(_ frequency: Double) -> String {
+    frequency >= 1000 ? "\(Int(frequency / 1000))k" : "\(Int(frequency))"
+}
+
+// MARK: - The preamp
+
+/// The preamp: one narrow tile at the left of the graph, the level of the whole sound.
+struct EqualiserPreamp: View {
+    let gain: Double
+    let enabled: Bool
+    let change: (Double) -> Void
+
+    @State private var dragging = false
+    @State private var hovered = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        GeometryReader { geometry in
+            let size = geometry.size
+            let zero = size.height / 2
+            let y = GainScale.y(gain, in: size.height)
+            ZStack {
+                Capsule().fill(Color.primary.opacity(0.09))
+                    .frame(width: 2, height: size.height - 2 * GainScale.inset)
+                Rectangle().fill(Color.primary.opacity(0.22))
+                    .frame(width: 14, height: 1)
+                if abs(zero - y) > 0.5 {
+                    Capsule().fill(enabled ? Color.brand : Color.gray)
+                        .frame(width: 4, height: abs(zero - y))
+                        .position(x: size.width / 2, y: (zero + y) / 2)
+                }
+                GainKnob(enabled: enabled, held: dragging)
+                    .position(x: size.width / 2, y: y)
+            }
+            .frame(width: size.width, height: size.height)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        dragging = true
+                        change(GainScale.gain(at: drag.location.y, in: size.height))
+                    }
+                    .onEnded { _ in dragging = false }
+            )
+            .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change(0) })
+            // Over the graph beside it: the tile is too narrow for its value.
+            .overlay(alignment: .topLeading) {
+                if dragging {
+                    GainBubble(gain: gain)
+                        .position(x: size.width + 16, y: y)
+                }
+            }
+        }
+        .background(Color.primary.opacity(hovered || dragging ? 0.10 : 0.06), in: shape)
+        .onHover { hovered = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Preamp"))
         .accessibilityValue(String(format: "%+.1f dB", gain))
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -151,130 +281,128 @@ struct EqualiserBand: View {
             }
         }
     }
+}
 
-    @ViewBuilder private var labelText: some View {
-        if let help {
-            labelBody.help(help)
-        } else {
-            labelBody
+// MARK: - Bands
+
+/// The preamp and the graph side by side, and under them what each part is in plain words.
+struct EqualiserBands: View {
+    let equaliser: Equaliser
+    let height: CGFloat
+    /// Shown under the pointer on the name of the preamp, where the panel has no room for a note.
+    var preampHelp: String?
+    let change: (_ band: Int, _ gain: Double) -> Void
+    let changePreamp: (Double) -> Void
+
+    private static let preampWidth: CGFloat = 60
+
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 8) {
+                EqualiserPreamp(gain: equaliser.preamp, enabled: equaliser.enabled, change: changePreamp)
+                    .frame(width: Self.preampWidth)
+                    // Its value shows over the graph while it is dragged.
+                    .zIndex(1)
+                EqualiserGraph(equaliser: equaliser, change: change)
+            }
+            .frame(height: height)
+            .opacity(equaliser.enabled ? 1 : 0.6)
+            HStack(spacing: 8) {
+                caption(L("Preamp"))
+                    .frame(width: Self.preampWidth)
+                    .help(preampHelp ?? "")
+                // Three bands of bass, four of mids, three of treble.
+                GeometryReader { geometry in
+                    HStack(spacing: 0) {
+                        caption(L("Bass")).frame(width: geometry.size.width * 0.3)
+                        caption(L("Mids")).frame(width: geometry.size.width * 0.4)
+                        caption(L("Treble")).frame(width: geometry.size.width * 0.3)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            .frame(height: 12)
         }
     }
 
-    private var labelBody: some View {
-        Text(label)
-            .font(.system(size: 10).monospacedDigit())
+    /// The look of the small titles of the sidebar.
+    private func caption(_ text: String) -> some View {
+        Text(text).textCase(.uppercase)
+            .font(.system(size: 9.5, weight: .semibold))
+            .tracking(0.6)
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .minimumScaleFactor(shrinkLabel ? 0.8 : 1)
-    }
-}
-
-/// The name shown under a band of the equaliser.
-private func frequencyLabel(_ frequency: Double) -> String {
-    switch Int(frequency) {
-    case 1000: return "1k"
-    case 2000: return "2k"
-    case 4000: return "4k"
-    case 8000: return "8k"
-    case 16000: return "16k"
-    default: return "\(Int(frequency))"
-    }
-}
-
-// MARK: - Response curves
-
-private struct EqualiserCurve: View, Equatable {
-    let equaliser: Equaliser
-
-    var body: some View {
-        let samples = equaliser.curve()
-        Canvas { context, size in
-            let zero = size.height / 2
-            var guides = Path()
-            guides.move(to: CGPoint(x: 0, y: zero))
-            guides.addLine(to: CGPoint(x: size.width, y: zero))
-            context.stroke(guides, with: .color(.secondary.opacity(0.45)), lineWidth: 0.6)
-
-            var line = Path()
-            for (index, gain) in samples.enumerated() {
-                let db = min(max(gain + equaliser.preamp, -Equaliser.range), Equaliser.range)
-                let x = size.width * CGFloat(index) / CGFloat(samples.count - 1)
-                let point = CGPoint(x: x, y: zero * (1 - db / Equaliser.range))
-                if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
-            }
-            if equaliser.enabled {
-                var area = line
-                area.addLine(to: CGPoint(x: size.width, y: zero))
-                area.addLine(to: CGPoint(x: 0, y: zero))
-                area.closeSubpath()
-                context.fill(area, with: .color(Color.brand.opacity(0.22)))
-            }
-            for (hz, label) in [(100.0, "100"), (1000.0, "1k"), (10_000.0, "10k")] {
-                let x = size.width * log10(hz / 20) / 3
-                var guide = Path()
-                guide.move(to: CGPoint(x: x, y: 0))
-                guide.addLine(to: CGPoint(x: x, y: size.height))
-                context.stroke(guide, with: .color(.secondary.opacity(0.2)), lineWidth: 0.5)
-                let text = Text(verbatim: label).font(.system(size: 9)).foregroundStyle(.secondary)
-                context.draw(text, at: CGPoint(x: x, y: size.height - 1), anchor: .bottom)
-            }
-            let color: Color = equaliser.enabled ? .brand : .secondary.opacity(0.45)
-            context.stroke(line, with: .color(color), lineWidth: 1.5)
-        }
-        .background(Color.primary.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct NightCurve: View {
-    let night: SoundShaping.Night
-
-    var body: some View {
-        Canvas { context, size in
-            func point(_ input: Double, _ output: Double) -> CGPoint {
-                CGPoint(x: size.width * (input + 60) / 60, y: size.height * -output / 60)
-            }
-            var diagonal = Path()
-            diagonal.move(to: point(-60, -60))
-            diagonal.addLine(to: point(0, 0))
-            context.stroke(diagonal, with: .color(.secondary.opacity(0.55)), lineWidth: 0.75)
-            guard let law = night.law else { return }
-            var line = Path()
-            line.move(to: point(-60, night.output(for: -60)))
-            line.addLine(to: point(law.threshold, night.output(for: law.threshold)))
-            line.addLine(to: point(0, night.output(for: 0)))
-            var area = line
-            area.addLine(to: point(0, -60))
-            area.addLine(to: point(-60, -60))
-            area.closeSubpath()
-            context.fill(area, with: .color(Color.brand.opacity(0.22)))
-            context.stroke(line, with: .color(.brand), lineWidth: 1.5)
-        }
-        .background(Color.primary.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .help(SoundShapingPanel.nightHelp)
-        .accessibilityHidden(true)
+            .minimumScaleFactor(0.7)
     }
 }
 
 // MARK: - The panel
 
-/// The whole equaliser: its switch, its presets, its bands and the note that explains it, and the
+/// The two faces of the panel: the equaliser, and the rest of the sound. The side last looked at is
+/// the same in the window and in the detached module, whose title bar holds this selector.
+struct EqualiserTabs: View {
+    @AppStorage("equaliserTab") private var tab = "equaliser"
+
+    var body: some View {
+        SegmentSwitch(items: [(title: L("Equaliser"), icon: "slider.vertical.3"),
+                              (title: L("Sound"), icon: "speaker.wave.2")],
+                      selected: tab == "sound" ? 1 : 0) { index in
+            tab = index == 0 ? "equaliser" : "sound"
+        }
+    }
+}
+
+/// The switch of the equaliser as a button: lit and “On”, or grey and “Off”.
+private struct PowerButton: View {
+    @Binding var isOn: Bool
+    @State private var hovered = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        Button { isOn.toggle() } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "power").font(.callout.weight(.bold))
+                Text(isOn ? L("On") : L("Off")).lineLimit(1)
+            }
+            .font(.body.weight(.medium))
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .foregroundStyle(isOn ? Color.white : Color.primary)
+            .background(isOn ? Color.brand : Color.primary.opacity(hovered ? 0.16 : 0.09), in: shape)
+            .brightness(isOn && hovered ? 0.08 : 0)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .onHover { hovered = $0 }
+        .accessibilityLabel(L("Equaliser"))
+        .accessibilityValue(isOn ? L("On") : L("Off"))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The whole equaliser: its switch, its presets, its graph and the note that explains it, and the
 /// other ways to shape the sound beside them, under one selector.
 struct EqualiserPanel: View {
     @ObservedObject var player: Player
-    var trackHeight: CGFloat
-    var curveHeight: CGFloat
+    /// The height of the graph; the other side of the panel takes the same room.
+    var graphHeight: CGFloat
     /// In the popover of the window; the module is too low for it and shows it as a help on the preamp.
     var showsNote = true
+    /// In the popover of the window; the module has the selector in its title bar.
+    var showsTabs = true
 
-    private enum Tab: String, Hashable { case equaliser, sound }
-    /// The side last looked at, the same in the window and in the detached module.
-    @AppStorage("equaliserTab") private var tab: Tab = .equaliser
+    @AppStorage("equaliserTab") private var tab = "equaliser"
 
     static let note = L("Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.")
+
+    private static let rowHeight: CGFloat = 34
+    private static let albumHeight: CGFloat = 32
+    private static let spacing: CGFloat = 8
+
+    /// What both sides occupy under the selector: the presets, the graph and its captions, the album.
+    private var bodyHeight: CGFloat {
+        Self.rowHeight + graphHeight + 5 + 12 + Self.albumHeight + 2 * Self.spacing
+    }
 
     private var isOn: Binding<Bool> {
         Binding(get: { player.heardEqualiser.enabled },
@@ -292,64 +420,60 @@ struct EqualiserPanel: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                // The two faces of the panel: the equaliser, and the rest of the sound.
-                Picker("", selection: $tab) {
-                    Text(L("Equaliser")).tag(Tab.equaliser)
-                    Text(L("Sound")).tag(Tab.sound)
+        VStack(alignment: .leading, spacing: Self.spacing) {
+            if showsTabs { EqualiserTabs() }
+            if tab != "sound" {
+                equaliserSide
+                    .frame(height: bodyHeight, alignment: .top)
+                if showsNote {
+                    Text(Self.note)
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .frame(minHeight: 28)
-                if player.albumSettingActive {
-                    Text(L("Album setting"))
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .accessibilityLabel(L("Album setting"))
-                }
-                if tab == .equaliser {
-                    Toggle(L("On"), isOn: isOn)
-                        .toggleStyle(.switch)
-                        .fixedSize()
-                        .frame(minHeight: 28)
-                    EqualiserPresetMenu(player: player)
-                        .frame(minHeight: 28)
-                    Spacer(minLength: 8)
-                    Button(L("Reset")) { reset() }
-                        // Read whole in every language: the name of the preset gives way first.
-                        .fixedSize()
-                        .layoutPriority(1)
-                        .disabled(player.heardEqualiser.isNeutral)
-                } else {
-                    Spacer(minLength: 8)
-                    Button(L("Reset")) { resetShaping() }
-                        .disabled(player.shaping == SoundShaping())
-                }
+            } else {
+                SoundShapingPanel(player: player)
+                    .frame(height: bodyHeight, alignment: .top)
             }
-            if tab == .equaliser {
-                EqualiserBands(equaliser: player.heardEqualiser, trackHeight: trackHeight, curveHeight: curveHeight,
-                               preampHelp: showsNote ? nil : Self.note,
-                               change: { index, gain in
-                                   var changed = player.heardEqualiser
-                                   changed.set(gain, band: index)
-                                   player.setHeardEqualiser(changed)
-                               },
-                               changePreamp: { gain in
-                                   var changed = player.heardEqualiser
-                                   changed.setPreamp(gain)
-                                   player.setHeardEqualiser(changed)
-                               })
-                // The setting belongs to the album being played, or is forgotten for it.
-                if player.currentAlbumKey != nil {
+        }
+        .focusEffectDisabled()
+    }
+
+    @ViewBuilder private var equaliserSide: some View {
+        VStack(alignment: .leading, spacing: Self.spacing) {
+            HStack(spacing: 8) {
+                EqualiserPresetButton(player: player)
+                Spacer(minLength: 8)
+                Button(L("Reset")) { reset() }
+                    .buttonStyle(.pill)
+                    // Read whole in every language: the name of the preset gives way first.
+                    .fixedSize()
+                    .layoutPriority(1)
+                    .disabled(player.heardEqualiser.isNeutral)
+                PowerButton(isOn: isOn)
+                    .layoutPriority(1)
+            }
+            .frame(height: Self.rowHeight)
+            EqualiserBands(equaliser: player.heardEqualiser, height: graphHeight,
+                           preampHelp: showsNote ? nil : Self.note,
+                           change: { index, gain in
+                               var changed = player.heardEqualiser
+                               changed.set(gain, band: index)
+                               player.setHeardEqualiser(changed)
+                           },
+                           changePreamp: { gain in
+                               var changed = player.heardEqualiser
+                               changed.setPreamp(gain)
+                               player.setHeardEqualiser(changed)
+                           })
+            // The setting belongs to the album being played, or is forgotten for it.
+            if player.currentAlbumKey != nil {
+                Toggle(isOn: albumSetting) {
                     HStack(spacing: 8) {
-                        Toggle(L("Keep this setting for this album"), isOn: albumSetting)
-                            .toggleStyle(.switch)
-                            .fixedSize()
-                            .frame(minHeight: 28)
-                            .accessibilityLabel(L("Keep this setting for this album"))
+                        Text(L("Keep this setting for this album"))
+                            .font(.system(size: 12))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .layoutPriority(1)
                         Text(player.albumName)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
@@ -357,18 +481,13 @@ struct EqualiserPanel: View {
                         Spacer(minLength: 0)
                     }
                 }
-            } else {
-                // Both faces reserve the same space for the curve, tracks and labels.
-                SoundShapingPanel(player: player, height: curveHeight + 6 + trackHeight + 30)
-            }
-            if showsNote {
-                // The panel explains the side being shown: the equaliser, or the headphones.
-                Text(tab == .equaliser ? Self.note : SoundShapingPanel.headphonesHelp)
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .toggleStyle(.switch)
+                .tint(.brand)
+                .padding(.leading, 12).padding(.trailing, 8)
+                .frame(height: Self.albumHeight)
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
-        .focusEffectDisabled()
     }
 
     private func reset() {
@@ -377,28 +496,89 @@ struct EqualiserPanel: View {
         changed.setPreamp(0)
         player.setHeardEqualiser(changed)
     }
-
-    /// Everything else back to neutral, the limiter on.
-    private func resetShaping() {
-        player.setShaping(SoundShaping())
-    }
 }
 
 // MARK: - The other ways to shape the sound
 
-/// Balance, mono, speed, pitch, night listening, room, headphones and protection, in two columns of
-/// compact rows as high as the bands of the equaliser.
+/// A few choices side by side, all in sight: the one in use is lit, in teal when it changes the sound.
+/// Where the names are too long for the row, a menu takes their place.
+private struct Choices<Value: Hashable>: View {
+    let name: String
+    let options: [(value: Value, title: String)]
+    /// The choice that changes nothing.
+    let off: Value
+    @Binding var selection: Value
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                ForEach(options.indices, id: \.self) { index in
+                    let option = options[index]
+                    ChoiceSegment(title: option.title, selected: selection == option.value, lit: option.value != off) {
+                        selection = option.value
+                    }
+                }
+            }
+            .padding(2)
+            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            Picker("", selection: $selection) {
+                ForEach(options.indices, id: \.self) { index in
+                    Text(options[index].title).tag(options[index].value)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(name)
+        }
+    }
+}
+
+private struct ChoiceSegment: View {
+    let title: String
+    let selected: Bool
+    /// In teal when chosen: it changes the sound.
+    let lit: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    private var fill: Color {
+        if selected { return lit ? Color.brand : Color.primary.opacity(0.18) }
+        return hovered ? Color.primary.opacity(0.08) : .clear
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 7)
+                .frame(maxWidth: .infinity, minHeight: 24)
+                .foregroundStyle(selected ? (lit ? Color.white : Color.primary) : (hovered ? Color.primary : Color.secondary))
+                .background(fill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { hovered = $0 }
+    }
+}
+
+/// Night listening, headphones, room, balance, mono, speed and pitch: one row each, the choices in
+/// sight, and under them a line that says what the row under the pointer does.
 struct SoundShapingPanel: View {
     @ObservedObject var player: Player
-    /// The space occupied by the curve and bands on the other side of the panel.
-    var height: CGFloat
+
+    /// The help of the row under the pointer.
+    @State private var hint: String?
 
     private static let rowHeight: CGFloat = 28
-    fileprivate static let nightHelp = L("Loud passages are turned down and quiet ones up, so that a low volume stays clear.")
-    fileprivate static let headphonesHelp = L("Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.")
-
-    /// What remains under four rows, including the space before the curve.
-    private var curveSide: CGFloat { min(64, height - 4 * (Self.rowHeight + 2)) }
+    private static let labelWidth: CGFloat = 104
+    private static let nightHelp = L("Loud passages are turned down and quiet ones up, so that a low volume stays clear.")
+    private static let headphonesHelp = L("Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.")
 
     private func change(_ body: (inout SoundShaping) -> Void) {
         var shaped = player.shaping
@@ -426,11 +606,6 @@ struct SoundShapingPanel: View {
                 set: { on in change { $0.mono = on } })
     }
 
-    private var limiter: Binding<Bool> {
-        Binding(get: { player.shaping.limiter },
-                set: { on in change { $0.limiter = on } })
-    }
-
     private var night: Binding<SoundShaping.Night> {
         Binding(get: { player.shaping.night },
                 set: { value in change { $0.night = value } })
@@ -446,317 +621,268 @@ struct SoundShapingPanel: View {
                 set: { value in change { $0.headphones = value } })
     }
 
+    /// Everything back to neutral. The protection is a setting of its own and stays as it is.
+    private func reset() {
+        var neutral = SoundShaping()
+        neutral.limiter = player.shaping.limiter
+        player.setShaping(neutral)
+    }
+
     private func label(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11))
+            .font(.system(size: 12))
             .lineLimit(1)
-            .minimumScaleFactor(0.85)
+            .minimumScaleFactor(0.75)
+    }
+
+    private func value(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    /// One setting and its help: said in the line under the rows while the pointer is on it.
+    private func explained<Content: View>(_ help: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 8) { content() }
+            .frame(height: Self.rowHeight)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                if inside { hint = help } else if hint == help { hint = nil }
+            }
+            .help(help)
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                balanceRow
-                monoRow
-                speedRow
-                pitchRow
+        VStack(alignment: .leading, spacing: 5) {
+            explained(Self.nightHelp) {
+                label(L("Night listening")).frame(width: Self.labelWidth, alignment: .leading)
+                Choices(name: L("Night listening"),
+                        options: [(SoundShaping.Night.off, L("Off")), (.light, L("Light")), (.strong, L("Strong"))],
+                        off: .off, selection: night)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                nightRow
-                roomRow
-                headphonesRow
-                limiterRow
-                if curveSide >= Self.rowHeight {
-                    NightCurve(night: player.shaping.night)
-                        .frame(width: curveSide, height: curveSide)
+            explained(Self.headphonesHelp) {
+                label(L("Headphones")).frame(width: Self.labelWidth, alignment: .leading)
+                Choices(name: L("Headphones"),
+                        options: [(SoundShaping.Headphones.off, L("Off")), (.light, L("Gentle")), (.strong, L("Strong"))],
+                        off: .off, selection: headphones)
+            }
+            explained(L("Adds the sound of a room around the music.")) {
+                label(L("Room")).frame(width: Self.labelWidth, alignment: .leading)
+                Choices(name: L("Room"),
+                        options: [(SoundShaping.Room.off, L("Off")), (.small, L("Small room")),
+                                  (.large, L("Large room")), (.hall, L("Concert hall"))],
+                        off: .off, selection: room)
+            }
+            HStack(spacing: 14) {
+                explained(L("Makes one side louder than the other. Double-click to go back to the middle.")) {
+                    label(L("Balance")).frame(width: Self.labelWidth, alignment: .leading)
+                    value(L("Left"))
+                    ZStack {
+                        Slider(value: balance, in: -1...1)
+                            .controlSize(.small)
+                            .tint(.brand)
+                            .accessibilityLabel(L("Balance"))
+                        // The mark of the middle, where the slider holds for an instant.
+                        Rectangle().fill(Color.primary.opacity(0.25))
+                            .frame(width: 1, height: 6)
+                            .allowsHitTesting(false)
+                    }
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.balance = 0 } })
+                    value(L("Right"))
+                }
+                explained(L("Both sides play the same sound. For one earphone, or one speaker.")) {
+                    Toggle(isOn: mono) { label(L("Mono")) }
+                        .toggleStyle(.switch)
+                        .tint(.brand)
+                        .fixedSize()
+                        .accessibilityLabel(L("Mono"))
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            explained(L("Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.")) {
+                label(L("Speed")).frame(width: Self.labelWidth, alignment: .leading)
+                Slider(value: speed, in: 0.5...2)
+                    .controlSize(.small)
+                    .tint(.brand)
+                    .accessibilityLabel(L("Speed"))
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.speed = 1 } })
+                value(ShapingText.speed(player.shaping.speed)).frame(width: 40, alignment: .trailing)
+            }
+            explained(L("Higher or lower, in semitones, without changing the speed.")) {
+                label(L("Pitch")).frame(width: Self.labelWidth, alignment: .leading)
+                Slider(value: pitch, in: -12...12)
+                    .controlSize(.small)
+                    .tint(.brand)
+                    .accessibilityLabel(L("Pitch"))
+                    .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.pitch = 0 } })
+                value(ShapingText.pitch(player.shaping.pitch)).frame(width: 40, alignment: .trailing)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(hint == nil ? Color.secondary : Color.brand)
+                Text(hint ?? L("Point at a setting to see what it does."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(L("Reset")) { reset() }
+                    .buttonStyle(.pill)
+                    .fixedSize()
+                    .disabled(player.shaping.isNeutral)
+            }
+            .frame(height: 34)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: max(height, 118), alignment: .top)
-    }
-
-    private var balanceRow: some View {
-        HStack(spacing: 6) {
-            label(L("Balance")).frame(width: 62, alignment: .leading)
-            Text(L("Left")).font(.system(size: 9)).foregroundStyle(.secondary)
-            ZStack {
-                Slider(value: balance, in: -1...1)
-                    .controlSize(.mini)
-                    .frame(height: Self.rowHeight)
-                    .accessibilityLabel(L("Balance"))
-                // The mark of the middle, where the slider holds for an instant.
-                Rectangle().fill(Color.primary.opacity(0.25))
-                    .frame(width: 1, height: 6)
-                    .allowsHitTesting(false)
-            }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.balance = 0 } })
-            Text(L("Right")).font(.system(size: 9)).foregroundStyle(.secondary)
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Makes one side louder than the other. Double-click to go back to the middle."))
-    }
-
-    private var monoRow: some View {
-        HStack(spacing: 6) {
-            label(L("Mono"))
-            Spacer(minLength: 4)
-            Toggle("", isOn: mono).labelsHidden().toggleStyle(.switch).fixedSize()
-                .accessibilityLabel(L("Mono"))
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Both sides play the same sound. For one earphone, or one speaker."))
-    }
-
-    private var speedRow: some View {
-        HStack(spacing: 6) {
-            label(L("Speed")).frame(width: 62, alignment: .leading)
-            Slider(value: speed, in: 0.5...2)
-                .controlSize(.mini)
-                .frame(height: Self.rowHeight)
-                .accessibilityLabel(L("Speed"))
-                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.speed = 1 } })
-            Text(ShapingText.speed(player.shaping.speed))
-                .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Changes how fast the track plays, without changing its pitch. Double-click to play as recorded."))
-    }
-
-    private var pitchRow: some View {
-        HStack(spacing: 6) {
-            label(L("Pitch")).frame(width: 62, alignment: .leading)
-            Slider(value: pitch, in: -12...12)
-                .controlSize(.mini)
-                .frame(height: Self.rowHeight)
-                .accessibilityLabel(L("Pitch"))
-                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.pitch = 0 } })
-            Text(ShapingText.pitch(player.shaping.pitch))
-                .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Higher or lower, in semitones, without changing the speed."))
-    }
-
-    private var nightRow: some View {
-        HStack(spacing: 6) {
-            label(L("Night listening"))
-            Spacer(minLength: 4)
-            Picker("", selection: night) {
-                Text(L("Off")).tag(SoundShaping.Night.off)
-                Text(L("Light")).tag(SoundShaping.Night.light)
-                Text(L("Strong")).tag(SoundShaping.Night.strong)
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-            .frame(minHeight: 28)
-            .accessibilityLabel(L("Night listening"))
-            if curveSide < Self.rowHeight {
-                NightCurve(night: player.shaping.night)
-                    .frame(width: Self.rowHeight, height: Self.rowHeight)
-            }
-        }
-        .frame(height: Self.rowHeight)
-        .help(Self.nightHelp)
-    }
-
-    private var roomRow: some View {
-        HStack(spacing: 6) {
-            label(L("Room"))
-            Spacer(minLength: 4)
-            Picker("", selection: room) {
-                Text(L("Off")).tag(SoundShaping.Room.off)
-                Text(L("Small room")).tag(SoundShaping.Room.small)
-                Text(L("Large room")).tag(SoundShaping.Room.large)
-                Text(L("Concert hall")).tag(SoundShaping.Room.hall)
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-            .frame(minHeight: 28)
-            .accessibilityLabel(L("Room"))
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Adds the sound of a room around the music."))
-    }
-
-    private var headphonesRow: some View {
-        HStack(spacing: 6) {
-            label(L("Headphones"))
-            Spacer(minLength: 4)
-            Picker("", selection: headphones) {
-                Text(L("Off")).tag(SoundShaping.Headphones.off)
-                Text(L("Gentle")).tag(SoundShaping.Headphones.light)
-                Text(L("Strong")).tag(SoundShaping.Headphones.strong)
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
-            .frame(minHeight: 28)
-            .accessibilityLabel(L("Headphones"))
-        }
-        .frame(height: Self.rowHeight)
-        .help(Self.headphonesHelp)
-    }
-
-    private var limiterRow: some View {
-        HStack(spacing: 6) {
-            label(L("Protect from distortion"))
-            Spacer(minLength: 4)
-            Toggle("", isOn: limiter).labelsHidden().toggleStyle(.switch).fixedSize()
-                .accessibilityLabel(L("Protect from distortion"))
-        }
-        .frame(height: Self.rowHeight)
-        .help(L("Holds back the peaks that the equaliser or the preamp would push too far."))
     }
 }
 
 // MARK: - Presets
 
-/// The menu of the presets of the equaliser: the twelve of origin, the listener's own, and the ways
-/// to save or delete one.
-struct EqualiserPresetMenu: View {
+/// The preset being heard, on a button that opens all of them.
+struct EqualiserPresetButton: View {
     @ObservedObject var player: Player
     @EnvironmentObject private var visual: Visual
     @Environment(\.isEnabled) private var enabled
-    @State private var naming = false
+    @State private var shown = false
 
     var body: some View {
-        let preset = player.heardEqualiser.preset
-        let matches = player.equaliserPresets.matching(player.heardEqualiser.gains)
-        let currentSaved = preset == nil ? matches.first : nil
-        Menu {
-            ForEach(Equaliser.Preset.allCases, id: \.rawValue) { item in
-                Button { choose(item) } label: {
-                    if preset == item {
-                        Label(item.title, systemImage: "checkmark")
-                    } else {
-                        Text(item.title)
-                    }
-                }
-            }
-            if !player.equaliserPresets.all.isEmpty {
-                Divider()
-                ForEach(player.equaliserPresets.all) { saved in
-                    Button { choose(saved) } label: {
-                        if currentSaved?.id == saved.id {
-                            Label(saved.name, systemImage: "checkmark")
-                        } else {
-                            Text(saved.name)
-                        }
-                    }
-                }
-            }
-            Divider()
-            // Once the menu has closed: a popover asked for while it is still tracking does not open.
-            Button(L("Save as a preset…")) { DispatchQueue.main.async { naming = true } }
-            ForEach(matches) { saved in
-                Button(role: .destructive) {
-                    player.deleteEqualiserPreset(saved.id)
-                } label: {
-                    Text(L("Delete “%@”", saved.name))
-                }
-            }
-        } label: {
-            Text(preset?.title ?? currentSaved?.name ?? L("Custom")).lineLimit(1)
+        let equaliser = player.heardEqualiser
+        let title = equaliser.preset?.title ?? player.equaliserPresets.matching(equaliser.gains).first?.name ?? L("Custom")
+        Button { shown.toggle() } label: {
+            MenuChip(title: title, icon: "music.note.list")
         }
-        .menuStyle(.borderlessButton)
-        .lineLimit(1)
-        .popover(isPresented: $naming, arrowEdge: .bottom) {
-            SavePresetPopover(player: player, name: currentSaved?.name ?? "") { naming = false }
+        .buttonStyle(.plain)
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            EqualiserPresetsPopover(player: player)
                 .environmentObject(visual)
         }
         .onChange(of: enabled) { _, enabled in
-            if !enabled { naming = false }
+            if !enabled { shown = false }
         }
-    }
-
-    private func choose(_ preset: Equaliser.Preset) {
-        var changed = player.heardEqualiser
-        changed.gains = preset.gains
-        player.setHeardEqualiser(changed)
-    }
-
-    private func choose(_ saved: EqualiserPresets.Saved) {
-        var changed = player.heardEqualiser
-        changed.gains = saved.gains
-        player.setHeardEqualiser(changed)
+        #if DEBUG
+        // For screen captures while developing: TUNEMENDER_SHOW=equaliser.presets opens the presets too.
+        .onAppear {
+            if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"]?.contains("equaliser.presets") == true {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { shown = true }
+            }
+        }
+        #endif
     }
 }
 
-/// The field that names the curve being heard, and saves it or replaces the preset of that name.
-private struct SavePresetPopover: View {
+/// The presets, to try one after the other: the twelve of origin, the listener's own with the way
+/// to delete each, and the field that keeps the setting being heard under a name.
+private struct EqualiserPresetsPopover: View {
     @ObservedObject var player: Player
     @EnvironmentObject private var visual: Visual
-    @State private var name: String
-    @FocusState private var focused: Bool
-    private let initialName: String
-    let close: () -> Void
-
-    init(player: Player, name: String, close: @escaping () -> Void) {
-        _player = ObservedObject(wrappedValue: player)
-        let cleaned = String(name.prefix(EqualiserPresets.nameLimit))
-        _name = State(initialValue: cleaned)
-        initialName = cleaned
-        self.close = close
-    }
+    @State private var name = ""
 
     private var cleaned: String? { EqualiserPresets.cleaned(name) }
     private var existing: EqualiserPresets.Saved? { cleaned.flatMap { player.equaliserPresets.saved(named: $0) } }
     private var full: Bool { cleaned != nil && existing == nil && player.equaliserPresets.all.count >= EqualiserPresets.countLimit }
     private var canSave: Bool { cleaned != nil && !full }
-    private var buttonTitle: String { existing == nil ? L("Save") : L("Replace") }
 
     var body: some View {
+        let preset = player.heardEqualiser.preset
+        let currentSaved = preset == nil ? player.equaliserPresets.matching(player.heardEqualiser.gains).first : nil
+        let saved = player.equaliserPresets.all
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Name of the preset")).font(.system(size: 11)).foregroundStyle(.secondary)
-            TextField(L("Name of the preset"), text: $name)
-                .textFieldStyle(.roundedBorder)
-                .focused($focused)
-                .onSubmit { save() }
-                .onChange(of: name) { _, value in
-                    if value.count > EqualiserPresets.nameLimit {
-                        name = String(value.prefix(EqualiserPresets.nameLimit))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                ForEach(Equaliser.Preset.allCases, id: \.rawValue) { item in
+                    PresetTile(title: item.title, selected: preset == item) { choose(item.gains) }
+                }
+            }
+            if !saved.isEmpty {
+                Divider()
+                let rows = VStack(spacing: 6) {
+                    ForEach(saved) { item in
+                        HStack(spacing: 6) {
+                            PresetTile(title: item.name, selected: currentSaved?.id == item.id) { choose(item.gains) }
+                            Button { player.deleteEqualiserPreset(item.id) } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 32, height: 32)
+                                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(L("Delete “%@”", item.name))
+                            .accessibilityLabel(L("Delete “%@”", item.name))
+                        }
                     }
                 }
+                // A long list scrolls instead of leaving the screen.
+                if saved.count > 5 { ScrollView { rows }.frame(height: 184) } else { rows }
+            }
+            Divider()
+            HStack(spacing: 8) {
+                TextField("", text: $name, prompt: Text(L("Name of the preset")))
+                    .textFieldStyle(.field)
+                    .onSubmit { save() }
+                    .onChange(of: name) { _, value in
+                        if value.count > EqualiserPresets.nameLimit {
+                            name = String(value.prefix(EqualiserPresets.nameLimit))
+                        }
+                    }
+                    .accessibilityLabel(L("Name of the preset"))
+                Button(existing == nil ? L("Save") : L("Replace")) { save() }
+                    .buttonStyle(.pill(.primary))
+                    .fixedSize()
+                    .disabled(!canSave)
+            }
             if full {
                 Text(L("There are already %@ presets. Delete one first.", "50"))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 10) {
-                Spacer(minLength: 8)
-                Button(L("Cancel")) { close() }
-                    .keyboardShortcut(.cancelAction)
-                Button(buttonTitle) { save() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            }
         }
-        .padding(14)
+        .padding(12)
         .frame(width: 340)
-        .buttonStyle(.pill)
         .focusEffectDisabled()
-        .onAppear {
-            // Presented again: the field starts from the name of the preset being heard.
-            name = initialName
-            visual.presetNaming = true
-            // The field takes the keys once the popover is on screen.
-            DispatchQueue.main.async { focused = true }
-        }
+        // The keys go to the field, not to the player, while the presets are open.
+        .onAppear { visual.presetNaming = true }
         .onDisappear { visual.presetNaming = false }
+    }
+
+    /// The popover stays open: the presets are heard one after the other.
+    private func choose(_ gains: [Double]) {
+        var changed = player.heardEqualiser
+        changed.gains = gains
+        player.setHeardEqualiser(changed)
     }
 
     private func save() {
         guard canSave, let cleaned = self.cleaned else { return }
-        guard player.saveEqualiserPreset(named: cleaned) else { return }
-        close()
+        if player.saveEqualiserPreset(named: cleaned) { name = "" }
+    }
+}
+
+/// One preset in the popover: a wide button, in teal when it is the one being heard.
+private struct PresetTile: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(selected ? .semibold : .medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .background(selected ? Color.brand : Color.primary.opacity(hovered ? 0.15 : 0.08),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { hovered = $0 }
     }
 }

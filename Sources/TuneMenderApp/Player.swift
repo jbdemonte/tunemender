@@ -2431,11 +2431,9 @@ struct EqualiserButton: View {
             if blocked { shown = false }
         }
         .popover(isPresented: $shown, arrowEdge: .top) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(L("Equaliser")).font(.headline)
-                EqualiserPanel(player: player, trackHeight: 120, curveHeight: 56)
-            }
-            .padding(14)
+            // The selector of the panel is its title.
+            EqualiserPanel(player: player, graphHeight: 170)
+                .padding(14)
             .frame(width: 470)
             .environmentObject(visual)
             .buttonStyle(.pill)
@@ -2443,8 +2441,9 @@ struct EqualiserButton: View {
             .focusEffectDisabled()
         }
         #if DEBUG
-        // For screen captures while developing: TUNEMENDER_SHOW=equaliser opens the popover.
-        .onAppear { if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] == "equaliser" { shown = true } }
+        // For screen captures while developing: TUNEMENDER_SHOW=equaliser opens the popover, and
+        // TUNEMENDER_SHOW=large+equaliser opens it over the large player.
+        .onAppear { if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"]?.contains("equaliser") == true { shown = true } }
         #endif
     }
 }

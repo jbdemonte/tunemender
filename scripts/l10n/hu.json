@@ -1349,7 +1349,6 @@
   "Show the equaliser": "Hangszínszabályzó megjelenítése",
   "Hide the equaliser": "Hangszínszabályzó elrejtése",
   "Preamp": "Előerősítő",
-  "Save as a preset…": "Mentés előbeállításként…",
   "Name of the preset": "Az előbeállítás neve",
   "There are already %@ presets. Delete one first.": "Már %@ előbeállítás van. Előbb töröljön egyet.",
   "Balance": "Balansz",
@@ -1546,7 +1545,6 @@
   "Resumed at %@": "Folytatva innen: %@",
   "From the start": "Az elejétől",
   "Keep this setting for this album": "Beállítás megtartása ehhez az albumhoz",
-  "Album setting": "Albumbeállítás",
   "Gentle": "Enyhe",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Mindkét oldalból átvisz egy keveset a másikba, ahogy a hangfalak teszik. Régi lemezekhez, ahol a hangszerek teljesen balra vagy jobbra szólnak.",
   "Years": "Évek",
@@ -1560,6 +1558,7 @@
   "Artist, album, track, genre or composer": "Előadó, album, szám, műfaj vagy zeneszerző",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "A zeneszerzők a gyűjtemény újbóli beolvasásakor jelennek meg. “Újrabeolvasás” egyszerre hozza be az összeset.",
   "No composer is written in the files of this collection.": "A gyűjtemény fájljaiban nincs zeneszerző megadva.",
-  "Read everything again": "Újrabeolvasás"
+  "Read everything again": "Újrabeolvasás",
+  "Point at a setting to see what it does.": "Mutasson egy beállításra, hogy lássa, mit csinál."
  }
 }

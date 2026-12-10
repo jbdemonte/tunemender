@@ -533,6 +533,7 @@
   "Artist, album, track, genre or composer": "Artist, album, track, genre or composer",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Composers appear as the collection is read again. “Read everything again” brings them all at once.",
   "No composer is written in the files of this collection.": "No composer is written in the files of this collection.",
-  "Read everything again": "Read everything again"
+  "Read everything again": "Read everything again",
+  "Point at a setting to see what it does.": "Point at a setting to see what it does."
  }
 }

@@ -1318,7 +1318,6 @@
   "Show the equaliser": "イコライザを表示",
   "Hide the equaliser": "イコライザを隠す",
   "Preamp": "プリアンプ",
-  "Save as a preset…": "プリセットとして保存…",
   "Name of the preset": "プリセットの名前",
   "There are already %@ presets. Delete one first.": "プリセットがすでに %@ 個あります。先に1つ削除してください。",
   "Balance": "バランス",
@@ -1515,7 +1514,6 @@
   "Resumed at %@": "%@ から再開",
   "From the start": "最初から",
   "Keep this setting for this album": "この設定をこのアルバム用に保存",
-  "Album setting": "アルバムの設定",
   "Gentle": "弱め",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "スピーカーのように、左右の音を少しずつ反対側に混ぜます。楽器が左右の端に寄った古い録音向けです。",
   "Years": "年",
@@ -1529,6 +1527,7 @@
   "Artist, album, track, genre or composer": "アーティスト、アルバム、曲、ジャンル、作曲家",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家はコレクションの再読み込みに合わせて表示されます。“すべてを再読み込み”で一度にすべて取得できます。",
   "No composer is written in the files of this collection.": "このコレクションのファイルには作曲家が書き込まれていません。",
-  "Read everything again": "すべてを再読み込み"
+  "Read everything again": "すべてを再読み込み",
+  "Point at a setting to see what it does.": "設定にポインタを合わせると、その働きが表示されます。"
  }
 }

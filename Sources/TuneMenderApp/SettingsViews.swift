@@ -565,6 +565,15 @@ struct SoundSettings: View {
                     EqualiserButton(showsLabel: true)
                         .environmentObject(player)
                 }
+                // Set once: it has its place here, not among what is tried while listening.
+                Toggle(L("Protect from distortion"),
+                       isOn: Binding(get: { player.shaping.limiter },
+                                     set: { on in
+                                         var shaped = player.shaping
+                                         shaped.limiter = on
+                                         player.setShaping(shaped)
+                                     }))
+                note(L("Holds back the peaks that the equaliser or the preamp would push too far."))
                 // The way back to the player of macOS, for a sound that goes wrong. The equaliser
                 // and the sound shaping are played by TuneMender's engine alone: shown off and
                 // left alone while one of them is at work.

@@ -1349,7 +1349,6 @@
   "Show the equaliser": "Εμφάνιση του ισοσταθμιστή",
   "Hide the equaliser": "Απόκρυψη του ισοσταθμιστή",
   "Preamp": "Προενισχ.",
-  "Save as a preset…": "Αποθήκευση ως προεπιλογή…",
   "Name of the preset": "Όνομα της προεπιλογής",
   "There are already %@ presets. Delete one first.": "Υπάρχουν ήδη %@ προεπιλογές. Διαγράψτε πρώτα μία.",
   "Balance": "Ισορροπία",
@@ -1546,7 +1545,6 @@
   "Resumed at %@": "Συνέχεια από %@",
   "From the start": "Από την αρχή",
   "Keep this setting for this album": "Διατήρηση αυτής της ρύθμισης για αυτό το άλμπουμ",
-  "Album setting": "Ρύθμιση άλμπουμ",
   "Gentle": "Ήπιο",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Φέρνει λίγο από κάθε πλευρά στην άλλη, όπως κάνουν τα ηχεία. Για παλιούς δίσκους με όργανα τέρμα αριστερά ή δεξιά.",
   "Years": "Έτη",
@@ -1560,6 +1558,7 @@
   "Artist, album, track, genre or composer": "Καλλιτέχνης, άλμπουμ, κομμάτι, είδος ή συνθέτης",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Οι συνθέτες εμφανίζονται καθώς η συλλογή διαβάζεται ξανά. “Επανάγνωση όλων” τους φέρνει όλους μεμιάς.",
   "No composer is written in the files of this collection.": "Δεν αναγράφεται συνθέτης στα αρχεία αυτής της συλλογής.",
-  "Read everything again": "Επανάγνωση όλων"
+  "Read everything again": "Επανάγνωση όλων",
+  "Point at a setting to see what it does.": "Δείξτε μια ρύθμιση για να δείτε τι κάνει."
  }
 }

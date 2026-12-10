@@ -1411,7 +1411,6 @@
   "Show the equaliser": "Zobrazit ekvalizér",
   "Hide the equaliser": "Skrýt ekvalizér",
   "Preamp": "Předzes.",
-  "Save as a preset…": "Uložit jako předvolbu…",
   "Name of the preset": "Název předvolby",
   "There are already %@ presets. Delete one first.": "Už existuje %@ předvoleb. Nejdřív jednu smažte.",
   "Balance": "Vyvážení",
@@ -1608,7 +1607,6 @@
   "Resumed at %@": "Pokračuje se od %@",
   "From the start": "Od začátku",
   "Keep this setting for this album": "Ponechat toto nastavení pro toto album",
-  "Album setting": "Nastavení alba",
   "Gentle": "Jemné",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Přimíchá trochu každé strany do druhé, jako to dělají reproduktory. Pro staré nahrávky s nástroji úplně vlevo nebo vpravo.",
   "Years": "Roky",
@@ -1622,6 +1620,7 @@
   "Artist, album, track, genre or composer": "Interpret, album, skladba, žánr nebo skladatel",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Skladatelé se objevují při opětovném načítání sbírky. “Znovu načíst vše” je načte všechny najednou.",
   "No composer is written in the files of this collection.": "V souborech této sbírky není zapsán žádný skladatel.",
-  "Read everything again": "Znovu načíst vše"
+  "Read everything again": "Znovu načíst vše",
+  "Point at a setting to see what it does.": "Najeďte na nastavení a uvidíte, co dělá."
  }
 }

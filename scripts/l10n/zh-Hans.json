@@ -1318,7 +1318,6 @@
   "Show the equaliser": "显示均衡器",
   "Hide the equaliser": "隐藏均衡器",
   "Preamp": "前级",
-  "Save as a preset…": "存储为预设…",
   "Name of the preset": "预设名称",
   "There are already %@ presets. Delete one first.": "已有 %@ 个预设。请先删除一个。",
   "Balance": "平衡",
@@ -1515,7 +1514,6 @@
   "Resumed at %@": "已从 %@ 继续",
   "From the start": "从头开始",
   "Keep this setting for this album": "为这张专辑保留此设置",
-  "Album setting": "专辑设置",
   "Gentle": "轻柔",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "像音箱那样，把每一侧的声音少量混入另一侧。适合乐器偏在最左或最右的老唱片。",
   "Years": "年份",
@@ -1529,6 +1527,7 @@
   "Artist, album, track, genre or composer": "艺人、专辑、曲目、流派或作曲家",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家会随着收藏的重新读取陆续出现。“重新读取全部”可一次性全部读取。",
   "No composer is written in the files of this collection.": "此收藏的文件中未写入作曲家。",
-  "Read everything again": "重新读取全部"
+  "Read everything again": "重新读取全部",
+  "Point at a setting to see what it does.": "将指针移到某项设置上，即可查看它的作用。"
  }
 }

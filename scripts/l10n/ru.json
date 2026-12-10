@@ -1411,7 +1411,6 @@
   "Show the equaliser": "Показать эквалайзер",
   "Hide the equaliser": "Скрыть эквалайзер",
   "Preamp": "Предусил.",
-  "Save as a preset…": "Сохранить как пресет…",
   "Name of the preset": "Название пресета",
   "There are already %@ presets. Delete one first.": "Уже есть %@ пресетов. Сначала удалите один.",
   "Balance": "Баланс",
@@ -1608,7 +1607,6 @@
   "Resumed at %@": "Продолжено с %@",
   "From the start": "С начала",
   "Keep this setting for this album": "Сохранить эту настройку для этого альбома",
-  "Album setting": "Настройка альбома",
   "Gentle": "Мягко",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Добавляет немного каждой стороны в другую, как это делают колонки. Для старых записей, где инструменты звучат только слева или справа.",
   "Years": "Годы",
@@ -1622,6 +1620,7 @@
   "Artist, album, track, genre or composer": "Исполнитель, альбом, трек, жанр или композитор",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Композиторы появляются по мере повторного чтения коллекции. “Прочитать всё заново” добавит их всех сразу.",
   "No composer is written in the files of this collection.": "В файлах этой коллекции не указан композитор.",
-  "Read everything again": "Прочитать всё заново"
+  "Read everything again": "Прочитать всё заново",
+  "Point at a setting to see what it does.": "Наведите указатель на настройку, чтобы узнать, что она делает."
  }
 }

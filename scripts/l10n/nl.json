@@ -1349,7 +1349,6 @@
   "Show the equaliser": "Equalizer tonen",
   "Hide the equaliser": "Equalizer verbergen",
   "Preamp": "Voorverst.",
-  "Save as a preset…": "Bewaar als voorinstelling…",
   "Name of the preset": "Naam van de voorinstelling",
   "There are already %@ presets. Delete one first.": "Er zijn al %@ voorinstellingen. Verwijder er eerst een.",
   "Balance": "Balans",
@@ -1546,7 +1545,6 @@
   "Resumed at %@": "Hervat op %@",
   "From the start": "Vanaf het begin",
   "Keep this setting for this album": "Deze instelling bewaren voor dit album",
-  "Album setting": "Albuminstelling",
   "Gentle": "Zacht",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brengt een beetje van elke kant in de andere, zoals luidsprekers doen. Voor oude platen met instrumenten helemaal links of rechts.",
   "Years": "Jaren",
@@ -1560,6 +1558,7 @@
   "Artist, album, track, genre or composer": "Artiest, album, nummer, genre of componist",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Componisten verschijnen naarmate de collectie opnieuw wordt gelezen. “Alles opnieuw lezen” haalt ze allemaal in één keer binnen.",
   "No composer is written in the files of this collection.": "In de bestanden van deze collectie staat geen componist.",
-  "Read everything again": "Alles opnieuw lezen"
+  "Read everything again": "Alles opnieuw lezen",
+  "Point at a setting to see what it does.": "Wijs een instelling aan om te zien wat die doet."
  }
 }

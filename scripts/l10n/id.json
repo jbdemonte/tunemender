@@ -1318,7 +1318,6 @@
   "Show the equaliser": "Tampilkan ekualiser",
   "Hide the equaliser": "Sembunyikan ekualiser",
   "Preamp": "Preamp",
-  "Save as a preset…": "Simpan sebagai preset…",
   "Name of the preset": "Nama preset",
   "There are already %@ presets. Delete one first.": "Sudah ada %@ preset. Hapus satu dulu.",
   "Balance": "Keseimbangan",
@@ -1515,7 +1514,6 @@
   "Resumed at %@": "Dilanjutkan dari %@",
   "From the start": "Dari awal",
   "Keep this setting for this album": "Simpan setelan ini untuk album ini",
-  "Album setting": "Setelan album",
   "Gentle": "Lembut",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Membawa sedikit dari tiap sisi ke sisi lainnya, seperti pengeras suara. Untuk rekaman lama dengan instrumen jauh di kiri atau kanan.",
   "Years": "Tahun",
@@ -1529,6 +1527,7 @@
   "Artist, album, track, genre or composer": "Artis, album, lagu, genre, atau komposer",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Komposer muncul saat koleksi dibaca ulang. “Baca ulang semuanya” menampilkan semuanya sekaligus.",
   "No composer is written in the files of this collection.": "Tidak ada komposer yang tertulis di file koleksi ini.",
-  "Read everything again": "Baca ulang semuanya"
+  "Read everything again": "Baca ulang semuanya",
+  "Point at a setting to see what it does.": "Arahkan penunjuk ke sebuah setelan untuk melihat fungsinya."
  }
 }

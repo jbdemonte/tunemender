@@ -1318,7 +1318,6 @@
   "Show the equaliser": "Hiện bộ chỉnh âm",
   "Hide the equaliser": "Ẩn bộ chỉnh âm",
   "Preamp": "Tiền KĐ",
-  "Save as a preset…": "Lưu thành thiết lập sẵn…",
   "Name of the preset": "Tên thiết lập sẵn",
   "There are already %@ presets. Delete one first.": "Đã có %@ thiết lập sẵn. Hãy xóa một cái trước.",
   "Balance": "Cân bằng",
@@ -1515,7 +1514,6 @@
   "Resumed at %@": "Phát tiếp từ %@",
   "From the start": "Từ đầu",
   "Keep this setting for this album": "Giữ thiết lập này cho album này",
-  "Album setting": "Thiết lập của album",
   "Gentle": "Nhẹ",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Đưa một chút âm thanh của mỗi bên sang bên kia, như loa vẫn làm. Dành cho các bản thu cũ có nhạc cụ lệch hẳn sang trái hoặc phải.",
   "Years": "Năm",
@@ -1529,6 +1527,7 @@
   "Artist, album, track, genre or composer": "Nghệ sĩ, album, bài hát, thể loại hoặc nhà soạn nhạc",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Nhà soạn nhạc xuất hiện dần khi bộ sưu tập được đọc lại. “Đọc lại tất cả” sẽ lấy tất cả cùng lúc.",
   "No composer is written in the files of this collection.": "Không có nhà soạn nhạc nào được ghi trong các tệp của bộ sưu tập này.",
-  "Read everything again": "Đọc lại tất cả"
+  "Read everything again": "Đọc lại tất cả",
+  "Point at a setting to see what it does.": "Trỏ vào một thiết lập để xem nó làm gì."
  }
 }

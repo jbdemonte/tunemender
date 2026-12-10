@@ -1380,7 +1380,6 @@
   "Show the equaliser": "Afișează egalizatorul",
   "Hide the equaliser": "Ascunde egalizatorul",
   "Preamp": "Preamp",
-  "Save as a preset…": "Salvează ca presetare…",
   "Name of the preset": "Numele presetării",
   "There are already %@ presets. Delete one first.": "Există deja %@ presetări. Șterge mai întâi una.",
   "Balance": "Balans",
@@ -1577,7 +1576,6 @@
   "Resumed at %@": "Reluat de la %@",
   "From the start": "De la început",
   "Keep this setting for this album": "Păstrează acest reglaj pentru acest album",
-  "Album setting": "Reglajul albumului",
   "Gentle": "Ușor",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Aduce puțin din fiecare parte în cealaltă, cum fac boxele. Pentru discuri vechi cu instrumente complet în stânga sau în dreapta.",
   "Years": "Ani",
@@ -1591,6 +1589,7 @@
   "Artist, album, track, genre or composer": "Artist, album, piesă, gen sau compozitor",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Compozitorii apar pe măsură ce colecția este recitită. “Recitește tot” îi aduce pe toți deodată.",
   "No composer is written in the files of this collection.": "Niciun compozitor nu este scris în fișierele acestei colecții.",
-  "Read everything again": "Recitește tot"
+  "Read everything again": "Recitește tot",
+  "Point at a setting to see what it does.": "Treci cu cursorul peste un reglaj ca să vezi ce face."
  }
 }

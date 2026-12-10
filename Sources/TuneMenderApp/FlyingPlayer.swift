@@ -22,7 +22,7 @@ final class FlyingPlayerController {
     let keyboard = QueueKeyboard()
 
     /// The size of the equaliser module, the same docked and free. Its height follows its content.
-    static let equaliserSize = NSSize(width: 470, height: 296)
+    static let equaliserSize = NSSize(width: 470, height: 312)
 
     private enum Defaults {
         static let reader = "flyingPlayerFrame"
@@ -1324,8 +1324,8 @@ struct FlyingEqualiserView: View {
     var body: some View {
         VStack(spacing: 0) {
             titleBar
-            EqualiserPanel(player: player, trackHeight: 92, curveHeight: 44, showsNote: false)
-                .padding(12)
+            EqualiserPanel(player: player, graphHeight: 150, showsNote: false, showsTabs: false)
+                .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 12)
             Spacer(minLength: 0)
         }
         .frame(width: FlyingPlayerController.equaliserSize.width,
@@ -1345,20 +1345,17 @@ struct FlyingEqualiserView: View {
                                style: .continuous)
     }
 
+    /// The two sides of the panel are its title: the bar is dragged by the room around them.
     private var titleBar: some View {
         ZStack {
-            Text(L("Equaliser")).textCase(.uppercase)
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(1.2)
-                .foregroundStyle(.secondary)
-                .allowsHitTesting(false)
+            EqualiserTabs()
             HStack(spacing: 2) {
                 FlyingTitleButton(icon: "xmark", help: L("Hide the equaliser")) { controller.hideEqualiser() }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 6)
         }
-        .frame(height: 28)
+        .frame(height: 44)
         .background(FlyingModuleDrag(canDrag: { !controller.isBlocked },
                                      began: { controller.equaliserDragBegan() },
                                      dragged: { controller.equaliserDragged() },

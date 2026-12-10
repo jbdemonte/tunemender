@@ -1349,7 +1349,6 @@
   "Show the equaliser": "Visa equalizern",
   "Hide the equaliser": "Göm equalizern",
   "Preamp": "Förförst.",
-  "Save as a preset…": "Spara som förinställning…",
   "Name of the preset": "Förinställningens namn",
   "There are already %@ presets. Delete one first.": "Det finns redan %@ förinställningar. Radera en först.",
   "Balance": "Balans",
@@ -1546,7 +1545,6 @@
   "Resumed at %@": "Återupptogs vid %@",
   "From the start": "Från början",
   "Keep this setting for this album": "Behåll den här inställningen för det här albumet",
-  "Album setting": "Albuminställning",
   "Gentle": "Mild",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blandar in lite av varje sida i den andra, som högtalare gör. För gamla skivor med instrument långt till vänster eller höger.",
   "Years": "År",
@@ -1560,6 +1558,7 @@
   "Artist, album, track, genre or composer": "Artist, album, låt, genre eller kompositör",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Kompositörer visas allt eftersom samlingen läses igen. “Läs allt igen” hämtar alla på en gång.",
   "No composer is written in the files of this collection.": "Det finns ingen kompositör i den här samlingens filer.",
-  "Read everything again": "Läs allt igen"
+  "Read everything again": "Läs allt igen",
+  "Point at a setting to see what it does.": "Peka på en inställning för att se vad den gör."
  }
 }

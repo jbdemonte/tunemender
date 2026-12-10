@@ -1411,7 +1411,6 @@
   "Show the equaliser": "Pokaż korektor",
   "Hide the equaliser": "Ukryj korektor",
   "Preamp": "Preamp",
-  "Save as a preset…": "Zapisz jako ustawienie…",
   "Name of the preset": "Nazwa ustawienia",
   "There are already %@ presets. Delete one first.": "Jest już %@ ustawień. Najpierw usuń jedno.",
   "Balance": "Balans",
@@ -1608,7 +1607,6 @@
   "Resumed at %@": "Wznowiono od %@",
   "From the start": "Od początku",
   "Keep this setting for this album": "Zachowaj to ustawienie dla tego albumu",
-  "Album setting": "Ustawienie albumu",
   "Gentle": "Łagodne",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Przenosi trochę każdej strony do drugiej, jak robią to głośniki. Do starych płyt z instrumentami skrajnie po lewej lub prawej.",
   "Years": "Lata",
@@ -1622,6 +1620,7 @@
   "Artist, album, track, genre or composer": "Wykonawca, album, utwór, gatunek lub kompozytor",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Kompozytorzy pojawiają się w miarę ponownego odczytywania kolekcji. “Odczytaj wszystko ponownie” dodaje ich wszystkich naraz.",
   "No composer is written in the files of this collection.": "W plikach tej kolekcji nie zapisano żadnego kompozytora.",
-  "Read everything again": "Odczytaj wszystko ponownie"
+  "Read everything again": "Odczytaj wszystko ponownie",
+  "Point at a setting to see what it does.": "Wskaż ustawienie, aby zobaczyć, co robi."
  }
 }

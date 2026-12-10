@@ -1318,7 +1318,6 @@
   "Show the equaliser": "แสดงอีควอไลเซอร์",
   "Hide the equaliser": "ซ่อนอีควอไลเซอร์",
   "Preamp": "ปรีแอมป์",
-  "Save as a preset…": "บันทึกเป็นค่าที่ตั้งไว้…",
   "Name of the preset": "ชื่อค่าที่ตั้งไว้",
   "There are already %@ presets. Delete one first.": "มีค่าที่ตั้งไว้ %@ รายการแล้ว โปรดลบออกหนึ่งรายการก่อน",
   "Balance": "สมดุล",
@@ -1515,7 +1514,6 @@
   "Resumed at %@": "เล่นต่อจาก %@",
   "From the start": "ตั้งแต่ต้น",
   "Keep this setting for this album": "เก็บการตั้งค่านี้ไว้สำหรับอัลบั้มนี้",
-  "Album setting": "การตั้งค่าของอัลบั้ม",
   "Gentle": "นุ่มนวล",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "นำเสียงของแต่ละข้างไปผสมอีกข้างเล็กน้อยเหมือนลำโพง เหมาะกับแผ่นเก่าที่เครื่องดนตรีอยู่ซ้ายสุดหรือขวาสุด",
   "Years": "ปี",
@@ -1529,6 +1527,7 @@
   "Artist, album, track, genre or composer": "ศิลปิน อัลบั้ม เพลง ประเภท หรือนักแต่งเพลง",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "นักแต่งเพลงจะแสดงขึ้นเรื่อย ๆ เมื่ออ่านคอลเลกชันอีกครั้ง “อ่านทั้งหมดอีกครั้ง” จะนำมาทั้งหมดในครั้งเดียว",
   "No composer is written in the files of this collection.": "ไม่มีนักแต่งเพลงที่บันทึกไว้ในไฟล์ของคอลเลกชันนี้",
-  "Read everything again": "อ่านทั้งหมดอีกครั้ง"
+  "Read everything again": "อ่านทั้งหมดอีกครั้ง",
+  "Point at a setting to see what it does.": "ชี้ที่การตั้งค่าเพื่อดูว่ามันทำอะไร"
  }
 }

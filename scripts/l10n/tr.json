@@ -1349,7 +1349,6 @@
   "Show the equaliser": "Ekolayzırı göster",
   "Hide the equaliser": "Ekolayzırı gizle",
   "Preamp": "Ön amfi",
-  "Save as a preset…": "Ön ayar olarak kaydet…",
   "Name of the preset": "Ön ayarın adı",
   "There are already %@ presets. Delete one first.": "Zaten %@ ön ayar var. Önce birini silin.",
   "Balance": "Denge",
@@ -1546,7 +1545,6 @@
   "Resumed at %@": "%@ konumundan sürdürüldü",
   "From the start": "Baştan",
   "Keep this setting for this album": "Bu ayarı bu albüm için sakla",
-  "Album setting": "Albüm ayarı",
   "Gentle": "Hafif",
   "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Hoparlörlerin yaptığı gibi her yandan biraz diğerine taşır. Çalgıların tamamen solda ya da sağda olduğu eski kayıtlar için.",
   "Years": "Yıllar",
@@ -1560,6 +1558,7 @@
   "Artist, album, track, genre or composer": "Sanatçı, albüm, parça, tür veya besteci",
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Besteciler koleksiyon yeniden okundukça ortaya çıkar. “Her şeyi yeniden oku” hepsini bir seferde getirir.",
   "No composer is written in the files of this collection.": "Bu koleksiyondaki dosyalarda besteci yazmıyor.",
-  "Read everything again": "Her şeyi yeniden oku"
+  "Read everything again": "Her şeyi yeniden oku",
+  "Point at a setting to see what it does.": "Ne yaptığını görmek için bir ayarın üzerine gelin."
  }
 }
