@@ -1313,8 +1313,6 @@
   "%@ (unplugged)": "%@ (đã rút)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Phần còn lại của Mac vẫn giữ đầu ra riêng. Nếu đầu ra này bị rút, nhạc tiếp tục phát qua đầu ra của hệ thống.",
   "The player's output is unplugged: the sound plays on the system's.": "Đầu ra của trình phát đã bị rút: âm thanh phát qua đầu ra của hệ thống.",
-  "New sound engine (trial)": "Bộ máy âm thanh mới (thử nghiệm)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Phát nhạc qua bộ máy riêng của TuneMender, thứ mà bộ chỉnh âm sẽ cần. Hãy tắt nếu có gì nghe không ổn.",
   "Where the player sends its sound, and how it sounds.": "Trình phát gửi âm thanh đi đâu và âm thanh nghe ra sao.",
   "Output": "Đầu ra",
   "Between tracks": "Giữa các bài",
@@ -1326,6 +1324,8 @@
   "Voice": "Giọng hát",
   "Acoustic": "Mộc",
   "Spoken word": "Lời nói",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Nâng một dải sẽ hạ âm lượng chung xuống bấy nhiêu để không bị méo tiếng. Bộ chỉnh âm phát nhạc qua bộ máy âm thanh riêng của TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Nâng một dải sẽ hạ âm lượng chung xuống bấy nhiêu để không bị méo tiếng. Bộ chỉnh âm phát nhạc qua bộ máy âm thanh riêng của TuneMender.",
+  "Use the player of macOS instead": "Dùng trình phát của macOS thay thế",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender phát nhạc qua bộ máy âm thanh riêng. Chỉ bật mục này nếu có gì nghe không ổn; bộ chỉnh âm và các định dạng do ffmpeg giải mã vẫn dùng bộ máy của TuneMender."
  }
 }

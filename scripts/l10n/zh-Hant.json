@@ -1313,8 +1313,6 @@
   "%@ (unplugged)": "%@(已中斷)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac 的其餘聲音維持原有輸出。如果此輸出中斷,音樂將透過系統輸出繼續播放。",
   "The player's output is unplugged: the sound plays on the system's.": "播放器的輸出已中斷:聲音將透過系統輸出播放。",
-  "New sound engine (trial)": "新聲音引擎（試用）",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "透過 TuneMender 自己的引擎播放音樂，等化器將需要它。如果聽起來不對，請將其關閉。",
   "Where the player sends its sound, and how it sounds.": "播放器把聲音送到哪裡，以及聲音聽起來如何。",
   "Output": "輸出",
   "Between tracks": "曲目之間",
@@ -1326,6 +1324,8 @@
   "Voice": "人聲",
   "Acoustic": "原聲",
   "Spoken word": "語音",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "提高某個頻段會把整體音量降低同樣的幅度，以免失真。等化器透過 TuneMender 自己的聲音引擎播放音樂。"
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "提高某個頻段會把整體音量降低同樣的幅度，以免失真。等化器透過 TuneMender 自己的聲音引擎播放音樂。",
+  "Use the player of macOS instead": "改用 macOS 的播放器",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender 透過自己的聲音引擎播放音樂。僅在聽起來不對時才打開此項；等化器和由 ffmpeg 解碼的格式仍使用 TuneMender 的引擎。"
  }
 }

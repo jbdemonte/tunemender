@@ -303,8 +303,6 @@
   "%@ (unplugged)": "%@ (unplugged)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.",
   "The player's output is unplugged: the sound plays on the system's.": "The player's output is unplugged: the sound plays on the system's.",
-  "New sound engine (trial)": "New sound engine (trial)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.",
   "Where the player sends its sound, and how it sounds.": "Where the player sends its sound, and how it sounds.",
   "Output": "Output",
   "Between tracks": "Between tracks",
@@ -316,6 +314,8 @@
   "Voice": "Voice",
   "Acoustic": "Acoustic",
   "Spoken word": "Spoken word",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.",
+  "Use the player of macOS instead": "Use the player of macOS instead",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine."
  }
 }

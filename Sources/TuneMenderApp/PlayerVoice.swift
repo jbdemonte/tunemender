@@ -371,6 +371,12 @@ final class EngineVoice: PlayerVoice {
     private var stopped = false
 
     @MainActor private(set) var isPlaying = false
+    /// The volume asked for; the node is at it unless hushed.
+    @MainActor private var level: Float = 1
+    /// True for the instant of a soft cut: the node is silent whatever the volume asked.
+    @MainActor private var hushed = false
+    /// Numbers the soft cuts: a late one that is no longer the last does nothing.
+    @MainActor private var cut = 0
     @MainActor var onFinish: (() -> Void)?
     /// The ramp of `setVolume`, on the main queue.
     private var fade: DispatchSourceTimer?
@@ -428,12 +434,45 @@ final class EngineVoice: PlayerVoice {
 
     @MainActor
     var volume: Float {
-        get { node.volume }
+        get { level }
         set {
             cancelFade()
-            node.volume = newValue
+            level = newValue
+            applyLevel()
         }
     }
+
+    /// The node sounds at the volume asked, or not at all for the instant of a soft cut.
+    @MainActor
+    private func applyLevel() { node.volume = hushed ? 0 : level }
+
+    /// Cuts the sound of the node without a click: the mixer takes a volume change over a few
+    /// milliseconds, where stopping a node cuts the wave where it stands. `wait` blocks for the
+    /// time of that slope, for the cuts that cannot be put off (a jump, a stop).
+    @MainActor
+    private func hush(wait: Bool) {
+        guard isPlaying, !hushed else { return }
+        hushed = true
+        applyLevel()
+        if wait { Thread.sleep(forTimeInterval: EngineVoice.slope) }
+    }
+
+    /// Lets the sound come back, an instant after the node started again.
+    @MainActor
+    private func unhush() {
+        cut += 1
+        let token = cut
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.005) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.cut == token else { return }
+                self.hushed = false
+                self.applyLevel()
+            }
+        }
+    }
+
+    /// The time a volume change is given to reach silence: the mixer takes about 24 ms (measured).
+    private static let slope = 0.026
 
     @MainActor
     var currentDevice: String? {
@@ -469,8 +508,16 @@ final class EngineVoice: PlayerVoice {
         let gen = currentGeneration
         if nothingGiven(gen) { feedFirst(gen) }
         guard !isStopped else { return false }
+        // A pause still on its slope is called off; the sound comes back without a step. A track
+        // that starts at its first sample is left whole: its attack is part of the music.
+        lock.lock()
+        let fresh = base == 0 && framesPlayed == 0 && lastTime == 0
+        lock.unlock()
+        hushed = !fresh
+        applyLevel()
         node.play()
         isPlaying = true
+        if fresh { cut += 1 } else { unhush() }
         PlayerEngine.shared.voiceStarted()
         return true
     }
@@ -494,8 +541,19 @@ final class EngineVoice: PlayerVoice {
         guard !isStopped else { return }
         let place = currentTime
         lock.lock(); lastTime = place; lock.unlock()
-        node.pause()
+        // The sound goes down first, the node is paused once it is silent: no click.
+        hush(wait: false)
         isPlaying = false
+        cut += 1
+        let token = cut
+        DispatchQueue.main.asyncAfter(deadline: .now() + EngineVoice.slope) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.cut == token, !self.isPlaying, !self.isStopped else { return }
+                self.node.pause()
+                self.hushed = false
+                self.applyLevel()
+            }
+        }
         PlayerEngine.shared.voiceStopped()
     }
 
@@ -509,6 +567,8 @@ final class EngineVoice: PlayerVoice {
         source = nil
         lock.unlock()
         cancelFade()
+        hush(wait: true)
+        cut += 1
         // The source is let go outside the lock: a read waiting on a pipe gives way to a close.
         closing?.close()
         // `stop` waits for the callbacks of the sound thread: never under the lock.
@@ -521,11 +581,12 @@ final class EngineVoice: PlayerVoice {
     @MainActor
     func setVolume(_ volume: Float, fadeDuration: Double) {
         cancelFade()
-        guard fadeDuration > 0, node.volume != volume else {
-            node.volume = volume
+        guard fadeDuration > 0, level != volume else {
+            level = volume
+            applyLevel()
             return
         }
-        let from = node.volume
+        let from = level
         let steps = max(1, Int((fadeDuration / 0.01).rounded()))
         let timer = DispatchSource.makeTimerSource(queue: .main)
         var step = 0
@@ -534,7 +595,8 @@ final class EngineVoice: PlayerVoice {
             guard let self else { return }
             step += 1
             let part = Float(min(1, Double(step) / Double(steps)))
-            self.node.volume = from + (volume - from) * part
+            self.level = from + (volume - from) * part
+            self.applyLevel()
             if step >= steps { self.fade?.cancel(); self.fade = nil }
         }
         fade = timer
@@ -563,6 +625,7 @@ final class EngineVoice: PlayerVoice {
         finished = false
         let rate = source.sampleRate
         lock.unlock()
+        hush(wait: true)
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
         // The source protects itself: a read in flight gives way to the seek. A read of the past
@@ -572,7 +635,15 @@ final class EngineVoice: PlayerVoice {
         feedQueue.sync {}
         try? source.seek(to: Int64(place * rate))
         feedFirst(gen)
-        if wasPlaying, PlayerEngine.shared.start() { node.play() }
+        if wasPlaying, PlayerEngine.shared.start() {
+            hushed = true
+            applyLevel()
+            node.play()
+            unhush()
+        } else {
+            hushed = false
+            applyLevel()
+        }
     }
 
     // MARK: Jumping
@@ -595,6 +666,7 @@ final class EngineVoice: PlayerVoice {
         finished = false
         let rate = source.sampleRate
         lock.unlock()
+        hush(wait: true)
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
         // The source protects itself: a read in flight gives way to the seek. A read of the past
@@ -604,7 +676,15 @@ final class EngineVoice: PlayerVoice {
         feedQueue.sync {}
         try? source.seek(to: Int64(target * rate))
         feedFirst(gen)
-        if wasPlaying, PlayerEngine.shared.start() { node.play() }
+        if wasPlaying, PlayerEngine.shared.start() {
+            hushed = true
+            applyLevel()
+            node.play()
+            unhush()
+        } else {
+            hushed = false
+            applyLevel()
+        }
     }
 
     // MARK: Feeding

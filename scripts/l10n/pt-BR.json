@@ -1344,8 +1344,6 @@
   "%@ (unplugged)": "%@ (desconectada)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "O restante do Mac mantém a própria saída. Se esta for desconectada, a música continua na do sistema.",
   "The player's output is unplugged: the sound plays on the system's.": "A saída do player está desconectada: o som toca na do sistema.",
-  "New sound engine (trial)": "Novo motor de som (teste)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Toca a música pelo motor próprio do TuneMender, aquele de que o equalizador vai precisar. Desative se algo soar errado.",
   "Where the player sends its sound, and how it sounds.": "Para onde o player envia o som e como ele soa.",
   "Output": "Saída",
   "Between tracks": "Entre as faixas",
@@ -1357,6 +1355,8 @@
   "Voice": "Voz",
   "Acoustic": "Acústico",
   "Spoken word": "Voz falada",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Aumentar uma banda reduz o volume geral na mesma medida, para que nada distorça. O equalizador toca a música pelo motor de som próprio do TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Aumentar uma banda reduz o volume geral na mesma medida, para que nada distorça. O equalizador toca a música pelo motor de som próprio do TuneMender.",
+  "Use the player of macOS instead": "Usar o player do macOS em vez disso",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "O TuneMender toca a música pelo seu próprio motor de som. Ative isto apenas se algo soar errado; o equalizador e os formatos decodificados pelo ffmpeg continuam no motor do TuneMender."
  }
 }

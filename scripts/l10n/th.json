@@ -1313,8 +1313,6 @@
   "%@ (unplugged)": "%@ (ถูกถอดออก)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "เสียงอื่นของ Mac ยังใช้เอาต์พุตเดิม หากเอาต์พุตนี้ถูกถอดออก เพลงจะเล่นต่อผ่านเอาต์พุตของระบบ",
   "The player's output is unplugged: the sound plays on the system's.": "เอาต์พุตของเครื่องเล่นถูกถอดออก: เสียงจะเล่นผ่านเอาต์พุตของระบบ",
-  "New sound engine (trial)": "เอนจินเสียงใหม่ (ทดลอง)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "เล่นเพลงผ่านเอนจินของ TuneMender เอง ซึ่งอีควอไลเซอร์จะต้องใช้ ปิดหากมีสิ่งใดฟังดูผิดปกติ",
   "Where the player sends its sound, and how it sounds.": "เครื่องเล่นส่งเสียงไปที่ใด และเสียงเป็นอย่างไร",
   "Output": "เอาต์พุต",
   "Between tracks": "ระหว่างแทร็ก",
@@ -1326,6 +1324,8 @@
   "Voice": "เสียงร้อง",
   "Acoustic": "อะคูสติก",
   "Spoken word": "เสียงพูด",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "การเพิ่มย่านความถี่จะลดระดับเสียงโดยรวมลงเท่ากัน เพื่อไม่ให้เสียงแตก อีควอไลเซอร์เล่นเพลงผ่านเอนจินเสียงของ TuneMender เอง"
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "การเพิ่มย่านความถี่จะลดระดับเสียงโดยรวมลงเท่ากัน เพื่อไม่ให้เสียงแตก อีควอไลเซอร์เล่นเพลงผ่านเอนจินเสียงของ TuneMender เอง",
+  "Use the player of macOS instead": "ใช้เครื่องเล่นของ macOS แทน",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender เล่นเพลงผ่านเอนจินเสียงของตัวเอง เปิดตัวเลือกนี้เฉพาะเมื่อมีสิ่งใดฟังดูผิดปกติ อีควอไลเซอร์และรูปแบบที่ ffmpeg ถอดรหัสยังคงใช้เอนจินของ TuneMender"
  }
 }

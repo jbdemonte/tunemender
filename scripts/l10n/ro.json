@@ -1375,8 +1375,6 @@
   "%@ (unplugged)": "%@ (deconectată)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Restul Mac-ului își păstrează propria ieșire. Dacă aceasta este deconectată, muzica continuă pe cea a sistemului.",
   "The player's output is unplugged: the sound plays on the system's.": "Ieșirea playerului este deconectată: sunetul se redă pe cea a sistemului.",
-  "New sound engine (trial)": "Motor de sunet nou (de probă)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Redă muzica prin motorul propriu al TuneMender, cel de care va avea nevoie egalizatorul. Dezactivează-l dacă ceva sună greșit.",
   "Where the player sends its sound, and how it sounds.": "Unde trimite playerul sunetul și cum sună.",
   "Output": "Ieșire",
   "Between tracks": "Între piese",
@@ -1388,6 +1386,8 @@
   "Voice": "Voce",
   "Acoustic": "Acustic",
   "Spoken word": "Voce vorbită",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Ridicarea unei benzi scade volumul general cu tot atât, ca nimic să nu distorsioneze. Egalizatorul redă muzica prin motorul de sunet propriu al TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Ridicarea unei benzi scade volumul general cu tot atât, ca nimic să nu distorsioneze. Egalizatorul redă muzica prin motorul de sunet propriu al TuneMender.",
+  "Use the player of macOS instead": "Folosește în schimb playerul din macOS",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender redă muzica prin propriul motor de sunet. Activează asta doar dacă ceva sună greșit; egalizatorul și formatele decodate de ffmpeg păstrează motorul TuneMender."
  }
 }

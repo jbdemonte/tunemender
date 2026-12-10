@@ -1344,8 +1344,6 @@
   "%@ (unplugged)": "%@ (desligada)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "O resto do Mac mantém a sua própria saída. Se esta for desligada, a música continua na do sistema.",
   "The player's output is unplugged: the sound plays on the system's.": "A saída do leitor está desligada: o som toca na do sistema.",
-  "New sound engine (trial)": "Novo motor de som (teste)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Reproduz a música pelo motor próprio do TuneMender, aquele de que o equalizador vai precisar. Desative-o se algo soar mal.",
   "Where the player sends its sound, and how it sounds.": "Para onde o leitor envia o som e como soa.",
   "Output": "Saída",
   "Between tracks": "Entre as faixas",
@@ -1357,6 +1355,8 @@
   "Voice": "Voz",
   "Acoustic": "Acústico",
   "Spoken word": "Voz falada",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Subir uma banda baixa o volume geral na mesma medida, para que nada distorça. O equalizador reproduz a música pelo motor de som próprio do TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Subir uma banda baixa o volume geral na mesma medida, para que nada distorça. O equalizador reproduz a música pelo motor de som próprio do TuneMender.",
+  "Use the player of macOS instead": "Usar antes o leitor do macOS",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "O TuneMender reproduz a música pelo seu próprio motor de som. Ative isto apenas se algo soar mal; o equalizador e os formatos descodificados pelo ffmpeg mantêm o motor do TuneMender."
  }
 }

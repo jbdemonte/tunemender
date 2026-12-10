@@ -1406,8 +1406,6 @@
   "%@ (unplugged)": "%@ (odłączone)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Reszta Maca zachowuje własne wyjście. Jeśli to zostanie odłączone, muzyka gra dalej przez wyjście systemu.",
   "The player's output is unplugged: the sound plays on the system's.": "Wyjście odtwarzacza jest odłączone: dźwięk jest odtwarzany przez wyjście systemu.",
-  "New sound engine (trial)": "Nowy silnik dźwięku (próbny)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Odtwarza muzykę przez własny silnik TuneMender, którego będzie potrzebował korektor. Wyłącz go, jeśli coś brzmi źle.",
   "Where the player sends its sound, and how it sounds.": "Dokąd odtwarzacz wysyła dźwięk i jak on brzmi.",
   "Output": "Wyjście",
   "Between tracks": "Między utworami",
@@ -1419,6 +1417,8 @@
   "Voice": "Głos",
   "Acoustic": "Akustyczny",
   "Spoken word": "Mowa",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Podniesienie pasma obniża o tyle samo całą głośność, aby nic nie było zniekształcone. Korektor odtwarza muzykę przez własny silnik dźwięku TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Podniesienie pasma obniża o tyle samo całą głośność, aby nic nie było zniekształcone. Korektor odtwarza muzykę przez własny silnik dźwięku TuneMender.",
+  "Use the player of macOS instead": "Użyj zamiast tego odtwarzacza macOS",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender odtwarza muzykę przez własny silnik dźwięku. Włącz to tylko wtedy, gdy coś brzmi źle; korektor i formaty dekodowane przez ffmpeg nadal korzystają z silnika TuneMender."
  }
 }

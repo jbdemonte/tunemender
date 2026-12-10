@@ -492,7 +492,7 @@ struct SoundSettings: View {
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
     @AppStorage("playerEvenVolume") private var evensVolume = false
-    @AppStorage("playerEngine") private var usesEngine = false
+    @AppStorage("playerSystemVoice") private var usesSystem = false
 
     init(player: Player) {
         _player = ObservedObject(wrappedValue: player)
@@ -571,12 +571,13 @@ struct SoundSettings: View {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }
             Section {
-                // The engine is the one that plays the equaliser: shown on and left alone while it is.
-                Toggle(L("New sound engine (trial)"),
-                       isOn: Binding(get: { usesEngine || player.equaliser.enabled }, set: { usesEngine = $0 }))
+                // The way back to the player of macOS, for a sound that goes wrong. The equaliser is
+                // played by TuneMender's engine alone: shown off and left alone while it is on.
+                Toggle(L("Use the player of macOS instead"),
+                       isOn: Binding(get: { usesSystem && !player.equaliser.enabled }, set: { usesSystem = $0 }))
                     .disabled(player.equaliser.enabled)
-                    .onChange(of: usesEngine) { _, _ in player.engineChanged() }
-                note(L("Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong."))
+                    .onChange(of: usesSystem) { _, _ in player.engineChanged() }
+                note(L("TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine."))
             }
         }
     }

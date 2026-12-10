@@ -87,9 +87,9 @@ final class Player: NSObject, ObservableObject {
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
     /// Whether the equaliser is on. Kept here so that `usesEngine` decodes nothing at each track.
     static var equaliserOn = false
-    /// Whether the tracks are played by TuneMender's own engine rather than by the one of macOS:
-    /// the setting, or the equaliser, which only the engine knows how to play.
-    static var usesEngine: Bool { UserDefaults.standard.bool(forKey: "playerEngine") || equaliserOn }
+    /// Whether the tracks are played by TuneMender's own engine rather than by the player of macOS:
+    /// always, unless the setting asks for the old player and the equaliser is off.
+    static var usesEngine: Bool { !UserDefaults.standard.bool(forKey: "playerSystemVoice") || equaliserOn }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
@@ -992,8 +992,14 @@ final class Player: NSObject, ObservableObject {
         let gain = Player.evensVolume ? (read ?? gains[url] ?? 1) : 1
         do {
             let player = try make(source ?? url, data: data, piped: ready, gain: gain)
+            // A place to come back to is taken before the first sound: the start of the track is
+            // not heard for an instant on the way there.
+            let resumed = pendingSeek
+            pendingSeek = nil
+            if let resumed { player.currentTime = min(max(resumed, 0), max(player.duration - 0.2, 0)) }
             guard wantsPlayback ? player.play() : player.prepareToPlay() else { throw CocoaError(.fileReadCorruptFile) }
             adopt(player, url, data: data, audio: source, gain: gain, playing: wantsPlayback)
+            if resumed != nil { position = player.currentTime }
             // Nothing was read yet: the track starts at full volume and settles once its tags are read.
             if Player.evensVolume, gains[url] == nil { readGainLater(url, player: player) }
         } catch {

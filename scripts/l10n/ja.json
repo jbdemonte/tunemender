@@ -1313,8 +1313,6 @@
   "%@ (unplugged)": "%@(取り外し済み)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Macのほかの音は元の出力のままです。この出力が取り外されると、音楽はシステムの出力で続きます。",
   "The player's output is unplugged: the sound plays on the system's.": "プレーヤーの出力が取り外されています。音はシステムの出力で再生されます。",
-  "New sound engine (trial)": "新しいサウンドエンジン（試用）",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "TuneMender 独自のエンジンで音楽を再生します。イコライザに必要になるエンジンです。音がおかしい場合はオフにしてください。",
   "Where the player sends its sound, and how it sounds.": "プレーヤーの音の出力先と、その鳴り方。",
   "Output": "出力",
   "Between tracks": "曲と曲の間",
@@ -1326,6 +1324,8 @@
   "Voice": "ボーカル",
   "Acoustic": "アコースティック",
   "Spoken word": "トーク",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "帯域を上げると、音が歪まないよう全体の音量が同じだけ下がります。イコライザは TuneMender 独自のサウンドエンジンで音楽を再生します。"
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "帯域を上げると、音が歪まないよう全体の音量が同じだけ下がります。イコライザは TuneMender 独自のサウンドエンジンで音楽を再生します。",
+  "Use the player of macOS instead": "代わりに macOS のプレーヤーを使う",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender は独自のサウンドエンジンで音楽を再生します。音がおかしい場合にのみオンにしてください。イコライザと ffmpeg がデコードするフォーマットは TuneMender のエンジンのままです。"
  }
 }

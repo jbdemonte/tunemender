@@ -1344,8 +1344,6 @@
   "%@ (unplugged)": "%@ (losgekoppeld)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "De rest van de Mac houdt zijn eigen uitgang. Als deze wordt losgekoppeld, speelt de muziek verder via die van het systeem.",
   "The player's output is unplugged: the sound plays on the system's.": "De uitgang van de speler is losgekoppeld: het geluid speelt via die van het systeem.",
-  "New sound engine (trial)": "Nieuwe geluidsengine (proef)",
-  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Speelt de muziek af via de eigen engine van TuneMender, die de equalizer nodig zal hebben. Zet hem uit als iets verkeerd klinkt.",
   "Where the player sends its sound, and how it sounds.": "Waar de speler het geluid naartoe stuurt en hoe het klinkt.",
   "Output": "Uitgang",
   "Between tracks": "Tussen nummers",
@@ -1357,6 +1355,8 @@
   "Voice": "Stem",
   "Acoustic": "Akoestisch",
   "Spoken word": "Gesproken woord",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Een band verhogen verlaagt het totale volume evenveel, zodat er niets vervormt. De equalizer speelt de muziek af via de eigen geluidsengine van TuneMender."
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Een band verhogen verlaagt het totale volume evenveel, zodat er niets vervormt. De equalizer speelt de muziek af via de eigen geluidsengine van TuneMender.",
+  "Use the player of macOS instead": "In plaats daarvan de speler van macOS gebruiken",
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender speelt de muziek af via zijn eigen geluidsengine. Zet dit alleen aan als iets verkeerd klinkt; de equalizer en de formaten die ffmpeg decodeert blijven de engine van TuneMender gebruiken."
  }
 }
