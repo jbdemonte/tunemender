@@ -1508,6 +1508,8 @@
   "Push or hold": "押すまたは長押し",
   "Remove the link": "リンクを削除",
   "Scratch": "スクラッチ",
-  "Use this controller": "このコントローラーを使用"
+  "Use this controller": "このコントローラーを使用",
+  "Other audio formats": "その他のオーディオ形式",
+  "%@ links ignored": "%@ 件のリンクを無視"
  }
 }

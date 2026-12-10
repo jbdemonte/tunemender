@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -35,12 +36,14 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
     public var folderCoverHash: String
     /// The genre tag as written; nil for a file indexed before genres were read, which is read again.
     public var genre: String?
+    /// A format whose tags and duration ffmpeg must read later: indexed before, read when it is there.
+    public var needsProbe: Bool?
 
     public init(path: String, size: Int64 = 0, modified: Double = 0, title: String = "", artist: String = "",
                 album: String = "", albumArtist: String = "", trackNumber: String = "", discNumber: String = "",
                 year: String = "", compilation: Bool = false, releaseID: String = "", duration: Int = 0, bitrate: Int = 0,
                 coverHash: String = "", coverWidth: Int = 0, coverHeight: Int = 0, folderCoverHash: String = "",
-                genre: String? = "", retro: RetroTrack? = nil) {
+                genre: String? = "", retro: RetroTrack? = nil, needsProbe: Bool? = nil) {
         self.path = path; self.size = size; self.modified = modified; self.title = title; self.artist = artist
         self.album = album; self.albumArtist = albumArtist; self.trackNumber = trackNumber; self.discNumber = discNumber
         self.year = year; self.compilation = compilation; self.releaseID = releaseID; self.duration = duration
@@ -48,6 +51,7 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
         self.folderCoverHash = folderCoverHash
         self.genre = genre
         self.retro = retro
+        self.needsProbe = needsProbe
     }
 
     /// Said to be a file: left to find out, the system asks the disk, and on a network share every track of a
@@ -398,7 +402,10 @@ public enum LibraryGrouper {
 
 /// The saved result of reading a library, so that the network is not walked again at each launch.
 public enum LibraryIndex {
-    static let extensions: Set<String> = Set(["mp3", "flac", "m4a", "ogg", "opus"]).union(RetroMusic.extensions)
+    /// Every format the collection indexes: the writable ones, Ogg and Opus, the formats played from
+    /// the Finder (WAV, AIFF…), those ffmpeg decodes, and console music.
+    static let extensions: Set<String> = Set(["mp3", "flac", "m4a", "ogg", "opus"])
+        .union(OpenedFiles.playOnlyExtensions).union(OpenedFiles.pipedExtensions).union(RetroMusic.extensions)
 
     public static var supportDirectory: URL {
         #if DEBUG
@@ -537,9 +544,14 @@ public enum LibraryIndex {
         var toRead: [Int] = []
         var seen: Set<String> = []
         for (index, file) in files.enumerated() where seen.insert(file.url.path).inserted {
+            // A track read without an ffmpeg is read again once one is there to probe it.
+            let ext = file.url.pathExtension.lowercased()
+            let waiting = old[file.url.path]?.contains { $0.retro?.needsProbe == true || $0.needsProbe == true } ?? false
+            let probeNow = old[file.url.path]?.contains { $0.retro?.needsProbe == true } == true
+                ? RetroMusic.canDecode(ext, ffmpeg: ffmpeg) : ffmpeg != nil
             if let group = old[file.url.path], let same = group.first, same.size == file.size,
                abs(same.modified - file.modified) < 1, same.genre != nil,
-               !(group.contains { $0.retro?.needsProbe == true } && RetroMusic.canDecode(file.url.pathExtension, ffmpeg: ffmpeg)) {
+               !(waiting && probeNow) {
                 result[index] = group
             }
             else { toRead.append(index) }
@@ -665,12 +677,21 @@ public enum LibraryIndex {
         }
     }
 
+    /// Formats macOS reads itself: their tags and duration are read by AVFoundation, completed by
+    /// TagLib where it knows the container. Never written.
+    static let avFoundationExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
+
     /// Opens one file once, read-only, and keeps what the index needs.
     static func read(_ url: URL, size: Int64, modified: Double, covers: URL?, ffmpeg: URL?) -> [LibraryTrack] {
-        if RetroMusic.extensions.contains(url.pathExtension.lowercased()) {
+        let ext = url.pathExtension.lowercased()
+        if RetroMusic.extensions.contains(ext) {
             return RetroMusic.tracks(url, size: size, modified: modified, ffmpeg: ffmpeg)
         }
-        guard AudioKind.from(extension: url.pathExtension) != nil, let file = TagFile(url: url, readOnly: true) else { return [] }
+        guard let kind = AudioKind.from(extension: ext) else { return [] }
+        if kind == .other {
+            return otherTracks(url, size: size, modified: modified, ffmpeg: ffmpeg)
+        }
+        guard let file = TagFile(url: url, readOnly: true) else { return [] }
         defer { file.close() }
         var entry = LibraryTrack(path: url.path, size: size, modified: modified, title: file.property("TITLE"), artist: file.property("ARTIST"),
                                  album: file.property("ALBUM"), albumArtist: file.property("ALBUMARTIST"),
@@ -688,6 +709,79 @@ public enum LibraryIndex {
             if let covers { writeThumbnail(picture.data, hash: entry.coverHash, in: covers) }
         }
         return [entry]
+    }
+
+    /// A format of the collection macOS does not write: the tags and duration come from AVFoundation
+    /// when it reads the file, else from ffmpeg. Without ffmpeg the track is kept with its file name
+    /// and `needsProbe`, to be read again when one is there.
+    static func otherTracks(_ url: URL, size: Int64, modified: Double, ffmpeg: URL?) -> [LibraryTrack] {
+        let ext = url.pathExtension.lowercased()
+        if avFoundationExtensions.contains(ext), let entry = readWithAVFoundation(url, size: size, modified: modified) {
+            return [entry]
+        }
+        guard let ffmpeg else {
+            return [LibraryTrack(path: url.path, size: size, modified: modified,
+                                 title: url.deletingPathExtension().lastPathComponent,
+                                 genre: "", needsProbe: true)]
+        }
+        guard let info = try? PipedSource.probe(url, ffmpeg: ffmpeg) else { return [] }
+        // A Matroska file that carries moving pictures is not a track of the collection.
+        if ["mka", "webm"].contains(ext), info.hasVideo { return [] }
+        func tag(_ keys: String...) -> String {
+            for key in keys {
+                if let value = info.tags[key], !value.isEmpty { return value }
+            }
+            return ""
+        }
+        let title = tag("title").isEmpty ? url.deletingPathExtension().lastPathComponent : tag("title")
+        let duration = info.duration > 0 ? Int((info.duration * 1000).rounded()) : 0
+        return [LibraryTrack(path: url.path, size: size, modified: modified, title: title,
+                             artist: tag("artist"), album: tag("album"),
+                             albumArtist: tag("album_artist", "albumartist"),
+                             trackNumber: tag("track"), discNumber: tag("disc"),
+                             year: tag("date"), duration: duration, bitrate: info.bitrate,
+                             genre: tag("genre"))]
+    }
+
+    /// What AVFoundation says of a WAV, AIFF, CAF, AAC or M4B file: its duration and the tags it
+    /// exposes. TagLib is asked first for the containers it knows, which keep more of them.
+    static func readWithAVFoundation(_ url: URL, size: Int64, modified: Double) -> LibraryTrack? {
+        var entry: LibraryTrack?
+        if let file = TagFile(url: url, readOnly: true) {
+            var item = LibraryTrack(path: url.path, size: size, modified: modified,
+                                    title: file.property("TITLE"), artist: file.property("ARTIST"),
+                                    album: file.property("ALBUM"), albumArtist: file.property("ALBUMARTIST"),
+                                    trackNumber: file.property("TRACKNUMBER"), discNumber: file.property("DISCNUMBER"),
+                                    year: file.property("DATE"),
+                                    compilation: ["1", "true", "yes"].contains(file.property("COMPILATION").lowercased()),
+                                    releaseID: file.property("MUSICBRAINZ_ALBUMID"),
+                                    duration: file.lengthMilliseconds, bitrate: file.bitrate)
+            item.genre = file.property("GENRE")
+            file.close()
+            entry = item
+        }
+        let asset = AVURLAsset(url: url)
+        let common = asset.commonMetadata
+        func text(_ key: AVMetadataKey) -> String {
+            for item in common where item.commonKey == key {
+                if let value = item.stringValue, !value.isEmpty { return value }
+                if let value = item.numberValue?.stringValue, !value.isEmpty { return value }
+            }
+            return ""
+        }
+        if entry == nil || entry!.title.isEmpty || entry!.artist.isEmpty || entry!.album.isEmpty || entry!.duration == 0 {
+            var item = entry ?? LibraryTrack(path: url.path, size: size, modified: modified, genre: "")
+            if item.title.isEmpty { item.title = text(.commonKeyTitle) }
+            if item.artist.isEmpty { item.artist = text(.commonKeyArtist) }
+            if item.album.isEmpty { item.album = text(.commonKeyAlbumName) }
+            let seconds = asset.duration.seconds
+            if item.duration == 0, seconds.isFinite, seconds > 0 { item.duration = Int((seconds * 1000).rounded()) }
+            entry = item
+        }
+        // Nothing read: the file is not one AVFoundation understands, and ffmpeg may.
+        guard let entry, entry.duration > 0 || !entry.title.isEmpty || !entry.artist.isEmpty
+                || !entry.album.isEmpty || !entry.trackNumber.isEmpty else { return nil }
+        return entry
     }
 
     public static func thumbnailURL(_ hash: String, in directory: URL = coverDirectory) -> URL {
@@ -829,7 +923,12 @@ public enum LibrarySender {
                     plan.conflicts.append(track.url)
                     continue
                 }
-                plan.totalBytes += track.retro?.estimatedMP3Bytes ?? track.size
+                // A converted file takes the room of its MP3, not of its source (a WAV is huge).
+                if needsConversion, kind == .other {
+                    plan.totalBytes += Int64(Double(track.duration) / 1000 * Double(Profile.current.audioQuality.kbps) * 125) + 150_000
+                } else {
+                    plan.totalBytes += track.retro?.estimatedMP3Bytes ?? track.size
+                }
                 var item = ImportPlan.Item(source: track.url, destinationFolder: folder, destinationName: name,
                                            needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder, isDirectory: true))
                 item.retro = track.retro
@@ -859,6 +958,7 @@ extension LibraryTrack {
         guard let kind else { return nil }
         return Track(retro: retro, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                      trackNumber: trackNumber, year: year, sampleRate: 0, lengthMilliseconds: duration,
-                     bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [], playOnly: kind == .retro)
+                     bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [],
+                     playOnly: kind == .retro || kind == .other)
     }
 }

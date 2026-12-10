@@ -1601,6 +1601,8 @@
   "Push or hold": "Нажать или удерживать",
   "Remove the link": "Удалить привязку",
   "Scratch": "Царапание",
-  "Use this controller": "Использовать этот контроллер"
+  "Use this controller": "Использовать этот контроллер",
+  "Other audio formats": "Другие аудиоформаты",
+  "%@ links ignored": "Пропущено ссылок: %@"
  }
 }

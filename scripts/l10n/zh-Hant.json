@@ -1508,6 +1508,8 @@
   "Push or hold": "按下或按住",
   "Remove the link": "移除連結",
   "Scratch": "搓碟",
-  "Use this controller": "使用此控制器"
+  "Use this controller": "使用此控制器",
+  "Other audio formats": "其他音訊格式",
+  "%@ links ignored": "已忽略 %@ 個連結"
  }
 }

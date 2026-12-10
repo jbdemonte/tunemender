@@ -7,11 +7,17 @@ The player sits across the bottom of the window and slides up when music starts.
 - Double-click a track, or click **Play** on an album, an artist, a genre or a playlist. **Shuffle** plays what the page shows in a random order.
 - **Play next** and **Add to the queue**, in the menu of an album or a track, keep what is playing.
 - Drag tracks or albums to the queue column. A line marks where they will land. Dropped on the player itself, they play at once.
-- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), and M3U, M3U8 or PLS playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
+- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), and M3U, M3U8, PLS, XSPF, WPL or ASX playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
 
 The play, next and previous keys of the keyboard and the buttons of a headset command the player. The Control Centre shows the track, its cover and its position.
 
-macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed. Ogg and Opus are part of the collection; the others play when opened from the Finder or named by a playlist.
+macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed in the queue. Every one of them belongs to the collection, as do WAV, AIFF, CAF, AAC and M4B, which macOS reads itself.
+
+## Other audio formats
+
+WAV, AIFF, AIFC, CAF, AAC and M4B are read by macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, Matroska audio, AC-3, E-AC-3, DTS, DSD (DSF and DFF), MP2, AU, AMR, Speex, Shorten and Ogg (`oga`) are read by ffmpeg. All of them are part of the collection: titles, artists, albums, numbers, years and genres are read from their tags, and their duration is measured. Files ffmpeg reads are asked once, off the main thread and at most four at a time; an unchanged file is not asked again. A Matroska file that carries moving pictures is left out.
+
+These formats are read-only: nothing is written in them, and the tools that fix tags, covers, names and numbers leave them alone without an error. Sending an album to a drive turns each of them into an MP3. A cover image lying in the folder (`cover.jpg`, `front.jpg`, `folder.jpg`…) is used; a picture embedded in a file read by ffmpeg is not extracted. Without an ffmpeg that reads the format, the track is still listed under its file name and is read again once such an ffmpeg is there.
 
 ## Console music and tracker modules
 
@@ -42,11 +48,11 @@ A heart in the player and on the lines of tracks marks a favorite. Two lists sit
 
 Both play, shuffle and go to a drive as a playlist does. They also hold files opened from the Finder that are in no collection, for as long as the file is there. Nothing is written in the music files.
 
-## Playlists as M3U
+## Playlists
 
 **Export as M3U…**, in the File menu and in the menu of a playlist, writes an `.m3u8` file that other players and car stereos read. Favorites and History are exported the same way.
 
-To import an `.m3u`, `.m3u8` or `.pls` file, use the File menu or right-click **New playlist**. The tracks the collection holds become a playlist. TuneMender says how many were not found.
+To import an `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) or `.asx` (ASX) file, use the File menu or right-click **New playlist**. The tracks the collection holds become a playlist. Paths are read as the file writes them: relative to the playlist, absolute, `file://` URLs or Windows separators. TuneMender says how many tracks were not found and how many `http` links were ignored.
 
 ## Lyrics
 

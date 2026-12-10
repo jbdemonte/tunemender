@@ -120,8 +120,11 @@ public struct Converter: Sendable {
         guard status == 0 else {
             throw ConversionError.ffmpegFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        let original = retro == nil ? TagFile(url: source, readOnly: true) : nil
-        guard original != nil || retro != nil else { throw ConversionError.unreadableSource }
+        // A format TagLib does not read (WMA, DSD…) has no tags to carry over: ffmpeg converts it
+        // and the plan writes the tags of the collection track afterwards.
+        let readByTagLib = retro == nil && AudioKind.from(extension: ext) != .other
+        let original = readByTagLib ? TagFile(url: source, readOnly: true) : nil
+        guard original != nil || retro != nil || !readByTagLib else { throw ConversionError.unreadableSource }
         defer { original?.close() }
         guard let converted = TagFile(url: destination, readOnly: false) else { throw ConversionError.unreadableOutput }
         defer { converted.close() }

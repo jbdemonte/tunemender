@@ -1539,6 +1539,8 @@
   "Push or hold": "Paina tai pidä",
   "Remove the link": "Poista linkitys",
   "Scratch": "Raapiminen",
-  "Use this controller": "Käytä tätä ohjainta"
+  "Use this controller": "Käytä tätä ohjainta",
+  "Other audio formats": "Muut äänimuodot",
+  "%@ links ignored": "%@ linkkiä ohitettu"
  }
 }

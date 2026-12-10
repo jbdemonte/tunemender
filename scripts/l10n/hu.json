@@ -1539,6 +1539,8 @@
   "Push or hold": "Nyomás vagy tartás",
   "Remove the link": "A kapcsolat eltávolítása",
   "Scratch": "Kaparás",
-  "Use this controller": "Ennek a vezérlőnek a használata"
+  "Use this controller": "Ennek a vezérlőnek a használata",
+  "Other audio formats": "Egyéb hangformátumok",
+  "%@ links ignored": "%@ hivatkozás kihagyva"
  }
 }

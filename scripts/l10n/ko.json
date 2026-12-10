@@ -1508,6 +1508,8 @@
   "Push or hold": "누르기 또는 길게 누르기",
   "Remove the link": "연결 제거",
   "Scratch": "스크래치",
-  "Use this controller": "이 컨트롤러 사용"
+  "Use this controller": "이 컨트롤러 사용",
+  "Other audio formats": "기타 오디오 포맷",
+  "%@ links ignored": "링크 %@개 무시됨"
  }
 }

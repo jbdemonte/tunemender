@@ -48,7 +48,9 @@ public enum Diagnostics {
         }
 
         // Only where "Fix" can do something about it: a file that can be written, or one about to be converted.
-        if Numbering.fixes(for: album).contains(where: { $0.track.kind.isWritable || !Profile.current.reads($0.track.kind) }) {
+        if Numbering.fixes(for: album).contains(where: {
+            $0.track.kind != .other && ($0.track.kind.isWritable || !Profile.current.reads($0.track.kind))
+        }) {
             add(.numbering, .warning, L("Numbered as several discs by mistake"))
         }
 

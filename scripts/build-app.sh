@@ -78,6 +78,17 @@ cat > "$app/Contents/Info.plist" <<PLIST
             </array>
         </dict>
         <dict>
+            <key>CFBundleTypeName</key><string>Playlist</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>xspf</string>
+                <string>wpl</string>
+                <string>asx</string>
+            </array>
+        </dict>
+        <dict>
             <key>CFBundleTypeName</key><string>Audio decoded by ffmpeg</string>
             <key>CFBundleTypeRole</key><string>Viewer</string>
             <key>LSHandlerRank</key><string>Alternate</string>

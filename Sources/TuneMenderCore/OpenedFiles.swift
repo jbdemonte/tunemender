@@ -10,10 +10,13 @@ public enum OpenedFiles {
         public var tracks: [URL]
         /// Lowercase extensions of the entries of family `.unplayed`.
         public var unplayed: [String]
+        /// Entries with a link other than `file` (`http` streams), left out.
+        public var ignored: Int = 0
 
-        public init(tracks: [URL] = [], unplayed: [String] = []) {
+        public init(tracks: [URL] = [], unplayed: [String] = [], ignored: Int = 0) {
             self.tracks = tracks
             self.unplayed = unplayed
+            self.ignored = ignored
         }
     }
 
@@ -21,15 +24,15 @@ public enum OpenedFiles {
     private static let playlistLimit = 5_000
 
     private static let collectionExtensions: Set<String> = ["mp3", "m4a", "flac"]
-    private static let playOnlyExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
-    private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls"]
+    public static let playOnlyExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
+    private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls", "xspf", "wpl", "asx"]
     /// The formats ffmpeg decodes as it plays, which macOS does not read: Ogg Vorbis, Opus and
     /// many others. They are played when ffmpeg is there.
     public static let pipedExtensions: Set<String> = Set([
         "ogg", "opus", "oga", "wma", "ape", "wv", "tta", "tak", "mpc", "mka", "webm",
         "ac3", "eac3", "dts", "dsf", "dff", "mp2", "mpa", "au", "snd", "amr", "spx", "shn",
     ]).union(RetroMusic.extensions)
-    private static let unplayedExtensions: Set<String> = ["cue", "xspf"]
+    private static let unplayedExtensions: Set<String> = ["cue"]
 
     /// The family of an URL from its extension alone (case-insensitive). Reads nothing.
     public static func sort(_ url: URL) -> Sort {
@@ -47,8 +50,19 @@ public enum OpenedFiles {
         pipedExtensions.contains(url.pathExtension.lowercased())
     }
 
-    /// The entries of a playlist. Reads nothing.
+    /// The entries of a playlist, read by its extension: the line formats (M3U, M3U8, PLS) or one of
+    /// the XML ones (XSPF, WPL, ASX). Reads nothing.
     public static func entries(ofPlaylist text: String, at url: URL) -> Listing {
+        switch url.pathExtension.lowercased() {
+        case "xspf": return listing(fromXML: text, kind: .xspf, at: url)
+        case "wpl": return listing(fromXML: text, kind: .wpl, at: url)
+        case "asx": return listing(fromXML: text, kind: .asx, at: url)
+        default: return listing(fromLines: text, at: url)
+        }
+    }
+
+    /// The entries of an M3U, M3U8 or PLS file: one path per line, or `FileN=` lines for PLS.
+    private static func listing(fromLines text: String, at url: URL) -> Listing {
         var listing = Listing()
         var lines: [(number: Int, order: Int, value: String)] = []
         let pls = url.pathExtension.lowercased() == "pls"
@@ -71,14 +85,101 @@ public enum OpenedFiles {
         if pls { lines.sort { ($0.number, $0.order) < ($1.number, $1.order) } }
         for line in lines {
             guard listing.tracks.count < playlistLimit else { break }
-            guard let entry = resolve(line.value, at: url) else { continue }
-            switch sort(entry) {
-            case .track: listing.tracks.append(entry)
-            case .unplayed: listing.unplayed.append(entry.pathExtension.lowercased())
-            case .playlist, .other: break
-            }
+            append(line.value, to: &listing, at: url)
         }
         return listing
+    }
+
+    /// Where the XML playlists put their paths.
+    private enum XMLKind { case xspf, wpl, asx }
+
+    private final class XMLDelegate: NSObject, XMLParserDelegate {
+        let kind: XMLKind
+        private(set) var values: [String] = []
+        private var insideTrack = false
+        private var insideEntry = false
+        private var collecting = false
+        private var text = ""
+
+        init(_ kind: XMLKind) { self.kind = kind }
+
+        func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                    qualifiedName qName: String?, attributes: [String: String]) {
+            let name = elementName.lowercased()
+            switch kind {
+            case .xspf:
+                if name == "track" { insideTrack = true }
+                else if name == "location", insideTrack { collecting = true; text = "" }
+            case .wpl:
+                if name == "media", let source = attribute("src", attributes) { values.append(source) }
+            case .asx:
+                if name == "entry" { insideEntry = true }
+                else if name == "ref", insideEntry, let href = attribute("href", attributes) { values.append(href) }
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            if collecting { text += string }
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            let name = elementName.lowercased()
+            switch kind {
+            case .xspf:
+                if name == "location", collecting {
+                    values.append(text)
+                    collecting = false
+                    text = ""
+                } else if name == "track" {
+                    insideTrack = false
+                    collecting = false
+                    text = ""
+                }
+            case .asx:
+                if name == "entry" { insideEntry = false }
+            case .wpl: break
+            }
+        }
+
+        /// An attribute whatever its case, as the XML playlists do not agree on one.
+        private func attribute(_ name: String, _ attributes: [String: String]) -> String? {
+            attributes.first { $0.key.lowercased() == name }?.value
+        }
+    }
+
+    private static func listing(fromXML text: String, kind: XMLKind, at url: URL) -> Listing {
+        // The text is already decoded: an XML declaration that names another encoding would have
+        // the parser read these UTF-8 bytes as it says instead.
+        var xml = text
+        if xml.hasPrefix("<?xml"), let end = xml.range(of: "?>") { xml.removeSubrange(xml.startIndex..<end.upperBound) }
+        let delegate = XMLDelegate(kind)
+        let parser = XMLParser(data: Data(xml.utf8))
+        parser.delegate = delegate
+        parser.shouldResolveExternalEntities = false
+        _ = parser.parse()
+        var listing = Listing()
+        for value in delegate.values {
+            guard listing.tracks.count < playlistLimit else { break }
+            append(value, to: &listing, at: url)
+        }
+        return listing
+    }
+
+    /// One entry of a playlist, by the rules every format follows: a path relative to the playlist's
+    /// folder, an absolute path or a `file://` URL. A `http` link is counted and left out.
+    private static func append(_ value: String, to listing: inout Listing, at playlist: URL) {
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        if let scheme = scheme(of: text), scheme != "file" {
+            listing.ignored += 1
+            return
+        }
+        guard let entry = resolve(text, at: playlist) else { return }
+        switch sort(entry) {
+        case .track: listing.tracks.append(entry)
+        case .unplayed: listing.unplayed.append(entry.pathExtension.lowercased())
+        case .playlist, .other: break
+        }
     }
 
     /// The text of a playlist: UTF-8 (byte order mark removed), else Latin-1.
@@ -110,12 +211,11 @@ public enum OpenedFiles {
             kind = .retro
             playOnly = true
         } else if ["ogg", "opus", "oga"].contains(ext) {
-            // `AudioKind.from(extension:)` does not know the older `.oga`: it is Ogg all the same.
             kind = .ogg
             playOnly = false
         } else if pipedExtensions.contains(ext) || playOnlyExtensions.contains(ext) {
-            // The other formats ffmpeg decodes, like the WAV: played, never written.
-            kind = .m4a
+            // The other formats, like the WAV: played, never written.
+            kind = .other
             playOnly = true
         } else {
             kind = AudioKind.from(extension: ext)

@@ -15,8 +15,12 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
     public struct Probe: Sendable, Equatable {
         public let sampleRate: Double
         public let duration: Double
+        /// The average bitrate of the file, in kbit/s; 0 when ffmpeg does not say.
+        public var bitrate = 0
         var tags: [String: String] = [:]
         var estimated = false
+        /// A stream of moving pictures: a `.mka` or `.webm` that is not music.
+        var hasVideo = false
     }
 
     public let sampleRate: Double
@@ -69,9 +73,22 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
 
     // MARK: Asking ffmpeg what it sees
 
+    /// No more than four ffmpeg probes at a time: a probe starts a process.
+    private static let probeGate = DispatchSemaphore(value: 4)
+
     /// What ffmpeg says of `file`: its duration and the rate of its first audio stream.
     /// The process leaves with an error, which is expected: the answer is on its error output.
+    /// Never runs on the main thread: a probe starts a process and waits for it.
     public static func probe(_ file: URL, ffmpeg: URL, input: [String] = []) throws -> Probe {
+        if Thread.isMainThread {
+            return try DispatchQueue.global(qos: .utility).sync { try probeNow(file, ffmpeg: ffmpeg, input: input) }
+        }
+        return try probeNow(file, ffmpeg: ffmpeg, input: input)
+    }
+
+    private static func probeNow(_ file: URL, ffmpeg: URL, input: [String]) throws -> Probe {
+        probeGate.wait()
+        defer { probeGate.signal() }
         let process = Process()
         process.executableURL = ffmpeg
         process.arguments = ["-nostdin", "-hide_banner"] + input + ["-i", file.path]
@@ -97,29 +114,41 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
     /// The probe from the text ffmpeg writes about a file; nil when it names no audio stream.
     static func parse(_ text: String) -> Probe? {
         var duration: Double = 0
+        var bitrate = 0
         if let line = text.range(of: "Duration: ") {
-            let value = String(text[line.upperBound...].prefix(while: { $0 != "," && $0 != "\n" && $0 != "\r" }))
-                .trimmingCharacters(in: .whitespaces)
+            let rest = String(text[line.upperBound...].prefix(while: { $0 != "\n" && $0 != "\r" }))
+            let parts = rest.components(separatedBy: ",")
+            let value = parts.first?.trimmingCharacters(in: .whitespaces) ?? ""
             if value != "N/A", let seconds = parseDuration(value) { duration = seconds }
+            if let range = rest.range(of: "bitrate: ") {
+                let digits = rest[range.upperBound...].prefix { $0.isNumber }
+                bitrate = Int(digits) ?? 0
+            }
         }
         // The first stream that is an audio one: a video may come first.
         var found: Double?
+        var hasVideo = false
         for line in text.components(separatedBy: .newlines) {
-            guard line.range(of: "Stream #") != nil, let audio = line.range(of: "Audio:") else { continue }
+            guard line.range(of: "Stream #") != nil else { continue }
+            if line.range(of: "Video:") != nil, !line.contains("attached pic") { hasVideo = true }
+            guard found == nil, let audio = line.range(of: "Audio:") else { continue }
             found = hertz(in: line[audio.upperBound...]) ?? 44_100
-            break
         }
         guard let rate = found else { return nil }
         // A DSD announces megahertz: a rate nothing else can play is brought back to the usual one.
         let sampleRate = rate >= 8_000 && rate <= 192_000 ? rate : 44_100
         var result = Probe(sampleRate: sampleRate, duration: duration)
+        result.bitrate = bitrate
         result.estimated = text.contains("Estimating duration from bitrate")
-        for line in text.split(separator: "\n") where line.hasPrefix("    ") {
+        result.hasVideo = hasVideo
+        // Only the metadata of the container: the streams' own lines are indented further.
+        for line in text.split(separator: "\n") where line.hasPrefix("    ") && !line.hasPrefix("     ") {
             let pair = line.split(separator: ":", maxSplits: 1)
             guard pair.count == 2 else { continue }
-            let key = pair[0].trimmingCharacters(in: .whitespaces)
-            if ["tracks", "system", "game", "song", "author", "genre", "title", "artist"].contains(key) {
-                result.tags[key] = pair[1].trimmingCharacters(in: .whitespaces)
+            let key = pair[0].trimmingCharacters(in: .whitespaces).lowercased()
+            if ["tracks", "system", "game", "song", "author", "title", "artist", "album",
+                "album_artist", "albumartist", "track", "disc", "date", "genre"].contains(key) {
+                result.tags[key] = pair[1].trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
         return result

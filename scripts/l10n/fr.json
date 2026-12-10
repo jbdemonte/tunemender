@@ -1539,6 +1539,8 @@
   "Push or hold": "Pousser / retenir",
   "Remove the link": "Retirer la liaison",
   "Scratch": "Scratch",
-  "Use this controller": "Utiliser ce contrôleur"
+  "Use this controller": "Utiliser ce contrôleur",
+  "Other audio formats": "Autres formats audio",
+  "%@ links ignored": "%@ liens ignorés"
  }
 }

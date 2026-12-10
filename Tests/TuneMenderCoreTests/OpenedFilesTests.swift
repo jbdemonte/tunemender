@@ -2,16 +2,22 @@ import XCTest
 @testable import TuneMenderCore
 
 final class OpenedFilesTests: XCTestCase {
+    let scratch = Scratch()
     private func file(_ path: String) -> URL { URL(fileURLWithPath: path) }
+
+    private func read(_ url: URL) throws -> OpenedFiles.Listing {
+        let data = try Data(contentsOf: url)
+        return OpenedFiles.entries(ofPlaylist: OpenedFiles.text(ofPlaylist: data), at: url)
+    }
 
     func testSortUsesTheExtensionAlone() {
         for name in ["a.mp3", "a.MP3", "a.m4a", "a.flac", "a.wav", "a.wave", "a.aif", "a.aiff", "a.aifc", "a.caf", "a.aac", "a.m4b", "a.m4r"] {
             XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .track, name)
         }
-        for name in ["a.m3u", "a.m3u8", "a.pls", "a.M3U"] {
+        for name in ["a.m3u", "a.m3u8", "a.pls", "a.M3U", "a.xspf", "a.XSPF", "a.wpl", "a.asx"] {
             XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .playlist, name)
         }
-        for name in ["a.ogg", "a.opus", "a.oga", "a.wma", "a.ape", "a.wv", "a.dsf", "a.dff", "a.mka", "a.cue", "a.xspf"] {
+        for name in ["a.ogg", "a.opus", "a.oga", "a.wma", "a.ape", "a.wv", "a.dsf", "a.dff", "a.mka", "a.cue"] {
             XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .unplayed, name)
         }
         XCTAssertEqual(OpenedFiles.sort(file("/music/a.txt")), .other)
@@ -47,7 +53,7 @@ final class OpenedFilesTests: XCTestCase {
         let wav = try XCTUnwrap(OpenedFiles.placeholder(file("/music/My Song.wav")))
         XCTAssertEqual(wav.title, "My Song")
         XCTAssertTrue(wav.playOnly)
-        XCTAssertEqual(wav.kind, .m4a)
+        XCTAssertEqual(wav.kind, .other)
         XCTAssertEqual(wav.fileSize, 0)
         XCTAssertEqual(wav.lengthMilliseconds, 0)
 
@@ -65,7 +71,7 @@ final class OpenedFilesTests: XCTestCase {
         let enriched = OpenedFiles.enriched(base, title: "Title", artist: "Artist", album: "Album",
                                             lengthMilliseconds: 1_234, fileSize: 42)
         XCTAssertEqual(enriched.url, base.url)
-        XCTAssertEqual(enriched.kind, .m4a)
+        XCTAssertEqual(enriched.kind, .other)
         XCTAssertTrue(enriched.playOnly)
         XCTAssertEqual(enriched.title, "Title")
         XCTAssertEqual(enriched.artist, "Artist")
@@ -129,6 +135,84 @@ final class OpenedFilesTests: XCTestCase {
     func testEntriesStopAtFiveThousandTracks() {
         let text = (0..<6_000).map { "track\($0).mp3" }.joined(separator: "\n")
         let listing = OpenedFiles.entries(ofPlaylist: text, at: URL(fileURLWithPath: "/Music/big.m3u"))
+        XCTAssertEqual(listing.tracks.count, 5_000)
+    }
+
+    /// XSPF, WPL and ASX follow the path rules of M3U: relative to the playlist, file URLs,
+    /// Windows separators; an http link is counted and left out.
+    func testXSPFImport() throws {
+        let folder = scratch.folder("Lists")
+        let list = folder.appendingPathComponent("road.xspf")
+        let text = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <playlist version="1" xmlns="http://xspf.org/ns/0/">
+          <trackList>
+            <track><location>a.mp3</location></track>
+            <track><location>sub\\b.flac</location></track>
+            <track><location>file:///Volumes/Card/space%20song.m4a</location></track>
+            <track><location>http://example.com/live.mp3</location></track>
+            <track><location> later.OGG </location></track>
+          </trackList>
+        </playlist>
+        """
+        try Data(text.utf8).write(to: list)
+        let listing = try read(list)
+        XCTAssertEqual(listing.tracks.map(\.path), [
+            folder.appendingPathComponent("a.mp3").path,
+            folder.appendingPathComponent("sub/b.flac").path,
+            "/Volumes/Card/space song.m4a",
+        ])
+        XCTAssertEqual(listing.unplayed, ["ogg"])
+        XCTAssertEqual(listing.ignored, 1)
+    }
+
+    func testWPLImport() throws {
+        let folder = scratch.folder("Lists")
+        let list = folder.appendingPathComponent("road.wpl")
+        let text = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <WPL version="1.0"><BODY><SEQ>
+          <media src="a.mp3"/>
+          <MEDIA SRC="file:///Music/b.wav"/>
+          <Media src="https://radio.example/x"/>
+        </SEQ></BODY></WPL>
+        """
+        try Data(text.utf8).write(to: list)
+        let listing = try read(list)
+        XCTAssertEqual(listing.tracks.map(\.path), [
+            folder.appendingPathComponent("a.mp3").path,
+            "/Music/b.wav",
+        ])
+        XCTAssertEqual(listing.ignored, 1)
+    }
+
+    func testASXImportIgnoresTheCaseOfItsTagsAndOfItsAttributes() throws {
+        let folder = scratch.folder("Lists")
+        let list = folder.appendingPathComponent("road.asx")
+        let text = """
+        <ASX version="3.0">
+          <ENTRY><REF HREF="a.mp3"/></ENTRY>
+          <Entry><Ref Href="sub\\b.flac"/></Entry>
+          <entry><ref href="http://stream.example/live"/></entry>
+        </ASX>
+        """
+        try Data(text.utf8).write(to: list)
+        let listing = try read(list)
+        XCTAssertEqual(listing.tracks.map(\.path), [
+            folder.appendingPathComponent("a.mp3").path,
+            folder.appendingPathComponent("sub/b.flac").path,
+        ])
+        XCTAssertEqual(listing.ignored, 1)
+    }
+
+    func testMalformedXMLPlaylistReadsNoTrack() {
+        let list = URL(fileURLWithPath: "/Music/broken.xspf")
+        XCTAssertEqual(OpenedFiles.entries(ofPlaylist: "<playlist><track><location>a.mp3", at: list).tracks, [])
+    }
+
+    func testXMLLinksAndEntriesFollowTheSameLimit() {
+        let locations = (0..<6_000).map { "<track><location>t\($0).mp3</location></track>" }.joined()
+        let listing = OpenedFiles.entries(ofPlaylist: "<playlist>\(locations)</playlist>", at: URL(fileURLWithPath: "/Music/big.xspf"))
         XCTAssertEqual(listing.tracks.count, 5_000)
     }
 }

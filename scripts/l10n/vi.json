@@ -1508,6 +1508,8 @@
   "Push or hold": "Nhấn hoặc giữ",
   "Remove the link": "Xóa liên kết",
   "Scratch": "Cào",
-  "Use this controller": "Dùng bộ điều khiển này"
+  "Use this controller": "Dùng bộ điều khiển này",
+  "Other audio formats": "Định dạng âm thanh khác",
+  "%@ links ignored": "Đã bỏ qua %@ liên kết"
  }
 }

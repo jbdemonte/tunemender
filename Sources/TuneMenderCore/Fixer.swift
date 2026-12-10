@@ -97,10 +97,14 @@ public enum Fixer {
         }
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
                              tracksToConvert: album.tracks.filter { $0.kind != .retro && !profile.reads($0.kind) })
-        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind != .retro && ($0.track.kind.isWritable || !profile.reads($0.track.kind)) }
+        plan.renumbering = Numbering.fixes(for: album).filter {
+            $0.track.kind != .retro && $0.track.kind != .other && ($0.track.kind.isWritable || !profile.reads($0.track.kind))
+        }
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             plan.albumName = name
-            plan.tracksToName = album.tracks.filter { $0.kind != .retro && $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind)) }
+            plan.tracksToName = album.tracks.filter {
+                $0.kind != .retro && $0.kind != .other && $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind))
+            }
         }
         return plan
     }

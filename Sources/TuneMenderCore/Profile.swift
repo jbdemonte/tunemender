@@ -51,8 +51,8 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
 
     private enum OldKeys: String, CodingKey { case convertLossless, convertM4A }
 
-    /// MP3 is read by everything.
-    public func reads(_ kind: AudioKind) -> Bool { kind != .retro && (kind == .mp3 || reads.contains(kind)) }
+    /// MP3 is read by everything. Console music and the other read-only formats are converted.
+    public func reads(_ kind: AudioKind) -> Bool { kind != .retro && kind != .other && (kind == .mp3 || reads.contains(kind)) }
 
     /// Ready-made profiles offered when one is created.
     public enum Preset: String, CaseIterable, Identifiable, Sendable {

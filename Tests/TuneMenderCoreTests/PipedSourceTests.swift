@@ -171,13 +171,13 @@ final class PipedSourceTests: XCTestCase {
         PlayQueue.decodesOgg = true
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.wma")), .track)
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.opus")), .track)
-        // Only a playlist entry, whatever ffmpeg can do.
+        // A cue sheet is not played yet; a playlist is read, never played.
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.cue")), .unplayed)
-        XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.xspf")), .unplayed)
+        XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.xspf")), .playlist)
 
         let wma = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/a.wma")))
         XCTAssertTrue(wma.playOnly)
-        XCTAssertEqual(wma.kind, .m4a)
+        XCTAssertEqual(wma.kind, .other)
         let opus = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/a.opus")))
         XCTAssertFalse(opus.playOnly)
         XCTAssertEqual(opus.kind, .ogg)

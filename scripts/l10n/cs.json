@@ -1601,6 +1601,8 @@
   "Push or hold": "Stisknout nebo podržet",
   "Remove the link": "Odebrat propojení",
   "Scratch": "Škrábání",
-  "Use this controller": "Použít tento kontroler"
+  "Use this controller": "Použít tento kontroler",
+  "Other audio formats": "Jiné zvukové formáty",
+  "%@ links ignored": "Ignorované odkazy: %@"
  }
 }

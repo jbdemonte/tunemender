@@ -1601,6 +1601,8 @@
   "Push or hold": "Naciśnij lub przytrzymaj",
   "Remove the link": "Usuń powiązanie",
   "Scratch": "Skrobanie",
-  "Use this controller": "Użyj tego kontrolera"
+  "Use this controller": "Użyj tego kontrolera",
+  "Other audio formats": "Inne formaty audio",
+  "%@ links ignored": "Pominięte łącza: %@"
  }
 }

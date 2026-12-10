@@ -4,6 +4,8 @@ public enum AudioKind: String, Sendable, Codable, CaseIterable {
     case mp3, flac, m4a
     /// Ogg Vorbis and Opus: tags are read, never written; few players read them.
     case ogg, retro
+    /// WAV, AIFF, WMA, WavPack, DSD and the other formats of the collection: read, never written.
+    case other
 
     /// The name people know the format by.
     public var label: String {
@@ -13,21 +15,28 @@ public enum AudioKind: String, Sendable, Codable, CaseIterable {
         case .m4a: return "M4A (AAC, Apple Lossless)"
         case .ogg: return "OGG, Opus"
         case .retro: return L("Console music and tracker modules")
+        case .other: return L("Other audio formats")
         }
     }
 
     public static func from(extension ext: String) -> AudioKind? {
-        switch ext.lowercased() {
+        let ext = ext.lowercased()
+        switch ext {
         case "mp3": return .mp3
         case "flac": return .flac
         case "m4a": return .m4a
-        case "ogg", "opus": return .ogg
-        default: return RetroMusic.extensions.contains(ext.lowercased()) ? .retro : nil
+        case "ogg", "opus", "oga": return .ogg
+        default:
+            if RetroMusic.extensions.contains(ext) { return .retro }
+            if OpenedFiles.playOnlyExtensions.contains(ext) || OpenedFiles.pipedExtensions.contains(ext) { return .other }
+            return nil
         }
     }
 
-    public static let driveFormats = allCases.filter { $0 != .retro }
-    public var isWritable: Bool { self != .ogg && self != .retro }
+    /// The formats a drive may hold. Console music and the other read-only formats are converted or
+    /// left alone; they are never written where they are.
+    public static let driveFormats = allCases.filter { $0 != .retro && $0 != .other }
+    public var isWritable: Bool { self != .ogg && self != .retro && self != .other }
     public static let unsupportedExtensions: Set<String> = ["wma", "wav", "aac"]
 }
 

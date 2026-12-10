@@ -73,7 +73,7 @@ public enum Compressor {
                 case .mp3:
                     let threshold = options.mp3ThresholdKbps ?? options.quality.mp3ThresholdKbps
                     wanted = options.shrinkMP3 && threshold.map { track.bitrate >= $0 && track.bitrate > options.quality.kbps } ?? false
-                case .retro: wanted = false
+                case .retro, .other: wanted = false
                 case .m4a: wanted = options.convertM4A
                 }
                 let estimate = estimatedSize(track, quality: options.quality)

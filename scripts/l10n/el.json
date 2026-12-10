@@ -1539,6 +1539,8 @@
   "Push or hold": "Πατήστε ή κρατήστε",
   "Remove the link": "Αφαίρεση του συνδέσμου",
   "Scratch": "Ξύσιμο",
-  "Use this controller": "Χρήση αυτού του ελεγκτή"
+  "Use this controller": "Χρήση αυτού του ελεγκτή",
+  "Other audio formats": "Άλλες μορφές ήχου",
+  "%@ links ignored": "%@ σύνδεσμοι αγνοήθηκαν"
  }
 }

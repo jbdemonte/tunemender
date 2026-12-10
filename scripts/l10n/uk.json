@@ -1601,6 +1601,8 @@
   "Push or hold": "Натиснути або утримувати",
   "Remove the link": "Видалити прив'язку",
   "Scratch": "Дряпання",
-  "Use this controller": "Використовувати цей контролер"
+  "Use this controller": "Використовувати цей контролер",
+  "Other audio formats": "Інші аудіоформати",
+  "%@ links ignored": "Пропущено посилань: %@"
  }
 }

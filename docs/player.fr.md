@@ -7,11 +7,11 @@ Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La f
 - Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
 - **Lire ensuite** et **Ajouter à la file d'attente**, dans le menu d'un album ou d'un morceau, gardent ce qui joue.
 - Glissez des morceaux ou des albums vers la colonne de la file. Un trait indique où ils seront insérés. Déposés sur le lecteur lui-même, ils jouent tout de suite.
-- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), ainsi que les playlists M3U, M3U8 et PLS. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
+- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), ainsi que les playlists M3U, M3U8, PLS, XSPF, WPL et ASX. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
 
 Les touches lecture, suivant et précédent du clavier et les boutons d'un casque commandent le lecteur. Le Centre de contrôle montre le morceau, sa pochette et sa position.
 
-macOS ne sait pas décoder Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 ni l'audio Matroska. ffmpeg les décode pendant la lecture : rien n'est copié sur le disque et le morceau démarre tout de suite. Sans ffmpeg, ces morceaux restent grisés. Ogg et Opus font partie de la collection ; les autres se lisent quand on les ouvre depuis le Finder ou qu'une playlist les nomme.
+macOS ne sait pas décoder Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 ni l'audio Matroska. ffmpeg les décode pendant la lecture : rien n'est copié sur le disque et le morceau démarre tout de suite. Sans ffmpeg, ces morceaux restent grisés dans la file. Tous font partie de la collection, comme WAV, AIFF, CAF, AAC et M4B, que macOS lit lui-même.
 
 ## La file
 
@@ -30,11 +30,17 @@ Un cœur dans le lecteur et sur les lignes de morceaux marque un favori. Deux li
 
 Les deux se lisent, se mélangent et s'envoient sur un support comme une playlist. Elles gardent aussi les fichiers ouverts depuis le Finder qui ne sont dans aucune collection, tant que le fichier existe. Rien n'est écrit dans les fichiers de musique.
 
-## Les playlists en M3U
+## Les autres formats audio
+
+WAV, AIFF, AIFC, CAF, AAC et M4B sont lus par macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, l'audio Matroska, AC-3, E-AC-3, DTS, DSD (DSF et DFF), MP2, AU, AMR, Speex, Shorten et Ogg (`oga`) sont lus par ffmpeg. Tous font partie de la collection : les titres, artistes, albums, numéros, années et genres sont lus dans leurs étiquettes, et leur durée est mesurée. Les fichiers lus par ffmpeg sont interrogés une fois, hors du fil principal et quatre au plus à la fois ; un fichier inchangé n'est pas interrogé de nouveau. Un fichier Matroska qui contient de la vidéo est laissé de côté.
+
+Ces formats ne s'écrivent pas : rien n'est modifié dans leurs fichiers, et les outils qui corrigent les étiquettes, les pochettes, les noms et les numéros les laissent de côté sans erreur. Envoyer un album sur un support transforme chacun d'eux en MP3. Une image posée dans le dossier (`cover.jpg`, `front.jpg`, `folder.jpg`…) sert de pochette ; une image incrustée dans un fichier lu par ffmpeg n'est pas extraite. Sans ffmpeg capable de lire le format, le morceau est quand même listé sous le nom de son fichier et sera lu quand un tel ffmpeg sera là.
+
+## Les playlists
 
 **Exporter en M3U…**, dans le menu Fichier et dans le menu d'une playlist, écrit un fichier `.m3u8` que lisent les autres lecteurs et les autoradios. Les Favoris et l'Historique s'exportent de la même façon.
 
-Pour importer un fichier `.m3u`, `.m3u8` ou `.pls`, passez par le menu Fichier ou faites un clic droit sur **Nouvelle playlist**. Les morceaux que la collection contient deviennent une playlist. TuneMender indique combien n'ont pas été trouvés.
+Pour importer un fichier `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) ou `.asx` (ASX), passez par le menu Fichier ou faites un clic droit sur **Nouvelle playlist**. Les morceaux que la collection contient deviennent une playlist. Les chemins sont lus comme le fichier les écrit : relatifs à la playlist, absolus, en URL `file://` ou avec des séparateurs Windows. TuneMender indique combien de morceaux n'ont pas été trouvés et combien de liens `http` ont été ignorés.
 
 ## Paroles
 

@@ -1508,6 +1508,8 @@
   "Push or hold": "กดหรือกดค้าง",
   "Remove the link": "ลบลิงก์",
   "Scratch": "ขูด",
-  "Use this controller": "ใช้คอนโทรลเลอร์นี้"
+  "Use this controller": "ใช้คอนโทรลเลอร์นี้",
+  "Other audio formats": "รูปแบบเสียงอื่น ๆ",
+  "%@ links ignored": "ข้ามลิงก์ %@ รายการ"
  }
 }

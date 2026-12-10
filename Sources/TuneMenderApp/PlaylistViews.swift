@@ -313,14 +313,14 @@ final class Playlists: ObservableObject {
         }
     }
 
-    /// Asks for an M3U, M3U8 or PLS file, then makes a playlist of it.
+    /// Asks for a playlist file (M3U, M3U8, PLS, XSPF, WPL or ASX), then makes a playlist of it.
     func importList() {
         guard let model, !model.isBusy, model.confirmation == nil else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
-        panel.allowedContentTypes = ["m3u", "m3u8", "pls"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = ["m3u", "m3u8", "pls", "xspf", "wpl", "asx"].compactMap { UTType(filenameExtension: $0) }
         panel.title = L("Import a playlist")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         importList(from: url)
@@ -373,6 +373,7 @@ final class Playlists: ObservableObject {
         guard let id = open, let made = playlist(id) else { return }
         var message = counted(found.count, "track", "tracks")
         if missing > 0 { message += " · " + L("%@ not in the collection", "\(missing)") }
+        if listing.ignored > 0 { message += " · " + L("%@ links ignored", "\(listing.ignored)") }
         model.toast(made.name, message)
     }
 
