@@ -1510,7 +1510,7 @@
   "Mode": "Mode",
   "Name the pad": "Nommer le pad",
   "Name…": "Nommer…",
-  "One shot": "One shot",
+  "One shot": "Une fois",
   "Pad %@": "Pad %@",
   "Pads": "Pads",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Joue le son. Clic droit pour le nommer, changer son mode ou son niveau, ou le vider.",
@@ -1518,6 +1518,6 @@
   "This sound cannot be copied": "Ce son ne peut pas être copié",
   "This sound cannot be read": "Ce son ne peut pas être lu",
   "Transform": "Transform",
-  "While held": "Tant que tenu"
+  "While held": "Tant qu’on appuie"
  }
 }
