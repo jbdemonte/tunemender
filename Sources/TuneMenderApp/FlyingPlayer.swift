@@ -22,7 +22,7 @@ final class FlyingPlayerController {
     let keyboard = QueueKeyboard()
 
     /// The size of the equaliser module, the same docked and free. Its height follows its content.
-    static let equaliserSize = NSSize(width: 470, height: 262)
+    static let equaliserSize = NSSize(width: 470, height: 296)
 
     private enum Defaults {
         static let reader = "flyingPlayerFrame"
@@ -1007,7 +1007,7 @@ struct FlyingPlayerView: View {
                     }.focusEffectDisabled() }
                 FlyingTitleButton(icon: "slider.vertical.3",
                                   help: visual.flyingEqualiser == .hidden ? L("Show the equaliser") : L("Hide the equaliser"),
-                                  tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .secondary) {
+                                  tint: player.heardEqualiser.enabled || !player.shaping.isNeutral ? .brand : .secondary) {
                     controller.toggleEqualiser()
                 }
                 .disabled(controller.isBlocked)

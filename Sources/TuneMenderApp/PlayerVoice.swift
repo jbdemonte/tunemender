@@ -120,6 +120,10 @@ final class PlayerEngine {
     private let night = appleEffect(kAudioUnitSubType_DynamicsProcessor)
     /// The sound of a room around the music.
     private let room = AVAudioUnitReverb()
+    /// A little of each side into the other, for headphones. Made in `init`, once registered.
+    private let crossfeed: AVAudioUnitEffect
+    /// The crossfeed as the audio thread reads it: the very box of the unit that was made.
+    private let crossfeedBox: CrossfeedBox
     /// The protection against distortion, the last effect before the master.
     private let limiter = appleEffect(kAudioUnitSubType_PeakLimiter)
     /// The last mixer before the main mixer: its pan is the balance of the player.
@@ -159,11 +163,16 @@ final class PlayerEngine {
     }
 
     private init() {
+        CrossfeedAudioUnit.register()
+        let unit = AVAudioUnitEffect(audioComponentDescription: CrossfeedAudioUnit.component)
+        crossfeed = unit
+        crossfeedBox = (unit.auAudioUnit as? CrossfeedAudioUnit)?.box ?? CrossfeedBox()
         engine.attach(input)
         engine.attach(timePitch)
         engine.attach(eq)
         engine.attach(night)
         engine.attach(room)
+        engine.attach(crossfeed)
         engine.attach(limiter)
         engine.attach(master)
         for (band, frequency) in zip(eq.bands, Equaliser.frequencies) {
@@ -194,15 +203,16 @@ final class PlayerEngine {
     // MARK: The graph
 
     /// The one place the mixer of the voices meets the main mixer, and the order of what happens
-    /// between them: speed and pitch, equaliser, night, room, protection, master.
+    /// between them: speed and pitch, equaliser, night, room, headphones, protection, master.
     private func wire() {
-        let nodes: [AVAudioNode] = [input, timePitch, eq, night, room, limiter, master]
+        let nodes: [AVAudioNode] = [input, timePitch, eq, night, room, crossfeed, limiter, master]
         for node in nodes { engine.disconnectNodeOutput(node) }
         engine.connect(input, to: timePitch, format: nil)
         engine.connect(timePitch, to: eq, format: nil)
         engine.connect(eq, to: night, format: nil)
         engine.connect(night, to: room, format: nil)
-        engine.connect(room, to: limiter, format: nil)
+        engine.connect(room, to: crossfeed, format: nil)
+        engine.connect(crossfeed, to: limiter, format: nil)
         engine.connect(limiter, to: master, format: nil)
         // The master reaches the main mixer in the format of the Mac, and the settings come back.
         var rate = engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
@@ -241,6 +251,10 @@ final class PlayerEngine {
         timePitch.bypass = shaping.speed == 1 && shaping.pitch == 0
         applyNight(shaping.night)
         applyRoom(shaping.room, previous: previous.room)
+        // Off, or mono (both sides are already the same sound), the node lets the samples through.
+        crossfeedBox.strength = shaping.headphones.crossfeed
+        crossfeedBox.active = shaping.headphones != .off && !shaping.mono
+        crossfeed.bypass = !crossfeedBox.active
         poseLimiter()
         updateLimiter()
     }

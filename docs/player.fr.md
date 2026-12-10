@@ -60,6 +60,12 @@ Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichie
 - Le bouton des scènes du lecteur ouvre un menu : scène dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de scène à glisser sur un autre écran.
 - **Détacher le lecteur** le sort de la fenêtre dans un module large et bas. Sa file se colle dessous ou à sa droite, flotte seule, ou se cache.
 
+## L'égaliseur
+
+Le bouton **Égaliseur** du lecteur, du grand lecteur et du lecteur détaché ouvre ses dix bandes et son préampli ; quand rien ne joue, le bouton **Égaliseur** de **Réglages › Son** ouvre les mêmes réglages. Monter une bande baisse d'autant le volume général, pour que rien ne sature. La courbe au-dessus des bandes montre leur réponse combinée, préampli compris.
+
+Quand un morceau d'un album joue, un interrupteur sous les bandes, **Garder ce réglage pour cet album**, range la courbe entendue pour cet album, dont le nom est écrit à côté. Elle revient d'elle-même à chacun de ses morceaux, et le mot **Réglage de l'album** le dit près du titre. Éteint, le réglage de l'album est oublié et les curseurs reviennent au réglage général, qu'un album ne modifie jamais. Rien n'est proposé pour un fichier ouvert du Finder qui ne nomme aucun album. Les réglages sont gardés dans `album-sound.json`, dans le dossier de l'application, et jamais dans la musique.
+
 ## Réglages
 
 Le son se règle dans **Réglages › Son** :
@@ -68,6 +74,7 @@ Le son se règle dans **Réglages › Son** :
 |---|---|
 | **Égaliseur** | Dix bandes et des préréglages (Plus de basses, Voix, Rock…). Monter une bande baisse d'autant le volume général, pour que rien ne sature. |
 | **Sortie son du lecteur** | Envoie le lecteur sur une carte son, une enceinte ou un casque pendant que le reste du Mac garde sa sortie. Si cette sortie est débranchée, la musique continue sur celle du système. |
+| **Casque** | **Doux** ou **Fort** : amène un peu de chaque côté dans l'autre, comme le font des enceintes. Pour les vieux disques dont les instruments sont très à gauche ou très à droite. Le son au centre garde son niveau. |
 | **Fondu entre les morceaux** | Arrêt, ou 1 à 12 secondes. **Pas dans un album** laisse les morceaux d'un même album enchaînés, comme sur le disque. |
 | **Égaliser le volume entre les morceaux** | Applique la correction enregistrée dans les fichiers (ReplayGain, R128 d'Opus, Sound Check). Un morceau sans correction est mesuré à sa première lecture, sur son propre son, et TuneMender garde la correction ; rien n'est écrit dans les fichiers. Une étiquette l'emporte toujours sur la mesure. Les morceaux forts sont baissés ; un morceau faible n'est jamais monté. |
 

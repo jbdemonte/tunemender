@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Nummers zonder volumetag worden gemeten bij de eerste keer afspelen. Er wordt niets in de bestanden geschreven.",
   "Resume long tracks where they were left": "Lange nummers hervatten waar ze waren gebleven",
   "Resumed at %@": "Hervat op %@",
-  "From the start": "Vanaf het begin"
+  "From the start": "Vanaf het begin",
+  "Keep this setting for this album": "Deze instelling bewaren voor dit album",
+  "Album setting": "Albuminstelling",
+  "Gentle": "Zacht",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brengt een beetje van elke kant in de andere, zoals luidsprekers doen. Voor oude platen met instrumenten helemaal links of rechts."
  }
 }

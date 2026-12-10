@@ -277,12 +277,18 @@ struct EqualiserPanel: View {
     static let note = L("Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.")
 
     private var isOn: Binding<Bool> {
-        Binding(get: { player.equaliser.enabled },
+        Binding(get: { player.heardEqualiser.enabled },
                 set: { on in
-                    var changed = player.equaliser
+                    var changed = player.heardEqualiser
                     changed.enabled = on
-                    player.setEqualiser(changed)
+                    player.setHeardEqualiser(changed)
                 })
+    }
+
+    /// On when the album of the track being played has its own setting.
+    private var albumSetting: Binding<Bool> {
+        Binding(get: { player.albumSettingActive },
+                set: { player.setAlbumSetting($0) })
     }
 
     var body: some View {
@@ -297,6 +303,13 @@ struct EqualiserPanel: View {
                 .labelsHidden()
                 .fixedSize()
                 .frame(minHeight: 28)
+                if player.albumSettingActive {
+                    Text(L("Album setting"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .accessibilityLabel(L("Album setting"))
+                }
                 if tab == .equaliser {
                     Toggle(L("On"), isOn: isOn)
                         .toggleStyle(.switch)
@@ -309,7 +322,7 @@ struct EqualiserPanel: View {
                         // Read whole in every language: the name of the preset gives way first.
                         .fixedSize()
                         .layoutPriority(1)
-                        .disabled(player.equaliser.isNeutral)
+                        .disabled(player.heardEqualiser.isNeutral)
                 } else {
                     Spacer(minLength: 8)
                     Button(L("Reset")) { resetShaping() }
@@ -317,37 +330,52 @@ struct EqualiserPanel: View {
                 }
             }
             if tab == .equaliser {
-                EqualiserBands(equaliser: player.equaliser, trackHeight: trackHeight, curveHeight: curveHeight,
+                EqualiserBands(equaliser: player.heardEqualiser, trackHeight: trackHeight, curveHeight: curveHeight,
                                preampHelp: showsNote ? nil : Self.note,
                                change: { index, gain in
-                                   var changed = player.equaliser
+                                   var changed = player.heardEqualiser
                                    changed.set(gain, band: index)
-                                   player.setEqualiser(changed)
+                                   player.setHeardEqualiser(changed)
                                },
                                changePreamp: { gain in
-                                   var changed = player.equaliser
+                                   var changed = player.heardEqualiser
                                    changed.setPreamp(gain)
-                                   player.setEqualiser(changed)
+                                   player.setHeardEqualiser(changed)
                                })
+                // The setting belongs to the album being played, or is forgotten for it.
+                if player.currentAlbumKey != nil {
+                    HStack(spacing: 8) {
+                        Toggle(L("Keep this setting for this album"), isOn: albumSetting)
+                            .toggleStyle(.switch)
+                            .fixedSize()
+                            .frame(minHeight: 28)
+                            .accessibilityLabel(L("Keep this setting for this album"))
+                        Text(player.albumName)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                }
             } else {
                 // Both faces reserve the same space for the curve, tracks and labels.
                 SoundShapingPanel(player: player, height: curveHeight + 6 + trackHeight + 30)
             }
             if showsNote {
-                Text(Self.note).font(.system(size: 11)).foregroundStyle(.secondary)
+                // The panel explains the side being shown: the equaliser, or the headphones.
+                Text(tab == .equaliser ? Self.note : SoundShapingPanel.headphonesHelp)
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .opacity(tab == .equaliser ? 1 : 0)
-                    .accessibilityHidden(tab == .sound)
             }
         }
         .focusEffectDisabled()
     }
 
     private func reset() {
-        var changed = player.equaliser
+        var changed = player.heardEqualiser
         changed.gains = Array(repeating: 0, count: Equaliser.frequencies.count)
         changed.setPreamp(0)
-        player.setEqualiser(changed)
+        player.setHeardEqualiser(changed)
     }
 
     /// Everything else back to neutral, the limiter on.
@@ -358,8 +386,8 @@ struct EqualiserPanel: View {
 
 // MARK: - The other ways to shape the sound
 
-/// Balance, mono, speed, pitch, night listening, room and protection, in two columns of compact
-/// rows as high as the bands of the equaliser.
+/// Balance, mono, speed, pitch, night listening, room, headphones and protection, in two columns of
+/// compact rows as high as the bands of the equaliser.
 struct SoundShapingPanel: View {
     @ObservedObject var player: Player
     /// The space occupied by the curve and bands on the other side of the panel.
@@ -367,9 +395,10 @@ struct SoundShapingPanel: View {
 
     private static let rowHeight: CGFloat = 28
     fileprivate static let nightHelp = L("Loud passages are turned down and quiet ones up, so that a low volume stays clear.")
+    fileprivate static let headphonesHelp = L("Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.")
 
-    /// What remains under three rows, including the space before the curve.
-    private var curveSide: CGFloat { min(64, height - 3 * (Self.rowHeight + 2)) }
+    /// What remains under four rows, including the space before the curve.
+    private var curveSide: CGFloat { min(64, height - 4 * (Self.rowHeight + 2)) }
 
     private func change(_ body: (inout SoundShaping) -> Void) {
         var shaped = player.shaping
@@ -412,6 +441,11 @@ struct SoundShapingPanel: View {
                 set: { value in change { $0.room = value } })
     }
 
+    private var headphones: Binding<SoundShaping.Headphones> {
+        Binding(get: { player.shaping.headphones },
+                set: { value in change { $0.headphones = value } })
+    }
+
     private func label(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 11))
@@ -431,6 +465,7 @@ struct SoundShapingPanel: View {
             VStack(alignment: .leading, spacing: 2) {
                 nightRow
                 roomRow
+                headphonesRow
                 limiterRow
                 if curveSide >= Self.rowHeight {
                     NightCurve(night: player.shaping.night)
@@ -552,6 +587,25 @@ struct SoundShapingPanel: View {
         .help(L("Adds the sound of a room around the music."))
     }
 
+    private var headphonesRow: some View {
+        HStack(spacing: 6) {
+            label(L("Headphones"))
+            Spacer(minLength: 4)
+            Picker("", selection: headphones) {
+                Text(L("Off")).tag(SoundShaping.Headphones.off)
+                Text(L("Gentle")).tag(SoundShaping.Headphones.light)
+                Text(L("Strong")).tag(SoundShaping.Headphones.strong)
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            .frame(minHeight: 28)
+            .accessibilityLabel(L("Headphones"))
+        }
+        .frame(height: Self.rowHeight)
+        .help(Self.headphonesHelp)
+    }
+
     private var limiterRow: some View {
         HStack(spacing: 6) {
             label(L("Protect from distortion"))
@@ -575,8 +629,8 @@ struct EqualiserPresetMenu: View {
     @State private var naming = false
 
     var body: some View {
-        let preset = player.equaliser.preset
-        let matches = player.equaliserPresets.matching(player.equaliser.gains)
+        let preset = player.heardEqualiser.preset
+        let matches = player.equaliserPresets.matching(player.heardEqualiser.gains)
         let currentSaved = preset == nil ? matches.first : nil
         Menu {
             ForEach(Equaliser.Preset.allCases, id: \.rawValue) { item in
@@ -625,15 +679,15 @@ struct EqualiserPresetMenu: View {
     }
 
     private func choose(_ preset: Equaliser.Preset) {
-        var changed = player.equaliser
+        var changed = player.heardEqualiser
         changed.gains = preset.gains
-        player.setEqualiser(changed)
+        player.setHeardEqualiser(changed)
     }
 
     private func choose(_ saved: EqualiserPresets.Saved) {
-        var changed = player.equaliser
+        var changed = player.heardEqualiser
         changed.gains = saved.gains
-        player.setEqualiser(changed)
+        player.setHeardEqualiser(changed)
     }
 }
 

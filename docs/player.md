@@ -78,6 +78,8 @@ The equaliser opens from the button beside the lyrics in the player, and from th
 
 The curve above the bands shows their combined response from 20 Hz to 20 kHz, including the preamp and before the automatic volume reduction.
 
+When a track of an album plays, a switch under the bands, **Keep this setting for this album**, keeps the curve being heard for that album, with the album's name beside it. It comes back by itself whenever one of the album's tracks plays, and **Album setting** then stands near the title of the panel. Turned off, the album's setting is forgotten and the sliders come back to the general one, which an album never changes. A file opened from the Finder that names no album is offered nothing. The settings are kept in `album-sound.json` in the app's folder, never in the music.
+
 When the queue is empty, the **Equaliser** button in **Settings → Sound** opens the same controls.
 
 ## Presets of your own
@@ -96,6 +98,7 @@ The **Sound** tab of the equaliser panel, in the window and in the detached modu
 | **Pitch** | Higher or lower, in semitones, without changing the speed. A double click goes back to the recorded pitch. |
 | **Night listening** | **Light** or **Strong**: loud passages are turned down and quiet ones up, so that a low volume stays clear. |
 | **Room** | Adds the sound of a small room, a large room or a concert hall around the music. |
+| **Headphones** | **Gentle** or **Strong**: brings a little of each side into the other, as speakers do. For old records with instruments far left or right. The sound in the middle keeps its level. |
 | **Protect from distortion** | Holds back the peaks that the equaliser or the preamp would push too far. It is on by default and only acts when something would distort. |
 
 The button of the equaliser is lit when the equaliser is on, or when one of these settings is at work.

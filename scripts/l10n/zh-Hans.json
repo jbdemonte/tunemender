@@ -1514,6 +1514,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "没有音量标签的曲目会在首次播放时测量。不会向文件写入任何内容。",
   "Resume long tracks where they were left": "从上次停下的位置继续播放长曲目",
   "Resumed at %@": "已从 %@ 继续",
-  "From the start": "从头开始"
+  "From the start": "从头开始",
+  "Keep this setting for this album": "为这张专辑保留此设置",
+  "Album setting": "专辑设置",
+  "Gentle": "轻柔",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "像音箱那样，把每一侧的声音少量混入另一侧。适合乐器偏在最左或最右的老唱片。"
  }
 }

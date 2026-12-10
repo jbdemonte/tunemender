@@ -50,6 +50,11 @@ final class Player: NSObject, ObservableObject {
     @Published var error: String?
     /// The equaliser of the player, kept from one launch to the next.
     @Published private(set) var equaliser = Equaliser.load()
+    /// The equaliser heard now: the setting of the album being played when it has one, else the
+    /// general one. The general setting is never changed by an album.
+    @Published private(set) var heardEqualiser = Equaliser()
+    /// True when the album of the track being played has a setting of its own.
+    @Published private(set) var albumSettingActive = false
     /// The other ways the player shapes the sound, kept from one launch to the next.
     @Published private(set) var shaping = SoundShaping.load()
     /// The curves saved under a name of their own, kept from one launch to the next.
@@ -196,16 +201,65 @@ final class Player: NSObject, ObservableObject {
         if keptLoop.end != nil { dropUpcoming() }
     }
 
-    /// Puts another equaliser on the player, at once: kept, shown, and heard while the track plays.
+    /// The key of the album the track being played belongs to; nil when it names no album.
+    var currentAlbumKey: String? { current?.albumKey }
+
+    /// The equaliser that track sounds with: its album's setting when it has one, else the general one.
+    private func equaliserHeard(for track: Track) -> Equaliser {
+        if let key = track.albumKey, let setting = albumSound.equaliser(for: key) { return setting }
+        return equaliser
+    }
+
+    /// Puts the general equaliser away. The album setting being played, if any, stays heard and is
+    /// never written over: the general one comes back with the next track that has no setting.
     /// Turning it on or off may change the player that sounds, which is then made again.
     func setEqualiser(_ new: Equaliser) {
         guard new != equaliser else { return }
-        let toggled = new.enabled != equaliser.enabled
         new.save()
         equaliser = new
-        Player.equaliserOn = new.enabled
-        PlayerEngine.shared.apply(new)
-        if toggled { engineChanged() }
+        if updateHeardEqualiser() { engineChanged() }
+    }
+
+    /// Puts a setting on the equaliser being heard: the album's when it has one, else the general one.
+    func setHeardEqualiser(_ new: Equaliser) {
+        guard new != heardEqualiser else { return }
+        if let key = currentAlbumKey, albumSound.equaliser(for: key) != nil {
+            albumSound.set(new, for: key)
+            if updateHeardEqualiser() { engineChanged() }
+        } else {
+            setEqualiser(new)
+        }
+    }
+
+    /// Keeps the setting being heard for the album being played, or forgets it and comes back to the
+    /// general setting.
+    func setAlbumSetting(_ on: Bool) {
+        guard let key = currentAlbumKey else { return }
+        if on {
+            guard albumSound.equaliser(for: key) == nil else { return }
+            albumSound.set(heardEqualiser, for: key)
+        } else {
+            guard albumSound.equaliser(for: key) != nil else { return }
+            albumSound.forget(key)
+        }
+        if updateHeardEqualiser() { engineChanged() }
+    }
+
+    /// Reads the setting the track being played must be heard with, applies it, and says whether the
+    /// player that sounds has to be made again.
+    @discardableResult
+    private func updateHeardEqualiser() -> Bool {
+        let usedEngine = Player.usesEngine
+        let setting = currentAlbumKey.flatMap { albumSound.equaliser(for: $0) }
+        let active = setting != nil
+        if albumSettingActive != active { albumSettingActive = active }
+        let wanted = setting ?? equaliser
+        Player.equaliserOn = wanted.enabled
+        if wanted != heardEqualiser {
+            heardEqualiser = wanted
+            PlayerEngine.shared.apply(wanted)
+        }
+        return Player.usesEngine != usedEngine
     }
 
     /// Puts other ways to shape the sound on the player, at once: kept, shown, and heard while the
@@ -237,7 +291,7 @@ final class Player: NSObject, ObservableObject {
     @discardableResult
     func saveEqualiserPreset(named name: String) -> Bool {
         var presets = equaliserPresets
-        guard presets.save(name, gains: equaliser.gains) != nil else { return false }
+        guard presets.save(name, gains: heardEqualiser.gains) != nil else { return false }
         equaliserPresets = presets
         presets.save()
         return true
@@ -336,7 +390,7 @@ final class Player: NSObject, ObservableObject {
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
-    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom)) preamp \(String(format: "%.2f", equaliser.preamp)) shaping \(String(format: "%.2f", shaping.balance)) mono \(shaping.mono ? 1 : 0) speed \(String(format: "%.2f", shaping.speed)) pitch \(String(format: "%.1f", shaping.pitch)) night \(shaping.night.rawValue) room \(shaping.room.rawValue) limiter \(shaping.limiter ? 1 : 0)" }
+    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(heardEqualiser.enabled ? "on" : "off") headroom \(String(format: "%.2f", heardEqualiser.headroom)) preamp \(String(format: "%.2f", heardEqualiser.preamp)) shaping \(String(format: "%.2f", shaping.balance)) mono \(shaping.mono ? 1 : 0) speed \(String(format: "%.2f", shaping.speed)) pitch \(String(format: "%.1f", shaping.pitch)) night \(shaping.night.rawValue) room \(shaping.room.rawValue) headphones \(shaping.headphones.rawValue) limiter \(shaping.limiter ? 1 : 0)" }
     /// The place kept for the track being played: its name and seconds, or "none".
     var debugResume: String {
         guard let track = current else { return "none" }
@@ -378,6 +432,8 @@ final class Player: NSObject, ObservableObject {
     private var fileKeys: [String: String] = [:]
     /// The corrections measured by TuneMender itself, kept from one launch to the next.
     private let loudness = LoudnessStore(file: LoudnessStore.file(in: LibraryIndex.supportDirectory))
+    /// The equaliser settings kept for albums, kept from one launch to the next.
+    private let albumSound = AlbumSound(file: AlbumSound.file(in: LibraryIndex.supportDirectory))
     private let resumeStore = ResumeStore(file: ResumeStore.file(in: LibraryIndex.supportDirectory))
     /// The one measure under way, and the tracks that wait for their turn. One at a time.
     private var measuring: (track: Track, key: String, task: Task<LoudnessMeasure.Result?, Never>)?
@@ -429,6 +485,7 @@ final class Player: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        heardEqualiser = equaliser
         Player.equaliserOn = equaliser.enabled
         Player.shapingOn = !shaping.isNeutral
         visual.player = self
@@ -619,7 +676,10 @@ final class Player: NSObject, ObservableObject {
         let merged = OpenedFiles.enriched(old, title: track.title, artist: track.artist, album: track.album,
                                           lengthMilliseconds: track.lengthMilliseconds, fileSize: track.fileSize)
         lineup.refresh(merged)
-        if isCurrent(track) { refreshAlbum() }
+        if isCurrent(track) {
+            refreshAlbum()
+            updateHeardEqualiser()
+        }
     }
 
     // MARK: The queue, changed while it plays
@@ -895,6 +955,7 @@ final class Player: NSObject, ObservableObject {
         keepResumePlace()
         resumeStore.flush()
         loudness.flush()
+        albumSound.flush()
     }
 
     private func showResumeNotice(_ seconds: Double, key: String) {
@@ -924,6 +985,8 @@ final class Player: NSObject, ObservableObject {
         lineup.select(newIndex)
         successor = lineup.next(repeatAll: again == .all)
         refreshAlbum()
+        // The track begins with the setting of its album, when that album has one.
+        updateHeardEqualiser()
         request += 1
         let track = queue[newIndex]
         let url = track.url
@@ -1231,6 +1294,8 @@ final class Player: NSObject, ObservableObject {
         countedListen = false
         audio = player
         playingTrack = current
+        // A track that begins is heard with the setting of its album, when that album has one.
+        updateHeardEqualiser()
         audioGain = gain
         // A CUE track is shown with its own length, not with the length of the file it comes from.
         duration = current?.cue.map { Double($0.milliseconds) / 1000 } ?? player.duration
@@ -1306,6 +1371,9 @@ final class Player: NSObject, ObservableObject {
         let gain = effectiveGain(for: track)
         // The correction is normally read with the neighbour; a track toggled in later may lack it.
         let uncorrected = Player.evensVolume && gains[track.trackKey] == nil
+        // The next track's voice must be the engine's when its album has a setting, even while the
+        // one playing still is not; the setting itself is put on when the next track begins.
+        Player.equaliserOn = equaliserHeard(for: track).enabled
         let player: PlayerVoice
         do {
             player = try make(reading, data: data, piped: ready, gain: gain)
@@ -1753,6 +1821,8 @@ final class Player: NSObject, ObservableObject {
         isPlaying = false
         position = 0
         duration = 0
+        // Nothing plays: the equaliser comes back to the general setting.
+        updateHeardEqualiser()
     }
 
     private func startTimer() {
@@ -1873,6 +1943,8 @@ final class Player: NSObject, ObservableObject {
             }
         }
         refreshAlbum()
+        // Another passage is another track: its album may bring its own setting.
+        updateHeardEqualiser()
         // The next track after this passage, and the one to prepare for its end.
         updateSuccessor()
     }
@@ -2334,7 +2406,7 @@ struct EqualiserButton: View {
             if showsLabel {
                 Button(L("Equaliser")) { shown = true }
             } else {
-                PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .primary, help: L("Equaliser")) {
+                PlayerButton(icon: "slider.vertical.3", side: side, tint: player.heardEqualiser.enabled || !player.shaping.isNeutral ? .brand : .primary, help: L("Equaliser")) {
                     shown = true
                 }
             }

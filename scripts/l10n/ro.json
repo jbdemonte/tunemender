@@ -1576,6 +1576,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Piesele fără etichetă de volum sunt măsurate la prima redare. Nu se scrie nimic în fișiere.",
   "Resume long tracks where they were left": "Reia piesele lungi de unde au rămas",
   "Resumed at %@": "Reluat de la %@",
-  "From the start": "De la început"
+  "From the start": "De la început",
+  "Keep this setting for this album": "Păstrează acest reglaj pentru acest album",
+  "Album setting": "Reglajul albumului",
+  "Gentle": "Ușor",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Aduce puțin din fiecare parte în cealaltă, cum fac boxele. Pentru discuri vechi cu instrumente complet în stânga sau în dreapta."
  }
 }

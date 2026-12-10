@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Spor uten volumtagg måles første gang de spilles. Ingenting skrives i filene.",
   "Resume long tracks where they were left": "Gjenoppta lange spor der de ble forlatt",
   "Resumed at %@": "Gjenopptatt ved %@",
-  "From the start": "Fra begynnelsen"
+  "From the start": "Fra begynnelsen",
+  "Keep this setting for this album": "Behold denne innstillingen for dette albumet",
+  "Album setting": "Albuminnstilling",
+  "Gentle": "Mild",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blander litt av hver side inn i den andre, slik høyttalere gjør. For gamle plater med instrumenter helt til venstre eller høyre."
  }
 }

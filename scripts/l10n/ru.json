@@ -1607,6 +1607,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Треки без метки громкости измеряются при первом воспроизведении. В файлы ничего не записывается.",
   "Resume long tracks where they were left": "Продолжать длинные треки с места остановки",
   "Resumed at %@": "Продолжено с %@",
-  "From the start": "С начала"
+  "From the start": "С начала",
+  "Keep this setting for this album": "Сохранить эту настройку для этого альбома",
+  "Album setting": "Настройка альбома",
+  "Gentle": "Мягко",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Добавляет немного каждой стороны в другую, как это делают колонки. Для старых записей, где инструменты звучат только слева или справа."
  }
 }

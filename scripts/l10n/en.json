@@ -517,6 +517,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.",
   "Resume long tracks where they were left": "Resume long tracks where they were left",
   "Resumed at %@": "Resumed at %@",
-  "From the start": "From the start"
+  "From the start": "From the start",
+  "Keep this setting for this album": "Keep this setting for this album",
+  "Album setting": "Album setting",
+  "Gentle": "Gentle",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right."
  }
 }

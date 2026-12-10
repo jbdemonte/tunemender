@@ -569,8 +569,8 @@ struct SoundSettings: View {
                 // and the sound shaping are played by TuneMender's engine alone: shown off and
                 // left alone while one of them is at work.
                 Toggle(L("Use the player of macOS instead"),
-                       isOn: Binding(get: { usesSystem && !player.equaliser.enabled && player.shaping.isNeutral }, set: { usesSystem = $0 }))
-                    .disabled(player.equaliser.enabled || !player.shaping.isNeutral)
+                       isOn: Binding(get: { usesSystem && !player.heardEqualiser.enabled && player.shaping.isNeutral }, set: { usesSystem = $0 }))
+                    .disabled(player.heardEqualiser.enabled || !player.shaping.isNeutral)
                     .onChange(of: usesSystem) { _, _ in player.engineChanged() }
                 note(L("TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine."))
             }

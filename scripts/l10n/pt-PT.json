@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "As faixas sem etiqueta de volume são medidas na primeira vez que tocam. Nada é escrito nos ficheiros.",
   "Resume long tracks where they were left": "Retomar faixas longas onde ficaram",
   "Resumed at %@": "Retomado em %@",
-  "From the start": "Do início"
+  "From the start": "Do início",
+  "Keep this setting for this album": "Manter este ajuste para este álbum",
+  "Album setting": "Ajuste do álbum",
+  "Gentle": "Suave",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Leva um pouco de cada lado para o outro, como fazem as colunas. Para discos antigos com instrumentos muito à esquerda ou à direita."
  }
 }

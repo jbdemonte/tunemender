@@ -1607,6 +1607,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Skladby bez značky hlasitosti se změří při prvním přehrání. Do souborů se nic nezapisuje.",
   "Resume long tracks where they were left": "Pokračovat v dlouhých skladbách tam, kde skončily",
   "Resumed at %@": "Pokračuje se od %@",
-  "From the start": "Od začátku"
+  "From the start": "Od začátku",
+  "Keep this setting for this album": "Ponechat toto nastavení pro toto album",
+  "Album setting": "Nastavení alba",
+  "Gentle": "Jemné",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Přimíchá trochu každé strany do druhé, jako to dělají reproduktory. Pro staré nahrávky s nástroji úplně vlevo nebo vpravo."
  }
 }

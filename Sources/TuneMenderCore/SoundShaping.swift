@@ -17,6 +17,8 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     }
     public var night: Night
     public var room: Room
+    /// A little of each side brought into the other, for headphones. Off by default.
+    public var headphones: Headphones
     /// True by default: it only acts on what would distort.
     public var limiter: Bool
 
@@ -43,6 +45,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
         }
     }
     public enum Room: String, Codable, CaseIterable, Sendable { case off, small, large, hall }
+    public enum Headphones: String, Codable, CaseIterable, Sendable { case off, light, strong }
 
     /// Where the shaping is kept in the defaults.
     private static let key = "playerSoundShaping"
@@ -54,12 +57,13 @@ public struct SoundShaping: Codable, Equatable, Sendable {
         pitch = 0
         night = .off
         room = .off
+        headphones = .off
         limiter = true
     }
 
     /// Nothing here changes the sound (the limiter alone does not count).
     public var isNeutral: Bool {
-        balance == 0 && !mono && speed == 1 && pitch == 0 && night == .off && room == .off
+        balance == 0 && !mono && speed == 1 && pitch == 0 && night == .off && room == .off && headphones == .off
     }
 
     /// The gains of the left and right sides for this balance: (1, 1) in the middle; turning right
@@ -97,11 +101,11 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     // MARK: The file
 
     private enum CodingKeys: String, CodingKey {
-        case balance, mono, speed, pitch, night, room, limiter
+        case balance, mono, speed, pitch, night, room, headphones, limiter
     }
 
     /// Tolerant: an absent field takes its default, every value is fitted, an unknown name for the
-    /// night or the room is off, and a field of the wrong kind is left at its default.
+    /// night, the room or the headphones is off, and a field of the wrong kind is left at its default.
     public init(from decoder: Decoder) throws {
         self.init()
         guard let container = try? decoder.container(keyedBy: CodingKeys.self) else { return }
@@ -123,6 +127,9 @@ public struct SoundShaping: Codable, Equatable, Sendable {
         if let value = try? container.decodeIfPresent(Room.self, forKey: .room) {
             room = value
         }
+        if let value = try? container.decodeIfPresent(Headphones.self, forKey: .headphones) {
+            headphones = value
+        }
         if let value = try? container.decodeIfPresent(Bool.self, forKey: .limiter) {
             limiter = value
         }
@@ -136,6 +143,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
         try container.encode(pitch, forKey: .pitch)
         try container.encode(night, forKey: .night)
         try container.encode(room, forKey: .room)
+        try container.encode(headphones, forKey: .headphones)
         try container.encode(limiter, forKey: .limiter)
     }
 
@@ -149,5 +157,16 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     public func save(to defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(self) else { return }
         defaults.set(data, forKey: Self.key)
+    }
+}
+
+extension SoundShaping.Headphones {
+    /// The degree the crossfeed is set to.
+    public var crossfeed: Crossfeed.Strength {
+        switch self {
+        case .off: return .off
+        case .light: return .light
+        case .strong: return .strong
+        }
     }
 }

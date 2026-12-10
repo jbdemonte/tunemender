@@ -145,8 +145,26 @@ enum DebugScript {
                 } else {
                     print("DO unknown preset \(value)")
                 }
+            case "albumsound.keep":
+                // "albumsound.keep:1" keeps the setting heard for the album being played; "0" forgets it.
+                player.setAlbumSetting(value == "1")
+            case "albumsound.preamp":
+                // "albumsound.preamp:-12": the preamp of the setting being heard, the album's when it has one.
+                if let gain = Double(value) {
+                    var equaliser = player.heardEqualiser
+                    equaliser.setPreamp(gain)
+                    equaliser.enabled = true
+                    player.setHeardEqualiser(equaliser)
+                }
+            case "albumsound.print":
+                // The setting heard, the album it belongs to, and the gains of the equaliser.
+                let heard = player.heardEqualiser
+                let source = player.albumSettingActive ? "album" : "general"
+                let key = player.currentAlbumKey ?? "-"
+                let gains = heard.gains.map { String(format: "%.1f", $0) }.joined(separator: ",")
+                print("DO albumsound \(source) key \(key) enabled \(heard.enabled ? 1 : 0) preamp \(String(format: "%.1f", heard.preamp)) gains [\(gains)]")
             case "shape":
-                // "shape:balance=-0.5", "shape:mono=1", "shape:night=light", "shape:reset".
+                // "shape:balance=-0.5", "shape:mono=1", "shape:night=light", "shape:headphones=light", "shape:reset".
                 if value.lowercased() == "reset" {
                     player.setShaping(SoundShaping())
                 } else {
@@ -168,6 +186,8 @@ enum DebugScript {
                             if let night = SoundShaping.Night(rawValue: raw.lowercased()) { changed.night = night } else { known = false }
                         case "room":
                             if let room = SoundShaping.Room(rawValue: raw.lowercased()) { changed.room = room } else { known = false }
+                        case "headphones":
+                            if let headphones = SoundShaping.Headphones(rawValue: raw.lowercased()) { changed.headphones = headphones } else { known = false }
                         case "limiter":
                             if let flag = DebugScript.flag(raw) { changed.limiter = flag } else { known = false }
                         default:

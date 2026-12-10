@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Titel ohne Lautstärke-Tag werden beim ersten Abspielen gemessen. In die Dateien wird nichts geschrieben.",
   "Resume long tracks where they were left": "Lange Titel dort fortsetzen, wo sie verlassen wurden",
   "Resumed at %@": "Fortgesetzt bei %@",
-  "From the start": "Von Anfang an"
+  "From the start": "Von Anfang an",
+  "Keep this setting for this album": "Diese Einstellung für dieses Album behalten",
+  "Album setting": "Album-Einstellung",
+  "Gentle": "Sanft",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Mischt ein wenig von jeder Seite in die andere, wie es Lautsprecher tun. Für alte Aufnahmen mit Instrumenten ganz links oder rechts."
  }
 }

@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Τα κομμάτια χωρίς ετικέτα έντασης μετριούνται την πρώτη φορά που παίζουν. Τίποτα δεν γράφεται στα αρχεία.",
   "Resume long tracks where they were left": "Συνέχιση των μεγάλων κομματιών από εκεί που έμειναν",
   "Resumed at %@": "Συνέχεια από %@",
-  "From the start": "Από την αρχή"
+  "From the start": "Από την αρχή",
+  "Keep this setting for this album": "Διατήρηση αυτής της ρύθμισης για αυτό το άλμπουμ",
+  "Album setting": "Ρύθμιση άλμπουμ",
+  "Gentle": "Ήπιο",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Φέρνει λίγο από κάθε πλευρά στην άλλη, όπως κάνουν τα ηχεία. Για παλιούς δίσκους με όργανα τέρμα αριστερά ή δεξιά."
  }
 }

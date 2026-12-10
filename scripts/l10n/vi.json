@@ -1514,6 +1514,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Các bài không có thẻ âm lượng được đo ở lần phát đầu tiên. Không ghi gì vào tệp.",
   "Resume long tracks where they were left": "Phát tiếp các bài dài từ chỗ đã dừng",
   "Resumed at %@": "Phát tiếp từ %@",
-  "From the start": "Từ đầu"
+  "From the start": "Từ đầu",
+  "Keep this setting for this album": "Giữ thiết lập này cho album này",
+  "Album setting": "Thiết lập của album",
+  "Gentle": "Nhẹ",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Đưa một chút âm thanh của mỗi bên sang bên kia, như loa vẫn làm. Dành cho các bản thu cũ có nhạc cụ lệch hẳn sang trái hoặc phải."
  }
 }

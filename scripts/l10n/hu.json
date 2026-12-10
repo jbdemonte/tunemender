@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "A hangerőcímke nélküli számokat az első lejátszáskor méri meg. A fájlokba semmi sem kerül.",
   "Resume long tracks where they were left": "Hosszú számok folytatása ott, ahol abbamaradtak",
   "Resumed at %@": "Folytatva innen: %@",
-  "From the start": "Az elejétől"
+  "From the start": "Az elejétől",
+  "Keep this setting for this album": "Beállítás megtartása ehhez az albumhoz",
+  "Album setting": "Albumbeállítás",
+  "Gentle": "Enyhe",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Mindkét oldalból átvisz egy keveset a másikba, ahogy a hangfalak teszik. Régi lemezekhez, ahol a hangszerek teljesen balra vagy jobbra szólnak."
  }
 }

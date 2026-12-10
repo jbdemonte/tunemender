@@ -18,6 +18,7 @@ final class SoundShapingTests: XCTestCase {
         XCTAssertEqual(shaping.pitch, 0)
         XCTAssertEqual(shaping.night, .off)
         XCTAssertEqual(shaping.room, .off)
+        XCTAssertEqual(shaping.headphones, .off)
         XCTAssertTrue(shaping.limiter)
         XCTAssertTrue(shaping.isNeutral)
         XCTAssertEqual(shaping.sides.left, 1)
@@ -181,6 +182,10 @@ final class SoundShapingTests: XCTestCase {
         room.room = .small
         XCTAssertFalse(room.isNeutral)
 
+        var headphones = SoundShaping()
+        headphones.headphones = .light
+        XCTAssertFalse(headphones.isNeutral)
+
         var limiter = SoundShaping()
         limiter.limiter = false
         XCTAssertTrue(limiter.isNeutral)
@@ -196,6 +201,7 @@ final class SoundShapingTests: XCTestCase {
         shaping.pitch = -3.5
         shaping.night = .strong
         shaping.room = .hall
+        shaping.headphones = .light
         shaping.limiter = false
         let copy = try JSONDecoder().decode(SoundShaping.self, from: JSONEncoder().encode(shaping))
         XCTAssertEqual(copy, shaping)
@@ -216,6 +222,7 @@ final class SoundShapingTests: XCTestCase {
         XCTAssertEqual(shaping.room, .hall)
         XCTAssertEqual(shaping.speed, 1)
         XCTAssertEqual(shaping.pitch, 0)
+        XCTAssertEqual(shaping.headphones, .off)
         XCTAssertFalse(shaping.mono)
         XCTAssertTrue(shaping.limiter)
     }
@@ -229,19 +236,21 @@ final class SoundShapingTests: XCTestCase {
         XCTAssertFalse(shaping.limiter)
     }
 
-    func testAnUnknownNightOrRoomIsOff() throws {
-        let json = #"{"night":"storm","room":"attic"}"#
+    func testAnUnknownNightRoomOrHeadphonesIsOff() throws {
+        let json = #"{"night":"storm","room":"attic","headphones":"heavy"}"#
         let shaping = try JSONDecoder().decode(SoundShaping.self, from: Data(json.utf8))
         XCTAssertEqual(shaping.night, .off)
         XCTAssertEqual(shaping.room, .off)
+        XCTAssertEqual(shaping.headphones, .off)
     }
 
     func testAFieldOfTheWrongKindKeepsItsDefault() throws {
-        let json = #"{"mono":"yes","balance":"loud","night":4}"#
+        let json = #"{"mono":"yes","balance":"loud","night":4,"headphones":2}"#
         let shaping = try JSONDecoder().decode(SoundShaping.self, from: Data(json.utf8))
         XCTAssertFalse(shaping.mono)
         XCTAssertEqual(shaping.balance, 0)
         XCTAssertEqual(shaping.night, .off)
+        XCTAssertEqual(shaping.headphones, .off)
     }
 
     func testLoadWithoutSavedValueGivesTheDefault() {
@@ -263,6 +272,7 @@ final class SoundShapingTests: XCTestCase {
         shaping.pitch = 4.5
         shaping.night = .strong
         shaping.room = .small
+        shaping.headphones = .strong
         shaping.limiter = false
         shaping.save(to: defaults)
         XCTAssertEqual(SoundShaping.load(defaults), shaping)

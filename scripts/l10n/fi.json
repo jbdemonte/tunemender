@@ -1545,6 +1545,10 @@
   "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Kappaleet, joissa ei ole äänenvoimakkuustunnistetta, mitataan ensimmäisellä toistokerralla. Tiedostoihin ei kirjoiteta mitään.",
   "Resume long tracks where they were left": "Jatka pitkiä kappaleita siitä, mihin ne jäivät",
   "Resumed at %@": "Jatkettu kohdasta %@",
-  "From the start": "Alusta"
+  "From the start": "Alusta",
+  "Keep this setting for this album": "Säilytä tämä asetus tälle albumille",
+  "Album setting": "Albumin asetus",
+  "Gentle": "Kevyt",
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Tuo hieman kummastakin puolesta toiseen, kuten kaiuttimet tekevät. Vanhoille levyille, joissa soittimet ovat aivan vasemmalla tai oikealla."
  }
 }
