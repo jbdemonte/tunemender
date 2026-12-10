@@ -36,9 +36,10 @@ to rest, **Reset** does so for all of them, smoothly.
 
 ## Finding music
 
-Under the decks, **Music** is a table: cover, title, artist, album, BPM, length, and where the
-track stands (on a deck, in a list, already played). On the left, where to look: the whole
-collection, an album, an artist, a genre, a playlist, or what was **already played**.
+Under the decks, **Music** is a table: cover, title, artist, album, a note and its colour, BPM,
+key, length, and where the track stands (on a deck, in a list, already played). On the left,
+where to look: **Prepared**, the whole collection, an album, an artist, a genre, a playlist, or
+what was **already played**.
 
 - Type a few letters in the search (`⌘F`).
 - Click the name of a column to sort.
@@ -47,16 +48,29 @@ collection, an album, an artist, a genre, a playlist, or what was **already play
   or `⇧` click takes several rows: dragged, they go together.
 - From the keyboard: `↑` `↓` walk through, `⇧←` and `⇧→` put on A or B, `↩` adds to what plays
   next.
-- **Find the tempos** reads the tracks listed (500 at most) to fill the BPM column ahead of
-  time. Without it, a tempo is found when its track reaches a deck.
+- Right-click a row to write a **note** (80 letters) and a **colour** for the track. They stay in
+  the booth, in its own folder, and are never written into the music.
+- **Prepared** at the top of the left column is the list made ready before the evening: drop
+  tracks on it, reorder them from their right-click menu. It is kept for the next launch, unless
+  “Keep the lists between sessions” is off.
+- **Find tempos and keys** reads the tracks listed (500 at most) to fill the BPM and Key columns
+  ahead of time. Without it, a tempo and a key are found when the track reaches a deck.
+- Click the **Key** column to sort by the Camelot wheel. A key badge is full when the track mixes
+  with the key of the deck the room hears, and outlined otherwise.
+- The filter beside the search keeps tracks within **6 % of the tempo of deck A or B**, in
+  **compatible keys**, or both. Both together are **Goes well next**: compatible keys first, then
+  the closest tempo, with the tracks already played dimmed.
 
 A deck the room hears is protected: hold Option to replace its track.
 
 On each side, **Up next on A** and **Up next on B** are the queues of the decks: drop tracks
 there, reorder them by dragging, fold them away to leave room for the table. The arrow at the
-head of a list says whether the next track starts by itself.
+head of a list says whether the next track starts by itself. Both queues come back at the next
+launch, like the Prepared list, unless “Keep the lists between sessions” is off.
 
-The decks play MP3, M4A, FLAC and WAV.
+The decks play everything the player reads: MP3, M4A, FLAC, WAV, AIFF, CAF and M4B, and, through
+the ffmpeg TuneMender uses, Ogg, Opus, WMA, Monkey's Audio, WavPack, console music and tracker
+modules. Without ffmpeg those files stay greyed, with the reason under the pointer.
 
 ## Going to the next track
 
@@ -84,8 +98,12 @@ you if nothing is ready to follow.
   the trackpad, to scratch.
 - **Tempo**: the slider, down is faster. **+** and **−** (Advanced) push the track or hold it
   back for as long as they are pressed.
-- **The tempo of a track** is found the first time it is loaded, then kept. If it is read twice
-  too fast or too slow, or if the beats fall beside the kick, right-click the tempo.
+- **Tap** (Advanced) reads a tempo from taps: four are enough, the last eight are averaged, and
+  **Keep** gives the track the tempo found, on the beat where its first beat already sits.
+- **The tempo of a track** is found the first time it is loaded, then kept, with its cue point,
+  its marks and its key. If it is read twice too fast or too slow, or if the beats fall beside
+  the kick, right-click the tempo: the correction is kept too. The same menu moves the grid by
+  10 ms a click, or 1 ms with Shift held.
 - **Sync** takes the tempo of the other deck. The button says where things stand: “Same tempo”
   when the speeds match, “In step” when the beats fall together too. While it is lit the deck
   is kept on the beat of the other one: it is played a touch faster or slower, never more than
@@ -96,12 +114,47 @@ you if nothing is ready to follow.
 - Under the title, small labels say what the deck is doing: playing, **in the room** (told from
   what is set: it plays, and its volume and the crossfader let it through), up next. With headphones set up,
   the **Room** and **Headphones** switches sit on the same line and show where the deck is sent.
-- In Advanced: **Marks 1 to 4**, **Loop** with **½** and **2×**, **Key lock** (notes keep their
-  pitch when the tempo changes), reverse, **Brake** and **Spin**.
+- In Advanced: **Marks 1 to 8** in two rows of four, the automatic **Loop** with its row of
+  lengths from 1/8 to 32 beats and the arrow that brings back the last loop, manual **In**,
+  **Out**, **Exit / Reloop**, beat jumps, **Slip**, held loop rolls, **Key lock** (notes keep
+  their pitch when the tempo changes), the **key shift** of ±6 semitones with **Match key**,
+  reverse, **Brake** and **Spin**.
+- Right-click a mark to **name it** (24 letters) or **remove it**. The cue point, the marks, the
+  last loop and the key stay with the track from one session to the next.
 
 The two strips at the top show both tracks sliding under a fixed line, lows, mids and highs each
 in their colour, with the beats and the number of each bar: line the beats of one up with those
 of the other. The magnifiers show from 4 to 16 seconds.
+
+## Marks, loops and jumps
+
+**Quantize** (Advanced, on by default) makes marks, loops and beat jumps land on the nearest
+beat when the tempo of the track is known. It is one switch for the whole booth.
+
+A loop can be made by hand: **In** sets its start, **Out** its end and starts it. **Exit /
+Reloop** lets it go where the track is, or, with no loop going, brings the last manual loop back.
+The automatic loop lasts as many beats as the size lit in its row, from one eighth to thirty-two.
+
+**◀** and **▶** jump by 1, 2, 4, 8, 16 or 32 beats, chosen in the menu between them; a jump
+always lands on the grid, and inside a loop it moves the loop with it.
+
+**Slip** lets the track go on silently while a loop, a scratch, reverse or a brake holds the
+sound: let go, and it is found where it would have played. Held backwards with Slip, it is a
+censor. The four **Roll** buttons loop a quarter, half, one or two beats for as long as they are
+held, with Slip by default.
+
+## Keys
+
+A key is written on the **Camelot wheel** (`8A`, `8B`…) by default, in notes (`Am`, `C`) or both,
+as chosen in the settings of the booth. Two keys mix well when they are the same key, neighbours
+on the wheel in the same mode, or the same number in the other mode. The key badge of a deck and
+of the music table follows that rule: full when the two mix, outlined when they do not.
+
+The **key shift** moves the notes of one deck by up to six semitones without changing its tempo,
+with the same grains as Key lock; moving it lights Key lock. **Match key** takes the smallest
+shift of two semitones at most that makes the deck mix with the other one, and does nothing when
+there is none. The compatibility shown also takes into account the other deck's key shift and,
+while Key lock is off, its tempo: a track played 6 % faster is one semitone higher.
 
 ## The mixer
 
@@ -115,6 +168,16 @@ ten times finer. Nothing moves by accident: a plain click on a knob changes noth
 beside the cap of a fader does not make it jump, and the wheel of the mouse only acts once the
 pointer has rested on the control.
 
+## Levels
+
+The booth evens out the level of the tracks. A track's correction is read from its tags when they
+carry one (ReplayGain, R128, the Sound Check of iTunes); without a tag, the level is measured on
+the sound read for the booth: a gated RMS over 400 ms blocks, aiming at −14 LUFS, which is an
+approximation and is documented as one. The correction is kept with the track's sheet, within
+±12 dB, and shows under the **Gain** knob. That knob stays yours: at the middle it adds nothing.
+The meters of a deck show the level after both of them. The setting **Even out the level of the
+tracks** turns all of this off, and is on by default.
+
 ## Headphones
 
 To hear a track before the room does, the Mac needs **a second sound output**: a screen with
@@ -125,6 +188,10 @@ the room: both, either one, or neither. Put the loudspeaker out to hear a track 
 headphones alone; **Mix to** that deck lights it again. **Cue/Mix** (Advanced) goes
 from what is pre-listened to what the room hears. Wireless outputs play late: too late to
 beat-match by ear.
+
+With one output only, **Split cue** (off by default) sends the room in mono to the left and the
+pre-listening in mono to the right: a cable in Y does the rest. It is ignored as soon as a second
+output is chosen.
 
 ## Effects and microphone
 
@@ -142,20 +209,36 @@ The **Screens** tab shows every panel, live and small. Open one on any screen, i
 full screen, choose its scene, let it change by itself, send it to black and bring it back.
 Nothing shows on a projected screen but its scene.
 
+## Already played
+
+**Already played** is kept evening after evening in the booth's own folder: one evening runs until
+more than two hours pass without a track in the room, and the last sixty are kept. Each play says
+when it entered the room and how long it was heard there, and on which deck.
+
+Choose an evening at the top of the list. **Save as a playlist** makes a playlist of its tracks in
+the order they played. **Export the track list…** writes a text file, one `HH:MM  Artist — Title`
+line per play, and a `.cue` sheet beside it when that evening was recorded, with each track's time
+counted from the start of the recording.
+
 ## Recording
 
-**Rec** writes what the room hears, voice included, to an M4A or WAV file of your choice.
+**Rec** writes what the room hears, voice included, to an M4A, WAV or FLAC file of your choice
+(when macOS can write it). When it stops, a text file and a cue sheet of the same name are
+written beside it, with the moment each track became audible in the room; a setting turns them
+off.
 
 ## The settings of the booth
 
 The button with sliders, at the top right, holds what is set once:
 
-- **Sound**: the output of the room, that of the headphones, the microphone.
+- **Sound**: the output of the room, that of the headphones, split cue on one output, the
+  microphone, the level of the tracks evened out, and the track list written beside a recording.
 - **Decks**: record or CD player for each (a record takes a moment to start and to stop; the rim
   of a CD wheel pushes or holds back, its top scratches), the range of the tempo (±6 to ±50 %),
-  the crossfader fading or cutting.
+  the crossfader fading or cutting, Quantize, and keeping the lists between sessions.
 - **Auto mix**: the length of a transition, in beats.
-- **Look**: the skin, the size (compact, 100, 125 or 150 %), the hints.
+- **Look**: the skin, the size (compact, 100, 125 or 150 %), the way keys are written (Camelot,
+  notes or both), the hints.
 
 ## Keys
 

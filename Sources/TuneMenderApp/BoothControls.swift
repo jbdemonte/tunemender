@@ -1105,7 +1105,19 @@ struct ScrollingWave: View {
 }
 
 extension Platter {
-    static let markColours: [Color] = [Color(red: 1.0, green: 0.35, blue: 0.35), Color(red: 0.35, green: 0.85, blue: 0.45), Color(red: 0.35, green: 0.65, blue: 1.0), Color(red: 1.0, green: 0.80, blue: 0.25)]
+    /// Eight marks, each with its colour whatever its name.
+    static let markColours: [Color] = [
+        Color(red: 1.0, green: 0.35, blue: 0.35), Color(red: 0.35, green: 0.85, blue: 0.45),
+        Color(red: 0.35, green: 0.65, blue: 1.0), Color(red: 1.0, green: 0.80, blue: 0.25),
+        Color(red: 1.0, green: 0.55, blue: 0.20), Color(red: 0.70, green: 0.45, blue: 1.0),
+        Color(red: 0.20, green: 0.85, blue: 0.85), Color(red: 0.90, green: 0.50, blue: 0.75),
+    ]
+    /// The six colours of a track's sheet in the music table.
+    static let trackColours: [Color] = [
+        Color(red: 0.95, green: 0.35, blue: 0.35), Color(red: 0.95, green: 0.62, blue: 0.20),
+        Color(red: 0.90, green: 0.85, blue: 0.25), Color(red: 0.35, green: 0.80, blue: 0.45),
+        Color(red: 0.35, green: 0.62, blue: 0.95), Color(red: 0.70, green: 0.45, blue: 0.95),
+    ]
 }
 
 /// The whole track at a glance: what is played is dimmed, a click goes there.

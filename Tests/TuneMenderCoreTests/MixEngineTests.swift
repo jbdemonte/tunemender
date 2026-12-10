@@ -160,6 +160,71 @@ final class MixEngineTests: XCTestCase {
         XCTAssertGreaterThan(quietest, 0.3)
     }
 
+    func testTheKeyShiftMovesThePitchWithoutMovingTheTempo() {
+        let mixer = engine(a: tone(440, seconds: 6))
+        mixer.update(0) { $0.keyShift = 2; $0.keylock = false }
+        mixer.setPlaying(0, true)
+        let heard = run(mixer, seconds: 3)
+        XCTAssertEqual(pitch(heard.main[20_000...], rate: 44_100), 440 * pow(2, 2.0 / 12), accuracy: 4)
+        XCTAssertEqual(mixer.status(0).position, 3, accuracy: 0.05)
+
+        let semitone = engine(a: tone(440, seconds: 6))
+        semitone.update(0) { $0.keyShift = 1; $0.keylock = true; $0.tempo = 1.1 }
+        semitone.setPlaying(0, true)
+        let bent = run(semitone, seconds: 3)
+        XCTAssertEqual(pitch(bent.main[20_000...], rate: 44_100), 440 * pow(2, 1.0 / 12), accuracy: 3)
+        XCTAssertEqual(semitone.status(0).position, 3.3, accuracy: 0.1)
+    }
+
+    // MARK: Slip, section 4
+
+    func testASlipLoopComesBackWhereTheTrackWouldHaveGone() {
+        let mixer = engine(a: ramp(frames: 441_000))
+        mixer.update(0) { $0.slip = true; $0.loop = 2.0...2.5 }
+        mixer.seek(0, to: 2.0)
+        mixer.setPlaying(0, true)
+        _ = run(mixer, seconds: 1)
+        XCTAssertTrue((1.99...2.51).contains(mixer.status(0).position), "the loop is what is heard")
+        mixer.update(0) { $0.loop = nil }
+        _ = run(mixer, seconds: 0.1)
+        XCTAssertEqual(mixer.status(0).position, 3.1, accuracy: 0.03)
+    }
+
+    func testASlipScratchComesBackWhereTheTrackWouldHaveGone() {
+        let mixer = engine(a: ramp(frames: 441_000))
+        mixer.update(0) { $0.slip = true }
+        mixer.seek(0, to: 1.0)
+        mixer.setPlaying(0, true)
+        mixer.scratch(0, touching: true, speed: 0)
+        _ = run(mixer, seconds: 0.5)
+        XCTAssertEqual(mixer.status(0).position, 1.0, accuracy: 0.02)
+        mixer.scratch(0, touching: false)
+        _ = run(mixer, seconds: 0.1)
+        XCTAssertEqual(mixer.status(0).position, 1.6, accuracy: 0.03)
+    }
+
+    func testASlipReverseIsACensorAndComesBackForward() {
+        let mixer = engine(a: ramp(frames: 441_000))
+        mixer.update(0) { $0.slip = true; $0.reverse = true }
+        mixer.seek(0, to: 2.0)
+        mixer.setPlaying(0, true)
+        _ = run(mixer, seconds: 1)
+        XCTAssertEqual(mixer.status(0).position, 1.0, accuracy: 0.03)
+        mixer.update(0) { $0.reverse = false }
+        _ = run(mixer, seconds: 0.1)
+        XCTAssertEqual(mixer.status(0).position, 3.1, accuracy: 0.03)
+    }
+
+    func testTheBalancingGainComesBeforeTheMeter() {
+        let mixer = engine(a: tone(440))
+        mixer.update(0) { $0.balance = 0.5 }
+        mixer.setPlaying(0, true)
+        let heard = run(mixer, seconds: 1)
+        XCTAssertEqual(peak(heard.main[4_000...]), 0.25, accuracy: 0.02)
+        // The lamp of the deck shows what the balancing and the gain knob made of the track.
+        XCTAssertEqual(mixer.status(0).peak, 0.25, accuracy: 0.05)
+    }
+
     func testTheCrossfaderKeepsThePowerOrCuts() {
         let mixer = engine(a: tone(440), b: tone(660))
         mixer.setPlaying(0, true)

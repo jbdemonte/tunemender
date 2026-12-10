@@ -7,6 +7,13 @@ public struct BoothKeymap: Equatable {
         case cueA, playA, syncA, loopA, slowA, fastA
         case cueB, playB, syncB, loopB, slowB, fastB
         case mix
+        // Section 4 of the booth: manual loops, jumps, slip and held loop rolls.
+        case loopInA, loopOutA, loopExitA, jumpBackA, jumpForwardA, slipA
+        case rollQuarterA, rollHalfA, rollOneA, rollTwoA
+        case loopInB, loopOutB, loopExitB, jumpBackB, jumpForwardB, slipB
+        case rollQuarterB, rollHalfB, rollOneB, rollTwoB
+        case quantize
+        case tapA, tapB
     }
 
     private var codes: [Action: UInt16]
@@ -14,7 +21,12 @@ public struct BoothKeymap: Equatable {
 
     public static let factory = BoothKeymap(codes: [
         .cueA: 18, .playA: 12, .syncA: 13, .loopA: 14, .slowA: 0, .fastA: 1,
-        .cueB: 28, .playB: 34, .syncB: 31, .loopB: 35, .slowB: 40, .fastB: 37, .mix: 46
+        .cueB: 28, .playB: 34, .syncB: 31, .loopB: 35, .slowB: 40, .fastB: 37, .mix: 46,
+        .loopInA: 2, .loopOutA: 3, .loopExitA: 4, .jumpBackA: 6, .jumpForwardA: 7, .slipA: 10,
+        .rollQuarterA: 11, .rollHalfA: 15, .rollOneA: 16, .rollTwoA: 17,
+        .loopInB: 19, .loopOutB: 20, .loopExitB: 21, .jumpBackB: 22, .jumpForwardB: 23, .slipB: 24,
+        .rollQuarterB: 25, .rollHalfB: 26, .rollOneB: 27, .rollTwoB: 29, .quantize: 30,
+        .tapA: 33, .tapB: 39
     ])
 
     public func key(for action: Action) -> UInt16 { codes[action]! }

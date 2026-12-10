@@ -52,6 +52,16 @@ public struct BeatGrid: Codable, Equatable, Sendable {
     /// The same tempo with every beat moved by `seconds`.
     public func shifted(by seconds: Double) -> BeatGrid { BeatGrid(bpm: bpm, first: first + seconds) }
 
+    /// `beats` beats from the beat nearest to `seconds`, never before the first beat nor after
+    /// the last one of a track that lasts `duration`: a jump always lands on the grid.
+    public func jump(from seconds: Double, by beats: Double, within duration: Double) -> Double {
+        let here = beat(at: seconds).rounded()
+        // Without a length there is no end to run into.
+        guard duration.isFinite, duration > 0 else { return time(ofBeat: max(here + beats, earliestBeat)) }
+        let last = beat(at: max(0, duration - 1e-6)).rounded(.down)
+        return time(ofBeat: min(max(here + beats, earliestBeat), max(earliestBeat, last)))
+    }
+
     /// The playback rate that brings a track at `bpm` to `target`, folding by 2 so that the result is
     /// the closest to 1 (a 70 BPM track meets a 140 BPM one at rate 1, not 2). 1 when either is <= 0.
     public static func rate(from bpm: Double, to target: Double) -> Double {
@@ -94,7 +104,7 @@ extension BeatGrid {
 
     /// The tempo and the phase of `mono` (samples -1...1 at `sampleRate`), or nil when no steady beat is found
     /// (silence, noise, less than ~8 s). Tempo is looked for in `range` BPM.
-    public static func detect(mono: [Float], sampleRate: Double, range: ClosedRange<Double> = 70...180) -> BeatGrid? {
+    public static func detect(mono: [Float], sampleRate: Double, range: ClosedRange<Double> = 60...200) -> BeatGrid? {
         guard sampleRate.isFinite, sampleRate >= 4000, range.lowerBound > 0, range.upperBound.isFinite,
               Double(mono.count) >= shortestClip * sampleRate else { return nil }
         let hop = max(1, Int((sampleRate / framesPerSecond).rounded()))

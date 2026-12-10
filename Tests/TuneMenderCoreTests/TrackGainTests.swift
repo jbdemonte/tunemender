@@ -104,4 +104,49 @@ final class TrackGainTests: XCTestCase {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         XCTAssertEqual(TrackGain.factor(of: missing), 1)
     }
+
+    // MARK: Balancing, section 6
+
+    func testTheCorrectionInTheTagsIsReadInDecibels() {
+        let scratch = Scratch()
+        let folder = scratch.folder("tags")
+        let file = scratch.add("v23.mp3", to: folder)
+        setTags(["REPLAYGAIN_TRACK_GAIN": "-7.25 dB"], in: file)
+        XCTAssertEqual(TrackGain.decibels(of: file) ?? 0, -7.25, accuracy: 1e-9)
+        XCTAssertEqual(TrackGain.factor(of: file), TrackGain.factor(decibels: -7.25), accuracy: 1e-6)
+    }
+
+    func testASteadyToneIsMeasuredAsItsGatedRMS() {
+        let rate = 1_000.0
+        let count = Int(rate * 2)
+        let tone = (0..<count).map { Float(sin(2 * Double.pi * 100 * Double($0) / rate)) * 0.5 }
+        // RMS of a 0.5 sine is 0.5 / sqrt(2): -9.03 dBFS.
+        let level = try! XCTUnwrap(TrackGain.measuredLevel(mono: tone, sampleRate: rate))
+        XCTAssertEqual(level, -9.03, accuracy: 0.05)
+        XCTAssertEqual(TrackGain.balancing(mono: tone, sampleRate: rate) ?? 0, TrackGain.targetLevel + 9.03, accuracy: 0.05)
+    }
+
+    func testSilentBlocksAreLeftOutOfTheMeasure() {
+        let rate = 1_000.0
+        var sound = [Float](repeating: 0, count: Int(rate * 2))
+        for index in 0..<Int(rate * 1.2) {
+            sound[index] = Float(sin(2 * Double.pi * 100 * Double(index) / rate)) * 0.5
+        }
+        let level = try! XCTUnwrap(TrackGain.measuredLevel(mono: sound, sampleRate: rate))
+        XCTAssertEqual(level, -9.03, accuracy: 0.05)
+    }
+
+    func testSilenceHasNoLevelAndNoCorrection() {
+        XCTAssertNil(TrackGain.measuredLevel(mono: [Float](repeating: 0, count: 4_000), sampleRate: 1_000))
+        XCTAssertNil(TrackGain.balancing(mono: [Float](repeating: 0, count: 4_000), sampleRate: 1_000))
+    }
+
+    func testABalancingCorrectionTurnsUpAsWellAsDown() {
+        XCTAssertEqual(TrackGain.balanceFactor(decibels: 0), 1, accuracy: 1e-6)
+        XCTAssertEqual(TrackGain.balanceFactor(decibels: -12), 0.2512, accuracy: 1e-3)
+        XCTAssertEqual(TrackGain.balanceFactor(decibels: 12), 3.9811, accuracy: 1e-3)
+        // The bounds hold.
+        XCTAssertEqual(TrackGain.balanceFactor(decibels: 40), TrackGain.balanceFactor(decibels: 12), accuracy: 1e-6)
+        XCTAssertEqual(TrackGain.balanceFactor(decibels: -40), TrackGain.balanceFactor(decibels: -12), accuracy: 1e-6)
+    }
 }

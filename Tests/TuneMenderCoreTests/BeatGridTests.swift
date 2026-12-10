@@ -63,6 +63,19 @@ final class BeatGridTests: XCTestCase {
         XCTAssertEqual(grid.shifted(by: 0.3).bpm, 120)
     }
 
+    func testABeatJumpLandsOnTheGridAndStaysInTheTrack() {
+        let grid = BeatGrid(bpm: 120, first: 0.1) // beats at 0.1, 0.6, 1.1, 1.6…
+        XCTAssertEqual(grid.jump(from: 1.15, by: 1, within: 10), 1.6, accuracy: 1e-12)
+        XCTAssertEqual(grid.jump(from: 1.15, by: -1, within: 10), 0.6, accuracy: 1e-12)
+        // Four beats on would leave the track: the last beat of the track is where it stops.
+        XCTAssertEqual(grid.jump(from: 1.4, by: 4, within: 2), 1.6, accuracy: 1e-12)
+        // Before the first beat, the first beat.
+        XCTAssertEqual(grid.jump(from: 1.2, by: -4, within: 10), 0.1, accuracy: 1e-12)
+        XCTAssertEqual(grid.jump(from: 0, by: 0, within: 10), 0.1, accuracy: 1e-12)
+        // Without a length, there is no end to run into.
+        XCTAssertEqual(grid.jump(from: 1.15, by: 8, within: 0), 5.1, accuracy: 1e-12)
+    }
+
     func testStoredGridIsRepaired() throws {
         let grid = BeatGrid(bpm: 126.5, first: 0.123)
         XCTAssertEqual(try JSONDecoder().decode(BeatGrid.self, from: JSONEncoder().encode(grid)), grid)
@@ -84,7 +97,8 @@ final class BeatGridTests: XCTestCase {
     // MARK: Detection
 
     func testClickTracks() {
-        for bpm in [90.0, 120, 128, 174] {
+        // 200 is read as 100, its half: both are right for a bare click, and “Twice the tempo” is one click away.
+        for bpm in [60.0, 90, 120, 128, 174] {
             guard let grid = BeatGrid.detect(mono: Self.clicks(bpm: bpm, offset: 0.137, seconds: 60), sampleRate: 44_100) else {
                 XCTFail("no beat found at \(bpm) BPM")
                 continue

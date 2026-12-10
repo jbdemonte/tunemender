@@ -15,18 +15,76 @@ public enum TrackGain {
     }
 
     /// The volume factor (0…1) of a correction: 10^(dB/20), capped at 1; never under 0.1.
+    /// Used by the player, which only ever turns a track down.
     public static func factor(decibels: Double) -> Float {
         guard decibels.isFinite else { return 1 }
         return Float(min(1, max(0.1, pow(10, decibels / 20))))
     }
 
+    /// The factor of a balancing correction, which may also turn a quiet track up: ±12 dB.
+    public static func balanceFactor(decibels: Double) -> Float {
+        guard decibels.isFinite else { return 1 }
+        return Float(pow(10, min(12, max(-12, decibels)) / 20))
+    }
+
+    /// The correction written in the file's tags, in decibels; nil when there is none.
+    /// Call it off the main thread: it reads the file.
+    public static func decibels(of file: URL) -> Double? {
+        guard let tags = TagFile(url: file, readOnly: true) else { return nil }
+        defer { tags.close() }
+        return decibels(from: tags.allProperties())
+    }
+
     /// Reads the file (TagLib, read-only) and gives its factor; 1 without a tag or when the file
     /// cannot be read. Call it off the main thread.
     public static func factor(of file: URL) -> Float {
-        guard let tags = TagFile(url: file, readOnly: true) else { return 1 }
-        defer { tags.close() }
-        guard let decibels = Self.decibels(from: tags.allProperties()) else { return 1 }
+        guard let decibels = decibels(of: file) else { return 1 }
         return factor(decibels: decibels)
+    }
+
+    // MARK: The level measured on the sound
+
+    /// One gate of the measure: a block this long is loud or quiet as a whole.
+    private static let gateSeconds = 0.4
+    /// Under this the sound is not heard at all: about -70 dBFS.
+    private static let silencePower = 1e-7
+    /// The level the booth aims at, in the spirit of LUFS: a weighted RMS of the blocks still heard.
+    public static let targetLevel = -14.0
+
+    /// The level of `mono` (samples -1...1) in dBFS, as the mean power of 400 ms blocks, the quiet
+    /// blocks left out twice: under -70 dBFS, then 10 dB under the mean of what is left. Nil for silence.
+    /// This is a plain gated RMS, an approximation of LUFS documented as such.
+    public static func measuredLevel(mono: [Float], sampleRate: Double) -> Double? {
+        guard sampleRate.isFinite, sampleRate > 0 else { return nil }
+        let block = max(1, Int(sampleRate * gateSeconds))
+        guard mono.count >= block else { return nil }
+        var powers: [Double] = []
+        var start = 0
+        while start < mono.count {
+            let end = min(mono.count, start + block)
+            var sum = 0.0
+            for index in start..<end {
+                let value = mono[index].isFinite ? Double(mono[index]) : 0
+                sum += value * value
+            }
+            powers.append(sum / Double(end - start))
+            start = end
+        }
+        let audible = powers.filter { $0.isFinite && $0 > silencePower }
+        guard !audible.isEmpty else { return nil }
+        let mean = audible.reduce(0, +) / Double(audible.count)
+        let kept = audible.filter { $0 >= mean * 0.1 }
+        guard !kept.isEmpty else { return nil }
+        let power = kept.reduce(0, +) / Double(kept.count)
+        guard power > 0 else { return nil }
+        return 10 * log10(power)
+    }
+
+    /// How much to turn `mono` up or down to reach the level the booth aims at, within ±12 dB.
+    /// Nil when there is nothing to measure.
+    public static func balancing(mono: [Float], sampleRate: Double) -> Double? {
+        guard let level = measuredLevel(mono: mono, sampleRate: sampleRate) else { return nil }
+        return min(12, max(-12, targetLevel - level))
     }
 
     // MARK: Reading the tags

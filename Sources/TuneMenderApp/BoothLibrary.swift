@@ -1,16 +1,34 @@
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 import TuneMenderCore
 
 /// What the music under the decks shows: where it looks, what is typed, how it is sorted, and the
 /// track the keyboard is on.
 @MainActor
 final class BoothLibrary: ObservableObject {
-    enum Column: String { case title, artist, album, tempo, length }
+    enum Column: String { case title, artist, album, key, tempo, length }
 
     @Published var source = BrowserCatalog.Source.all { didSet { picked = nil } }
     /// The album, artist, genre or playlist opened.
     @Published var picked: String?
+    /// The evening shown in “Already played”; nil is the last one.
+    @Published var sessionID: UUID?
+    /// The list prepared before the evening, kept from one launch to the next.
+    @Published var prepared = false
+    @Published var preparedIDs: [String] = {
+        guard (UserDefaults.standard.object(forKey: "boothKeepLists") as? Bool) ?? true else { return [] }
+        return UserDefaults.standard.stringArray(forKey: "boothPrepared") ?? []
+    }() {
+        didSet {
+            guard (UserDefaults.standard.object(forKey: "boothKeepLists") as? Bool) ?? true else { return }
+            UserDefaults.standard.set(preparedIDs, forKey: "boothPrepared")
+        }
+    }
+    /// The deck whose tempo the table keeps within 6 %, and whether only compatible keys are kept.
+    @Published var nearDeck: Int?
+    @Published var compatibleKeys = false
+    var goesWellNext: Bool { nearDeck != nil && compatibleKeys }
     @Published var search = ""
     @Published var sort: Column?
     @Published var ascending = true
@@ -49,14 +67,48 @@ final class BoothLibrary: ObservableObject {
     /// The rows of the table: what is opened, narrowed by the words typed, in the order asked for.
     func rows(_ booth: Booth) -> [LibraryTrack] {
         guard let model else { return [] }
-        let key = "\(source.rawValue)|\(picked ?? "")|\(search)|\(sort?.rawValue ?? "")|\(ascending)|\(revision)|\(source == .played ? booth.played.count : 0)|\(sort == .tempo ? booth.analysis.map { -1 - $0.done / 25 } ?? BeatCache.revision : 0)"
+        let referenceBPM = nearDeck.flatMap { booth.decks.indices.contains($0) ? booth.decks[$0].bpm ?? 0 : 0 } ?? 0
+        let key = "\(source.rawValue)|\(picked ?? "")|\(search)|\(sort?.rawValue ?? "")|\(ascending)|\(revision)|\(source == .played ? booth.historyRevision : 0)|\(sessionID?.uuidString ?? "")|\(sort == .tempo ? booth.analysis.map { -1 - $0.done / 25 } ?? 0 : 0)|\(BeatCache.revision)|\(nearDeck ?? -1)|\(compatibleKeys)|\(referenceBPM)|\(booth.keyReference?.effectiveKey?.camelot ?? "")|\(prepared)|\(preparedIDs.joined(separator: ","))"
         if key == memoKey { return memo }
         let catalog = model.browserLibrary.catalog
-        let pool = source == .played
-            ? booth.played.reversed().compactMap { catalog.byPath[$0] ?? booth.playedTracks[$0] }
-            : catalog.tracks(in: source, group: picked)
+        var pool: [LibraryTrack]
+        if prepared {
+            pool = preparedIDs.compactMap { catalog.byPath[$0] }
+        } else if source == .played {
+            // The evening chosen, else the last; one line per track, in the order it was last heard.
+            var seen = Set<String>()
+            pool = (booth.history.evening(sessionID)?.plays ?? []).reversed().compactMap { play in
+                guard seen.insert(play.path).inserted else { return nil }
+                return catalog.byPath[play.path] ?? booth.playedTracks[play.path]
+            }
+            // A track played before the room ever heard it has no evening: what this launch played still shows.
+            if pool.isEmpty { pool = booth.played.reversed().compactMap { catalog.byPath[$0] ?? booth.playedTracks[$0] } }
+        } else {
+            pool = catalog.tracks(in: source, group: picked)
+        }
         let words = BrowserCatalog.plain(search).split(separator: " ")
-        var found = catalog.matching(pool, words: words, limit: sort == nil ? BrowserCatalog.rowLimit : nil)
+        var found = catalog.matching(pool, words: words, limit: sort == nil && nearDeck == nil && !compatibleKeys ? BrowserCatalog.rowLimit : nil)
+        // Within 6 % of the tempo of a deck, and keys that mix with the one the room hears.
+        if let deck = nearDeck.flatMap({ booth.decks.indices.contains($0) ? booth.decks[$0] : nil }), let bpm = deck.bpm {
+            found = found.filter { track in
+                guard let tempo = BeatCache.grid(for: BeatCache.key(track))?.bpm else { return false }
+                return abs(tempo / bpm - 1) <= 0.06
+            }
+        }
+        if compatibleKeys { found = found.filter { booth.compatible($0) == true } }
+        if goesWellNext, sort == nil {
+            // Compatible keys first, then the closest tempo.
+            let bpm = nearDeck.flatMap { booth.decks.indices.contains($0) ? booth.decks[$0].bpm : nil }
+            func gap(_ track: LibraryTrack) -> Double {
+                guard let bpm, let tempo = BeatCache.grid(for: BeatCache.key(track))?.bpm else { return .infinity }
+                return abs(tempo - bpm)
+            }
+            found.sort { first, second in
+                let a = booth.compatible(first) == true, b = booth.compatible(second) == true
+                if a != b { return a }
+                return gap(first) < gap(second)
+            }
+        }
         if let sort {
             func order(_ a: String, _ b: String) -> Bool { a.localizedStandardCompare(b) == .orderedAscending }
             switch sort {
@@ -64,13 +116,19 @@ final class BoothLibrary: ObservableObject {
             case .artist: found.sort { order($0.artist, $1.artist) }
             case .album: found.sort { order($0.album, $1.album) }
             case .length: found.sort { $0.duration < $1.duration }
+            case .key:
+                // Tracks whose key is not known yet go last, whichever way the others are sorted.
+                var keys: [String: MusicalKey] = [:]
+                for track in found { if let key = BeatCache.file(for: track)?.key?.key { keys[track.path] = key } }
+                let known = found.filter { keys[$0.path] != nil }.sorted { (keys[$0.path]?.order ?? 0) < (keys[$1.path]?.order ?? 0) }
+                found = (ascending ? known : known.reversed()) + found.filter { keys[$0.path] == nil }
             case .tempo:
                 // Tracks whose tempo is not known yet go last, whichever way the others are sorted.
                 let tempos = Dictionary(found.map { ($0.path, BeatCache.grid(for: BeatCache.key($0))?.bpm ?? 0) }, uniquingKeysWith: { first, _ in first })
                 let known = found.filter { tempos[$0.path] ?? 0 > 0 }.sorted { (tempos[$0.path] ?? 0) < (tempos[$1.path] ?? 0) }
                 found = (ascending ? known : known.reversed()) + found.filter { tempos[$0.path] ?? 0 == 0 }
             }
-            if !ascending, sort != .tempo { found.reverse() }
+            if !ascending, sort != .tempo, sort != .key { found.reverse() }
         }
         if found.count > BrowserCatalog.rowLimit { found = Array(found.prefix(BrowserCatalog.rowLimit)) }
         memoKey = key
@@ -80,6 +138,33 @@ final class BoothLibrary: ObservableObject {
 
     func press(_ column: Column) {
         if sort == column { if ascending { ascending = false } else { sort = nil; ascending = true } } else { sort = column; ascending = true }
+    }
+
+    /// The note or the colour of a track changed: the table is drawn again.
+    func edited() { revision += 1 }
+
+    // MARK: The Prepared list
+
+    func addPrepared(_ tracks: [LibraryTrack]) {
+        var ids = preparedIDs
+        for track in tracks where !ids.contains(track.id) { ids.append(track.id) }
+        preparedIDs = ids
+        prepared = true
+    }
+
+    func removePrepared(_ track: LibraryTrack) {
+        preparedIDs.removeAll { $0 == track.id }
+    }
+
+    func removePrepared(at index: Int) {
+        guard preparedIDs.indices.contains(index) else { return }
+        preparedIDs.remove(at: index)
+    }
+
+    func movePrepared(from source: Int, to destination: Int) {
+        guard preparedIDs.indices.contains(source) else { return }
+        let order = PlayOrder.moved(Array(preparedIDs.indices), from: source, to: min(max(0, destination), preparedIDs.count - 1))
+        preparedIDs = order.map { preparedIDs[$0] }
     }
 
     // MARK: From the keyboard
@@ -212,11 +297,17 @@ struct BoothLibraryView: View {
     @FocusState private var padFocus: Int?
     /// The width the table really has, in points of the booth: the title is kept, what matters less goes first.
     @State private var tableWidth: CGFloat = 900
+    /// The track whose note is being typed, and what is typed.
+    @State private var noteTrack: LibraryTrack?
+    @State private var noteText = ""
     private var showArtist: Bool { tableWidth >= 430 }
     private var showAlbum: Bool { !narrow && tableWidth >= 620 }
+    private var showNote: Bool { !narrow && tableWidth >= 760 }
     private var showState: Bool { tableWidth >= 380 }
     private var showLength: Bool { tableWidth >= 330 }
+    private var showKey: Bool { tableWidth >= 620 }
     private var showTempo: Bool { tableWidth >= 290 }
+    private let noteWidth: CGFloat = 112, keyWidth: CGFloat = 58
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -224,9 +315,10 @@ struct BoothLibraryView: View {
         let _ = decksNow
         HStack(spacing: 6 * k) {
             sources
-            if library.source != .all, library.source != .played { groups }
+            if !library.prepared, library.source != .all, library.source != .played { groups }
             VStack(spacing: 4 * k) {
                 bar(rows)
+                if library.source == .played { eveningBar(booth) }
                 header
                 table(rows)
             }
@@ -248,8 +340,17 @@ struct BoothLibraryView: View {
     private var sources: some View {
         ScrollView {
             VStack(spacing: 3 * k) {
+                Pad(label: L("Prepared"), symbol: "tray.full", tint: skin.accent, lit: library.prepared, height: 30, fontSize: 12) { library.prepared.toggle() }
+                    .hint(L("Prepared"), L("The tracks made ready before the evening, in the order you want them. Drop tracks here to add them; the list is kept for the next launch."))
+                    .onDrop(of: [.text], isTargeted: nil) { providers in
+                        library.dropped(providers) { tracks in library.addPrepared(tracks) }
+                        return true
+                    }
                 ForEach(BrowserCatalog.Source.allCases, id: \.self) { source in
-                    Pad(label: source.title, symbol: source.symbol, tint: skin.accent, lit: library.source == source, height: 30, fontSize: 12) { library.source = source }
+                    Pad(label: source.title, symbol: source.symbol, tint: skin.accent, lit: !library.prepared && library.source == source, height: 30, fontSize: 12) {
+                        library.prepared = false
+                        library.source = source
+                    }
                 }
             }
             .padding(1)
@@ -318,6 +419,7 @@ struct BoothLibraryView: View {
             .hint(L("Search"), L("Type a few letters of a title, an artist or an album: the table keeps what matches, in what is opened on the left."), how: L("↑ and ↓ walk through the tracks; ⇧← and ⇧→ put the one chosen on A or B; ↩ adds it to what plays next."), key: "⌘F")
             Text(rows.count >= BrowserCatalog.rowLimit ? L("the first %@ tracks", "\(BrowserCatalog.rowLimit)") : counted(rows.count, "track", "tracks")).font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).fixedSize()
             Spacer(minLength: 0)
+            filterMenu(booth)
             if let analysis = booth.analysis {
                 ProgressView(value: Double(analysis.done), total: Double(max(1, analysis.total))).tint(skin.accent).frame(width: 90 * k)
                 Text("\(analysis.done) / \(analysis.total)").font(.system(size: 11 * k, design: .monospaced)).foregroundStyle(skin.dim).fixedSize()
@@ -325,7 +427,7 @@ struct BoothLibraryView: View {
             } else if tableWidth < 620 {
                 // Too narrow for three buttons beside the search: they go into a menu.
                 Menu {
-                    Button(L("Find the tempos")) { booth.analyse(rows) }
+                    Button(L("Find tempos and keys")) { booth.analyse(rows) }
                     if library.picked != nil || library.source == .played || !library.search.isEmpty {
                         ForEach(booth.decks, id: \.number) { deck in Button(L("All to %@", deck.letter)) { deck.add(rows) } }
                     }
@@ -333,10 +435,10 @@ struct BoothLibraryView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().frame(width: 34 * k, height: 28 * k)
                 .disabled(rows.isEmpty)
             } else {
-                Pad(label: L("Find the tempos"), symbol: "metronome", tint: skin.accent, width: 170, height: 28) { booth.analyse(rows) }
+                Pad(label: L("Find tempos and keys"), symbol: "metronome", tint: skin.accent, width: 190, height: 28) { booth.analyse(rows) }
                     .disabled(rows.isEmpty)
-                    .hint(L("Find the tempos"), L("Reads the tracks listed here, 500 at most, to find their tempo ahead of time: the BPM column fills in, and the table can be sorted by tempo."),
-                          how: L("It works in the background and can be stopped. Without it, a tempo is found when its track is put on a deck."))
+                    .hint(L("Find tempos and keys"), L("Reads the tracks listed here, 500 at most, to find their tempo and key ahead of time: the BPM and Key columns fill in, and the table can be sorted by them."),
+                          how: L("It works in the background and can be stopped. Without it, a tempo and a key are found when the track is put on a deck."))
             }
             if tableWidth >= 620, library.picked != nil || library.source == .played || !library.search.isEmpty {
                 ForEach(booth.decks, id: \.number) { deck in
@@ -345,6 +447,99 @@ struct BoothLibraryView: View {
                         .hint(L("All to %@", deck.letter), L("Adds every track listed here to the list of deck %@, in this order. Nothing that plays is changed.", deck.letter))
                 }
             }
+        }
+    }
+
+    /// The filter of the table: the tempo of a deck, compatible keys, or both as “Goes well next”.
+    private func filterMenu(_ booth: Booth) -> some View {
+        Menu {
+            ForEach(booth.decks, id: \.number) { deck in
+                Button(L("Within 6 % of deck %@", deck.letter)) { library.nearDeck = library.nearDeck == deck.number ? nil : deck.number }
+            }
+            Divider()
+            Button(L("Compatible key")) { library.compatibleKeys.toggle() }
+            Button(library.goesWellNext ? L("Stop going well next") : L("Goes well next")) {
+                if library.goesWellNext {
+                    library.nearDeck = nil; library.compatibleKeys = false
+                } else {
+                    library.compatibleKeys = true
+                    library.nearDeck = booth.outgoing?.number ?? 0
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "line.3.horizontal.decrease.circle").font(.system(size: 12 * k, weight: .semibold))
+                Text(filterLabel(booth)).font(.system(size: 11 * k, weight: .semibold, design: skin.design)).lineLimit(1)
+            }
+            .foregroundStyle(library.nearDeck != nil || library.compatibleKeys ? skin.accent : skin.text)
+            .padding(.horizontal, 7).frame(height: 28 * k)
+            .background(skin.well, in: RoundedRectangle(cornerRadius: 6 * k, style: .continuous))
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .focusEffectDisabled()
+        .hint(L("Goes well next"), L("Keeps the tracks within 6 % of the tempo of a deck and in keys that mix with the one the room hears. Both together are “Goes well next”: compatible keys first, then the closest tempo. Tracks already played are dimmed."),
+              how: L("The tempo and the key of a track are found when it reaches a deck, or with “Find tempos and keys”."))
+    }
+
+    private func filterLabel(_ booth: Booth) -> String {
+        if library.goesWellNext { return L("Goes well next") }
+        if let number = library.nearDeck, booth.decks.indices.contains(number) { return L("±6 % of %@", booth.decks[number].letter) }
+        if library.compatibleKeys { return L("Compatible key") }
+        return L("Mix filter")
+    }
+
+    // MARK: The evenings of the booth
+
+    /// The evening chosen in “Already played”, its date, and what can be done with it.
+    private func eveningBar(_ booth: Booth) -> some View {
+        let evening = booth.history.evening(library.sessionID)
+        return HStack(spacing: 6 * k) {
+            if let evening {
+                Picker("", selection: Binding(get: { library.sessionID ?? booth.history.sessions.last?.id },
+                                             set: { library.sessionID = $0 })) {
+                    ForEach(booth.history.sessions.reversed()) { session in
+                        Text(eveningName(session)).tag(Optional(session.id))
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 190 * k)
+                .hint(L("Evening"), L("What the room heard, evening after evening. An evening ends after more than two hours of silence; the last sixty are kept."))
+                Spacer(minLength: 0)
+                Pad(label: L("Save as a playlist"), symbol: "music.note.list", tint: skin.accent, height: 28, fontSize: 11) { saveEvening(evening, booth) }
+                    .hint(L("Save as a playlist"), L("Makes a playlist of the tracks of this evening, in the order they were played. Only tracks of the collection go into it."))
+                Pad(label: L("Export the track list…"), symbol: "square.and.arrow.up", tint: skin.accent, height: 28, fontSize: 11) { exportEvening(evening) }
+                    .hint(L("Export the track list…"), L("Writes a text file of the evening, one line per track, and a cue sheet when the evening was recorded."))
+            } else {
+                Text(L("Nothing has been played yet.")).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.dim)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(height: 30 * k)
+    }
+
+    private func eveningName(_ session: BoothSession) -> String {
+        session.start.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private func saveEvening(_ evening: BoothSession, _ booth: Booth) {
+        let tracks = evening.plays.compactMap { model.browserLibrary.catalog.byPath[$0.path] ?? booth.playedTracks[$0.path] }
+        guard !tracks.isEmpty else { model.message = L("Only tracks of the collection go into a playlist."); return }
+        model.playlists.create(with: tracks, named: L("Evening %@", eveningName(evening)))
+    }
+
+    private func exportEvening(_ evening: BoothSession) {
+        let panel = NSSavePanel()
+        let stamp = evening.start.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+        panel.nameFieldStringValue = "Track list \(stamp).txt"
+        panel.allowedContentTypes = [.plainText]
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try BoothExport.text(evening).write(to: url, atomically: true, encoding: .utf8)
+            let cue = BoothExport.cue(evening)
+            if !cue.isEmpty { try cue.write(to: url.deletingPathExtension().appendingPathExtension("cue"), atomically: true, encoding: .utf8) }
+        } catch {
+            model.message = L("The track list cannot be written: %@", error.localizedDescription)
         }
     }
 
@@ -375,7 +570,13 @@ struct BoothLibraryView: View {
             heading(L("Title"), .title)
             if showArtist { heading(L("Artist"), .artist) }
             if showAlbum { heading(L("Album"), .album) }
+            if showNote {
+                Text(L("Note")).font(.system(size: 11 * k, weight: .bold, design: skin.design)).foregroundStyle(skin.dim)
+                    .frame(width: noteWidth * k, alignment: .leading)
+                    .hint(L("Note"), L("A word about the track, and its colour, set by right-clicking it. They stay in the booth and are never written in the music."))
+            }
             if showTempo { heading("BPM", .tempo, width: tempoWidth, trailing: true) }
+            if showKey { heading(L("Key"), .key, width: keyWidth) }
             if showLength { heading(L("Length"), .length, width: lengthWidth, trailing: true) }
             Color.clear.frame(width: ((showState ? stateWidth + 8 : 0) + sendWidth) * k, height: 1)
         }
@@ -387,7 +588,7 @@ struct BoothLibraryView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 1) {
-                    ForEach(rows) { track in row(track) }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { offset, track in row(track, at: offset) }
                 }
                 .padding(3)
             }
@@ -396,7 +597,8 @@ struct BoothLibraryView: View {
         .background(skin.well, in: RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous))
         .overlay {
             if rows.isEmpty {
-                Text(store.tracks.isEmpty ? L("The collection is empty: add a music folder first.")
+                Text(library.prepared ? L("Drop tracks here to get them ready for the evening.")
+                     : store.tracks.isEmpty ? L("The collection is empty: add a music folder first.")
                      : library.source == .played ? L("Nothing has been played yet.")
                      : library.source == .playlists && library.picked == nil ? L("Choose a playlist on the left.")
                      : library.search.isEmpty ? L("Nothing here yet.") : L("Nothing matches “%@”.", library.search))
@@ -409,22 +611,27 @@ struct BoothLibraryView: View {
     private func state(_ track: LibraryTrack) -> (String, Color)? {
         for deck in booth.decks where deck.track?.path == track.path { return (deck.playing ? L("plays on %@", deck.letter) : L("on deck %@", deck.letter), skin.tint(deck.number)) }
         for deck in booth.decks where deck.list.contains(where: { $0.path == track.path }) { return (L("list %@", deck.letter), skin.tint(deck.number)) }
-        if booth.played.contains(track.path) { return (L("played"), skin.dim) }
+        if booth.played.contains(track.path) || booth.historyPlayed.contains(track.path) { return (L("played"), skin.dim) }
         return nil
     }
 
-    private func row(_ track: LibraryTrack) -> some View {
+    private func row(_ track: LibraryTrack, at offset: Int) -> some View {
         let on = library.chosen == track.id
         let pointed = hovered == track.id
+        // A format ffmpeg decodes is played when ffmpeg is there; without it the row is greyed and says why.
+        let playable = !OpenedFiles.isPiped(track.url) || PlayQueue.canDecode(track.url)
+        let already = booth.played.contains(track.path) || booth.historyPlayed.contains(track.path)
         return HStack(spacing: 8 * k) {
             CoverThumbnail(image: store.image(track.coverHash.isEmpty ? track.folderCoverHash : track.coverHash), side: 26 * k)
             Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.system(size: 13 * k, weight: .semibold, design: skin.design)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             if showArtist { Text(track.artist).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
             if showAlbum { Text(track.album).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+            if showNote { noteCell(track) }
             if showTempo { Group {
                 if let grid = BeatCache.grid(for: BeatCache.key(track)) { Text(String(format: "%.0f", grid.bpm)).foregroundStyle(skin.text) } else { Text("—").foregroundStyle(skin.dim) }
             }
             .font(.system(size: 12 * k, weight: .semibold, design: .monospaced)).frame(width: tempoWidth * k, alignment: .trailing) }
+            if showKey { keyCell(track) }
             if showLength { Text(Player.clock(Double(track.duration) / 1000)).font(.system(size: 12 * k, design: .monospaced)).foregroundStyle(skin.dim).frame(width: lengthWidth * k, alignment: .trailing) }
             if showState { Group {
                 if let state = state(track) { Pill(text: state.0, tint: state.1) } else { Color.clear }
@@ -442,11 +649,12 @@ struct BoothLibraryView: View {
             }
             .frame(width: sendWidth * k, alignment: .trailing)
             .opacity(pointed || on ? 1 : 0)
-            .disabled(OpenedFiles.isPiped(track.url))
+            .disabled(!playable)
         }
         .padding(.horizontal, 6 * k)
         .frame(height: 34 * k)
-        .opacity(OpenedFiles.isPiped(track.url) ? 0.5 : 1)
+        .opacity(playable ? (library.goesWellNext && already ? 0.5 : 1) : 0.5)
+        .help(playable ? track.path : L("This track needs an ffmpeg build that can decode its format."))
         .background(on || library.marked.contains(track.id) ? skin.accent.opacity(0.2) : pointed ? skin.text.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? track.id : (hovered == track.id ? nil : hovered) }
@@ -460,8 +668,98 @@ struct BoothLibraryView: View {
                 Button(L("Put on deck %@", deck.letter)) { deck.put([track]) }
                 Button(L("Add to the list of deck %@", deck.letter)) { deck.add([track]) }
             }
+            Divider()
+            Button(L("Note…")) { noteText = BeatCache.file(for: track)?.note ?? ""; noteTrack = track }
+            Menu(L("Colour")) {
+                Button(L("None")) { setColour(track, 0) }
+                ForEach(1...6, id: \.self) { value in Button(colourName(value)) { setColour(track, value) } }
+            }
+            Divider()
+            if library.prepared {
+                let place = library.preparedIDs.firstIndex(of: track.id) ?? offset
+                Button(L("Move up")) { library.movePrepared(from: place, to: place - 1) }.disabled(place == 0)
+                Button(L("Move down")) { library.movePrepared(from: place, to: place + 1) }.disabled(place + 1 >= library.preparedIDs.count)
+                Button(L("Remove from Prepared")) { library.removePrepared(at: place) }
+            } else {
+                Button(L("Add to Prepared")) { library.addPrepared([track]) }
+            }
+        }
+        .popover(isPresented: Binding(get: { noteTrack?.id == track.id }, set: { if !$0 { noteTrack = nil } }), arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Note")).font(.headline)
+                TextField("", text: $noteText, prompt: Text(L("A word about this track")))
+                    .textFieldStyle(.roundedBorder)
+                    .onChange(of: noteText) { _, now in if now.count > 80 { noteText = String(now.prefix(80)) } }
+                    .onSubmit { saveNote(track) }
+                HStack {
+                    Text("\(noteText.count) / 80").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Cancel")) { noteTrack = nil }.buttonStyle(.plain)
+                    Button(L("Done")) { saveNote(track) }.buttonStyle(.plain)
+                }
+            }
+            .padding(12)
+            .frame(width: 300)
+            .focusEffectDisabled()
         }
         .id(track.id)
+    }
+
+    /// The key, full when it mixes with the key of the room and outlined when it does not.
+    private func keyCell(_ track: LibraryTrack) -> some View {
+        let key = BeatCache.file(for: track)?.key?.key
+        let compatible = booth.compatible(track)
+        return Group {
+            if let key {
+                Text(booth.keyText(key))
+                    .font(.system(size: 11 * k, weight: .bold, design: .monospaced))
+                    .foregroundStyle(compatible == true ? skin.screen : skin.text)
+                    .padding(.horizontal, 5 * k).padding(.vertical, 1 * k)
+                    .background {
+                        if compatible == true { Capsule().fill(skin.accent) }
+                        else { Capsule().strokeBorder(skin.dim.opacity(0.6), lineWidth: 1) }
+                    }
+            } else {
+                Text("—").font(.system(size: 11 * k, design: .monospaced)).foregroundStyle(skin.dim)
+            }
+        }
+        .frame(width: keyWidth * k)
+        .hint(L("Key"), L("The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it."))
+    }
+
+    /// A track's colour, as a dot, and the note beside it; a narrow column of its own.
+    private func noteCell(_ track: LibraryTrack) -> some View {
+        let sheet = BeatCache.file(for: track)
+        return HStack(spacing: 4 * k) {
+            if let colour = sheet?.colour, (1...6).contains(colour) {
+                Circle().fill(Platter.trackColours[colour - 1]).frame(width: 8 * k, height: 8 * k)
+            }
+            Text(sheet?.note ?? "").font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1)
+        }
+        .frame(width: noteWidth * k, alignment: .leading)
+    }
+
+    private func colourName(_ value: Int) -> String {
+        switch value {
+        case 1: return L("Red")
+        case 2: return L("Orange")
+        case 3: return L("Yellow")
+        case 4: return L("Green")
+        case 5: return L("Blue")
+        default: return L("Violet")
+        }
+    }
+
+    private func setColour(_ track: LibraryTrack, _ colour: Int) {
+        BeatCache.update(track) { $0.colour = colour }
+        library.edited()
+    }
+
+    private func saveNote(_ track: LibraryTrack) {
+        let text = noteText
+        BeatCache.update(track) { $0.note = text }
+        noteTrack = nil
+        library.edited()
     }
 }
 

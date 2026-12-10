@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import CoreAudio
+import UniformTypeIdentifiers
 import TuneMenderCore
 
 // MARK: - The shape of a track
@@ -51,66 +52,42 @@ final class WaveData: @unchecked Sendable {
     }
 }
 
-/// The tempo of the tracks already listened to, kept in the app's own folder: a track is analysed once.
+/// What the booth remembers of each track, kept in the app's own folder and never in the music:
+/// its tempo, its key, its cue point, its marks, its last loop, its note and its balance.
 enum BeatCache {
-    private static var file: URL { LibraryIndex.supportDirectory.appendingPathComponent("beats.json") }
-    private static let lock = NSLock()
-    private static var loaded: [String: BeatGrid]?
+    private static let store = BoothTrackStore(file: LibraryIndex.supportDirectory.appendingPathComponent("beats.json"))
 
-    private static func all() -> [String: BeatGrid] {
-        if let loaded { return loaded }
-        let read = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: BeatGrid].self, from: $0) } ?? [:]
-        loaded = read
-        return read
+    /// The same key the tempo cache has always used: a moved or changed file is another track.
+    static func key(_ track: LibraryTrack) -> String { BoothTrackFile.id(track) }
+
+    static func file(for key: String) -> BoothTrackFile? { store.record(key) }
+    static func file(for track: LibraryTrack) -> BoothTrackFile? { store.record(key(track)) }
+    static func grid(for key: String) -> BeatGrid? { store.record(key)?.grid }
+
+    static func update(_ track: LibraryTrack, _ edit: (inout BoothTrackFile) -> Void) {
+        store.update(key(track), edit)
     }
 
-    static func key(_ track: LibraryTrack) -> String { "\(track.path)|\(track.size)|\(Int(track.modified))" }
+    static func update(for key: String, _ edit: (inout BoothTrackFile) -> Void) {
+        store.update(key, edit)
+    }
 
-    static func grid(for key: String) -> BeatGrid? { lock.withLock { all()[key] } }
+    /// Grows with every sheet kept: what is sorted by tempo or key knows when to sort again.
+    static var revision: Int { store.revision }
 
-    private static var writing = false
-
-    /// Kept in memory at once; the file is written a moment later, once for all that came meanwhile.
-    /// Grows with every tempo kept: what is sorted by tempo knows when to sort again.
-    private static var kept = 0
-    static var revision: Int { lock.withLock { kept } }
     /// Tracks in which no beat was found, for as long as the app runs: they are not tried again and again.
+    private static let lock = NSLock()
     private static var none: Set<String> = []
     static func hopeless(_ key: String) -> Bool { lock.withLock { none.contains(key) } }
     static func giveUp(_ key: String) { lock.withLock { _ = none.insert(key) } }
 
-    /// One write at a time, in the order they were asked for.
-    private static let writer = DispatchQueue(label: "beats.write")
-    private static var dirty = false
-
-    private static func write() {
-        let grids: [String: BeatGrid]? = lock.withLock { dirty ? { dirty = false; return all() }() : nil }
-        guard let grids else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(grids).write(to: file, options: .atomic)
+    /// Keeps a tempo, found or corrected by hand, with the rest of the track's sheet.
+    static func keep(_ grid: BeatGrid, for key: String) {
+        store.update(key) { $0.grid = grid; $0.beatChecked = true }
     }
 
     /// Writes at once what was waiting to be written, after any write under way: called as the app quits.
-    static func flush() { writer.sync { write() } }
-
-    /// Kept in memory at once; the file is written a moment later, once for all that came meanwhile.
-    static func keep(_ grid: BeatGrid, for key: String) {
-        let schedule: Bool = lock.withLock {
-            var grids = all()
-            grids[key] = grid
-            loaded = grids
-            kept += 1
-            dirty = true
-            if writing { return false }
-            writing = true
-            return true
-        }
-        guard schedule else { return }
-        writer.asyncAfter(deadline: .now() + 1.5) {
-            lock.withLock { writing = false }
-            write()
-        }
-    }
+    static func flush() { store.flush() }
 }
 
 // MARK: - Sound cards
@@ -194,6 +171,12 @@ final class BoothAudio: @unchecked Sendable {
     private let piece: UnsafeMutablePointer<Int> = { let made = UnsafeMutablePointer<Int>.allocate(capacity: 1); made.initialize(to: 0); return made }()
     /// Screen captures make no sound.
     var silent = false
+    /// With one output, the room on the left and the pre-listening on the right. Read on the sound thread.
+    private let split: UnsafeMutablePointer<Bool>
+    var splitCue: Bool {
+        get { split.pointee }
+        set { split.pointee = newValue }
+    }
     /// How many times the mix took longer to compute than the time it lasts: each one may be heard as a click.
     private let late: UnsafeMutablePointer<Int>
     /// Guards `late`: the sound thread only ever tries it, and never waits.
@@ -220,9 +203,10 @@ final class BoothAudio: @unchecked Sendable {
         cueLeft.initialize(repeating: 0, count: BoothAudio.most); cueRight.initialize(repeating: 0, count: BoothAudio.most)
         late = .allocate(capacity: 1); late.initialize(to: 0)
         lateLock = .allocate(capacity: 1); lateLock.initialize(to: os_unfair_lock())
+        split = .allocate(capacity: 1); split.initialize(to: false)
     }
 
-    deinit { cueLeft.deallocate(); cueRight.deallocate(); late.deallocate(); lateLock.deallocate() }
+    deinit { cueLeft.deallocate(); cueRight.deallocate(); late.deallocate(); lateLock.deallocate(); split.deallocate() }
 
     var running: Bool { main?.isRunning == true }
     var phonesRunning: Bool { phones?.isRunning == true }
@@ -240,13 +224,26 @@ final class BoothAudio: @unchecked Sendable {
         let nanoseconds = Double(base.numer) / Double(base.denom)
         let made = AVAudioEngine()
         let piece = self.piece
+        // Split cue is for one output alone: a second output always hears the pre-listening whole.
+        let splitBox = split
+        let oneOutput = headphones == nil || headphones == (room ?? AudioDevice.defaultOutput)
+        splitBox.pointee = splitCue && oneOutput
         let source = AVAudioSourceNode(format: BoothAudio.format) { _, _, frames, list -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(list)
             guard buffers.count >= 2, let one = buffers[0].mData, let two = buffers[1].mData else { return noErr }
             let count = min(Int(frames), BoothAudio.most)
+            let mainLeft = one.assumingMemoryBound(to: Float.self), mainRight = two.assumingMemoryBound(to: Float.self)
             let began = mach_absolute_time()
-            mixer.render(count: count, mainLeft: one.assumingMemoryBound(to: Float.self), mainRight: two.assumingMemoryBound(to: Float.self),
-                         cueLeft: left, cueRight: right)
+            mixer.render(count: count, mainLeft: mainLeft, mainRight: mainRight, cueLeft: left, cueRight: right)
+            if splitBox.pointee {
+                // One output, one cable in Y: the room is mono on the left, the pre-listening mono on the right.
+                for index in 0..<count {
+                    let room = (mainLeft[index] + mainRight[index]) * 0.5
+                    let phones = (left[index] + right[index]) * 0.5
+                    mainLeft[index] = room
+                    mainRight[index] = phones
+                }
+            }
             ring.write(left: left, right: right, count: count)
             // Told to the thread of the headphones without ever waiting for it.
             if os_unfair_lock_trylock(lateLock) { piece.pointee = count; os_unfair_lock_unlock(lateLock) }
@@ -371,13 +368,15 @@ final class BoothDeck: ObservableObject {
     var letter: String { number == 0 ? "A" : "B" }
 
     /// The tracks waiting on this deck, and which one is on it.
-    @Published var list: [LibraryTrack] = []
+    @Published var list: [LibraryTrack] = [] { didSet { saveList() } }
     @Published var index: Int?
     @Published private(set) var track: LibraryTrack?
     @Published private(set) var cover: CGImage?
     @Published private(set) var loading = false
     @Published private(set) var wave: WaveData?
     @Published var grid: BeatGrid? { didSet { pushPeriod() } }
+    /// The key of the track, with how sure the analysis was; nil until it is looked for.
+    @Published var key: KeyFinder.Result?
     /// At the end of a track, the next of the list starts by itself.
     @Published var continues = UserDefaults.standard.object(forKey: "boothContinues") as? Bool ?? true {
         didSet { UserDefaults.standard.set(continues, forKey: "boothContinues") }
@@ -387,8 +386,20 @@ final class BoothDeck: ObservableObject {
     @Published var pitch = 0.0 { didSet { push() } }
     @Published var range = 0.08 { didSet { push() } }
     @Published var keylock = false { didSet { push() } }
+    /// The key moved by whole semitones, independent of the tempo: -6...6. Moving it lights Key lock.
+    @Published var keyShift = 0.0 {
+        didSet { if abs(keyShift) > 0.0001 { keylock = true }; push() }
+    }
     @Published var reverse = false { didSet { push() } }
+    /// A loop, a scratch, reverse or a brake lets the track go on silently: it is found where it would be.
+    @Published var slip = false { didSet { push() } }
+    /// How many beats ◀ and ▶ jump by: 1, 2, 4, 8, 16 or 32.
+    @Published var jumpBeats = 4.0
+    /// The tempo of the taps so far, proposed for the track.
+    @Published private(set) var tapBPM: Double?
     @Published var gain: Float = 1 { didSet { push() } }
+    /// The balancing correction of the track, in decibels: from its tags or measured on its sound.
+    @Published var balanceDB: Double?
     @Published var low: Float = 1 { didSet { push() } }
     @Published var mid: Float = 1 { didSet { push() } }
     @Published var high: Float = 1 { didSet { push() } }
@@ -406,9 +417,13 @@ final class BoothDeck: ObservableObject {
     @Published var vinyl: Bool { didSet { UserDefaults.standard.set(vinyl, forKey: "boothVinyl\(number)"); push() } }
     @Published var loop: ClosedRange<Double>? { didSet { push() } }
     @Published var loopBeats = 4.0
-    /// Where the cue button comes back to, and the four marks.
+    /// The last loop set on this track, offered again beside the loop button, never active by itself.
+    @Published var suggestedLoop: BoothTrackFile.Loop?
+    /// Where the cue button comes back to, and the eight marks.
     @Published var cue = 0.0
-    @Published var marks: [Double?] = [nil, nil, nil, nil]
+    @Published var marks: [Double?] = Array(repeating: nil, count: 8)
+    /// What the hand called each mark; empty when it has no name.
+    @Published var markNames: [String] = Array(repeating: "", count: 8)
     /// Follows the tempo of the other deck.
     @Published var synced = false
     @Published private(set) var playing = false
@@ -418,6 +433,13 @@ final class BoothDeck: ObservableObject {
     /// Told to a reading that another track took the place of: it stops there.
     private var reading: BoothLoader.Flag?
     private var samples: TrackSamples?
+    /// The manual loop being played, and the last one set: Exit / Reloop finds it again.
+    private var manualIn: Double?
+    private var manualLoop: ClosedRange<Double>?
+    /// A held loop roll, and whether Slip was on before it.
+    private var rolling = false
+    private var rollWasSlip = false
+    private var taps = TapTempo()
 
     init(number: Int, booth: Booth) {
         self.number = number
@@ -429,14 +451,22 @@ final class BoothDeck: ObservableObject {
     var tempo: Double { 1 + pitch * range }
     /// The tempo as it is heard now, or nil when the beat of the track is not known.
     var bpm: Double? { grid.map { $0.bpm * tempo } }
+    /// The key written for the track, whatever it is heard as now.
+    var storedKey: MusicalKey? { key?.key }
+    /// The key as this deck sounds it: moved by the key shift, and by the tempo when the pitch is not kept.
+    var effectiveKey: MusicalKey? {
+        storedKey.map { KeyFinder.effective($0, keyShift: keyShift, keylock: keylock, tempo: tempo) }
+    }
     var status: DeckStatus { booth.engine.status(number) }
     var title: String { track.map { $0.title.isEmpty ? (($0.path as NSString).lastPathComponent as NSString).deletingPathExtension : $0.title } ?? "" }
 
     private func push() {
         let vinyl = self.vinyl
         booth.engine.update(number) { settings in
-            settings.tempo = tempo; settings.keylock = keylock; settings.reverse = reverse
+            settings.tempo = tempo; settings.keylock = keylock; settings.keyShift = keyShift; settings.reverse = reverse
+            settings.slip = slip
             settings.gain = gain; settings.low = low; settings.mid = mid; settings.high = high
+            settings.balance = booth.evenLevel ? TrackGain.balanceFactor(decibels: balanceDB ?? 0) : 1
             settings.filter = filter; settings.fader = fader; settings.cue = pfl; settings.room = open
             settings.loop = loop
             settings.startTime = vinyl ? 0.22 : 0; settings.stopTime = vinyl ? 0.45 : 0
@@ -454,7 +484,9 @@ final class BoothDeck: ObservableObject {
     /// True when something was added.
     @discardableResult
     func add(_ tracks: [LibraryTrack], next: Bool = false) -> Bool {
-        let playable = tracks.filter { $0.kind != nil && !OpenedFiles.isPiped($0.url) }
+        // A deck reads everything the player reads: macOS reads WAV, AIFF, CAF and M4B itself,
+        // ffmpeg reads the rest. Without ffmpeg those files are not put on a deck at all.
+        let playable = tracks.filter { !OpenedFiles.isPiped($0.url) || PlayQueue.canDecode($0.url) }
         guard !playable.isEmpty else { booth.model?.message = L("No playable track."); return false }
         let place = next ? (index.map { $0 + 1 } ?? 0) : list.count
         list.insert(contentsOf: playable, at: place)
@@ -478,6 +510,24 @@ final class BoothDeck: ObservableObject {
     }
 
     func clearList() { list = []; index = nil }
+
+    /// The queue is kept from one launch to the next, unless the setting says otherwise.
+    private func saveList() {
+        guard (UserDefaults.standard.object(forKey: "boothKeepLists") as? Bool) ?? true else { return }
+        UserDefaults.standard.set(list.map(\.id), forKey: "boothUpNext\(number)")
+    }
+
+    /// Puts back the queue saved at the last launch, as far as the collection still holds it.
+    func restoreList(from catalog: BrowserCatalog) {
+        guard list.isEmpty else { return }
+        let paths = UserDefaults.standard.stringArray(forKey: "boothUpNext\(number)") ?? []
+        guard !paths.isEmpty else { return }
+        var seen = Set<String>()
+        list = paths.compactMap { id in
+            guard seen.insert(id).inserted else { return nil }
+            return catalog.byPath[id]
+        }
+    }
 
     /// The track that follows the one on the deck in its list.
     var following: Int? {
@@ -532,17 +582,35 @@ final class BoothDeck: ObservableObject {
         booth.engine.load(number, nil)
         track = new
         cover = booth.model.flatMap { model in model.playlists.album(ofPath: new.path).flatMap { model.library.image($0.coverHash) } }
-        wave = nil; samples = nil; loop = nil; cue = 0; marks = [nil, nil, nil, nil]; playing = false; previewing = false
-        let key = BeatCache.key(new)
-        grid = BeatCache.grid(for: key)
+        wave = nil; samples = nil; loop = nil; playing = false; previewing = false
+        if rolling { slip = rollWasSlip }
+        rolling = false; manualIn = nil; manualLoop = nil
+        tapBPM = nil; taps.reset()
+        let cacheKey = BeatCache.key(new)
+        let sheet = BeatCache.file(for: cacheKey)
+        grid = sheet?.grid
+        key = sheet?.key
+        balanceDB = sheet?.gainDB
+        cue = sheet?.cue ?? 0
+        marks = sheet?.marks.map { $0?.position } ?? Array(repeating: nil, count: 8)
+        markNames = sheet?.marks.map { $0?.name ?? "" } ?? Array(repeating: "", count: 8)
+        loopBeats = min(32, max(0.125, sheet?.loop?.beats ?? 4))
+        suggestedLoop = sheet?.loop
         loading = true
         let shape = WaveData()
         wave = shape
         let url = new.url, number = self.number, engine = booth.engine
         let known = grid != nil
+        let knownKey = sheet?.key != nil
+        let knownBalance = sheet?.gainDB != nil
+        let hadCue = sheet?.cue != nil
+        // A deck reads what the player reads: the file formats ffmpeg decodes go through it too.
+        let ffmpeg = booth.model?.converter?.ffmpeg, retro = new.retro
         Task.detached(priority: .userInitiated) { [weak self] in
+            // The correction in the tags costs one read of the file, off the main thread.
+            let tagBalance = knownBalance ? nil : TrackGain.decibels(of: url)
             var started = false
-            let result = await BoothLoader.read(url, into: shape, flag: flag) { samples in
+            let result = await BoothLoader.read(url, into: shape, flag: flag, ffmpeg: ffmpeg, retro: retro) { samples in
                 // The first seconds are there: the deck has its record.
                 guard !started else { return true }
                 started = true
@@ -557,14 +625,26 @@ final class BoothDeck: ObservableObject {
                 }
             }
             let found = known || flag.cancelled ? nil : result.flatMap { BeatGrid.detect(mono: $0.mono, sampleRate: $0.rate) }
-            if let found { BeatCache.keep(found, for: key) }
+            let foundKey = knownKey || flag.cancelled ? nil : result.map { KeyFinder.detect(mono: $0.mono, sampleRate: $0.rate) }
+            // The tags come first; without them, the level is measured on the sound that was read.
+            let balance = knownBalance ? nil : (tagBalance ?? result.flatMap { TrackGain.balancing(mono: $0.mono, sampleRate: $0.rate) })
+            if let found { BeatCache.keep(found, for: cacheKey) }
+            // An unknown key is kept too: a track is not analysed again at every load.
+            if let foundKey { BeatCache.update(new) { $0.key = foundKey } }
+            if let balance { BeatCache.update(new) { $0.gainDB = balance } }
             await MainActor.run { [weak self] in
                 guard let self, self.loadTicket == ticket else { return }
                 self.loading = false
                 if result == nil { self.booth.model?.message = L("Cannot play: %@.", url.lastPathComponent); self.unload(); return }
                 if let found { self.grid = found }
-                // Without a place asked for, the cue point is the first beat.
-                if seconds == nil, !self.playing, let grid = self.grid, self.cue == 0 { self.cue = grid.first; if self.status.position == 0 { engine.seek(number, to: grid.first) } }
+                if let foundKey { self.key = foundKey }
+                if let balance { self.balanceDB = balance; self.push() }
+                // Without a place asked for, the cue point is the first beat, unless the track has one.
+                if seconds == nil, !self.playing, !hadCue, let grid = self.grid, self.cue == 0 {
+                    self.cue = grid.first
+                    self.saveCue()
+                    if self.status.position == 0 { engine.seek(number, to: grid.first) }
+                }
             }
         }
     }
@@ -573,14 +653,20 @@ final class BoothDeck: ObservableObject {
         loadTicket += 1
         reading?.cancelled = true; reading = nil
         booth.engine.load(number, nil)
-        track = nil; cover = nil; wave = nil; samples = nil; grid = nil; loop = nil; playing = false; loading = false
+        if rolling { slip = rollWasSlip }
+        rolling = false; manualIn = nil; manualLoop = nil
+        tapBPM = nil; taps.reset()
+        track = nil; cover = nil; wave = nil; samples = nil; grid = nil; key = nil; balanceDB = nil
+        loop = nil; suggestedLoop = nil
+        cue = 0; marks = Array(repeating: nil, count: 8); markNames = Array(repeating: "", count: 8)
+        playing = false; loading = false
     }
 
     // MARK: What is set
 
     /// A setting that is not where it rests: said on the deck, since it acts even when its control is hidden.
     enum Active: Hashable {
-        case gain, low, mid, high, filter, loop, reverse, keylock, effect(Int)
+        case gain, low, mid, high, filter, loop, reverse, keylock, keyShift, slip, effect(Int)
     }
 
     var active: [Active] {
@@ -593,6 +679,8 @@ final class BoothDeck: ObservableObject {
         if loop != nil { found.append(.loop) }
         if reverse { found.append(.reverse) }
         if keylock { found.append(.keylock) }
+        if abs(keyShift) > 0.1 { found.append(.keyShift) }
+        if slip { found.append(.slip) }
         for unit in 0..<2 where booth.effects[unit].on && booth.effects[unit].target == (number == 0 ? .a : .b) { found.append(.effect(unit)) }
         return found
     }
@@ -607,6 +695,8 @@ final class BoothDeck: ObservableObject {
         case .loop: loop = nil
         case .reverse: reverse = false
         case .keylock: keylock = false
+        case .keyShift: keyShift = 0
+        case .slip: slip = false
         case .effect(let unit): booth.effects[unit].on = false
         }
     }
@@ -700,6 +790,7 @@ final class BoothDeck: ObservableObject {
             booth.engine.seek(number, to: cue)
         } else if abs(here - cue) > 0.02 {
             cue = quantized(here)
+            saveCue()
             booth.engine.seek(number, to: cue)
         } else {
             previewing = true
@@ -720,37 +811,216 @@ final class BoothDeck: ObservableObject {
         booth.engine.seek(number, to: cue)
     }
 
-    /// On the nearest beat when the beat is known and it is close.
+    /// On the nearest beat when the beat is known and Quantize is on.
     private func quantized(_ seconds: Double) -> Double {
-        guard let grid else { return seconds }
-        let beat = grid.nearest(to: seconds)
-        return abs(beat - seconds) < grid.period * 0.25 ? beat : seconds
+        guard let grid, booth.quantize else { return seconds }
+        return grid.nearest(to: seconds)
     }
 
     func seek(to seconds: Double) { booth.engine.seek(number, to: seconds) }
+
+    /// A tap on the tempo button: the run of taps proposes a tempo for the track.
+    func tap() {
+        let bpm = taps.tap(at: ProcessInfo.processInfo.systemUptime)
+        tapBPM = bpm
+    }
+
+    /// The tempo tapped is kept for the track, on the beat where its first beat already sits.
+    func keepTapTempo() {
+        guard let bpm = tapBPM else { return }
+        let first = grid?.first ?? cue
+        correctGrid { _ in BeatGrid(bpm: bpm, first: first) }
+        tapBPM = nil
+        taps.reset()
+    }
+
+    /// The grid moves by a few milliseconds, kept with the track.
+    func nudgeGrid(_ seconds: Double) {
+        correctGrid { $0.shifted(by: seconds) }
+    }
+
+    /// A tempo corrected by hand is kept with the track, exactly as one found by analysis is.
+    func correctGrid(_ change: (BeatGrid) -> BeatGrid) {
+        guard let grid else { return }
+        let changed = change(grid)
+        self.grid = changed
+        if let track { BeatCache.update(track) { $0.grid = changed; $0.beatChecked = true } }
+    }
+
+    /// The cue point is kept with the track: a track is found ready where it was left.
+    func saveCue() {
+        let place = cue
+        if let track { BeatCache.update(track) { $0.cue = place } }
+    }
 
     /// A mark: put where the track is when it is free, gone back to when it is set.
     func mark(_ slot: Int) {
         guard track != nil, marks.indices.contains(slot) else { return }
         if let place = marks[slot] { booth.engine.seek(number, to: place) }
-        else { marks[slot] = playing ? status.position : quantized(status.position) }
+        else {
+            marks[slot] = quantized(status.position)
+            saveMarks()
+        }
+    }
+
+    /// The name of a mark, as given by the hand: 24 letters at most, kept with the track.
+    func nameMark(_ slot: Int, _ name: String) {
+        guard let track, marks.indices.contains(slot) else { return }
+        let short = String(name.split(whereSeparator: \.isNewline).joined(separator: " ").prefix(24))
+        markNames[slot] = short
+        BeatCache.update(track) { sheet in
+            guard let position = marks[slot] else { return }
+            sheet.marks[slot] = BoothTrackFile.Mark(position, name: short)
+        }
+    }
+
+    /// Right-click › Remove this mark.
+    func removeMark(_ slot: Int) {
+        guard marks.indices.contains(slot) else { return }
+        marks[slot] = nil
+        markNames[slot] = ""
+        saveMarks()
+    }
+
+    private func saveMarks() {
+        guard let track else { return }
+        let positions = marks
+        BeatCache.update(track) { sheet in
+            for slot in 0..<8 {
+                if let position = positions[slot] {
+                    sheet.marks[slot] = BoothTrackFile.Mark(position, name: sheet.marks[slot]?.name ?? "")
+                } else { sheet.marks[slot] = nil }
+            }
+        }
     }
 
     /// Starts a loop of so many beats from where the track is, or lets go of the one going.
     func toggleLoop() {
         guard track != nil else { return }
-        if loop != nil { loop = nil; return }
+        if loop != nil {
+            let place = status.position
+            loop = nil
+            // Letting a loop go on the beat, unless Slip takes the track where it would have gone.
+            if booth.quantize, !slip, let grid { booth.engine.seek(number, to: grid.nearest(to: place)) }
+            return
+        }
         let period = grid?.period ?? 0.5
-        let start = grid.map { $0.previous(before: status.position + $0.period * 0.1) } ?? status.position
+        let start = booth.quantize ? quantized(status.position) : (grid.map { $0.previous(before: status.position + $0.period * 0.1) } ?? status.position)
         loop = start...(start + loopBeats * period)
+        saveLoop()
     }
 
-    func resizeLoop(_ factor: Double) {
-        loopBeats = min(32, max(0.125, loopBeats * factor))
+    /// The size chosen in the row of 1/8 to 32 beats; an active loop takes it at once.
+    func setLoopBeats(_ beats: Double) {
+        loopBeats = min(32, max(0.125, beats))
         if let loop {
             let period = grid?.period ?? 0.5
             self.loop = loop.lowerBound...(loop.lowerBound + loopBeats * period)
+            saveLoop()
         }
+    }
+
+    func resizeLoop(_ factor: Double) { setLoopBeats(loopBeats * factor) }
+
+    /// Manual loop: In and Out mark its two ends; Exit / Reloop lets it go or brings it back.
+    func loopIn() {
+        guard track != nil else { return }
+        let start = quantized(status.position)
+        manualIn = start
+        if let loop, start < loop.upperBound - 0.01 {
+            self.loop = start...loop.upperBound
+            loopBeats = (loop.upperBound - start) / (grid?.period ?? 0.5)
+            saveLoop()
+        }
+    }
+
+    func loopOut() {
+        guard track != nil else { return }
+        let end = quantized(status.position)
+        let start = manualIn ?? loop?.lowerBound ?? end
+        guard end > start + 0.01 else { return }
+        loopBeats = (end - start) / (grid?.period ?? 0.5)
+        let range = start...end
+        manualLoop = range
+        loop = range
+        saveLoop()
+        booth.engine.seek(number, to: start)
+    }
+
+    func exitOrReloop() {
+        guard track != nil else { return }
+        if loop != nil {
+            let place = status.position
+            loop = nil
+            if booth.quantize, !slip, let grid { booth.engine.seek(number, to: grid.nearest(to: place)) }
+        } else if let manualLoop {
+            loop = manualLoop
+            booth.engine.seek(number, to: manualLoop.lowerBound)
+        }
+    }
+
+    /// ◀ and ▶: `beats` beats at once, on the grid when Quantize is on. Inside a loop, the loop moves.
+    func jump(by beats: Double) {
+        guard track != nil else { return }
+        let period = grid?.period ?? 0.5
+        let delta = beats * period
+        if let loop {
+            var start = loop.lowerBound + delta, end = loop.upperBound + delta
+            let duration = status.duration
+            if duration > 0 {
+                if start < 0 { end -= start; start = 0 }
+                if end > duration { start -= end - duration; end = duration }
+            }
+            guard start >= 0, end > start + 0.01 else { return }
+            self.loop = start...end
+            let place = min(max(status.position + delta, start), max(start, end - 0.01))
+            booth.engine.seek(number, to: place)
+            return
+        }
+        if booth.quantize, let grid {
+            booth.engine.seek(number, to: grid.jump(from: status.position, by: beats, within: status.duration))
+        } else {
+            let target = status.position + delta
+            booth.engine.seek(number, to: min(max(0, target), max(0, status.duration)))
+        }
+    }
+
+    /// A held loop roll: a loop of these beats while the button is held, with Slip by default.
+    func startRoll(_ beats: Double) {
+        guard track != nil, !rolling else { return }
+        rolling = true
+        rollWasSlip = slip
+        slip = true
+        let period = grid?.period ?? 0.5
+        let start = quantized(status.position)
+        loopBeats = min(32, max(0.125, beats))
+        loop = start...(start + loopBeats * period)
+        booth.engine.seek(number, to: start)
+    }
+
+    func endRoll() {
+        guard rolling else { return }
+        rolling = false
+        loop = nil
+        slip = rollWasSlip
+    }
+
+    /// The last loop set on this track, brought back where it was, without being played yet.
+    func restoreLoop() {
+        guard let track, let loop = suggestedLoop else { return }
+        let period = grid?.period ?? 0.5
+        guard let range = loop.range(period: period) else { return }
+        loopBeats = loop.beats
+        self.loop = range
+    }
+
+    private func saveLoop() {
+        guard let track, let loop else { return }
+        let beats = loopBeats
+        BeatCache.update(track) { sheet in
+            sheet.loop = BoothTrackFile.Loop(start: loop.lowerBound, beats: beats)
+        }
+        suggestedLoop = BoothTrackFile.Loop(start: loop.lowerBound, beats: beats)
     }
 
     func brake() { booth.engine.brake(number, over: 1.4); playing = false }
@@ -760,6 +1030,14 @@ final class BoothDeck: ObservableObject {
     func tick(_ status: DeckStatus) {
         if playing != status.playing { playing = status.playing }
         // A track that came to its end is seen to by the booth, for both decks together.
+    }
+
+    /// The smallest shift of at most two semitones that makes this deck compatible with the other one,
+    /// if there is one. Turning the key shift on also lights Key lock, so the track's own key moves by the shift.
+    func matchKey() {
+        let other = booth.decks[1 - number]
+        guard let mine = storedKey, let theirs = other.effectiveKey, let shift = mine.match(theirs) else { return }
+        keyShift = Double(shift)
     }
 
     /// Takes the tempo of the other deck and falls in step with its beat.
@@ -809,7 +1087,15 @@ enum BoothLoader {
         }
     }
 
-    static func read(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool = false, ready: (TrackSamples) async -> Bool) async -> Result? {
+    /// `ffmpeg` decodes the formats macOS does not read, `retro` names the song inside a console file.
+    static func read(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool = false,
+                     ffmpeg: URL? = nil, retro: RetroTrack? = nil,
+                     ready: (TrackSamples) async -> Bool) async -> Result? {
+        // Everything ffmpeg has to decode goes through the same pipe as the player's music.
+        if OpenedFiles.isPiped(url) {
+            guard let ffmpeg else { return nil }
+            return await readPiped(url, into: shape, flag: flag, tempoOnly: tempoOnly, ffmpeg: ffmpeg, retro: retro, ready: ready)
+        }
         guard let file = try? AVAudioFile(forReading: url) else { return nil }
         let format = file.processingFormat
         let rate = format.sampleRate
@@ -880,9 +1166,98 @@ enum BoothLoader {
         if !told, await !ready(samples) { return nil }
         return Result(mono: mono, rate: rate / Double(thin))
     }
+
+    /// The same reading, from the pipe of the ffmpeg the player uses. A format macOS cannot open
+    /// is decoded whole in memory, off the main thread; the deck plays as soon as its first seconds are in.
+    private static func readPiped(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool,
+                                  ffmpeg: URL, retro: RetroTrack?,
+                                  ready: (TrackSamples) async -> Bool) async -> Result? {
+        // For a tempo, ffmpeg is asked for the low rate the detection listens to, mono.
+        guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg, sampleRate: tempoOnly ? 11_025 : nil,
+                                            mono: tempoOnly, retro: retro) else { return nil }
+        defer { source.close() }
+        let rate = source.sampleRate
+        guard rate > 0 else { return nil }
+        // An hour and a half at most; four minutes for a tempo. The sound buffer is only touched as it is read.
+        let frames = Int(rate * (tempoOnly ? 242 : 5400))
+        let samples = TrackSamples(rate: rate, capacity: tempoOnly ? 1 : frames)
+        let chunk = 32_768
+        let left = UnsafeMutablePointer<Float>.allocate(capacity: chunk)
+        let right = UnsafeMutablePointer<Float>.allocate(capacity: chunk)
+        left.initialize(repeating: 0, count: chunk); right.initialize(repeating: 0, count: chunk)
+        defer { left.deallocate(); right.deallocate() }
+        let every = max(1, Int(rate / WaveData.perSecond))
+        let lowPole = Float(1 - exp(-2 * Double.pi * 180 / rate)), midPole = Float(1 - exp(-2 * Double.pi * 2200 / rate))
+        var lowState: Float = 0, midState: Float = 0
+        var slotLoud: Float = 0, slotLow: Float = 0, slotMid: Float = 0, slotHigh: Float = 0, inSlot = 0
+        let thin = max(1, Int(rate / 11_025))
+        var mono: [Float] = [], sum: Float = 0, inSum = 0
+        let monoMost = 11_025 * 240
+        mono.reserveCapacity(min(monoMost, frames / thin + 1))
+        var done = 0, told = false
+        func byte(_ value: Float) -> UInt8 { UInt8(min(255, max(0, value.squareRoot() * 255))) }
+        while done < frames {
+            if flag.cancelled { return nil }
+            let wanted = min(chunk, frames - done)
+            let count: Int
+            do { count = try source.read(wanted, left: left, right: right) } catch { if tempoOnly { return nil }; break }
+            guard count > 0 else { break }
+            done += count
+            if tempoOnly {
+                for index in 0..<count {
+                    sum += (left[index] + right[index]) * 0.5; inSum += 1
+                    if inSum == thin { if mono.count < monoMost { mono.append(sum / Float(thin)) }; sum = 0; inSum = 0 }
+                }
+                if count < wanted { break }
+                continue
+            }
+            samples.append(left: left, right: right, count: count)
+            var loud: [UInt8] = [], low: [UInt8] = [], mid: [UInt8] = [], high: [UInt8] = []
+            for index in 0..<count {
+                let value = (left[index] + right[index]) * 0.5
+                lowState += (value - lowState) * lowPole
+                midState += (value - midState) * midPole
+                slotLoud = max(slotLoud, abs(value)); slotLow = max(slotLow, abs(lowState))
+                slotMid = max(slotMid, abs(midState - lowState)); slotHigh = max(slotHigh, abs(value - midState))
+                inSlot += 1
+                if inSlot == every {
+                    loud.append(byte(slotLoud)); low.append(byte(slotLow)); mid.append(byte(slotMid)); high.append(byte(min(1, slotHigh * 1.6)))
+                    slotLoud = 0; slotLow = 0; slotMid = 0; slotHigh = 0; inSlot = 0
+                }
+                sum += value; inSum += 1
+                if inSum == thin {
+                    if mono.count < monoMost { mono.append(sum / Float(thin)) }
+                    sum = 0; inSum = 0
+                }
+            }
+            shape.append(loud: loud, low: low, mid: mid, high: high)
+            if !told, samples.filled >= Int(rate * 3) || count < wanted {
+                told = true
+                if await !ready(samples) { return nil }
+            }
+            if count < wanted { break }
+        }
+        if tempoOnly { return Result(mono: mono, rate: rate / Double(thin)) }
+        samples.finish()
+        if !told, await !ready(samples) { return nil }
+        return Result(mono: mono, rate: rate / Double(thin))
+    }
 }
 
 // MARK: - The booth
+
+/// How a key is written: on the Camelot wheel, in notes, or both.
+enum BoothKeyStyle: String, CaseIterable {
+    case camelot, musical, both
+
+    var title: String {
+        switch self {
+        case .camelot: return L("Camelot")
+        case .musical: return L("Musical")
+        case .both: return L("Both")
+        }
+    }
+}
 
 /// The mixing booth: two decks, the mixer between them, what the room and the headphones hear.
 @MainActor
@@ -890,7 +1265,15 @@ final class Booth: ObservableObject, LiveSound {
     let engine = MixEngine(sampleRate: BoothAudio.rate)
     let audio: BoothAudio
     private(set) var decks: [BoothDeck] = []
-    weak var model: AppModel?
+    weak var model: AppModel? {
+        didSet {
+            // The collection is read a moment after the model is made: the lists are put back then.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                self?.restoreListsIfNeeded()
+            }
+        }
+    }
 
     /// The page of the booth is on screen.
     @Published var shown = false { didSet { if shown { wake() } } }
@@ -909,6 +1292,17 @@ final class Booth: ObservableObject, LiveSound {
     @Published var follows = (UserDefaults.standard.object(forKey: "boothFollows") as? Bool) ?? true {
         didSet { UserDefaults.standard.set(follows, forKey: "boothFollows") }
     }
+    /// Marks, loops and beat jumps land on the nearest beat when the tempo is known.
+    @Published var quantize = (UserDefaults.standard.object(forKey: "boothQuantize") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(quantize, forKey: "boothQuantize") }
+    }
+    /// Each track is turned up or down to about the same level, from its tags or from its sound.
+    @Published var evenLevel = (UserDefaults.standard.object(forKey: "boothEvenLevel") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(evenLevel, forKey: "boothEvenLevel")
+            decks.forEach { $0.refresh() }
+        }
+    }
     private var trims = [0.0, 0.0]
     /// Where the transition from one deck to the other stands.
     enum Transition: Equatable { case idle, preparing, armed, running, done, cancelled, failed(String) }
@@ -920,6 +1314,15 @@ final class Booth: ObservableObject, LiveSound {
     @Published var played: [String] = []
     /// What they were, kept with the session: a track from another collection, or from the player, stays listed.
     var playedTracks: [String: LibraryTrack] = [:]
+    /// The evenings of the booth, kept from one launch to the next, in the app's own folder.
+    @Published private(set) var history = BoothHistory()
+    /// Grows with every change of the history: the music table knows when to show it again.
+    @Published private(set) var historyRevision = 0
+    /// The files the room has heard, evening after evening.
+    @Published private(set) var historyPlayed: Set<String> = []
+    private let historyStore = BoothHistoryStore(file: LibraryIndex.supportDirectory.appendingPathComponent("booth-history.json"))
+    /// The play of each deck being heard in the room right now.
+    private var roomPlays: [Int: (session: UUID, index: Int, since: Date, play: BoothPlay)] = [:]
     /// Tempos being found ahead of time: how many are done, out of how many.
     @Published private(set) var analysis: (done: Int, total: Int)?
     private var analysing: BoothLoader.Flag?
@@ -943,6 +1346,13 @@ final class Booth: ObservableObject, LiveSound {
     @Published var listShown = [UserDefaults.standard.object(forKey: "boothList0") as? Bool ?? true, UserDefaults.standard.object(forKey: "boothList1") as? Bool ?? true] {
         didSet { for side in 0..<2 { UserDefaults.standard.set(listShown[side], forKey: "boothList\(side)") } }
     }
+    /// The Prepared list and the two queues of the decks come back at the next launch.
+    @Published var keepLists = (UserDefaults.standard.object(forKey: "boothKeepLists") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(keepLists, forKey: "boothKeepLists")
+            if !keepLists { forgetLists() }
+        }
+    }
     /// The height of what is under the decks.
     @Published var lowerHeight = (UserDefaults.standard.object(forKey: "boothLower") as? Double) ?? 260 { didSet { UserDefaults.standard.set(lowerHeight, forKey: "boothLower") } }
     @Published private(set) var onAir = false
@@ -954,10 +1364,18 @@ final class Booth: ObservableObject, LiveSound {
     @Published var phonesDevice: String? = UserDefaults.standard.string(forKey: "boothPhones") {
         didSet { UserDefaults.standard.set(phonesDevice, forKey: "boothPhones"); restart() }
     }
+    /// With one output, the room on the left and the pre-listening on the right.
+    @Published var splitCue = UserDefaults.standard.bool(forKey: "boothSplitCue") {
+        didSet { UserDefaults.standard.set(splitCue, forKey: "boothSplitCue"); restart() }
+    }
     @Published private(set) var devices: [AudioDevice] = []
     @Published private(set) var phonesOn = false
     @Published var skinID = UserDefaults.standard.string(forKey: "boothSkin") ?? BoothSkin.night.id {
         didSet { UserDefaults.standard.set(skinID, forKey: "boothSkin") }
+    }
+    /// How keys are written: Camelot, notes, or both.
+    @Published var keyStyle = BoothKeyStyle(rawValue: UserDefaults.standard.string(forKey: "boothKeyStyle") ?? "") ?? .camelot {
+        didSet { UserDefaults.standard.set(keyStyle.rawValue, forKey: "boothKeyStyle") }
     }
     /// The input the microphone is heard from; nil is that of the system.
     @Published var micDevice: String? = UserDefaults.standard.string(forKey: "boothMic") {
@@ -967,6 +1385,10 @@ final class Booth: ObservableObject, LiveSound {
     @Published private(set) var micRefused = false
     /// The file the mix is being recorded in, and since when.
     @Published private(set) var recording: (url: URL, since: Date)?
+    /// A track list and a cue sheet are written beside the recording when it stops.
+    @Published var recordingNotes = (UserDefaults.standard.object(forKey: "boothRecordingNotes") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(recordingNotes, forKey: "boothRecordingNotes") }
+    }
     private var tape: SoundRing?
     private var tapeFile: AVAudioFile?
 
@@ -990,6 +1412,8 @@ final class Booth: ObservableObject, LiveSound {
     init() {
         audio = BoothAudio(engine: engine)
         decks = [BoothDeck(number: 0, booth: self), BoothDeck(number: 1, booth: self)]
+        history = historyStore.load()
+        historyPlayed = Set(history.sessions.flatMap { $0.plays.map(\.path) })
         mix.sharp = UserDefaults.standard.bool(forKey: "boothSharp")
         #if DEBUG
         audio.silent = ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] != nil
@@ -1001,7 +1425,10 @@ final class Booth: ObservableObject, LiveSound {
         }
         // Headphones switched on, a card plugged in: the lists of outputs follow at once, settings open or not.
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in BeatCache.flush() }
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [store = historyStore] _ in
+            BeatCache.flush()
+            store.flush()
+        }
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { [weak self] _, _ in
             Task { @MainActor in
                 self?.refreshDevices()
@@ -1160,18 +1587,29 @@ final class Booth: ObservableObject, LiveSound {
         let stamp = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash))
         panel.nameFieldStringValue = "Mix \(stamp).m4a"
         panel.allowedContentTypes = [.mpeg4Audio, .wav]
+        if let flac = UTType(filenameExtension: "flac") { panel.allowedContentTypes.append(flac) }
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let wav = url.pathExtension.lowercased() == "wav"
-        let settings: [String: Any] = wav
-            ? [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: BoothAudio.rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false]
-            : [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: BoothAudio.rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 256_000]
+        let ext = url.pathExtension.lowercased()
+        let settings: [String: Any]
+        switch ext {
+        case "wav", "wave":
+            settings = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: BoothAudio.rate, AVNumberOfChannelsKey: 2,
+                        AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false]
+        case "flac":
+            settings = [AVFormatIDKey: kAudioFormatFLAC, AVSampleRateKey: BoothAudio.rate, AVNumberOfChannelsKey: 2,
+                        AVLinearPCMBitDepthKey: 16]
+        default:
+            settings = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: BoothAudio.rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 256_000]
+        }
         do {
             tapeFile = try AVAudioFile(forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false)
             let ring = SoundRing(capacity: Int(BoothAudio.rate) * 30)
             tape = ring
             engine.recorder = ring
-            recording = (url, Date())
+            let moment = Date()
+            recording = (url, moment)
+            attachRecording(url: url, since: moment)
             wake()
         } catch {
             tapeFile = nil
@@ -1181,12 +1619,31 @@ final class Booth: ObservableObject, LiveSound {
 
     /// Ends the recording going and closes its file: also when the app quits.
     func stopRecording() {
-        guard recording != nil else { return }
+        guard let recorded = recording else { return }
         engine.recorder = nil
         drainTape()
-        let url = recording?.url
         tapeFile = nil; tape = nil; recording = nil
-        if let url { model?.toast(L("Mix recorded"), url.lastPathComponent) }
+        if recordingNotes { writeRecordingNotes(url: recorded.url, since: recorded.since) }
+        model?.toast(L("Mix recorded"), recorded.url.lastPathComponent)
+    }
+
+    /// The recording joins the evening being played; one started before the music waits for it.
+    private func attachRecording(url: URL, since: Date) {
+        var updated = history
+        let evening = history.sessions.last { $0.end >= since.addingTimeInterval(-BoothHistory.gap) }?.id
+        updated.attach(BoothRecording(url: url, since: since), to: evening)
+        history = updated
+        keepHistory(updated)
+    }
+
+    /// Beside the sound file, the list of what was played during it and a cue sheet when one is asked.
+    private func writeRecordingNotes(url: URL, since: Date) {
+        guard let evening = history.evening(recording: url) else { return }
+        let plays = evening.plays.filter { $0.start >= since }
+        let base = url.deletingPathExtension()
+        try? BoothExport.text(plays).write(to: base.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+        let cue = BoothExport.cue(plays, recording: url, since: since)
+        if !cue.isEmpty { try? cue.write(to: base.appendingPathExtension("cue"), atomically: true, encoding: .utf8) }
     }
 
     /// Writes to the file what the mixer set aside since the last time.
@@ -1217,8 +1674,27 @@ final class Booth: ObservableObject, LiveSound {
         for deck in decks where deck.playing { deck.pause() }
     }
 
+    /// The queues of the two decks came back with the Prepared list at the next launch.
+    private var listsRestored = false
+    private func restoreListsIfNeeded() {
+        guard !listsRestored, keepLists, let model else { return }
+        let catalog = model.browserLibrary.catalog
+        // The collection is not read yet: tried again when the booth opens.
+        guard !catalog.byPath.isEmpty else { return }
+        listsRestored = true
+        for deck in decks { deck.restoreList(from: catalog) }
+    }
+
+    /// The setting was turned off: nothing is kept for the next launch.
+    private func forgetLists() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "boothPrepared")
+        for number in 0..<2 { defaults.removeObject(forKey: "boothUpNext\(number)") }
+    }
+
     /// Opens the booth. What the player was playing goes on, on deck A.
     func open() {
+        restoreListsIfNeeded()
         shown = true
         model?.player.visual.expanded = false
         guard let player = model?.player, let track = player.current, decks.allSatisfy({ $0.track == nil }) else { return }
@@ -1250,6 +1726,7 @@ final class Booth: ObservableObject, LiveSound {
         // Both read at the same instant: what keeps them in step compares their places.
         let states = engine.statuses()
         for (deck, status) in zip(decks, states) { deck.tick(status) }
+        rememberRoom()
         let sounding = states.contains { $0.playing || abs($0.speed) > 0.001 }
         if sounding != onAir { onAir = sounding }
 
@@ -1281,6 +1758,40 @@ final class Booth: ObservableObject, LiveSound {
         if shown || sounding || mix.micOn || recording != nil { idleSince = nil }
         else if let since = idleSince { if Date().timeIntervalSince(since) > 20 { sleep() } }
         else { idleSince = Date() }
+    }
+
+    /// What the room really hears, evening after evening: a track enters the list the moment its deck
+    /// is in the room (playing, its volume and the crossfader open), and leaves it when it stops.
+    private func rememberRoom() {
+        let now = Date()
+        for deck in decks {
+            let audible = deck.playing && deck.track != nil && inRoom(deck)
+            if audible, let track = deck.track {
+                if let running = roomPlays[deck.number], running.play.path == track.path { continue }
+                if let before = roomPlays.removeValue(forKey: deck.number) { finish(before, at: now) }
+                let play = BoothPlay(path: track.path, title: deck.title, artist: track.artist, deck: deck.number, start: now)
+                var updated = history
+                let place = updated.begin(play)
+                history = updated
+                roomPlays[deck.number] = (place.session, place.index, now, play)
+                keepHistory(updated)
+            } else if let before = roomPlays.removeValue(forKey: deck.number) {
+                finish(before, at: now)
+            }
+        }
+    }
+
+    private func finish(_ running: (session: UUID, index: Int, since: Date, play: BoothPlay), at now: Date) {
+        var updated = history
+        updated.finish(session: running.session, index: running.index, heard: now.timeIntervalSince(running.since), at: now)
+        history = updated
+        keepHistory(updated)
+    }
+
+    private func keepHistory(_ value: BoothHistory) {
+        historyRevision += 1
+        historyPlayed.formUnion(value.sessions.flatMap { $0.plays.map(\.path) })
+        historyStore.save(value)
     }
 
     /// The deck whose Sync is lit is played a touch faster or slower so that its beats stay on those of the other.
@@ -1417,6 +1928,32 @@ final class Booth: ObservableObject, LiveSound {
     /// The deck the room listens to, when there is one.
     var outgoing: BoothDeck? { snapshot(light: true).outgoing.map { decks[$0] } }
 
+    /// How a key is written in the booth and in the music.
+    func keyText(_ key: MusicalKey) -> String {
+        switch keyStyle {
+        case .camelot: return key.camelot
+        case .musical: return key.musical
+        case .both: return key.camelot + " · " + key.musical
+        }
+    }
+
+    /// The deck the music table compares its keys to: the one the room hears, else the first with a key.
+    var keyReference: BoothDeck? { outgoing ?? decks.first { $0.effectiveKey != nil } }
+
+    /// Whether a track's key mixes with the one of the room, as it would be put on the other deck.
+    /// Nil when one of the two keys is not known.
+    func compatible(_ track: LibraryTrack) -> Bool? {
+        guard let reference = keyReference, let theirs = reference.effectiveKey else { return nil }
+        if let deck = decks.first(where: { $0.track?.path == track.path }), let mine = deck.effectiveKey {
+            return mine.compatible(with: theirs)
+        }
+        guard let mine = BeatCache.file(for: track)?.key?.key else { return nil }
+        // Put on the other deck, the track takes that deck's key shift, and its tempo when the pitch is not kept.
+        let target = decks[1 - reference.number]
+        return KeyFinder.effective(mine, keyShift: target.keyShift, keylock: target.keylock, tempo: target.tempo)
+            .compatible(with: theirs)
+    }
+
     /// What a transition from the deck that plays would be: how long, and whether the two tempos can be married,
     /// never longer than what the track coming in has to play from its starting point.
     func plan() -> MixDirector.Plan? { director.plan(snapshot()) }
@@ -1492,20 +2029,33 @@ final class Booth: ObservableObject, LiveSound {
 
     /// Finds the tempo of tracks that were never on a deck, one after the other, in the background.
     func analyse(_ tracks: [LibraryTrack]) {
-        let wanted = tracks.filter { $0.kind != nil && !OpenedFiles.isPiped($0.url) && BeatCache.grid(for: BeatCache.key($0)) == nil && !BeatCache.hopeless(BeatCache.key($0)) }.prefix(500)
+        let wanted = tracks.filter { track in
+            let key = BeatCache.key(track), sheet = BeatCache.file(for: key)
+            let missingGrid = sheet?.grid == nil && !BeatCache.hopeless(key)
+            let missingKey = sheet?.key == nil
+            return (!OpenedFiles.isPiped(track.url) || PlayQueue.canDecode(track.url)) && (missingGrid || missingKey)
+        }.prefix(500)
         guard analysis == nil, !wanted.isEmpty else { return }
         let flag = BoothLoader.Flag()
         analysing = flag
         analysis = (0, wanted.count)
         let list = Array(wanted)
+        let ffmpeg = model?.converter?.ffmpeg
         Task.detached(priority: .utility) { [weak self] in
             for (offset, track) in list.enumerated() {
                 if flag.cancelled { break }
-                let result = await BoothLoader.read(track.url, into: WaveData(), flag: flag, tempoOnly: true) { _ in true }
+                let result = await BoothLoader.read(track.url, into: WaveData(), flag: flag, tempoOnly: true,
+                                                    ffmpeg: ffmpeg, retro: track.retro) { _ in true }
                 // A file that could not be read is tried again another time; one read through without a beat is not.
                 if let result {
-                    if let found = BeatGrid.detect(mono: result.mono, sampleRate: result.rate) { BeatCache.keep(found, for: BeatCache.key(track)) }
-                    else if !flag.cancelled { BeatCache.giveUp(BeatCache.key(track)) }
+                    let found = BeatGrid.detect(mono: result.mono, sampleRate: result.rate)
+                    let foundKey = KeyFinder.detect(mono: result.mono, sampleRate: result.rate)
+                    if found == nil, !flag.cancelled { BeatCache.giveUp(BeatCache.key(track)) }
+                    BeatCache.update(track) { sheet in
+                        if let found { sheet.grid = found; sheet.beatChecked = true }
+                        // An unknown key is kept too: the track is not read again for it.
+                        if sheet.key == nil { sheet.key = foundKey }
+                    }
                 }
                 await MainActor.run { [weak self] in self?.analysis = (offset + 1, list.count) }
             }

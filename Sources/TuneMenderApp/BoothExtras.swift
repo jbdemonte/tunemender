@@ -49,7 +49,13 @@ struct BoothSettings: View {
                 } else if outputs.contains(where: { $0.wireless && ($0.uid == booth.phonesDevice || $0.uid == booth.roomDevice) }) {
                     note(L("⚠︎ A wireless output plays late: too late to beat-match by ear."), warning: true)
                 }
+                Toggle(L("Split cue"), isOn: $booth.splitCue)
+                note(L("With one output only, the room comes out in mono on the left and the pre-listening in mono on the right; a Y cable does the rest. Ignored when a second output is chosen."))
                 picker(L("Microphone"), $booth.micDevice, inputs: true, none: L("Input of the system"))
+                Toggle(L("Even out the level of the tracks"), isOn: $booth.evenLevel)
+                note(L("Each track is turned up or down to about the same level, from the correction in its tags or from a measure of its sound. The gain knob stays yours: at the middle it adds nothing."))
+                Toggle(L("Write a track list beside the recording"), isOn: $booth.recordingNotes)
+                note(L("When Rec stops, a text file and a cue sheet of the same name are written beside the sound file, with each track entered in the room. Switch off to write nothing."))
             }
             Section(L("Decks")) {
                 ForEach(booth.decks, id: \.number) { deck in DeckKind(deck: deck) }
@@ -64,6 +70,10 @@ struct BoothSettings: View {
                 }
                 .pickerStyle(.segmented)
                 note(L("“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching."))
+                Toggle(L("Quantize"), isOn: $booth.quantize)
+                note(L("Marks, loops and beat jumps land on the nearest beat when the tempo of the track is known. One switch for the whole booth."))
+                Toggle(L("Keep the lists between sessions"), isOn: $booth.keepLists)
+                note(L("The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written."))
             }
             Section(L("Auto mix")) {
                 Picker(L("Length of a transition"), selection: $booth.autoBeats) {
@@ -86,6 +96,10 @@ struct BoothSettings: View {
                     Text("150 %").tag(1.5)
                 }
                 .pickerStyle(.segmented)
+                Picker(L("Show keys as"), selection: $booth.keyStyle) {
+                    ForEach(BoothKeyStyle.allCases, id: \.self) { style in Text(style.title).tag(style) }
+                }
+                note(L("A key can be written on the Camelot wheel (“8A”), in notes (“Am”), or both. The wheel is what most DJs read: two neighbouring numbers, or the same number in the other letter, mix well."))
                 Toggle(L("Explain each control under the pointer"), isOn: $booth.hints)
                 note(L("Turned off, the explanations still come while the Option key is held."))
             }

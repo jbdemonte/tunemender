@@ -79,6 +79,29 @@ final class BoothKeyboard: ObservableObject {
         case .slowB: booth.engine.nudge(1, by: -0.06)
         case .fastB: booth.engine.nudge(1, by: 0.06)
         case .mix: booth.mixNow()
+        case .loopInA: a.loopIn()
+        case .loopOutA: a.loopOut()
+        case .loopExitA: a.exitOrReloop()
+        case .jumpBackA: a.jump(by: -a.jumpBeats)
+        case .jumpForwardA: a.jump(by: a.jumpBeats)
+        case .slipA: a.slip.toggle()
+        case .rollQuarterA: a.startRoll(0.25)
+        case .rollHalfA: a.startRoll(0.5)
+        case .rollOneA: a.startRoll(1)
+        case .rollTwoA: a.startRoll(2)
+        case .loopInB: b.loopIn()
+        case .loopOutB: b.loopOut()
+        case .loopExitB: b.exitOrReloop()
+        case .jumpBackB: b.jump(by: -b.jumpBeats)
+        case .jumpForwardB: b.jump(by: b.jumpBeats)
+        case .slipB: b.slip.toggle()
+        case .rollQuarterB: b.startRoll(0.25)
+        case .rollHalfB: b.startRoll(0.5)
+        case .rollOneB: b.startRoll(1)
+        case .rollTwoB: b.startRoll(2)
+        case .quantize: booth.quantize.toggle()
+        case .tapA: a.tap()
+        case .tapB: b.tap()
         }
         return true
     }
@@ -89,6 +112,8 @@ final class BoothKeyboard: ObservableObject {
         case .cueB: booth.decks[1].cueUp()
         case .slowA, .fastA: booth.engine.nudge(0, by: 0)
         case .slowB, .fastB: booth.engine.nudge(1, by: 0)
+        case .rollQuarterA, .rollHalfA, .rollOneA, .rollTwoA: booth.decks[0].endRoll()
+        case .rollQuarterB, .rollHalfB, .rollOneB, .rollTwoB: booth.decks[1].endRoll()
         default: break
         }
     }
@@ -168,8 +193,19 @@ struct BoothKeys: View {
             row(L("Play or pause"), a ? .playA : .playB, tint)
             row(L("Sync"), a ? .syncA : .syncB, tint)
             row(L("Loop"), a ? .loopA : .loopB, tint)
+            row(L("Tap the tempo"), a ? .tapA : .tapB, tint)
             row(L("Hold back"), a ? .slowA : .slowB, tint)
             row(L("Push"), a ? .fastA : .fastB, tint)
+            row(L("Loop in"), a ? .loopInA : .loopInB, tint)
+            row(L("Loop out"), a ? .loopOutA : .loopOutB, tint)
+            row(L("Exit / Reloop"), a ? .loopExitA : .loopExitB, tint)
+            row(L("Jump back"), a ? .jumpBackA : .jumpBackB, tint)
+            row(L("Jump forward"), a ? .jumpForwardA : .jumpForwardB, tint)
+            row(L("Slip"), a ? .slipA : .slipB, tint)
+            row(L("Loop roll ¼"), a ? .rollQuarterA : .rollQuarterB, tint)
+            row(L("Loop roll ½"), a ? .rollHalfA : .rollHalfB, tint)
+            row(L("Loop roll 1"), a ? .rollOneA : .rollOneB, tint)
+            row(L("Loop roll 2"), a ? .rollTwoA : .rollTwoB, tint)
         }
         .frame(maxWidth: .infinity)
     }
@@ -188,6 +224,7 @@ struct BoothKeys: View {
                     HStack(alignment: .top, spacing: 16) { deck(0); Divider(); deck(1) }
                     Divider()
                     row(L("Mix now"), .mix, skin.accent)
+                    row(L("Quantize"), .quantize, skin.accent)
                     Divider()
                     line("← →", L("Crossfader, towards A or B"))
                     line("⌘F", L("Search the music"))

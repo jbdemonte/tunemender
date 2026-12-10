@@ -246,13 +246,20 @@ public struct DeckSettings: Equatable, Sendable {
     public var tempo = 1.0
     /// The pitch kept when the tempo changes.
     public var keylock = false
+    /// The key moved by whole semitones, independent of the tempo: -6...6.
+    public var keyShift = 0.0
     public var reverse = false
+    /// While a loop, a scratch, reverse or a brake has the sound, the track goes on silently:
+    /// what is heard when it is let go is where it would have reached.
+    public var slip = false
     /// Seconds the platter takes to reach its speed, and to stop: none for a CD player.
     public var startTime = 0.0
     public var stopTime = 0.0
     /// A part played round and round, in seconds of the track.
     public var loop: ClosedRange<Double>?
     public var gain: Float = 1
+    /// The automatic balancing of the track, under the gain knob: 1 leaves it as recorded.
+    public var balance: Float = 1
     /// 0 is the band gone, 1 as recorded, 2 twice as loud.
     public var low: Float = 1, mid: Float = 1, high: Float = 1
     /// One knob: towards -1 the highs go, towards 1 the lows go, nothing at 0.
@@ -338,6 +345,9 @@ final class DeckCore {
     var samples: TrackSamples?
     var settings = DeckSettings()
     var position = 0.0           // frames of the file
+    /// Where the track would be if what is heard had never been held, looped, reversed or braked.
+    var slipPosition = 0.0
+    var slipping = false
     var speed = 0.0
     var playing = false
     var ended = false
@@ -392,7 +402,8 @@ final class DeckCore {
 
     func load(_ new: TrackSamples?) {
         samples = new
-        position = 0; speed = 0; playing = false; ended = false; scratching = false; nudge = 0; trim = 0; jumps += 1; braking = nil
+        position = 0; slipPosition = 0; slipping = false
+        speed = 0; playing = false; ended = false; scratching = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
     }
@@ -408,6 +419,22 @@ final class DeckCore {
             return
         }
         let step = self.step
+        // Slip: while a loop, a hand, reverse or a brake holds the sound, the track goes on in
+        // silence; the moment it is let go, it is found where it would have reached.
+        let slipOn = settings.slip
+        let active = playing || scratching || braking != nil
+        let deviating = slipOn && active && (settings.loop != nil || scratching || settings.reverse || braking != nil)
+        if slipping, !deviating {
+            position = slipPosition
+            speed = (settings.tempo + nudge) * (settings.reverse ? -1 : 1)
+            stretching = false
+            jumps += 1
+            slipping = false
+        }
+        if deviating, !slipping {
+            slipping = true
+            slipPosition = position
+        }
         let direction: Double = settings.reverse ? -1 : 1
         // The speed the hand asked for, and the one played: the correction that keeps two decks in step is so small
         // that it must not decide, by itself, whether the pitch is held by grains or the record simply read.
@@ -420,22 +447,30 @@ final class DeckCore {
         let down = stop > 0.001 ? 1 / (stop * rate) : 10
         let loop = settings.loop.map { ($0.lowerBound * samples.rate, $0.upperBound * samples.rate) }
         let settled = abs(speed - wanted) < 0.0005
+        // A key shift is made by the same grains as a held pitch; without it, and with the key lock on,
+        // the plain reading is kept when the tempo is the speed of the record.
+        let shift = min(6, max(-6, settings.keyShift.isFinite ? settings.keyShift : 0))
+        let shifting = abs(shift) > 0.0001
+        let keyPitch = pow(2, shift / 12)
+        // The pitch the grains produce: the key shift alone with Key lock, on top of the tempo without it.
+        let grainPitch = settings.keylock ? keyPitch : keyPitch * wanted
         // Once the grains run, a tempo that moves is followed by them: going back to the plain reading would click.
-        let stretch = settings.keylock && playing && !scratching && (settled || stretching) && wanted > 0.2 && abs(asked - 1) > 0.002
+        let stretch = (settings.keylock || shifting) && playing && !scratching && (settled || stretching)
+            && wanted > 0.2 && (abs(asked - 1) > 0.002 || shifting)
 
         if stretch {
-            if !stretching { begin(samples, at: position, step: step) }
+            if !stretching { begin(samples, at: position, step: step, pitch: grainPitch) }
             for index in 0..<count {
-                if phase == DeckCore.hop { advance(samples, speed: wanted, step: step, loop: loop) }
+                if phase == DeckCore.hop { advance(samples, speed: wanted, step: step, pitch: grainPitch, loop: loop) }
                 let a = DeckCore.hop + phase
                 left[index] = older[a * 2] * window[a] + newer[phase * 2] * window[phase]
                 right[index] = older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]
                 phase += 1
             }
             position = nominal + Double(phase) * step * wanted
-            // Inside a grain the sound is read at its own speed while the place counted moves at the tempo: what is
-            // heard runs ahead of it when the tempo is slowed, behind when it is raised.
-            lead = slid + DeckCore.heardHops * Double(DeckCore.hop) * step * (1 - wanted)
+            // Inside a grain the sound is read at its own pitch while the place counted moves at the tempo: what is
+            // heard runs ahead of it when that pitch is lower, behind when it is higher.
+            lead = slid + DeckCore.heardHops * Double(DeckCore.hop) * step * (grainPitch - wanted)
             speed = wanted
         } else {
             stretching = false
@@ -464,14 +499,19 @@ final class DeckCore {
             position = Double(samples.filled)
             if playing, !scratching { playing = false; ended = true; speed = 0 }
         }
+        if slipOn {
+            // The silent place moves at the tempo of the deck, whatever the hand, the loop or the brake does.
+            if deviating { slipPosition += Double(count) * step * max(0, settings.tempo + nudge) }
+            else { slipPosition = position }
+        }
     }
 
-    private func begin(_ samples: TrackSamples, at start: Double, step: Double) {
+    private func begin(_ samples: TrackSamples, at start: Double, step: Double, pitch: Double) {
         stretching = true
         slid = 0
         grainStart = start
         nominal = start
-        fill(newer, samples, from: start, step: step)
+        fill(newer, samples, from: start, step: step * pitch)
         // The first grain has nothing before it: its rise is made up by itself, heard as a short swell.
         for index in 0..<DeckCore.grain * 2 { older[index] = newer[index] }
         phase = 0
@@ -488,9 +528,11 @@ final class DeckCore {
 
     /// The next grain: taken where the tempo says, then slid a little to where it best carries on
     /// the sound already going, so that the two overlap without beating against each other.
-    private func advance(_ samples: TrackSamples, speed: Double, step: Double, loop: (Double, Double)?) {
+    private func advance(_ samples: TrackSamples, speed: Double, step: Double, pitch: Double, loop: (Double, Double)?) {
         swap(&older, &newer)
-        let natural = grainStart + Double(DeckCore.hop) * step
+        // The grain already going reads `pitch` file frames for each frame it is heard: the next one
+        // carries on where it stopped, then slides to where the tempo says.
+        let natural = grainStart + Double(DeckCore.hop) * step * pitch
         var target = nominal + Double(DeckCore.hop) * step * speed
         if let loop, target >= loop.1, loop.1 > loop.0 { target -= loop.1 - loop.0 }
         nominal = target
@@ -515,7 +557,7 @@ final class DeckCore {
         }
         grainStart = max(0, target + Double(best))
         slid += (Double(best) - slid) * 0.15
-        fill(newer, samples, from: grainStart, step: step)
+        fill(newer, samples, from: grainStart, step: step * pitch)
         phase = 0
     }
 }
@@ -615,6 +657,8 @@ public final class MixEngine: @unchecked Sendable {
             let core = decks[deck]
             guard let samples = core.samples else { return }
             core.position = min(max(0, seconds * samples.rate), Double(samples.frames))
+            core.slipPosition = core.position
+            core.slipping = false
             core.ended = false
             core.jumps += 1
             // A jump while the pitch is held starts its grains anew.
@@ -796,7 +840,9 @@ public final class MixEngine: @unchecked Sendable {
                 if deck.shownFilter < 0 { deck.filter.set(.lowpass, frequency: 20_000 * pow(90.0 / 20_000, amount), rate: sampleRate, q: 1.3) }
                 else { deck.filter.set(.highpass, frequency: 25 * pow(9_000.0 / 25, amount), rate: sampleRate, q: 1.3) }
             } else { deck.filter.clear() }
-            let pre = deck.pre, preStep = (s.gain - deck.pre) * step
+            // The knob in the hand and the balancing of the track act together, before the meters.
+            let wantedGain = s.gain * s.balance
+            let pre = deck.pre, preStep = (wantedGain - deck.pre) * step
             var peak: Float = 0
             for index in 0..<count {
                 let trim = pre + preStep * Float(index)
@@ -806,7 +852,7 @@ public final class MixEngine: @unchecked Sendable {
                 left[index] = l; right[index] = r
                 peak = max(peak, abs(l), abs(r))
             }
-            deck.pre = s.gain
+            deck.pre = wantedGain
             for unit in 0..<2 { run(unit, on: number == 0 ? .a : .b, left, right, count: count, period: s.period) }
             deck.peak = max(peak, deck.peak * 0.88)
             if s.cue { for index in 0..<count { cueLeft[index] += left[index]; cueRight[index] += right[index] } }

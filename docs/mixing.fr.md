@@ -37,9 +37,10 @@ repos, **Remettre à plat** les remet tous, en douceur.
 
 ## Trouver la musique
 
-Sous les platines, **Musique** est un tableau : pochette, titre, artiste, album, BPM, durée, et
-où en est le morceau (sur une platine, dans une liste, déjà joué). À gauche, où chercher : toute
-la collection, un album, un artiste, un genre, une playlist, ou ce qui a **déjà été joué**.
+Sous les platines, **Musique** est un tableau : pochette, titre, artiste, album, une note et sa
+couleur, BPM, tonalité, durée, et où en est le morceau (sur une platine, dans une liste, déjà
+joué). À gauche, où chercher : toute la collection, un album, un artiste, un genre, une playlist,
+ou ce qui a **déjà été joué**.
 
 - Tapez quelques lettres dans la recherche (`⌘F`).
 - Cliquez sur le nom d'une colonne pour trier.
@@ -47,8 +48,18 @@ la collection, un album, un artiste, un genre, une playlist, ou ce qui a **déj�
   sur la platine qui ne joue pas. On peut aussi le glisser sur une platine ou sur une liste.
   Un clic avec `⌘` ou `⇧` prend plusieurs lignes : glissées, elles partent ensemble.
 - Au clavier : `↑` `↓` parcourent, `⇧←` et `⇧→` posent sur A ou B, `↩` ajoute à la suite.
-- **Analyser les tempos** lit les morceaux affichés (500 au plus) pour remplir la colonne BPM à
-  l'avance. Sans cela, un tempo est trouvé quand son morceau arrive sur une platine.
+- Un clic droit sur une ligne écrit une **note** (80 lettres) et une **couleur** pour le morceau.
+  Elles restent dans la cabine, dans son propre dossier, et ne sont jamais écrites dans la musique.
+- **Analyser tempos et tonalités** lit les morceaux affichés (500 au plus) pour remplir les
+  colonnes BPM et Tonalité à l'avance. Sans cela, un tempo et une tonalité sont trouvés quand le
+  morceau arrive sur une platine.
+- Cliquez sur la colonne **Tonalité** pour trier selon la roue Camelot. La pastille est pleine
+  quand le morceau se marie avec la tonalité de la platine que la salle entend, et en contour
+  sinon.
+- Le filtre à côté de la recherche garde les morceaux à **±6 % du tempo de la platine A ou B**,
+  dans des **tonalités compatibles**, ou les deux. Les deux ensemble font **Goes well next** :
+  tonalités compatibles d'abord, puis l'écart de tempo le plus petit, les morceaux déjà joués
+  estompés.
 
 Une platine que la salle entend est protégée : pour remplacer son morceau, tenez Option.
 
@@ -56,7 +67,10 @@ De chaque côté, **À suivre sur A** et **À suivre sur B** sont les files des 
 dépose des morceaux, on les réordonne en glissant, on les replie pour laisser la place au
 tableau. La flèche en tête de liste dit si le morceau suivant part tout seul.
 
-Les platines lisent les MP3, M4A, FLAC et WAV.
+Les platines lisent tout ce que lit le lecteur : MP3, M4A, FLAC, WAV, AIFF, CAF et M4B, et, par
+le ffmpeg que TuneMender utilise, Ogg, Opus, WMA, Monkey's Audio, WavPack, les musiques de
+consoles et les modules de trackers. Sans ffmpeg, ces fichiers restent grisés, avec la raison
+sous le pointeur.
 
 ## Passer d'un morceau au suivant
 
@@ -84,8 +98,13 @@ cabine prévient si rien n'est prêt pour la suite.
   dessus au trackpad, pour scratcher.
 - **Tempo** : la tirette, vers le bas c'est plus vite. **+** et **−** (Avancé) poussent ou
   retiennent le morceau tant qu'on appuie.
-- **Le tempo d'un morceau** est trouvé à son premier chargement, puis gardé. S'il est lu deux
-  fois trop vite ou trop lent, ou si les temps tombent à côté du pied, clic droit sur le tempo.
+- **Tap** (Avancé) lit un tempo sur les tapes : quatre suffisent, les huit dernières sont
+  moyennées, et **Garder** donne au morceau le tempo trouvé, sur le temps où tombe déjà son
+  premier temps.
+- **Le tempo d'un morceau** est trouvé à son premier chargement, puis gardé, avec son point Cue,
+  ses repères et sa tonalité. S'il est lu deux fois trop vite ou trop lent, ou si les temps
+  tombent à côté du pied, clic droit sur le tempo : la correction est gardée elle aussi. Le même
+  menu décale la grille de 10 ms par clic, ou de 1 ms avec Maj.
 - **Sync** prend le tempo de l'autre platine. Le bouton dit où on en est : « Même tempo » quand
   les vitesses sont égales, « Calé » quand les temps tombent aussi ensemble. Tant qu'il est
   allumé, la platine est gardée sur le temps de l'autre : elle joue un rien plus vite ou plus
@@ -96,12 +115,52 @@ cabine prévient si rien n'est prêt pour la suite.
 - Sous le titre, des pastilles disent ce que fait la platine : en lecture, **dans la salle**
   (déduit des réglages : elle joue, et son volume et le curseur la laissent passer), à suivre. Avec un casque
   configuré, les boutons **Salle** et **Casque** sont sur la même ligne et montrent où va la platine.
-- En Avancé : **Repères 1 à 4**, **Boucle** avec **½** et **2×**, **Verrou de ton** (les notes
-  gardent leur hauteur quand le tempo change), lecture à l'envers, **Frein** et **Spin**.
+- En Avancé : **Repères 1 à 8** en deux rangées de quatre, la **Boucle** automatique avec sa
+  rangée de longueurs de 1/8 à 32 temps et la flèche qui ramène la dernière boucle, les boucles
+  manuelles **Entrée**, **Sortie**, **Sortir / Relancer**, les sauts de temps, **Slip**, les
+  loop rolls tenus, **Verrou de ton** (les notes gardent leur hauteur quand le tempo change), le
+  **décalage de tonalité** de ±6 demi-tons avec **Accorder la tonalité**, lecture à l'envers,
+  **Frein** et **Spin**.
+- Un clic droit sur un repère le **nomme** (24 lettres) ou le **retire**. Le point Cue, les
+  repères, la dernière boucle et la tonalité restent avec le morceau d'une séance à l'autre.
 
 Les deux bandes du haut montrent les deux morceaux qui défilent sous un trait fixe, graves,
 médiums et aigus chacun dans sa couleur, avec les temps et le numéro de chaque mesure : alignez
 les temps de l'un sur ceux de l'autre. Les loupes montrent de 4 à 16 secondes.
+
+## Repères, boucles et sauts
+
+**Quantiser** (Avancé, allumé par défaut) fait tomber les repères, les boucles et les sauts de
+temps sur le temps le plus proche quand le tempo du morceau est connu. Un seul interrupteur
+pour toute la cabine.
+
+Une boucle se fait à la main : **Entrée** pose son début, **Sortie** sa fin et la lance.
+**Sortir / Relancer** la laisse aller là où est le morceau, ou, sans boucle en cours, ramène la
+dernière boucle manuelle. La boucle automatique dure autant de temps que la taille allumée dans
+sa rangée, d'un huitième à trente-deux.
+
+**◀** et **▶** sautent de 1, 2, 4, 8, 16 ou 32 temps, choisis dans le menu entre les deux ; un
+saut tombe toujours sur la grille, et dans une boucle il déplace la boucle avec lui.
+
+**Slip** laisse le morceau avancer en silence pendant qu'une boucle, un scratch, la marche
+arrière ou un frein tient le son : au relâchement, il est là où il aurait joué. Tenu à l'envers
+avec Slip, c'est un censor. Les quatre boutons **Roll** bouclent un quart, un demi, un ou deux
+temps tant qu'on les tient, avec Slip d'office.
+
+## Les tonalités
+
+Une tonalité s'écrit sur la **roue Camelot** (`8A`, `8B`…) par défaut, en notes (`Am`, `C`) ou
+les deux, au choix dans les réglages de la cabine. Deux tonalités se marient quand c'est la même,
+des voisines sur la roue dans le même mode, ou le même numéro dans l'autre mode. La pastille de
+tonalité d'une platine et du tableau suit cette règle : pleine quand les deux se marient, en
+contour sinon.
+
+Le **décalage de tonalité** monte ou descend les notes d'une platine de six demi-tons au plus
+sans changer son tempo, par les mêmes grains que le Verrou de ton ; le bouger allume le Verrou de
+ton. **Accorder la tonalité** prend le plus petit décalage de deux demi-tons au plus qui fait se
+marier la platine avec l'autre, et ne fait rien s'il n'y en a pas. La compatibilité affichée tient
+aussi compte du décalage de l'autre platine et, Verrou de ton éteint, de son tempo : un morceau
+joué 6 % plus vite monte d'un demi-ton.
 
 ## La table
 
@@ -115,6 +174,17 @@ rend dix fois plus fine. Rien ne bouge par accident : un clic simple sur un bout
 rien, un clic à côté d'une tirette ne la fait pas sauter, et la molette de la souris n'agit
 qu'après un instant de repos sur la commande.
 
+## Les niveaux
+
+La cabine égalise le niveau des morceaux. La correction d'un morceau est lue dans ses
+étiquettes quand il en porte une (ReplayGain, R128, le contrôle de volume d'iTunes) ; sans
+étiquette, le niveau est mesuré sur le son lu pour la cabine : un RMS à portes sur des blocs de
+400 ms, visant −14 LUFS, ce qui est une approximation et est documenté comme tel. La correction
+est gardée avec la fiche du morceau, dans ±12 dB, et s'affiche sous le bouton **Gain**. Ce
+bouton reste le vôtre : au milieu, il n'ajoute rien. Les vu-mètres d'une platine montrent le
+niveau après les deux. Le réglage **Égaliser le niveau des morceaux** coupe tout cela, et il est
+allumé par défaut.
+
 ## Le casque
 
 Pour entendre un morceau avant la salle, le Mac a besoin d'**une seconde sortie son** : un écran
@@ -125,6 +195,10 @@ la salle : les deux, l'un ou l'autre, ou aucun. Éteignez le haut-parleur pour �
 au casque seul ; **Enchaîner vers** cette platine le rallume. **Cue/Mix** (Avancé) va de ce
 qui est préécouté à ce que la salle entend. Les sorties sans fil jouent en retard : trop pour
 caler à l'oreille.
+
+Avec une seule sortie, **Split cue** (éteint par défaut) envoie la salle en mono à gauche et la
+pré-écoute en mono à droite : un câble en Y fait le reste. Il est ignoré dès qu'une seconde
+sortie est choisie.
 
 ## Effets et micro
 
@@ -142,20 +216,37 @@ L'onglet **Écrans** montre chaque panneau, en direct et en petit. Ouvrez-en un 
 écran, en fenêtre ou en plein écran, choisissez sa scène, laissez-le en changer tout seul,
 passez-le au noir et ramenez-le. Rien ne s'affiche sur un écran projeté que sa scène.
 
+## Déjà joué
+
+**Déjà joué** est gardé soirée après soirée dans le dossier de la cabine : une soirée dure
+jusqu'à plus de deux heures sans morceau dans la salle, et les soixante dernières sont gardées.
+Chaque passage dit quand il est entré dans la salle, combien de temps il y a été entendu, et sur
+quelle platine.
+
+Choisissez une soirée en tête de liste. **Enregistrer comme playlist** en fait une playlist de
+TuneMender, dans l'ordre des morceaux. **Exporter la liste des morceaux…** écrit un fichier
+texte, une ligne `HH:MM  Artiste — Titre` par passage, et une feuille `.cue` à côté quand la
+soirée a été enregistrée, chaque morceau compté depuis le début de l'enregistrement.
+
 ## Enregistrer
 
-**Rec** écrit ce que la salle entend, voix comprise, dans un fichier M4A ou WAV de votre choix.
+**Rec** écrit ce que la salle entend, voix comprise, dans un fichier M4A, WAV ou FLAC de votre
+choix (quand macOS sait l'écrire). À l'arrêt, un fichier texte et une feuille cue du même nom
+sont écrits à côté, avec l'instant où chaque morceau est devenu audible dans la salle ; un
+réglage les coupe.
 
 ## Les réglages de la cabine
 
 Le bouton à curseurs, en haut à droite, range ce qu'on règle une fois :
 
-- **Son** : la sortie de la salle, celle du casque, le micro.
+- **Son** : la sortie de la salle, celle du casque, le split cue sur une sortie, le micro, le
+  niveau des morceaux égalisé, et la liste des morceaux écrite à côté d'un enregistrement.
 - **Platines** : vinyle ou lecteur CD pour chacune (un vinyle met un instant à partir et à
   s'arrêter ; le bord d'une molette de CD pousse ou retient, son dessus scratche), la plage du
-  tempo (±6 à ±50 %), le curseur de fondu en fondu ou en coupe.
+  tempo (±6 à ±50 %), le curseur de fondu en fondu ou en coupe, et Quantiser.
 - **Mix auto** : la durée d'un enchaînement, en temps.
-- **Aspect** : l'habillage, la taille (compacte, 100, 125 ou 150 %), les bulles d'aide.
+- **Aspect** : l'habillage, la taille (compacte, 100, 125 ou 150 %), l'écriture des tonalités
+  (Camelot, notes ou les deux), les bulles d'aide.
 
 ## Les touches
 
