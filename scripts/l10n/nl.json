@@ -1384,6 +1384,20 @@
   "Concert hall": "Concertzaal",
   "Adds the sound of a room around the music.": "Voegt de klank van een ruimte rond de muziek toe.",
   "Protect from distortion": "Beschermen tegen vervorming",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Houdt de pieken tegen die de equalizer of de voorversterker te ver zouden opdrijven."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Houdt de pieken tegen die de equalizer of de voorversterker te ver zouden opdrijven.",
+  "Sleep timer": "Slaaptimer",
+  "Stop the music in %@ minutes": "Stop de muziek over %@ minuten",
+  "At the end of this track": "Aan het einde van dit nummer",
+  "Cancel the timer": "Timer annuleren",
+  "Stop after this track": "Stop na dit nummer",
+  "Loop a passage: mark its start": "Passage herhalen: markeer het begin",
+  "Mark the end of the passage": "Markeer het einde van de passage",
+  "Stop looping": "Stop met herhalen",
+  "Pause when the headphones or the chosen output are unplugged": "Pauzeer wanneer de koptelefoon of de gekozen uitgang wordt losgekoppeld",
+  "Otherwise the music goes on through the speakers of the Mac.": "Anders gaat de muziek verder via de luidsprekers van de Mac.",
+  "Show the player in the menu bar": "Toon de speler in de menubalk",
+  "Show the cover of the album on the Dock icon": "Toon de albumhoes op het Dock-symbool",
+  "Announce each new track with a notification": "Kondig elk nieuw nummer aan met een melding",
+  "Notifications are turned off for TuneMender in System Settings.": "Meldingen voor TuneMender staan uit in Systeeminstellingen."
  }
 }

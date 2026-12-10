@@ -1384,6 +1384,20 @@
   "Concert hall": "Αίθουσα συναυλιών",
   "Adds the sound of a room around the music.": "Προσθέτει τον ήχο ενός χώρου γύρω από τη μουσική.",
   "Protect from distortion": "Προστασία από παραμόρφωση",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Συγκρατεί τις κορυφές που ο ισοσταθμιστής ή ο προενισχυτής θα έσπρωχναν υπερβολικά."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Συγκρατεί τις κορυφές που ο ισοσταθμιστής ή ο προενισχυτής θα έσπρωχναν υπερβολικά.",
+  "Sleep timer": "Χρονοδιακόπτης ύπνου",
+  "Stop the music in %@ minutes": "Διακοπή της μουσικής σε %@ λεπτά",
+  "At the end of this track": "Στο τέλος αυτού του κομματιού",
+  "Cancel the timer": "Ακύρωση του χρονοδιακόπτη",
+  "Stop after this track": "Διακοπή μετά από αυτό το κομμάτι",
+  "Loop a passage: mark its start": "Επανάληψη αποσπάσματος: σήμανση αρχής",
+  "Mark the end of the passage": "Σήμανση του τέλους του αποσπάσματος",
+  "Stop looping": "Διακοπή επανάληψης",
+  "Pause when the headphones or the chosen output are unplugged": "Παύση όταν αποσυνδέονται τα ακουστικά ή η επιλεγμένη έξοδος",
+  "Otherwise the music goes on through the speakers of the Mac.": "Διαφορετικά η μουσική συνεχίζει από τα ηχεία του Mac.",
+  "Show the player in the menu bar": "Εμφάνιση του προγράμματος αναπαραγωγής στη γραμμή μενού",
+  "Show the cover of the album on the Dock icon": "Εμφάνιση του εξωφύλλου του άλμπουμ στο εικονίδιο του Dock",
+  "Announce each new track with a notification": "Ανακοίνωση κάθε νέου κομματιού με γνωστοποίηση",
+  "Notifications are turned off for TuneMender in System Settings.": "Οι γνωστοποιήσεις του TuneMender είναι απενεργοποιημένες στις Ρυθμίσεις συστήματος."
  }
 }

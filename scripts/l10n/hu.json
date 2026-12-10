@@ -1384,6 +1384,20 @@
   "Concert hall": "Koncertterem",
   "Adds the sound of a room around the music.": "Egy terem hangzását adja a zene köré.",
   "Protect from distortion": "Védelem a torzítás ellen",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Visszafogja a csúcsokat, amelyeket a hangszínszabályzó vagy az előerősítő túl magasra tolna."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Visszafogja a csúcsokat, amelyeket a hangszínszabályzó vagy az előerősítő túl magasra tolna.",
+  "Sleep timer": "Elalvásidőzítő",
+  "Stop the music in %@ minutes": "Zene leállítása %@ perc múlva",
+  "At the end of this track": "A szám végén",
+  "Cancel the timer": "Időzítő törlése",
+  "Stop after this track": "Leállítás a szám után",
+  "Loop a passage: mark its start": "Részlet ismétlése: kezdet megjelölése",
+  "Mark the end of the passage": "A részlet végének megjelölése",
+  "Stop looping": "Ismétlés leállítása",
+  "Pause when the headphones or the chosen output are unplugged": "Szünet, ha a fejhallgatót vagy a választott kimenetet kihúzzák",
+  "Otherwise the music goes on through the speakers of the Mac.": "Különben a zene a Mac hangszóróin szól tovább.",
+  "Show the player in the menu bar": "Lejátszó megjelenítése a menüsorban",
+  "Show the cover of the album on the Dock icon": "Albumborító megjelenítése a Dock ikonján",
+  "Announce each new track with a notification": "Minden új szám bejelentése értesítéssel",
+  "Notifications are turned off for TuneMender in System Settings.": "A TuneMender értesítései ki vannak kapcsolva a Rendszerbeállításokban."
  }
 }

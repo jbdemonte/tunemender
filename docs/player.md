@@ -70,6 +70,14 @@ The **Sound** tab of the equaliser panel, in the window and in the detached modu
 
 The button of the equaliser is lit when the equaliser is on, or when one of these settings is at work.
 
+## Listening comfort
+
+- **Sleep timer.** The moon of the player and of the large player stops the music in 15, 30, 45, 60 or 90 minutes. The volume goes down over the last 20 seconds, then the music pauses where it is and the volume comes back. **At the end of this track** stops at the end of the track being played instead. A pause by hand cancels the timer. The detached player has the same menu in its title bar.
+- **Stop after this track.** In the menu of the track being played in the queue, in the Dock menu and in the sleep menu: the next track is made ready, paused at its start, without a fade.
+- **Loop a passage.** A first press marks A, a second B (at least one second after A), a third takes the loop away. The reading goes back to A when it reaches B, and the marks and the passage show on the bar of the track. Changing the track or jumping outside A–B takes the loop away. The detached player has the command in the menu of its bar.
+- **Unplugged output.** When the headphones or the chosen output are unplugged, the music pauses instead of going on through the speakers of the Mac. A setting of **Settings › Sound**, on by default.
+- **Menu bar, Dock and notifications.** Three settings of **Settings › General**, under **Player**: the player beside the clock of the menu bar; the cover of the track being played on the Dock icon; a notification for each new track when TuneMender is not the active application.
+
 ## Settings
 
 The sound is set in **Settings › Sound**:
@@ -77,6 +85,7 @@ The sound is set in **Settings › Sound**:
 | Setting | What it does |
 |---|---|
 | **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
+| **Pause when the headphones or the chosen output are unplugged** | On by default: the music pauses when the card it was sounding on disappears, before the sound can leave through another one. Off, it goes on through the system's output. |
 | **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
 | **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
 
@@ -87,6 +96,9 @@ In **Settings › General**, under **Player**:
 | **Resume where I left off** | At launch the player finds its queue, its track and its place again, paused. |
 | **Keep a history of what I listen to** | Off, nothing more is added to History. |
 | **Keep the detached player above other windows** | The detached player stays over the other applications. |
+| **Show the player in the menu bar** | The player sits beside the clock, with the track, its cover, the position, the transport and the volume. **Open TuneMender** brings the window back. |
+| **Show the cover of the album on the Dock icon** | The Dock icon shows the cover of the track being played, squared, with the icon of the application in its corner. |
+| **Announce each new track with a notification** | A notification with the title, the artist, the album and the cover when a track begins while TuneMender is not the active application. Asking for the permission comes first; refused, the setting goes back off. |
 
 ## Keys
 

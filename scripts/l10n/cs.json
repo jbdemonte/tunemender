@@ -1446,6 +1446,20 @@
   "Concert hall": "Koncertní sál",
   "Adds the sound of a room around the music.": "Přidá k hudbě zvuk místnosti.",
   "Protect from distortion": "Chránit před zkreslením",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Zadrží špičky, které by ekvalizér nebo předzesilovač vyhnaly příliš vysoko."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Zadrží špičky, které by ekvalizér nebo předzesilovač vyhnaly příliš vysoko.",
+  "Sleep timer": "Časovač vypnutí",
+  "Stop the music in %@ minutes": "Zastavit hudbu za %@ minut",
+  "At the end of this track": "Na konci této skladby",
+  "Cancel the timer": "Zrušit časovač",
+  "Stop after this track": "Zastavit po této skladbě",
+  "Loop a passage: mark its start": "Opakovat úsek: označit začátek",
+  "Mark the end of the passage": "Označit konec úseku",
+  "Stop looping": "Ukončit opakování",
+  "Pause when the headphones or the chosen output are unplugged": "Pozastavit při odpojení sluchátek nebo zvoleného výstupu",
+  "Otherwise the music goes on through the speakers of the Mac.": "Jinak hudba pokračuje z reproduktorů Macu.",
+  "Show the player in the menu bar": "Zobrazit přehrávač v řádku nabídek",
+  "Show the cover of the album on the Dock icon": "Zobrazit obal alba na ikoně v Docku",
+  "Announce each new track with a notification": "Oznámit každou novou skladbu oznámením",
+  "Notifications are turned off for TuneMender in System Settings.": "Oznámení pro TuneMender jsou vypnutá v Nastavení systému."
  }
 }

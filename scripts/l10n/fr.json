@@ -1384,6 +1384,20 @@
   "Concert hall": "Salle de concert",
   "Adds the sound of a room around the music.": "Ajoute le son d'une salle autour de la musique.",
   "Protect from distortion": "Protéger de la saturation",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Retient les crêtes que l'égaliseur ou le préampli pousseraient trop loin."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Retient les crêtes que l'égaliseur ou le préampli pousseraient trop loin.",
+  "Sleep timer": "Minuterie de sommeil",
+  "Stop the music in %@ minutes": "Arrêter la musique dans %@ minutes",
+  "At the end of this track": "À la fin de ce morceau",
+  "Cancel the timer": "Annuler la minuterie",
+  "Stop after this track": "Arrêter après ce morceau",
+  "Loop a passage: mark its start": "Boucler un passage : marquer son début",
+  "Mark the end of the passage": "Marquer la fin du passage",
+  "Stop looping": "Arrêter la boucle",
+  "Pause when the headphones or the chosen output are unplugged": "Mettre en pause quand le casque ou la sortie choisie est débranché",
+  "Otherwise the music goes on through the speakers of the Mac.": "Sinon la musique continue dans les haut-parleurs du Mac.",
+  "Show the player in the menu bar": "Afficher le lecteur dans la barre des menus",
+  "Show the cover of the album on the Dock icon": "Afficher la pochette de l'album sur l'icône du Dock",
+  "Announce each new track with a notification": "Annoncer chaque nouveau morceau par une notification",
+  "Notifications are turned off for TuneMender in System Settings.": "Les notifications sont désactivées pour TuneMender dans les Réglages Système."
  }
 }

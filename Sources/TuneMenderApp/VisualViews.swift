@@ -40,6 +40,10 @@ struct OutlineScrubber: View {
                         .offset(x: width * (dragging || !player.isPlaying ? fraction : player.liveFraction(dragging: dragging)) - 1).opacity(hovered || dragging ? 1 : 0)
                 }
             }
+            .overlay(alignment: .leading) {
+                // The passage of the loop: two thin marks, and the zone between them lightly tinted.
+                LoopMarks(start: player.loop.start, end: player.loop.end, duration: playhead.duration)
+            }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { value in
@@ -55,6 +59,39 @@ struct OutlineScrubber: View {
             .onHover { hovered = $0 }
         }
         .frame(height: height)
+    }
+}
+
+/// Where A and B are, and the passage between them: two thin lines over a light wash.
+private struct LoopMarks: View {
+    let start: Double?
+    let end: Double?
+    let duration: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let start = start, duration > 0 {
+                let width = geometry.size.width
+                let a = min(max(start / duration, 0), 1) * width
+                let b = end.map { min(max($0 / duration, 0), 1) * width }
+                ZStack(alignment: .leading) {
+                    if let b {
+                        Rectangle().fill(Color.brand.opacity(0.16))
+                            .frame(width: max(0, b - a), height: geometry.size.height)
+                            .offset(x: a)
+                    }
+                    Rectangle().fill(Color.brand.opacity(0.85))
+                        .frame(width: 1, height: geometry.size.height)
+                        .offset(x: a)
+                    if let b {
+                        Rectangle().fill(Color.brand.opacity(0.85))
+                            .frame(width: 1, height: geometry.size.height)
+                            .offset(x: b)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -123,6 +160,8 @@ struct NowPlayingView: View {
                             if !model.isBusy {
                                 HStack(spacing: 2) {
                                     PlayerVolume()
+                                    SleepButton()
+                                    LoopButton()
                                     LyricsButton()
                                     EqualiserButton()
                                     PlayerButton(icon: "waveform", tint: .brand, help: L("Close the large player (V)")) { visual.expanded = false }

@@ -140,6 +140,11 @@ final class PlayerEngine {
     /// Called before the voices are put back after the card changed under them: the player lets go
     /// of the track it had set to follow, which would otherwise start at once.
     var willRecover: (() -> Void)?
+    /// The card the engine was sounding on, as a UID; nil when it is not known.
+    private(set) var soundingUID: String?
+    /// The card the engine was on disappeared from the Mac: the player pauses, before the engine
+    /// takes the sound elsewhere.
+    var outputWentAway: (() -> Void)?
     #if DEBUG
     private var tape: Tape?
     private var taped = false
@@ -331,6 +336,12 @@ final class PlayerEngine {
         engine.prepare()
         do { try engine.start() } catch { return false }
         used = true
+        // What the engine sounds on now, for the day it goes away.
+        if let applied {
+            soundingUID = applied
+        } else if soundingUID == nil, let id = AudioDevice.defaultOutput {
+            soundingUID = AudioDevice.all().first { $0.id == id }?.uid
+        }
         // The units are initialized: the settings are put once more, for those that only hold then.
         apply(shaping)
         if shaping.room != .off { applyRoom(shaping.room, previous: .off) }
@@ -365,10 +376,16 @@ final class PlayerEngine {
     /// where it was. A card that cannot be opened falls back to the output of the system.
     private func change(to wanted: String?, again: Bool = false) {
         guard again || wanted != applied else { return }
+        let cards = AudioDevice.all()
+        // The card that was sounding left the Mac: the player pauses before the sound can go out
+        // on another one.
+        if let soundingUID, !cards.contains(where: { $0.uid == soundingUID }) {
+            outputWentAway?()
+        }
         var target = wanted
         var id: AudioDeviceID?
         if let uid = target {
-            if let card = AudioDevice.all().first(where: { $0.uid == uid && $0.outputs > 0 }) {
+            if let card = cards.first(where: { $0.uid == uid && $0.outputs > 0 }) {
                 id = card.id
             } else {
                 // The card chosen is not there: the sound goes through the system.
@@ -389,6 +406,8 @@ final class PlayerEngine {
             if let id = AudioDevice.defaultOutput { try? engine.outputNode.auAudioUnit.setDeviceID(id) }
         }
         applied = target
+        // What the engine sounds on from now on, for the day that card goes away too.
+        soundingUID = target ?? AudioDevice.defaultOutput.flatMap { id in cards.first { $0.id == id }?.uid }
         wire()
         settling = true
         Task { @MainActor in
@@ -409,6 +428,11 @@ final class PlayerEngine {
     private func configurationChanged() {
         // Our own change of card tells it too: nothing to do then, unless the engine did stop.
         guard !(settling && engine.isRunning) else { return }
+        // The card of the engine is no longer among those of the Mac: the player pauses before the
+        // voices are put back.
+        if let soundingUID, !AudioDevice.all().contains(where: { $0.uid == soundingUID }) {
+            outputWentAway?()
+        }
         willRecover?()
         wire()
         let voices = liveVoices

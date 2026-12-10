@@ -1384,6 +1384,20 @@
   "Concert hall": "Koncertsal",
   "Adds the sound of a room around the music.": "Tilføjer lyden af et rum omkring musikken.",
   "Protect from distortion": "Beskyt mod forvrængning",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Holder de spidser tilbage, som equalizeren eller forforstærkeren ville presse for langt."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Holder de spidser tilbage, som equalizeren eller forforstærkeren ville presse for langt.",
+  "Sleep timer": "Sleeptimer",
+  "Stop the music in %@ minutes": "Stop musikken om %@ minutter",
+  "At the end of this track": "Når dette nummer slutter",
+  "Cancel the timer": "Annuller timeren",
+  "Stop after this track": "Stop efter dette nummer",
+  "Loop a passage: mark its start": "Gentag en passage: markér starten",
+  "Mark the end of the passage": "Markér slutningen af passagen",
+  "Stop looping": "Stop gentagelsen",
+  "Pause when the headphones or the chosen output are unplugged": "Sæt på pause, når hovedtelefonerne eller den valgte udgang frakobles",
+  "Otherwise the music goes on through the speakers of the Mac.": "Ellers fortsætter musikken i Mac'ens højttalere.",
+  "Show the player in the menu bar": "Vis afspilleren i menulinjen",
+  "Show the cover of the album on the Dock icon": "Vis albummets cover på symbolet i Dock",
+  "Announce each new track with a notification": "Annoncér hvert nyt nummer med en notifikation",
+  "Notifications are turned off for TuneMender in System Settings.": "Notifikationer er slået fra for TuneMender i Systemindstillinger."
  }
 }

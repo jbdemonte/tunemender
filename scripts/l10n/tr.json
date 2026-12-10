@@ -1384,6 +1384,20 @@
   "Concert hall": "Konser salonu",
   "Adds the sound of a room around the music.": "Müziğin çevresine bir oda sesi ekler.",
   "Protect from distortion": "Bozulmadan koru",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Ekolayzırın ya da ön amfinin fazla yükselteceği tepeleri tutar."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Ekolayzırın ya da ön amfinin fazla yükselteceği tepeleri tutar.",
+  "Sleep timer": "Uyku zamanlayıcısı",
+  "Stop the music in %@ minutes": "Müziği %@ dakika sonra durdur",
+  "At the end of this track": "Bu parçanın sonunda",
+  "Cancel the timer": "Zamanlayıcıyı iptal et",
+  "Stop after this track": "Bu parçadan sonra dur",
+  "Loop a passage: mark its start": "Bir bölümü tekrarla: başını işaretle",
+  "Mark the end of the passage": "Bölümün sonunu işaretle",
+  "Stop looping": "Tekrarı durdur",
+  "Pause when the headphones or the chosen output are unplugged": "Kulaklık veya seçilen çıkış çıkarıldığında duraklat",
+  "Otherwise the music goes on through the speakers of the Mac.": "Aksi halde müzik Mac'in hoparlörlerinden devam eder.",
+  "Show the player in the menu bar": "Oynatıcıyı menü çubuğunda göster",
+  "Show the cover of the album on the Dock icon": "Albüm kapağını Dock simgesinde göster",
+  "Announce each new track with a notification": "Her yeni parçayı bir bildirimle duyur",
+  "Notifications are turned off for TuneMender in System Settings.": "TuneMender bildirimleri Sistem Ayarları'nda kapalı."
  }
 }

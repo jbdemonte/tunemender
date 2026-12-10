@@ -1353,6 +1353,20 @@
   "Concert hall": "콘서트홀",
   "Adds the sound of a room around the music.": "음악에 공간의 울림을 더합니다.",
   "Protect from distortion": "왜곡 방지",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "이퀄라이저나 프리앰프가 지나치게 키우는 피크를 억제합니다."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "이퀄라이저나 프리앰프가 지나치게 키우는 피크를 억제합니다.",
+  "Sleep timer": "취침 타이머",
+  "Stop the music in %@ minutes": "%@분 후에 음악 정지",
+  "At the end of this track": "이 트랙이 끝날 때",
+  "Cancel the timer": "타이머 취소",
+  "Stop after this track": "이 트랙 후에 정지",
+  "Loop a passage: mark its start": "구간 반복: 시작 표시",
+  "Mark the end of the passage": "구간의 끝 표시",
+  "Stop looping": "반복 중지",
+  "Pause when the headphones or the chosen output are unplugged": "헤드폰이나 선택한 출력이 분리되면 일시 정지",
+  "Otherwise the music goes on through the speakers of the Mac.": "그렇지 않으면 음악이 Mac 스피커로 계속 재생됩니다.",
+  "Show the player in the menu bar": "메뉴 막대에 플레이어 보기",
+  "Show the cover of the album on the Dock icon": "Dock 아이콘에 앨범 표지 보기",
+  "Announce each new track with a notification": "새 트랙마다 알림으로 알리기",
+  "Notifications are turned off for TuneMender in System Settings.": "시스템 설정에서 TuneMender 알림이 꺼져 있습니다."
  }
 }

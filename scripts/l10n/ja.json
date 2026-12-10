@@ -1353,6 +1353,20 @@
   "Concert hall": "コンサートホール",
   "Adds the sound of a room around the music.": "音楽のまわりに部屋の響きを加えます。",
   "Protect from distortion": "歪みを防ぐ",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "イコライザやプリアンプで上がりすぎるピークを抑えます。"
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "イコライザやプリアンプで上がりすぎるピークを抑えます。",
+  "Sleep timer": "スリープタイマー",
+  "Stop the music in %@ minutes": "%@ 分後に音楽を止める",
+  "At the end of this track": "この曲の終わりに",
+  "Cancel the timer": "タイマーを取り消す",
+  "Stop after this track": "この曲のあとで止める",
+  "Loop a passage: mark its start": "区間をくり返す：始まりを記録",
+  "Mark the end of the passage": "区間の終わりを記録",
+  "Stop looping": "くり返しをやめる",
+  "Pause when the headphones or the chosen output are unplugged": "ヘッドフォンまたは選んだ出力が外れたら一時停止",
+  "Otherwise the music goes on through the speakers of the Mac.": "そうしないと、音楽は Mac のスピーカーから鳴り続けます。",
+  "Show the player in the menu bar": "メニューバーにプレーヤーを表示",
+  "Show the cover of the album on the Dock icon": "Dock のアイコンにアルバムのカバーを表示",
+  "Announce each new track with a notification": "新しい曲ごとに通知で知らせる",
+  "Notifications are turned off for TuneMender in System Settings.": "システム設定で TuneMender の通知がオフになっています。"
  }
 }

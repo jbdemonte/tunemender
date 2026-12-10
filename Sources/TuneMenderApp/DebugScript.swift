@@ -38,6 +38,32 @@ enum DebugScript {
             case "q.add": if let found = album(value) { player.enqueue(found.tracks) }
             case "q.jump": if let first = numbers.first { player.jump(to: first) }
             case "stop": player.stop()
+            case "sleep":
+                // "sleep:15", "sleep:track", "sleep:off".
+                switch value.lowercased() {
+                case "off", "cancel", "": player.setSleep(nil)
+                case "track", "end", "endoftrack": player.setSleep(.endOfTrack)
+                case "queue", "endofqueue": player.setSleep(.endOfQueue)
+                default:
+                    if let minutes = Int(value) { player.setSleep(.minutes(minutes)) } else { print("DO unknown step \(step)") }
+                }
+            case "sleep.print":
+                if let sleep = player.sleep {
+                    let now = Date()
+                    let left = sleep.remaining(at: now).map { String(format: "%.1f", $0) } ?? "-"
+                    print("DO sleep \(sleep.choice) left \(left) fade \(String(format: "%.2f", sleep.fade(at: now))) label \(sleep.label(at: now) ?? "-") stopafter \(player.stopsAfterTrack ? 1 : 0)")
+                } else {
+                    print("DO sleep none stopafter \(player.stopsAfterTrack ? 1 : 0)")
+                }
+            case "stopafter":
+                if let flag = DebugScript.flag(value) { player.stopsAfterTrack = flag }
+            case "loop.mark": player.markLoop()
+            case "loop.print":
+                let a = player.loop.start.map { String(format: "%.2f", $0) } ?? "-"
+                let b = player.loop.end.map { String(format: "%.2f", $0) } ?? "-"
+                print("DO loop \(a) \(b) at \(String(format: "%.2f", player.currentTime))")
+            case "unplug": player.outputWentAway()
+            case "dock.print": print("DO dock " + (NSApp.dockTile.contentView == nil ? "none" : "cover"))
             case "undo": model.undo.undo()
             case "redo": model.undo.redo()
             case "pl.new": lists.create(with: model.library.albums.flatMap(\.tracks), named: value.isEmpty ? "Test" : value)

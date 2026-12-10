@@ -1353,6 +1353,20 @@
   "Concert hall": "音樂廳",
   "Adds the sound of a room around the music.": "為音樂加上房間的迴響。",
   "Protect from distortion": "防止失真",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "壓住等化器或前級放大推得過高的峰值。"
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "壓住等化器或前級放大推得過高的峰值。",
+  "Sleep timer": "睡眠定時",
+  "Stop the music in %@ minutes": "%@ 分鐘後停止音樂",
+  "At the end of this track": "在這首曲目結束時",
+  "Cancel the timer": "取消定時",
+  "Stop after this track": "播完這首後停止",
+  "Loop a passage: mark its start": "循環一段：標記起點",
+  "Mark the end of the passage": "標記這一段的終點",
+  "Stop looping": "停止循環",
+  "Pause when the headphones or the chosen output are unplugged": "耳機或所選輸出拔除時暫停",
+  "Otherwise the music goes on through the speakers of the Mac.": "否則音樂會繼續從 Mac 的揚聲器播放。",
+  "Show the player in the menu bar": "在選單列中顯示播放器",
+  "Show the cover of the album on the Dock icon": "在 Dock 圖像上顯示專輯封面",
+  "Announce each new track with a notification": "每首新曲目都以通知提示",
+  "Notifications are turned off for TuneMender in System Settings.": "系統設定中已關閉 TuneMender 的通知。"
  }
 }

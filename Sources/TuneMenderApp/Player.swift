@@ -62,6 +62,14 @@ final class Player: NSObject, ObservableObject {
     @Published var again = PlayOrder.Again(rawValue: UserDefaults.standard.string(forKey: "playerRepeat") ?? "") ?? .off {
         didSet { UserDefaults.standard.set(again.rawValue, forKey: "playerRepeat"); updateSuccessor() }
     }
+    /// The sleep timer running now; never kept from one launch to the next.
+    @Published private(set) var sleep: SleepTimer?
+    /// The track being played is the last one: the next waits, paused, at its start. Never kept.
+    @Published var stopsAfterTrack = false {
+        didSet { if stopsAfterTrack { dropUpcoming() } }
+    }
+    /// The passage being repeated, in seconds of the track: A, then B once it is marked.
+    @Published private(set) var loop: (start: Double?, end: Double?) = (nil, nil)
     /// The album and the cover of a track of the collection: a queue put together by hand mixes albums.
     var lookup: ((URL) -> (album: String, cover: CGImage?)?)?
     /// True once the queue holds more than what one album, artist or genre gave.
@@ -82,6 +90,8 @@ final class Player: NSObject, ObservableObject {
     }
     /// The factor applied to `audio`'s volume: 1 when nothing corrects it.
     private var audioGain: Float = 1
+    /// What the sleep timer leaves of the volume: 1 until its last 20 seconds.
+    private var sleepFactor: Float = 1
     /// The track that fades out under the one that plays.
     private var leaving: PlayerVoice?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
@@ -95,6 +105,8 @@ final class Player: NSObject, ObservableObject {
     static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
     /// Whether the correction stored in the tags of a track is applied to its volume.
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
+    /// Whether a card that goes away pauses the music. On by default.
+    static var pauseOnUnplug: Bool { UserDefaults.standard.object(forKey: "playerPauseOnUnplug") as? Bool ?? true }
     /// Whether the equaliser is on. Kept here so that `usesEngine` decodes nothing at each track.
     static var equaliserOn = false
     /// Whether anything of the sound shaping changes the sound. Kept like `equaliserOn`.
@@ -159,13 +171,19 @@ final class Player: NSObject, ObservableObject {
         // Already there: nothing to cut. A player on the output of the system names no card of ours.
         let sounding = audio.soundingDevice(in: outputs)
         guard sounding != wanted else { return }
+        let keptLoop = loop
         start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+        loop = keptLoop
+        if keptLoop.end != nil { dropUpcoming() }
     }
 
     /// The setting changed: the track goes on at the same place with the engine now chosen.
     func engineChanged() {
         guard let audio, queue.indices.contains(index) else { return }
+        let keptLoop = loop
         start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+        loop = keptLoop
+        if keptLoop.end != nil { dropUpcoming() }
     }
 
     /// Puts another equaliser on the player, at once: kept, shown, and heard while the track plays.
@@ -226,6 +244,12 @@ final class Player: NSObject, ObservableObject {
     /// track goes on through the output of the system, and the loss is said once.
     private func refreshOutputs() {
         let found = AudioDevice.all()
+        // The card the engine was sounding on left the list: the music pauses before the sound
+        // can leave through another one.
+        if found != outputs, let sounding = PlayerEngine.shared.soundingUID,
+           !found.contains(where: { $0.uid == sounding }) {
+            outputWentAway()
+        }
         if found != outputs { outputs = found }
         let missing = isOutputMissing
         let went = missing && !outputMissing
@@ -233,6 +257,30 @@ final class Player: NSObject, ObservableObject {
         guard went, audio != nil else { return }
         AppModel.current?.toast(L("The player's output is unplugged: the sound plays on the system's."), kind: .warning)
         moveToOutput()
+    }
+
+    /// The card the player was sounding on left the Mac: the music pauses before the sound goes out
+    /// on another one. Called by the engine before it recovers, and by the check of the card list.
+    /// The mixing booth is not concerned.
+    func outputWentAway() {
+        guard Player.pauseOnUnplug else { return }
+        guard isPlaying || (isLoading && wantsPlayback) else { return }
+        if isLoading {
+            wantsPlayback = false
+            isPlaying = false
+            clearSleep()
+            return
+        }
+        guard let audio else { return }
+        wantsPlayback = false
+        dropNeighbours()
+        audio.pause()
+        position = audio.currentTime
+        isPlaying = false
+        timer?.invalidate()
+        timer = nil
+        clearSleep()
+        saveSession()
     }
 
     /// The setting was changed: the track playing takes the correction at once, or gives it up,
@@ -329,6 +377,8 @@ final class Player: NSObject, ObservableObject {
         visual.player = self
         // The card changed under the engine: the track set to follow is let go, and set again later.
         PlayerEngine.shared.willRecover = { [weak self] in self?.dropUpcoming() }
+        // The card that was sounding left the Mac: the music pauses before it goes elsewhere.
+        PlayerEngine.shared.outputWentAway = { [weak self] in self?.outputWentAway() }
         // A card plugged in or pulled out can take the player's output away, or give it back.
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { [weak self] _, _ in
@@ -739,6 +789,8 @@ final class Player: NSObject, ObservableObject {
     }
 
     private func start(at newIndex: Int, playing: Bool = true, resumingAt seconds: Double? = nil, silent: Bool = false) {
+        // Another track is another passage: the loop does not follow.
+        clearLoop()
         silentStart = silent
         wantsPlayback = playing
         isScrubbing = false
@@ -877,10 +929,10 @@ final class Player: NSObject, ObservableObject {
         return false
     }
 
-    /// What a player sounds at: the volume chosen, corrected by the factor of its track, or
-    /// silence for a screen capture.
+    /// What a player sounds at: the volume chosen, corrected by the factor of its track, lowered
+    /// by the sleep timer, or silence for a screen capture.
     private func level(_ gain: Float) -> Float {
-        hushed ? 0 : volume * gain
+        (hushed ? 0 : volume * gain) * sleepFactor
     }
 
     /// The correction to give a track, from what is already read: none when the setting is off.
@@ -962,7 +1014,7 @@ final class Player: NSObject, ObservableObject {
         // The place kept from the last launch, once the track is ready: the same move as a scrub.
         if let seconds = pendingSeek {
             pendingSeek = nil
-            seek(to: seconds)
+            jump(to: seconds, clearsLoop: false)
         }
         silentStart = false
         isPlaying = playing
@@ -983,7 +1035,9 @@ final class Player: NSObject, ObservableObject {
     /// Near the end of a track, brings the next one in: through a fade when one is asked, and
     /// otherwise at the very instant this one ends, without a blank.
     private func handOver() {
-        guard let audio, isPlaying, again != .one, upcoming == nil, queue.indices.contains(index) else { return }
+        // The end of the track was asked to stop here, or a passage is being looped: nothing comes in.
+        guard let audio, isPlaying, !stopsAfterTrack, again != .one, upcoming == nil,
+              queue.indices.contains(index), loop.end == nil else { return }
         // The track is counted in its own time; at another speed it gives the clock less or more.
         let speed = audio is EngineVoice ? max(shaping.speed, 0.5) : 1
         let left = (audio.duration - audio.currentTime) / speed
@@ -1024,9 +1078,17 @@ final class Player: NSObject, ObservableObject {
             ready?.source.close()
             return
         }
+        // The card went away while the next track was being made: the player was paused, and this
+        // track waits with it.
+        guard isPlaying else {
+            player.stop()
+            return
+        }
         if fade > 0 {
             player.volume = 0
             guard player.play() else { return }
+            // Another track is another passage.
+            clearLoop()
             lineup.advance(to: next)
             leaving?.stop()
             leaving = audio
@@ -1096,9 +1158,11 @@ final class Player: NSObject, ObservableObject {
     /// Reconcile an already scheduled audio player by occurrence, even if its queue index moved.
     private func updateSuccessor() {
         successor = lineup.next(repeatAll: again == .all)
+        // The track after this one must not be prepared to come in when the music ends here.
+        if stopsAfterTrack { dropUpcoming() }
         if again == .one || upcoming?.id != successor?.id { dropUpcoming() }
         preloadNeighbours()
-        handOver()
+        if !stopsAfterTrack { handOver() }
     }
 
     /// Fetches the next and the previous playable tracks, and lets go of the others.
@@ -1153,8 +1217,131 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
+    // MARK: Sleep, the end of the track, and the loop
+
+    /// Starts the sleep timer, or takes it away. The end of the track is the very flag that
+    /// “Stop after this track” raises: one mechanism, two ways to ask for it.
+    func setSleep(_ choice: SleepChoice?) {
+        guard let choice else {
+            let wasFading = sleep != nil
+            sleep = nil
+            if stopsAfterTrack { stopsAfterTrack = false }
+            if wasFading { restoreSleepVolume() }
+            return
+        }
+        switch choice {
+        case .endOfTrack:
+            stopsAfterTrack = true
+            sleep = SleepTimer(choice: .endOfTrack)
+        case .minutes, .endOfQueue:
+            // One timer at a time: the end of this track gives way to the clock.
+            if stopsAfterTrack { stopsAfterTrack = false }
+            sleep = SleepTimer(choice: choice)
+        }
+        applySleepVolume()
+    }
+
+    /// The volume of the sleep timer at this instant, on what sounds and on what follows.
+    private func applySleepVolume() {
+        sleepFactor = sleep.map { Float($0.fade(at: Date())) } ?? 1
+        audio?.volume = level(audioGain)
+        if var ready = upcoming {
+            ready.player.volume = level(ready.gain)
+            upcoming = ready
+        }
+    }
+
+    /// The volume comes back as it was before the sleep timer lowered it.
+    private func restoreSleepVolume() {
+        sleepFactor = 1
+        audio?.volume = level(audioGain)
+        if var ready = upcoming {
+            ready.player.volume = level(ready.gain)
+            upcoming = ready
+        }
+    }
+
+    /// A pause or a stop by hand ends the sleep timer, as it ends “stop after this track”.
+    private func clearSleep() {
+        guard sleep != nil || stopsAfterTrack else { return }
+        let wasFading = sleep != nil
+        sleep = nil
+        if stopsAfterTrack { stopsAfterTrack = false }
+        if wasFading { restoreSleepVolume() }
+    }
+
+    /// The clock of the sleep timer: the last 20 seconds lower the volume, the deadline pauses.
+    private func tickSleep() {
+        guard let sleep = sleep, case .minutes = sleep.choice else { return }
+        let now = Date()
+        let factor = Float(sleep.fade(at: now))
+        if factor != sleepFactor {
+            sleepFactor = factor
+            audio?.volume = level(audioGain)
+            if var ready = upcoming {
+                ready.player.volume = level(ready.gain)
+                upcoming = ready
+            }
+        }
+        guard (sleep.remaining(at: now) ?? 0) <= 0 else { return }
+        pauseForSleep()
+    }
+
+    /// The deadline: the music pauses where it is, and the volume is given back.
+    private func pauseForSleep() {
+        dropNeighbours()
+        sleep = nil
+        if let audio {
+            audio.pause()
+            position = audio.currentTime
+        }
+        isPlaying = false
+        timer?.invalidate()
+        timer = nil
+        sleepFactor = 1
+        audio?.volume = level(audioGain)
+        saveSession()
+    }
+
+    /// A, then B, then nothing: the passage to play again. A B less than a second after A is refused.
+    func markLoop() {
+        let place = audio?.currentTime ?? position
+        if loop.start == nil {
+            loop = (place, nil)
+        } else if loop.end == nil {
+            guard place - (loop.start ?? 0) >= 1 else { return }
+            loop = (loop.start, place)
+            // The next track must not be prepared to come in at the end of this one.
+            dropUpcoming()
+        } else {
+            loop = (nil, nil)
+        }
+    }
+
+    /// The help of the loop button, which says what a press will do.
+    var loopHelp: String {
+        if loop.end != nil { return L("Stop looping") }
+        if loop.start != nil { return L("Mark the end of the passage") }
+        return L("Loop a passage: mark its start")
+    }
+
+    private func clearLoop() {
+        loop = (nil, nil)
+    }
+
+    /// Back to A when the reading reaches B, in the clock of the track.
+    private func keepLoop() {
+        guard let start = loop.start, let end = loop.end else { return }
+        guard (audio?.currentTime ?? position) >= end else { return }
+        jump(to: start, clearsLoop: false)
+    }
+
     func toggle() {
-        if isLoading { wantsPlayback.toggle(); return }
+        if isLoading {
+            wantsPlayback.toggle()
+            if !wantsPlayback { clearSleep() }
+            return
+        }
         guard let audio else {
             if let current, Player.canPlay(current) { start(at: index) }
             return
@@ -1167,9 +1354,15 @@ final class Player: NSObject, ObservableObject {
             audio.play()
         }
         isPlaying = audio.isPlaying
-        // Nothing moves in pause: no tick. The place is kept on the spot.
+        // Nothing moves in pause: no tick. The place is kept on the spot. A pause by hand ends
+        // the sleep timer, and the volume comes back.
         if isPlaying { AppModel.current?.booth.playerStarted(); startTimer() }
-        else { timer?.invalidate(); timer = nil; saveSession() }
+        else {
+            timer?.invalidate()
+            timer = nil
+            clearSleep()
+            saveSession()
+        }
     }
 
     /// Jumps to a track of the list being played.
@@ -1198,8 +1391,18 @@ final class Player: NSObject, ObservableObject {
     }
 
     func seek(to seconds: Double) {
+        jump(to: seconds, clearsLoop: true)
+    }
+
+    /// A jump in the track. One by hand outside A–B ends the loop; the one that goes back to A
+    /// from B does not.
+    private func jump(to seconds: Double, clearsLoop: Bool) {
         upcoming?.player.stop(); upcoming = nil
-        audio?.currentTime = min(max(seconds, 0), max(duration - 0.2, 0))
+        let target = min(max(seconds, 0), max(duration - 0.2, 0))
+        if clearsLoop, let start = loop.start, let end = loop.end, target < start || target > end {
+            clearLoop()
+        }
+        audio?.currentTime = target
         position = audio?.currentTime ?? 0
     }
 
@@ -1220,17 +1423,20 @@ final class Player: NSObject, ObservableObject {
     /// Stops and lets go of the file, so that it can be rewritten, deleted or the card ejected.
     /// The booth takes the sound: the player falls silent where it is, and keeps its queue for when it is come back to.
     func giveWay() {
-        if isLoading { wantsPlayback = false; return }
+        if isLoading { wantsPlayback = false; clearSleep(); return }
         guard let audio, audio.isPlaying else { return }
         dropNeighbours()
         audio.pause()
         position = audio.currentTime
         isPlaying = false
         timer?.invalidate(); timer = nil
+        clearSleep()
         saveSession()
     }
 
     func stop() {
+        clearSleep()
+        clearLoop()
         // The scenes read the same file: it is let go first.
         visual.trackEnded()
         readLyrics(nil)
@@ -1275,6 +1481,8 @@ final class Player: NSObject, ObservableObject {
                 self.countListenTick()
                 guard !self.isScrubbing else { return }
                 self.position = audio.currentTime
+                self.keepLoop()
+                self.tickSleep()
                 self.handOver()
                 self.sessionTicks += 1
                 if self.sessionTicks >= 40 {
@@ -1313,11 +1521,26 @@ final class Player: NSObject, ObservableObject {
     private func finished(_ voice: PlayerVoice) {
         if voice === leaving { leaving = nil; return }
         guard voice === audio else { return }
+        // The music was asked to stop here: the next track is made ready, paused at its start.
+        if stopsAfterTrack {
+            dropNeighbours()
+            stopsAfterTrack = false
+            clearSleep()
+            if let next = successor {
+                lineup.advance(to: next)
+                start(at: next.index, playing: false)
+            } else {
+                stop()
+            }
+            return
+        }
         // The next track was set to start at this very instant: it is already sounding.
         if let ready = upcoming {
             upcoming = nil
             if again != .one, let next = successor, next.id == ready.id {
                 lineup.advance(to: next)
+                // Another track is another passage.
+                clearLoop()
                 audio = nil
                 refreshAlbum()
                 request += 1
@@ -1604,6 +1827,89 @@ struct PlayerVolume: View {
     }
 }
 
+/// The button of the sleep timer, with what is left of it beside it where there is room.
+struct SleepButton: View {
+    @EnvironmentObject private var player: Player
+    var side: CGFloat = 36
+    var showsLabel = true
+    @State private var shown = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            PlayerButton(icon: "moon.zzz", side: side,
+                         tint: player.sleep != nil || player.stopsAfterTrack ? .brand : .primary,
+                         help: L("Sleep timer")) { shown = true }
+                .popover(isPresented: $shown, arrowEdge: .top) {
+                    SleepMenu(shown: $shown)
+                        .environmentObject(player)
+                        .focusEffectDisabled()
+                }
+            if showsLabel {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    if let label = player.sleep?.label(at: context.date) {
+                        Text(label).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            .lineLimit(1).fixedSize()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What the moon of the player opens: a while from now, the end of this track, or nothing.
+struct SleepMenu: View {
+    @EnvironmentObject private var player: Player
+    @Binding var shown: Bool
+
+    private func choose(_ choice: SleepChoice?) {
+        player.setSleep(choice)
+        shown = false
+    }
+
+    private func row(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(checked ? 1 : 0)
+                Text(title)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 28)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
+                row(L("Stop the music in %@ minutes", "\(minutes)"),
+                    checked: player.sleep?.choice == .minutes(minutes)) { choose(.minutes(minutes)) }
+            }
+            Divider()
+            row(L("At the end of this track"), checked: player.stopsAfterTrack) { choose(.endOfTrack) }
+            if player.sleep != nil || player.stopsAfterTrack {
+                Divider()
+                row(L("Cancel the timer"), checked: false) { choose(nil) }
+            }
+        }
+        .padding(6)
+        .frame(width: 260)
+    }
+}
+
+/// The button of the A–B loop: the mark of the start, the mark of the end, then the loop is off.
+struct LoopButton: View {
+    @EnvironmentObject private var player: Player
+    var side: CGFloat = 36
+
+    var body: some View {
+        PlayerButton(icon: "arrow.left.and.right", side: side,
+                     tint: player.loop.start == nil ? .primary : .brand,
+                     help: player.loopHelp) { player.markLoop() }
+    }
+}
+
 /// "FLAC · 1 697 kb/s · 96 kHz": the format, the bitrate and the sample rate of a track, followed
 /// by its speed when it does not play as recorded.
 enum TrackFacts {
@@ -1835,6 +2141,8 @@ struct PlayerBar: View {
                                 PlayerVolume()
                                 PlayerVolume(sliderWidth: 0)
                             }
+                            SleepButton()
+                            LoopButton()
                             LyricsButton()
                             EqualiserButton()
                             SceneButton()

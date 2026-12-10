@@ -1353,6 +1353,20 @@
   "Concert hall": "Gedung konser",
   "Adds the sound of a room around the music.": "Menambahkan suara ruangan di sekitar musik.",
   "Protect from distortion": "Lindungi dari distorsi",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Menahan puncak yang akan didorong terlalu jauh oleh ekualiser atau preamp."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Menahan puncak yang akan didorong terlalu jauh oleh ekualiser atau preamp.",
+  "Sleep timer": "Timer tidur",
+  "Stop the music in %@ minutes": "Hentikan musik dalam %@ menit",
+  "At the end of this track": "Di akhir lagu ini",
+  "Cancel the timer": "Batalkan timer",
+  "Stop after this track": "Berhenti setelah lagu ini",
+  "Loop a passage: mark its start": "Ulangi satu bagian: tandai awalnya",
+  "Mark the end of the passage": "Tandai akhir bagian",
+  "Stop looping": "Berhenti mengulang",
+  "Pause when the headphones or the chosen output are unplugged": "Jeda saat headphone atau keluaran yang dipilih dicabut",
+  "Otherwise the music goes on through the speakers of the Mac.": "Jika tidak, musik berlanjut melalui pengeras suara Mac.",
+  "Show the player in the menu bar": "Tampilkan pemutar di bar menu",
+  "Show the cover of the album on the Dock icon": "Tampilkan sampul album di ikon Dock",
+  "Announce each new track with a notification": "Umumkan setiap lagu baru dengan notifikasi",
+  "Notifications are turned off for TuneMender in System Settings.": "Notifikasi TuneMender dimatikan di Pengaturan Sistem."
  }
 }

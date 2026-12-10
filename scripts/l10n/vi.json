@@ -1353,6 +1353,20 @@
   "Concert hall": "Phòng hòa nhạc",
   "Adds the sound of a room around the music.": "Thêm âm vang của căn phòng quanh tiếng nhạc.",
   "Protect from distortion": "Chống méo tiếng",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Giữ lại các đỉnh mà bộ chỉnh âm hoặc tiền khuếch đại đẩy quá mức."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Giữ lại các đỉnh mà bộ chỉnh âm hoặc tiền khuếch đại đẩy quá mức.",
+  "Sleep timer": "Hẹn giờ ngủ",
+  "Stop the music in %@ minutes": "Dừng nhạc sau %@ phút",
+  "At the end of this track": "Khi hết bài này",
+  "Cancel the timer": "Hủy hẹn giờ",
+  "Stop after this track": "Dừng sau bài này",
+  "Loop a passage: mark its start": "Lặp một đoạn: đánh dấu điểm đầu",
+  "Mark the end of the passage": "Đánh dấu điểm cuối của đoạn",
+  "Stop looping": "Dừng lặp",
+  "Pause when the headphones or the chosen output are unplugged": "Tạm dừng khi rút tai nghe hoặc đầu ra đã chọn",
+  "Otherwise the music goes on through the speakers of the Mac.": "Nếu không, nhạc sẽ phát tiếp qua loa của máy Mac.",
+  "Show the player in the menu bar": "Hiện trình phát trên thanh menu",
+  "Show the cover of the album on the Dock icon": "Hiện bìa album trên biểu tượng Dock",
+  "Announce each new track with a notification": "Thông báo mỗi khi sang bài mới",
+  "Notifications are turned off for TuneMender in System Settings.": "Thông báo của TuneMender đang tắt trong Cài đặt hệ thống."
  }
 }

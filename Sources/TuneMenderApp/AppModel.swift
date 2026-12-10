@@ -290,6 +290,10 @@ final class AppModel: ObservableObject {
     let booth = Booth()
     /// The media keys, the headsets and the Control Centre: they command the player and show its track.
     private(set) var nowPlaying: NowPlaying!
+    /// The cover of the track being played on the Dock icon, when the setting asks for it.
+    private(set) var dockCover: DockCover!
+    /// The notification that says each new track.
+    private(set) var trackAnnouncer: TrackAnnouncer!
     /// The albums being sent to the drive, behind the window.
     let transfer = TransferQueue()
     @Published var sort = AlbumSort(rawValue: UserDefaults.standard.string(forKey: "albumSort") ?? "") ?? .name {
@@ -647,6 +651,13 @@ final class AppModel: ObservableObject {
         })
         // The media keys, the headsets and the Control Centre are told of the player from here on.
         nowPlaying = NowPlaying(player: player, booth: booth)
+        dockCover = DockCover(player: player)
+        trackAnnouncer = TrackAnnouncer(player: player)
+    }
+
+    /// The setting of the Dock cover changed: the icon is put on or taken away at once.
+    func refreshDockCover() {
+        dockCover.refresh(force: true)
     }
 
     /// Decides the launch, once: the ordinary one, or the player alone in front of a window nobody sees.

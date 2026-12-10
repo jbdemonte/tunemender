@@ -268,6 +268,7 @@ struct QueueShuffleButton: View {
 /// A line of the listening queue: chosen, playing or under the pointer, and removable there.
 /// The flying queue uses the compact form: one line, no cover, and a smaller row.
 struct QueueRow: View {
+    @EnvironmentObject private var player: Player
     /// Observed so that the heart follows the favorites changed anywhere else.
     @ObservedObject var playlists: Playlists
     let track: Track
@@ -359,6 +360,19 @@ struct QueueRow: View {
         .contextMenu {
             Button(L("Play")) { activate() }
             Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
+            if current {
+                Divider()
+                // Checked when the music will stop at the end of this track.
+                Button {
+                    player.stopsAfterTrack.toggle()
+                } label: {
+                    if player.stopsAfterTrack {
+                        Label(L("Stop after this track"), systemImage: "checkmark")
+                    } else {
+                        Text(L("Stop after this track"))
+                    }
+                }
+            }
             Divider()
             Button(L("Remove from the queue"), role: .destructive) { remove() }
         }

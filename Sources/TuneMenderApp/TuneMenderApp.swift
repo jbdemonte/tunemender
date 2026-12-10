@@ -140,6 +140,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previous.target = self
         previous.isEnabled = ready
         menu.addItem(previous)
+        let stopAfter = NSMenuItem(title: L("Stop after this track"), action: #selector(stopAfterTrack(_:)), keyEquivalent: "")
+        stopAfter.target = self
+        stopAfter.state = player.stopsAfterTrack ? .on : .off
+        stopAfter.isEnabled = ready
+        menu.addItem(stopAfter)
         return menu
     }
 
@@ -168,6 +173,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { if dockReady { AppModel.current?.player.previous() } }
     }
 
+    /// The Stop after this track line of the Dock menu: checked while the flag is raised.
+    @objc private func stopAfterTrack(_ sender: Any?) {
+        MainActor.assumeIsolated {
+            guard dockReady, let player = AppModel.current?.player else { return }
+            player.stopsAfterTrack.toggle()
+        }
+    }
+
     /// Alone, the player is the application: closing every window does not quit it.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         MainActor.assumeIsolated { !(AppModel.current?.player.visual.solo ?? false) }
@@ -178,6 +191,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.piped.clear()
+            // The cover attached to the last notification goes with the application.
+            AppModel.current?.trackAnnouncer.cleanUp()
             // The application is leaving: the place and the listening are kept now, before nothing else can.
             AppModel.current?.player.saveSessionNow()
             AppModel.current?.playlists.saveListeningNow()
@@ -226,6 +241,8 @@ struct FlyingPlayerCommands: View {
 struct TuneMenderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
+    /// The player shown beside the clock of the menu bar.
+    @AppStorage("menuBarPlayer") private var menuBarPlayer = false
 
     init() {
         // Lets the window come to the front when the binary is run outside its bundle.
@@ -270,6 +287,20 @@ struct TuneMenderApp: App {
                 Button(L("About TuneMender")) { AboutCredits.show() }
             }
         }
+        // The player beside the clock, when the setting asks for it: the same objects as the
+        // detached player, so that its controls are those of the window.
+        MenuBarExtra(isInserted: $menuBarPlayer) {
+            MenuBarPlayerView()
+                .environmentObject(model)
+                .environmentObject(model.player)
+                .environmentObject(model.player.playhead)
+                .environmentObject(model.player.visual)
+                .environmentObject(model.library)
+                .environmentObject(model.booth)
+        } label: {
+            MenuBarLabel(player: model.player)
+        }
+        .menuBarExtraStyle(.window)
         Settings { SettingsView().environmentObject(model).environmentObject(model.player.visual) }
     }
 }

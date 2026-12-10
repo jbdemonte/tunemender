@@ -1384,6 +1384,20 @@
   "Concert hall": "Konserttisali",
   "Adds the sound of a room around the music.": "Lisää musiikin ympärille huoneen soinnin.",
   "Protect from distortion": "Suojaa säröltä",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Pidättelee huippuja, jotka taajuuskorjain tai esivahvistin nostaisi liian korkealle."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Pidättelee huippuja, jotka taajuuskorjain tai esivahvistin nostaisi liian korkealle.",
+  "Sleep timer": "Uniajastin",
+  "Stop the music in %@ minutes": "Pysäytä musiikki %@ minuutin kuluttua",
+  "At the end of this track": "Tämän kappaleen lopussa",
+  "Cancel the timer": "Kumoa ajastin",
+  "Stop after this track": "Pysäytä tämän kappaleen jälkeen",
+  "Loop a passage: mark its start": "Toista jaksoa: merkitse alku",
+  "Mark the end of the passage": "Merkitse jakson loppu",
+  "Stop looping": "Lopeta toisto",
+  "Pause when the headphones or the chosen output are unplugged": "Keskeytä, kun kuulokkeet tai valittu ulostulo irrotetaan",
+  "Otherwise the music goes on through the speakers of the Mac.": "Muuten musiikki jatkuu Macin kaiuttimista.",
+  "Show the player in the menu bar": "Näytä soitin valikkorivillä",
+  "Show the cover of the album on the Dock icon": "Näytä albumin kansi Dock-kuvakkeessa",
+  "Announce each new track with a notification": "Ilmoita jokaisesta uudesta kappaleesta",
+  "Notifications are turned off for TuneMender in System Settings.": "TuneMenderin ilmoitukset on poistettu käytöstä Järjestelmäasetuksissa."
  }
 }

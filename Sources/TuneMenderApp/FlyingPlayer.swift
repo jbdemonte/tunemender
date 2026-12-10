@@ -931,6 +931,7 @@ struct FlyingPlayerView: View {
     @EnvironmentObject private var booth: Booth
     @State private var sceneMenu = false
     @State private var lyricsMenu = false
+    @State private var sleepMenu = false
     /// `macwindow.badge.minus` on the systems that draw it; the older symbol otherwise.
     static let hideWindowIcon = NSImage(systemSymbolName: "macwindow.badge.minus", accessibilityDescription: nil) != nil
         ? "macwindow.badge.minus" : "eye.slash"
@@ -986,6 +987,15 @@ struct FlyingPlayerView: View {
                         .disabled(controller.isBlocked)
                 }
                 Spacer(minLength: 0)
+                // The sleep timer, lit while one runs; what is left of it is read in the window.
+                FlyingTitleButton(icon: "moon.zzz", help: L("Sleep timer"),
+                                  tint: player.sleep != nil || player.stopsAfterTrack ? .brand : .secondary) {
+                    sleepMenu = true
+                }
+                .popover(isPresented: $sleepMenu, arrowEdge: .bottom) { Group {
+                    SleepMenu(shown: $sleepMenu)
+                        .environmentObject(player)
+                }.focusEffectDisabled() }
                 // The words of the track, in the same panel as in the bar and the large player.
                 FlyingTitleButton(icon: "quote.bubble",
                                   help: player.lyrics == nil ? L("No lyrics in this file") : L("Lyrics"),
@@ -1070,6 +1080,7 @@ struct FlyingPlayerView: View {
                 }
                 OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 34)
                     .help(L("← and →: 5 seconds back or forward"))
+                    .contextMenu { Button(player.loopHelp) { player.markLoop() } }
                     .disabled(player.current == nil)
                 HStack(spacing: 2) {
                     Transport(compact: true)

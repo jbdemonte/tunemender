@@ -1353,6 +1353,20 @@
   "Concert hall": "ฮอลล์คอนเสิร์ต",
   "Adds the sound of a room around the music.": "เพิ่มเสียงก้องของห้องรอบเสียงเพลง",
   "Protect from distortion": "ป้องกันเสียงแตก",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "ยั้งยอดเสียงที่อีควอไลเซอร์หรือปรีแอมป์จะดันสูงเกินไป"
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "ยั้งยอดเสียงที่อีควอไลเซอร์หรือปรีแอมป์จะดันสูงเกินไป",
+  "Sleep timer": "ตั้งเวลาปิด",
+  "Stop the music in %@ minutes": "หยุดเพลงในอีก %@ นาที",
+  "At the end of this track": "เมื่อจบแทร็กนี้",
+  "Cancel the timer": "ยกเลิกการตั้งเวลา",
+  "Stop after this track": "หยุดหลังแทร็กนี้",
+  "Loop a passage: mark its start": "เล่นวนช่วงหนึ่ง: ทำเครื่องหมายจุดเริ่ม",
+  "Mark the end of the passage": "ทำเครื่องหมายจุดจบของช่วง",
+  "Stop looping": "หยุดเล่นวน",
+  "Pause when the headphones or the chosen output are unplugged": "หยุดชั่วคราวเมื่อถอดหูฟังหรือเอาต์พุตที่เลือก",
+  "Otherwise the music goes on through the speakers of the Mac.": "มิฉะนั้นเพลงจะเล่นต่อทางลำโพงของ Mac",
+  "Show the player in the menu bar": "แสดงเครื่องเล่นในแถบเมนู",
+  "Show the cover of the album on the Dock icon": "แสดงปกอัลบั้มบนไอคอนใน Dock",
+  "Announce each new track with a notification": "แจ้งเตือนเมื่อขึ้นแทร็กใหม่ทุกครั้ง",
+  "Notifications are turned off for TuneMender in System Settings.": "การแจ้งเตือนของ TuneMender ถูกปิดอยู่ในการตั้งค่าระบบ"
  }
 }

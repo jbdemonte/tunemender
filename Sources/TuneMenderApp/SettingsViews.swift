@@ -343,6 +343,25 @@ struct GeneralSettings: View {
     @AppStorage("playerResume") private var resume = true
     @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
+    @AppStorage("menuBarPlayer") private var menuBarPlayer = false
+    @AppStorage("dockCover") private var dockCover = false
+    @AppStorage("trackNotifications") private var trackNotifications = false
+    /// The system refused the notifications: the setting went back off, and this says why.
+    @State private var notificationsDenied = false
+
+    /// Turning the notifications on asks the system first; refused, the switch goes back off.
+    @MainActor private var notifications: Binding<Bool> {
+        Binding(get: { trackNotifications }, set: { on in
+            trackNotifications = on
+            guard on else { return }
+            notificationsDenied = false
+            TrackAnnouncer.requestAuthorization { granted in
+                guard !granted else { return }
+                trackNotifications = false
+                notificationsDenied = true
+            }
+        })
+    }
 
     /// Where the ffmpeg in use comes from, in words.
     private static func origin(_ converter: Converter) -> String {
@@ -421,6 +440,13 @@ struct GeneralSettings: View {
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
                 Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
+                Toggle(L("Show the player in the menu bar"), isOn: $menuBarPlayer)
+                Toggle(L("Show the cover of the album on the Dock icon"), isOn: $dockCover)
+                    .onChange(of: dockCover) { _, _ in model.refreshDockCover() }
+                Toggle(L("Announce each new track with a notification"), isOn: notifications)
+                if notificationsDenied {
+                    note(L("Notifications are turned off for TuneMender in System Settings."))
+                }
             } header: { Text(L("Player")) } footer: {
                 note(L("At launch the player finds its queue and its place again, paused."))
             }
@@ -493,6 +519,7 @@ struct SoundSettings: View {
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
     @AppStorage("playerEvenVolume") private var evensVolume = false
     @AppStorage("playerSystemVoice") private var usesSystem = false
+    @AppStorage("playerPauseOnUnplug") private var pauseOnUnplug = true
 
     init(player: Player) {
         _player = ObservedObject(wrappedValue: player)
@@ -503,6 +530,8 @@ struct SoundSettings: View {
             Section {
                 PlayerOutputPicker(player: player)
                 note(L("The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's."))
+                Toggle(L("Pause when the headphones or the chosen output are unplugged"), isOn: $pauseOnUnplug)
+                note(L("Otherwise the music goes on through the speakers of the Mac."))
             } header: { Text(L("Output")) }
             Section {
                 Picker(L("Fade between tracks"), selection: $fade) {

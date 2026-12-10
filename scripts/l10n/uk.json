@@ -1446,6 +1446,20 @@
   "Concert hall": "Концертна зала",
   "Adds the sound of a room around the music.": "Додає навколо музики звучання приміщення.",
   "Protect from distortion": "Захист від спотворень",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Стримує піки, які еквалайзер або передпідсилювач підняли б надто високо."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Стримує піки, які еквалайзер або передпідсилювач підняли б надто високо.",
+  "Sleep timer": "Таймер сну",
+  "Stop the music in %@ minutes": "Зупинити музику через %@ хв",
+  "At the end of this track": "У кінці цього треку",
+  "Cancel the timer": "Скасувати таймер",
+  "Stop after this track": "Зупинити після цього треку",
+  "Loop a passage: mark its start": "Повтор фрагмента: позначити початок",
+  "Mark the end of the passage": "Позначити кінець фрагмента",
+  "Stop looping": "Зупинити повтор",
+  "Pause when the headphones or the chosen output are unplugged": "Ставити на паузу, коли від'єднано навушники чи вибраний вихід",
+  "Otherwise the music goes on through the speakers of the Mac.": "Інакше музика гратиме далі через динаміки Mac.",
+  "Show the player in the menu bar": "Показувати плеєр у смузі меню",
+  "Show the cover of the album on the Dock icon": "Показувати обкладинку альбому на іконці в Dock",
+  "Announce each new track with a notification": "Сповіщати про кожен новий трек",
+  "Notifications are turned off for TuneMender in System Settings.": "Сповіщення TuneMender вимкнено в Системних параметрах."
  }
 }

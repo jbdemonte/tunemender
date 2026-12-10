@@ -1415,6 +1415,20 @@
   "Concert hall": "Sală de concert",
   "Adds the sound of a room around the music.": "Adaugă sunetul unei săli în jurul muzicii.",
   "Protect from distortion": "Protejează de distorsiuni",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Reține vârfurile pe care egalizatorul sau preamplificatorul le-ar împinge prea departe."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Reține vârfurile pe care egalizatorul sau preamplificatorul le-ar împinge prea departe.",
+  "Sleep timer": "Temporizator de somn",
+  "Stop the music in %@ minutes": "Oprește muzica în %@ minute",
+  "At the end of this track": "La sfârșitul acestei piese",
+  "Cancel the timer": "Anulează temporizatorul",
+  "Stop after this track": "Oprește după această piesă",
+  "Loop a passage: mark its start": "Repetă un pasaj: marchează începutul",
+  "Mark the end of the passage": "Marchează sfârșitul pasajului",
+  "Stop looping": "Oprește repetarea",
+  "Pause when the headphones or the chosen output are unplugged": "Pune pauză când căștile sau ieșirea aleasă sunt deconectate",
+  "Otherwise the music goes on through the speakers of the Mac.": "Altfel muzica continuă prin difuzoarele Mac-ului.",
+  "Show the player in the menu bar": "Afișează playerul în bara de meniu",
+  "Show the cover of the album on the Dock icon": "Afișează coperta albumului pe pictograma din Dock",
+  "Announce each new track with a notification": "Anunță fiecare piesă nouă printr-o notificare",
+  "Notifications are turned off for TuneMender in System Settings.": "Notificările pentru TuneMender sunt dezactivate în Configurări sistem."
  }
 }

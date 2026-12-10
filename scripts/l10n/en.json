@@ -344,6 +344,20 @@
   "Concert hall": "Concert hall",
   "Adds the sound of a room around the music.": "Adds the sound of a room around the music.",
   "Protect from distortion": "Protect from distortion",
-  "Holds back the peaks that the equaliser or the preamp would push too far.": "Holds back the peaks that the equaliser or the preamp would push too far."
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Holds back the peaks that the equaliser or the preamp would push too far.",
+  "Sleep timer": "Sleep timer",
+  "Stop the music in %@ minutes": "Stop the music in %@ minutes",
+  "At the end of this track": "At the end of this track",
+  "Cancel the timer": "Cancel the timer",
+  "Stop after this track": "Stop after this track",
+  "Loop a passage: mark its start": "Loop a passage: mark its start",
+  "Mark the end of the passage": "Mark the end of the passage",
+  "Stop looping": "Stop looping",
+  "Pause when the headphones or the chosen output are unplugged": "Pause when the headphones or the chosen output are unplugged",
+  "Otherwise the music goes on through the speakers of the Mac.": "Otherwise the music goes on through the speakers of the Mac.",
+  "Show the player in the menu bar": "Show the player in the menu bar",
+  "Show the cover of the album on the Dock icon": "Show the cover of the album on the Dock icon",
+  "Announce each new track with a notification": "Announce each new track with a notification",
+  "Notifications are turned off for TuneMender in System Settings.": "Notifications are turned off for TuneMender in System Settings."
  }
 }
