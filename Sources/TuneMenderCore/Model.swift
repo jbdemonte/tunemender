@@ -3,7 +3,7 @@ import Foundation
 public enum AudioKind: String, Sendable, Codable, CaseIterable {
     case mp3, flac, m4a
     /// Ogg Vorbis and Opus: tags are read, never written; few players read them.
-    case ogg
+    case ogg, retro
 
     /// The name people know the format by.
     public var label: String {
@@ -12,6 +12,7 @@ public enum AudioKind: String, Sendable, Codable, CaseIterable {
         case .flac: return "FLAC"
         case .m4a: return "M4A (AAC, Apple Lossless)"
         case .ogg: return "OGG, Opus"
+        case .retro: return L("Console music and tracker modules")
         }
     }
 
@@ -21,11 +22,12 @@ public enum AudioKind: String, Sendable, Codable, CaseIterable {
         case "flac": return .flac
         case "m4a": return .m4a
         case "ogg", "opus": return .ogg
-        default: return nil
+        default: return RetroMusic.extensions.contains(ext.lowercased()) ? .retro : nil
         }
     }
 
-    public var isWritable: Bool { self != .ogg }
+    public static let driveFormats = allCases.filter { $0 != .retro }
+    public var isWritable: Bool { self != .ogg && self != .retro }
     public static let unsupportedExtensions: Set<String> = ["wma", "wav", "aac"]
 }
 
@@ -42,7 +44,10 @@ public struct PictureRef: Equatable, Sendable {
 }
 
 public struct Track: Identifiable, Sendable {
-    public var id: URL { url }
+    public var id: URL { RetroTrack.identity(url, retro?.index) }
+    public var trackKey: String { RetroTrack.key(url.path, retro?.index) }
+    public var retro: RetroTrack? = nil
+    public var playbackMilliseconds: Int { retro?.playbackMilliseconds ?? lengthMilliseconds }
     public let url: URL
     public let kind: AudioKind
     public var title: String

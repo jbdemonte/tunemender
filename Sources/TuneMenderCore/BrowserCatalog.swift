@@ -14,14 +14,14 @@ public final class BrowserCatalog {
     public struct Row: Identifiable {
         public let id: String
         public let track: LibraryTrack
-        public init(_ track: LibraryTrack) { self.id = track.path; self.track = track }
+        public init(_ track: LibraryTrack) { self.id = track.id; self.track = track }
         fileprivate init(_ entry: PlaylistEntry, _ track: LibraryTrack) { id = entry.id.uuidString; self.track = track }
     }
 
     public static let rowLimit = 1500
     public var tracks: [LibraryTrack] = [] {
         didSet {
-            byPath = Dictionary(tracks.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+            byPath = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             folded.removeAll()
         }
     }
@@ -104,11 +104,11 @@ public final class BrowserCatalog {
     public func matching(_ pool: [LibraryTrack], words: [Substring], limit: Int? = nil) -> [LibraryTrack] {
         if let limit, limit <= 0 { return [] }
         var seen = Set<String>(), found: [LibraryTrack] = []
-        for track in pool where seen.insert(track.path).inserted {
+        for track in pool where seen.insert(track.id).inserted {
             if !words.isEmpty {
-                let text = folded[track.path] ?? {
+                let text = folded[track.id] ?? {
                     let value = Self.plain([track.title, track.artist, track.album, track.fileName].joined(separator: " "))
-                    if byPath[track.path] != nil { folded[track.path] = value }
+                    if byPath[track.id] != nil { folded[track.id] = value }
                     return value
                 }()
                 guard words.allSatisfy({ text.contains($0) }) else { continue }

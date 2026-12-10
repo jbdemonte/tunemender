@@ -40,7 +40,7 @@ final class Analyser: @unchecked Sendable {
 
     /// Opens `url`; `data` is its content when the player holds it in memory. `ffmpeg` decodes the
     /// formats macOS cannot read. `outline` receives the shape of the whole track, or nil.
-    func open(_ url: URL, data: Data?, ffmpeg: URL?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
+    func open(_ url: URL, data: Data?, ffmpeg: URL?, retro: RetroTrack?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
         let asked: Int = lock.withLock {
             ticket += 1
             file = nil; piped?.close(); piped = nil
@@ -50,7 +50,7 @@ final class Analyser: @unchecked Sendable {
         queue.async { [self] in
             // A format macOS cannot read is decoded by an ffmpeg of its own, read as it plays.
             if OpenedFiles.isPiped(url), let ffmpeg {
-                guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg) else {
+                guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg, retro: retro) else {
                     outline(nil)
                     return
                 }
@@ -63,7 +63,7 @@ final class Analyser: @unchecked Sendable {
                 guard current else { source.close(); return }
                 // The shape is read from a second source, so that the playhead is served meanwhile.
                 DispatchQueue.global(qos: .utility).async { [self] in
-                    let shape = Analyser.outline(of: url, ffmpeg: ffmpeg, buckets: buckets) {
+                    let shape = Analyser.outline(of: url, ffmpeg: ffmpeg, retro: retro, buckets: buckets) {
                         self.lock.withLock { self.ticket != asked }
                     }
                     if lock.withLock({ ticket == asked }) { outline(shape) }
@@ -243,11 +243,10 @@ final class Analyser: @unchecked Sendable {
     }
 
     /// The shape of a track ffmpeg decodes: a second source, mono at 8 kHz, read to the end.
-    private static func outline(of url: URL, ffmpeg: URL, buckets: Int, cancelled: () -> Bool) -> [Float]? {
-        guard let probe = try? PipedSource.probe(url, ffmpeg: ffmpeg), probe.duration > 0 else { return nil }
-        guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg, probe: probe, sampleRate: 8_000, mono: true) else { return nil }
+    private static func outline(of url: URL, ffmpeg: URL, retro: RetroTrack?, buckets: Int, cancelled: () -> Bool) -> [Float]? {
+        guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg, sampleRate: 8_000, mono: true, retro: retro) else { return nil }
         defer { source.close() }
-        let frames = Int(probe.duration * 8_000)
+        let frames = Int(source.frames)
         guard frames > 0 else { return nil }
         var gatherer = Waveform.Gatherer(frames: frames, buckets: buckets)
         var blockLeft = [Float](repeating: 0, count: 16_384)
@@ -602,15 +601,15 @@ final class Visual: ObservableObject {
     /// track has none, and the analyser decodes it itself. `url` stays the identity of the track.
     func trackStarted(_ url: URL, data: Data?, reading: URL? = nil) {
         outline = nil
-        listen(to: reading ?? url, data: data, identity: url)
+        listen(to: reading ?? url, data: data, identity: player?.current?.id ?? url)
         if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
         panelsTrackStarted()
     }
 
     private func listen(to url: URL, data: Data?, identity: URL) {
-        analyser.open(url, data: data, ffmpeg: AppModel.current?.converter?.ffmpeg, buckets: Visual.outlineSlices) { [weak self] shape in
+        analyser.open(url, data: data, ffmpeg: AppModel.current?.converter?.ffmpeg, retro: player?.current?.retro, buckets: Visual.outlineSlices) { [weak self] shape in
             Task { @MainActor in
-                guard let self, self.player?.current?.url == identity else { return }
+                guard let self, self.player?.current?.id == identity else { return }
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }
             }
         }

@@ -515,6 +515,8 @@ extension Equaliser.Preset {
 /// Settings → Sound: where the player sends its sound and how one track follows another.
 struct SoundSettings: View {
     @ObservedObject var player: Player
+    @AppStorage("retroLength") private var retroLength = 3
+    @AppStorage("retroFade") private var retroFade = 8
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
     @AppStorage("playerEvenVolume") private var evensVolume = false
@@ -545,6 +547,16 @@ struct SoundSettings: View {
             } header: { Text(L("Between tracks")) } footer: {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }
+            Section {
+                Picker(L("Play a track that never ends for"), selection: $retroLength) {
+                    ForEach(1...10, id: \.self) { Text(Duration.seconds($0 * 60).formatted(.units(allowed: [.minutes]))).tag($0) }
+                }
+                Picker(L("Then fade it out over"), selection: $retroFade) {
+                    ForEach(0...20, id: \.self) { Text(Duration.seconds($0).formatted(.units(allowed: [.seconds]))).tag($0) }
+                }
+            } header: { Text(L("Console music")) }
+            .onChange(of: retroLength) { _, _ in player.decoderSettingsChanged() }
+            .onChange(of: retroFade) { _, _ in player.decoderSettingsChanged() }
             Section {
                 // With no track the player's bar is hidden. Both sides of its panel are still needed here.
                 if player.current == nil {

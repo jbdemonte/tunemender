@@ -19,7 +19,13 @@ public struct PlayQueue {
     /// Set by the application: ffmpeg is there to decode Ogg Vorbis and Opus for the player.
     public static var decodesOgg = false
 
-    public static func canPlay(_ track: Track) -> Bool { !OpenedFiles.isPiped(track.url) || decodesOgg }
+    public static func canDecode(_ file: URL) -> Bool {
+        let ext = file.pathExtension.lowercased()
+        if RetroMusic.extensions.contains(ext) { return RetroMusic.canDecode(ext, ffmpeg: RetroMusic.decoder) }
+        return decodesOgg
+    }
+
+    public static func canPlay(_ track: Track) -> Bool { !OpenedFiles.isPiped(track.url) || canDecode(track.url) }
 
     public mutating func setShuffle(_ enabled: Bool) {
         drawnRound = nil
@@ -76,7 +82,7 @@ public struct PlayQueue {
 
     /// Replaces what every occurrence of the same file says, keeping their places and identities.
     public mutating func refresh(_ track: Track) {
-        for index in tracks.indices where tracks[index].url == track.url { tracks[index] = track }
+        for index in tracks.indices where tracks[index].id == track.id { tracks[index] = track }
     }
 
     /// New positions are expressed in the old queue so that one permutation updates both orders.

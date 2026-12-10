@@ -9,6 +9,7 @@ public struct ImportPlan: Sendable {
         public let needsConversion: Bool
         /// Folder the file was found in, searched for a cover image if the files carry none.
         public let originFolder: URL
+        public var retro: RetroTrack?
         /// Tags written in the copy when it has none: the source is never touched.
         public var fill: [String: String] = [:]
         /// Tags the copy must carry, written when they differ.
@@ -38,7 +39,7 @@ public struct ImportPlan: Sendable {
 }
 
 public enum Importer {
-    static let acceptedExtensions: Set<String> = ["mp3", "flac", "m4a", "ogg", "opus"]
+    static let acceptedExtensions: Set<String> = Set(["mp3", "flac", "m4a", "ogg", "opus"]).union(RetroMusic.extensions)
 
     /// Free space on the volume holding `url`.
     public static func freeSpace(at url: URL) -> Int64 {
@@ -48,13 +49,22 @@ public enum Importer {
 
     /// Builds the plan. Reads the dropped files; writes nothing.
     public static func plan(inputs: [URL], root: URL, converterAvailable: Bool,
-                            freeBytes: Int64? = nil) -> ImportPlan {
+                            ffmpeg: URL? = RetroMusic.decoder, freeBytes: Int64? = nil) -> ImportPlan {
         var plan = ImportPlan(root: root)
         plan.freeBytes = freeBytes ?? freeSpace(at: root)
         var taken: Set<String> = []
+        var retroFiles: [URL] = []
 
         func add(_ source: URL, folderName: String) {
             let ext = source.pathExtension.lowercased()
+            if RetroMusic.extensions.contains(ext) {
+                guard converterAvailable && RetroMusic.canDecode(ext, ffmpeg: ffmpeg) else {
+                    plan.unconvertible.append(source)
+                    return
+                }
+                retroFiles.append(source)
+                return
+            }
             let kind = AudioKind.from(extension: ext)
             let profile = Profile.current
             // What the player does not read is converted; without ffmpeg it is refused, and said.
@@ -101,6 +111,20 @@ public enum Importer {
                 plan.ignoredCount += 1
             }
         }
+        if !retroFiles.isEmpty {
+            let tracks = LibraryIndex.read(files: retroFiles, covers: nil, ffmpeg: ffmpeg)
+            let albums = LibraryGrouper.albums(from: tracks)
+            let retro = LibrarySender.plan(albums, root: root, converterAvailable: converterAvailable,
+                                          ffmpeg: ffmpeg, freeBytes: plan.freeBytes).plan
+            plan.conflicts += retro.conflicts
+            plan.unconvertible += retro.unconvertible
+            for item in retro.items {
+                if taken.insert(item.destination.path.lowercased()).inserted {
+                    plan.items.append(item)
+                    plan.totalBytes += item.retro?.estimatedMP3Bytes ?? 0
+                } else { plan.conflicts.append(item.source) }
+            }
+        }
         return plan
     }
 
@@ -115,7 +139,7 @@ public enum Importer {
     /// else a cover image next to them. Nil if there is none.
     static func cover(for items: [ImportPlan.Item]) -> Data? {
         var counts: [String: (data: Data, count: Int)] = [:]
-        for item in items {
+        for item in items where item.retro == nil {
             guard let file = TagFile(url: item.source, readOnly: true) else { continue }
             if let first = file.pictures().first?.data {
                 counts[ImageInspector.sha256(first), default: (first, 0)].count += 1
@@ -124,8 +148,9 @@ public enum Importer {
         }
         var source = counts.max { ($0.value.count, $0.key) < ($1.value.count, $1.key) }?.value.data
         if source == nil {
+            let anyPNG = items.contains { $0.retro != nil }
             for folder in Set(items.map(\.originFolder)).sorted(by: { $0.path < $1.path }) {
-                if let image = Fixer.folderImage(in: folder), let data = try? Data(contentsOf: image) { source = data; break }
+                if let image = Fixer.folderImage(in: folder, anyPNG: anyPNG), let data = try? Data(contentsOf: image) { source = data; break }
             }
         }
         return source.flatMap { try? CoverNormalizer.normalize($0) }
@@ -175,7 +200,7 @@ public enum Importer {
         defer { try? FileManager.default.removeItem(at: staged) }
         if item.needsConversion {
             guard let converter else { throw Fixer.WriteError(Converter.installHint) }
-            try converter.convertToMP3(source: item.source, destination: staged, cover: cover)
+            try converter.convertToMP3(source: item.source, destination: staged, cover: cover, retro: item.retro)
         } else {
             try FileManager.default.copyItem(at: item.source, to: staged)
             if let cover {

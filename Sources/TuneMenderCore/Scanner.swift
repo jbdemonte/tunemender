@@ -9,7 +9,7 @@ public enum Scanner {
     /// Reads one audio file without ever opening it for writing.
     /// Returns the track and the bytes of its pictures keyed by hash.
     public static func readTrack(_ url: URL) -> (track: Track, pictures: [String: Data])? {
-        guard let kind = AudioKind.from(extension: url.pathExtension),
+        guard let kind = AudioKind.from(extension: url.pathExtension), kind != .retro,
               let file = TagFile(url: url, readOnly: true) else { return nil }
         defer { file.close() }
         var data: [String: Data] = [:]
@@ -42,7 +42,7 @@ public enum Scanner {
             guard !isLink(url), FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else { continue }
             let ext = url.pathExtension.lowercased()
             if AudioKind.unsupportedExtensions.contains(ext) { album.unsupportedFileCount += 1; continue }
-            guard AudioKind.from(extension: ext) != nil else { continue }
+            guard let kind = AudioKind.from(extension: ext), kind != .retro else { continue }
             hasAudio = true
             if let (track, pictures) = readTrack(url) {
                 album.tracks.append(track)

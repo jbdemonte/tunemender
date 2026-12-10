@@ -192,7 +192,6 @@
   " (copy)": " (kopie)",
   " (inferred)": " (odvozeno)",
   " (new folder)": " (nová složka)",
-  " (not MP3, FLAC, M4A or OGG)": " (ne MP3, FLAC, M4A ani OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Chybějící názvy nebo interprety doplňte v tabulce alba a poté klikněte na „Uložit“.",
   " fewer, kept for its return.": " méně, ponecháno pro jeho návrat.",
   " for ": " z ",
@@ -1460,6 +1459,14 @@
   "Show the player in the menu bar": "Zobrazit přehrávač v řádku nabídek",
   "Show the cover of the album on the Dock icon": "Zobrazit obal alba na ikoně v Docku",
   "Announce each new track with a notification": "Oznámit každou novou skladbu oznámením",
-  "Notifications are turned off for TuneMender in System Settings.": "Oznámení pro TuneMender jsou vypnutá v Nastavení systému."
+  "Notifications are turned off for TuneMender in System Settings.": "Oznámení pro TuneMender jsou vypnutá v Nastavení systému.",
+  "%@ channels": "%@ kanálů",
+  "%@ — track %@": "%@ — skladba %@",
+  "Console music": "Hudba z konzolí",
+  "Console music and tracker modules": "Hudba z konzolí a trackerové moduly",
+  "Play a track that never ends for": "Přehrávat nekonečnou skladbu po dobu",
+  "Then fade it out over": "Poté ztlumit během",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Tato skladba nemá uloženou délku. Délka a ztlumení se řídí nastavením zvuku.",
+  "This track needs an ffmpeg build that can decode its format.": "Tato skladba potřebuje ffmpeg, který umí dekódovat její formát."
  }
 }

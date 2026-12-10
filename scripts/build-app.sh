@@ -106,6 +106,37 @@ cat > "$app/Contents/Info.plist" <<PLIST
                 <string>amr</string>
                 <string>spx</string>
                 <string>shn</string>
+                <string>gbs</string>
+                <string>vgm</string>
+                <string>nsf</string>
+                <string>nsfe</string>
+                <string>spc</string>
+                <string>gym</string>
+                <string>hes</string>
+                <string>kss</string>
+                <string>sap</string>
+                <string>ay</string>
+                <string>mod</string>
+                <string>xm</string>
+                <string>s3m</string>
+                <string>stm</string>
+                <string>it</string>
+                <string>mptm</string>
+                <string>med</string>
+                <string>mtm</string>
+                <string>669</string>
+                <string>dbm</string>
+                <string>ams</string>
+                <string>far</string>
+                <string>ult</string>
+                <string>ptm</string>
+                <string>okt</string>
+                <string>amf</string>
+                <string>dsm</string>
+                <string>mdl</string>
+                <string>mt2</string>
+                <string>psm</string>
+                <string>umx</string>
             </array>
         </dict>
     </array>

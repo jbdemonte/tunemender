@@ -25,10 +25,10 @@ public enum OpenedFiles {
     private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls"]
     /// The formats ffmpeg decodes as it plays, which macOS does not read: Ogg Vorbis, Opus and
     /// many others. They are played when ffmpeg is there.
-    public static let pipedExtensions: Set<String> = [
+    public static let pipedExtensions: Set<String> = Set([
         "ogg", "opus", "oga", "wma", "ape", "wv", "tta", "tak", "mpc", "mka", "webm",
         "ac3", "eac3", "dts", "dsf", "dff", "mp2", "mpa", "au", "snd", "amr", "spx", "shn",
-    ]
+    ]).union(RetroMusic.extensions)
     private static let unplayedExtensions: Set<String> = ["cue", "xspf"]
 
     /// The family of an URL from its extension alone (case-insensitive). Reads nothing.
@@ -36,7 +36,7 @@ public enum OpenedFiles {
         guard url.scheme?.lowercased() == "file" else { return .other }
         let ext = url.pathExtension.lowercased()
         if collectionExtensions.contains(ext) || playOnlyExtensions.contains(ext) { return .track }
-        if pipedExtensions.contains(ext) { return PlayQueue.decodesOgg ? .track : .unplayed }
+        if pipedExtensions.contains(ext) { return PlayQueue.canDecode(url) ? .track : .unplayed }
         if playlistExtensions.contains(ext) { return .playlist }
         if unplayedExtensions.contains(ext) { return .unplayed }
         return .other
@@ -106,7 +106,10 @@ public enum OpenedFiles {
         let ext = url.pathExtension.lowercased()
         let playOnly: Bool
         let kind: AudioKind?
-        if ["ogg", "opus", "oga"].contains(ext) {
+        if RetroMusic.extensions.contains(ext) {
+            kind = .retro
+            playOnly = true
+        } else if ["ogg", "opus", "oga"].contains(ext) {
             // `AudioKind.from(extension:)` does not know the older `.oga`: it is Ogg all the same.
             kind = .ogg
             playOnly = false
@@ -140,7 +143,7 @@ public enum OpenedFiles {
             guard let value, value > 0 else { return old }
             return value
         }
-        return Track(url: track.url, kind: track.kind,
+        return Track(retro: track.retro, url: track.url, kind: track.kind,
                      title: keptText(title, track.title), artist: keptText(artist, track.artist), album: keptText(album, track.album),
                      albumArtist: track.albumArtist, trackNumber: track.trackNumber, year: track.year,
                      sampleRate: track.sampleRate,

@@ -103,28 +103,38 @@ public struct Converter: Sendable {
     /// carrying over the text tags and one normalized cover.
     /// `cover` is the canonical picture to embed; nil reuses the source's own picture.
     /// `bitrate` is constant, in kbit/s.
-    public func convertToMP3(source: URL, destination: URL, cover: Data?, bitrate: Int = Profile.current.audioQuality.kbps) throws {
-        let (status, output) = try Converter.run(ffmpeg, [
-            "-nostdin", "-v", "error", "-y", "-i", source.path, "-vn",
+    public func convertToMP3(source: URL, destination: URL, cover: Data?, bitrate: Int = Profile.current.audioQuality.kbps,
+                             retro: RetroTrack? = nil) throws {
+        let ext = source.pathExtension.lowercased()
+        let retro = try RetroMusic.resolved(retro, file: source, ffmpeg: ffmpeg)
+        let timing = retro?.timing
+        var arguments = ["-nostdin", "-v", "error", "-y"]
+        if let retro { arguments += RetroMusic.input(ext, index: retro.index) }
+        arguments += ["-i", source.path]
+        arguments += timing?.output() ?? []
+        arguments += ["-vn",
             "-map_metadata", "0", "-map_metadata", "0:s:a:0",
             "-c:a", "libmp3lame", "-b:a", "\(bitrate)k", "-id3v2_version", "3", destination.path,
-        ])
+        ]
+        let (status, output) = try Converter.run(ffmpeg, arguments)
         guard status == 0 else {
             throw ConversionError.ffmpegFailed(output.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        guard let original = TagFile(url: source, readOnly: true) else { throw ConversionError.unreadableSource }
-        defer { original.close() }
+        let original = retro == nil ? TagFile(url: source, readOnly: true) : nil
+        guard original != nil || retro != nil else { throw ConversionError.unreadableSource }
+        defer { original?.close() }
         guard let converted = TagFile(url: destination, readOnly: false) else { throw ConversionError.unreadableOutput }
         defer { converted.close() }
-        guard abs(original.lengthMilliseconds - converted.lengthMilliseconds) <= 500 else {
+        let expected = original?.lengthMilliseconds ?? Int(((timing?.seconds ?? 0) * 1000).rounded())
+        guard converted.lengthMilliseconds > 0, expected == 0 || abs(expected - converted.lengthMilliseconds) <= 500 else {
             throw ConversionError.durationMismatch
         }
         for key in TagFile.textKeys {
-            let value = original.property(key)
+            guard let value = original?.property(key) else { continue }
             if converted.property(key) != value { converted.setProperty(key, value) }
         }
         var picture = cover
-        if picture == nil, let own = original.pictures().first?.data {
+        if picture == nil, let own = original?.pictures().first?.data {
             picture = try? CoverNormalizer.normalize(own)
         }
         if let picture {

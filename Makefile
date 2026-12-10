@@ -3,11 +3,14 @@ VERSION = 0.1
 OUTPUT_DIR = output
 VOLUME_NAME = TuneMender
 
-.PHONY: build test release dmg clean
+.PHONY: build test release dmg clean ffmpeg
 
 # The application for this Mac, in build/, tied to Homebrew's TagLib.
 build:
 	@./scripts/build-app.sh
+
+ffmpeg:
+	@./scripts/build-ffmpeg.sh
 
 test:
 	swift test

@@ -130,7 +130,6 @@
   " (copy)": " (kopya)",
   " (inferred)": " (çıkarım)",
   " (new folder)": " (yeni klasör)",
-  " (not MP3, FLAC, M4A or OGG)": " (MP3, FLAC, M4A veya OGG değil)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Eksik başlıkları veya sanatçıları albümün tablosunda tamamlayın, ardından “Kaydet”e tıklayın.",
   " fewer, kept for its return.": " eksik, geri dönmesi için saklandı.",
   " for ": " için ",
@@ -1398,6 +1397,14 @@
   "Show the player in the menu bar": "Oynatıcıyı menü çubuğunda göster",
   "Show the cover of the album on the Dock icon": "Albüm kapağını Dock simgesinde göster",
   "Announce each new track with a notification": "Her yeni parçayı bir bildirimle duyur",
-  "Notifications are turned off for TuneMender in System Settings.": "TuneMender bildirimleri Sistem Ayarları'nda kapalı."
+  "Notifications are turned off for TuneMender in System Settings.": "TuneMender bildirimleri Sistem Ayarları'nda kapalı.",
+  "%@ channels": "%@ kanal",
+  "%@ — track %@": "%@ — parça %@",
+  "Console music": "Konsol müziği",
+  "Console music and tracker modules": "Konsol müziği ve tracker modülleri",
+  "Play a track that never ends for": "Bitmeyen bir parçayı şu kadar çal",
+  "Then fade it out over": "Sonra şu sürede kıs",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Bu parçanın kayıtlı süresi yok. Uzunluğu ve kısılması ses ayarlarından gelir.",
+  "This track needs an ffmpeg build that can decode its format.": "Bu parça, biçimini çözebilen bir ffmpeg gerektirir."
  }
 }

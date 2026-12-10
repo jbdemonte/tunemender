@@ -99,7 +99,6 @@
   " (copy)": " (bản sao)",
   " (inferred)": " (suy ra)",
   " (new folder)": " (thư mục mới)",
-  " (not MP3, FLAC, M4A or OGG)": " (không phải MP3, FLAC, M4A hay OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Hãy điền tên bài hát hoặc nghệ sĩ còn thiếu trong bảng của album, rồi chọn “Lưu”.",
   " fewer, kept for its return.": " ít hơn, được giữ lại để dùng khi nó trở lại.",
   " for ": " cho ",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "Hiện trình phát trên thanh menu",
   "Show the cover of the album on the Dock icon": "Hiện bìa album trên biểu tượng Dock",
   "Announce each new track with a notification": "Thông báo mỗi khi sang bài mới",
-  "Notifications are turned off for TuneMender in System Settings.": "Thông báo của TuneMender đang tắt trong Cài đặt hệ thống."
+  "Notifications are turned off for TuneMender in System Settings.": "Thông báo của TuneMender đang tắt trong Cài đặt hệ thống.",
+  "%@ channels": "%@ kênh",
+  "%@ — track %@": "%@ — bài %@",
+  "Console music": "Nhạc máy chơi game",
+  "Console music and tracker modules": "Nhạc máy chơi game và mô-đun tracker",
+  "Play a track that never ends for": "Phát bài không có kết thúc trong",
+  "Then fade it out over": "Sau đó giảm dần âm lượng trong",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Bài này không lưu thời lượng. Độ dài và phần giảm âm lấy từ cài đặt âm thanh.",
+  "This track needs an ffmpeg build that can decode its format.": "Bài này cần bản ffmpeg giải mã được định dạng của nó."
  }
 }

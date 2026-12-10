@@ -52,7 +52,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     private enum OldKeys: String, CodingKey { case convertLossless, convertM4A }
 
     /// MP3 is read by everything.
-    public func reads(_ kind: AudioKind) -> Bool { kind == .mp3 || reads.contains(kind) }
+    public func reads(_ kind: AudioKind) -> Bool { kind != .retro && (kind == .mp3 || reads.contains(kind)) }
 
     /// Ready-made profiles offered when one is created.
     public enum Preset: String, CaseIterable, Identifiable, Sendable {
@@ -80,7 +80,7 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
             switch self {
             case .everywhere: profile.coverMaxSide = 500; profile.id3v23 = true
             case .recent: profile.reads = [.mp3, .flac, .m4a]
-            case .portable: profile.reads = Set(AudioKind.allCases); profile.coverMaxSide = 1200
+            case .portable: profile.reads = Set(AudioKind.driveFormats); profile.coverMaxSide = 1200
             }
             return profile
         }

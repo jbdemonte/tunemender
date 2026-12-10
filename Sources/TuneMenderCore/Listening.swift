@@ -33,7 +33,7 @@ public struct Listening: Codable, Equatable, Sendable {
     // MARK: What is known
 
     public func isFavorite(_ path: String) -> Bool {
-        favorites.contains { $0.path == path }
+        favorites.contains { $0.trackKey == path }
     }
 
     // MARK: Changes
@@ -41,7 +41,7 @@ public struct Listening: Codable, Equatable, Sendable {
     /// Adds the entry at the top, or takes it out. True when the track is a favorite after the call.
     @discardableResult
     public mutating func toggleFavorite(_ entry: PlaylistEntry) -> Bool {
-        if let index = favorites.firstIndex(where: { $0.path == entry.path }) {
+        if let index = favorites.firstIndex(where: { $0.trackKey == entry.trackKey }) {
             favorites.remove(at: index)
             return false
         }
@@ -50,19 +50,19 @@ public struct Listening: Codable, Equatable, Sendable {
     }
 
     public mutating func removeFavorite(path: String) {
-        favorites.removeAll { $0.path == path }
+        favorites.removeAll { $0.trackKey == path }
     }
 
     /// Puts a favorite back at `index` (bounded to the list); does nothing when the track is already one.
     public mutating func insertFavorite(_ entry: PlaylistEntry, at index: Int) {
-        guard !isFavorite(entry.path) else { return }
+        guard !isFavorite(entry.trackKey) else { return }
         favorites.insert(entry, at: min(max(index, 0), favorites.count))
     }
 
     /// Adds a listen at the top. The same track as the last one heard stays one line, its date updated.
     /// Beyond `historyLimit`, the oldest listens are forgotten.
     public mutating func played(_ entry: PlaylistEntry, at date: Date) {
-        if let first = history.first, first.entry.path == entry.path {
+        if let first = history.first, first.entry.trackKey == entry.trackKey {
             history[0].date = date
             return
         }

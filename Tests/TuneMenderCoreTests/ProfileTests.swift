@@ -135,7 +135,7 @@ final class ProfileTests: XCTestCase {
     func testPresets() {
         XCTAssertTrue(Profile.Preset.everywhere.profile.id3v23)
         XCTAssertEqual(Profile.Preset.everywhere.profile.coverMaxSide, 500)
-        XCTAssertEqual(Profile.Preset.portable.profile.reads, Set(AudioKind.allCases))
+        XCTAssertEqual(Profile.Preset.portable.profile.reads, Set(AudioKind.driveFormats))
     }
 
     func testALongNameKeepsItsExtension() {

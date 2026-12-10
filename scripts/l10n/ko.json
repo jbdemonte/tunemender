@@ -99,7 +99,6 @@
   " (copy)": " (사본)",
   " (inferred)": " (추정)",
   " (new folder)": " (새 폴더)",
-  " (not MP3, FLAC, M4A or OGG)": " (MP3, FLAC, M4A, OGG 아님)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " 앨범 표에서 누락된 제목이나 아티스트를 채운 다음 “저장”을 누르십시오.",
   " fewer, kept for its return.": " 줄었으며, 다시 연결될 때를 위해 보관됩니다.",
   " for ": " 대상: ",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "메뉴 막대에 플레이어 보기",
   "Show the cover of the album on the Dock icon": "Dock 아이콘에 앨범 표지 보기",
   "Announce each new track with a notification": "새 트랙마다 알림으로 알리기",
-  "Notifications are turned off for TuneMender in System Settings.": "시스템 설정에서 TuneMender 알림이 꺼져 있습니다."
+  "Notifications are turned off for TuneMender in System Settings.": "시스템 설정에서 TuneMender 알림이 꺼져 있습니다.",
+  "%@ channels": "%@채널",
+  "%@ — track %@": "%@ — 트랙 %@",
+  "Console music": "콘솔 음악",
+  "Console music and tracker modules": "콘솔 음악과 트래커 모듈",
+  "Play a track that never ends for": "끝나지 않는 트랙 재생 시간",
+  "Then fade it out over": "그다음 페이드 아웃 시간",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "이 트랙에는 저장된 길이가 없습니다. 길이와 페이드는 사운드 설정을 따릅니다.",
+  "This track needs an ffmpeg build that can decode its format.": "이 트랙에는 해당 포맷을 디코딩할 수 있는 ffmpeg가 필요합니다."
  }
 }

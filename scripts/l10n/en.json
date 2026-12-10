@@ -358,6 +358,14 @@
   "Show the player in the menu bar": "Show the player in the menu bar",
   "Show the cover of the album on the Dock icon": "Show the cover of the album on the Dock icon",
   "Announce each new track with a notification": "Announce each new track with a notification",
-  "Notifications are turned off for TuneMender in System Settings.": "Notifications are turned off for TuneMender in System Settings."
+  "Notifications are turned off for TuneMender in System Settings.": "Notifications are turned off for TuneMender in System Settings.",
+  "%@ channels": "%@ channels",
+  "%@ — track %@": "%@ — track %@",
+  "Console music": "Console music",
+  "Console music and tracker modules": "Console music and tracker modules",
+  "Play a track that never ends for": "Play a track that never ends for",
+  "Then fade it out over": "Then fade it out over",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "This track has no stored duration. Its length and fade come from Sound settings.",
+  "This track needs an ffmpeg build that can decode its format.": "This track needs an ffmpeg build that can decode its format."
  }
 }

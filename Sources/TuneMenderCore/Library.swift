@@ -7,7 +7,10 @@ import UniformTypeIdentifiers
 
 /// What the index keeps about one audio file.
 public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
-    public var id: String { path }
+    public var id: String { RetroTrack.key(path, retro?.index) }
+    public var playbackID: URL { RetroTrack.identity(url, retro?.index) }
+    public var retro: RetroTrack?
+    public var playbackMilliseconds: Int { retro?.playbackMilliseconds ?? duration }
     public var path: String
     public var size: Int64
     /// Modification date, seconds since 1970.
@@ -37,13 +40,14 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
                 album: String = "", albumArtist: String = "", trackNumber: String = "", discNumber: String = "",
                 year: String = "", compilation: Bool = false, releaseID: String = "", duration: Int = 0, bitrate: Int = 0,
                 coverHash: String = "", coverWidth: Int = 0, coverHeight: Int = 0, folderCoverHash: String = "",
-                genre: String? = "") {
+                genre: String? = "", retro: RetroTrack? = nil) {
         self.path = path; self.size = size; self.modified = modified; self.title = title; self.artist = artist
         self.album = album; self.albumArtist = albumArtist; self.trackNumber = trackNumber; self.discNumber = discNumber
         self.year = year; self.compilation = compilation; self.releaseID = releaseID; self.duration = duration
         self.bitrate = bitrate; self.coverHash = coverHash; self.coverWidth = coverWidth; self.coverHeight = coverHeight
         self.folderCoverHash = folderCoverHash
         self.genre = genre
+        self.retro = retro
     }
 
     /// Said to be a file: left to find out, the system asks the disk, and on a network share every track of a
@@ -52,6 +56,15 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
     public var folder: String { (path as NSString).deletingLastPathComponent }
     public var fileName: String { (path as NSString).lastPathComponent }
     public var kind: AudioKind? { AudioKind.from(extension: (path as NSString).pathExtension) }
+
+    /// Count a console file once even when several of its songs appear in a list.
+    public static func fileBytes(_ tracks: [LibraryTrack]) -> Int64 {
+        var counted = Set<String>()
+        return tracks.reduce(0) { sum, track in
+            if track.retro?.index != nil && !counted.insert(track.path).inserted { return sum }
+            return sum + track.size
+        }
+    }
 
     /// The folder that stands for the album: the parent when the file sits in a disc folder.
     public var albumRoot: String {
@@ -91,8 +104,8 @@ public struct LibraryAlbum: Identifiable, Sendable {
 
     public var isSure: Bool { reasons.isEmpty }
     public var folders: [String] { Array(Set(tracks.map(\.folder))).sorted() }
-    public var bytes: Int64 { tracks.reduce(0) { $0 + $1.size } }
-    public var duration: Int { tracks.reduce(0) { $0 + $1.duration } }
+    public var bytes: Int64 { LibraryTrack.fileBytes(tracks) }
+    public var duration: Int { tracks.reduce(0) { $0 + $1.playbackMilliseconds } }
     /// Disc numbers found on some files were set aside: the album is numbered straight through.
     public var strayDiscs = false
     public var discs: [Int] { Array(Set(tracks.map(\.disc))).sorted() }
@@ -375,7 +388,7 @@ public enum LibraryGrouper {
             if Set(numbers).count != numbers.count { reasons.append(L("Duplicate track numbers")); break }
             if (numbers.max() ?? 0) != numbers.count { reasons.append(L("Incomplete track numbers: partial album?")); break }
         }
-        if draft.manual { reasons = [] }
+        if draft.manual || tracks.allSatisfy({ $0.kind == .retro }) { reasons = [] }
         var album = LibraryAlbum(id: draft.id, title: title, artist: artist, year: year, isCompilation: compilation,
                             tracks: tracks, reasons: reasons, manual: draft.manual, root: draft.root)
         album.strayDiscs = stray
@@ -385,7 +398,7 @@ public enum LibraryGrouper {
 
 /// The saved result of reading a library, so that the network is not walked again at each launch.
 public enum LibraryIndex {
-    static let extensions: Set<String> = ["mp3", "flac", "m4a", "ogg", "opus"]
+    static let extensions: Set<String> = Set(["mp3", "flac", "m4a", "ogg", "opus"]).union(RetroMusic.extensions)
 
     public static var supportDirectory: URL {
         #if DEBUG
@@ -460,7 +473,7 @@ public enum LibraryIndex {
     /// Reads, never writes, in `folders`. A cancelled pass keeps what is known of the files not reached.
     /// `trustsEmpty`: a folder found without music is believed (a folder inside a location that is there);
     /// otherwise it is taken for a lost mount point and what was known of it is kept.
-    public static func refresh(folders: [URL], known: [LibraryTrack], covers: URL? = coverDirectory, trustsEmpty: Bool = false,
+    public static func refresh(folders: [URL], known: [LibraryTrack], covers: URL? = coverDirectory, trustsEmpty: Bool = false, ffmpeg: URL? = RetroMusic.decoder,
                                progress: ((Int, Int) -> Void)? = nil, status: ((Status) -> Void)? = nil,
                                shouldContinue: () -> Bool = { true }) -> Refresh {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
@@ -515,30 +528,35 @@ public enum LibraryIndex {
             if missing || empty { unreachable.append(position) }
         }
         let kept = known.filter { track in unreachable.contains { isUnder(track.path, $0) } }
-        let old = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let old = Dictionary(grouping: known, by: \.path)
         if let covers { try? FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true) }
 
         // Unchanged files come from the index; the others are read, several at a time: over a network
         // share the wait is in the round trips, not in the Mac.
-        var result: [LibraryTrack?] = Array(repeating: nil, count: files.count)
+        var result: [[LibraryTrack]] = Array(repeating: [], count: files.count)
         var toRead: [Int] = []
         var seen: Set<String> = []
         for (index, file) in files.enumerated() where seen.insert(file.url.path).inserted {
-            if let same = old[file.url.path], same.size == file.size, abs(same.modified - file.modified) < 1, same.genre != nil { result[index] = same }
+            if let group = old[file.url.path], let same = group.first, same.size == file.size,
+               abs(same.modified - file.modified) < 1, same.genre != nil,
+               !(group.contains { $0.retro?.needsProbe == true } && RetroMusic.canDecode(file.url.pathExtension, ffmpeg: ffmpeg)) {
+                result[index] = group
+            }
             else { toRead.append(index) }
         }
         let lock = NSLock()
         var done = files.count - toRead.count
         // Counters: what the index already holds, then each file as it is read.
         var albumKeys: Set<String> = [], artistKeys: Set<String> = []
+        var countedFiles = Set<String>()
         var milliseconds: Int64 = 0
         func count(_ track: LibraryTrack) {
             albumKeys.insert(track.albumRoot + "\u{1}" + LibraryGrouper.normalize(track.album))
             let artist = track.albumArtist.isEmpty ? track.artist : track.albumArtist
             if !artist.isEmpty { artistKeys.insert(LibraryGrouper.fold(artist)) }
-            state.bytes += track.size
+            if countedFiles.insert(track.path).inserted { state.bytes += track.size }
             // Durations are kept in milliseconds.
-            milliseconds += Int64(track.duration)
+            milliseconds += Int64(track.playbackMilliseconds)
             state.seconds = Int(milliseconds / 1000)
         }
         let started = Date().timeIntervalSinceReferenceDate
@@ -546,7 +564,7 @@ public enum LibraryIndex {
             state = Status()
             state.reading = true
             state.total = files.count
-            for case let track? in result { count(track) }
+            for group in result { group.forEach(count) }
             state.done = done
             state.albums = albumKeys.count
             state.artists = artistKeys.count
@@ -557,7 +575,7 @@ public enum LibraryIndex {
         let check = shouldContinue
         withoutActuallyEscaping(check) { check in
             result.withUnsafeMutableBufferPointer { buffer in
-                let slots = UnsafeMutablePointer<LibraryTrack?>(buffer.baseAddress!)
+                let slots = UnsafeMutablePointer<[LibraryTrack]>(buffer.baseAddress!)
                 DispatchQueue.concurrentPerform(iterations: toRead.count) { position in
                     lock.lock()
                     if !cancelled, !check() { cancelled = true }
@@ -565,15 +583,15 @@ public enum LibraryIndex {
                     lock.unlock()
                     if stop { return }
                     let index = toRead[position]
-                    let entry = read(files[index].url, size: files[index].size, modified: files[index].modified, covers: covers)
+                    let entry = read(files[index].url, size: files[index].size, modified: files[index].modified, covers: covers, ffmpeg: ffmpeg)
                     lock.lock()
                     slots[index] = entry
-                    if entry != nil { readCount += 1 }
+                    if !entry.isEmpty { readCount += 1 }
                     done += 1
                     progress?(done, files.count)
                     if status != nil {
-                        if let entry {
-                            count(entry)
+                        entry.forEach(count)
+                        if let entry = entry.first {
                             state.artist = entry.albumArtist.isEmpty ? entry.artist : entry.albumArtist
                             state.album = entry.album
                             if !entry.coverHash.isEmpty { state.coverHash = entry.coverHash }
@@ -596,8 +614,8 @@ public enum LibraryIndex {
 
         // A file known before that cannot be read this time (a network hiccup, a file being copied)
         // keeps what was known of it: it will be read again at the next pass.
-        for index in toRead where result[index] == nil { result[index] = old[files[index].url.path] }
-        var tracks = result.compactMap { $0 }
+        for index in toRead where result[index].isEmpty { result[index] = old[files[index].url.path] ?? [] }
+        var tracks = result.flatMap { $0 }
         // A volume that went away while it was read: the files it no longer answers for are not gone.
         let lost = folders.indices.filter { !unreachable.contains($0) && !FileManager.default.fileExists(atPath: folders[$0].path) }
         if cancelled || !lost.isEmpty {
@@ -609,6 +627,7 @@ public enum LibraryIndex {
         tracks += kept
         // Tracks without an embedded cover may have an image in their folder.
         var folderCovers: [String: String] = [:]
+        let retroFolders = Set(tracks.lazy.filter { $0.retro != nil }.map(\.folder))
         let fresh = Set(toRead.map { files[$0].url.path })
         if status != nil {
             state.coverFoldersTotal = Set(tracks.filter { $0.coverHash.isEmpty && fresh.contains($0.path) }.map(\.folder)).count
@@ -625,7 +644,8 @@ public enum LibraryIndex {
                     send()
                 }
                 var hash = ""
-                if let image = Fixer.folderImage(in: URL(fileURLWithPath: folder)) ?? Fixer.folderImage(in: URL(fileURLWithPath: tracks[index].albumRoot)),
+                if let image = Fixer.folderImage(in: URL(fileURLWithPath: folder), anyPNG: retroFolders.contains(folder))
+                    ?? Fixer.folderImage(in: URL(fileURLWithPath: tracks[index].albumRoot), anyPNG: retroFolders.contains(folder)),
                    let data = try? Data(contentsOf: image) {
                     hash = ImageInspector.sha256(data)
                     if let covers { writeThumbnail(data, hash: hash, in: covers) }
@@ -638,16 +658,19 @@ public enum LibraryIndex {
     }
 
     /// Reads the given files, and nothing else, as the collection would: an album of a drive to copy to another.
-    public static func read(files: [URL], covers: URL? = coverDirectory) -> [LibraryTrack] {
-        files.compactMap { url in
+    public static func read(files: [URL], covers: URL? = coverDirectory, ffmpeg: URL? = RetroMusic.decoder) -> [LibraryTrack] {
+        files.flatMap { url in
             let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-            return read(url, size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate?.timeIntervalSinceReferenceDate ?? 0, covers: covers)
+            return read(url, size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate?.timeIntervalSince1970 ?? 0, covers: covers, ffmpeg: ffmpeg)
         }
     }
 
     /// Opens one file once, read-only, and keeps what the index needs.
-    static func read(_ url: URL, size: Int64, modified: Double, covers: URL?) -> LibraryTrack? {
-        guard AudioKind.from(extension: url.pathExtension) != nil, let file = TagFile(url: url, readOnly: true) else { return nil }
+    static func read(_ url: URL, size: Int64, modified: Double, covers: URL?, ffmpeg: URL?) -> [LibraryTrack] {
+        if RetroMusic.extensions.contains(url.pathExtension.lowercased()) {
+            return RetroMusic.tracks(url, size: size, modified: modified, ffmpeg: ffmpeg)
+        }
+        guard AudioKind.from(extension: url.pathExtension) != nil, let file = TagFile(url: url, readOnly: true) else { return [] }
         defer { file.close() }
         var entry = LibraryTrack(path: url.path, size: size, modified: modified, title: file.property("TITLE"), artist: file.property("ARTIST"),
                                  album: file.property("ALBUM"), albumArtist: file.property("ALBUMARTIST"),
@@ -664,7 +687,7 @@ public enum LibraryIndex {
             entry.coverHeight = info.height
             if let covers { writeThumbnail(picture.data, hash: entry.coverHash, in: covers) }
         }
-        return entry
+        return [entry]
     }
 
     public static func thumbnailURL(_ hash: String, in directory: URL = coverDirectory) -> URL {
@@ -742,7 +765,7 @@ public enum LibrarySender {
     /// `existing` holds the match keys of the albums already on the card; `completions`, by match key, what was found
     /// online for the albums that lack something. Reads nothing but the kept pictures, writes nothing.
     public static func plan(_ albums: [LibraryAlbum], root: URL, existing: Set<String> = [], converterAvailable: Bool,
-                            freeBytes: Int64? = nil, completions: [String: AlbumCompletion] = [:],
+                            ffmpeg: URL? = RetroMusic.decoder, freeBytes: Int64? = nil, completions: [String: AlbumCompletion] = [:],
                             separator: String = LibrarySender.defaultSeparator, reserved: Set<String> = [],
                             picture: (String) -> Data? = { SendCompletion.picture($0) }) -> Result {
         var plan = ImportPlan(root: root)
@@ -773,11 +796,15 @@ public enum LibrarySender {
             var taken: Set<String> = []
             for track in album.tracks {
                 guard let kind = track.kind else { plan.ignoredCount += 1; continue }
+                if kind == .retro && !RetroMusic.canDecode(track.url.pathExtension, ffmpeg: ffmpeg) {
+                    plan.unconvertible.append(track.url)
+                    continue
+                }
                 var needsConversion = !profile.reads(kind)
                 if needsConversion && !converterAvailable { plan.unconvertible.append(track.url); continue }
                 if converterAvailable, kind == .mp3, profile.shrinks(track.bitrate) { needsConversion = true }
 
-                let position = positions[track.path] ?? (track.disc, track.number ?? 1)
+                let position = positions[track.id] ?? (track.disc, track.number ?? 1)
                 var title = track.title.trimmingCharacters(in: .whitespaces)
                 if title.isEmpty { title = known?.titles[SendCompletion.key(disc: position.disc, number: position.number)] ?? "" }
                 if title.isEmpty { title = TitleGuess.title(fileName: track.fileName, artist: track.artist.isEmpty ? album.artist : track.artist) }
@@ -786,6 +813,7 @@ public enum LibrarySender {
                 // "02" sorts before "11": two digits at least, three for a disc of a hundred tracks.
                 let width = wide ? 3 : 2
                 let number = String(format: "%0\(width)d", position.number)
+                let separator = kind == .retro ? " " : separator
                 let ext = needsConversion ? "mp3" : (track.fileName as NSString).pathExtension
                 var name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title).\(ext)")
                 // Two files with the same number and title are both sent: the second says so in its name.
@@ -801,9 +829,10 @@ public enum LibrarySender {
                     plan.conflicts.append(track.url)
                     continue
                 }
-                plan.totalBytes += track.size
+                plan.totalBytes += track.retro?.estimatedMP3Bytes ?? track.size
                 var item = ImportPlan.Item(source: track.url, destinationFolder: folder, destinationName: name,
                                            needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder, isDirectory: true))
+                item.retro = track.retro
                 item.fill["TITLE"] = title
                 item.fill["TRACKNUMBER"] = String(position.number)
                 if multi { item.fill["DISCNUMBER"] = String(position.disc) }
@@ -828,8 +857,8 @@ extension LibraryTrack {
     /// The same file as the player and the card views know tracks. Nil for a format the app does not handle.
     public var asTrack: Track? {
         guard let kind else { return nil }
-        return Track(url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
+        return Track(retro: retro, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                      trackNumber: trackNumber, year: year, sampleRate: 0, lengthMilliseconds: duration,
-                     bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [])
+                     bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [], playOnly: kind == .retro)
     }
 }

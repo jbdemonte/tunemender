@@ -15,6 +15,8 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
     public struct Probe: Sendable, Equatable {
         public let sampleRate: Double
         public let duration: Double
+        var tags: [String: String] = [:]
+        var estimated = false
     }
 
     public let sampleRate: Double
@@ -23,6 +25,9 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
 
     private let file: URL
     private let ffmpeg: URL
+    public var isRetro: Bool { retro != nil }
+    private let retro: RetroTrack?
+    private let timing: RetroTiming?
     private let mono: Bool
 
     /// Held for a whole `read`, so that a kill makes it give way.
@@ -39,16 +44,21 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
 
     /// Opens `file` and starts decoding it from the beginning. `probe` is asked of ffmpeg when it
     /// is not given; `sampleRate` forces another output rate (the analyser asks for a low one).
-    public init(file: URL, ffmpeg: URL, probe: Probe? = nil, sampleRate: Double? = nil, mono: Bool = false) throws {
+    public init(file: URL, ffmpeg: URL, probe: Probe? = nil, sampleRate: Double? = nil, mono: Bool = false, retro: RetroTrack? = nil) throws {
         let measured: Probe
-        if let probe { measured = probe } else { measured = try PipedSource.probe(file, ffmpeg: ffmpeg) }
+        let retro = try RetroMusic.resolved(retro, file: file, ffmpeg: ffmpeg)
+        let timing = retro?.timing
+        self.retro = retro
+        self.timing = timing
+        if let timing { measured = Probe(sampleRate: 44_100, duration: timing.seconds) }
+        else if let probe { measured = probe } else { measured = try PipedSource.probe(file, ffmpeg: ffmpeg) }
         let rate = sampleRate ?? measured.sampleRate
         self.file = file
         self.ffmpeg = ffmpeg
         self.mono = mono
         self.sampleRate = rate
         frames = Int64(measured.duration * rate)
-        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: rate, mono: mono, at: 0)
+        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: rate, mono: mono, retro: retro, timing: timing, at: 0)
         process = launched.process
         output = launched.output
     }
@@ -61,10 +71,10 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
 
     /// What ffmpeg says of `file`: its duration and the rate of its first audio stream.
     /// The process leaves with an error, which is expected: the answer is on its error output.
-    public static func probe(_ file: URL, ffmpeg: URL) throws -> Probe {
+    public static func probe(_ file: URL, ffmpeg: URL, input: [String] = []) throws -> Probe {
         let process = Process()
         process.executableURL = ffmpeg
-        process.arguments = ["-nostdin", "-hide_banner", "-i", file.path]
+        process.arguments = ["-nostdin", "-hide_banner"] + input + ["-i", file.path]
         let errors = Pipe()
         process.standardError = errors
         process.standardOutput = FileHandle.nullDevice
@@ -102,7 +112,17 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         guard let rate = found else { return nil }
         // A DSD announces megahertz: a rate nothing else can play is brought back to the usual one.
         let sampleRate = rate >= 8_000 && rate <= 192_000 ? rate : 44_100
-        return Probe(sampleRate: sampleRate, duration: duration)
+        var result = Probe(sampleRate: sampleRate, duration: duration)
+        result.estimated = text.contains("Estimating duration from bitrate")
+        for line in text.split(separator: "\n") where line.hasPrefix("    ") {
+            let pair = line.split(separator: ":", maxSplits: 1)
+            guard pair.count == 2 else { continue }
+            let key = pair[0].trimmingCharacters(in: .whitespaces)
+            if ["tracks", "system", "game", "song", "author", "genre", "title", "artist"].contains(key) {
+                result.tags[key] = pair[1].trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return result
     }
 
     /// "00:02:03.45" as 123.45.
@@ -140,11 +160,14 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         guard count > 0 else { return 0 }
         let channels = mono ? 1 : 2
         let bytesPerFrame = channels * 4
-        let wanted = count * bytesPerFrame
         gate.lock()
         defer { gate.unlock() }
         state.lock()
         guard !closed, let handle = output else { state.unlock(); return 0 }
+        // GME timestamps are in milliseconds. Its last packet may extend past the song.
+        let limit = retro != nil && frames > 0 ? min(Int64(count), frames - position) : Int64(count)
+        guard limit > 0 else { state.unlock(); return 0 }
+        let wanted = Int(limit) * bytesPerFrame
         reading = true
         var data = leftover
         leftover = Data()
@@ -209,7 +232,7 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         leftover = Data()
         position = target
         let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: sampleRate, mono: mono,
-                                              at: Double(target) / sampleRate)
+                                              retro: retro, timing: timing, at: Double(target) / sampleRate)
         process = launched.process
         output = launched.output
     }
@@ -250,14 +273,17 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         return (process, output)
     }
 
-    private static func launch(ffmpeg: URL, file: URL, rate: Double, mono: Bool, at seconds: Double)
+    private static func launch(ffmpeg: URL, file: URL, rate: Double, mono: Bool, retro: RetroTrack?, timing: RetroTiming?, at seconds: Double)
         throws -> (process: Process, output: FileHandle) {
         let process = Process()
         process.executableURL = ffmpeg
         var arguments = ["-nostdin", "-v", "error"]
         // Before the input: ffmpeg then jumps instead of decoding and throwing the beginning away.
-        if seconds > 0 { arguments += ["-ss", String(format: "%.6f", seconds)] }
-        arguments += ["-i", file.path, "-vn", "-map", "0:a:0", "-ac", mono ? "1" : "2",
+        if seconds > 0 && retro == nil { arguments += ["-ss", String(format: "%.6f", seconds)] }
+        if let retro { arguments += RetroMusic.input(file.pathExtension.lowercased(), index: retro.index) }
+        arguments += ["-i", file.path]
+        arguments += timing?.output(at: seconds) ?? []
+        arguments += ["-vn", "-map", "0:a:0", "-ac", mono ? "1" : "2",
                       "-ar", rateArgument(rate), "-f", "f32le", "pipe:1"]
         process.arguments = arguments
         let pipe = Pipe()

@@ -6,6 +6,7 @@ public struct Session: Codable, Equatable, Sendable {
     /// One track of the queue, keeping everything needed to make it again without reading its file.
     /// Its pictures are not kept: the cover comes from the collection or the album folder.
     public struct Entry: Codable, Equatable, Sendable {
+        public var retro: RetroTrack?
         public var path: String
         public var kind: AudioKind
         public var title: String
@@ -23,6 +24,7 @@ public struct Session: Codable, Equatable, Sendable {
         public var playOnly: Bool
 
         init(_ track: Track) {
+            retro = track.retro
             path = track.url.path
             kind = track.kind
             title = track.title
@@ -44,7 +46,7 @@ public struct Session: Codable, Equatable, Sendable {
 
         /// The track as the queue had it. `pictures` is empty: the cover comes from elsewhere.
         public var track: Track {
-            Track(url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
+            Track(retro: retro, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                   trackNumber: trackNumber, year: year, sampleRate: sampleRate,
                   lengthMilliseconds: lengthMilliseconds, bitrate: bitrate, fileSize: fileSize,
                   flacHasID3v2: flacHasID3v2, pictures: [], discNumber: discNumber, playOnly: playOnly)
@@ -117,8 +119,8 @@ public struct Session: Codable, Equatable, Sendable {
 
     /// Between 0 and the length of the track; within five seconds of the end, the track starts over.
     private static func clamped(_ position: Double, for entry: Entry?) -> Double {
-        guard let entry, entry.lengthMilliseconds > 0, position.isFinite else { return 0 }
-        let duration = Double(entry.lengthMilliseconds) / 1000
+        guard let entry, position.isFinite else { return 0 }
+        let duration = entry.retro?.timing.seconds ?? Double(entry.lengthMilliseconds) / 1000
         let clamped = min(max(position, 0), duration)
         return duration - clamped < 5 ? 0 : clamped
     }

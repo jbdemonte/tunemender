@@ -997,7 +997,7 @@ struct FlyingPlayerView: View {
                         .environmentObject(player)
                         .environmentObject(player.playhead)
                 }.focusEffectDisabled() }
-                .onChange(of: player.current?.url) { _, _ in if lyricsMenu { lyricsMenu = false } }
+                .onChange(of: player.current?.id) { _, _ in if lyricsMenu { lyricsMenu = false } }
                 // The same menu as the button of the bar: the only way to it once the player floats.
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
@@ -1135,10 +1135,12 @@ struct FlyingPlayerView: View {
 }
 
 private struct FlyingClock: View {
+    @EnvironmentObject private var player: Player
     @EnvironmentObject private var playhead: Playhead
 
     var body: some View {
-        Text(Player.clock(playhead.position) + " / " + Player.clock(playhead.duration))
+        Text(Player.clock(playhead.position) + " / " + (player.current?.retro?.isEstimated == true ? "~" : "") + Player.clock(playhead.duration))
+            .help(player.current?.retro?.durationHelp ?? "")
             .font(.system(size: 11).monospacedDigit())
             .foregroundStyle(.secondary)
             .lineLimit(1).fixedSize()

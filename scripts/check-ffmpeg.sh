@@ -14,7 +14,11 @@ outside=$(otool -L "$ffmpeg" | tail -n +2 | grep -v -E '^[[:space:]]*(/usr/lib/|
 banner=$("$ffmpeg" -hide_banner -version)
 case $banner in *enable-gpl*|*enable-nonfree*|*enable-version3*) fail "built with GPL, version 3 or non-free options" ;; esac
 case $banner in */Users/*|*/home/*) fail "its configuration names a personal folder" ;; esac
-for name in LGPL-2.1.txt LAME-COPYING.txt FFmpeg-and-LAME.txt; do
+demuxers=$("$ffmpeg" -hide_banner -demuxers)
+for demuxer in libgme libopenmpt; do
+    echo "$demuxers" | awk -v name="$demuxer" '$2 == name { found=1 } END { exit !found }' || fail "missing $demuxer"
+done
+for name in GME-LICENSE.txt GME-EMU2413-LICENSE.txt OpenMPT-LICENSE.txt OpenMPT-BSL-1.0.txt LGPL-2.1.txt LAME-COPYING.txt FFmpeg-and-LAME.txt; do
     [ -s "$app/Contents/Resources/licenses/$name" ] || fail "license file $name missing"
 done
 work=$(mktemp -d)

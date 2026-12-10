@@ -161,7 +161,6 @@
   " (copy)": " (copie)",
   " (inferred)": " (dedus)",
   " (new folder)": " (folder nou)",
-  " (not MP3, FLAC, M4A or OGG)": " (nu MP3, FLAC, M4A sau OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Completați titlurile sau artiștii lipsă în tabelul albumului, apoi „Salvează”.",
   " fewer, kept for its return.": " în minus, păstrate pentru revenirea sa.",
   " for ": " pentru ",
@@ -1429,6 +1428,14 @@
   "Show the player in the menu bar": "Afișează playerul în bara de meniu",
   "Show the cover of the album on the Dock icon": "Afișează coperta albumului pe pictograma din Dock",
   "Announce each new track with a notification": "Anunță fiecare piesă nouă printr-o notificare",
-  "Notifications are turned off for TuneMender in System Settings.": "Notificările pentru TuneMender sunt dezactivate în Configurări sistem."
+  "Notifications are turned off for TuneMender in System Settings.": "Notificările pentru TuneMender sunt dezactivate în Configurări sistem.",
+  "%@ channels": "%@ canale",
+  "%@ — track %@": "%@ — piesa %@",
+  "Console music": "Muzică de console",
+  "Console music and tracker modules": "Muzică de console și module tracker",
+  "Play a track that never ends for": "Redă o piesă fără sfârșit timp de",
+  "Then fade it out over": "Apoi estompează în",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Această piesă nu are o durată stocată. Durata și estomparea vin din configurările de sunet.",
+  "This track needs an ffmpeg build that can decode its format.": "Această piesă are nevoie de un ffmpeg care îi poate decoda formatul."
  }
 }

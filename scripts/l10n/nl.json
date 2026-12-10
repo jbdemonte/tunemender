@@ -130,7 +130,6 @@
   " (copy)": " (kopie)",
   " (inferred)": " (afgeleid)",
   " (new folder)": " (nieuwe map)",
-  " (not MP3, FLAC, M4A or OGG)": " (niet MP3, FLAC, M4A of OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Vul ontbrekende titels of artiesten aan in de tabel van het album en kies daarna “Bewaar”.",
   " fewer, kept for its return.": " minder, bewaard voor als het terugkomt.",
   " for ": " voor ",
@@ -1398,6 +1397,14 @@
   "Show the player in the menu bar": "Toon de speler in de menubalk",
   "Show the cover of the album on the Dock icon": "Toon de albumhoes op het Dock-symbool",
   "Announce each new track with a notification": "Kondig elk nieuw nummer aan met een melding",
-  "Notifications are turned off for TuneMender in System Settings.": "Meldingen voor TuneMender staan uit in Systeeminstellingen."
+  "Notifications are turned off for TuneMender in System Settings.": "Meldingen voor TuneMender staan uit in Systeeminstellingen.",
+  "%@ channels": "%@ kanalen",
+  "%@ — track %@": "%@ — nummer %@",
+  "Console music": "Consolemuziek",
+  "Console music and tracker modules": "Consolemuziek en trackermodules",
+  "Play a track that never ends for": "Speel een eindeloos nummer gedurende",
+  "Then fade it out over": "Daarna uitfaden in",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Dit nummer heeft geen opgeslagen duur. Lengte en fade komen uit de geluidsinstellingen.",
+  "This track needs an ffmpeg build that can decode its format.": "Dit nummer heeft een ffmpeg nodig die het formaat kan decoderen."
  }
 }

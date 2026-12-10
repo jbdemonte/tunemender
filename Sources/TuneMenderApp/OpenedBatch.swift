@@ -6,7 +6,7 @@ import TuneMenderCore
 /// A lot of files handed over by the Finder, developed once, off the main thread.
 struct OpenedBatch: Sendable {
     /// Tracks to play, in order.
-    var tracks: [URL] = []
+    var tracks: [Track] = []
     /// Playlist entries whose file does not exist.
     var missing = 0
     /// The first extension of a format the app does not play yet.
@@ -51,7 +51,12 @@ struct OpenedBatch: Sendable {
                 if kept == 0, batch.unreadablePlaylist == nil { batch.unreadablePlaylist = url.lastPathComponent }
             }
         }
-        batch.tracks = OpenedFiles.playable(tracks)
+        batch.tracks = OpenedFiles.playable(tracks).flatMap { file -> [Track] in
+            if RetroMusic.extensions.contains(file.pathExtension.lowercased()) {
+                return LibraryIndex.read(files: [file], covers: nil).compactMap(\.asTrack)
+            }
+            return OpenedFiles.placeholder(file).map { [$0] } ?? []
+        }
         return batch
     }
 

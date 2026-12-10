@@ -13,6 +13,18 @@ The play, next and previous keys of the keyboard and the buttons of a headset co
 
 macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed. Ogg and Opus are part of the collection; the others play when opened from the Finder or named by a playlist.
 
+## Console music and tracker modules
+
+The bundled ffmpeg includes Game Music Emu for Game Boy (GBS), NES (NSF and NSFE), Super Nintendo (SPC), Mega Drive (GYM), PC Engine (HES), MSX (KSS), Atari 8-bit (SAP), ZX Spectrum and CPC (AY), and uncompressed VGM. Its libopenmpt decoder accepts MOD, XM, S3M, STM, IT, MPTM, MED, MTM, 669, DBM, AMS, FAR, ULT, PTM, OKT, AMF, DSM, MDL, MT2, PSM and UMX. The automated sound tests use original, generated files. Compatibility with individual game rips and tracker variants varies.
+
+Add the folder to the collection or open the file from the Finder. Each song in a multi-song console file gets its own queue entry, favorite and listening history. Modules play through once. TuneMender reads titles, composers and game names where available, and looks for artwork in the folder. The original files stay untouched.
+
+Playback renders stereo at 44.1 kHz. A stored duration takes precedence. For a console song without one, **Settings → Sound → Console music** defaults to three minutes of playback followed by an eight-second fade. The player marks this duration with **~**. Seeking can take a moment while the emulator replays the beginning. An MP3 sent to a drive uses the same song, duration and fade. Exporting an M3U writes one ordinary path for all the selected songs from the same file.
+
+A custom ffmpeg needs the corresponding demuxer. Refresh the collection after switching to a build that can read more formats. The mixing decks require audio that macOS can decode directly.
+
+**Outside this pack.** VGZ needs gzip decompression, disabled in this build. SID needs a separate GPL decoder. PSF, USF, GSF, 2SF and streamed game audio need other backends such as vgmstream. MIDI needs a synthesizer. Composition projects (SAV, LSDSNG, UGE, FUR, DMF) and ROMs (GB, GBC) stay outside the collection. DSF means DSD, SND means AU, and YM and SNDH are outside the supported formats.
+
 ## The queue
 
 - Click a line to choose it, double-click to play it. Hold **⌘** or **⇧** to choose several, and drag them to reorder.

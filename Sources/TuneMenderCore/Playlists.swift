@@ -4,19 +4,23 @@ import Foundation
 /// once the file has been moved or renamed.
 public struct PlaylistEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
+    public var retro: RetroTrack?
+    public var trackKey: String { RetroTrack.key(path, retro?.index) }
     public var path: String
     public var title: String
     public var artist: String
     public var album: String
     /// In milliseconds.
     public var duration: Int
+    public var playbackMilliseconds: Int { retro?.playbackMilliseconds ?? duration }
 
-    public init(id: UUID = UUID(), path: String, title: String = "", artist: String = "", album: String = "", duration: Int = 0) {
+    public init(id: UUID = UUID(), path: String, title: String = "", artist: String = "", album: String = "", duration: Int = 0, retro: RetroTrack? = nil) {
+        self.retro = retro
         self.id = id; self.path = path; self.title = title; self.artist = artist; self.album = album; self.duration = duration
     }
 
     public init(_ track: LibraryTrack) {
-        self.init(path: track.path, title: track.title, artist: track.artist, album: track.album, duration: track.duration)
+        self.init(path: track.path, title: track.title, artist: track.artist, album: track.album, duration: track.duration, retro: track.retro)
     }
 
     /// What is shown when the track says no title.
@@ -33,7 +37,7 @@ public struct Playlist: Codable, Equatable, Identifiable, Sendable {
         self.id = id; self.name = name; self.entries = entries
     }
 
-    public var duration: Int { entries.reduce(0) { $0 + $1.duration } }
+    public var duration: Int { entries.reduce(0) { $0 + $1.playbackMilliseconds } }
 }
 
 /// The playlists of the user, kept in one file of the app's own folder. Nothing is written in the
@@ -119,9 +123,9 @@ public struct PlaylistStore: Equatable, Sendable {
     /// The track of the collection an entry stands for: the file where it was, else the one track that
     /// says the same title, artist and album and lasts as long (a file moved or renamed).
     public static func resolve(_ entry: PlaylistEntry, byPath: [String: LibraryTrack], all: [LibraryTrack]) -> LibraryTrack? {
-        if let there = byPath[entry.path] { return there }
+        if let there = byPath[entry.trackKey] { return there }
         guard !entry.title.isEmpty else { return nil }
-        let same = all.filter { $0.title == entry.title && $0.artist == entry.artist && $0.album == entry.album && abs($0.duration - entry.duration) <= 1500 }
+        let same = all.filter { $0.retro?.index == entry.retro?.index && $0.title == entry.title && $0.artist == entry.artist && $0.album == entry.album && abs($0.duration - entry.duration) <= 1500 }
         return same.count == 1 ? same[0] : nil
     }
 }

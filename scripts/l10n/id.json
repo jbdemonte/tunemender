@@ -99,7 +99,6 @@
   " (copy)": " (salinan)",
   " (inferred)": " (diperkirakan)",
   " (new folder)": " (folder baru)",
-  " (not MP3, FLAC, M4A or OGG)": " (bukan MP3, FLAC, M4A, atau OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Lengkapi judul atau artis yang kosong di tabel album, lalu “Simpan”.",
   " fewer, kept for its return.": " lebih sedikit, disimpan untuk kembalinya.",
   " for ": " untuk ",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "Tampilkan pemutar di bar menu",
   "Show the cover of the album on the Dock icon": "Tampilkan sampul album di ikon Dock",
   "Announce each new track with a notification": "Umumkan setiap lagu baru dengan notifikasi",
-  "Notifications are turned off for TuneMender in System Settings.": "Notifikasi TuneMender dimatikan di Pengaturan Sistem."
+  "Notifications are turned off for TuneMender in System Settings.": "Notifikasi TuneMender dimatikan di Pengaturan Sistem.",
+  "%@ channels": "%@ kanal",
+  "%@ — track %@": "%@ — lagu %@",
+  "Console music": "Musik konsol",
+  "Console music and tracker modules": "Musik konsol dan modul tracker",
+  "Play a track that never ends for": "Putar lagu tanpa akhir selama",
+  "Then fade it out over": "Lalu pudarkan selama",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Lagu ini tidak punya durasi tersimpan. Panjang dan pudarnya berasal dari pengaturan suara.",
+  "This track needs an ffmpeg build that can decode its format.": "Lagu ini memerlukan ffmpeg yang dapat mendekode formatnya."
  }
 }

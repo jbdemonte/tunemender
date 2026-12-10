@@ -758,7 +758,7 @@ final class LibraryStore: ObservableObject {
         needsGenres = tracks.contains { $0.genre == nil }
         // What the sidebar says of this collection, also while another one is shown.
         if let loadedID, !albums.isEmpty {
-            stats[loadedID.uuidString] = [albums.count, Int(tracks.reduce(Int64(0)) { $0 + $1.size } / 1000)]
+            stats[loadedID.uuidString] = [albums.count, Int(LibraryTrack.fileBytes(tracks) / 1000)]
             UserDefaults.standard.set(stats, forKey: "libraryStats")
         }
         if let openArtist, !artists.contains(where: { $0.id == openArtist }) { self.openArtist = nil }
@@ -1334,7 +1334,7 @@ struct LibraryBrowser: View {
     /// What the collection weighs and when it was last read, under its name. Counted again every minute.
     private var facts: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            let size = store.tracks.reduce(Int64(0)) { $0 + $1.size }
+            let size = LibraryTrack.fileBytes(store.tracks)
             let parts = [counted(store.tracks.count, "track", "tracks"), AppModel.size(size)]
                 + (store.lastRefresh(of: library).map { [Self.updated($0, now: context.date)] } ?? [])
             Text(parts.joined(separator: " · ")).font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
@@ -1565,12 +1565,12 @@ struct LibraryAlbumPage: View {
     }
 
     private func choose(_ track: LibraryTrack) {
-        chosen.choose(track.path, in: displayedTracks.map(\.path), modifiers: NSEvent.modifierFlags)
+        chosen.choose(track.id, in: displayedTracks.map(\.id), modifiers: NSEvent.modifierFlags)
     }
 
     /// What “Add to” carries: the chosen tracks when this one is part of them, else this one.
     private func carried(_ track: LibraryTrack) -> [LibraryTrack] {
-        chosen.ids.contains(track.path) ? displayedTracks.filter { chosen.ids.contains($0.path) } : [track]
+        chosen.ids.contains(track.id) ? displayedTracks.filter { chosen.ids.contains($0.id) } : [track]
     }
 
     private var facts: String {
@@ -1696,10 +1696,10 @@ struct LibraryAlbumPage: View {
 
     private func row(_ track: LibraryTrack) -> some View {
         LibraryTrackRow(track: track, album: album,
-                        selected: chosen.ids.contains(track.path),
+                        selected: chosen.ids.contains(track.id),
                         choose: { choose(track) },
                         carried: { carried(track) })
-            .modifier(TracksDrag(paths: { carried(track).map(\.path) }))
+            .modifier(TracksDrag(paths: { carried(track).map(\.id) }))
     }
 
     var body: some View {
@@ -1727,7 +1727,7 @@ struct LibraryAlbumPage: View {
                             Label(L("Disc %@", "\(disc)"), systemImage: "opticaldisc").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 2)
                         }
-                        ForEach(album.tracks.filter { $0.disc == disc }) { track in row(track).id(track.path) }
+                        ForEach(album.tracks.filter { $0.disc == disc }) { track in row(track).id(track.id) }
                     }
                 }
             }
@@ -1738,7 +1738,7 @@ struct LibraryAlbumPage: View {
         }
         // Opened from the player bar: the track being played is brought into view.
         .onAppear {
-            if let playing = album.tracks.first(where: { player.isCurrent($0.url) }) { proxy.scrollTo(playing.path, anchor: .center) }
+            if let playing = album.tracks.first(where: { player.isCurrent($0.playbackID) }) { proxy.scrollTo(playing.id, anchor: .center) }
         }
         // Another album is another list: nothing stays chosen from the one before.
         .onChange(of: album.id) { _, _ in chosen = PlayerSelection() }
@@ -1763,17 +1763,17 @@ struct LibraryTrackRow: View {
     @State private var hovered = false
 
     /// Ogg and Opus play when ffmpeg is there to decode them.
-    private var playable: Bool { track.kind != nil && (track.kind != .ogg || PlayQueue.decodesOgg) }
+    private var playable: Bool { track.asTrack.map(PlayQueue.canPlay) ?? false }
 
     /// The play button, and a double-click on the row.
     private func play() {
-        if player.isCurrent(track.url) { player.toggle() }
-        else { player.play(track.url, in: album, cover: store.image(album.coverHash)) }
+        if player.isCurrent(track.playbackID) { player.toggle() }
+        else { player.play(track.playbackID, in: album, cover: store.image(album.coverHash)) }
     }
 
     private var row: some View {
-        let current = player.isCurrent(track.url)
-        let favorite = playlists.isFavorite(track.url)
+        let current = player.isCurrent(track.playbackID)
+        let favorite = playlists.isFavorite(path: track.id)
         return HStack(spacing: 10) {
             Button(action: play) {
                 Group {
@@ -1801,7 +1801,7 @@ struct LibraryTrackRow: View {
             FavoriteButton(track: track)
                 .opacity(hovered || favorite ? 1 : 0)
                 .allowsHitTesting(hovered || favorite)
-            Text(Player.clock(Double(track.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+            Text(Player.trackClock(track.playbackMilliseconds, retro: track.retro)).help(track.retro?.durationHelp ?? "").font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 5)
@@ -1810,9 +1810,10 @@ struct LibraryTrackRow: View {
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
-        .help(track.path)
+        .opacity(playable ? 1 : 0.55)
+        .help(playable ? track.path : L("This track needs an ffmpeg build that can decode its format."))
         .contextMenu {
-            Button(L("Play")) { player.play(track.url, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
+            Button(L("Play")) { player.play(track.playbackID, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
             Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
             AddToMenu(tracks: { carried?() ?? [track] })
         }

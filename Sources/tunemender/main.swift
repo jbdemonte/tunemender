@@ -49,7 +49,7 @@ func printReport(_ report: FixReport) {
 // Converting deletes the originals: only when asked for. Importing converts copies, never the source.
 if ["scan", "fix"].contains(command), !flags.contains("--convert") {
     var profile = Profile.standard
-    profile.reads = Set(AudioKind.allCases)
+    profile.reads = Set(AudioKind.driveFormats)
     Profile.current = profile
 }
 
@@ -103,12 +103,12 @@ case "fix":
 
 case "import":
     let converter = Converter.locate()
-    let plan = Importer.plan(inputs: Array(paths.dropFirst()), root: root, converterAvailable: converter != nil)
+    let plan = Importer.plan(inputs: Array(paths.dropFirst()), root: root, converterAvailable: converter != nil, ffmpeg: converter?.ffmpeg)
     for item in plan.items {
         print("\(item.source.lastPathComponent) → \(item.destinationFolder.lastPathComponent)/\(item.destinationName)\(item.needsConversion ? " (conversion)" : "")")
     }
     print("\(plan.items.count) file(s), \(plan.conversionCount) conversion(s), \(plan.newFolders.count) folder(s) created, \(plan.conflicts.count) already there, \(plan.ignoredCount) ignored")
-    if !plan.unconvertible.isEmpty { print("\(plan.unconvertible.count) OGG refused. \(Converter.installHint)") }
+    if !plan.unconvertible.isEmpty { print("\(plan.unconvertible.count) file(s) refused. \(Converter.installHint)") }
     if !plan.hasEnoughSpace { fail("Not enough space on the destination.") }
     if flags.contains("--dry-run") { print("Dry run: nothing was written."); exit(0) }
     let report = Importer.run(plan, converter: converter)
@@ -122,7 +122,7 @@ case "library":
     if let indexFile, let data = try? Data(contentsOf: indexFile) { known = (try? JSONDecoder().decode([LibraryTrack].self, from: data)) ?? [] }
     // `--quick` stops after eight minutes and keeps what was read; run again to go on.
     let deadline = flags.contains("--quick") ? Date(timeIntervalSinceNow: 480) : Date.distantFuture
-    let refresh = LibraryIndex.refresh(folders: [root], known: known, covers: nil, progress: { done, total in
+    let refresh = LibraryIndex.refresh(folders: [root], known: known, covers: nil, ffmpeg: Converter.locate()?.ffmpeg, progress: { done, total in
         if done % 500 == 0 { FileHandle.standardError.write(Data("\(done)/\(total)\n".utf8)) }
     }, shouldContinue: { Date() < deadline })
     if let indexFile, let data = try? JSONEncoder().encode(refresh.tracks) { try data.write(to: indexFile) }

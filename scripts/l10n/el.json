@@ -130,7 +130,6 @@
   " (copy)": " (αντίγραφο)",
   " (inferred)": " (εικαζόμενο)",
   " (new folder)": " (νέος φάκελος)",
-  " (not MP3, FLAC, M4A or OGG)": " (όχι MP3, FLAC, M4A ή OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Συμπληρώστε τους τίτλους ή τους καλλιτέχνες που λείπουν στον πίνακα του άλμπουμ και μετά πατήστε «Αποθήκευση».",
   " fewer, kept for its return.": " λιγότερα, διατηρούνται μέχρι να επιστρέψει.",
   " for ": " για ",
@@ -1398,6 +1397,14 @@
   "Show the player in the menu bar": "Εμφάνιση του προγράμματος αναπαραγωγής στη γραμμή μενού",
   "Show the cover of the album on the Dock icon": "Εμφάνιση του εξωφύλλου του άλμπουμ στο εικονίδιο του Dock",
   "Announce each new track with a notification": "Ανακοίνωση κάθε νέου κομματιού με γνωστοποίηση",
-  "Notifications are turned off for TuneMender in System Settings.": "Οι γνωστοποιήσεις του TuneMender είναι απενεργοποιημένες στις Ρυθμίσεις συστήματος."
+  "Notifications are turned off for TuneMender in System Settings.": "Οι γνωστοποιήσεις του TuneMender είναι απενεργοποιημένες στις Ρυθμίσεις συστήματος.",
+  "%@ channels": "%@ κανάλια",
+  "%@ — track %@": "%@ — κομμάτι %@",
+  "Console music": "Μουσική κονσολών",
+  "Console music and tracker modules": "Μουσική κονσολών και αρχεία tracker",
+  "Play a track that never ends for": "Αναπαραγωγή ατελείωτου κομματιού για",
+  "Then fade it out over": "Έπειτα σβήσιμο σε",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Αυτό το κομμάτι δεν έχει αποθηκευμένη διάρκεια. Η διάρκεια και το σβήσιμο ορίζονται στις ρυθμίσεις ήχου.",
+  "This track needs an ffmpeg build that can decode its format.": "Αυτό το κομμάτι χρειάζεται ένα ffmpeg που αποκωδικοποιεί τη μορφή του."
  }
 }

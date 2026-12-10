@@ -113,7 +113,7 @@ final class BoothLibrary: ObservableObject {
     /// What a drag started on this row carries: every row taken with it, in the order shown, or the row alone.
     func carried(_ track: LibraryTrack) -> NSItemProvider {
         let tracks = marked.count > 1 && marked.contains(track.id) ? shown.filter { marked.contains($0.id) } : [track]
-        return BrowserDrag.tracks(tracks.map(\.path))
+        return BrowserDrag.tracks(tracks.map(\.id))
     }
 
     private var track: LibraryTrack? { chosen.flatMap { id in shown.first { $0.id == id } } }
@@ -442,9 +442,11 @@ struct BoothLibraryView: View {
             }
             .frame(width: sendWidth * k, alignment: .trailing)
             .opacity(pointed || on ? 1 : 0)
+            .disabled(OpenedFiles.isPiped(track.url))
         }
         .padding(.horizontal, 6 * k)
         .frame(height: 34 * k)
+        .opacity(OpenedFiles.isPiped(track.url) ? 0.5 : 1)
         .background(on || library.marked.contains(track.id) ? skin.accent.opacity(0.2) : pointed ? skin.text.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? track.id : (hovered == track.id ? nil : hovered) }

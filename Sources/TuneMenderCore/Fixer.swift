@@ -50,7 +50,7 @@ public enum Fixer {
     static let folderImageExtensions: Set<String> = ["jpg", "jpeg", "png"]
 
     /// A cover/front/folder image in the album folder or one of its direct subfolders.
-    public static func folderImage(in folder: URL) -> URL? {
+    public static func folderImage(in folder: URL, anyPNG: Bool = false) -> URL? {
         func match(in directory: URL) -> URL? {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
             for name in names.sorted() where !name.hasPrefix(".") {
@@ -59,6 +59,9 @@ public enum Fixer {
                    folderImageNames.contains(url.deletingPathExtension().lastPathComponent.lowercased()) {
                     return url
                 }
+            }
+            if anyPNG, let png = names.sorted().first(where: { !$0.hasPrefix(".") && ($0 as NSString).pathExtension.lowercased() == "png" }) {
+                return directory.appendingPathComponent(png)
             }
             return nil
         }
@@ -93,11 +96,11 @@ public enum Fixer {
                 && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
         }
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
-                             tracksToConvert: album.tracks.filter { !profile.reads($0.kind) })
-        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind.isWritable || !profile.reads($0.track.kind) }
+                             tracksToConvert: album.tracks.filter { $0.kind != .retro && !profile.reads($0.kind) })
+        plan.renumbering = Numbering.fixes(for: album).filter { $0.track.kind != .retro && ($0.track.kind.isWritable || !profile.reads($0.track.kind)) }
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             plan.albumName = name
-            plan.tracksToName = album.tracks.filter { $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind)) }
+            plan.tracksToName = album.tracks.filter { $0.kind != .retro && $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind)) }
         }
         return plan
     }

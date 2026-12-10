@@ -130,7 +130,6 @@
   " (copy)": " (másolat)",
   " (inferred)": " (kikövetkeztetve)",
   " (new folder)": " (új mappa)",
-  " (not MP3, FLAC, M4A or OGG)": " (nem MP3, FLAC, M4A vagy OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Egészítse ki a hiányzó címeket vagy előadókat az album táblázatában, majd válassza a „Mentés” lehetőséget.",
   " fewer, kept for its return.": " kevesebb, megőrizve a visszatéréséig.",
   " for ": " ehhez: ",
@@ -1398,6 +1397,14 @@
   "Show the player in the menu bar": "Lejátszó megjelenítése a menüsorban",
   "Show the cover of the album on the Dock icon": "Albumborító megjelenítése a Dock ikonján",
   "Announce each new track with a notification": "Minden új szám bejelentése értesítéssel",
-  "Notifications are turned off for TuneMender in System Settings.": "A TuneMender értesítései ki vannak kapcsolva a Rendszerbeállításokban."
+  "Notifications are turned off for TuneMender in System Settings.": "A TuneMender értesítései ki vannak kapcsolva a Rendszerbeállításokban.",
+  "%@ channels": "%@ csatorna",
+  "%@ — track %@": "%@ — %@. szám",
+  "Console music": "Konzolzene",
+  "Console music and tracker modules": "Konzolzene és tracker modulok",
+  "Play a track that never ends for": "Végtelen szám lejátszása ennyi ideig",
+  "Then fade it out over": "Majd halkítás ennyi idő alatt",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Ennek a számnak nincs tárolt hossza. A hossz és a halkítás a hangbeállításokból jön.",
+  "This track needs an ffmpeg build that can decode its format.": "Ehhez a számhoz olyan ffmpeg kell, amely dekódolja a formátumát."
  }
 }

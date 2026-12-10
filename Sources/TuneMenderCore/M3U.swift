@@ -10,8 +10,10 @@ public enum M3U {
         public var artist: String
         /// Length of the track in seconds; 0 when unknown.
         public var seconds: Int
+        public var index: Int?
 
-        public init(path: String, title: String = "", artist: String = "", seconds: Int = 0) {
+        public init(path: String, title: String = "", artist: String = "", seconds: Int = 0, index: Int? = nil) {
+            self.index = index
             self.path = path; self.title = title; self.artist = artist; self.seconds = seconds
         }
     }
@@ -26,7 +28,10 @@ public enum M3U {
             return path.hasSuffix("/") ? path : path + "/"
         }
         var lines = ["#EXTM3U"]
+        let multiSongFiles = Set(items.lazy.filter { $0.index != nil }.map(\.path))
+        var emitted = Set<String>()
         for item in items {
+            if multiSongFiles.contains(item.path) && !emitted.insert(item.path).inserted { continue }
             let title = onOneLine(item.title), artist = onOneLine(item.artist)
             let name = [artist, title].filter { !$0.isEmpty }.joined(separator: " - ")
             lines.append("#EXTINF:\(item.seconds),\(name)")

@@ -189,7 +189,7 @@ struct LibrarySearchResults: View {
 
     /// What “Add to” carries: the chosen tracks when this one is part of them, else this one.
     private func carried(_ track: LibraryTrack, in shown: [LibraryTrack]) -> [LibraryTrack] {
-        chosen.ids.contains(track.path) ? shown.filter { chosen.ids.contains($0.path) } : [track]
+        chosen.ids.contains(track.id) ? shown.filter { chosen.ids.contains($0.id) } : [track]
     }
 
     private func title(_ text: String, _ count: Int) -> some View {
@@ -209,7 +209,7 @@ struct LibrarySearchResults: View {
         let albums = found.albums.compactMap { known[$0.id] }
         // The tracks whose album is still there, in the order the rows are shown.
         let shown = found.tracks.filter { known[$0.albumID] != nil }.map(\.track)
-        let order = shown.map(\.path)
+        let order = shown.map(\.id)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if !found.artists.isEmpty {
@@ -245,11 +245,11 @@ struct LibrarySearchResults: View {
                                 HStack(spacing: 0) {
                                     LibraryTrackRow(
                                         track: hit.track, album: album, showsAlbum: true,
-                                        selected: chosen.ids.contains(hit.track.path),
-                                        choose: { chosen.choose(hit.track.path, in: order, modifiers: NSEvent.modifierFlags) },
+                                        selected: chosen.ids.contains(hit.track.id),
+                                        choose: { chosen.choose(hit.track.id, in: order, modifiers: NSEvent.modifierFlags) },
                                         carried: { carried(hit.track, in: shown) })
                                         .modifier(TracksDrag(paths: {
-                                            chosen.ids.contains(hit.track.path) ? carried(hit.track, in: shown).map(\.path) : [hit.track.path]
+                                            chosen.ids.contains(hit.track.id) ? carried(hit.track, in: shown).map(\.id) : [hit.track.id]
                                         }))
                                     Button { store.openAlbum = album.id } label: { Image(systemName: "chevron.right") }
                                         .buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8)

@@ -25,17 +25,18 @@ final class Piped {
 
     /// The source of `url`, made now when it is not ready yet. It is taken, like `take` would.
     /// A fabrication can finish between the wait and the take: one more turn is enough.
-    func source(for url: URL) async throws -> (source: PipedSource, duration: Double) {
+    func source(for track: Track) async throws -> (source: PipedSource, duration: Double) {
         for _ in 0..<2 {
-            try await prepare(url)
-            if let taken = take(url) { return taken }
+            try await prepare(track)
+            if let taken = take(track.id) { return taken }
         }
         throw CancellationError()
     }
 
     /// Makes sure the source of `url` is ready for a later `take`. One fabrication per URL at a
     /// time: the calls made meanwhile wait for the same one.
-    func prepare(_ url: URL) async throws {
+    func prepare(_ track: Track) async throws {
+        let url = track.id
         try Task.checkCancellation()
         if ready[url] != nil { return }
         if let job = running[url] {
@@ -51,9 +52,8 @@ final class Piped {
         let token = UUID()
         let task = Task.detached(priority: .userInitiated) { () throws -> (source: PipedSource, duration: Double) in
             try Task.checkCancellation()
-            let probe = try PipedSource.probe(url, ffmpeg: ffmpeg)
-            let source = try PipedSource(file: url, ffmpeg: ffmpeg, probe: probe)
-            return (source, probe.duration)
+            let source = try PipedSource(file: track.url, ffmpeg: ffmpeg, retro: track.retro)
+            return (source, Double(source.frames) / source.sampleRate)
         }
         running[url] = Job(token: token, task: task)
         do {

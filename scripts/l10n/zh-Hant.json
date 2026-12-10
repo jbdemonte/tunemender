@@ -99,7 +99,6 @@
   " (copy)": " （副本）",
   " (inferred)": " （推斷）",
   " (new folder)": " （新檔案夾）",
-  " (not MP3, FLAC, M4A or OGG)": " （非 MP3、FLAC、M4A 或 OGG）",
   " Fill in missing titles or artists in the album's table, then “Save”.": "在專輯表格中填寫缺少的曲名或演出者，然後按「儲存」。",
   " fewer, kept for its return.": "個，保留以備其返回。",
   " for ": "，",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "在選單列中顯示播放器",
   "Show the cover of the album on the Dock icon": "在 Dock 圖像上顯示專輯封面",
   "Announce each new track with a notification": "每首新曲目都以通知提示",
-  "Notifications are turned off for TuneMender in System Settings.": "系統設定中已關閉 TuneMender 的通知。"
+  "Notifications are turned off for TuneMender in System Settings.": "系統設定中已關閉 TuneMender 的通知。",
+  "%@ channels": "%@ 聲道",
+  "%@ — track %@": "%@ — 曲目 %@",
+  "Console music": "遊戲機音樂",
+  "Console music and tracker modules": "遊戲機音樂與 Tracker 模組",
+  "Play a track that never ends for": "無盡曲目的播放時間",
+  "Then fade it out over": "然後淡出時間",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "這首曲目沒有記錄長度。長度和淡出取自聲音設定。",
+  "This track needs an ffmpeg build that can decode its format.": "這首曲目需要能解碼其格式的 ffmpeg。"
  }
 }

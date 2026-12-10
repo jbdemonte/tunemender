@@ -1879,8 +1879,8 @@ struct SidebarView: View {
     /// The profile in a few words: what it does to covers and to formats.
     private var profileSummary: String {
         let profile = model.activeProfile
-        let read = AudioKind.allCases.filter { profile.reads($0) }
-        let formats = read.count == 1 ? L("everything to MP3") : read.count == AudioKind.allCases.count ? L("formats kept") : read.map { $0.rawValue.uppercased() }.joined(separator: " + ")
+        let read = AudioKind.driveFormats.filter { profile.reads($0) }
+        let formats = read.count == 1 ? L("everything to MP3") : read.count == AudioKind.driveFormats.count ? L("formats kept") : read.map { $0.rawValue.uppercased() }.joined(separator: " + ")
         return "\(profile.coverMaxSide) px · \(formats)"
     }
 }

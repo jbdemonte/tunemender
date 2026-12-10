@@ -3,6 +3,9 @@ import AVFoundation
 import CoreAudio
 import TuneMenderCore
 
+// Keep the voice's audio callbacks on its feeding queue. The player-facing methods use the main actor.
+extension EngineVoice: PlayerVoice {}
+
 /// Plays the tracks of one album, one after the other.
 @MainActor
 final class Player: NSObject, ObservableObject {
@@ -505,12 +508,12 @@ final class Player: NSObject, ObservableObject {
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var hasNext: Bool { successor != nil }
 
-    func isCurrent(_ track: Track) -> Bool { current?.url == track.url }
+    func isCurrent(_ track: Track) -> Bool { current?.id == track.id }
 
     /// Starts `track`, with the rest of its album queued behind it.
     func play(_ track: Track? = nil, in album: Album) {
         let tracks = album.tracks
-        let first = track.flatMap { wanted in tracks.firstIndex { $0.url == wanted.url } }
+        let first = track.flatMap { wanted in tracks.firstIndex { $0.id == wanted.id } }
             ?? tracks.firstIndex(where: Player.canPlay)
         guard let first else { error = L("No playable track in this album."); return }
         workshopQueue = false
@@ -539,7 +542,7 @@ final class Player: NSObject, ObservableObject {
     /// The same with tracks ready for the player: a list may hold files that are in no collection.
     func play(_ url: URL? = nil, queue tracks: [Track], id: String, name: String, cover: CGImage?, shuffled: Bool = false, mixed: Bool = false) {
         let playable = tracks.indices.filter { Player.canPlay(tracks[$0]) }
-        let first = url.flatMap { wanted in tracks.firstIndex { $0.url == wanted } } ?? (shuffled ? playable.randomElement() : playable.first)
+        let first = url.flatMap { wanted in tracks.firstIndex { $0.id == wanted } } ?? (shuffled ? playable.randomElement() : playable.first)
         guard let first else { error = L("No playable track."); return }
         workshopQueue = false
         if shuffled { shuffles = true }
@@ -553,12 +556,12 @@ final class Player: NSObject, ObservableObject {
         start(at: first)
     }
 
-    func isCurrent(_ url: URL) -> Bool { current?.url == url }
+    func isCurrent(_ url: URL) -> Bool { current?.id == url }
 
     /// Takes what was read for a file opened from the Finder, wherever its occurrences sit in the queue.
     /// The audio is never restarted, and a file that has left the queue is left alone.
     func refresh(_ track: Track) {
-        guard let old = lineup.tracks.first(where: { $0.url == track.url }) else { return }
+        guard let old = lineup.tracks.first(where: { $0.id == track.id }) else { return }
         let merged = OpenedFiles.enriched(old, title: track.title, artist: track.artist, album: track.album,
                                           lengthMilliseconds: track.lengthMilliseconds, fileSize: track.fileSize)
         lineup.refresh(merged)
@@ -732,7 +735,18 @@ final class Player: NSObject, ObservableObject {
         guard mixed, let current else { return }
         let found = lookup?(current.url)
         albumName = found?.album ?? current.album
-        cover = found?.cover ?? AppModel.current?.thumbnails[current.url.deletingLastPathComponent()]
+        let folder = current.url.deletingLastPathComponent()
+        cover = found?.cover ?? AppModel.current?.thumbnails[folder]
+        if cover == nil, current.retro != nil, finderURLs.contains(current.url) {
+            Task {
+                let image = await Task.detached(priority: .utility) {
+                    Fixer.folderImage(in: folder, anyPNG: true).flatMap { try? Data(contentsOf: $0) }
+                        .flatMap { Thumbnails.make($0, maxSide: 320) }
+                }.value
+                guard self.current?.id == current.id, let image else { return }
+                self.cover = image
+            }
+        }
     }
 
     /// Reads the lyrics of the track that now plays, off the main thread; nil clears them.
@@ -811,7 +825,8 @@ final class Player: NSObject, ObservableObject {
         let track = queue[newIndex]
         let url = track.url
         readLyrics(url)
-        if !playing, !Player.canPlay(track) {
+        if !Player.canPlay(track) {
+            if playing { error = L("This track needs an ffmpeg build that can decode its format.") }
             isLoading = false
             visual.trackEnded()
             return
@@ -823,8 +838,8 @@ final class Player: NSObject, ObservableObject {
         wantedFiles = [url]
         for (other, fetch) in fetches where other != url { fetch.cancel(); fetches[other] = nil; fetching.remove(other) }
         // Only this track and the one after it keep a source ready.
-        var pipedKeep: Set<URL> = [url]
-        if let next = successor { pipedKeep.insert(queue[next.index].url) }
+        var pipedKeep: Set<URL> = [track.id]
+        if let next = successor { pipedKeep.insert(queue[next.index].id) }
         piped.keep(pipedKeep)
         // A format macOS does not read is decoded by ffmpeg as it plays, on its own thread.
         // Without ffmpeg the track is not one the player starts at all (the queue greys it out).
@@ -832,7 +847,7 @@ final class Player: NSObject, ObservableObject {
             isLoading = true
             starting = Task {
                 do {
-                    let ready = try await self.piped.source(for: url)
+                    let ready = try await self.piped.source(for: track)
                     guard asked == self.request else {
                         ready.source.close()
                         return
@@ -1055,9 +1070,9 @@ final class Player: NSObject, ObservableObject {
         let reading: URL
         let data: Data?
         if Player.needsDecoding(track) {
-            guard let taken = piped.take(url) else {
+            guard let taken = piped.take(track.id) else {
                 // Let go since it was prepared (a stopped handover, a card change): made again.
-                prepareNeighbour(url)
+                prepareNeighbour(track)
                 return
             }
             ready = taken
@@ -1165,6 +1180,13 @@ final class Player: NSObject, ObservableObject {
         if !stopsAfterTrack { handOver() }
     }
 
+    func decoderSettingsChanged() {
+        upcoming?.player.stop()
+        upcoming = nil
+        piped.clear()
+        updateSuccessor()
+    }
+
     /// Fetches the next and the previous playable tracks, and lets go of the others.
     private func preloadNeighbours() {
         guard queue.indices.contains(index) else { return }
@@ -1177,8 +1199,8 @@ final class Player: NSObject, ObservableObject {
         gains = gains.filter { keep.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
         // Sources: only the current track's and the next's, never the previous one's.
-        var pipedKeep: Set<URL> = [queue[index].url]
-        if let next { pipedKeep.insert(queue[next].url) }
+        var pipedKeep: Set<URL> = [queue[index].id]
+        if let next { pipedKeep.insert(queue[next].id) }
         piped.keep(pipedKeep)
         for track in wanted where !Player.needsDecoding(track) && loaded[track.url] == nil && !fetching.contains(track.url) && Player.fileSize(of: track) <= Player.preloadLimit {
             let url = track.url
@@ -1199,17 +1221,18 @@ final class Player: NSObject, ObservableObject {
         if let next {
             let track = queue[next]
             if Player.needsDecoding(track), Player.canPlay(track) {
-                prepareNeighbour(track.url)
+                prepareNeighbour(track)
             }
         }
     }
 
     /// Makes the piped source of the track to come ready, then asks the handover to look again.
-    private func prepareNeighbour(_ url: URL) {
-        guard !piped.isReady(url) else { return }
+    private func prepareNeighbour(_ track: Track) {
+        let url = track.url
+        guard !piped.isReady(track.id) else { return }
         Task {
-            try? await self.piped.prepare(url)
-            guard self.wantedFiles.contains(url), self.piped.isReady(url) else { return }
+            try? await self.piped.prepare(track)
+            guard self.wantedFiles.contains(url), self.piped.isReady(track.id) else { return }
             // The tags are those of the original track.
             _ = await self.readGain(for: url)
             guard self.wantedFiles.contains(url) else { return }
@@ -1553,6 +1576,10 @@ final class Player: NSObject, ObservableObject {
         if again == .one { start(at: index) } else { next() }
     }
 
+    static func trackClock(_ milliseconds: Int, retro: RetroTrack?) -> String {
+        (retro?.isEstimated == true ? "~" : "") + clock(Double(milliseconds) / 1000)
+    }
+
     static func clock(_ seconds: Double) -> String {
         let total = Int(seconds.rounded(.down))
         return "\(total / 60):\(String(format: "%02d", total % 60))"
@@ -1616,7 +1643,7 @@ struct QueueList: View {
                                     Button { player.remove(at: offset) } label: { Image(systemName: "xmark").font(.caption2.weight(.bold)).frame(width: 20, height: 20).contentShape(Rectangle()) }
                                         .buttonStyle(.plain).foregroundStyle(.secondary).help(L("Remove from the queue"))
                                 }
-                                Text(playable ? Player.clock(Double(track.lengthMilliseconds) / 1000) : "OGG").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                                Text(playable ? Player.trackClock(track.playbackMilliseconds, retro: track.retro) : track.url.pathExtension.uppercased()).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 8).padding(.vertical, 5)
                             .background(current ? Color.brand.opacity(0.14) : hovered == offset ? Color.primary.opacity(0.07) : .clear,
@@ -1657,6 +1684,7 @@ final class Playhead: ObservableObject {
 
 /// Elapsed time and length, under the slider.
 struct PlayerClocks: View {
+    @EnvironmentObject var player: Player
     @EnvironmentObject var playhead: Playhead
 
     var body: some View {
@@ -1664,7 +1692,7 @@ struct PlayerClocks: View {
             // Never on two lines, however little room the bar leaves them.
             Text(Player.clock(playhead.position)).lineLimit(1).fixedSize()
             Spacer(minLength: 2)
-            Text(Player.clock(playhead.duration)).lineLimit(1).fixedSize()
+            Text((player.current?.retro?.isEstimated == true ? "~" : "") + Player.clock(playhead.duration)).help(player.current?.retro?.durationHelp ?? "").lineLimit(1).fixedSize()
         }
         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
     }
@@ -1914,6 +1942,10 @@ struct LoopButton: View {
 /// by its speed when it does not play as recorded.
 enum TrackFacts {
     static func text(_ track: Track, rate: Int, speed: Double = 1) -> String {
+        if let retro = track.retro {
+            let facts = retro.facts(extension: track.url.pathExtension)
+            return speed == 1 ? facts : facts + " · " + ShapingText.speed(speed)
+        }
         var parts = [track.url.pathExtension.uppercased()]
         if track.bitrate > 0 { parts.append("\(track.bitrate.formatted(.number)) kb/s") }
         if rate > 0 {
@@ -2212,11 +2244,13 @@ struct PlayerBar: View {
 /// player redraws this text alone, not the whole bar.
 private struct BarClock: View {
     enum Side { case elapsed, duration }
+    @EnvironmentObject private var player: Player
     let side: Side
     @EnvironmentObject private var playhead: Playhead
 
     var body: some View {
-        Text(Player.clock(side == .elapsed ? playhead.position : playhead.duration))
+        Text((side == .duration && player.current?.retro?.isEstimated == true ? "~" : "") + Player.clock(side == .elapsed ? playhead.position : playhead.duration))
+            .help(side == .duration ? player.current?.retro?.durationHelp ?? "" : "")
             .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             .lineLimit(1).fixedSize()
     }

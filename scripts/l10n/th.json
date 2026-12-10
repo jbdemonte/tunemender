@@ -99,7 +99,6 @@
   " (copy)": " (สำเนา)",
   " (inferred)": " (คาดจากข้อมูลอื่น)",
   " (new folder)": " (โฟลเดอร์ใหม่)",
-  " (not MP3, FLAC, M4A or OGG)": " (ไม่ใช่ MP3, FLAC, M4A หรือ OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " เติมชื่อเพลงหรือศิลปินที่ขาดในตารางของอัลบั้ม แล้วเลือก “บันทึก”",
   " fewer, kept for its return.": " รายการที่ลดลง เก็บไว้สำหรับเมื่อกลับมา",
   " for ": " สำหรับ ",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "แสดงเครื่องเล่นในแถบเมนู",
   "Show the cover of the album on the Dock icon": "แสดงปกอัลบั้มบนไอคอนใน Dock",
   "Announce each new track with a notification": "แจ้งเตือนเมื่อขึ้นแทร็กใหม่ทุกครั้ง",
-  "Notifications are turned off for TuneMender in System Settings.": "การแจ้งเตือนของ TuneMender ถูกปิดอยู่ในการตั้งค่าระบบ"
+  "Notifications are turned off for TuneMender in System Settings.": "การแจ้งเตือนของ TuneMender ถูกปิดอยู่ในการตั้งค่าระบบ",
+  "%@ channels": "%@ ช่อง",
+  "%@ — track %@": "%@ — แทร็ก %@",
+  "Console music": "เพลงจากเครื่องเกม",
+  "Console music and tracker modules": "เพลงจากเครื่องเกมและโมดูลแทร็กเกอร์",
+  "Play a track that never ends for": "เล่นแทร็กที่ไม่มีจุดจบเป็นเวลา",
+  "Then fade it out over": "จากนั้นค่อย ๆ เบาเสียงใน",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "แทร็กนี้ไม่มีความยาวที่บันทึกไว้ ความยาวและการเบาเสียงมาจากการตั้งค่าเสียง",
+  "This track needs an ffmpeg build that can decode its format.": "แทร็กนี้ต้องใช้ ffmpeg ที่ถอดรหัสรูปแบบนี้ได้"
  }
 }

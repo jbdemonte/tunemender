@@ -290,7 +290,7 @@ struct QueueRow: View {
         track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title
     }
 
-    private var favorite: Bool { playlists.isFavorite(track.url) }
+    private var favorite: Bool { playlists.isFavorite(path: track.trackKey) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -330,7 +330,7 @@ struct QueueRow: View {
                         if favorite {
                             Image(systemName: "heart.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.brand)
                         }
-                        Text(Player.clock(Double(track.lengthMilliseconds) / 1000))
+                        Text(Player.trackClock(track.playbackMilliseconds, retro: track.retro)).help(track.retro?.durationHelp ?? "")
                             .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                     }
                     .padding(.trailing, 6)
@@ -358,7 +358,7 @@ struct QueueRow: View {
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .contextMenu {
-            Button(L("Play")) { activate() }
+            Button(L("Play")) { activate() }.disabled(!Player.canPlay(track))
             Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
             if current {
                 Divider()
@@ -376,8 +376,10 @@ struct QueueRow: View {
             Divider()
             Button(L("Remove from the queue"), role: .destructive) { remove() }
         }
+        .opacity(Player.canPlay(track) ? 1 : 0.55)
+        .help(Player.canPlay(track) ? title : L("This track needs an ffmpeg build that can decode its format."))
         .onTapGesture(perform: select)
-        .simultaneousGesture(TapGesture(count: 2).onEnded { activate() })
+        .simultaneousGesture(TapGesture(count: 2).onEnded { if Player.canPlay(track) { activate() } })
         .onDrag(drag)
         .overlay(alignment: .top) {
             if insertion { Rectangle().fill(Color.brand).frame(height: 2).allowsHitTesting(false) }

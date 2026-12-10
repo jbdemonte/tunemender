@@ -60,6 +60,7 @@ public enum Cleaner {
                 }
                 let kind = url.pathExtension.lowercased()
                 if audioExtensions.contains(kind) { if kind != "mp4" { hasAudio = true }; continue }
+                if RetroMusic.extensions.contains(kind) || kind == "vgz" { continue }
                 if keptExtensions.contains(kind) { continue }
                 if imageExtensions.contains(kind), keep.contains(folder.standardizedFileURL.path) { continue }
                 files.append(url)

@@ -99,7 +99,6 @@
   " (copy)": "（コピー）",
   " (inferred)": "（推定）",
   " (new folder)": "（新規フォルダ）",
-  " (not MP3, FLAC, M4A or OGG)": "（MP3、FLAC、M4A、OGGのいずれでもない）",
   " Fill in missing titles or artists in the album's table, then “Save”.": " 不足しているタイトルやアーティストはアルバムの表で補完し、「保存」をクリックしてください。",
   " fewer, kept for its return.": " 少なく、再接続時のために保持されます。",
   " for ": " 対象: ",
@@ -1367,6 +1366,14 @@
   "Show the player in the menu bar": "メニューバーにプレーヤーを表示",
   "Show the cover of the album on the Dock icon": "Dock のアイコンにアルバムのカバーを表示",
   "Announce each new track with a notification": "新しい曲ごとに通知で知らせる",
-  "Notifications are turned off for TuneMender in System Settings.": "システム設定で TuneMender の通知がオフになっています。"
+  "Notifications are turned off for TuneMender in System Settings.": "システム設定で TuneMender の通知がオフになっています。",
+  "%@ channels": "%@ チャンネル",
+  "%@ — track %@": "%@ — トラック %@",
+  "Console music": "ゲーム機の音楽",
+  "Console music and tracker modules": "ゲーム機の音楽とトラッカーモジュール",
+  "Play a track that never ends for": "終わりのない曲を再生する長さ",
+  "Then fade it out over": "そのあとフェードアウトする長さ",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "この曲には長さの情報がありません。長さとフェードはサウンド設定で決まります。",
+  "This track needs an ffmpeg build that can decode its format.": "この曲には、この形式をデコードできる ffmpeg が必要です。"
  }
 }

@@ -38,7 +38,7 @@ public enum SendCompletion {
         var result: [String: (disc: Int, number: Int)] = [:]
         for disc in album.discs {
             for (index, track) in album.tracks.filter({ $0.disc == disc }).enumerated() {
-                result[track.path] = (disc, track.number ?? index + 1)
+                result[track.id] = (disc, track.number ?? index + 1)
             }
         }
         return result
@@ -113,7 +113,7 @@ public enum SendCompletion {
         let positions = positions(album)
         var compared = 0
         for track in album.tracks {
-            guard let position = positions[track.path], let match = official[key(disc: position.disc, number: position.number)] else { return nil }
+            guard let position = positions[track.id], let match = official[key(disc: position.disc, number: position.number)] else { return nil }
             guard track.duration > 0, match.lengthMilliseconds > 0 else { continue }
             if abs(track.duration - match.lengthMilliseconds) > tolerance { return nil }
             compared += 1
@@ -131,7 +131,7 @@ public enum SendCompletion {
         if needs.titles > 0 {
             let positions = positions(album)
             let online = album.tracks.filter { track in
-                guard track.title.trimmingCharacters(in: .whitespaces).isEmpty, let position = positions[track.path] else { return false }
+                guard track.title.trimmingCharacters(in: .whitespaces).isEmpty, let position = positions[track.id] else { return false }
                 return known?.titles[key(disc: position.disc, number: position.number)] != nil
             }.count
             if online > 0 { gains.append(online == 1 ? L("1 title found online") : L("%@ titles found online", "\(online)")) }

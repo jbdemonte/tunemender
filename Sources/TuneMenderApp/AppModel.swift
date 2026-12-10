@@ -428,14 +428,19 @@ final class AppModel: ObservableObject {
     /// The path to ffmpeg set by the user; empty, it is looked for in the usual places.
     @AppStorage("ffmpegPath") var ffmpegPath = ""
     @Published private(set) var converter = Converter.locate(preferred: UserDefaults.standard.string(forKey: "ffmpegPath") ?? "") {
-        didSet { PlayQueue.decodesOgg = converter != nil }
+        didSet { updateDecoders(); player.decoderSettingsChanged() }
     }
 
     /// Looks for ffmpeg again: after the path was changed, or when it was just installed.
+    private func updateDecoders() {
+        PlayQueue.decodesOgg = converter != nil
+        RetroMusic.select(converter?.ffmpeg)
+    }
+
     func detectConverter() { converter = Converter.locate(preferred: ffmpegPath) }
 
     /// The profile asks for conversions that cannot be made.
-    var missesConverter: Bool { converter == nil && AudioKind.allCases.contains { !activeProfile.reads($0) } }
+    var missesConverter: Bool { converter == nil && AudioKind.driveFormats.contains { !activeProfile.reads($0) } }
     var cancelFlag = CancelFlag()
     /// True while a search the user is waiting for runs (an album being sent): background searches stand aside.
     var urgentSearch = false
@@ -611,7 +616,7 @@ final class AppModel: ObservableObject {
         AppModel.current = self
         undo.model = self
         // Ogg and Opus play only when ffmpeg is there to decode them.
-        PlayQueue.decodesOgg = converter != nil
+        updateDecoders()
         library.model = self
         playlists.model = self
         booth.model = self
@@ -867,11 +872,11 @@ final class AppModel: ObservableObject {
             message = L("A job is running: open the files again once it is done.")
             return
         }
-        let tracks = batch.tracks.compactMap(OpenedFiles.placeholder)
+        let tracks = batch.tracks
         player.openFiles(tracks)
         if !tracks.isEmpty {
             Task.detached(priority: .utility) {
-                for track in tracks {
+                for track in tracks where track.retro == nil {
                     if let enriched = await OpenedBatch.read(track) {
                         await MainActor.run { AppModel.current?.player.refresh(enriched) }
                     }
@@ -1296,7 +1301,7 @@ final class AppModel: ObservableObject {
                 "\(folder.lastPathComponent) — \(counted(items.count, "file", "files"))\(FileManager.default.fileExists(atPath: folder.path) ? "" : L(" (new folder)"))"
             }
             if !plan.conflicts.isEmpty { lines.append(counted(plan.conflicts.count, "file already there, skipped", "files already there, skipped")) }
-            if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "file ignored", "files ignored") + L(" (not MP3, FLAC, M4A or OGG)")) }
+            if plan.ignoredCount > 0 { lines.append(counted(plan.ignoredCount, "file ignored", "files ignored")) }
             if !plan.unconvertible.isEmpty { lines.append(counted(plan.unconvertible.count, "file to convert refused", "files to convert refused") + ". \(Converter.installHint)") }
             let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
             guard !plan.items.isEmpty else {

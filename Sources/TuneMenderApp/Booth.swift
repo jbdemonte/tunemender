@@ -454,7 +454,7 @@ final class BoothDeck: ObservableObject {
     /// True when something was added.
     @discardableResult
     func add(_ tracks: [LibraryTrack], next: Bool = false) -> Bool {
-        let playable = tracks.filter { $0.kind != nil && $0.kind != .ogg }
+        let playable = tracks.filter { $0.kind != nil && !OpenedFiles.isPiped($0.url) }
         guard !playable.isEmpty else { booth.model?.message = L("No playable track."); return false }
         let place = next ? (index.map { $0 + 1 } ?? 0) : list.count
         list.insert(contentsOf: playable, at: place)
@@ -1492,7 +1492,7 @@ final class Booth: ObservableObject, LiveSound {
 
     /// Finds the tempo of tracks that were never on a deck, one after the other, in the background.
     func analyse(_ tracks: [LibraryTrack]) {
-        let wanted = tracks.filter { $0.kind != nil && $0.kind != .ogg && BeatCache.grid(for: BeatCache.key($0)) == nil && !BeatCache.hopeless(BeatCache.key($0)) }.prefix(500)
+        let wanted = tracks.filter { $0.kind != nil && !OpenedFiles.isPiped($0.url) && BeatCache.grid(for: BeatCache.key($0)) == nil && !BeatCache.hopeless(BeatCache.key($0)) }.prefix(500)
         guard analysis == nil, !wanted.isEmpty else { return }
         let flag = BoothLoader.Flag()
         analysing = flag

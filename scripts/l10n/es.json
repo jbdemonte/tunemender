@@ -130,7 +130,6 @@
   " (copy)": " (copia)",
   " (inferred)": " (deducido)",
   " (new folder)": " (carpeta nueva)",
-  " (not MP3, FLAC, M4A or OGG)": " (ni MP3, FLAC, M4A ni OGG)",
   " Fill in missing titles or artists in the album's table, then “Save”.": " Completa los títulos o artistas que faltan en la tabla del álbum y después pulsa “Guardar”.",
   " fewer, kept for its return.": " menos, conservados para cuando vuelva.",
   " for ": " para ",
@@ -1398,6 +1397,14 @@
   "Show the player in the menu bar": "Mostrar el reproductor en la barra de menús",
   "Show the cover of the album on the Dock icon": "Mostrar la portada del álbum en el icono del Dock",
   "Announce each new track with a notification": "Anunciar cada pista nueva con una notificación",
-  "Notifications are turned off for TuneMender in System Settings.": "Las notificaciones de TuneMender están desactivadas en Ajustes del Sistema."
+  "Notifications are turned off for TuneMender in System Settings.": "Las notificaciones de TuneMender están desactivadas en Ajustes del Sistema.",
+  "%@ channels": "%@ canales",
+  "%@ — track %@": "%@ — pista %@",
+  "Console music": "Música de consolas",
+  "Console music and tracker modules": "Música de consolas y módulos de tracker",
+  "Play a track that never ends for": "Reproducir una pista sin fin durante",
+  "Then fade it out over": "Luego atenuarla durante",
+  "This track has no stored duration. Its length and fade come from Sound settings.": "Esta pista no tiene duración guardada. Su duración y su fundido vienen de los ajustes de sonido.",
+  "This track needs an ffmpeg build that can decode its format.": "Esta pista necesita una versión de ffmpeg capaz de decodificar su formato."
  }
 }

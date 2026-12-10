@@ -512,7 +512,7 @@ final class PlayerEngine {
 }
 
 /// One track played by the shared engine.
-final class EngineVoice: PlayerVoice {
+final class EngineVoice: @unchecked Sendable {
     private let node = AVAudioPlayerNode()
     private let engine: PlayerEngine
     private let format: AVAudioFormat
@@ -523,6 +523,7 @@ final class EngineVoice: PlayerVoice {
     let duration: Double
 
     private let lock = NSLock()
+    @MainActor private var seekingRetro = false
     private let feedQueue = DispatchQueue(label: "TuneMender.player.voice")
 
     // Under `lock`, for the main actor, the feeding queue and the callbacks of the engine.
@@ -594,7 +595,7 @@ final class EngineVoice: PlayerVoice {
             let base = self.base
             let known = self.lastTime
             lock.unlock()
-            guard isPlaying, let last = node.lastRenderTime,
+            guard isPlaying, !seekingRetro, let last = node.lastRenderTime,
                   let played = node.playerTime(forNodeTime: last), played.sampleRate > 0 else {
                 return min(max(known, 0), duration)
             }
@@ -682,6 +683,10 @@ final class EngineVoice: PlayerVoice {
     func play() -> Bool {
         guard !isStopped else { return false }
         guard PlayerEngine.shared.start() else { return false }
+        if seekingRetro {
+            if !isPlaying { isPlaying = true; engine.voiceStarted() }
+            return true
+        }
         let gen = currentGeneration
         if nothingGiven(gen) { feedFirst(gen) }
         guard !isStopped else { return false }
@@ -787,38 +792,7 @@ final class EngineVoice: PlayerVoice {
     /// and goes on sounding when it was.
     @MainActor
     func recover() {
-        guard !isStopped else { return }
-        let wasPlaying = isPlaying
-        let place = currentTime
-        lock.lock()
-        guard !stopped, let source else { lock.unlock(); return }
-        generation += 1
-        let gen = generation
-        base = place
-        lastTime = place
-        framesGiven = 0
-        framesPlayed = 0
-        readEnded = false
-        finished = false
-        rises = true
-        let rate = source.sampleRate
-        lock.unlock()
-        hush(wait: true)
-        // Waits for the callbacks of the sound thread: never under the lock.
-        node.stop()
-        // The source protects itself: a read in flight gives way to the seek. A read of the past
-        // generation that was about to start may still take samples at the new place: it is let
-        // finish, and the place is put back (which costs nothing when nothing moved it).
-        try? source.seek(to: Int64(place * rate))
-        feedQueue.sync {}
-        try? source.seek(to: Int64(place * rate))
-        feedFirst(gen)
-        // The volume is given back at once: the first samples of the new place rise by themselves
-        // (see `fill`), which does not depend on the instant the node starts to sound.
-        cut += 1
-        hushed = false
-        applyLevel()
-        if wasPlaying, PlayerEngine.shared.start() { node.play() }
+        seek(to: currentTime)
     }
 
     // MARK: Jumping
@@ -845,6 +819,25 @@ final class EngineVoice: PlayerVoice {
         hush(wait: true)
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
+        if let pipe = source as? PipedSource, pipe.isRetro {
+            // Console seeks replay the prefix. Wait for its PCM on the feeding queue.
+            seekingRetro = true
+            feedQueue.async { [weak self] in
+                guard let self, self.stillCurrent(gen) else { return }
+                try? pipe.seek(to: Int64(target * rate))
+                self.fill(gen, buffers: 1)
+                Task { @MainActor in
+                    guard self.stillCurrent(gen) else { return }
+                    self.seekingRetro = false
+                    self.cut += 1
+                    self.hushed = false
+                    self.applyLevel()
+                    if self.isPlaying, self.engine.start() { self.node.play() }
+                    self.feedQueue.async { self.fill(gen) }
+                }
+            }
+            return
+        }
         // The source protects itself: a read in flight gives way to the seek. A read of the past
         // generation that was about to start may still take samples at the new place: it is let
         // finish, and the place is put back (which costs nothing when nothing moved it).

@@ -157,7 +157,7 @@ public struct LibraryArtist: Identifiable, Sendable, Equatable {
 }
 
 public struct LibraryHit: Identifiable, Sendable {
-    public var id: String { track.path }
+    public var id: String { track.id }
     public let albumID: String
     public let albumTitle: String
     public let track: LibraryTrack
@@ -261,7 +261,8 @@ public enum LibraryRemover {
         let manager = FileManager.default
         let top = root.standardizedFileURL.path
         var outcome = Outcome()
-        for track in album.tracks {
+        var files = Set<String>()
+        for track in album.tracks where files.insert(track.path).inserted {
             let url = URL(fileURLWithPath: track.path, isDirectory: false)
             guard url.standardizedFileURL.path.hasPrefix(top + "/") else { outcome.failures.append(L("%@: outside the location", "\(track.fileName)")); continue }
             do {

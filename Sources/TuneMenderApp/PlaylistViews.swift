@@ -121,7 +121,6 @@ final class Playlists: ObservableObject {
     /// The setting that keeps what is listened to; on by default.
     static var keepsHistory: Bool { UserDefaults.standard.object(forKey: "keepsHistory") as? Bool ?? true }
 
-    func isFavorite(_ url: URL) -> Bool { listening.isFavorite(url.path) }
     func isFavorite(path: String) -> Bool { listening.isFavorite(path) }
 
     func toggleFavorite(_ track: LibraryTrack) { toggleFavorite(PlaylistEntry(track)) }
@@ -129,9 +128,9 @@ final class Playlists: ObservableObject {
     /// A track of the player, wherever its file comes from.
     func toggleFavorite(_ track: Track) {
         // The player plays it, so the file is there: the line is playable before the check of the files.
-        if index()[track.url.path] == nil { outside.insert(track.url.path) }
+        if index()[track.trackKey] == nil { outside.insert(track.url.path) }
         toggleFavorite(PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
-                                     album: track.album, duration: track.lengthMilliseconds))
+                                     album: track.album, duration: track.lengthMilliseconds, retro: track.retro))
     }
 
     private func toggleFavorite(_ entry: PlaylistEntry) {
@@ -142,9 +141,9 @@ final class Playlists: ObservableObject {
     func played(_ track: Track) {
         guard Playlists.keepsHistory else { return }
         // The player plays it, so the file is there: the line is playable before the check of the files.
-        if index()[track.url.path] == nil { outside.insert(track.url.path) }
+        if index()[track.trackKey] == nil { outside.insert(track.url.path) }
         let entry = PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
-                                  album: track.album, duration: track.lengthMilliseconds)
+                                  album: track.album, duration: track.lengthMilliseconds, retro: track.retro)
         updateListening { $0.played(entry, at: Date()) }
     }
 
@@ -211,7 +210,7 @@ final class Playlists: ObservableObject {
 
     private func index() -> [String: LibraryTrack] {
         if let byPath { return byPath }
-        let built = Dictionary((library?.tracks ?? []).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let built = Dictionary((library?.tracks ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         byPath = built
         return built
     }
@@ -232,8 +231,8 @@ final class Playlists: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             let collection = self.index()
             var missing: Set<String> = []
-            for entry in self.listening.favorites where collection[entry.path] == nil { missing.insert(entry.path) }
-            for play in self.listening.history where collection[play.entry.path] == nil { missing.insert(play.entry.path) }
+            for entry in self.listening.favorites where collection[entry.trackKey] == nil { missing.insert(entry.path) }
+            for play in self.listening.history where collection[play.entry.trackKey] == nil { missing.insert(play.entry.path) }
             let wanted = missing
             let present = wanted.isEmpty ? [] : await Task.detached(priority: .utility) {
                 Set(wanted.filter { FileManager.default.fileExists(atPath: $0) })
@@ -259,10 +258,10 @@ final class Playlists: ObservableObject {
     /// is there, else the one the collection found under another name. Nil when there is none.
     func track(_ entry: PlaylistEntry) -> LibraryTrack? {
         let collection = index()
-        if let there = collection[entry.path] { return there }
+        if let there = collection[entry.trackKey] { return there }
         if outside.contains(entry.path) {
             return LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
-                                album: entry.album, duration: entry.duration)
+                                album: entry.album, duration: entry.duration, retro: entry.retro)
         }
         // A miss is remembered too: the search over the whole collection is not made again at each drawing.
         if let found = resolved[entry.id] { return found }
@@ -300,7 +299,7 @@ final class Playlists: ObservableObject {
         guard let model else { return }
         let items = tracks(of: list).map { track in
             M3U.Item(path: track.path, title: track.title, artist: track.artist,
-                     seconds: Int((Double(track.duration) / 1000).rounded()))
+                     seconds: Int((Double(track.playbackMilliseconds) / 1000).rounded()), index: track.retro?.index)
         }
         let text = M3U.text(items, savedIn: url.deletingLastPathComponent())
         // The disk is asked behind the window: a slow drive must not freeze the list.
@@ -355,20 +354,21 @@ final class Playlists: ObservableObject {
         let collection = index()
         var found: [LibraryTrack] = []
         // Built only when a path is not found as it is: most imports need no second table.
-        var precomposed: [String: LibraryTrack]?
+        var byFile: [String: [LibraryTrack]]?
+        var missing = 0
         for path in paths {
             if let track = collection[path] { found.append(track); continue }
-            if precomposed == nil {
-                precomposed = Dictionary(collection.values.map { ($0.path.precomposedStringWithCanonicalMapping, $0) },
-                                         uniquingKeysWith: { first, _ in first })
+            if byFile == nil {
+                byFile = Dictionary(grouping: library?.tracks ?? []) { $0.path.precomposedStringWithCanonicalMapping }
             }
-            if let track = precomposed?[path.precomposedStringWithCanonicalMapping] { found.append(track) }
+            if let group = byFile?[path.precomposedStringWithCanonicalMapping] {
+                found += group.sorted { ($0.retro?.index ?? 0) < ($1.retro?.index ?? 0) }
+            } else { missing += 1 }
         }
         guard !found.isEmpty else {
             model.message = L("None of the tracks of this file are in the collection.")
             return
         }
-        let missing = paths.count - found.count
         create(with: found, named: name)
         guard let id = open, let made = playlist(id) else { return }
         var message = counted(found.count, "track", "tracks")
@@ -380,7 +380,7 @@ final class Playlists: ObservableObject {
     /// extension, as one opened from the Finder: the formats the collection does not keep play too.
     func playerTrack(_ entry: PlaylistEntry) -> Track? {
         guard let found = track(entry) else { return nil }
-        if index()[found.path] != nil { return found.asTrack }
+        if found.retro != nil || index()[found.id] != nil { return found.asTrack }
         guard let placeholder = OpenedFiles.placeholder(found.url) else { return nil }
         return OpenedFiles.enriched(placeholder, title: entry.title, artist: entry.artist, album: entry.album,
                                     lengthMilliseconds: entry.duration, fileSize: nil)
@@ -391,7 +391,7 @@ final class Playlists: ObservableObject {
     /// Keep occurrences (including duplicates) that belong to the collection, in queue order.
     func saveQueue(_ queue: [Track]) {
         let collection = index()
-        let tracks = queue.compactMap { collection[$0.url.path] }
+        let tracks = queue.compactMap { collection[$0.trackKey] }
         guard !tracks.isEmpty else { model?.message = L("Only tracks of the collection go into a playlist."); return }
         let missing = queue.count - tracks.count
         if missing == 0 { create(with: tracks); return }
@@ -403,7 +403,7 @@ final class Playlists: ObservableObject {
     func create(with tracks: [LibraryTrack] = [], named name: String? = nil) {
         // A playlist of the user names tracks of the collection: one outside it would be shown as lost.
         let collection = index()
-        let kept = tracks.filter { collection[$0.path] != nil }
+        let kept = tracks.filter { collection[$0.id] != nil }
         guard tracks.isEmpty || !kept.isEmpty else {
             model?.message = L("Only tracks of the collection go into a playlist.")
             return
@@ -423,7 +423,7 @@ final class Playlists: ObservableObject {
             // Only what is not there yet, in the order given; the first stays at the top.
             var added = 0
             updateListening { updated in
-                for track in tracks.reversed() where !updated.isFavorite(track.path) {
+                for track in tracks.reversed() where !updated.isFavorite(track.id) {
                     updated.toggleFavorite(PlaylistEntry(track))
                     added += 1
                 }
@@ -434,7 +434,7 @@ final class Playlists: ObservableObject {
         }
         // A playlist of the user names tracks of the collection: one outside it would be shown as lost.
         let collection = index()
-        let kept = tracks.filter { collection[$0.path] != nil }
+        let kept = tracks.filter { collection[$0.id] != nil }
         guard !kept.isEmpty else {
             model?.message = L("Only tracks of the collection go into a playlist.")
             return
@@ -459,10 +459,10 @@ final class Playlists: ObservableObject {
         if id == Listening.favoritesID {
             guard let rank = listening.favorites.firstIndex(where: { $0.id == entry }) else { return }
             let favorite = listening.favorites[rank]
-            updateListening { $0.removeFavorite(path: favorite.path) }
+            updateListening { $0.removeFavorite(path: favorite.trackKey) }
             model?.undo.did(L("Remove from favorites"), in: .listening,
                             back: { [weak self] in self?.updateListening { $0.insertFavorite(favorite, at: rank) } },
-                            again: { [weak self] in self?.updateListening { $0.removeFavorite(path: favorite.path) } })
+                            again: { [weak self] in self?.updateListening { $0.removeFavorite(path: favorite.trackKey) } })
             return
         }
         if id == Listening.historyID {
@@ -496,7 +496,7 @@ final class Playlists: ObservableObject {
     func play(_ list: Playlist, from entry: PlaylistEntry? = nil, shuffled: Bool = false) {
         guard let player = model?.player else { return }
         let found = list.entries.compactMap(playerTrack)
-        let first = entry.flatMap(track)?.url
+        let first = entry.flatMap(track)?.playbackID
         player.play(first, queue: found, id: "playlist:" + list.id.uuidString, name: list.name, cover: nil, shuffled: shuffled, mixed: true)
     }
 
@@ -544,7 +544,7 @@ extension LibraryStore {
     /// tracks from a "tracks:" text. Paths the collection does not know are left out.
     @MainActor func carried(_ texts: [String]) -> [LibraryTrack] {
         defer { dragging = [] }
-        let byPath = Dictionary(albums.flatMap(\.tracks).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let byPath = Dictionary(albums.flatMap(\.tracks).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let byID = Dictionary(albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var tracks: [LibraryTrack] = []
         for text in texts {
@@ -633,7 +633,7 @@ struct FavoriteButton: View {
 
     init(track: Track?, side: CGFloat = 28) {
         self.init(entry: track.map {
-            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds, retro: $0.retro)
         }, playing: track, side: side, given: nil)
     }
 
@@ -648,7 +648,7 @@ struct FavoriteButton: View {
 
     init(playlists: Playlists, track: Track?, side: CGFloat = 28) {
         self.init(entry: track.map {
-            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds)
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds, retro: $0.retro)
         }, playing: track, side: side, given: playlists)
     }
 
@@ -688,7 +688,7 @@ private struct FavoriteHeart: View {
     private var favorite: Bool {
         // By its path as it is: making a URL of it asks the disk, a network share at times, once
         // per heart drawn.
-        entry.map { playlists.isFavorite(path: $0.path) } ?? false
+        entry.map { playlists.isFavorite(path: $0.trackKey) } ?? false
     }
     private var help: String { favorite ? L("Remove from favorites") : L("Add to favorites") }
 
@@ -704,7 +704,7 @@ private struct FavoriteHeart: View {
             if let playing { playlists.toggleFavorite(playing); return }
             guard let entry else { return }
             playlists.toggleFavorite(LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
-                                                  album: entry.album, duration: entry.duration))
+                                                  album: entry.album, duration: entry.duration, retro: entry.retro))
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .font(.system(size: 13, weight: .semibold))
@@ -994,10 +994,10 @@ struct PlaylistPage: View {
     private func row(_ offset: Int, _ entry: PlaylistEntry) -> some View {
         let track = playlists.track(entry)
         let playable = playlists.playerTrack(entry).map(Player.canPlay) ?? false
-        let current = playing && track.map { player.isCurrent($0.url) } == true
+        let current = playing && track.map { player.isCurrent($0.playbackID) } == true
         let album = track.flatMap { playlists.album(ofPath: $0.path) }
         let listenedAt: Date? = isHistory ? playlists.listening.history.first(where: { $0.entry.id == entry.id })?.date : nil
-        let favorite = playlists.isFavorite(URL(fileURLWithPath: entry.path))
+        let favorite = playlists.isFavorite(path: entry.trackKey)
         let base = HStack(spacing: 12) {
             Button {
                 if current { player.toggle() } else { playlists.play(list, from: entry) }
@@ -1033,12 +1033,12 @@ struct PlaylistPage: View {
             }
             RoundIconButton(icon: "xmark", help: removeHelp) { playlists.remove(entry.id, from: list.id) }
                 .opacity(hovered == entry.id ? 1 : 0)
-            Text(Player.clock(Double(track?.duration ?? entry.duration) / 1000)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+            Text(Player.trackClock(track?.playbackMilliseconds ?? entry.playbackMilliseconds, retro: entry.retro)).help(entry.retro?.durationHelp ?? "").font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
         }
         .padding(.horizontal, 12).frame(height: 48)
         .background(current ? Color.brand.opacity(0.13) : hovered == entry.id ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .opacity(track == nil ? 0.55 : 1)
+        .opacity(playable ? 1 : 0.55)
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? entry.id : (hovered == entry.id ? nil : hovered) }
         return reorderable(base, entry: entry, offset: offset)
@@ -1049,7 +1049,7 @@ struct PlaylistPage: View {
                     Button(favorite ? L("Remove from favorites") : L("Add to favorites")) {
                         playlists.toggleFavorite(track ?? LibraryTrack(path: entry.path, title: entry.title,
                                                                       artist: entry.artist, album: entry.album,
-                                                                      duration: entry.duration))
+                                                                      duration: entry.duration, retro: entry.retro))
                     }
                 }
                 if let track {
