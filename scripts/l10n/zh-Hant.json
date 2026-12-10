@@ -1313,6 +1313,8 @@
   "Sound output of the player": "播放器的聲音輸出",
   "%@ (unplugged)": "%@(已中斷)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac 的其餘聲音維持原有輸出。如果此輸出中斷,音樂將透過系統輸出繼續播放。",
-  "The player's output is unplugged: the sound plays on the system's.": "播放器的輸出已中斷:聲音將透過系統輸出播放。"
+  "The player's output is unplugged: the sound plays on the system's.": "播放器的輸出已中斷:聲音將透過系統輸出播放。",
+  "New sound engine (trial)": "新聲音引擎（試用）",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "透過 TuneMender 自己的引擎播放音樂，等化器將需要它。如果聽起來不對，請將其關閉。"
  }
 }

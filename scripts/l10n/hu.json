@@ -1344,6 +1344,8 @@
   "Sound output of the player": "A lejátszó hangkimenete",
   "%@ (unplugged)": "%@ (leválasztva)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "A Mac többi része megtartja a saját kimenetét. Ha ezt leválasztják, a zene a rendszer kimenetén szól tovább.",
-  "The player's output is unplugged: the sound plays on the system's.": "A lejátszó kimenete le van választva: a hang a rendszer kimenetén szól."
+  "The player's output is unplugged: the sound plays on the system's.": "A lejátszó kimenete le van választva: a hang a rendszer kimenetén szól.",
+  "New sound engine (trial)": "Új hangmotor (próba)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "A zenét a TuneMender saját motorjával játssza le, amelyre a hangszínszabályzónak szüksége lesz. Kapcsold ki, ha valami rosszul szól."
  }
 }

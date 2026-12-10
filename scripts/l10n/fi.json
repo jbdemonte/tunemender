@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Soittimen äänen ulostulo",
   "%@ (unplugged)": "%@ (irrotettu)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Muu Mac käyttää omaa ulostuloaan. Jos tämä irrotetaan, musiikki jatkuu järjestelmän ulostulossa.",
-  "The player's output is unplugged: the sound plays on the system's.": "Soittimen ulostulo on irrotettu: ääni toistetaan järjestelmän ulostulossa."
+  "The player's output is unplugged: the sound plays on the system's.": "Soittimen ulostulo on irrotettu: ääni toistetaan järjestelmän ulostulossa.",
+  "New sound engine (trial)": "Uusi äänimoottori (kokeilu)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Toistaa musiikin TuneMenderin omalla moottorilla, jota taajuuskorjain tulee tarvitsemaan. Poista se käytöstä, jos jokin kuulostaa väärältä."
  }
 }

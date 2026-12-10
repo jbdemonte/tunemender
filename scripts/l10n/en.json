@@ -303,6 +303,8 @@
   "Sound output of the player": "Sound output of the player",
   "%@ (unplugged)": "%@ (unplugged)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.",
-  "The player's output is unplugged: the sound plays on the system's.": "The player's output is unplugged: the sound plays on the system's."
+  "The player's output is unplugged: the sound plays on the system's.": "The player's output is unplugged: the sound plays on the system's.",
+  "New sound engine (trial)": "New sound engine (trial)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong."
  }
 }

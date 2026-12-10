@@ -21,6 +21,7 @@ enum DebugScript {
             case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
             case "listen": if let found = album(value) { player.play(in: found, cover: model.library.image(found.coverHash)) }
             case "pause": if player.isPlaying { player.toggle() }
+            case "play": if !player.isPlaying { player.toggle() }
             case "q.remove": if let first = numbers.first { player.remove(at: first, byHand: true) }
             case "q.clear": player.clearRest()
             case "q.move": if numbers.count == 2 { player.move(from: numbers[0], to: numbers[1], byHand: true) }
@@ -61,6 +62,7 @@ enum DebugScript {
                     if let flag = Int(pair[1]) { UserDefaults.standard.set(flag != 0, forKey: pair[0]) } else { UserDefaults.standard.set(pair[1], forKey: pair[0]) }
                     if pair[0] == "playerEvenVolume" { player.evenVolumeChanged() }
                 }
+            case "engine": player.engineChanged()
             case "next": player.next()
             case "outputs": print("DO outputs " + player.outputs.filter { $0.outputs > 0 }.map { "\($0.name)=\($0.uid)" }.joined(separator: " | ") + " missing \(player.outputMissing)")
             case "output":

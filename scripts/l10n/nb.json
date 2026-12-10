@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Spillerens lydutgang",
   "%@ (unplugged)": "%@ (koblet fra)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Resten av Mac-en beholder sin egen utgang. Hvis denne kobles fra, fortsetter musikken på systemets.",
-  "The player's output is unplugged: the sound plays on the system's.": "Spillerens utgang er koblet fra: lyden spilles av på systemets."
+  "The player's output is unplugged: the sound plays on the system's.": "Spillerens utgang er koblet fra: lyden spilles av på systemets.",
+  "New sound engine (trial)": "Ny lydmotor (prøve)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Spiller musikken gjennom TuneMenders egen motor, den equalizeren vil trenge. Slå den av hvis noe høres feil ut."
  }
 }

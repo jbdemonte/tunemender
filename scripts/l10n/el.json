@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Έξοδος ήχου του προγράμματος αναπαραγωγής",
   "%@ (unplugged)": "%@ (αποσυνδεδεμένη)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Το υπόλοιπο Mac κρατά τη δική του έξοδο. Αν αυτή αποσυνδεθεί, η μουσική συνεχίζει στην έξοδο του συστήματος.",
-  "The player's output is unplugged: the sound plays on the system's.": "Η έξοδος του προγράμματος αναπαραγωγής έχει αποσυνδεθεί: ο ήχος παίζει στην έξοδο του συστήματος."
+  "The player's output is unplugged: the sound plays on the system's.": "Η έξοδος του προγράμματος αναπαραγωγής έχει αποσυνδεθεί: ο ήχος παίζει στην έξοδο του συστήματος.",
+  "New sound engine (trial)": "Νέα μηχανή ήχου (δοκιμή)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Παίζει τη μουσική με τη μηχανή του ίδιου του TuneMender, αυτή που θα χρειαστεί ο ισοσταθμιστής. Απενεργοποιήστε την αν κάτι δεν ακούγεται σωστά."
  }
 }

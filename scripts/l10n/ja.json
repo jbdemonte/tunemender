@@ -1313,6 +1313,8 @@
   "Sound output of the player": "プレーヤーの音声出力",
   "%@ (unplugged)": "%@(取り外し済み)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Macのほかの音は元の出力のままです。この出力が取り外されると、音楽はシステムの出力で続きます。",
-  "The player's output is unplugged: the sound plays on the system's.": "プレーヤーの出力が取り外されています。音はシステムの出力で再生されます。"
+  "The player's output is unplugged: the sound plays on the system's.": "プレーヤーの出力が取り外されています。音はシステムの出力で再生されます。",
+  "New sound engine (trial)": "新しいサウンドエンジン（試用）",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "TuneMender 独自のエンジンで音楽を再生します。イコライザに必要になるエンジンです。音がおかしい場合はオフにしてください。"
  }
 }

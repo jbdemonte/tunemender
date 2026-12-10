@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Oynatıcının ses çıkışı",
   "%@ (unplugged)": "%@ (çıkarılmış)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac'in geri kalanı kendi çıkışını korur. Bu çıkış çıkarılırsa müzik sistemin çıkışından devam eder.",
-  "The player's output is unplugged: the sound plays on the system's.": "Oynatıcının çıkışı çıkarılmış: ses sistemin çıkışından çalıyor."
+  "The player's output is unplugged: the sound plays on the system's.": "Oynatıcının çıkışı çıkarılmış: ses sistemin çıkışından çalıyor.",
+  "New sound engine (trial)": "Yeni ses motoru (deneme)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Müziği TuneMender'ın kendi motoruyla çalar; ekolayzırın ihtiyaç duyacağı motor budur. Bir şey yanlış duyulursa kapatın."
  }
 }

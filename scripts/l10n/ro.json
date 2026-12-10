@@ -1375,6 +1375,8 @@
   "Sound output of the player": "Ieșirea de sunet a playerului",
   "%@ (unplugged)": "%@ (deconectată)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Restul Mac-ului își păstrează propria ieșire. Dacă aceasta este deconectată, muzica continuă pe cea a sistemului.",
-  "The player's output is unplugged: the sound plays on the system's.": "Ieșirea playerului este deconectată: sunetul se redă pe cea a sistemului."
+  "The player's output is unplugged: the sound plays on the system's.": "Ieșirea playerului este deconectată: sunetul se redă pe cea a sistemului.",
+  "New sound engine (trial)": "Motor de sunet nou (de probă)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Redă muzica prin motorul propriu al TuneMender, cel de care va avea nevoie egalizatorul. Dezactivează-l dacă ceva sună greșit."
  }
 }

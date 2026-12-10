@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Tonausgang des Players",
   "%@ (unplugged)": "%@ (getrennt)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Der Rest des Mac behält seinen eigenen Ausgang. Wird dieser getrennt, läuft die Musik über den des Systems weiter.",
-  "The player's output is unplugged: the sound plays on the system's.": "Der Ausgang des Players ist getrennt: Der Ton läuft über den des Systems."
+  "The player's output is unplugged: the sound plays on the system's.": "Der Ausgang des Players ist getrennt: Der Ton läuft über den des Systems.",
+  "New sound engine (trial)": "Neue Audio-Engine (Test)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Spielt die Musik über die eigene Engine von TuneMender, die der Equalizer brauchen wird. Schalte sie aus, wenn etwas falsch klingt."
  }
 }

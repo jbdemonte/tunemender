@@ -341,6 +341,7 @@ struct GeneralSettings: View {
     @AppStorage("playerResume") private var resume = true
     @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
+    @AppStorage("playerEngine") private var usesEngine = false
 
     /// Where the ffmpeg in use comes from, in words.
     private static func origin(_ converter: Converter) -> String {
@@ -429,6 +430,9 @@ struct GeneralSettings: View {
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
                 Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
+                Toggle(L("New sound engine (trial)"), isOn: $usesEngine)
+                    .onChange(of: usesEngine) { _, _ in model.player.engineChanged() }
+                note(L("Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong."))
             } header: { Text(L("Player")) } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))

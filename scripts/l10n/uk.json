@@ -1406,6 +1406,8 @@
   "Sound output of the player": "Звуковий вихід плеєра",
   "%@ (unplugged)": "%@ (відключено)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Решта Mac зберігає власний вихід. Якщо цей відключити, музика продовжить грати через вихід системи.",
-  "The player's output is unplugged: the sound plays on the system's.": "Вихід плеєра відключено: звук відтворюється через вихід системи."
+  "The player's output is unplugged: the sound plays on the system's.": "Вихід плеєра відключено: звук відтворюється через вихід системи.",
+  "New sound engine (trial)": "Новий звуковий рушій (пробний)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Відтворює музику через власний рушій TuneMender, який знадобиться еквалайзеру. Вимкніть, якщо щось звучить не так."
  }
 }

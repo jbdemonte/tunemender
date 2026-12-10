@@ -1313,6 +1313,8 @@
   "Sound output of the player": "เอาต์พุตเสียงของเครื่องเล่น",
   "%@ (unplugged)": "%@ (ถูกถอดออก)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "เสียงอื่นของ Mac ยังใช้เอาต์พุตเดิม หากเอาต์พุตนี้ถูกถอดออก เพลงจะเล่นต่อผ่านเอาต์พุตของระบบ",
-  "The player's output is unplugged: the sound plays on the system's.": "เอาต์พุตของเครื่องเล่นถูกถอดออก: เสียงจะเล่นผ่านเอาต์พุตของระบบ"
+  "The player's output is unplugged: the sound plays on the system's.": "เอาต์พุตของเครื่องเล่นถูกถอดออก: เสียงจะเล่นผ่านเอาต์พุตของระบบ",
+  "New sound engine (trial)": "เอนจินเสียงใหม่ (ทดลอง)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "เล่นเพลงผ่านเอนจินของ TuneMender เอง ซึ่งอีควอไลเซอร์จะต้องใช้ ปิดหากมีสิ่งใดฟังดูผิดปกติ"
  }
 }

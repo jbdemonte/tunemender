@@ -5,7 +5,7 @@ import TuneMenderCore
 
 /// Plays the tracks of one album, one after the other.
 @MainActor
-final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
+final class Player: NSObject, ObservableObject {
     @Published private(set) var lineup = PlayQueue() {
         didSet {
             // Stopping a player that was already empty must not erase the session of the last launch.
@@ -67,14 +67,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// True while the file of the track asked for is being fetched (a network share takes a moment).
     @Published private(set) var isLoading = false
 
-    private var audio: AVAudioPlayer?
+    private var audio: PlayerVoice?
     /// The factor applied to `audio`'s volume: 1 when nothing corrects it.
     private var audioGain: Float = 1
     /// The track that fades out under the one that plays.
-    private var leaving: AVAudioPlayer?
+    private var leaving: PlayerVoice?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
     /// `url` names the track in the queue; `audio` is the file it is read from, when that is a decoded copy.
-    private var upcoming: (player: AVAudioPlayer, id: UUID, url: URL, data: Data?, audio: URL, gain: Float)?
+    private var upcoming: (player: PlayerVoice, id: UUID, url: URL, data: Data?, audio: URL, gain: Float)?
     private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
     /// Seconds one track fades into the next; 0 is none.
     static var fade: Double { UserDefaults.standard.double(forKey: "playerFade") }
@@ -82,6 +82,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
     /// Whether the correction stored in the tags of a track is applied to its volume.
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
+    /// Whether the tracks are played by TuneMender's own engine rather than by the one of macOS.
+    static var usesEngine: Bool { UserDefaults.standard.bool(forKey: "playerEngine") }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
@@ -136,8 +138,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let audio, queue.indices.contains(index) else { return }
         let wanted = chosenOutput
         // Already there: nothing to cut. A player on the output of the system names no card of ours.
-        let sounding = outputs.contains { $0.uid == audio.currentDevice } ? audio.currentDevice : nil
+        let sounding = audio.soundingDevice(in: outputs)
         guard sounding != wanted else { return }
+        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+    }
+
+    /// The setting changed: the track goes on at the same place with the engine now chosen.
+    func engineChanged() {
+        guard let audio, queue.indices.contains(index) else { return }
         start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
     }
 
@@ -190,7 +198,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
-    var debugLevel: String { "volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system")" }
+    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system")" }
     #endif
 
     /// What the music looks like: the scenes and the shape of the track.
@@ -244,6 +252,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     override init() {
         super.init()
         visual.player = self
+        // The card changed under the engine: the track set to follow is let go, and set again later.
+        PlayerEngine.shared.willRecover = { [weak self] in self?.dropUpcoming() }
         // A card plugged in or pulled out can take the player's output away, or give it back.
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { [weak self] _, _ in
@@ -762,7 +772,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
     }
 
-    private static func hint(_ url: URL) -> String? {
+    static func hint(_ url: URL) -> String? {
         switch url.pathExtension.lowercased() {
         case "mp3": return AVFileType.mp3.rawValue
         // A raw .aac is not an M4A: nothing is said, and the decoder recognises it.
@@ -808,7 +818,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Gives a player the correction of its track once read: the track playing takes it in a
     /// ramp of 0.4 s; the next one takes it before it starts.
-    private func readGainLater(_ url: URL, player: AVAudioPlayer) {
+    private func readGainLater(_ url: URL, player: PlayerVoice) {
         Task {
             guard let gain = await self.readGain(for: url), Player.evensVolume else { return }
             // The player may have started meanwhile: it then takes the correction while playing.
@@ -823,20 +833,35 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func make(_ url: URL, data: Data?, gain: Float) throws -> AVAudioPlayer {
-        let player: AVAudioPlayer
-        if let data, let fromMemory = try? AVAudioPlayer(data: data, fileTypeHint: Player.hint(url)) { player = fromMemory }
-        else { player = try AVAudioPlayer(contentsOf: url) }
-        player.delegate = self
-        player.volume = level(gain)
+    private func make(_ url: URL, data: Data?, gain: Float) throws -> PlayerVoice {
+        let voice: PlayerVoice
+        // The engine of TuneMender when it is asked for; a file it cannot take keeps the old player.
+        if Player.usesEngine, let byEngine = try? EngineVoice(url: url, data: data) {
+            voice = byEngine
+        } else {
+            voice = try SystemVoice(url: url, data: data)
+        }
+        voice.volume = level(gain)
         // The player's own output when that card is there; otherwise the one of the system.
-        if let device = chosenOutput { player.currentDevice = device }
-        return player
+        if let device = chosenOutput {
+            voice.currentDevice = device
+        } else if voice is EngineVoice {
+            // The shared engine keeps the card it was on: the track goes back to the system's output.
+            voice.currentDevice = nil
+        }
+        voice.onFinish = { [weak self, weak voice] in
+            // The end is always told on the main actor: the player's code runs there.
+            MainActor.assumeIsolated {
+                guard let voice else { return }
+                self?.finished(voice)
+            }
+        }
+        return voice
     }
 
     /// The player that sounds from now on is this one. `audio` is the file it was made from when
     /// that is a decoded copy, the analyser reading that rather than the source.
-    private func adopt(_ player: AVAudioPlayer, _ url: URL, data: Data?, audio source: URL? = nil, gain: Float, playing: Bool = true) {
+    private func adopt(_ player: PlayerVoice, _ url: URL, data: Data?, audio source: URL? = nil, gain: Float, playing: Bool = true) {
         // The file of the track, never the decoded copy it may be played from: its words are there.
         readLyrics(url)
         // A track starts, the same one again, or the next through a handover: a new listen to count.
@@ -910,7 +935,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if uncorrected { readGainLater(url, player: player) }
         } else {
             player.prepareToPlay()
-            guard player.play(atTime: player.deviceCurrentTime + left) else { return }
+            // On the engine the end of this track is known to the sample; otherwise to what the clock says.
+            let end = (player is EngineVoice ? (audio as? EngineVoice)?.endTime : nil) ?? player.deviceCurrentTime + left
+            guard player.play(atTime: end) else { return }
             upcoming = (player, next.id, url, data, reading, gain)
             if uncorrected { readGainLater(url, player: player) }
         }
@@ -1160,26 +1187,25 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// True while the user drags the slider: the timer then leaves the position alone.
     var isScrubbing = false
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in
-            if player === self.leaving { self.leaving = nil; return }
-            guard player === self.audio else { return }
-            // The next track was set to start at this very instant: it is already sounding.
-            if let ready = self.upcoming {
-                self.upcoming = nil
-                if self.again != .one, let next = self.successor, next.id == ready.id {
-                    self.lineup.advance(to: next)
-                    self.audio = nil
-                    self.refreshAlbum()
-                    self.request += 1
-                    self.adopt(ready.player, ready.url, data: ready.data, audio: ready.audio, gain: ready.gain)
-                    return
-                }
-                ready.player.stop()
+    /// The track reached its end by itself: the next one comes in, or it starts again.
+    private func finished(_ voice: PlayerVoice) {
+        if voice === leaving { leaving = nil; return }
+        guard voice === audio else { return }
+        // The next track was set to start at this very instant: it is already sounding.
+        if let ready = upcoming {
+            upcoming = nil
+            if again != .one, let next = successor, next.id == ready.id {
+                lineup.advance(to: next)
+                audio = nil
+                refreshAlbum()
+                request += 1
+                adopt(ready.player, ready.url, data: ready.data, audio: ready.audio, gain: ready.gain)
+                return
             }
-            // One track again and again: only a press on « next » leaves it.
-            if self.again == .one { self.start(at: self.index) } else { self.next() }
+            ready.player.stop()
         }
+        // One track again and again: only a press on « next » leaves it.
+        if again == .one { start(at: index) } else { next() }
     }
 
     static func clock(_ seconds: Double) -> String {

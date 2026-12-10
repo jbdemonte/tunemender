@@ -1406,6 +1406,8 @@
   "Sound output of the player": "Zvukový výstup přehrávače",
   "%@ (unplugged)": "%@ (odpojeno)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Zbytek Macu si ponechá vlastní výstup. Pokud se tento odpojí, hudba hraje dál přes výstup systému.",
-  "The player's output is unplugged: the sound plays on the system's.": "Výstup přehrávače je odpojen: zvuk hraje přes výstup systému."
+  "The player's output is unplugged: the sound plays on the system's.": "Výstup přehrávače je odpojen: zvuk hraje přes výstup systému.",
+  "New sound engine (trial)": "Nové zvukové jádro (zkušební)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Přehrává hudbu vlastním jádrem TuneMenderu, které bude potřebovat ekvalizér. Vypněte ho, pokud něco zní špatně."
  }
 }

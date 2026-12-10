@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Salida de sonido del reproductor",
   "%@ (unplugged)": "%@ (desconectada)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "El resto del Mac conserva su propia salida. Si esta se desconecta, la música sigue por la del sistema.",
-  "The player's output is unplugged: the sound plays on the system's.": "La salida del reproductor está desconectada: el sonido se reproduce por la del sistema."
+  "The player's output is unplugged: the sound plays on the system's.": "La salida del reproductor está desconectada: el sonido se reproduce por la del sistema.",
+  "New sound engine (trial)": "Nuevo motor de sonido (prueba)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Reproduce la música con el motor propio de TuneMender, el que necesitará el ecualizador. Desactívalo si algo suena mal."
  }
 }

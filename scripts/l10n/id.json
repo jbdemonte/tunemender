@@ -1313,6 +1313,8 @@
   "Sound output of the player": "Output suara pemutar",
   "%@ (unplugged)": "%@ (tidak terhubung)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Bagian lain Mac tetap memakai output-nya sendiri. Jika output ini dicabut, musik berlanjut di output sistem.",
-  "The player's output is unplugged: the sound plays on the system's.": "Output pemutar tidak terhubung: suara diputar di output sistem."
+  "The player's output is unplugged: the sound plays on the system's.": "Output pemutar tidak terhubung: suara diputar di output sistem.",
+  "New sound engine (trial)": "Mesin suara baru (uji coba)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Memutar musik melalui mesin milik TuneMender sendiri, yang akan dibutuhkan ekualiser. Matikan jika ada yang terdengar salah."
  }
 }

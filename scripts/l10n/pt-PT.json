@@ -1344,6 +1344,8 @@
   "Sound output of the player": "Saída de som do leitor",
   "%@ (unplugged)": "%@ (desligada)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "O resto do Mac mantém a sua própria saída. Se esta for desligada, a música continua na do sistema.",
-  "The player's output is unplugged: the sound plays on the system's.": "A saída do leitor está desligada: o som toca na do sistema."
+  "The player's output is unplugged: the sound plays on the system's.": "A saída do leitor está desligada: o som toca na do sistema.",
+  "New sound engine (trial)": "Novo motor de som (teste)",
+  "Plays the music through TuneMender's own engine, the one the equaliser will need. Turn it off if anything sounds wrong.": "Reproduz a música pelo motor próprio do TuneMender, aquele de que o equalizador vai precisar. Desative-o se algo soar mal."
  }
 }

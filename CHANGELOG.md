@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A sound engine of its own, on trial.** A setting of the player plays the music through TuneMender's own engine instead of the player of macOS: the same queue, fades, even volume and output, with the next track starting on the very sample after the last (measured: under one sample of error between two files of one recording). Off by default; the equaliser and formats decoded as they play will be built on it.
 - **An output of its own for the player.** A setting sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output; changing it moves the track where it is, without starting it over. If that output is unplugged the music goes on through the system's, and the app says so.
 - **Even volume between tracks.** A setting of the player, off by default, applies the correction the files carry in their tags (ReplayGain, Opus R128, the Sound Check of iTunes): loud tracks are turned down, from their first sample and across a gapless change. Nothing is measured and nothing is written; a track without the tag plays as before.
 - **Lyrics.** A button of the player, of the large player and of the detached player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music, the sung line lit, and a click on a line moves there. Nothing is fetched from the Internet and nothing is written.
