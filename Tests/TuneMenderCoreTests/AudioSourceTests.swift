@@ -122,6 +122,55 @@ final class AudioSourceTests: XCTestCase {
         }
     }
 
+    /// A 5.1 file: each channel holds one steady value, so that the mix can be told from the sum.
+    func testSixChannelsAreMixedDownToTwo() throws {
+        let levels: [Int16] = [3_276, 6_553, 9_830, 13_107, 1_638, 1_966]   // L R C LFE Ls Rs
+        let count = 8_000
+        var data = Data()
+        let dataSize = count * levels.count * 2
+        data.append(contentsOf: Array("RIFF".utf8))
+        append(UInt32(36 + dataSize), to: &data)
+        data.append(contentsOf: Array("WAVE".utf8))
+        data.append(contentsOf: Array("fmt ".utf8))
+        append(UInt32(16), to: &data)
+        append(UInt16(1), to: &data)
+        append(UInt16(levels.count), to: &data)
+        append(UInt32(rate), to: &data)
+        append(UInt32(rate * levels.count * 2), to: &data)
+        append(UInt16(levels.count * 2), to: &data)
+        append(UInt16(16), to: &data)
+        data.append(contentsOf: Array("data".utf8))
+        append(UInt32(dataSize), to: &data)
+        for _ in 0..<count { for level in levels { append(UInt16(bitPattern: level), to: &data) } }
+        let source = try AudioSource(url: try write(data, named: "surround.wav"))
+        XCTAssertEqual(source.channels, 2)
+        XCTAssertEqual(source.frames, Int64(count))
+        try source.seek(to: 1_000)
+        let got = try read(source, 4_096)
+        XCTAssertEqual(got.left.count, 4_096)
+        // Left, the centre and the left surround 3 dB down, no bass channel; the whole brought down
+        // by what the loudest side could add up to.
+        let value = levels.map { Float($0) / 32_768 }
+        let whole: Float = 1 + 0.7071 + 0.7071
+        let left = (value[0] + 0.7071 * value[2] + 0.7071 * value[4]) / whole
+        let right = (value[1] + 0.7071 * value[2] + 0.7071 * value[5]) / whole
+        for frame in [0, 1, 2_000, 4_095] {
+            XCTAssertEqual(got.left[frame], left, accuracy: 0.000_1)
+            XCTAssertEqual(got.right[frame], right, accuracy: 0.000_1)
+        }
+    }
+
+    func testTheMixNeverAddsUpToMoreThanOne() {
+        let gains = AudioSource.downmix(labels: [kAudioChannelLabel_Left, kAudioChannelLabel_Right, kAudioChannelLabel_Center,
+                                                 kAudioChannelLabel_LFEScreen, kAudioChannelLabel_LeftSurround, kAudioChannelLabel_RightSurround,
+                                                 kAudioChannelLabel_RearSurroundLeft, kAudioChannelLabel_RearSurroundRight])
+        XCTAssertEqual(gains.count, 8)
+        XCTAssertLessThanOrEqual(gains.reduce(0) { $0 + $1.left }, 1.000_1)
+        XCTAssertLessThanOrEqual(gains.reduce(0) { $0 + $1.right }, 1.000_1)
+        XCTAssertEqual(gains[3].left, 0)
+        XCTAssertEqual(gains[0].right, 0)
+    }
+
     func testSomethingThatIsNotSoundThrows() throws {
         var garbage = Data("this is not a sound file".utf8)
         garbage.append(Data(repeating: 0, count: 64))

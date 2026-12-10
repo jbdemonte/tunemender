@@ -852,6 +852,58 @@ struct ContentView: View {
                 for end in typed.indices {
                     await move("typed '\(typed[...end])'") { store.search = String(typed[...end]) }
                 }
+                // The results left alone, then scrolled as a wheel does: what they cost while nothing is typed.
+                @MainActor func scroll(_ what: String) async {
+                    func views(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(views) }
+                    let all = NSApp.windows.compactMap(\.contentView).flatMap(views)
+                    guard let pane = all.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else { return }
+                    Measure.shared.reset()
+                    for step in 0..<150 {
+                        let far = max(0, (pane.documentView?.frame.height ?? 0) - pane.contentView.bounds.height)
+                        let y = min(far, CGFloat(step < 75 ? step : 150 - step) * 30)
+                        pane.contentView.scroll(to: NSPoint(x: 0, y: y))
+                        pane.reflectScrolledClipView(pane.contentView)
+                        try? await Task.sleep(nanoseconds: 16_000_000)
+                    }
+                    print("CHURN \(what): " + Measure.shared.report(over: 2.4)); fflush(stdout)
+                }
+                // The same with the events of a real wheel, the pointer said to be over the results (it is
+                // not moved): what hovering and the scrolling of AppKit add.
+                @MainActor func wheel(_ what: String) async {
+                    func views(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(views) }
+                    let all = NSApp.windows.compactMap(\.contentView).flatMap(views)
+                    guard let pane = all.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }),
+                          let window = pane.window, let screen = NSScreen.screens.first else { return }
+                    let inWindow = pane.convert(NSPoint(x: pane.bounds.midX, y: pane.bounds.midY), to: nil)
+                    let onScreen = window.convertPoint(toScreen: inWindow)
+                    let place = CGPoint(x: onScreen.x, y: screen.frame.maxY - onScreen.y)
+                    let from = pane.contentView.bounds.origin.y
+                    if let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: place, mouseButton: .left) {
+                        move.postToPid(getpid())
+                    }
+                    Measure.shared.reset()
+                    for step in 0..<200 {
+                        if let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: step < 100 ? -24 : 24, wheel2: 0, wheel3: 0) {
+                            event.location = place
+                            event.postToPid(getpid())
+                        }
+                        try? await Task.sleep(nanoseconds: 12_000_000)
+                    }
+                    print("CHURN \(what) (moved \(Int(pane.contentView.bounds.origin.y - from)), \(Int(from))): " + Measure.shared.report(over: 2.4)); fflush(stdout)
+                }
+                if let held = environment["TUNEMENDER_HELD"] {
+                    await move("search '\(held)'") { store.search = held }
+                    await move("search held") {}
+                    await move("search held") {}
+                    await scroll("results scrolled")
+                    await scroll("results scrolled again")
+                    await wheel("results wheeled")
+                    await wheel("results wheeled again")
+                    await move("search emptied") { store.search = "" }
+                    await scroll("grid scrolled")
+                    await scroll("grid scrolled again")
+                    exit(0)
+                }
                 await move("search emptied") { store.search = "" }
                 await move("an album opened") { store.openAlbum = albums.dropFirst(5).first?.id }
                 await move("back to the grid") { store.openAlbum = nil }
