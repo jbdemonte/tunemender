@@ -1694,6 +1694,8 @@ final class Booth: ObservableObject, LiveSound {
 
     private func sleep() {
         wanted = false
+        // A track that never came onto its deck leaves the player its own level.
+        if carried != nil { carried = nil; model?.player.followBooth(1) }
         timer?.invalidate(); timer = nil
         audio.stop()
         audio.stopVoice()
@@ -1912,13 +1914,21 @@ final class Booth: ObservableObject, LiveSound {
 
         // The track of the player is on deck A: it takes over where the player is, and the player stops.
         if let waiting = carried, let player = model?.player {
-            if player.current?.url != waiting.url { carried = nil }
-            else if states[0].loaded, !decks[0].loading || states[0].buffered > player.currentTime + 4 {
+            if player.current?.url != waiting.url {
+                carried = nil
+                player.followBooth(1)
+            } else if states[0].loaded, !decks[0].loading || states[0].buffered > player.currentTime + 4 {
                 engine.seek(0, to: player.currentTime)
                 if waiting.wasPlaying { decks[0].play(atSpeed: true) }
                 carried = nil
                 // The queue of the player is still there, in pause, when the Player page is come back to.
                 player.giveWay()
+                // Only once it is silent does the player get its own level back.
+                player.followBooth(1)
+            } else {
+                // The deck is still reading the track and the sound is still the player's: the fader of
+                // deck A and the crossfader already turn it, as they will turn the deck.
+                player.followBooth(through(decks[0]))
             }
         }
 

@@ -27,6 +27,12 @@ enum DebugScript {
             let player = model.player, lists = model.playlists
             func album(_ title: String) -> LibraryAlbum? { model.library.albums.first { $0.title.localizedCaseInsensitiveContains(title) } }
             switch name {
+            case "booth.open": model.booth.open()
+            case "booth.fader":
+                // "booth.fader:0,25": the fader of a deck (0 is A), in hundredths.
+                if numbers.count == 2, model.booth.decks.indices.contains(numbers[0]) { model.booth.decks[numbers[0]].fader = Float(numbers[1]) / 100 }
+            case "booth.print":
+                print("DO booth " + model.booth.decks.map { "\($0.letter) \($0.title) playing \($0.playing) fader \($0.fader)" }.joined(separator: " | ") + " player \(player.isPlaying)")
             case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
             case "listen": if let found = album(value) { player.play(in: found, cover: model.library.image(found.coverHash)) }
             case "pause": if player.isPlaying { player.toggle() }

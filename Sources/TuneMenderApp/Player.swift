@@ -102,6 +102,21 @@ final class Player: NSObject, ObservableObject {
     private var audioGain: Float = 1
     /// What the sleep timer leaves of the volume: 1 until its last 20 seconds.
     private var sleepFactor: Float = 1
+    /// The level deck A asks for while the booth is still reading the track the player plays: the
+    /// fader of the deck is already the one of the sound heard. 1 the rest of the time.
+    private var boothFactor: Float = 1
+
+    /// The booth takes the track over: until its deck has it, the fader of that deck turns the player.
+    func followBooth(_ factor: Float) {
+        let wanted = min(1, max(0, factor))
+        guard wanted != boothFactor else { return }
+        boothFactor = wanted
+        audio?.volume = level(audioGain)
+        if var ready = upcoming {
+            ready.player.volume = level(ready.gain)
+            upcoming = ready
+        }
+    }
     /// The track that fades out under the one that plays.
     private var leaving: PlayerVoice?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
@@ -1125,7 +1140,7 @@ final class Player: NSObject, ObservableObject {
     /// What a player sounds at: the volume chosen, corrected by the factor of its track, lowered
     /// by the sleep timer, or silence for a screen capture.
     private func level(_ gain: Float) -> Float {
-        (hushed ? 0 : volume * gain) * sleepFactor
+        (hushed ? 0 : volume * gain) * sleepFactor * boothFactor
     }
 
     /// The correction to give a track, from what is already read: none when the setting is off.
