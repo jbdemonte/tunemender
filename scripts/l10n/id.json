@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "Profil lain menjadi profil yang digunakan.",
   "Artist": "Artis",
   "Artist (empty for a compilation)": "Artis (kosongkan untuk kompilasi)",
-  "Artist, album, track or genre": "Artis, album, lagu, atau genre",
   "Artists": "Artis",
   "At each track": "Di setiap lagu",
   "Back": "Kembali",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "Simpan setelan ini untuk album ini",
   "Album setting": "Setelan album",
   "Gentle": "Lembut",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Membawa sedikit dari tiap sisi ke sisi lainnya, seperti pengeras suara. Untuk rekaman lama dengan instrumen jauh di kiri atau kanan."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Membawa sedikit dari tiap sisi ke sisi lainnya, seperti pengeras suara. Untuk rekaman lama dengan instrumen jauh di kiri atau kanan.",
+  "Years": "Tahun",
+  "No year": "Tanpa tahun",
+  "%@s": "tahun %@-an",
+  "All years": "Semua tahun",
+  "Folders": "Folder",
+  "All folders": "Semua folder",
+  "Composers": "Komposer",
+  "All composers": "Semua komposer",
+  "Artist, album, track, genre or composer": "Artis, album, lagu, genre, atau komposer",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Komposer muncul saat koleksi dibaca ulang. “Baca ulang semuanya” menampilkan semuanya sekaligus.",
+  "No composer is written in the files of this collection.": "Tidak ada komposer yang tertulis di file koleksi ini.",
+  "Read everything again": "Baca ulang semuanya"
  }
 }

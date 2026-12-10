@@ -273,7 +273,6 @@
   "Another profile becomes the one in use.": "Alt profil devine cel folosit.",
   "Artist": "Artist",
   "Artist (empty for a compilation)": "Artist (gol pentru o compilație)",
-  "Artist, album, track or genre": "Artist, album, piesă sau gen",
   "Artists": "Artiști",
   "At each track": "La fiecare piesă",
   "Back": "Înapoi",
@@ -1580,6 +1579,18 @@
   "Keep this setting for this album": "Păstrează acest reglaj pentru acest album",
   "Album setting": "Reglajul albumului",
   "Gentle": "Ușor",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Aduce puțin din fiecare parte în cealaltă, cum fac boxele. Pentru discuri vechi cu instrumente complet în stânga sau în dreapta."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Aduce puțin din fiecare parte în cealaltă, cum fac boxele. Pentru discuri vechi cu instrumente complet în stânga sau în dreapta.",
+  "Years": "Ani",
+  "No year": "Fără an",
+  "%@s": "anii %@",
+  "All years": "Toți anii",
+  "Folders": "Foldere",
+  "All folders": "Toate folderele",
+  "Composers": "Compozitori",
+  "All composers": "Toți compozitorii",
+  "Artist, album, track, genre or composer": "Artist, album, piesă, gen sau compozitor",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Compozitorii apar pe măsură ce colecția este recitită. “Recitește tot” îi aduce pe toți deodată.",
+  "No composer is written in the files of this collection.": "Niciun compozitor nu este scris în fișierele acestei colecții.",
+  "Read everything again": "Recitește tot"
  }
 }

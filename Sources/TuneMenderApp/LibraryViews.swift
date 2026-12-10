@@ -54,15 +54,35 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// The decade opened in the "Years" view; `noYear` is the entry without a year.
+enum LibraryYearFilter: Equatable, Identifiable {
+    case decade(Int)
+    case noYear
+
+    var id: String { self.decadeValue.map { String($0) } ?? "none" }
+
+    var decadeValue: Int? {
+        if case .decade(let value) = self { return value }
+        return nil
+    }
+
+    init(_ decade: Int?) {
+        if let decade { self = .decade(decade) } else { self = .noYear }
+    }
+}
+
 /// How the collection is browsed.
 enum LibraryMode: String, CaseIterable, Identifiable {
-    case albums, artists, genres
+    case albums, artists, genres, years, folders, composers
     var id: String { rawValue }
     var label: String {
         switch self {
         case .albums: return L("Albums")
         case .artists: return L("Artists")
         case .genres: return L("Genres")
+        case .years: return L("Years")
+        case .folders: return L("Folders")
+        case .composers: return L("Composers")
         }
     }
     var icon: String {
@@ -70,6 +90,9 @@ enum LibraryMode: String, CaseIterable, Identifiable {
         case .albums: return "square.grid.2x2"
         case .artists: return "person.2"
         case .genres: return "guitars"
+        case .years: return "calendar"
+        case .folders: return "folder"
+        case .composers: return "music.quarternote.3"
         }
     }
 }
@@ -140,12 +163,24 @@ final class LibraryStore: ObservableObject {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "libraryMode") }
     }
     @Published private(set) var artists: [LibraryArtist] = []
+    /// The decades of the collection, the most recent first, then those without a year.
+    @Published private(set) var decades: [LibraryDecade] = []
+    /// The folders of each place of the collection.
+    @Published private(set) var folderTrees: [LibraryFolders.Tree] = []
+    /// Composers with at least one album, by name.
+    @Published private(set) var composers: [LibraryComposer] = []
     private(set) var searchIndex = LibrarySearchIndex()
     /// Artist whose page is open.
     @Published var openArtist: String?
     /// Only the albums of this family of genres, and of this precise genre.
     @Published var genreFilter: String? { didSet { if genreFilter != oldValue { detailFilter = nil } } }
     @Published var detailFilter: String?
+    /// Decade whose page is open, in the "Years" view.
+    @Published var decadeFilter: LibraryYearFilter?
+    /// Folder whose page is open, in the "Folders" view.
+    @Published var folderFilter: String?
+    /// Composer whose page is open, in the "Composers" view.
+    @Published var composerFilter: String?
     /// Genres chosen by hand, by album.
     @Published private(set) var manualGenres = (UserDefaults.standard.dictionary(forKey: "libraryGenres") as? [String: String] ?? [:])
         .mapValues { $0.isEmpty ? $0 : Genres.shown($0) }
@@ -184,6 +219,9 @@ final class LibraryStore: ObservableObject {
         mode = .albums
         filter = .all
         genreFilter = nil
+        decadeFilter = nil
+        folderFilter = nil
+        composerFilter = nil
         sourceFilter = nil
         pointedAlbum = album.id
         Task { [weak self] in
@@ -748,12 +786,29 @@ final class LibraryStore: ObservableObject {
         if changed || regrouped != nil { albums = list }
     }
 
+    /// The folders of the collection, from the paths its albums already have.
+    private func foldersNow() -> [LibraryFolders.Tree] {
+        guard let loadedID, let library = libraries.first(where: { $0.id == loadedID }) else { return [] }
+        let places = roots(of: library)
+        let list = sources(of: library).compactMap { source -> LibraryFolders.Source? in
+            guard let root = places[source.id] else { return nil }
+            return LibraryFolders.Source(id: source.id.uuidString, name: source.label, path: root.path)
+        }
+        return LibraryFolders.tree(albums: albums, sources: list)
+    }
+
     /// `ready`: the albums already grouped from these tracks, behind the window.
     private func regroup(ready: [LibraryAlbum]? = nil) {
         var list = ready ?? LibraryGrouper.albums(from: tracks, overrides: overrides)
         if ready == nil { Genres.assign(&list, manual: manualGenres) }
         applyOnlineCovers(to: list)
         artists = LibraryBrowse.artists(from: albums)
+        decades = LibraryBrowse.decades(from: albums)
+        if let decadeFilter, !decades.contains(where: { $0.decade == decadeFilter.decadeValue }) { self.decadeFilter = nil }
+        folderTrees = foldersNow()
+        if let folderFilter, LibraryFolders.folder(at: folderFilter, in: folderTrees) == nil { self.folderFilter = nil }
+        composers = LibraryBrowse.composers(from: albums)
+        if let composerFilter, !composers.contains(where: { $0.id == composerFilter }) { self.composerFilter = nil }
         searchIndex = LibrarySearchIndex(albums: albums, artists: artists)
         needsGenres = tracks.contains { $0.genre == nil }
         // What the sidebar says of this collection, also while another one is shown.
@@ -790,7 +845,19 @@ final class LibraryStore: ObservableObject {
         case "artist": openArtist = artists.first { $0.name.localizedCaseInsensitiveContains(parts[1]) }?.id
         case "search": search = parts[1]
         case "genre": mode = .genres; genreFilter = parts[1]
-        case "mode": mode = parts[1] == "artists" ? .artists : .genres
+        case "years": mode = .years; decadeFilter = LibraryYearFilter(Int(parts[1]))
+        case "folder": mode = .folders; folderFilter = parts[1]
+        case "composer": mode = .composers; composerFilter = parts[1]
+        case "mode":
+            switch parts[1] {
+            case "albums": mode = .albums
+            case "artists": mode = .artists
+            case "genres": mode = .genres
+            case "years": mode = .years
+            case "folders": mode = .folders
+            case "composers": mode = .composers
+            default: mode = .genres
+            }
         case "places": model?.editedCollection = active?.id
         case "listen":
             // "listen:Discovery": plays that album of the collection, the grid staying shown.
@@ -868,8 +935,22 @@ final class LibraryStore: ObservableObject {
         refresh(.folder(folder))
     }
 
-    /// Walks the folders again; only new or changed files are read.
-    func refresh(_ scope: RefreshScope = .all) {
+    /// Reads every file once more, to find the tags an older index did not keep, such as the composers.
+    /// True once every file of the collection shown has been read again by this version.
+    var readEverythingAgain: Bool {
+        guard let id = activeID else { return false }
+        return UserDefaults.standard.bool(forKey: "libraryReadAgain-\(id)")
+    }
+
+    func readAgain() {
+        if let id = activeID { UserDefaults.standard.set(true, forKey: "libraryReadAgain-\(id)") }
+        objectWillChange.send()
+        refresh(.all, again: true)
+    }
+
+    /// Walks the folders again; only new or changed files are read. `again`: every file is read,
+    /// to find what an older index did not keep.
+    func refresh(_ scope: RefreshScope = .all, again: Bool = false) {
         guard let model, let library = active else { return }
         // Asked of the disk again: a folder may have come back since the volumes last changed.
         rootCache.removeAll()
@@ -888,11 +969,12 @@ final class LibraryStore: ObservableObject {
         // What is outside the folders walked is left as it is known.
         let prefixes = folders.map { MusicSource.slashed($0.path) }
         let whole = scope == .all
-        let known = whole ? tracks : tracks.filter { track in prefixes.contains { track.path.hasPrefix($0) } }
+        let known = again ? [] : (whole ? tracks : tracks.filter { track in prefixes.contains { track.path.hasPrefix($0) } })
         let shownBefore = tracks
         // A folder inside a location that is there: found empty, its music is gone for good.
         let trustsEmpty: Bool = { if case .folder = scope { return true } else { return false } }()
         let first = tracks.isEmpty
+        let reading = first || again
         let name: String = {
             switch scope {
             case .all: return library.name
@@ -902,7 +984,7 @@ final class LibraryStore: ObservableObject {
         }()
         model.reading.status = nil
         defer { model.progress?.library = LibraryIndex.Status(); model.progress?.libraryName = name }
-        model.run(first ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, place: .collection, work: { _, flag in
+        model.run(reading ? L("Reading “%@”…", "\(name)") : L("Refreshing “%@”…", "\(name)"), keepsPlaying: true, place: .collection, work: { _, flag in
             LibraryIndex.refresh(folders: folders, known: known, trustsEmpty: trustsEmpty, status: { status in
                 Task { @MainActor in
                     // A late message must not bring back an earlier stage.
@@ -939,9 +1021,9 @@ final class LibraryStore: ObservableObject {
             } else if result.cancelled { lines.append(L("Reading interrupted: “Refresh” will resume where it stopped.")) }
             let toCheck = self.albums.filter { !$0.isSure }.count
             if toCheck > 0 { lines.append(counted(toCheck, "album to check", "albums to check") + L(": see the “To check” filter.")) }
-            let title = first ? L("Collection read") : (whole ? L("Collection up to date") : L("“%@” up to date", "\(name)"))
+            let title = reading ? L("Collection read") : (whole ? L("Collection up to date") : L("“%@” up to date", "\(name)"))
             let message = counted(self.albums.count, "album", "albums") + ", " + counted(all.count, "track", "tracks")
-                + (first ? "." : " · " + counted(after.subtracting(before).count, "new file", "new files")
+                + (reading ? "." : " · " + counted(after.subtracting(before).count, "new file", "new files")
                    + ", " + counted(before.subtracting(after).count, "gone", "gone") + ".")
             // Nothing to read into: a notice is enough.
             if result.cancelled || !result.unreachable.isEmpty { model.report = ReportSheet(title: title, message: message, lines: lines, kind: .warning) }
@@ -1401,13 +1483,19 @@ struct LibraryBrowser: View {
                     }
                 } else if store.mode == .artists {
                     FilterTab(title: L("All artists"), count: store.artists.count, selected: true) {}
-                } else {
+                } else if store.mode == .genres {
                     FilterTab(title: L("All genres"), count: Set(store.albums.map(\.genre)).count, selected: true) {}
+                } else if store.mode == .years {
+                    FilterTab(title: L("All years"), count: store.decades.count, selected: true) {}
+                } else if store.mode == .folders {
+                    FilterTab(title: L("All folders"), count: store.folderTrees.reduce(0) { $0 + $1.folders.count }, selected: true) {}
+                } else {
+                    FilterTab(title: L("All composers"), count: store.composers.count, selected: true) {}
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     if store.mode == .albums, !searching { narrowing }
-                    SearchField(text: $store.search, prompt: L("Artist, album, track or genre"))
+                    SearchField(text: $store.search, prompt: L("Artist, album, track, genre or composer"))
                         .frame(maxWidth: 280)
                     if store.mode == .albums, !searching {
                         PopMenu(items: LibrarySort.allCases.map { sort in
@@ -1542,6 +1630,12 @@ struct LibraryBrowser: View {
                 LibraryArtistsGrid()
             } else if store.mode == .genres {
                 LibraryGenresGrid()
+            } else if store.mode == .years {
+                LibraryYearsGrid()
+            } else if store.mode == .folders {
+                LibraryFoldersGrid()
+            } else if store.mode == .composers {
+                LibraryComposersGrid()
             } else {
                 grid(albums, onCard: onCard)
             }
@@ -1675,9 +1769,18 @@ struct LibraryAlbumPage: View {
     private var navigation: some View {
         let list = store.visible(onCard: store.onCard)
         let index = list.firstIndex { $0.id == album.id }
+        let filterTitle: String? = {
+            switch store.mode {
+            case .genres: return store.genreFilter
+            case .years: return store.decadeFilter.map { LibraryBrowse.decadeName($0.decadeValue) }
+            case .folders: return store.folderFilter.flatMap { LibraryFolders.folder(at: $0, in: store.folderTrees)?.name }
+            case .composers: return store.composerFilter.flatMap { key in store.composers.first { $0.id == key }?.name }
+            default: return nil
+            }
+        }()
         return HStack(spacing: 8) {
             BackLink(title: store.openArtist.flatMap { id in store.artists.first { $0.id == id }?.name }
-                     ?? (store.mode == .genres ? store.genreFilter : nil) ?? L("Albums")) {
+                     ?? filterTitle ?? L("Albums")) {
                 // Escape first drops the choice, then goes back; a click on the arrow goes back at once.
                 if chosen.ids.isEmpty || NSApp.currentEvent?.type != .keyDown { store.openAlbum = nil } else { chosen = PlayerSelection() }
             }

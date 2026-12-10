@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "โปรไฟล์อื่นจะกลายเป็นโปรไฟล์ที่ใช้งาน",
   "Artist": "ศิลปิน",
   "Artist (empty for a compilation)": "ศิลปิน (เว้นว่างสำหรับอัลบั้มรวมเพลง)",
-  "Artist, album, track or genre": "ศิลปิน อัลบั้ม เพลง หรือประเภท",
   "Artists": "ศิลปิน",
   "At each track": "ทุกเพลง",
   "Back": "กลับ",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "เก็บการตั้งค่านี้ไว้สำหรับอัลบั้มนี้",
   "Album setting": "การตั้งค่าของอัลบั้ม",
   "Gentle": "นุ่มนวล",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "นำเสียงของแต่ละข้างไปผสมอีกข้างเล็กน้อยเหมือนลำโพง เหมาะกับแผ่นเก่าที่เครื่องดนตรีอยู่ซ้ายสุดหรือขวาสุด"
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "นำเสียงของแต่ละข้างไปผสมอีกข้างเล็กน้อยเหมือนลำโพง เหมาะกับแผ่นเก่าที่เครื่องดนตรีอยู่ซ้ายสุดหรือขวาสุด",
+  "Years": "ปี",
+  "No year": "ไม่มีปี",
+  "%@s": "ทศวรรษ %@",
+  "All years": "ทุกปี",
+  "Folders": "โฟลเดอร์",
+  "All folders": "โฟลเดอร์ทั้งหมด",
+  "Composers": "นักแต่งเพลง",
+  "All composers": "นักแต่งเพลงทั้งหมด",
+  "Artist, album, track, genre or composer": "ศิลปิน อัลบั้ม เพลง ประเภท หรือนักแต่งเพลง",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "นักแต่งเพลงจะแสดงขึ้นเรื่อย ๆ เมื่ออ่านคอลเลกชันอีกครั้ง “อ่านทั้งหมดอีกครั้ง” จะนำมาทั้งหมดในครั้งเดียว",
+  "No composer is written in the files of this collection.": "ไม่มีนักแต่งเพลงที่บันทึกไว้ในไฟล์ของคอลเลกชันนี้",
+  "Read everything again": "อ่านทั้งหมดอีกครั้ง"
  }
 }

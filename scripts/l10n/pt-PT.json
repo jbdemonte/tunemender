@@ -242,7 +242,6 @@
   "Another profile becomes the one in use.": "Outro perfil passa a ser o utilizado.",
   "Artist": "Artista",
   "Artist (empty for a compilation)": "Artista (vazio para uma compilação)",
-  "Artist, album, track or genre": "Artista, álbum, faixa ou género",
   "Artists": "Artistas",
   "At each track": "Em cada faixa",
   "Back": "Retroceder",
@@ -1549,6 +1548,18 @@
   "Keep this setting for this album": "Manter este ajuste para este álbum",
   "Album setting": "Ajuste do álbum",
   "Gentle": "Suave",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Leva um pouco de cada lado para o outro, como fazem as colunas. Para discos antigos com instrumentos muito à esquerda ou à direita."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Leva um pouco de cada lado para o outro, como fazem as colunas. Para discos antigos com instrumentos muito à esquerda ou à direita.",
+  "Years": "Anos",
+  "No year": "Sem ano",
+  "%@s": "anos %@",
+  "All years": "Todos os anos",
+  "Folders": "Pastas",
+  "All folders": "Todas as pastas",
+  "Composers": "Compositores",
+  "All composers": "Todos os compositores",
+  "Artist, album, track, genre or composer": "Artista, álbum, faixa, género ou compositor",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Os compositores aparecem à medida que a coleção é lida novamente. “Ler tudo novamente” reúne-os todos de uma vez.",
+  "No composer is written in the files of this collection.": "Nenhum compositor está gravado nos ficheiros desta coleção.",
+  "Read everything again": "Ler tudo novamente"
  }
 }

@@ -898,6 +898,9 @@ struct ContentView: View {
                 await move("nothing, a track playing") {}
                 await move("artists") { store.mode = LibraryMode.allCases[1] }
                 await move("genres") { store.mode = LibraryMode.allCases[2] }
+                await move("years") { store.mode = LibraryMode.allCases[3] }
+                await move("folders") { store.mode = LibraryMode.allCases[4] }
+                await move("composers") { store.mode = LibraryMode.allCases[5] }
                 await move("albums") { store.mode = LibraryMode.allCases[0] }
                 await move("search for 'a'") { store.search = "a" }
                 await move("search for 'love'") { store.search = "love" }
@@ -1042,6 +1045,9 @@ struct ContentView: View {
                 case "artist": model.library.openArtist = model.library.artists.first?.id
                 case "artists": model.library.mode = .artists
                 case "genres": model.library.mode = .genres
+                case "years": model.library.mode = .years
+                case "folders": model.library.mode = .folders
+                case "composers": model.library.mode = .composers
                 case "player": model.player.visual.queueShown = true
                 default: break
                 }
@@ -1165,6 +1171,15 @@ struct ContentView: View {
                     LibraryArtistPage(artist: artist).id(artist.id)
                 } else if library.mode == .genres, library.search.isEmpty, let genre = library.genreFilter {
                     LibraryGenrePage(genre: genre).id(genre)
+                } else if library.mode == .years, library.search.isEmpty, let decade = library.decadeFilter,
+                          library.decades.contains(where: { $0.decade == decade.decadeValue }) {
+                    LibraryDecadePage(choice: decade).id(decade.id)
+                } else if library.mode == .folders, library.search.isEmpty, let path = library.folderFilter,
+                          LibraryFolders.folder(at: path, in: library.folderTrees) != nil {
+                    LibraryFolderPage(path: path).id(path)
+                } else if library.mode == .composers, library.search.isEmpty, let composer = library.composerFilter,
+                          library.composers.contains(where: { $0.id == composer }) {
+                    LibraryComposerPage(composer: composer).id(composer)
                 } else {
                     LibraryBrowser(library: active)
                 }

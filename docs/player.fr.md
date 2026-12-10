@@ -4,7 +4,7 @@ Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La f
 
 ## Lancer l'écoute
 
-- Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
+- Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre, une décennie, un dossier ou un compositeur, ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
 - **Lire ensuite** et **Ajouter à la file d'attente**, dans le menu d'un album ou d'un morceau, gardent ce qui joue.
 - Glissez des morceaux ou des albums vers la colonne de la file. Un trait indique où ils seront insérés. Déposés sur le lecteur lui-même, ils jouent tout de suite.
 - Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), les playlists M3U, M3U8, PLS, XSPF, WPL et ASX, et les feuilles CUE. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
@@ -12,6 +12,14 @@ Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La f
 Les touches lecture, suivant et précédent du clavier et les boutons d'un casque commandent le lecteur. Le Centre de contrôle montre le morceau, sa pochette et sa position.
 
 macOS ne sait pas décoder Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 ni l'audio Matroska. ffmpeg les décode pendant la lecture : rien n'est copié sur le disque et le morceau démarre tout de suite. Sans ffmpeg, ces morceaux restent grisés dans la file. Tous font partie de la collection, comme WAV, AIFF, CAF, AAC et M4B, que macOS lit lui-même.
+
+## La collection
+
+La collection se parcourt de six façons, avec les mêmes gestes : **Albums**, **Artistes**, **Genres**, **Années**, **Dossiers** et **Compositeurs**. Cliquez sur une famille, une décennie, un dossier ou un compositeur pour voir ses albums, puis sur un album pour voir ses morceaux ; la flèche de retour remonte d'un niveau.
+
+- **Années** range les albums par décennie, la plus récente d'abord, et ceux dont l'année est inconnue sous **Sans année**.
+- **Dossiers** suit l'arborescence du disque, telle qu'elle est, pour chaque emplacement de la collection ; un dossier qui n'a qu'un sous-dossier et aucun album est montré avec lui (« Rock / 70s »).
+- **Compositeurs** lit l'étiquette `COMPOSER` ; une étiquette nommant plusieurs compositeurs (« Bach ; Mozart », « Bach / Mozart ») compte pour chacun. Un index fait avant la lecture des compositeurs les montre au fil des relectures des fichiers : **Tout relire**, dans Réglages › Collection, relit toute la collection une fois et les trouve tous.
 
 ## La file
 
@@ -32,7 +40,7 @@ Les deux se lisent, se mélangent et s'envoient sur un support comme une playlis
 
 ## Les autres formats audio
 
-WAV, AIFF, AIFC, CAF, AAC et M4B sont lus par macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, l'audio Matroska, AC-3, E-AC-3, DTS, DSD (DSF et DFF), MP2, AU, AMR, Speex, Shorten et Ogg (`oga`) sont lus par ffmpeg. Tous font partie de la collection : les titres, artistes, albums, numéros, années et genres sont lus dans leurs étiquettes, et leur durée est mesurée. Les fichiers lus par ffmpeg sont interrogés une fois, hors du fil principal et quatre au plus à la fois ; un fichier inchangé n'est pas interrogé de nouveau. Un fichier Matroska qui contient de la vidéo est laissé de côté.
+WAV, AIFF, AIFC, CAF, AAC et M4B sont lus par macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, l'audio Matroska, AC-3, E-AC-3, DTS, DSD (DSF et DFF), MP2, AU, AMR, Speex, Shorten et Ogg (`oga`) sont lus par ffmpeg. Tous font partie de la collection : les titres, artistes, albums, numéros, années, genres et compositeurs sont lus dans leurs étiquettes, et leur durée est mesurée. Les fichiers lus par ffmpeg sont interrogés une fois, hors du fil principal et quatre au plus à la fois ; un fichier inchangé n'est pas interrogé de nouveau. Un fichier Matroska qui contient de la vidéo est laissé de côté.
 
 Ces formats ne s'écrivent pas : rien n'est modifié dans leurs fichiers, et les outils qui corrigent les étiquettes, les pochettes, les noms et les numéros les laissent de côté sans erreur. Envoyer un album sur un support transforme chacun d'eux en MP3. Une image posée dans le dossier (`cover.jpg`, `front.jpg`, `folder.jpg`…) sert de pochette ; une image incrustée dans un fichier lu par ffmpeg n'est pas extraite. Sans ffmpeg capable de lire le format, le morceau est quand même listé sous le nom de son fichier et sera lu quand un tel ffmpeg sera là.
 

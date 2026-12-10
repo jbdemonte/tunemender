@@ -521,6 +521,18 @@
   "Keep this setting for this album": "Keep this setting for this album",
   "Album setting": "Album setting",
   "Gentle": "Gentle",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.",
+  "Years": "Years",
+  "No year": "No year",
+  "%@s": "%@s",
+  "All years": "All years",
+  "Folders": "Folders",
+  "All folders": "All folders",
+  "Composers": "Composers",
+  "All composers": "All composers",
+  "Artist, album, track, genre or composer": "Artist, album, track, genre or composer",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Composers appear as the collection is read again. “Read everything again” brings them all at once.",
+  "No composer is written in the files of this collection.": "No composer is written in the files of this collection.",
+  "Read everything again": "Read everything again"
  }
 }

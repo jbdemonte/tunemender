@@ -181,6 +181,339 @@ struct LibraryGenresGrid: View {
     }
 }
 
+/// The decades of the collection, as the families of genres are shown.
+struct LibraryYearsGrid: View {
+    @EnvironmentObject var store: LibraryStore
+
+    var body: some View {
+        let decades = store.decades
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVGrid(columns: genreColumns, alignment: .leading, spacing: 38) {
+                    ForEach(decades) { decade in
+                        MosaicTile(hashes: [], symbol: "calendar", title: decade.name,
+                                   caption: counted(decade.count, "album", "albums"))
+                            .onTapGesture {
+                                store.decadeFilter = LibraryYearFilter(decade.decade)
+                                store.filter = .all
+                            }
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 28).padding(.top, 10)
+            }
+        }
+    }
+}
+
+/// Told while the index holds no composer.
+struct ComposersNotice: View {
+    @EnvironmentObject var store: LibraryStore
+
+    var body: some View {
+        if store.composers.isEmpty, !store.albums.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: "info.circle.fill").foregroundStyle(Color.brand)
+                // Once every file has been read again, nothing more can come: the files name no composer.
+                Text(store.readEverythingAgain
+                     ? L("No composer is written in the files of this collection.")
+                     : L("Composers appear as the collection is read again. “Read everything again” brings them all at once."))
+                    // Takes the width left and wraps. A fixed height here empties the whole window.
+                    .font(.callout).lineLimit(nil).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !store.readEverythingAgain {
+                    Button(L("Read everything again")) { store.readAgain() }
+                        .disabled(store.loading)
+                }
+            }
+            .padding(12)
+            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.horizontal, 24).padding(.bottom, 10)
+        }
+    }
+}
+
+/// The composers of the collection, as the artists are listed, without a portrait.
+struct LibraryComposersGrid: View {
+    @EnvironmentObject var store: LibraryStore
+
+    var body: some View {
+        let composers = store.composers
+        VStack(spacing: 0) {
+            ComposersNotice()
+            ScrollView {
+                LazyVGrid(columns: tileColumns, spacing: 22) {
+                    ForEach(composers) { composer in
+                        MosaicTile(hashes: [], symbol: "music.quarternote.3", title: composer.name,
+                                   caption: counted(composer.count, "album", "albums"))
+                            .onTapGesture {
+                                store.composerFilter = composer.id
+                                store.filter = .all
+                            }
+                            .modifier(AlbumsDrag(ids: composer.albums))
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+            }
+        }
+    }
+}
+
+/// The top folders of each place of the collection.
+struct LibraryFoldersGrid: View {
+    @EnvironmentObject var store: LibraryStore
+
+    private func tile(_ folder: LibraryFolders.Folder) -> some View {
+        MosaicTile(hashes: [], symbol: "folder", title: folder.name,
+                   caption: counted(folder.count, "album", "albums"))
+            .onTapGesture {
+                store.folderFilter = folder.path
+                store.filter = .all
+            }
+    }
+
+    var body: some View {
+        let trees = store.folderTrees
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 30) {
+                    ForEach(trees) { tree in
+                        VStack(alignment: .leading, spacing: 12) {
+                            if trees.count > 1 {
+                                Text(tree.sourceName).font(.title3.weight(.semibold))
+                                    .padding(.horizontal, 24)
+                            }
+                            LazyVGrid(columns: genreColumns, alignment: .leading, spacing: 34) {
+                                ForEach(tree.folders) { folder in tile(folder) }
+                            }
+                            .padding(.horizontal, 24)
+                        }
+                    }
+                }
+                .padding(.bottom, 28).padding(.top, 10)
+            }
+        }
+    }
+}
+
+/// One decade: its albums, oldest year first.
+struct LibraryDecadePage: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let choice: LibraryYearFilter
+
+    var body: some View {
+        let shown = LibraryBrowse.albums(in: choice.decadeValue, from: store.albums)
+        let onCard = store.onCard
+        let title = LibraryBrowse.decadeName(choice.decadeValue)
+        let playing = player.libraryAlbumID == "decade:" + choice.id
+        let playTitle = playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all")
+        let playIcon = playing && player.isPlaying ? "pause.fill" : "play.fill"
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    BackLink(title: title, large: true) { store.decadeFilter = nil }
+                        .keyboardShortcut(.cancelAction)
+                        .help(L("Back") + " (Esc)")
+                        .frame(minWidth: 160, alignment: .leading)
+                        .layoutPriority(1)
+                    Text([counted(shown.count, "album", "albums"), counted(shown.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
+                          AppModel.size(shown.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 12)
+                    let actionRow = HStack(spacing: 8) {
+                        Button {
+                            if playing { player.toggle() }
+                            else {
+                                player.play(tracks: shown.flatMap(\.tracks), id: "decade:" + choice.id, name: title,
+                                            cover: shown.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
+                            }
+                        } label: { Label(playTitle, systemImage: playIcon) }
+                            .help(playTitle)
+                        SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
+                        AddToButton(tracks: { shown.flatMap(\.tracks) })
+                    }
+                    .fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        actionRow
+                        actionRow.labelStyle(.iconOnly)
+                    }
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+            .overlay(alignment: .bottom) { Divider() }
+            ScrollView {
+                LazyVGrid(columns: tileColumns, spacing: 22) {
+                    ForEach(shown) { album in
+                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            .onTapGesture { store.openAlbum = album.id }
+                            .modifier(AlbumCarry(album: album))
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+            }
+        }
+    }
+}
+
+/// One folder: its subfolders first, then its own albums.
+struct LibraryFolderPage: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let path: String
+
+    private func heading(_ path: String, tree: LibraryFolders.Tree?) -> String {
+        guard let tree else { return path }
+        let base = tree.path == "/" ? "/" : tree.path + "/"
+        let relative = path == tree.path ? "" : (path.hasPrefix(base) ? String(path.dropFirst(base.count)) : path)
+        let parts = relative.split(separator: "/").map(String.init)
+        let name = parts.isEmpty ? tree.sourceName : parts.joined(separator: " / ")
+        return store.folderTrees.count > 1 && !parts.isEmpty ? tree.sourceName + " › " + name : name
+    }
+
+    var body: some View {
+        let folder = LibraryFolders.folder(at: path, in: store.folderTrees)
+        let tree = LibraryFolders.tree(containing: path, in: store.folderTrees)
+        let folders = folder?.folders ?? []
+        let direct = (folder?.albums ?? []).compactMap { store.album($0) }
+        let all = LibraryFolders.albums(under: path, from: store.albums)
+        let onCard = store.onCard
+        let title = heading(path, tree: tree)
+        let playing = player.libraryAlbumID == "folder:" + path
+        let playTitle = playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all")
+        let playIcon = playing && player.isPlaying ? "pause.fill" : "play.fill"
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    BackLink(title: title, large: true) {
+                        if let parent = LibraryFolders.parent(of: path, in: store.folderTrees) {
+                            store.folderFilter = parent.path
+                        } else {
+                            store.folderFilter = nil
+                        }
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    .help(L("Back") + " (Esc)")
+                    .frame(minWidth: 160, alignment: .leading)
+                    .layoutPriority(1)
+                    Text([counted(all.count, "album", "albums"), counted(all.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
+                          AppModel.size(all.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 12)
+                    let actionRow = HStack(spacing: 8) {
+                        Button {
+                            if playing { player.toggle() }
+                            else {
+                                player.play(tracks: all.flatMap(\.tracks), id: "folder:" + path, name: title,
+                                            cover: all.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
+                            }
+                        } label: { Label(playTitle, systemImage: playIcon) }
+                            .help(playTitle)
+                        SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(all.map(\.id), to: $0) }
+                        AddToButton(tracks: { all.flatMap(\.tracks) })
+                    }
+                    .fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        actionRow
+                        actionRow.labelStyle(.iconOnly)
+                    }
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+            .overlay(alignment: .bottom) { Divider() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    if !folders.isEmpty {
+                        LazyVGrid(columns: genreColumns, alignment: .leading, spacing: 34) {
+                            ForEach(folders) { folder in
+                                MosaicTile(hashes: [], symbol: "folder", title: folder.name,
+                                           caption: counted(folder.count, "album", "albums"))
+                                    .onTapGesture { store.folderFilter = folder.path }
+                            }
+                        }
+                    }
+                    if !direct.isEmpty {
+                        LazyVGrid(columns: tileColumns, spacing: 22) {
+                            ForEach(direct) { album in
+                                LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                                    .onTapGesture { store.openAlbum = album.id }
+                                    .modifier(AlbumCarry(album: album))
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 14)
+            }
+        }
+    }
+}
+
+/// One composer: the albums with at least one of their tracks.
+struct LibraryComposerPage: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var player: Player
+    let composer: String
+
+    var body: some View {
+        let found = store.composers.first { $0.id == composer }
+        let shown = LibraryBrowse.albums(by: composer, from: store.albums)
+        let title = found?.name ?? composer
+        let onCard = store.onCard
+        let playing = player.libraryAlbumID == "composer:" + composer
+        let playTitle = playing ? (player.isPlaying ? L("Pause") : L("Resume")) : L("Play all")
+        let playIcon = playing && player.isPlaying ? "pause.fill" : "play.fill"
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    BackLink(title: title, large: true) { store.composerFilter = nil }
+                        .keyboardShortcut(.cancelAction)
+                        .help(L("Back") + " (Esc)")
+                        .frame(minWidth: 160, alignment: .leading)
+                        .layoutPriority(1)
+                    Text([counted(shown.count, "album", "albums"), counted(shown.reduce(0) { $0 + $1.tracks.count }, "track", "tracks"),
+                          AppModel.size(shown.reduce(Int64(0)) { $0 + $1.bytes })].joined(separator: " · "))
+                        .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .padding(.leading, 6)
+                    Spacer(minLength: 12)
+                    let actionRow = HStack(spacing: 8) {
+                        Button {
+                            if playing { player.toggle() }
+                            else {
+                                player.play(tracks: shown.flatMap(\.tracks), id: "composer:" + composer, name: title,
+                                            cover: shown.first { !$0.coverHash.isEmpty }.flatMap { store.image($0.coverHash) })
+                            }
+                        } label: { Label(playTitle, systemImage: playIcon) }
+                            .help(playTitle)
+                        SendButton(help: L("Copy all their albums to the drive; those already there are skipped")) { store.send(shown.map(\.id), to: $0) }
+                        AddToButton(tracks: { shown.flatMap(\.tracks) })
+                    }
+                    .fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        actionRow
+                        actionRow.labelStyle(.iconOnly)
+                    }
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 18).padding(.bottom, 14)
+            .overlay(alignment: .bottom) { Divider() }
+            ScrollView {
+                LazyVGrid(columns: tileColumns, spacing: 22) {
+                    ForEach(shown) { album in
+                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            .onTapGesture { store.openAlbum = album.id }
+                            .modifier(AlbumCarry(album: album))
+                    }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 24).padding(.top, 6)
+            }
+        }
+    }
+}
+
 /// What the search field found, by kind.
 struct LibrarySearchResults: View {
     @EnvironmentObject var store: LibraryStore
@@ -476,6 +809,11 @@ struct CollectionSettings: View {
                 .pickerStyle(.inline).labelsHidden()
             } header: { Text(L("Organization")) } footer: {
                 note(L("One collection: all your music is gathered, wherever the files are; you add as many locations as you like. Separate collections: one collection per location. Changing your mind reads no file again."))
+            }
+            Section {
+                Button(L("Read everything again")) { library.readAgain() }
+                    .buttonStyle(.pill(.secondary))
+                    .disabled(library.loading || library.tracks.isEmpty)
             }
         }
     }

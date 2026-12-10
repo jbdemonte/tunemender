@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "Một hồ sơ khác sẽ trở thành hồ sơ đang dùng.",
   "Artist": "Nghệ sĩ",
   "Artist (empty for a compilation)": "Nghệ sĩ (để trống nếu là tuyển tập)",
-  "Artist, album, track or genre": "Nghệ sĩ, album, bài hát hoặc thể loại",
   "Artists": "Nghệ sĩ",
   "At each track": "Mỗi bài",
   "Back": "Quay lại",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "Giữ thiết lập này cho album này",
   "Album setting": "Thiết lập của album",
   "Gentle": "Nhẹ",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Đưa một chút âm thanh của mỗi bên sang bên kia, như loa vẫn làm. Dành cho các bản thu cũ có nhạc cụ lệch hẳn sang trái hoặc phải."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Đưa một chút âm thanh của mỗi bên sang bên kia, như loa vẫn làm. Dành cho các bản thu cũ có nhạc cụ lệch hẳn sang trái hoặc phải.",
+  "Years": "Năm",
+  "No year": "Không có năm",
+  "%@s": "Thập niên %@",
+  "All years": "Tất cả các năm",
+  "Folders": "Thư mục",
+  "All folders": "Tất cả thư mục",
+  "Composers": "Nhà soạn nhạc",
+  "All composers": "Tất cả nhà soạn nhạc",
+  "Artist, album, track, genre or composer": "Nghệ sĩ, album, bài hát, thể loại hoặc nhà soạn nhạc",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Nhà soạn nhạc xuất hiện dần khi bộ sưu tập được đọc lại. “Đọc lại tất cả” sẽ lấy tất cả cùng lúc.",
+  "No composer is written in the files of this collection.": "Không có nhà soạn nhạc nào được ghi trong các tệp của bộ sưu tập này.",
+  "Read everything again": "Đọc lại tất cả"
  }
 }

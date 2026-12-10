@@ -156,6 +156,39 @@ public struct LibraryArtist: Identifiable, Sendable, Equatable {
     public var covers: [String]
 }
 
+/// A decade of albums, or the albums whose year is unknown.
+public struct LibraryDecade: Identifiable, Sendable, Equatable {
+    /// 1970, 1980…; nil for the albums without a valid year.
+    public let decade: Int?
+    public let count: Int
+
+    public init(decade: Int?, count: Int) {
+        self.decade = decade
+        self.count = count
+    }
+
+    public var id: String { decade.map { String($0) } ?? "" }
+    /// "1970s", "No year".
+    public var name: String { LibraryBrowse.decadeName(decade) }
+}
+
+/// A composer of the collection, with the albums that have at least one of their tracks.
+public struct LibraryComposer: Identifiable, Sendable, Equatable {
+    /// The key names the composer, as `artistKey` does.
+    public let id: String
+    public var name: String
+    public var albums: [String]
+
+    public init(id: String, name: String, albums: [String]) {
+        self.id = id
+        self.name = name
+        self.albums = albums
+    }
+
+    public var key: String { id }
+    public var count: Int { albums.count }
+}
+
 public struct LibraryHit: Identifiable, Sendable {
     public var id: String { track.id }
     public let albumID: String
@@ -180,6 +213,109 @@ public enum LibraryBrowse {
 
     public static func isVarious(_ album: LibraryAlbum) -> Bool {
         album.isCompilation || album.artist.isEmpty || album.artist == LibraryGrouper.variousArtists
+    }
+
+    /// The four-digit year of an album, between 1900 and next year; nil when it has none.
+    public static func year(of album: LibraryAlbum) -> Int? {
+        let text = album.year.trimmingCharacters(in: .whitespaces)
+        let digits = text.prefix(4)
+        guard digits.count == 4, digits.allSatisfy(\.isNumber), let year = Int(digits) else { return nil }
+        let last = Calendar.current.component(.year, from: Date()) + 1
+        return year >= 1900 && year <= last ? year : nil
+    }
+
+    /// The decade of an album: 1975 → 1970.
+    public static func decade(of album: LibraryAlbum) -> Int? {
+        year(of: album).map { $0 / 10 * 10 }
+    }
+
+    /// "1970s", or "No year".
+    public static func decadeName(_ decade: Int?) -> String {
+        decade.map { L("%@s", "\($0)") } ?? L("No year")
+    }
+
+    /// The decades of the collection, the most recent first, then those without a year.
+    public static func decades(from albums: [LibraryAlbum]) -> [LibraryDecade] {
+        var counts: [Int: Int] = [:]
+        var without = 0
+        for album in albums {
+            if let decade = decade(of: album) { counts[decade, default: 0] += 1 }
+            else { without += 1 }
+        }
+        var result = counts.keys.sorted(by: >).map { LibraryDecade(decade: $0, count: counts[$0] ?? 0) }
+        if without > 0 { result.append(LibraryDecade(decade: nil, count: without)) }
+        return result
+    }
+
+    /// The albums of a decade, oldest year first, then by title. `nil` gathers those without a year.
+    public static func albums(in decade: Int?, from albums: [LibraryAlbum]) -> [LibraryAlbum] {
+        albums.filter { self.decade(of: $0) == decade }.sorted { first, second in
+            let one = year(of: first) ?? Int.max
+            let other = year(of: second) ?? Int.max
+            if one != other { return one < other }
+            let order = first.title.localizedStandardCompare(second.title)
+            return order == .orderedSame ? first.id < second.id : order == .orderedAscending
+        }
+    }
+
+    /// The names written in a composer tag: "Bach; Mozart" and "Bach / Mozart" give two.
+    public static func composerNames(_ tag: String) -> [String] {
+        tag.split(whereSeparator: { $0 == ";" || $0 == "/" })
+            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// The key of a composer, as an artist is keyed.
+    public static func composerKey(_ name: String) -> String { artistKey(name) }
+
+    /// Composers with at least one album, by name; a tag naming several counts for each.
+    public static func composers(from albums: [LibraryAlbum]) -> [LibraryComposer] {
+        var spellings: [String: [String: Int]] = [:]
+        var own: [String: [String]] = [:]
+        // The same tag comes back on every track of an album: it is split and keyed once.
+        var read: [String: [(name: String, key: String)]] = [:]
+        for album in albums {
+            var seen: Set<String> = []
+            for track in album.tracks {
+                guard let tag = track.composer, !tag.isEmpty else { continue }
+                let names: [(name: String, key: String)]
+                if let known = read[tag] { names = known }
+                else {
+                    names = composerNames(tag).map { ($0, composerKey($0)) }
+                    read[tag] = names
+                }
+                for (name, key) in names {
+                    guard !key.isEmpty, seen.insert(key).inserted else { continue }
+                    spellings[key, default: [:]][name, default: 0] += 1
+                    own[key, default: []].append(album.id)
+                }
+            }
+        }
+        return own.map { key, ids in
+            let name = spellings[key]?.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? key
+            return LibraryComposer(id: key, name: name, albums: ids)
+        }
+        .sorted { first, second in
+            let order = first.name.localizedStandardCompare(second.name)
+            return order == .orderedSame ? first.id < second.id : order == .orderedAscending
+        }
+    }
+
+    /// The albums with at least one track of the composer, by artist, year, then title.
+    public static func albums(by composer: String, from albums: [LibraryAlbum]) -> [LibraryAlbum] {
+        let key = composerKey(composer)
+        return albums.filter { album in
+            album.tracks.contains { track in
+                composerNames(track.composer ?? "").contains { composerKey($0) == key }
+            }
+        }
+        .sorted { first, second in
+            let artist = first.artist.localizedStandardCompare(second.artist)
+            if artist != .orderedSame { return artist == .orderedAscending }
+            if first.year != second.year { return first.year < second.year }
+            let title = first.title.localizedStandardCompare(second.title)
+            return title == .orderedSame ? first.id < second.id : title == .orderedAscending
+        }
     }
 
     /// Artists who have at least one album of their own, by name.
@@ -216,9 +352,13 @@ public struct LibrarySearchIndex: Sendable {
 
     public init(albums: [LibraryAlbum] = [], artists: [LibraryArtist] = []) {
         self.artists = artists.map { (LibraryGrouper.fold($0.name) + " " + $0.id, $0) }
-        self.albums = albums.map { (LibraryGrouper.fold([$0.title, $0.artist, $0.year, $0.genre, $0.genreDetail].joined(separator: " ")), $0) }
+        self.albums = albums.map { album in
+            let composers = album.tracks.compactMap(\.composer).filter { !$0.isEmpty }
+            let text = ([album.title, album.artist, album.year, album.genre, album.genreDetail] + composers).joined(separator: " ")
+            return (LibraryGrouper.fold(text), album)
+        }
         self.tracks = albums.flatMap { album in
-            album.tracks.map { (LibraryGrouper.fold($0.title + " " + $0.artist), LibraryHit(albumID: album.id, albumTitle: album.title, track: $0)) }
+            album.tracks.map { (LibraryGrouper.fold($0.title + " " + $0.artist + " " + ($0.composer ?? "")), LibraryHit(albumID: album.id, albumTitle: album.title, track: $0)) }
         }
     }
 

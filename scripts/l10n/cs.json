@@ -304,7 +304,6 @@
   "Another profile becomes the one in use.": "Jiný profil se stane používaným.",
   "Artist": "Interpret",
   "Artist (empty for a compilation)": "Interpret (u kompilace prázdné)",
-  "Artist, album, track or genre": "Interpret, album, skladba nebo žánr",
   "Artists": "Interpreti",
   "At each track": "U každé skladby",
   "Back": "Zpět",
@@ -1611,6 +1610,18 @@
   "Keep this setting for this album": "Ponechat toto nastavení pro toto album",
   "Album setting": "Nastavení alba",
   "Gentle": "Jemné",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Přimíchá trochu každé strany do druhé, jako to dělají reproduktory. Pro staré nahrávky s nástroji úplně vlevo nebo vpravo."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Přimíchá trochu každé strany do druhé, jako to dělají reproduktory. Pro staré nahrávky s nástroji úplně vlevo nebo vpravo.",
+  "Years": "Roky",
+  "No year": "Bez roku",
+  "%@s": "%@. léta",
+  "All years": "Všechny roky",
+  "Folders": "Složky",
+  "All folders": "Všechny složky",
+  "Composers": "Skladatelé",
+  "All composers": "Všichni skladatelé",
+  "Artist, album, track, genre or composer": "Interpret, album, skladba, žánr nebo skladatel",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Skladatelé se objevují při opětovném načítání sbírky. “Znovu načíst vše” je načte všechny najednou.",
+  "No composer is written in the files of this collection.": "V souborech této sbírky není zapsán žádný skladatel.",
+  "Read everything again": "Znovu načíst vše"
  }
 }

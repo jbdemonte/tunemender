@@ -304,7 +304,6 @@
   "Another profile becomes the one in use.": "Используемым становится другой профиль.",
   "Artist": "Исполнитель",
   "Artist (empty for a compilation)": "Исполнитель (для сборника оставьте пустым)",
-  "Artist, album, track or genre": "Исполнитель, альбом, трек или жанр",
   "Artists": "Исполнители",
   "At each track": "С каждым треком",
   "Back": "Назад",
@@ -1611,6 +1610,18 @@
   "Keep this setting for this album": "Сохранить эту настройку для этого альбома",
   "Album setting": "Настройка альбома",
   "Gentle": "Мягко",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Добавляет немного каждой стороны в другую, как это делают колонки. Для старых записей, где инструменты звучат только слева или справа."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Добавляет немного каждой стороны в другую, как это делают колонки. Для старых записей, где инструменты звучат только слева или справа.",
+  "Years": "Годы",
+  "No year": "Без года",
+  "%@s": "%@-е годы",
+  "All years": "Все годы",
+  "Folders": "Папки",
+  "All folders": "Все папки",
+  "Composers": "Композиторы",
+  "All composers": "Все композиторы",
+  "Artist, album, track, genre or composer": "Исполнитель, альбом, трек, жанр или композитор",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Композиторы появляются по мере повторного чтения коллекции. “Прочитать всё заново” добавит их всех сразу.",
+  "No composer is written in the files of this collection.": "В файлах этой коллекции не указан композитор.",
+  "Read everything again": "Прочитать всё заново"
  }
 }

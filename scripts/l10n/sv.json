@@ -242,7 +242,6 @@
   "Another profile becomes the one in use.": "En annan profil blir den som används.",
   "Artist": "Artist",
   "Artist (empty for a compilation)": "Artist (tom för ett samlingsalbum)",
-  "Artist, album, track or genre": "Artist, album, låt eller genre",
   "Artists": "Artister",
   "At each track": "Vid varje spår",
   "Back": "Tillbaka",
@@ -1549,6 +1548,18 @@
   "Keep this setting for this album": "Behåll den här inställningen för det här albumet",
   "Album setting": "Albuminställning",
   "Gentle": "Mild",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blandar in lite av varje sida i den andra, som högtalare gör. För gamla skivor med instrument långt till vänster eller höger."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blandar in lite av varje sida i den andra, som högtalare gör. För gamla skivor med instrument långt till vänster eller höger.",
+  "Years": "År",
+  "No year": "Inget år",
+  "%@s": "%@-talet",
+  "All years": "Alla år",
+  "Folders": "Mappar",
+  "All folders": "Alla mappar",
+  "Composers": "Kompositörer",
+  "All composers": "Alla kompositörer",
+  "Artist, album, track, genre or composer": "Artist, album, låt, genre eller kompositör",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Kompositörer visas allt eftersom samlingen läses igen. “Läs allt igen” hämtar alla på en gång.",
+  "No composer is written in the files of this collection.": "Det finns ingen kompositör i den här samlingens filer.",
+  "Read everything again": "Läs allt igen"
  }
 }

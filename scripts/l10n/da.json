@@ -242,7 +242,6 @@
   "Another profile becomes the one in use.": "En anden profil bliver den, der er i brug.",
   "Artist": "Kunstner",
   "Artist (empty for a compilation)": "Kunstner (tom for en opsamling)",
-  "Artist, album, track or genre": "Kunstner, album, nummer eller genre",
   "Artists": "Kunstnere",
   "At each track": "Ved hvert nummer",
   "Back": "Tilbage",
@@ -1549,6 +1548,18 @@
   "Keep this setting for this album": "Behold denne indstilling for dette album",
   "Album setting": "Albumindstilling",
   "Gentle": "Blid",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blander lidt af hver side ind i den anden, som højttalere gør. Til gamle plader med instrumenter helt til venstre eller højre."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Blander lidt af hver side ind i den anden, som højttalere gør. Til gamle plader med instrumenter helt til venstre eller højre.",
+  "Years": "År",
+  "No year": "Uden år",
+  "%@s": "%@'erne",
+  "All years": "Alle år",
+  "Folders": "Mapper",
+  "All folders": "Alle mapper",
+  "Composers": "Komponister",
+  "All composers": "Alle komponister",
+  "Artist, album, track, genre or composer": "Kunstner, album, nummer, genre eller komponist",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Komponister vises efterhånden, når samlingen læses igen. “Læs alt igen” henter dem alle på én gang.",
+  "No composer is written in the files of this collection.": "Der står ingen komponist i denne samlings filer.",
+  "Read everything again": "Læs alt igen"
  }
 }

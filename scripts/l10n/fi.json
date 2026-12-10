@@ -242,7 +242,6 @@
   "Another profile becomes the one in use.": "Toisesta profiilista tulee käytössä oleva.",
   "Artist": "Artisti",
   "Artist (empty for a compilation)": "Artisti (tyhjä koosteelle)",
-  "Artist, album, track or genre": "Artisti, albumi, kappale tai lajityyppi",
   "Artists": "Artistit",
   "At each track": "Joka kappaleessa",
   "Back": "Takaisin",
@@ -1549,6 +1548,18 @@
   "Keep this setting for this album": "Säilytä tämä asetus tälle albumille",
   "Album setting": "Albumin asetus",
   "Gentle": "Kevyt",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Tuo hieman kummastakin puolesta toiseen, kuten kaiuttimet tekevät. Vanhoille levyille, joissa soittimet ovat aivan vasemmalla tai oikealla."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Tuo hieman kummastakin puolesta toiseen, kuten kaiuttimet tekevät. Vanhoille levyille, joissa soittimet ovat aivan vasemmalla tai oikealla.",
+  "Years": "Vuodet",
+  "No year": "Ei vuotta",
+  "%@s": "%@-luku",
+  "All years": "Kaikki vuodet",
+  "Folders": "Kansiot",
+  "All folders": "Kaikki kansiot",
+  "Composers": "Säveltäjät",
+  "All composers": "Kaikki säveltäjät",
+  "Artist, album, track, genre or composer": "Esittäjä, albumi, kappale, lajityyppi tai säveltäjä",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Säveltäjiä ilmestyy sitä mukaa, kun kokoelma luetaan uudelleen. “Lue kaikki uudelleen” tuo ne kaikki kerralla.",
+  "No composer is written in the files of this collection.": "Tämän kokoelman tiedostoihin ei ole kirjoitettu säveltäjää.",
+  "Read everything again": "Lue kaikki uudelleen"
  }
 }

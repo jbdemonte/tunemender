@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "다른 프로필이 사용 중인 프로필이 됩니다.",
   "Artist": "아티스트",
   "Artist (empty for a compilation)": "아티스트 (컴필레이션은 비워 두기)",
-  "Artist, album, track or genre": "아티스트, 앨범, 트랙 또는 장르",
   "Artists": "아티스트",
   "At each track": "곡마다",
   "Back": "뒤로",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "이 설정을 이 앨범에 유지",
   "Album setting": "앨범 설정",
   "Gentle": "부드럽게",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "스피커처럼 각 채널의 소리를 반대쪽에 조금 섞습니다. 악기가 한쪽 끝에 치우친 옛 음반에 알맞습니다."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "스피커처럼 각 채널의 소리를 반대쪽에 조금 섞습니다. 악기가 한쪽 끝에 치우친 옛 음반에 알맞습니다.",
+  "Years": "연도",
+  "No year": "연도 없음",
+  "%@s": "%@년대",
+  "All years": "모든 연도",
+  "Folders": "폴더",
+  "All folders": "모든 폴더",
+  "Composers": "작곡가",
+  "All composers": "모든 작곡가",
+  "Artist, album, track, genre or composer": "아티스트, 앨범, 트랙, 장르 또는 작곡가",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "작곡가는 컬렉션을 다시 읽으면서 표시됩니다. “모두 다시 읽기”를 누르면 한 번에 모두 불러옵니다.",
+  "No composer is written in the files of this collection.": "이 컬렉션의 파일에는 작곡가 정보가 없습니다.",
+  "Read everything again": "모두 다시 읽기"
  }
 }

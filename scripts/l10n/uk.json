@@ -304,7 +304,6 @@
   "Another profile becomes the one in use.": "Інший профіль стає використовуваним.",
   "Artist": "Виконавець",
   "Artist (empty for a compilation)": "Виконавець (порожньо для збірки)",
-  "Artist, album, track or genre": "Виконавець, альбом, трек або жанр",
   "Artists": "Виконавці",
   "At each track": "З кожним треком",
   "Back": "Назад",
@@ -1611,6 +1610,18 @@
   "Keep this setting for this album": "Зберегти це налаштування для цього альбому",
   "Album setting": "Налаштування альбому",
   "Gentle": "М’яко",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Додає трохи кожної сторони до іншої, як це роблять колонки. Для старих записів, де інструменти звучать лише зліва або справа."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Додає трохи кожної сторони до іншої, як це роблять колонки. Для старих записів, де інструменти звучать лише зліва або справа.",
+  "Years": "Роки",
+  "No year": "Без року",
+  "%@s": "%@-ті роки",
+  "All years": "Усі роки",
+  "Folders": "Папки",
+  "All folders": "Усі папки",
+  "Composers": "Композитори",
+  "All composers": "Усі композитори",
+  "Artist, album, track, genre or composer": "Виконавець, альбом, трек, жанр або композитор",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Композитори з’являються в міру повторного читання колекції. “Прочитати все заново” додасть їх усіх одразу.",
+  "No composer is written in the files of this collection.": "У файлах цієї колекції не вказано композитора.",
+  "Read everything again": "Прочитати все заново"
  }
 }

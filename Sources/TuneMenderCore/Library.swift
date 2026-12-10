@@ -38,6 +38,9 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
     public var folderCoverHash: String
     /// The genre tag as written; nil for a file indexed before genres were read, which is read again.
     public var genre: String?
+    /// The composer tag as written; nil for an index made before composers were read. The file is not
+    /// read again for it alone: the value comes with the next reading of the file.
+    public var composer: String?
     /// A format whose tags and duration ffmpeg must read later: indexed before, read when it is there.
     public var needsProbe: Bool?
 
@@ -45,13 +48,14 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
                 album: String = "", albumArtist: String = "", trackNumber: String = "", discNumber: String = "",
                 year: String = "", compilation: Bool = false, releaseID: String = "", duration: Int = 0, bitrate: Int = 0,
                 coverHash: String = "", coverWidth: Int = 0, coverHeight: Int = 0, folderCoverHash: String = "",
-                genre: String? = "", retro: RetroTrack? = nil, cue: CueTrack? = nil, needsProbe: Bool? = nil) {
+                genre: String? = "", composer: String? = "", retro: RetroTrack? = nil, cue: CueTrack? = nil, needsProbe: Bool? = nil) {
         self.path = path; self.size = size; self.modified = modified; self.title = title; self.artist = artist
         self.album = album; self.albumArtist = albumArtist; self.trackNumber = trackNumber; self.discNumber = discNumber
         self.year = year; self.compilation = compilation; self.releaseID = releaseID; self.duration = duration
         self.bitrate = bitrate; self.coverHash = coverHash; self.coverWidth = coverWidth; self.coverHeight = coverHeight
         self.folderCoverHash = folderCoverHash
         self.genre = genre
+        self.composer = composer
         self.retro = retro
         self.cue = cue
         self.needsProbe = needsProbe
@@ -805,6 +809,7 @@ public enum LibraryIndex {
                                  releaseID: file.property("MUSICBRAINZ_ALBUMID"),
                                  duration: file.lengthMilliseconds, bitrate: file.bitrate)
         entry.genre = file.property("GENRE")
+        entry.composer = file.property("COMPOSER")
         if let picture = file.pictures().first {
             let info = ImageInspector.inspect(picture.data)
             entry.coverHash = ImageInspector.sha256(picture.data)
@@ -844,7 +849,7 @@ public enum LibraryIndex {
                              albumArtist: tag("album_artist", "albumartist"),
                              trackNumber: tag("track"), discNumber: tag("disc"),
                              year: tag("date"), duration: duration, bitrate: info.bitrate,
-                             genre: tag("genre"))]
+                             genre: tag("genre"), composer: tag("composer"))]
     }
 
     /// What AVFoundation says of a WAV, AIFF, CAF, AAC or M4B file: its duration and the tags it
@@ -861,6 +866,7 @@ public enum LibraryIndex {
                                     releaseID: file.property("MUSICBRAINZ_ALBUMID"),
                                     duration: file.lengthMilliseconds, bitrate: file.bitrate)
             item.genre = file.property("GENRE")
+            item.composer = file.property("COMPOSER")
             file.close()
             entry = item
         }

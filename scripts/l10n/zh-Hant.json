@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "另一個設定檔會成為使用中的設定檔。",
   "Artist": "演出者",
   "Artist (empty for a compilation)": "演出者（合輯請留空）",
-  "Artist, album, track or genre": "演出者、專輯、曲目或類型",
   "Artists": "演出者",
   "At each track": "每首曲目",
   "Back": "返回",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "為這張專輯保留此設定",
   "Album setting": "專輯設定",
   "Gentle": "輕柔",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "像喇叭那樣，把每一側的聲音少量混入另一側。適合樂器偏在最左或最右的老唱片。"
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "像喇叭那樣，把每一側的聲音少量混入另一側。適合樂器偏在最左或最右的老唱片。",
+  "Years": "年份",
+  "No year": "無年份",
+  "%@s": "%@年代",
+  "All years": "所有年份",
+  "Folders": "檔案夾",
+  "All folders": "所有檔案夾",
+  "Composers": "作曲家",
+  "All composers": "所有作曲家",
+  "Artist, album, track, genre or composer": "演出者、專輯、曲目、類型或作曲家",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家會隨著收藏的重新讀取陸續出現。“重新讀取全部”可一次全部讀取。",
+  "No composer is written in the files of this collection.": "此收藏的檔案中未寫入作曲家。",
+  "Read everything again": "重新讀取全部"
  }
 }

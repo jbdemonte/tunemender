@@ -242,7 +242,6 @@
   "Another profile becomes the one in use.": "Een ander profiel wordt het profiel dat in gebruik is.",
   "Artist": "Artiest",
   "Artist (empty for a compilation)": "Artiest (leeg voor een compilatie)",
-  "Artist, album, track or genre": "Artiest, album, nummer of genre",
   "Artists": "Artiesten",
   "At each track": "Bij elk nummer",
   "Back": "Terug",
@@ -1549,6 +1548,18 @@
   "Keep this setting for this album": "Deze instelling bewaren voor dit album",
   "Album setting": "Albuminstelling",
   "Gentle": "Zacht",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brengt een beetje van elke kant in de andere, zoals luidsprekers doen. Voor oude platen met instrumenten helemaal links of rechts."
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "Brengt een beetje van elke kant in de andere, zoals luidsprekers doen. Voor oude platen met instrumenten helemaal links of rechts.",
+  "Years": "Jaren",
+  "No year": "Geen jaar",
+  "%@s": "jaren %@",
+  "All years": "Alle jaren",
+  "Folders": "Mappen",
+  "All folders": "Alle mappen",
+  "Composers": "Componisten",
+  "All composers": "Alle componisten",
+  "Artist, album, track, genre or composer": "Artiest, album, nummer, genre of componist",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Componisten verschijnen naarmate de collectie opnieuw wordt gelezen. “Alles opnieuw lezen” haalt ze allemaal in één keer binnen.",
+  "No composer is written in the files of this collection.": "In de bestanden van deze collectie staat geen componist.",
+  "Read everything again": "Alles opnieuw lezen"
  }
 }

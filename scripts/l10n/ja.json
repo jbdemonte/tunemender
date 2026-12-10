@@ -211,7 +211,6 @@
   "Another profile becomes the one in use.": "別のプロファイルが使用中のプロファイルになります。",
   "Artist": "アーティスト",
   "Artist (empty for a compilation)": "アーティスト(コンピレーションの場合は空欄)",
-  "Artist, album, track or genre": "アーティスト、アルバム、トラック、またはジャンル",
   "Artists": "アーティスト",
   "At each track": "曲ごと",
   "Back": "戻る",
@@ -1518,6 +1517,18 @@
   "Keep this setting for this album": "この設定をこのアルバム用に保存",
   "Album setting": "アルバムの設定",
   "Gentle": "弱め",
-  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "スピーカーのように、左右の音を少しずつ反対側に混ぜます。楽器が左右の端に寄った古い録音向けです。"
+  "Brings a little of each side into the other, as speakers do. For old records with instruments far left or right.": "スピーカーのように、左右の音を少しずつ反対側に混ぜます。楽器が左右の端に寄った古い録音向けです。",
+  "Years": "年",
+  "No year": "年なし",
+  "%@s": "%@年代",
+  "All years": "すべての年",
+  "Folders": "フォルダ",
+  "All folders": "すべてのフォルダ",
+  "Composers": "作曲家",
+  "All composers": "すべての作曲家",
+  "Artist, album, track, genre or composer": "アーティスト、アルバム、曲、ジャンル、作曲家",
+  "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家はコレクションの再読み込みに合わせて表示されます。“すべてを再読み込み”で一度にすべて取得できます。",
+  "No composer is written in the files of this collection.": "このコレクションのファイルには作曲家が書き込まれていません。",
+  "Read everything again": "すべてを再読み込み"
  }
 }

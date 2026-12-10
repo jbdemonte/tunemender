@@ -4,7 +4,7 @@ The player sits across the bottom of the window and slides up when music starts.
 
 ## Start listening
 
-- Double-click a track, or click **Play** on an album, an artist, a genre or a playlist. **Shuffle** plays what the page shows in a random order.
+- Double-click a track, or click **Play** on an album, an artist, a genre, a decade, a folder or a composer, or a playlist. **Shuffle** plays what the page shows in a random order.
 - **Play next** and **Add to the queue**, in the menu of an album or a track, keep what is playing.
 - Drag tracks or albums to the queue column. A line marks where they will land. Dropped on the player itself, they play at once.
 - Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), M3U, M3U8, PLS, XSPF, WPL or ASX playlists, and CUE sheets. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
@@ -13,9 +13,17 @@ The play, next and previous keys of the keyboard and the buttons of a headset co
 
 macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed in the queue. Every one of them belongs to the collection, as do WAV, AIFF, CAF, AAC and M4B, which macOS reads itself.
 
+## The collection
+
+The collection is browsed six ways, with the same gestures: **Albums**, **Artists**, **Genres**, **Years**, **Folders** and **Composers**. Click a family, a decade, a folder or a composer to see its albums, then an album to see its tracks; the back arrow returns one level.
+
+- **Years** gathers the albums by decade, the most recent first, and those whose year is unknown under **No year**.
+- **Folders** follows the folders of the disk as they are laid out, for each location of the collection; a folder with one subfolder and no album of its own is shown with it ("Rock / 70s").
+- **Composers** reads the `COMPOSER` tag; a tag naming several composers ("Bach; Mozart", "Bach / Mozart") counts for each. An index made before composers were read shows them as the files are read again: **Read everything again**, in Settings › Collection, reads the whole collection once more and finds them all.
+
 ## Other audio formats
 
-WAV, AIFF, AIFC, CAF, AAC and M4B are read by macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, Matroska audio, AC-3, E-AC-3, DTS, DSD (DSF and DFF), MP2, AU, AMR, Speex, Shorten and Ogg (`oga`) are read by ffmpeg. All of them are part of the collection: titles, artists, albums, numbers, years and genres are read from their tags, and their duration is measured. Files ffmpeg reads are asked once, off the main thread and at most four at a time; an unchanged file is not asked again. A Matroska file that carries moving pictures is left out.
+WAV, AIFF, AIFC, CAF, AAC and M4B are read by macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, Matroska audio, AC-3, E-AC-3, DTS, DSD (DSF and DFF), MP2, AU, AMR, Speex, Shorten and Ogg (`oga`) are read by ffmpeg. All of them are part of the collection: titles, artists, albums, numbers, years, genres and composers are read from their tags, and their duration is measured. Files ffmpeg reads are asked once, off the main thread and at most four at a time; an unchanged file is not asked again. A Matroska file that carries moving pictures is left out.
 
 These formats are read-only: nothing is written in them, and the tools that fix tags, covers, names and numbers leave them alone without an error. Sending an album to a drive turns each of them into an MP3. A cover image lying in the folder (`cover.jpg`, `front.jpg`, `folder.jpg`…) is used; a picture embedded in a file read by ffmpeg is not extracted. Without an ffmpeg that reads the format, the track is still listed under its file name and is read again once such an ffmpeg is there.
 
