@@ -1487,6 +1487,27 @@
   "This sound cannot be copied": "Suara ini tidak dapat disalin",
   "This sound cannot be read": "Suara ini tidak dapat dibaca",
   "Transform": "Ubah",
-  "While held": "Selama ditahan"
+  "While held": "Selama ditahan",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klik sebuah perintah, lalu gerakkan tombol, penggeser, atau piringan pada pengontrol: perintah mengikutinya. Esc membatalkan.",
+  "Connected": "Terhubung",
+  "Control %@ · ch. %@": "Kontrol %@ · ch. %@",
+  "Controller": "Pengontrol",
+  "Forget every link": "Lupakan semua tautan",
+  "Learn the controller": "Pelajari pengontrol",
+  "Learn…": "Pelajari…",
+  "Load the chosen track": "Muat trek yang dipilih",
+  "Mixer": "Pencampur",
+  "Move a control on the controller…": "Gerakkan kontrol pada pengontrol…",
+  "Next track in the music": "Trek berikutnya dalam musik",
+  "No controller has been seen. Plug one in: it appears here.": "Tidak ada pengontrol yang terlihat. Colokkan satu: muncul di sini.",
+  "Not connected": "Tidak terhubung",
+  "Note %@ · ch. %@": "Nada %@ · ch. %@",
+  "Pitch bend · ch. %@": "Lengkung nada · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Colokkan pengontrol ke port USB. Pengontrol muncul di sini saat pertama kali terlihat; “Pelajari…” menautkan tombol, penggeser, dan piringannya ke perintah bilik. Tidak ada pengontrol yang disetel sebelumnya, dan tidak ada merek yang disebutkan.",
+  "Previous track in the music": "Trek sebelumnya dalam musik",
+  "Push or hold": "Tekan atau tahan",
+  "Remove the link": "Hapus tautan",
+  "Scratch": "Goresan",
+  "Use this controller": "Gunakan pengontrol ini"
  }
 }

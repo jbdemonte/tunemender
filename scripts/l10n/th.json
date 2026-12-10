@@ -1487,6 +1487,27 @@
   "This sound cannot be copied": "ไม่สามารถคัดลอกเสียงนี้ได้",
   "This sound cannot be read": "ไม่สามารถอ่านเสียงนี้ได้",
   "Transform": "แปลง",
-  "While held": "ตราบเท่าที่กดค้างไว้"
+  "While held": "ตราบเท่าที่กดค้างไว้",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "คลิกคำสั่งหนึ่งรายการ แล้วเลื่อนปุ่ม สไลเดอร์ หรือจานเสียงบนคอนโทรลเลอร์: คำสั่งจะตามมันไป กด Esc เพื่อยกเลิก",
+  "Connected": "เชื่อมต่อแล้ว",
+  "Control %@ · ch. %@": "ตัวควบคุม %@ · ch. %@",
+  "Controller": "คอนโทรลเลอร์",
+  "Forget every link": "ลืมลิงก์ทั้งหมด",
+  "Learn the controller": "เรียนรู้คอนโทรลเลอร์",
+  "Learn…": "เรียนรู้…",
+  "Load the chosen track": "โหลดแทร็กที่เลือก",
+  "Mixer": "มิกเซอร์",
+  "Move a control on the controller…": "เลื่อนตัวควบคุมบนคอนโทรลเลอร์…",
+  "Next track in the music": "แทร็กถัดไปในเพลง",
+  "No controller has been seen. Plug one in: it appears here.": "ยังไม่พบคอนโทรลเลอร์ใด ๆ ต่อหนึ่งตัวแล้วมันจะปรากฏที่นี่",
+  "Not connected": "ไม่ได้เชื่อมต่อ",
+  "Note %@ · ch. %@": "โน้ต %@ · ch. %@",
+  "Pitch bend · ch. %@": "การดัดเสียง · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "เสียบคอนโทรลเลอร์เข้ากับพอร์ต USB มันจะปรากฏที่นี่เมื่อถูกพบเป็นครั้งแรก “เรียนรู้…” จะเชื่อมปุ่ม สไลเดอร์ และจานเสียงของมันเข้ากับคำสั่งของบูธ ไม่มีคอนโทรลเลอร์ใดถูกตั้งค่าไว้ล่วงหน้า และไม่มีการระบุยี่ห้อใด ๆ",
+  "Previous track in the music": "แทร็กก่อนหน้าในเพลง",
+  "Push or hold": "กดหรือกดค้าง",
+  "Remove the link": "ลบลิงก์",
+  "Scratch": "ขูด",
+  "Use this controller": "ใช้คอนโทรลเลอร์นี้"
  }
 }

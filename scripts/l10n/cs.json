@@ -1580,6 +1580,27 @@
   "This sound cannot be copied": "Tento zvuk nelze zkopírovat",
   "This sound cannot be read": "Tento zvuk nelze přečíst",
   "Transform": "Transformovat",
-  "While held": "Dokud je držen"
+  "While held": "Dokud je držen",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klikněte na příkaz a potom pohněte tlačítkem, jezdcem nebo talířem na kontroleru: příkaz jej následuje. Esc zruší.",
+  "Connected": "Připojeno",
+  "Control %@ · ch. %@": "Ovladač %@ · ch. %@",
+  "Controller": "Kontroler",
+  "Forget every link": "Zapomenout všechna propojení",
+  "Learn the controller": "Naučit se kontroler",
+  "Learn…": "Naučit se…",
+  "Load the chosen track": "Načíst vybranou skladbu",
+  "Mixer": "Mixážní pult",
+  "Move a control on the controller…": "Pohněte ovladačem na kontroleru…",
+  "Next track in the music": "Další skladba v hudbě",
+  "No controller has been seen. Plug one in: it appears here.": "Nebyl spatřen žádný kontroler. Připojte jeden: objeví se zde.",
+  "Not connected": "Nepřipojeno",
+  "Note %@ · ch. %@": "Nota %@ · ch. %@",
+  "Pitch bend · ch. %@": "Ohýbání výšky · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Připojte kontroler k portu USB. Objeví se zde, když je poprvé spatřen; „Naučit se…“ propojí jeho tlačítka, jezdce a talíře s příkazy kabiny. Žádný kontroler není přednastaven a není uvedena žádná značka.",
+  "Previous track in the music": "Předchozí skladba v hudbě",
+  "Push or hold": "Stisknout nebo podržet",
+  "Remove the link": "Odebrat propojení",
+  "Scratch": "Škrábání",
+  "Use this controller": "Použít tento kontroler"
  }
 }

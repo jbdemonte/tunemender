@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Ez a hang nem másolható",
   "This sound cannot be read": "Ez a hang nem olvasható",
   "Transform": "Átalakítás",
-  "While held": "Amíg nyomva tartva"
+  "While held": "Amíg nyomva tartva",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Kattints egy parancsra, majd mozgass egy gombot, csúszkát vagy lemezt a vezérlőn: a parancs követi azt. Az Esc megszakítja.",
+  "Connected": "Csatlakoztatva",
+  "Control %@ · ch. %@": "Vezérlő %@ · ch. %@",
+  "Controller": "Vezérlő",
+  "Forget every link": "Minden kapcsolat elfelejtése",
+  "Learn the controller": "A vezérlő megtanulása",
+  "Learn…": "Tanulás…",
+  "Load the chosen track": "A kiválasztott szám betöltése",
+  "Mixer": "Keverő",
+  "Move a control on the controller…": "Mozgass egy vezérlőt a vezérlőn…",
+  "Next track in the music": "Következő szám a zenében",
+  "No controller has been seen. Plug one in: it appears here.": "Nem látható semmilyen vezérlő. Csatlakoztasson egyet: itt jelenik meg.",
+  "Not connected": "Nincs csatlakoztatva",
+  "Note %@ · ch. %@": "Hang %@ · ch. %@",
+  "Pitch bend · ch. %@": "Hangmagasság-hajlítás · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Csatlakoztasson egy vezérlőt egy USB-porthoz. Itt jelenik meg, amikor először látja; a „Tanulás…“ összekapcsolja a gombjait, csúszkáit és lemezeit a fülke parancsaival. Egyetlen vezérlő sincs előre beállítva, és semmilyen márka nincs megnevezve.",
+  "Previous track in the music": "Előző szám a zenében",
+  "Push or hold": "Nyomás vagy tartás",
+  "Remove the link": "A kapcsolat eltávolítása",
+  "Scratch": "Kaparás",
+  "Use this controller": "Ennek a vezérlőnek a használata"
  }
 }

@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Det här ljudet kan inte kopieras",
   "This sound cannot be read": "Det här ljudet kan inte läsas",
   "Transform": "Omvandla",
-  "While held": "Så länge den hålls"
+  "While held": "Så länge den hålls",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klicka på ett kommando och flytta sedan en knapp, en regel eller en tallrik på styrenheten: kommandot följer den. Esc avbryter.",
+  "Connected": "Ansluten",
+  "Control %@ · ch. %@": "Kontroll %@ · ch. %@",
+  "Controller": "Styrenhet",
+  "Forget every link": "Glöm alla kopplingar",
+  "Learn the controller": "Lär in styrenheten",
+  "Learn…": "Lär in…",
+  "Load the chosen track": "Ladda den valda låten",
+  "Mixer": "Mixerbord",
+  "Move a control on the controller…": "Flytta en kontroll på styrenheten…",
+  "Next track in the music": "Nästa låt i musiken",
+  "No controller has been seen. Plug one in: it appears here.": "Ingen styrenhet har setts. Anslut en: den visas här.",
+  "Not connected": "Inte ansluten",
+  "Note %@ · ch. %@": "Ton %@ · ch. %@",
+  "Pitch bend · ch. %@": "Tonhöjdsböjning · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Anslut en styrenhet till en USB-port. Den visas här första gången den ses; ”Lär in…” kopplar dess knappar, reglar och tallrikar till båsets kommandon. Ingen styrenhet är förinställd och ingen tillverkare anges.",
+  "Previous track in the music": "Föregående låt i musiken",
+  "Push or hold": "Tryck eller håll",
+  "Remove the link": "Ta bort kopplingen",
+  "Scratch": "Skrapa",
+  "Use this controller": "Använd den här styrenheten"
  }
 }

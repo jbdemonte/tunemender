@@ -1580,6 +1580,27 @@
   "This sound cannot be copied": "Nie można skopiować tego dźwięku",
   "This sound cannot be read": "Nie można odczytać tego dźwięku",
   "Transform": "Przekształć",
-  "While held": "Podczas przytrzymania"
+  "While held": "Podczas przytrzymania",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Kliknij polecenie, a następnie porusz przyciskiem, suwakiem lub talerzem na kontrolerze: polecenie podąża za nim. Esc anuluje.",
+  "Connected": "Połączony",
+  "Control %@ · ch. %@": "Kontrolka %@ · ch. %@",
+  "Controller": "Kontroler",
+  "Forget every link": "Zapomnij wszystkie powiązania",
+  "Learn the controller": "Naucz się kontrolera",
+  "Learn…": "Naucz się…",
+  "Load the chosen track": "Wczytaj wybrany utwór",
+  "Mixer": "Mikser",
+  "Move a control on the controller…": "Porusz kontrolką na kontrolerze…",
+  "Next track in the music": "Następny utwór w muzyce",
+  "No controller has been seen. Plug one in: it appears here.": "Nie widziano żadnego kontrolera. Podłącz jeden: pojawi się tutaj.",
+  "Not connected": "Niepołączony",
+  "Note %@ · ch. %@": "Nuta %@ · ch. %@",
+  "Pitch bend · ch. %@": "Zmiana wysokości dźwięku · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Podłącz kontroler do portu USB. Pojawia się tutaj, gdy zostanie po raz pierwszy zauważony; „Naucz się…” łączy jego przyciski, suwaki i talerze z poleceniami kabiny. Żaden kontroler nie jest ustawiony wstępnie i nie jest wymieniana żadna marka.",
+  "Previous track in the music": "Poprzedni utwór w muzyce",
+  "Push or hold": "Naciśnij lub przytrzymaj",
+  "Remove the link": "Usuń powiązanie",
+  "Scratch": "Skrobanie",
+  "Use this controller": "Użyj tego kontrolera"
  }
 }

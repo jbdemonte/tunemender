@@ -258,6 +258,8 @@ Le bouton à curseurs, en haut à droite, range ce qu'on règle une fois :
 - **Mix auto** : la durée d'un enchaînement, en temps.
 - **Aspect** : l'habillage, la taille (compacte, 100, 125 ou 150 %), l'écriture des tonalités
   (Camelot, notes ou les deux), les bulles d'aide.
+- **Contrôleur** : les contrôleurs vus, « Utiliser ce contrôleur », « Apprendre… » et « Oublier
+  toutes les liaisons ».
 
 ## Les touches
 
@@ -273,6 +275,34 @@ les deux échangent leurs touches. Par exemple, donner `Q` à « Lecture ou paus
 donne `A` à « Retenir » sur cette platine. Vos choix sont conservés à la fermeture de l'app.
 La flèche à côté d'une pastille rétablit sa touche d'origine. « Tout remettre d'origine »
 rétablit tous les raccourcis.
+
+## Un contrôleur
+
+Un contrôleur MIDI branché sur un port USB peut commander la cabine. La première ouverture de la
+cabine ouvre l'écoute ; les contrôleurs vus sont listés dans les réglages de la cabine, sous
+**Contrôleur**, avec « connecté » ou « non connecté » à côté de leur nom. **Utiliser ce
+contrôleur** l'allume ou l'éteint ; chaque contrôleur garde sa propre table de liaisons.
+
+Pour relier une commande, appuyez sur **Apprendre…** à côté du contrôleur, cliquez sur la
+commande dans la fiche (Platine A, Platine B, Table, Pads ou Musique), puis bougez un bouton,
+tournez un potentiomètre ou déplacez une tirette sur le contrôleur. Le premier organe bougé est
+relié ; la fiche l'affiche à côté de la commande (« Note 12 · ch. 1 »). Échap annule tant qu'une
+commande attend. Un clic droit sur une commande, ou sa croix, retire ses liaisons ; « Oublier
+toutes les liaisons » vide tout le contrôleur.
+
+Les notes sont lues comme des boutons ; une note-on à vélocité 0 est un relâchement. Les
+potentiomètres et les tirettes sont absolus (0 à 127 devient 0 à 1, une molette de hauteur de ton
+utilise ses 14 bits) sauf si les valeurs reçues pendant l'apprentissage révèlent un encodeur
+relatif, qui est alors reconnu tout seul. Une tirette ne prend la main qu'une fois passée par la
+valeur déjà à l'écran (à 3 % près) : charger un morceau ne fait donc jamais sauter le volume. Un
+plateau peut être relié à **Scratch**, à **Pousser / retenir**, ou au parcours de la musique ; ses
+mouvements sont appliqués au plus 120 fois par seconde. Une commande peut avoir plusieurs
+organes, et bouger un organe vers une autre commande le détache de la première.
+
+Quand un contrôleur est utilisé, un petit clavier apparaît en haut de la cabine ; son info-bulle
+donne le nom du contrôleur, et il clignote à chaque message reçu.
+
+Les voyants et les écrans d'un contrôleur ne sont pas commandés : TuneMender ne fait qu'écouter.
 
 ## Les habillages
 

@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Dit geluid kan niet worden gekopieerd",
   "This sound cannot be read": "Dit geluid kan niet worden gelezen",
   "Transform": "Transformeren",
-  "While held": "Zolang ingedrukt"
+  "While held": "Zolang ingedrukt",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klik op een opdracht en beweeg dan een knop, een schuifregelaar of een plateau op de regelaar: de opdracht volgt deze. Esc annuleert.",
+  "Connected": "Verbonden",
+  "Control %@ · ch. %@": "Regelaar %@ · ch. %@",
+  "Controller": "Regelaar",
+  "Forget every link": "Alle koppelingen vergeten",
+  "Learn the controller": "De regelaar leren",
+  "Learn…": "Leren…",
+  "Load the chosen track": "Het gekozen nummer laden",
+  "Mixer": "Mengpaneel",
+  "Move a control on the controller…": "Beweeg een bedieningselement op de regelaar…",
+  "Next track in the music": "Volgend nummer in de muziek",
+  "No controller has been seen. Plug one in: it appears here.": "Er is geen regelaar gezien. Sluit er een aan: hij verschijnt hier.",
+  "Not connected": "Niet verbonden",
+  "Note %@ · ch. %@": "Noot %@ · ch. %@",
+  "Pitch bend · ch. %@": "Toonbuiging · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Sluit een regelaar aan op een USB-poort. Hij verschijnt hier de eerste keer dat hij wordt gezien; “Leren…” koppelt zijn knoppen, schuifregelaars en plateaus aan de opdrachten van de cabine. Er is geen regelaar vooraf ingesteld en er wordt geen merk genoemd.",
+  "Previous track in the music": "Vorig nummer in de muziek",
+  "Push or hold": "Indrukken of vasthouden",
+  "Remove the link": "De koppeling verwijderen",
+  "Scratch": "Krassen",
+  "Use this controller": "Deze regelaar gebruiken"
  }
 }

@@ -489,6 +489,27 @@
   "This sound cannot be copied": "This sound cannot be copied",
   "This sound cannot be read": "This sound cannot be read",
   "Transform": "Transform",
-  "While held": "While held"
+  "While held": "While held",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.",
+  "Connected": "Connected",
+  "Control %@ · ch. %@": "Control %@ · ch. %@",
+  "Controller": "Controller",
+  "Forget every link": "Forget every link",
+  "Learn the controller": "Learn the controller",
+  "Learn…": "Learn…",
+  "Load the chosen track": "Load the chosen track",
+  "Mixer": "Mixer",
+  "Move a control on the controller…": "Move a control on the controller…",
+  "Next track in the music": "Next track in the music",
+  "No controller has been seen. Plug one in: it appears here.": "No controller has been seen. Plug one in: it appears here.",
+  "Not connected": "Not connected",
+  "Note %@ · ch. %@": "Note %@ · ch. %@",
+  "Pitch bend · ch. %@": "Pitch bend · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.",
+  "Previous track in the music": "Previous track in the music",
+  "Push or hold": "Push or hold",
+  "Remove the link": "Remove the link",
+  "Scratch": "Scratch",
+  "Use this controller": "Use this controller"
  }
 }

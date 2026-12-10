@@ -3,7 +3,7 @@ import CoreFoundation
 
 /// Shortcuts are saved by action name and macOS virtual key code, independent of keyboard layout.
 public struct BoothKeymap: Equatable {
-    public enum Action: String, CaseIterable {
+    public enum Action: String, CaseIterable, Hashable, Codable, Sendable {
         case cueA, playA, syncA, loopA, slowA, fastA
         case cueB, playB, syncB, loopB, slowB, fastB
         case mix

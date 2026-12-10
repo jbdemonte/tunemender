@@ -1487,6 +1487,27 @@
   "This sound cannot be copied": "無法複製此聲音",
   "This sound cannot be read": "無法讀取此聲音",
   "Transform": "轉換",
-  "While held": "按住期間"
+  "While held": "按住期間",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "點擊一個命令，然後在控制器上移動按鈕、推子或唱盤：命令會跟隨它。按 Esc 取消。",
+  "Connected": "已連線",
+  "Control %@ · ch. %@": "控制項 %@ · ch. %@",
+  "Controller": "控制器",
+  "Forget every link": "忘記所有連結",
+  "Learn the controller": "學習控制器",
+  "Learn…": "學習…",
+  "Load the chosen track": "載入所選曲目",
+  "Mixer": "混音台",
+  "Move a control on the controller…": "在控制器上移動一個控制項…",
+  "Next track in the music": "音樂中的下一曲目",
+  "No controller has been seen. Plug one in: it appears here.": "尚未看到任何控制器。接上一個，它就會顯示在這裡。",
+  "Not connected": "未連線",
+  "Note %@ · ch. %@": "音符 %@ · ch. %@",
+  "Pitch bend · ch. %@": "彎音 · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "將控制器插入 USB 埠。首次看到它時，它會顯示在這裡；「學習…」會把它的按鈕、推子和唱盤連結到操作台的指令。沒有任何控制器是預設的，也不會顯示任何品牌名稱。",
+  "Previous track in the music": "音樂中的上一曲目",
+  "Push or hold": "按下或按住",
+  "Remove the link": "移除連結",
+  "Scratch": "搓碟",
+  "Use this controller": "使用此控制器"
  }
 }

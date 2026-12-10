@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Ce son ne peut pas être copié",
   "This sound cannot be read": "Ce son ne peut pas être lu",
   "Transform": "Transform",
-  "While held": "Tant qu’on appuie"
+  "While held": "Tant qu’on appuie",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Cliquez une commande, puis bougez un bouton, une tirette ou un plateau sur le contrôleur : la commande le suit. Échap annule.",
+  "Connected": "Connecté",
+  "Control %@ · ch. %@": "Contrôle %@ · canal %@",
+  "Controller": "Contrôleur",
+  "Forget every link": "Oublier toutes les liaisons",
+  "Learn the controller": "Apprendre le contrôleur",
+  "Learn…": "Apprendre…",
+  "Load the chosen track": "Charger le morceau choisi",
+  "Mixer": "Table de mixage",
+  "Move a control on the controller…": "Bougez une commande sur le contrôleur…",
+  "Next track in the music": "Morceau suivant dans la musique",
+  "No controller has been seen. Plug one in: it appears here.": "Aucun contrôleur n'a été vu. Branchez-en un : il apparaît ici.",
+  "Not connected": "Non connecté",
+  "Note %@ · ch. %@": "Note %@ · canal %@",
+  "Pitch bend · ch. %@": "Molette de hauteur · canal %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Branchez un contrôleur sur un port USB. Il apparaît ici la première fois qu'il est vu ; « Apprendre… » relie ses boutons, tirettes et plateaux aux commandes de la cabine. Aucun contrôleur n'est préréglé, et aucune marque n'est nommée.",
+  "Previous track in the music": "Morceau précédent dans la musique",
+  "Push or hold": "Pousser / retenir",
+  "Remove the link": "Retirer la liaison",
+  "Scratch": "Scratch",
+  "Use this controller": "Utiliser ce contrôleur"
  }
 }

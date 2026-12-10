@@ -1580,6 +1580,27 @@
   "This sound cannot be copied": "Этот звук нельзя скопировать",
   "This sound cannot be read": "Этот звук нельзя прочитать",
   "Transform": "Преобразовать",
-  "While held": "Пока удерживается"
+  "While held": "Пока удерживается",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Нажмите на команду, затем переместите кнопку, ползунок или диск на контроллере: команда следует за ним. Esc отменяет.",
+  "Connected": "Подключено",
+  "Control %@ · ch. %@": "Контроллер %@ · ch. %@",
+  "Controller": "Контроллер",
+  "Forget every link": "Забыть все привязки",
+  "Learn the controller": "Изучить контроллер",
+  "Learn…": "Изучить…",
+  "Load the chosen track": "Загрузить выбранный трек",
+  "Mixer": "Микшер",
+  "Move a control on the controller…": "Переместите элемент управления на контроллере…",
+  "Next track in the music": "Следующий трек в музыке",
+  "No controller has been seen. Plug one in: it appears here.": "Ни одного контроллера не обнаружено. Подключите один: он появится здесь.",
+  "Not connected": "Не подключено",
+  "Note %@ · ch. %@": "Нота %@ · ch. %@",
+  "Pitch bend · ch. %@": "Изгиб высоты тона · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Подключите контроллер к порту USB. Он появится здесь, когда будет впервые обнаружен; «Изучить…» связывает его кнопки, ползунки и диски с командами кабины. Ни один контроллер не настроен заранее, и ни одна марка не указана.",
+  "Previous track in the music": "Предыдущий трек в музыке",
+  "Push or hold": "Нажать или удерживать",
+  "Remove the link": "Удалить привязку",
+  "Scratch": "Царапание",
+  "Use this controller": "Использовать этот контроллер"
  }
 }

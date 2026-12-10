@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Denne lyd kan ikke kopieres",
   "This sound cannot be read": "Denne lyd kan ikke læses",
   "Transform": "Transformér",
-  "While held": "Så længe den holdes"
+  "While held": "Så længe den holdes",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klik på en kommando, og flyt derefter en knap, en skyder eller en tallerken på styreenheden: kommandoen følger den. Esc annullerer.",
+  "Connected": "Forbundet",
+  "Control %@ · ch. %@": "Kontrol %@ · ch. %@",
+  "Controller": "Styreenhed",
+  "Forget every link": "Glem alle forbindelser",
+  "Learn the controller": "Lær styreenheden",
+  "Learn…": "Lær…",
+  "Load the chosen track": "Indlæs det valgte nummer",
+  "Mixer": "Mikserpult",
+  "Move a control on the controller…": "Flyt en kontrol på styreenheden…",
+  "Next track in the music": "Næste nummer i musikken",
+  "No controller has been seen. Plug one in: it appears here.": "Der er ikke set nogen styreenhed. Tilslut en: den vises her.",
+  "Not connected": "Ikke forbundet",
+  "Note %@ · ch. %@": "Node %@ · ch. %@",
+  "Pitch bend · ch. %@": "Tonebøjning · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Tilslut en styreenhed til en USB-port. Den vises her, første gang den ses; »Lær…« knytter dens knapper, skydere og tallerkener til båsens kommandoer. Ingen styreenhed er forudindstillet, og der nævnes ingen fabrikant.",
+  "Previous track in the music": "Forrige nummer i musikken",
+  "Push or hold": "Tryk eller hold",
+  "Remove the link": "Fjern forbindelsen",
+  "Scratch": "Skrab",
+  "Use this controller": "Brug denne styreenhed"
  }
 }

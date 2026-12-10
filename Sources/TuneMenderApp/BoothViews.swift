@@ -78,6 +78,7 @@ struct BoothView: View {
         .onChange(of: booth.showEffects) { _, _ in tab = .effects; booth.showLibrary() }
         .onAppear {
             library.attach(model)
+            booth.midi.start(booth: booth, library: library)
             keys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in handle(event) ? nil : event }
         }
         .onDisappear { if let keys { NSEvent.removeMonitor(keys) }; keys = nil; release(); HintCenter.shared.leave() }
@@ -101,6 +102,7 @@ struct BoothView: View {
             if let problem = booth.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: 11 * k)).foregroundStyle(.orange).lineLimit(1)
             }
+            MidiIndicator(midi: booth.midi)
             // What sounds without being on screen is said here.
             ForEach(0..<2, id: \.self) { unit in
                 if booth.effects[unit].on {
@@ -126,7 +128,7 @@ struct BoothView: View {
                 .hint(L("Music and lists"), L("Hides what is under the decks to mix with larger waveforms, and brings it back."))
             Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: showsSettings, width: 36, height: 32) { showsSettings.toggle() }
                 .hint(L("Settings of the booth"), L("What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size."))
-                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { Group { BoothSettings().environmentObject(booth).frame(width: 420) }.focusEffectDisabled() }
+                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { Group { BoothSettings(midi: booth.midi).environmentObject(booth).frame(width: 420) }.focusEffectDisabled() }
         }
         .frame(height: 36 * k)
     }

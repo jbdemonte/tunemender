@@ -11,13 +11,13 @@ final class BoothKeyboard: ObservableObject {
     var listening: BoothKeymap.Action? { input.listening }
 
     func listen(for action: BoothKeymap.Action, _ booth: Booth) {
-        for held in input.listen(for: action) { release(held, booth) }
+        for held in input.listen(for: action) { Self.perform(held, down: false, booth) }
         refusal = nil
     }
 
     func endEditing(_ booth: Booth) {
         input.cancel()
-        for held in input.releaseAll() { release(held, booth) }
+        for held in input.releaseAll() { Self.perform(held, down: false, booth) }
         refusal = nil
     }
 
@@ -49,7 +49,7 @@ final class BoothKeyboard: ObservableObject {
         case .pass: return false
         case .consumed: break
         case .release(let action):
-            release(action, booth)
+            Self.perform(action, down: false, booth)
             // A fresh press after a lost release still belongs to the current responder.
             return !down
         case .assign(let action):
@@ -64,73 +64,78 @@ final class BoothKeyboard: ObservableObject {
     func press(_ event: NSEvent, _ booth: Booth) -> Bool {
         if event.isARepeat { return booth.keymap.action(for: event.keyCode) != nil }
         guard let action = input.press(event.keyCode, in: booth.keymap) else { return false }
-        let a = booth.decks[0], b = booth.decks[1]
-        switch action {
-        case .cueA: a.cueDown()
-        case .cueB: b.cueDown()
-        case .playA: a.toggle()
-        case .playB: b.toggle()
-        case .syncA: a.syncPressed()
-        case .syncB: b.syncPressed()
-        case .loopA: a.toggleLoop()
-        case .loopB: b.toggleLoop()
-        case .slowA: booth.engine.nudge(0, by: -0.06)
-        case .fastA: booth.engine.nudge(0, by: 0.06)
-        case .slowB: booth.engine.nudge(1, by: -0.06)
-        case .fastB: booth.engine.nudge(1, by: 0.06)
-        case .mix: booth.mixNow()
-        case .loopInA: a.loopIn()
-        case .loopOutA: a.loopOut()
-        case .loopExitA: a.exitOrReloop()
-        case .jumpBackA: a.jump(by: -a.jumpBeats)
-        case .jumpForwardA: a.jump(by: a.jumpBeats)
-        case .slipA: a.slip.toggle()
-        case .rollQuarterA: a.startRoll(0.25)
-        case .rollHalfA: a.startRoll(0.5)
-        case .rollOneA: a.startRoll(1)
-        case .rollTwoA: a.startRoll(2)
-        case .loopInB: b.loopIn()
-        case .loopOutB: b.loopOut()
-        case .loopExitB: b.exitOrReloop()
-        case .jumpBackB: b.jump(by: -b.jumpBeats)
-        case .jumpForwardB: b.jump(by: b.jumpBeats)
-        case .slipB: b.slip.toggle()
-        case .rollQuarterB: b.startRoll(0.25)
-        case .rollHalfB: b.startRoll(0.5)
-        case .rollOneB: b.startRoll(1)
-        case .rollTwoB: b.startRoll(2)
-        case .quantize: booth.quantize.toggle()
-        case .tapA: a.tap()
-        case .tapB: b.tap()
-        case .pad1: booth.padDown(0)
-        case .pad2: booth.padDown(1)
-        case .pad3: booth.padDown(2)
-        case .pad4: booth.padDown(3)
-        case .pad5: booth.padDown(4)
-        case .pad6: booth.padDown(5)
-        case .pad7: booth.padDown(6)
-        case .pad8: booth.padDown(7)
-        }
+        Self.perform(action, down: true, booth)
         return true
     }
 
-    private func release(_ action: BoothKeymap.Action, _ booth: Booth) {
-        switch action {
-        case .cueA: booth.decks[0].cueUp()
-        case .cueB: booth.decks[1].cueUp()
-        case .slowA, .fastA: booth.engine.nudge(0, by: 0)
-        case .slowB, .fastB: booth.engine.nudge(1, by: 0)
-        case .rollQuarterA, .rollHalfA, .rollOneA, .rollTwoA: booth.decks[0].endRoll()
-        case .rollQuarterB, .rollHalfB, .rollOneB, .rollTwoB: booth.decks[1].endRoll()
-        case .pad1: booth.padUp(0)
-        case .pad2: booth.padUp(1)
-        case .pad3: booth.padUp(2)
-        case .pad4: booth.padUp(3)
-        case .pad5: booth.padUp(4)
-        case .pad6: booth.padUp(5)
-        case .pad7: booth.padUp(6)
-        case .pad8: booth.padUp(7)
-        default: break
+    /// The one place a command is pressed or released: the keys and the controller both come here.
+    static func perform(_ action: BoothKeymap.Action, down: Bool, _ booth: Booth) {
+        let a = booth.decks[0], b = booth.decks[1]
+        if down {
+            switch action {
+            case .cueA: a.cueDown()
+            case .cueB: b.cueDown()
+            case .playA: a.toggle()
+            case .playB: b.toggle()
+            case .syncA: a.syncPressed()
+            case .syncB: b.syncPressed()
+            case .loopA: a.toggleLoop()
+            case .loopB: b.toggleLoop()
+            case .slowA: booth.engine.nudge(0, by: -0.06)
+            case .fastA: booth.engine.nudge(0, by: 0.06)
+            case .slowB: booth.engine.nudge(1, by: -0.06)
+            case .fastB: booth.engine.nudge(1, by: 0.06)
+            case .mix: booth.mixNow()
+            case .loopInA: a.loopIn()
+            case .loopOutA: a.loopOut()
+            case .loopExitA: a.exitOrReloop()
+            case .jumpBackA: a.jump(by: -a.jumpBeats)
+            case .jumpForwardA: a.jump(by: a.jumpBeats)
+            case .slipA: a.slip.toggle()
+            case .rollQuarterA: a.startRoll(0.25)
+            case .rollHalfA: a.startRoll(0.5)
+            case .rollOneA: a.startRoll(1)
+            case .rollTwoA: a.startRoll(2)
+            case .loopInB: b.loopIn()
+            case .loopOutB: b.loopOut()
+            case .loopExitB: b.exitOrReloop()
+            case .jumpBackB: b.jump(by: -b.jumpBeats)
+            case .jumpForwardB: b.jump(by: b.jumpBeats)
+            case .slipB: b.slip.toggle()
+            case .rollQuarterB: b.startRoll(0.25)
+            case .rollHalfB: b.startRoll(0.5)
+            case .rollOneB: b.startRoll(1)
+            case .rollTwoB: b.startRoll(2)
+            case .quantize: booth.quantize.toggle()
+            case .tapA: a.tap()
+            case .tapB: b.tap()
+            case .pad1: booth.padDown(0)
+            case .pad2: booth.padDown(1)
+            case .pad3: booth.padDown(2)
+            case .pad4: booth.padDown(3)
+            case .pad5: booth.padDown(4)
+            case .pad6: booth.padDown(5)
+            case .pad7: booth.padDown(6)
+            case .pad8: booth.padDown(7)
+            }
+        } else {
+            switch action {
+            case .cueA: a.cueUp()
+            case .cueB: b.cueUp()
+            case .slowA, .fastA: booth.engine.nudge(0, by: 0)
+            case .slowB, .fastB: booth.engine.nudge(1, by: 0)
+            case .rollQuarterA, .rollHalfA, .rollOneA, .rollTwoA: a.endRoll()
+            case .rollQuarterB, .rollHalfB, .rollOneB, .rollTwoB: b.endRoll()
+            case .pad1: booth.padUp(0)
+            case .pad2: booth.padUp(1)
+            case .pad3: booth.padUp(2)
+            case .pad4: booth.padUp(3)
+            case .pad5: booth.padUp(4)
+            case .pad6: booth.padUp(5)
+            case .pad7: booth.padUp(6)
+            case .pad8: booth.padUp(7)
+            default: break
+            }
         }
     }
 }

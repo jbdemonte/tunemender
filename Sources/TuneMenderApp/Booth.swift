@@ -1298,6 +1298,8 @@ private func decodePad(_ url: URL, ffmpeg: URL?) async -> TrackSamples? {
 final class Booth: ObservableObject, LiveSound {
     let engine = MixEngine(sampleRate: BoothAudio.rate)
     let audio: BoothAudio
+    /// The MIDI controllers of the booth. CoreMIDI is only opened the first time the booth is shown.
+    let midi = BoothMidi()
     private(set) var decks: [BoothDeck] = []
     weak var model: AppModel? {
         didSet {

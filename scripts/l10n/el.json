@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Αυτός ο ήχος δεν μπορεί να αντιγραφεί",
   "This sound cannot be read": "Αυτός ο ήχος δεν μπορεί να διαβαστεί",
   "Transform": "Μετασχηματισμός",
-  "While held": "Όσο κρατιέται"
+  "While held": "Όσο κρατιέται",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Κάντε κλικ σε μια εντολή και μετά μετακινήστε ένα κουμπί, έναν ολισθητή ή ένα πιάτο στον ελεγκτή: η εντολή το ακολουθεί. Το Esc ακυρώνει.",
+  "Connected": "Συνδεδεμένο",
+  "Control %@ · ch. %@": "Έλεγχος %@ · ch. %@",
+  "Controller": "Ελεγκτής",
+  "Forget every link": "Ξεχάστε όλους τους συνδέσμους",
+  "Learn the controller": "Εκμάθηση του ελεγκτή",
+  "Learn…": "Εκμάθηση…",
+  "Load the chosen track": "Φόρτωση του επιλεγμένου κομματιού",
+  "Mixer": "Μίκτης",
+  "Move a control on the controller…": "Μετακινήστε ένα χειριστήριο στον ελεγκτή…",
+  "Next track in the music": "Επόμενο κομμάτι στη μουσική",
+  "No controller has been seen. Plug one in: it appears here.": "Δεν έχει φανεί κανένας ελεγκτής. Συνδέστε έναν: εμφανίζεται εδώ.",
+  "Not connected": "Μη συνδεδεμένο",
+  "Note %@ · ch. %@": "Νότα %@ · ch. %@",
+  "Pitch bend · ch. %@": "Κάμψη ύψους · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Συνδέστε έναν ελεγκτή σε μια θύρα USB. Εμφανίζεται εδώ την πρώτη φορά που θα φανεί· το «Εκμάθηση…» συνδέει τα κουμπιά, τους ολισθητές και τα πιάτα του με τις εντολές της καμπίνας. Κανένας ελεγκτής δεν είναι προεπιλεγμένος και δεν αναφέρεται καμία μάρκα.",
+  "Previous track in the music": "Προηγούμενο κομμάτι στη μουσική",
+  "Push or hold": "Πατήστε ή κρατήστε",
+  "Remove the link": "Αφαίρεση του συνδέσμου",
+  "Scratch": "Ξύσιμο",
+  "Use this controller": "Χρήση αυτού του ελεγκτή"
  }
 }

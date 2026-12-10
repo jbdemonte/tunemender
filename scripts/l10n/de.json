@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Dieser Klang kann nicht kopiert werden",
   "This sound cannot be read": "Dieser Klang kann nicht gelesen werden",
   "Transform": "Umwandeln",
-  "While held": "Solange gehalten"
+  "While held": "Solange gehalten",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Klicke auf einen Befehl und bewege dann einen Knopf, einen Schieberegler oder einen Teller am Steuergerät: der Befehl folgt ihm. Esc bricht ab.",
+  "Connected": "Verbunden",
+  "Control %@ · ch. %@": "Regler %@ · ch. %@",
+  "Controller": "Steuergerät",
+  "Forget every link": "Alle Verknüpfungen vergessen",
+  "Learn the controller": "Das Steuergerät anlernen",
+  "Learn…": "Anlernen…",
+  "Load the chosen track": "Den gewählten Titel laden",
+  "Mixer": "Mischpult",
+  "Move a control on the controller…": "Bewege ein Bedienelement am Steuergerät…",
+  "Next track in the music": "Nächster Titel in der Musik",
+  "No controller has been seen. Plug one in: it appears here.": "Kein Steuergerät wurde gesehen. Schließe eines an: es erscheint hier.",
+  "Not connected": "Nicht verbunden",
+  "Note %@ · ch. %@": "Note %@ · ch. %@",
+  "Pitch bend · ch. %@": "Tonhöhenbeugung · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Schließe ein Steuergerät an einen USB-Anschluss an. Es erscheint hier, sobald es zum ersten Mal gesehen wird; „Anlernen…“ verbindet seine Knöpfe, Schieberegler und Teller mit den Befehlen der Kabine. Kein Steuergerät ist voreingestellt, und es wird keine Marke genannt.",
+  "Previous track in the music": "Vorheriger Titel in der Musik",
+  "Push or hold": "Drücken oder halten",
+  "Remove the link": "Die Verknüpfung entfernen",
+  "Scratch": "Kratzen",
+  "Use this controller": "Dieses Steuergerät verwenden"
  }
 }

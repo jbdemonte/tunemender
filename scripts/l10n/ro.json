@@ -1549,6 +1549,27 @@
   "This sound cannot be copied": "Acest sunet nu poate fi copiat",
   "This sound cannot be read": "Acest sunet nu poate fi citit",
   "Transform": "Transformă",
-  "While held": "Cât timp este ținut"
+  "While held": "Cât timp este ținut",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Fă clic pe o comandă, apoi mișcă un buton, un glisor sau un platou pe controler: comanda îl urmează. Esc anulează.",
+  "Connected": "Conectat",
+  "Control %@ · ch. %@": "Control %@ · ch. %@",
+  "Controller": "Controler",
+  "Forget every link": "Uită toate legăturile",
+  "Learn the controller": "Învață controlerul",
+  "Learn…": "Învață…",
+  "Load the chosen track": "Încarcă piesa aleasă",
+  "Mixer": "Consolă de mixaj",
+  "Move a control on the controller…": "Mișcă un control pe controler…",
+  "Next track in the music": "Piesa următoare din muzică",
+  "No controller has been seen. Plug one in: it appears here.": "Nu a fost văzut niciun controler. Conectează unul: apare aici.",
+  "Not connected": "Neconectat",
+  "Note %@ · ch. %@": "Notă %@ · ch. %@",
+  "Pitch bend · ch. %@": "Variație de înălțime · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Conectează un controler la un port USB. Apare aici prima dată când este văzut; „Învață…“ leagă butoanele, glisoarele și platourile lui de comenzile cabinei. Niciun controler nu este prestabilit și nu este numită nicio marcă.",
+  "Previous track in the music": "Piesa anterioară din muzică",
+  "Push or hold": "Apasă sau ține apăsat",
+  "Remove the link": "Elimină legătura",
+  "Scratch": "Zgâriere",
+  "Use this controller": "Folosește acest controler"
  }
 }

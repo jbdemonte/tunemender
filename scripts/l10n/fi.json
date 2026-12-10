@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Tätä ääntä ei voi kopioida",
   "This sound cannot be read": "Tätä ääntä ei voi lukea",
   "Transform": "Muunna",
-  "While held": "Niin kauan kuin pidetään painettuna"
+  "While held": "Niin kauan kuin pidetään painettuna",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Napsauta komentoa ja siirrä sitten nappia, liukusäädintä tai levyä ohjaimessa: komento seuraa sitä. Esc peruuttaa.",
+  "Connected": "Yhdistetty",
+  "Control %@ · ch. %@": "Säädin %@ · ch. %@",
+  "Controller": "Ohjain",
+  "Forget every link": "Unohda kaikki linkitykset",
+  "Learn the controller": "Opi ohjain",
+  "Learn…": "Opi…",
+  "Load the chosen track": "Lataa valittu kappale",
+  "Mixer": "Mikseri",
+  "Move a control on the controller…": "Siirrä säädintä ohjaimessa…",
+  "Next track in the music": "Seuraava kappale musiikissa",
+  "No controller has been seen. Plug one in: it appears here.": "Yhtään ohjainta ei ole nähty. Liitä sellainen: se näkyy tässä.",
+  "Not connected": "Ei yhdistetty",
+  "Note %@ · ch. %@": "Sävel %@ · ch. %@",
+  "Pitch bend · ch. %@": "Sävelkorkeuden taivutus · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Liitä ohjain USB-porttiin. Se näkyy täällä, kun se nähdään ensimmäisen kerran; ”Opi…” yhdistää sen painikkeet, liukusäätimet ja levyt kopin komentoihin. Mitään ohjainta ei ole esiasetettu, eikä mitään merkkiä mainita.",
+  "Previous track in the music": "Edellinen kappale musiikissa",
+  "Push or hold": "Paina tai pidä",
+  "Remove the link": "Poista linkitys",
+  "Scratch": "Raapiminen",
+  "Use this controller": "Käytä tätä ohjainta"
  }
 }

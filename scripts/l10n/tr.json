@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Bu ses kopyalanamaz",
   "This sound cannot be read": "Bu ses okunamaz",
   "Transform": "Dönüştür",
-  "While held": "Basılı tutulduğu sürece"
+  "While held": "Basılı tutulduğu sürece",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Bir komuta tıklayın, ardından denetleyicideki bir düğmeyi, sürgüyü veya plağı hareket ettirin: komut onu izler. Esc iptal eder.",
+  "Connected": "Bağlı",
+  "Control %@ · ch. %@": "Kontrol %@ · ch. %@",
+  "Controller": "Denetleyici",
+  "Forget every link": "Tüm bağlantıları unut",
+  "Learn the controller": "Denetleyiciyi öğren",
+  "Learn…": "Öğren…",
+  "Load the chosen track": "Seçilen parçayı yükle",
+  "Mixer": "Mikser",
+  "Move a control on the controller…": "Denetleyicideki bir kontrolü hareket ettirin…",
+  "Next track in the music": "Müzikteki sonraki parça",
+  "No controller has been seen. Plug one in: it appears here.": "Hiçbir denetleyici görülmedi. Birini takın: burada görünür.",
+  "Not connected": "Bağlı değil",
+  "Note %@ · ch. %@": "Nota %@ · ch. %@",
+  "Pitch bend · ch. %@": "Perde bükme · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Bir denetleyiciyi bir USB bağlantı noktasına takın. İlk görüldüğünde burada belirir; “Öğren…” düğmelerini, sürgülerini ve plaklarını kabinin komutlarına bağlar. Hiçbir denetleyici önceden ayarlı değildir ve hiçbir marka adı verilmez.",
+  "Previous track in the music": "Müzikteki önceki parça",
+  "Push or hold": "Bas veya basılı tut",
+  "Remove the link": "Bağlantıyı kaldır",
+  "Scratch": "Kazıma",
+  "Use this controller": "Bu denetleyiciyi kullan"
  }
 }

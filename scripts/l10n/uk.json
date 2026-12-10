@@ -1580,6 +1580,27 @@
   "This sound cannot be copied": "Цей звук неможливо скопіювати",
   "This sound cannot be read": "Цей звук неможливо прочитати",
   "Transform": "Перетворити",
-  "While held": "Поки утримується"
+  "While held": "Поки утримується",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Натисніть на команду, потім перемістіть кнопку, повзунок або диск на контролері: команда слідує за ним. Esc скасовує.",
+  "Connected": "Підключено",
+  "Control %@ · ch. %@": "Контролер %@ · ch. %@",
+  "Controller": "Контролер",
+  "Forget every link": "Забути всі прив'язки",
+  "Learn the controller": "Вивчити контролер",
+  "Learn…": "Вивчити…",
+  "Load the chosen track": "Завантажити вибраний трек",
+  "Mixer": "Мікшер",
+  "Move a control on the controller…": "Перемістіть елемент керування на контролері…",
+  "Next track in the music": "Наступний трек у музиці",
+  "No controller has been seen. Plug one in: it appears here.": "Жодного контролера не помічено. Підключіть один: він з'явиться тут.",
+  "Not connected": "Не підключено",
+  "Note %@ · ch. %@": "Нота %@ · ch. %@",
+  "Pitch bend · ch. %@": "Згин висоти тону · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Підключіть контролер до порту USB. Він з'явиться тут, коли його буде вперше помічено; «Вивчити…» пов'язує його кнопки, повзунки та диски з командами кабіни. Жоден контролер не налаштований заздалегідь, і жодна марка не називається.",
+  "Previous track in the music": "Попередній трек у музиці",
+  "Push or hold": "Натиснути або утримувати",
+  "Remove the link": "Видалити прив'язку",
+  "Scratch": "Дряпання",
+  "Use this controller": "Використовувати цей контролер"
  }
 }

@@ -1518,6 +1518,27 @@
   "This sound cannot be copied": "Este sonido no se puede copiar",
   "This sound cannot be read": "Este sonido no se puede leer",
   "Transform": "Transformar",
-  "While held": "Mientras se mantiene"
+  "While held": "Mientras se mantiene",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "Haz clic en un comando y luego mueve un botón, un deslizador o un plato en el controlador: el comando lo sigue. Esc cancela.",
+  "Connected": "Conectado",
+  "Control %@ · ch. %@": "Control %@ · ch. %@",
+  "Controller": "Controlador",
+  "Forget every link": "Olvidar todos los vínculos",
+  "Learn the controller": "Aprender el controlador",
+  "Learn…": "Aprender…",
+  "Load the chosen track": "Cargar la pista elegida",
+  "Mixer": "Mezclador",
+  "Move a control on the controller…": "Mueve un control en el controlador…",
+  "Next track in the music": "Pista siguiente en la música",
+  "No controller has been seen. Plug one in: it appears here.": "No se ha visto ningún controlador. Conecta uno: aparece aquí.",
+  "Not connected": "No conectado",
+  "Note %@ · ch. %@": "Nota %@ · ch. %@",
+  "Pitch bend · ch. %@": "Curva de tono · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "Conecta un controlador a un puerto USB. Aparece aquí la primera vez que se ve; «Aprender…» enlaza sus botones, deslizadores y platos con los comandos de la cabina. Ningún controlador está preconfigurado y no se nombra ninguna marca.",
+  "Previous track in the music": "Pista anterior en la música",
+  "Push or hold": "Pulsar o mantener",
+  "Remove the link": "Quitar el vínculo",
+  "Scratch": "Arañar",
+  "Use this controller": "Usar este controlador"
  }
 }

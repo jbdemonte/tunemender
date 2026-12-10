@@ -1487,6 +1487,27 @@
   "This sound cannot be copied": "이 사운드는 복사할 수 없습니다",
   "This sound cannot be read": "이 사운드를 읽을 수 없습니다",
   "Transform": "변환",
-  "While held": "누르고 있는 동안"
+  "While held": "누르고 있는 동안",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "명령을 클릭한 다음 컨트롤러의 버튼, 페이더 또는 플래터를 움직이세요. 명령이 그것을 따라갑니다. Esc 키를 누르면 취소됩니다.",
+  "Connected": "연결됨",
+  "Control %@ · ch. %@": "컨트롤 %@ · ch. %@",
+  "Controller": "컨트롤러",
+  "Forget every link": "모든 연결 잊기",
+  "Learn the controller": "컨트롤러 학습",
+  "Learn…": "학습…",
+  "Load the chosen track": "선택한 트랙 불러오기",
+  "Mixer": "믹서",
+  "Move a control on the controller…": "컨트롤러의 컨트롤을 움직이세요…",
+  "Next track in the music": "음악의 다음 트랙",
+  "No controller has been seen. Plug one in: it appears here.": "컨트롤러가 감지되지 않았습니다. 하나를 연결하면 여기에 표시됩니다.",
+  "Not connected": "연결 안 됨",
+  "Note %@ · ch. %@": "노트 %@ · ch. %@",
+  "Pitch bend · ch. %@": "피치 벤드 · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "컨트롤러를 USB 포트에 연결하세요. 처음 감지될 때 여기에 표시됩니다. “학습…”은 컨트롤러의 버튼, 페이더, 플래터를 부스의 명령에 연결합니다. 어떤 컨트롤러도 미리 설정되어 있지 않으며 어떤 제조사 이름도 표시되지 않습니다.",
+  "Previous track in the music": "음악의 이전 트랙",
+  "Push or hold": "누르기 또는 길게 누르기",
+  "Remove the link": "연결 제거",
+  "Scratch": "스크래치",
+  "Use this controller": "이 컨트롤러 사용"
  }
 }

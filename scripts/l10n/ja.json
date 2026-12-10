@@ -1487,6 +1487,27 @@
   "This sound cannot be copied": "このサウンドはコピーできません",
   "This sound cannot be read": "このサウンドは読み込めません",
   "Transform": "変換",
-  "While held": "押している間"
+  "While held": "押している間",
+  "Click a command, then move a button, a fader or a platter on the controller: the command follows it. Escape cancels.": "コマンドをクリックしてから、コントローラーのボタン、フェーダー、またはプラッターを動かします。コマンドがそれに従います。Esc でキャンセルします。",
+  "Connected": "接続済み",
+  "Control %@ · ch. %@": "コントロール %@ · ch. %@",
+  "Controller": "コントローラー",
+  "Forget every link": "すべてのリンクを忘れる",
+  "Learn the controller": "コントローラーを学習",
+  "Learn…": "学習…",
+  "Load the chosen track": "選択したトラックを読み込む",
+  "Mixer": "ミキサー",
+  "Move a control on the controller…": "コントローラーのコントロールを動かします…",
+  "Next track in the music": "音楽の次のトラック",
+  "No controller has been seen. Plug one in: it appears here.": "コントローラーはまだ認識されていません。接続すると、ここに表示されます。",
+  "Not connected": "未接続",
+  "Note %@ · ch. %@": "ノート %@ · ch. %@",
+  "Pitch bend · ch. %@": "ピッチベンド · ch. %@",
+  "Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named.": "コントローラーを USB ポートに接続します。初めて認識されたときにここに表示されます。「学習…」を押すと、そのボタン、フェーダー、プラッターがブースのコマンドにリンクされます。コントローラーはどれもプリセットされておらず、メーカー名も表示されません。",
+  "Previous track in the music": "音楽の前のトラック",
+  "Push or hold": "押すまたは長押し",
+  "Remove the link": "リンクを削除",
+  "Scratch": "スクラッチ",
+  "Use this controller": "このコントローラーを使用"
  }
 }

@@ -23,6 +23,7 @@ struct RecordButton: View {
 /// What is set once: where the sound goes, how the decks behave, how the booth mixes by itself, and what it looks like.
 struct BoothSettings: View {
     @EnvironmentObject var booth: Booth
+    let midi: BoothMidi
 
     private func picker(_ title: String, _ selection: Binding<String?>, inputs: Bool, none: String) -> some View {
         Picker(title, selection: selection) {
@@ -103,6 +104,10 @@ struct BoothSettings: View {
                 note(L("A key can be written on the Camelot wheel (“8A”), in notes (“Am”), or both. The wheel is what most DJs read: two neighbouring numbers, or the same number in the other letter, mix well."))
                 Toggle(L("Explain each control under the pointer"), isOn: $booth.hints)
                 note(L("Turned off, the explanations still come while the Option key is held."))
+            }
+            Section(L("Controller")) {
+                BoothControllerSettings(midi: midi)
+                note(L("Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named."))
             }
         }
         .formStyle(.grouped)

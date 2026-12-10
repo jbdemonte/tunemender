@@ -249,6 +249,8 @@ The button with sliders, at the top right, holds what is set once:
 - **Auto mix**: the length of a transition, in beats.
 - **Look**: the skin, the size (compact, 100, 125 or 150 %), the way keys are written (Camelot,
   notes or both), the hints.
+- **Controller**: the controllers seen, **Use this controller**, **Learn…** and **Forget every
+  link**.
 
 ## Keys
 
@@ -262,6 +264,32 @@ key you want. Escape cancels. If another action already uses the key, the two sw
 example, assigning `A` to Play or pause on deck A moves Hold back on that deck to `Q`. Your
 choices are saved for the next launch. The arrow beside each key restores its default.
 “Restore all defaults” resets every shortcut.
+
+## A controller
+
+A MIDI controller plugged into a USB port can drive the booth. Opening the booth for the first
+time starts listening; the controllers seen are listed in the settings of the booth, under
+**Controller**, with **connected** or **not connected** beside their name. **Use this
+controller** turns one on or off; each controller keeps its own table of links.
+
+To link a command, press **Learn…** beside the controller, click the command in the sheet (Deck
+A, Deck B, Mixer, Pads or Music), then move a button, turn a knob or slide a fader on the
+controller. The first control moved is linked; the sheet shows it beside the command (“Note 12 ·
+ch. 1”). Escape cancels while a command is waiting. A right-click on a command, or its cross,
+removes its links; **Forget every link** clears the whole controller.
+
+Notes are read as buttons; a note-on at velocity 0 is a release. Knobs and faders are absolute
+(0 to 127 becomes 0 to 1, and a pitch bend uses its 14 bits) unless the values seen while
+learning show a relative encoder, which is then recognised on its own. A fader only takes over
+once it passes the value already on screen (within 3 %), so loading a track never makes the
+volume jump. A jog wheel can be linked to **Scratch**, to **Push or hold**, or to walking through
+the music; its movements are applied at most 120 times a second. A command may have several
+controls, and moving a control to another command detaches it from the first.
+
+When a controller is in use, a small keyboard appears at the top of the booth; its tooltip gives
+the controller's name, and it blinks when a message arrives.
+
+The lights and displays of a controller are not driven: TuneMender only listens.
 
 ## Skins
 
