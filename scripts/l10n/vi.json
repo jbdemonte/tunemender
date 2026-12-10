@@ -1333,6 +1333,26 @@
   "Preamp": "Tiền KĐ",
   "Save as a preset…": "Lưu thành thiết lập sẵn…",
   "Name of the preset": "Tên thiết lập sẵn",
-  "There are already %@ presets. Delete one first.": "Đã có %@ thiết lập sẵn. Hãy xóa một cái trước."
+  "There are already %@ presets. Delete one first.": "Đã có %@ thiết lập sẵn. Hãy xóa một cái trước.",
+  "Balance": "Cân bằng",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Làm một bên to hơn bên kia. Bấm hai lần để về giữa.",
+  "Left": "Trái",
+  "Right": "Phải",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Hai bên phát cùng một âm thanh. Dành cho một tai nghe hoặc một loa.",
+  "Speed": "Tốc độ",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Đổi tốc độ bài mà không đổi cao độ. Bấm hai lần để phát như bản thu.",
+  "Pitch": "Cao độ",
+  "Higher or lower, in semitones, without changing the speed.": "Cao hơn hoặc thấp hơn, theo nửa cung, mà không đổi tốc độ.",
+  "Night listening": "Nghe ban đêm",
+  "Light": "Nhẹ",
+  "Strong": "Mạnh",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Đoạn lớn được giảm và đoạn nhỏ được tăng, để âm lượng thấp vẫn rõ.",
+  "Small room": "Phòng nhỏ",
+  "Large room": "Phòng lớn",
+  "Concert hall": "Phòng hòa nhạc",
+  "Adds the sound of a room around the music.": "Thêm âm vang của căn phòng quanh tiếng nhạc.",
+  "Protect from distortion": "Chống méo tiếng",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Giữ lại các đỉnh mà bộ chỉnh âm hoặc tiền khuếch đại đẩy quá mức."
  }
 }

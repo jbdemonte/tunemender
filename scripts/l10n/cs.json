@@ -1426,6 +1426,26 @@
   "Preamp": "Předzes.",
   "Save as a preset…": "Uložit jako předvolbu…",
   "Name of the preset": "Název předvolby",
-  "There are already %@ presets. Delete one first.": "Už existuje %@ předvoleb. Nejdřív jednu smažte."
+  "There are already %@ presets. Delete one first.": "Už existuje %@ předvoleb. Nejdřív jednu smažte.",
+  "Balance": "Vyvážení",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Jedna strana hraje hlasitěji než druhá. Dvojím kliknutím se vrátíte doprostřed.",
+  "Left": "Vlevo",
+  "Right": "Vpravo",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Obě strany hrají stejný zvuk. Pro jedno sluchátko nebo jeden reproduktor.",
+  "Speed": "Rychlost",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Mění rychlost skladby beze změny výšky tónu. Dvojím kliknutím hraje tak, jak byla nahrána.",
+  "Pitch": "Výška tónu",
+  "Higher or lower, in semitones, without changing the speed.": "Výš nebo níž, v půltónech, beze změny rychlosti.",
+  "Night listening": "Noční poslech",
+  "Light": "Lehký",
+  "Strong": "Silný",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Hlasité pasáže se ztlumí a tiché zesílí, aby i nízká hlasitost zůstala zřetelná.",
+  "Small room": "Malá místnost",
+  "Large room": "Velká místnost",
+  "Concert hall": "Koncertní sál",
+  "Adds the sound of a room around the music.": "Přidá k hudbě zvuk místnosti.",
+  "Protect from distortion": "Chránit před zkreslením",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Zadrží špičky, které by ekvalizér nebo předzesilovač vyhnaly příliš vysoko."
  }
 }

@@ -177,12 +177,17 @@ private func frequencyLabel(_ frequency: Double) -> String {
 
 // MARK: - The panel
 
-/// The whole equaliser: its switch, its presets, its bands and the note that explains it.
+/// The whole equaliser: its switch, its presets, its bands and the note that explains it, and the
+/// other ways to shape the sound beside them, under one selector.
 struct EqualiserPanel: View {
     @ObservedObject var player: Player
     var trackHeight: CGFloat
     /// In the popover of the window; the module is too low for it and shows it as a help on the preamp.
     var showsNote = true
+
+    private enum Tab: String, Hashable { case equaliser, sound }
+    /// The side last looked at, the same in the window and in the detached module.
+    @AppStorage("equaliserTab") private var tab: Tab = .equaliser
 
     static let note = L("Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.")
 
@@ -198,36 +203,57 @@ struct EqualiserPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Toggle(L("On"), isOn: isOn)
-                    .toggleStyle(.switch)
-                    .fixedSize()
-                    .frame(minHeight: 28)
-                EqualiserPresetMenu(player: player)
-                    .frame(minHeight: 28)
-                Spacer(minLength: 8)
-                Button(L("Reset")) { reset() }
-                    .disabled(player.equaliser.isNeutral)
+                // The two faces of the panel: the equaliser, and the rest of the sound.
+                Picker("", selection: $tab) {
+                    Text(L("Equaliser")).tag(Tab.equaliser)
+                    Text(L("Sound")).tag(Tab.sound)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .frame(minHeight: 28)
+                if tab == .equaliser {
+                    Toggle(L("On"), isOn: isOn)
+                        .toggleStyle(.switch)
+                        .fixedSize()
+                        .frame(minHeight: 28)
+                    EqualiserPresetMenu(player: player)
+                        .frame(minHeight: 28)
+                    Spacer(minLength: 8)
+                    Button(L("Reset")) { reset() }
+                        .disabled(player.equaliser.isNeutral)
+                } else {
+                    Spacer(minLength: 8)
+                    Button(L("Reset")) { resetShaping() }
+                        .disabled(player.shaping == SoundShaping())
+                }
             }
-            EqualiserBands(preamp: player.equaliser.preamp,
-                           gains: player.equaliser.gains,
-                           enabled: player.equaliser.enabled,
-                           trackHeight: trackHeight,
-                           preampHelp: showsNote ? nil : Self.note,
-                           change: { index, gain in
-                               var changed = player.equaliser
-                               changed.set(gain, band: index)
-                               player.setEqualiser(changed)
-                           },
-                           changePreamp: { gain in
-                               var changed = player.equaliser
-                               changed.setPreamp(gain)
-                               player.setEqualiser(changed)
-                           })
-            if showsNote {
-                Text(Self.note).font(.system(size: 11)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if tab == .equaliser {
+                EqualiserBands(preamp: player.equaliser.preamp,
+                               gains: player.equaliser.gains,
+                               enabled: player.equaliser.enabled,
+                               trackHeight: trackHeight,
+                               preampHelp: showsNote ? nil : Self.note,
+                               change: { index, gain in
+                                   var changed = player.equaliser
+                                   changed.set(gain, band: index)
+                                   player.setEqualiser(changed)
+                               },
+                               changePreamp: { gain in
+                                   var changed = player.equaliser
+                                   changed.setPreamp(gain)
+                                   player.setEqualiser(changed)
+                               })
+                if showsNote {
+                    Text(Self.note).font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                // The same height as the bands: the panel never scrolls.
+                SoundShapingPanel(player: player, height: trackHeight + 30)
             }
         }
+        .focusEffectDisabled()
     }
 
     private func reset() {
@@ -235,6 +261,207 @@ struct EqualiserPanel: View {
         changed.gains = Array(repeating: 0, count: Equaliser.frequencies.count)
         changed.setPreamp(0)
         player.setEqualiser(changed)
+    }
+
+    /// Everything else back to neutral, the limiter on.
+    private func resetShaping() {
+        player.setShaping(SoundShaping())
+    }
+}
+
+// MARK: - The other ways to shape the sound
+
+/// Balance, mono, speed, pitch, night listening, room and protection, in two columns of compact
+/// rows as high as the bands of the equaliser.
+struct SoundShapingPanel: View {
+    @ObservedObject var player: Player
+    /// The height of the bands at this size, so that the two faces of the panel are alike.
+    var height: CGFloat
+
+    private static let rowHeight: CGFloat = 28
+
+    private func change(_ body: (inout SoundShaping) -> Void) {
+        var shaped = player.shaping
+        body(&shaped)
+        player.setShaping(shaped)
+    }
+
+    private var balance: Binding<Double> {
+        Binding(get: { player.shaping.balance },
+                set: { value in change { $0.balance = value } })
+    }
+
+    private var speed: Binding<Double> {
+        Binding(get: { player.shaping.speed },
+                set: { value in change { $0.speed = value } })
+    }
+
+    private var pitch: Binding<Double> {
+        Binding(get: { player.shaping.pitch },
+                set: { value in change { $0.pitch = value } })
+    }
+
+    private var mono: Binding<Bool> {
+        Binding(get: { player.shaping.mono },
+                set: { on in change { $0.mono = on } })
+    }
+
+    private var limiter: Binding<Bool> {
+        Binding(get: { player.shaping.limiter },
+                set: { on in change { $0.limiter = on } })
+    }
+
+    private var night: Binding<SoundShaping.Night> {
+        Binding(get: { player.shaping.night },
+                set: { value in change { $0.night = value } })
+    }
+
+    private var room: Binding<SoundShaping.Room> {
+        Binding(get: { player.shaping.room },
+                set: { value in change { $0.room = value } })
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                balanceRow
+                monoRow
+                speedRow
+                pitchRow
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                nightRow
+                roomRow
+                limiterRow
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: max(height, 118), alignment: .top)
+    }
+
+    private var balanceRow: some View {
+        HStack(spacing: 6) {
+            label(L("Balance")).frame(width: 62, alignment: .leading)
+            Text(L("Left")).font(.system(size: 9)).foregroundStyle(.secondary)
+            ZStack {
+                Slider(value: balance, in: -1...1)
+                    .controlSize(.mini)
+                    .frame(height: Self.rowHeight)
+                    .accessibilityLabel(L("Balance"))
+                // The mark of the middle, where the slider holds for an instant.
+                Rectangle().fill(Color.primary.opacity(0.25))
+                    .frame(width: 1, height: 6)
+                    .allowsHitTesting(false)
+            }
+            .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.balance = 0 } })
+            Text(L("Right")).font(.system(size: 9)).foregroundStyle(.secondary)
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Makes one side louder than the other. Double-click to go back to the middle."))
+    }
+
+    private var monoRow: some View {
+        HStack(spacing: 6) {
+            label(L("Mono"))
+            Spacer(minLength: 4)
+            Toggle("", isOn: mono).labelsHidden().toggleStyle(.switch).fixedSize()
+                .accessibilityLabel(L("Mono"))
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Both sides play the same sound. For one earphone, or one speaker."))
+    }
+
+    private var speedRow: some View {
+        HStack(spacing: 6) {
+            label(L("Speed")).frame(width: 62, alignment: .leading)
+            Slider(value: speed, in: 0.5...2)
+                .controlSize(.mini)
+                .frame(height: Self.rowHeight)
+                .accessibilityLabel(L("Speed"))
+                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.speed = 1 } })
+            Text(ShapingText.speed(player.shaping.speed))
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Changes how fast the track plays, without changing its pitch. Double-click to play as recorded."))
+    }
+
+    private var pitchRow: some View {
+        HStack(spacing: 6) {
+            label(L("Pitch")).frame(width: 62, alignment: .leading)
+            Slider(value: pitch, in: -12...12)
+                .controlSize(.mini)
+                .frame(height: Self.rowHeight)
+                .accessibilityLabel(L("Pitch"))
+                .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change { $0.pitch = 0 } })
+            Text(ShapingText.pitch(player.shaping.pitch))
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Higher or lower, in semitones, without changing the speed."))
+    }
+
+    private var nightRow: some View {
+        HStack(spacing: 6) {
+            label(L("Night listening"))
+            Spacer(minLength: 4)
+            Picker("", selection: night) {
+                Text(L("Off")).tag(SoundShaping.Night.off)
+                Text(L("Light")).tag(SoundShaping.Night.light)
+                Text(L("Strong")).tag(SoundShaping.Night.strong)
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            .frame(minHeight: 28)
+            .accessibilityLabel(L("Night listening"))
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Loud passages are turned down and quiet ones up, so that a low volume stays clear."))
+    }
+
+    private var roomRow: some View {
+        HStack(spacing: 6) {
+            label(L("Room"))
+            Spacer(minLength: 4)
+            Picker("", selection: room) {
+                Text(L("Off")).tag(SoundShaping.Room.off)
+                Text(L("Small room")).tag(SoundShaping.Room.small)
+                Text(L("Large room")).tag(SoundShaping.Room.large)
+                Text(L("Concert hall")).tag(SoundShaping.Room.hall)
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
+            .frame(minHeight: 28)
+            .accessibilityLabel(L("Room"))
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Adds the sound of a room around the music."))
+    }
+
+    private var limiterRow: some View {
+        HStack(spacing: 6) {
+            label(L("Protect from distortion"))
+            Spacer(minLength: 4)
+            Toggle("", isOn: limiter).labelsHidden().toggleStyle(.switch).fixedSize()
+                .accessibilityLabel(L("Protect from distortion"))
+        }
+        .frame(height: Self.rowHeight)
+        .help(L("Holds back the peaks that the equaliser or the preamp would push too far."))
     }
 }
 

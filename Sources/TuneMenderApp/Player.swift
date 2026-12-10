@@ -45,6 +45,8 @@ final class Player: NSObject, ObservableObject {
     @Published var error: String?
     /// The equaliser of the player, kept from one launch to the next.
     @Published private(set) var equaliser = Equaliser.load()
+    /// The other ways the player shapes the sound, kept from one launch to the next.
+    @Published private(set) var shaping = SoundShaping.load()
     /// The curves saved under a name of their own, kept from one launch to the next.
     @Published private(set) var equaliserPresets = EqualiserPresets.load()
 
@@ -95,9 +97,12 @@ final class Player: NSObject, ObservableObject {
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
     /// Whether the equaliser is on. Kept here so that `usesEngine` decodes nothing at each track.
     static var equaliserOn = false
+    /// Whether anything of the sound shaping changes the sound. Kept like `equaliserOn`.
+    static var shapingOn = false
     /// Whether the tracks are played by TuneMender's own engine rather than by the player of macOS:
-    /// always, unless the setting asks for the old player and the equaliser is off.
-    static var usesEngine: Bool { !UserDefaults.standard.bool(forKey: "playerSystemVoice") || equaliserOn }
+    /// always, unless the setting asks for the old player and neither the equaliser nor the sound
+    /// shaping is at work.
+    static var usesEngine: Bool { !UserDefaults.standard.bool(forKey: "playerSystemVoice") || equaliserOn || shapingOn }
     private var timer: Timer?
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
@@ -175,6 +180,30 @@ final class Player: NSObject, ObservableObject {
         if toggled { engineChanged() }
     }
 
+    /// Puts other ways to shape the sound on the player, at once: kept, shown, and heard while the
+    /// track plays. Going from neutral to not, or back, may change the player that sounds, which
+    /// is then made again when the settings ask for the player of macOS.
+    func setShaping(_ new: SoundShaping) {
+        guard new != shaping else { return }
+        let toggled = new.isNeutral != shaping.isNeutral
+        let speedChanged = new.speed != shaping.speed
+        let monoChanged = new.mono != shaping.mono
+        new.save()
+        shaping = new
+        Player.shapingOn = !new.isNeutral
+        PlayerEngine.shared.apply(new)
+        // The next track was set to start at an instant that the old speed gave: it is set again
+        // soon, from where the track really ends now.
+        if speedChanged { dropUpcoming() }
+        // Mono is in the samples already given to the engine: the track is taken again from where it
+        // is, and the next one set again, so that the change is heard at once.
+        if monoChanged {
+            dropUpcoming()
+            if current != nil, audio is EngineVoice { seek(to: currentTime) }
+        }
+        if toggled, UserDefaults.standard.bool(forKey: "playerSystemVoice") { engineChanged() }
+    }
+
     /// Saves the curve being heard under `name`, and keeps it for the next launch.
     /// False when the name is empty or the list is full and the name is new.
     @discardableResult
@@ -242,7 +271,7 @@ final class Player: NSObject, ObservableObject {
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
-    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom)) preamp \(String(format: "%.2f", equaliser.preamp))" }
+    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom)) preamp \(String(format: "%.2f", equaliser.preamp)) shaping \(String(format: "%.2f", shaping.balance)) mono \(shaping.mono ? 1 : 0) speed \(String(format: "%.2f", shaping.speed)) pitch \(String(format: "%.1f", shaping.pitch)) night \(shaping.night.rawValue) room \(shaping.room.rawValue) limiter \(shaping.limiter ? 1 : 0)" }
     #endif
 
     /// What the music looks like: the scenes and the shape of the track.
@@ -296,6 +325,7 @@ final class Player: NSObject, ObservableObject {
     override init() {
         super.init()
         Player.equaliserOn = equaliser.enabled
+        Player.shapingOn = !shaping.isNeutral
         visual.player = self
         // The card changed under the engine: the track set to follow is let go, and set again later.
         PlayerEngine.shared.willRecover = { [weak self] in self?.dropUpcoming() }
@@ -954,7 +984,9 @@ final class Player: NSObject, ObservableObject {
     /// otherwise at the very instant this one ends, without a blank.
     private func handOver() {
         guard let audio, isPlaying, again != .one, upcoming == nil, queue.indices.contains(index) else { return }
-        let left = audio.duration - audio.currentTime
+        // The track is counted in its own time; at another speed it gives the clock less or more.
+        let speed = audio is EngineVoice ? max(shaping.speed, 0.5) : 1
+        let left = (audio.duration - audio.currentTime) / speed
         var fade = Player.fade
         guard let next = successor, next.id != lineup.currentID else { return }
         let target = next.index
@@ -962,7 +994,7 @@ final class Player: NSObject, ObservableObject {
         let url = track.url
         // Inside an album the tracks follow each other as on the record, unless asked otherwise.
         if !Player.fadesInAlbum, url.deletingLastPathComponent() == queue[index].url.deletingLastPathComponent() { fade = 0 }
-        if audio.duration < fade * 3 { fade = 0 }
+        if audio.duration / speed < fade * 3 { fade = 0 }
         guard left <= max(fade, 0.8), left > 0.05 else { return }
         // The next track is decoded as it plays when macOS cannot read it itself.
         var ready: (source: PipedSource, duration: Double)?
@@ -1258,7 +1290,9 @@ final class Player: NSObject, ObservableObject {
     /// long enough it enters the history, once: no more for this passage.
     private func countListenTick() {
         guard isPlaying, !countedListen, let track = current else { return }
-        heardSeconds += 0.25
+        // A tick is a quarter of a second of the clock, which is more or less of the track at
+        // another speed.
+        heardSeconds += 0.25 * (audio is EngineVoice ? max(shaping.speed, 0.5) : 1)
         guard Listening.counts(heard: heardSeconds, of: duration) else { return }
         countedListen = true
         AppModel.current?.playlists.played(track)
@@ -1570,15 +1604,34 @@ struct PlayerVolume: View {
     }
 }
 
-/// "FLAC · 1 697 kb/s · 96 kHz": the format, the bitrate and the sample rate of a track.
+/// "FLAC · 1 697 kb/s · 96 kHz": the format, the bitrate and the sample rate of a track, followed
+/// by its speed when it does not play as recorded.
 enum TrackFacts {
-    static func text(_ track: Track, rate: Int) -> String {
+    static func text(_ track: Track, rate: Int, speed: Double = 1) -> String {
         var parts = [track.url.pathExtension.uppercased()]
         if track.bitrate > 0 { parts.append("\(track.bitrate.formatted(.number)) kb/s") }
         if rate > 0 {
             parts.append("\((Double(rate) / 1000).formatted(.number.precision(.fractionLength(0...1)))) kHz")
         }
+        if speed != 1 { parts.append(ShapingText.speed(speed)) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// How the panel and the line of the track write the values of the sound shaping.
+enum ShapingText {
+    /// "1.25×", "1.5×", "2×": never a long fraction.
+    static func speed(_ value: Double) -> String {
+        let text = value.formatted(.number.precision(.fractionLength(0...2)))
+        return text + "×"
+    }
+
+    /// "+2", "−0.5", "0": the pitch in semitones, with a true minus sign.
+    static func pitch(_ value: Double) -> String {
+        guard value != 0 else { return "0" }
+        var text = String(format: "%+.1f", value)
+        if text.hasSuffix(".0") { text.removeLast(2) }
+        return text.replacingOccurrences(of: "-", with: "−")
     }
 }
 
@@ -1590,7 +1643,7 @@ struct EqualiserButton: View {
     var side: CGFloat = 36
 
     var body: some View {
-        PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled ? .brand : .primary, help: L("Equaliser")) {
+        PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .primary, help: L("Equaliser")) {
             shown = true
         }
         .popover(isPresented: $shown, arrowEdge: .top) {
@@ -1770,7 +1823,7 @@ struct PlayerBar: View {
                                 Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
                                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                                 // What the file is made of, as the players of old showed it.
-                                Text(TrackFacts.text(track, rate: player.playingRate))
+                                Text(TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed))
                                     .font(.caption).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
                                     .fixedSize().layoutPriority(1)
                             }

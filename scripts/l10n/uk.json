@@ -1426,6 +1426,26 @@
   "Preamp": "Передпідс.",
   "Save as a preset…": "Зберегти як пресет…",
   "Name of the preset": "Назва пресета",
-  "There are already %@ presets. Delete one first.": "Уже є %@ пресетів. Спершу видаліть один."
+  "There are already %@ presets. Delete one first.": "Уже є %@ пресетів. Спершу видаліть один.",
+  "Balance": "Баланс",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Робить один бік гучнішим за інший. Двічі клацніть, щоб повернутися до середини.",
+  "Left": "Ліво",
+  "Right": "Право",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Обидва боки відтворюють той самий звук. Для одного навушника чи однієї колонки.",
+  "Speed": "Швидкість",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Змінює швидкість треку, не змінюючи висоту тону. Двічі клацніть, щоб грати як записано.",
+  "Pitch": "Висота тону",
+  "Higher or lower, in semitones, without changing the speed.": "Вище або нижче, у півтонах, без зміни швидкості.",
+  "Night listening": "Нічний режим",
+  "Light": "Слабкий",
+  "Strong": "Сильний",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Гучні місця притишуються, а тихі підсилюються, щоб на малій гучності все було чутно.",
+  "Small room": "Мала кімната",
+  "Large room": "Велика кімната",
+  "Concert hall": "Концертна зала",
+  "Adds the sound of a room around the music.": "Додає навколо музики звучання приміщення.",
+  "Protect from distortion": "Захист від спотворень",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Стримує піки, які еквалайзер або передпідсилювач підняли б надто високо."
  }
 }

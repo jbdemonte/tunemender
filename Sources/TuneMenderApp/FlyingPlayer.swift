@@ -1009,7 +1009,7 @@ struct FlyingPlayerView: View {
                     }.focusEffectDisabled() }
                 FlyingTitleButton(icon: "slider.vertical.3",
                                   help: visual.flyingEqualiser == .hidden ? L("Show the equaliser") : L("Hide the equaliser"),
-                                  tint: player.equaliser.enabled ? .brand : .secondary) {
+                                  tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .secondary) {
                     controller.toggleEqualiser()
                 }
                 .disabled(controller.isBlocked)
@@ -1061,7 +1061,7 @@ struct FlyingPlayerView: View {
                         Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                         Spacer(minLength: 8)
                         if let track = player.current {
-                            Text(TrackFacts.text(track, rate: player.playingRate))
+                            Text(TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed))
                                 .font(.system(size: 10).monospacedDigit())
                                 .foregroundStyle(.tertiary)
                                 .lineLimit(1).fixedSize()

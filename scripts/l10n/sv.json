@@ -1364,6 +1364,26 @@
   "Preamp": "Förförst.",
   "Save as a preset…": "Spara som förinställning…",
   "Name of the preset": "Förinställningens namn",
-  "There are already %@ presets. Delete one first.": "Det finns redan %@ förinställningar. Radera en först."
+  "There are already %@ presets. Delete one first.": "Det finns redan %@ förinställningar. Radera en först.",
+  "Balance": "Balans",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Gör ena sidan starkare än den andra. Dubbelklicka för att gå tillbaka till mitten.",
+  "Left": "Vänster",
+  "Right": "Höger",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Båda sidorna spelar samma ljud. För en hörlur eller en högtalare.",
+  "Speed": "Hastighet",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Ändrar spårets hastighet utan att ändra tonhöjden. Dubbelklicka för att spela som inspelat.",
+  "Pitch": "Tonhöjd",
+  "Higher or lower, in semitones, without changing the speed.": "Högre eller lägre, i halvtoner, utan att ändra hastigheten.",
+  "Night listening": "Nattlyssning",
+  "Light": "Lätt",
+  "Strong": "Stark",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Starka partier sänks och svaga höjs, så att låg volym förblir tydlig.",
+  "Small room": "Litet rum",
+  "Large room": "Stort rum",
+  "Concert hall": "Konsertsal",
+  "Adds the sound of a room around the music.": "Lägger till ljudet av ett rum runt musiken.",
+  "Protect from distortion": "Skydda mot förvrängning",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Håller tillbaka topparna som equalizern eller förförstärkaren skulle driva för långt."
  }
 }

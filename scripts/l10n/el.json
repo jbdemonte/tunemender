@@ -1364,6 +1364,26 @@
   "Preamp": "Προενισχ.",
   "Save as a preset…": "Αποθήκευση ως προεπιλογή…",
   "Name of the preset": "Όνομα της προεπιλογής",
-  "There are already %@ presets. Delete one first.": "Υπάρχουν ήδη %@ προεπιλογές. Διαγράψτε πρώτα μία."
+  "There are already %@ presets. Delete one first.": "Υπάρχουν ήδη %@ προεπιλογές. Διαγράψτε πρώτα μία.",
+  "Balance": "Ισορροπία",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Κάνει τη μία πλευρά πιο δυνατή από την άλλη. Κάντε διπλό κλικ για επιστροφή στη μέση.",
+  "Left": "Αριστερά",
+  "Right": "Δεξιά",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Και οι δύο πλευρές παίζουν τον ίδιο ήχο. Για ένα μόνο ακουστικό ή ένα ηχείο.",
+  "Speed": "Ταχύτητα",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Αλλάζει την ταχύτητα του κομματιού χωρίς να αλλάζει τον τόνο. Διπλό κλικ για αναπαραγωγή όπως ηχογραφήθηκε.",
+  "Pitch": "Τόνος",
+  "Higher or lower, in semitones, without changing the speed.": "Ψηλότερα ή χαμηλότερα, σε ημιτόνια, χωρίς αλλαγή ταχύτητας.",
+  "Night listening": "Νυχτερινή ακρόαση",
+  "Light": "Ελαφρύ",
+  "Strong": "Ισχυρό",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Τα δυνατά σημεία χαμηλώνουν και τα σιγανά δυναμώνουν, ώστε η χαμηλή ένταση να μένει καθαρή.",
+  "Small room": "Μικρό δωμάτιο",
+  "Large room": "Μεγάλο δωμάτιο",
+  "Concert hall": "Αίθουσα συναυλιών",
+  "Adds the sound of a room around the music.": "Προσθέτει τον ήχο ενός χώρου γύρω από τη μουσική.",
+  "Protect from distortion": "Προστασία από παραμόρφωση",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Συγκρατεί τις κορυφές που ο ισοσταθμιστής ή ο προενισχυτής θα έσπρωχναν υπερβολικά."
  }
 }

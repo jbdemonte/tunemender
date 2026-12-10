@@ -54,6 +54,22 @@ The equaliser opens from the button beside the lyrics in the player, and from th
 
 The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name; a name already taken replaces its curve, and **Delete “…”** removes one without touching the bands, which then read **Custom**. The list is shared by the window and the detached module and is found again at the next launch. A preset never changes the preamp.
 
+## Sound
+
+The **Sound** tab of the equaliser panel, in the window and in the detached module, holds the other ways the player shapes the sound. They are all off by default; **Reset** puts them back, with the protection against distortion on.
+
+| Setting | What it does |
+|---|---|
+| **Balance** | Makes one side louder than the other. **Left** and **Right** say which way; a double click goes back to the middle. |
+| **Mono** | Both sides play the same sound, for one earphone or one speaker. |
+| **Speed** | Plays the track from half to double its speed, without changing its pitch. A double click plays it as recorded, and the rate then shows in the line of the track, after its format. |
+| **Pitch** | Higher or lower, in semitones, without changing the speed. A double click goes back to the recorded pitch. |
+| **Night listening** | **Light** or **Strong**: loud passages are turned down and quiet ones up, so that a low volume stays clear. |
+| **Room** | Adds the sound of a small room, a large room or a concert hall around the music. |
+| **Protect from distortion** | Holds back the peaks that the equaliser or the preamp would push too far. It is on by default and only acts when something would distort. |
+
+The button of the equaliser is lit when the equaliser is on, or when one of these settings is at work.
+
 ## Settings
 
 The sound is set in **Settings › Sound**:

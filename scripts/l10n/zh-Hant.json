@@ -1333,6 +1333,26 @@
   "Preamp": "前級",
   "Save as a preset…": "儲存為預設組…",
   "Name of the preset": "預設組名稱",
-  "There are already %@ presets. Delete one first.": "已有 %@ 個預設組。請先刪除一個。"
+  "There are already %@ presets. Delete one first.": "已有 %@ 個預設組。請先刪除一個。",
+  "Balance": "平衡",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "讓一側比另一側更響。按兩下回到中間。",
+  "Left": "左",
+  "Right": "右",
+  "Mono": "單聲道",
+  "Both sides play the same sound. For one earphone, or one speaker.": "兩側播放相同的聲音。適合單隻耳機或單個揚聲器。",
+  "Speed": "速度",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "改變曲目的播放速度而不改變音高。按兩下以原速播放。",
+  "Pitch": "音高",
+  "Higher or lower, in semitones, without changing the speed.": "以半音為單位升高或降低，不改變速度。",
+  "Night listening": "夜間聆聽",
+  "Light": "輕度",
+  "Strong": "強力",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "壓低響亮的段落、提高輕柔的段落，讓小音量時依然清晰。",
+  "Small room": "小房間",
+  "Large room": "大房間",
+  "Concert hall": "音樂廳",
+  "Adds the sound of a room around the music.": "為音樂加上房間的迴響。",
+  "Protect from distortion": "防止失真",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "壓住等化器或前級放大推得過高的峰值。"
  }
 }

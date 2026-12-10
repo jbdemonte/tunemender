@@ -1333,6 +1333,26 @@
   "Preamp": "Preamp",
   "Save as a preset…": "Simpan sebagai preset…",
   "Name of the preset": "Nama preset",
-  "There are already %@ presets. Delete one first.": "Sudah ada %@ preset. Hapus satu dulu."
+  "There are already %@ presets. Delete one first.": "Sudah ada %@ preset. Hapus satu dulu.",
+  "Balance": "Keseimbangan",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Membuat satu sisi lebih keras dari sisi lainnya. Klik dua kali untuk kembali ke tengah.",
+  "Left": "Kiri",
+  "Right": "Kanan",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Kedua sisi memutar suara yang sama. Untuk satu earphone atau satu pengeras suara.",
+  "Speed": "Kecepatan",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Mengubah kecepatan lagu tanpa mengubah nadanya. Klik dua kali untuk memutar seperti rekamannya.",
+  "Pitch": "Nada",
+  "Higher or lower, in semitones, without changing the speed.": "Lebih tinggi atau lebih rendah, dalam semiton, tanpa mengubah kecepatan.",
+  "Night listening": "Dengar malam",
+  "Light": "Ringan",
+  "Strong": "Kuat",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Bagian keras dikecilkan dan bagian pelan dikeraskan, agar volume rendah tetap jelas.",
+  "Small room": "Ruang kecil",
+  "Large room": "Ruang besar",
+  "Concert hall": "Gedung konser",
+  "Adds the sound of a room around the music.": "Menambahkan suara ruangan di sekitar musik.",
+  "Protect from distortion": "Lindungi dari distorsi",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Menahan puncak yang akan didorong terlalu jauh oleh ekualiser atau preamp."
  }
 }

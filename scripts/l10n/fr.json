@@ -1364,6 +1364,26 @@
   "Preamp": "Préampli",
   "Save as a preset…": "Enregistrer comme préréglage…",
   "Name of the preset": "Nom du préréglage",
-  "There are already %@ presets. Delete one first.": "Il y a déjà %@ préréglages. Supprimez-en un d'abord."
+  "There are already %@ presets. Delete one first.": "Il y a déjà %@ préréglages. Supprimez-en un d'abord.",
+  "Balance": "Balance",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Rend un côté plus fort que l'autre. Double-cliquez pour revenir au milieu.",
+  "Left": "Gauche",
+  "Right": "Droite",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Les deux côtés jouent le même son. Pour un seul écouteur, ou un seul haut-parleur.",
+  "Speed": "Vitesse",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Change la vitesse du morceau sans changer sa hauteur. Double-cliquez pour jouer comme enregistré.",
+  "Pitch": "Hauteur",
+  "Higher or lower, in semitones, without changing the speed.": "Plus haut ou plus bas, en demi-tons, sans changer la vitesse.",
+  "Night listening": "Écoute de nuit",
+  "Light": "Léger",
+  "Strong": "Fort",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Les passages forts sont baissés et les passages faibles montés, pour qu'un volume bas reste clair.",
+  "Small room": "Petite salle",
+  "Large room": "Grande salle",
+  "Concert hall": "Salle de concert",
+  "Adds the sound of a room around the music.": "Ajoute le son d'une salle autour de la musique.",
+  "Protect from distortion": "Protéger de la saturation",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Retient les crêtes que l'égaliseur ou le préampli pousseraient trop loin."
  }
 }

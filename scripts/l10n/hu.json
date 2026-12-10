@@ -1364,6 +1364,26 @@
   "Preamp": "Előerősítő",
   "Save as a preset…": "Mentés előbeállításként…",
   "Name of the preset": "Az előbeállítás neve",
-  "There are already %@ presets. Delete one first.": "Már %@ előbeállítás van. Előbb töröljön egyet."
+  "There are already %@ presets. Delete one first.": "Már %@ előbeállítás van. Előbb töröljön egyet.",
+  "Balance": "Balansz",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Az egyik oldalt hangosabbá teszi a másiknál. Dupla kattintással visszaáll középre.",
+  "Left": "Bal",
+  "Right": "Jobb",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Mindkét oldal ugyanazt a hangot játssza. Egyetlen fülhallgatóhoz vagy hangszóróhoz.",
+  "Speed": "Sebesség",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "A szám sebességét változtatja a hangmagasság megváltoztatása nélkül. Dupla kattintással eredeti sebességgel szól.",
+  "Pitch": "Hangmagasság",
+  "Higher or lower, in semitones, without changing the speed.": "Magasabban vagy mélyebben, félhangonként, a sebesség megváltoztatása nélkül.",
+  "Night listening": "Éjszakai hallgatás",
+  "Light": "Enyhe",
+  "Strong": "Erős",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "A hangos részek halkabbak, a halkak hangosabbak lesznek, hogy kis hangerőn is tiszta maradjon.",
+  "Small room": "Kis szoba",
+  "Large room": "Nagy szoba",
+  "Concert hall": "Koncertterem",
+  "Adds the sound of a room around the music.": "Egy terem hangzását adja a zene köré.",
+  "Protect from distortion": "Védelem a torzítás ellen",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Visszafogja a csúcsokat, amelyeket a hangszínszabályzó vagy az előerősítő túl magasra tolna."
  }
 }

@@ -1364,6 +1364,26 @@
   "Preamp": "Vorverst.",
   "Save as a preset…": "Als Voreinstellung sichern …",
   "Name of the preset": "Name der Voreinstellung",
-  "There are already %@ presets. Delete one first.": "Es gibt bereits %@ Voreinstellungen. Lösche zuerst eine."
+  "There are already %@ presets. Delete one first.": "Es gibt bereits %@ Voreinstellungen. Lösche zuerst eine.",
+  "Balance": "Balance",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Macht eine Seite lauter als die andere. Doppelklick, um zur Mitte zurückzukehren.",
+  "Left": "Links",
+  "Right": "Rechts",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Beide Seiten spielen denselben Ton. Für einen einzelnen Ohrhörer oder Lautsprecher.",
+  "Speed": "Tempo",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Ändert das Tempo des Titels, ohne die Tonhöhe zu ändern. Doppelklick für die Originalgeschwindigkeit.",
+  "Pitch": "Tonhöhe",
+  "Higher or lower, in semitones, without changing the speed.": "Höher oder tiefer, in Halbtönen, ohne das Tempo zu ändern.",
+  "Night listening": "Nachtmodus",
+  "Light": "Leicht",
+  "Strong": "Stark",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Laute Stellen werden leiser und leise lauter, damit auch geringe Lautstärke deutlich bleibt.",
+  "Small room": "Kleiner Raum",
+  "Large room": "Großer Raum",
+  "Concert hall": "Konzertsaal",
+  "Adds the sound of a room around the music.": "Fügt der Musik den Klang eines Raums hinzu.",
+  "Protect from distortion": "Vor Verzerrung schützen",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Hält die Spitzen zurück, die Equalizer oder Vorverstärker zu weit treiben würden."
  }
 }

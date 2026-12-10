@@ -8,6 +8,15 @@ import TuneMenderCore
 /// standard output. Not in a release build.
 @MainActor
 enum DebugScript {
+    /// What a check writes for a switch: 1 or 0, and the words that mean the same.
+    private static func flag(_ text: String) -> Bool? {
+        switch text.lowercased() {
+        case "1", "true", "on": return true
+        case "0", "false", "off": return false
+        default: return nil
+        }
+    }
+
     static func run(_ script: String, model: AppModel) async {
         for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -105,6 +114,37 @@ enum DebugScript {
                     player.setEqualiser(equaliser)
                 } else {
                     print("DO unknown preset \(value)")
+                }
+            case "shape":
+                // "shape:balance=-0.5", "shape:mono=1", "shape:night=light", "shape:reset".
+                if value.lowercased() == "reset" {
+                    player.setShaping(SoundShaping())
+                } else {
+                    let pair = value.split(separator: "=", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
+                    var changed = player.shaping
+                    var known = pair.count == 2
+                    if pair.count == 2 {
+                        let field = pair[0].lowercased(), raw = pair[1]
+                        switch field {
+                        case "balance":
+                            if let number = Double(raw) { changed.balance = number } else { known = false }
+                        case "mono":
+                            if let flag = DebugScript.flag(raw) { changed.mono = flag } else { known = false }
+                        case "speed":
+                            if let number = Double(raw) { changed.speed = number } else { known = false }
+                        case "pitch":
+                            if let number = Double(raw) { changed.pitch = number } else { known = false }
+                        case "night":
+                            if let night = SoundShaping.Night(rawValue: raw.lowercased()) { changed.night = night } else { known = false }
+                        case "room":
+                            if let room = SoundShaping.Room(rawValue: raw.lowercased()) { changed.room = room } else { known = false }
+                        case "limiter":
+                            if let flag = DebugScript.flag(raw) { changed.limiter = flag } else { known = false }
+                        default:
+                            known = false
+                        }
+                    }
+                    if known { player.setShaping(changed) } else { print("DO unknown step \(step)") }
                 }
             case "fly":
                 // "fly:on" detaches the player, "fly:off" brings it back into the window.

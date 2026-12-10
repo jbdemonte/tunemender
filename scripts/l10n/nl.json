@@ -1364,6 +1364,26 @@
   "Preamp": "Voorverst.",
   "Save as a preset…": "Bewaar als voorinstelling…",
   "Name of the preset": "Naam van de voorinstelling",
-  "There are already %@ presets. Delete one first.": "Er zijn al %@ voorinstellingen. Verwijder er eerst een."
+  "There are already %@ presets. Delete one first.": "Er zijn al %@ voorinstellingen. Verwijder er eerst een.",
+  "Balance": "Balans",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Maakt één kant luider dan de andere. Dubbelklik om terug te gaan naar het midden.",
+  "Left": "Links",
+  "Right": "Rechts",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Beide kanten spelen hetzelfde geluid. Voor één oortje of één luidspreker.",
+  "Speed": "Snelheid",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Verandert de snelheid van het nummer zonder de toonhoogte te veranderen. Dubbelklik om af te spelen zoals opgenomen.",
+  "Pitch": "Toonhoogte",
+  "Higher or lower, in semitones, without changing the speed.": "Hoger of lager, in halve tonen, zonder de snelheid te veranderen.",
+  "Night listening": "Nachtluisteren",
+  "Light": "Licht",
+  "Strong": "Sterk",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Luide passages worden zachter en zachte luider, zodat een laag volume duidelijk blijft.",
+  "Small room": "Kleine kamer",
+  "Large room": "Grote kamer",
+  "Concert hall": "Concertzaal",
+  "Adds the sound of a room around the music.": "Voegt de klank van een ruimte rond de muziek toe.",
+  "Protect from distortion": "Beschermen tegen vervorming",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Houdt de pieken tegen die de equalizer of de voorversterker te ver zouden opdrijven."
  }
 }

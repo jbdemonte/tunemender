@@ -1395,6 +1395,26 @@
   "Preamp": "Preamp",
   "Save as a preset…": "Salvează ca presetare…",
   "Name of the preset": "Numele presetării",
-  "There are already %@ presets. Delete one first.": "Există deja %@ presetări. Șterge mai întâi una."
+  "There are already %@ presets. Delete one first.": "Există deja %@ presetări. Șterge mai întâi una.",
+  "Balance": "Balans",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Face o parte mai tare decât cealaltă. Dublu clic pentru a reveni la mijloc.",
+  "Left": "Stânga",
+  "Right": "Dreapta",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Ambele părți redau același sunet. Pentru o singură cască sau un singur difuzor.",
+  "Speed": "Viteză",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Schimbă viteza piesei fără a-i schimba înălțimea. Dublu clic pentru redare ca la înregistrare.",
+  "Pitch": "Înălțime",
+  "Higher or lower, in semitones, without changing the speed.": "Mai sus sau mai jos, în semitonuri, fără a schimba viteza.",
+  "Night listening": "Ascultare de noapte",
+  "Light": "Ușor",
+  "Strong": "Puternic",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Pasajele puternice sunt coborâte, iar cele încete ridicate, ca un volum mic să rămână clar.",
+  "Small room": "Cameră mică",
+  "Large room": "Cameră mare",
+  "Concert hall": "Sală de concert",
+  "Adds the sound of a room around the music.": "Adaugă sunetul unei săli în jurul muzicii.",
+  "Protect from distortion": "Protejează de distorsiuni",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Reține vârfurile pe care egalizatorul sau preamplificatorul le-ar împinge prea departe."
  }
 }

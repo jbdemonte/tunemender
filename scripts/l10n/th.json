@@ -1333,6 +1333,26 @@
   "Preamp": "ปรีแอมป์",
   "Save as a preset…": "บันทึกเป็นค่าที่ตั้งไว้…",
   "Name of the preset": "ชื่อค่าที่ตั้งไว้",
-  "There are already %@ presets. Delete one first.": "มีค่าที่ตั้งไว้ %@ รายการแล้ว โปรดลบออกหนึ่งรายการก่อน"
+  "There are already %@ presets. Delete one first.": "มีค่าที่ตั้งไว้ %@ รายการแล้ว โปรดลบออกหนึ่งรายการก่อน",
+  "Balance": "สมดุล",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "ทำให้ข้างหนึ่งดังกว่าอีกข้าง ดับเบิลคลิกเพื่อกลับไปตรงกลาง",
+  "Left": "ซ้าย",
+  "Right": "ขวา",
+  "Mono": "โมโน",
+  "Both sides play the same sound. For one earphone, or one speaker.": "ทั้งสองข้างเล่นเสียงเดียวกัน สำหรับหูฟังข้างเดียวหรือลำโพงตัวเดียว",
+  "Speed": "ความเร็ว",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "เปลี่ยนความเร็วของแทร็กโดยไม่เปลี่ยนระดับเสียง ดับเบิลคลิกเพื่อเล่นตามที่บันทึกไว้",
+  "Pitch": "ระดับเสียง",
+  "Higher or lower, in semitones, without changing the speed.": "สูงขึ้นหรือต่ำลงทีละครึ่งเสียง โดยไม่เปลี่ยนความเร็ว",
+  "Night listening": "ฟังตอนกลางคืน",
+  "Light": "เบา",
+  "Strong": "แรง",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "ลดช่วงที่ดังและเพิ่มช่วงที่เบา เพื่อให้ฟังชัดแม้เปิดเสียงเบา",
+  "Small room": "ห้องเล็ก",
+  "Large room": "ห้องใหญ่",
+  "Concert hall": "ฮอลล์คอนเสิร์ต",
+  "Adds the sound of a room around the music.": "เพิ่มเสียงก้องของห้องรอบเสียงเพลง",
+  "Protect from distortion": "ป้องกันเสียงแตก",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "ยั้งยอดเสียงที่อีควอไลเซอร์หรือปรีแอมป์จะดันสูงเกินไป"
  }
 }

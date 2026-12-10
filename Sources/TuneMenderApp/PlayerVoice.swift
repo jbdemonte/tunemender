@@ -77,17 +77,58 @@ final class SystemVoice: NSObject, PlayerVoice, AVAudioPlayerDelegate {
     }
 }
 
+/// An effect of Apple's, by the name the system gives it.
+private func appleEffect(_ subtype: OSType) -> AVAudioUnitEffect {
+    AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+        componentType: kAudioUnitType_Effect,
+        componentSubType: subtype,
+        componentManufacturer: kAudioUnitManufacturer_Apple,
+        componentFlags: 0,
+        componentFlagsMask: 0))
+}
+
+/// The part of the sound shaping the thread that fills the buffers applies: written on the main
+/// actor, read there, so that the audio never waits on it.
+private final class ShapingBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = SoundShaping()
+
+    func read() -> SoundShaping {
+        lock.lock(); defer { lock.unlock() }
+        return value
+    }
+
+    func write(_ new: SoundShaping) {
+        lock.lock(); value = new; lock.unlock()
+    }
+}
+
 /// The engine TuneMender plays the tracks on, apart from the ones of the booth. One for the whole app.
 @MainActor
 final class PlayerEngine {
     static let shared = PlayerEngine()
 
     let engine = AVAudioEngine()
-    /// Every voice of the player goes through this mixer. The equaliser sits between it and the
-    /// main mixer, in `wire()` alone.
+    /// Every voice of the player goes through this mixer and the effects that follow it, in the
+    /// order of `wire()` alone.
     private let input = AVAudioMixerNode()
+    /// Speed and pitch. It counts the samples of the track in track time, upstream of it.
+    private let timePitch = AVAudioUnitTimePitch()
     /// The ten bands of the equaliser of the player, attached once and never rebuilt.
     private let eq = AVAudioUnitEQ(numberOfBands: Equaliser.frequencies.count)
+    /// Night listening: a compressor that brings the quiet passages up.
+    private let night = appleEffect(kAudioUnitSubType_DynamicsProcessor)
+    /// The sound of a room around the music.
+    private let room = AVAudioUnitReverb()
+    /// The protection against distortion, the last effect before the master.
+    private let limiter = appleEffect(kAudioUnitSubType_PeakLimiter)
+    /// The last mixer before the main mixer: its pan is the balance of the player.
+    private let master = AVAudioMixerNode()
+    /// The shaping as the audio thread reads it.
+    fileprivate let shapingBox = ShapingBox()
+    /// The settings last put on the chain, so that a rebuilt chain takes them again.
+    private var shaping = SoundShaping()
+    private var equaliser = Equaliser()
     private var voices: [WeakVoice] = []
     private var idle: Task<Void, Never>?
     private var retrying = false
@@ -114,7 +155,12 @@ final class PlayerEngine {
 
     private init() {
         engine.attach(input)
+        engine.attach(timePitch)
         engine.attach(eq)
+        engine.attach(night)
+        engine.attach(room)
+        engine.attach(limiter)
+        engine.attach(master)
         for (band, frequency) in zip(eq.bands, Equaliser.frequencies) {
             band.filterType = .parametric
             band.frequency = Float(frequency)
@@ -122,6 +168,7 @@ final class PlayerEngine {
             band.bypass = false
         }
         apply(Equaliser.load())
+        apply(SoundShaping.load())
         wire()
         // This engine alone: the booth has its own, and a headset plugged in must not wake it.
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
@@ -141,21 +188,115 @@ final class PlayerEngine {
 
     // MARK: The graph
 
-    /// The one place the mixer of the voices meets the main mixer: the equaliser sits between them.
+    /// The one place the mixer of the voices meets the main mixer, and the order of what happens
+    /// between them: speed and pitch, equaliser, night, room, protection, master.
     private func wire() {
-        engine.disconnectNodeOutput(input)
-        engine.disconnectNodeOutput(eq)
-        engine.connect(input, to: eq, format: nil)
-        engine.connect(eq, to: engine.mainMixerNode, format: nil)
+        let nodes: [AVAudioNode] = [input, timePitch, eq, night, room, limiter, master]
+        for node in nodes { engine.disconnectNodeOutput(node) }
+        engine.connect(input, to: timePitch, format: nil)
+        engine.connect(timePitch, to: eq, format: nil)
+        engine.connect(eq, to: night, format: nil)
+        engine.connect(night, to: room, format: nil)
+        engine.connect(room, to: limiter, format: nil)
+        engine.connect(limiter, to: master, format: nil)
+        // The master reaches the main mixer in the format of the Mac, and the settings come back.
+        var rate = engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
+        if rate <= 0 { rate = engine.outputNode.outputFormat(forBus: 0).sampleRate }
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 44_100, channels: 2)
+        engine.connect(master, to: engine.mainMixerNode, format: format)
+        // The chain is new: every setting is put on it again. The preset of the room is a setting
+        // of its own unit, put again even when the room did not change.
+        apply(equaliser)
+        apply(shaping)
+        if shaping.room != .off { applyRoom(shaping.room, previous: .off) }
     }
 
     /// Puts an equaliser on the bands. Safe while the engine runs: nothing is stopped or rebuilt.
     func apply(_ equaliser: Equaliser) {
+        self.equaliser = equaliser
         for (band, gain) in zip(eq.bands, equaliser.gains) {
             band.gain = Float(gain)
         }
         eq.globalGain = Float(equaliser.headroom + equaliser.preamp)
         eq.bypass = !equaliser.enabled || equaliser.isNeutral
+        updateLimiter()
+    }
+
+    /// Puts the other ways to shape the sound on the chain. Safe while the engine runs: nothing is
+    /// stopped or rebuilt. The balance is the pan of the master; mono is made on the samples by every
+    /// voice, which reads it from `ShapingBox`.
+    func apply(_ shaping: SoundShaping) {
+        let previous = self.shaping
+        self.shaping = shaping
+        shapingBox.write(shaping)
+        // On a stereo source the pan of a mixer is a balance: one side goes down, the other stays.
+        master.pan = Float(shaping.balance)
+        timePitch.rate = Float(shaping.speed)
+        timePitch.pitch = Float(shaping.pitch * 100)
+        timePitch.bypass = shaping.speed == 1 && shaping.pitch == 0
+        applyNight(shaping.night)
+        applyRoom(shaping.room, previous: previous.room)
+        poseLimiter()
+        updateLimiter()
+    }
+
+    /// How fast the track plays: one second of the track for this many seconds of the clock.
+    var speed: Double { shaping.speed }
+
+    private func applyNight(_ setting: SoundShaping.Night) {
+        switch setting {
+        case .off:
+            night.bypass = true
+        case .light, .strong:
+            let strong = setting == .strong
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_Threshold), strong ? -32 : -20)
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_HeadRoom), strong ? 5 : 8)
+            // No expansion: only the loud passages are turned down, and the quiet ones brought up.
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_ExpansionRatio), 1)
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_AttackTime), strong ? 0.005 : 0.01)
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_ReleaseTime), strong ? 0.2 : 0.25)
+            set(night, AudioUnitParameterID(kDynamicsProcessorParam_OverallGain), strong ? 9 : 4)
+            night.bypass = false
+        }
+    }
+
+    private func applyRoom(_ setting: SoundShaping.Room, previous: SoundShaping.Room) {
+        switch setting {
+        case .off:
+            room.bypass = true
+        case .small:
+            // The preset is loaded when the room changes alone: loading it at each move of a
+            // slider would cut the tail of the effect.
+            if previous != .small { room.loadFactoryPreset(.smallRoom) }
+            room.wetDryMix = 12
+            room.bypass = false
+        case .large:
+            if previous != .large { room.loadFactoryPreset(.largeRoom) }
+            room.wetDryMix = 18
+            room.bypass = false
+        case .hall:
+            if previous != .hall { room.loadFactoryPreset(.mediumHall) }
+            room.wetDryMix = 24
+            room.bypass = false
+        }
+    }
+
+    /// The protection against distortion: a fast attack and release, no pre-gain of its own.
+    private func poseLimiter() {
+        set(limiter, AudioUnitParameterID(kLimiterParam_AttackTime), 0.005)
+        set(limiter, AudioUnitParameterID(kLimiterParam_DecayTime), 0.05)
+        set(limiter, AudioUnitParameterID(kLimiterParam_PreGain), 0)
+    }
+
+    /// The limiter only acts when something else could push the sound too far. Left alone, the
+    /// sound goes out exactly as it came in.
+    private func updateLimiter() {
+        let equaliserActs = equaliser.enabled && !equaliser.isNeutral
+        limiter.bypass = !shaping.limiter || (!equaliserActs && shaping.isNeutral)
+    }
+
+    private func set(_ unit: AVAudioUnitEffect, _ parameter: AudioUnitParameterID, _ value: Float) {
+        _ = AudioUnitSetParameter(unit.audioUnit, parameter, kAudioUnitScope_Global, 0, value, 0)
     }
 
     /// Puts a voice in the graph, on its own format: the input mixer converts what it needs.
@@ -190,6 +331,9 @@ final class PlayerEngine {
         engine.prepare()
         do { try engine.start() } catch { return false }
         used = true
+        // The units are initialized: the settings are put once more, for those that only hold then.
+        apply(shaping)
+        if shaping.room != .off { applyRoom(shaping.room, previous: .off) }
         #if DEBUG
         installTapeIfAsked()
         #endif
@@ -349,6 +493,8 @@ final class EngineVoice: PlayerVoice {
     private let node = AVAudioPlayerNode()
     private let engine: PlayerEngine
     private let format: AVAudioFormat
+    /// The balance and mono of the player, read as the buffers are filled.
+    private let shapingBox: ShapingBox
     /// The sample rate of the file, in Hz.
     var sampleRate: Double { format.sampleRate }
     let duration: Double
@@ -391,6 +537,7 @@ final class EngineVoice: PlayerVoice {
         self.duration = duration
         format = AVAudioFormat(standardFormatWithSampleRate: source.sampleRate, channels: 2)!
         engine = PlayerEngine.shared
+        shapingBox = engine.shapingBox
         engine.attach(node, format: format)
         engine.register(self)
     }
@@ -497,7 +644,9 @@ final class EngineVoice: PlayerVoice {
         lock.unlock()
         guard isPlaying, ended, let last = node.lastRenderTime, last.isHostTimeValid,
               let played = node.playerTime(forNodeTime: last), played.isSampleTimeValid, played.sampleRate > 0 else { return nil }
-        let left = Double(given - played.sampleTime) / played.sampleRate
+        // The node counts the samples of the track, upstream of the time pitch: at another speed,
+        // the same count takes less or more of the clock.
+        let left = Double(given - played.sampleTime) / played.sampleRate / max(engine.speed, 0.5)
         guard left > 0 else { return nil }
         return AVAudioTime.seconds(forHostTime: last.hostTime) + left
     }
@@ -757,6 +906,15 @@ final class EngineVoice: PlayerVoice {
                     let gain = Float(index) / Float(span)
                     channels[0][index] *= gain
                     channels[1][index] *= gain
+                }
+            }
+            // Mono is made on the samples: both sides play their mean. A change is heard from the
+            // next buffers filled, so the player jumps to where it is when the setting moves.
+            if shapingBox.read().mono {
+                for index in 0..<read {
+                    let both = (channels[0][index] + channels[1][index]) * 0.5
+                    channels[0][index] = both
+                    channels[1][index] = both
                 }
             }
             framesGiven += Int64(read)

@@ -101,7 +101,7 @@ struct NowPlayingView: View {
                                         if !track.artist.isEmpty { Text(track.artist).font(.title3).opacity(0.85).lineLimit(1) }
                                         if !player.albumName.isEmpty { Text(player.albumName).font(.callout).opacity(0.6).lineLimit(1) }
                                         // What the file is made of, under the artist and the album.
-                                        Text(TrackFacts.text(track, rate: player.playingRate))
+                                        Text(TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed))
                                             .font(.callout).opacity(0.6).lineLimit(1)
                                     }
                                     .foregroundStyle(.white)

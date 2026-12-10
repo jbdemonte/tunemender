@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **More ways to shape the sound.** The panel of the equaliser gains a **Sound** side: balance from left to right, mono for one earphone, speed from half to double without changing the pitch, pitch in semitones, night listening that keeps a low volume clear, a room around the music, and a protection against distortion. All are off by default, and the equaliser button lights when one of them is at work.
 - **The window steps aside.** A button of the detached player's title bar, and a line of the Window menu, hide the main window and leave the player alone; the Dock or “Open TuneMender” brings the window back, and the cross of the player attaches it again. Nothing changes at the next launch.
 - **An equaliser module for the detached player.** It sticks under the player or floats free, and the queue that sticks below moves under it. A button of the player opens the same equaliser in a popover, with a preamp beside its ten bands; the equaliser leaves the settings.
 - **Presets of your own.** The equaliser saves a curve under a name, replaces it, deletes it, and finds it again at the next launch; the window and the detached module share the same list.

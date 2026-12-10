@@ -324,6 +324,26 @@
   "Preamp": "Preamp",
   "Save as a preset…": "Save as a preset…",
   "Name of the preset": "Name of the preset",
-  "There are already %@ presets. Delete one first.": "There are already %@ presets. Delete one first."
+  "There are already %@ presets. Delete one first.": "There are already %@ presets. Delete one first.",
+  "Balance": "Balance",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Makes one side louder than the other. Double-click to go back to the middle.",
+  "Left": "Left",
+  "Right": "Right",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Both sides play the same sound. For one earphone, or one speaker.",
+  "Speed": "Speed",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.",
+  "Pitch": "Pitch",
+  "Higher or lower, in semitones, without changing the speed.": "Higher or lower, in semitones, without changing the speed.",
+  "Night listening": "Night listening",
+  "Light": "Light",
+  "Strong": "Strong",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Loud passages are turned down and quiet ones up, so that a low volume stays clear.",
+  "Small room": "Small room",
+  "Large room": "Large room",
+  "Concert hall": "Concert hall",
+  "Adds the sound of a room around the music.": "Adds the sound of a room around the music.",
+  "Protect from distortion": "Protect from distortion",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Holds back the peaks that the equaliser or the preamp would push too far."
  }
 }

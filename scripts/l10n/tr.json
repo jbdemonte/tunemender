@@ -1364,6 +1364,26 @@
   "Preamp": "Ön amfi",
   "Save as a preset…": "Ön ayar olarak kaydet…",
   "Name of the preset": "Ön ayarın adı",
-  "There are already %@ presets. Delete one first.": "Zaten %@ ön ayar var. Önce birini silin."
+  "There are already %@ presets. Delete one first.": "Zaten %@ ön ayar var. Önce birini silin.",
+  "Balance": "Denge",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Bir tarafı diğerinden daha yüksek yapar. Ortaya dönmek için çift tıklayın.",
+  "Left": "Sol",
+  "Right": "Sağ",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "İki taraf da aynı sesi çalar. Tek kulaklık ya da tek hoparlör için.",
+  "Speed": "Hız",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Parçanın hızını perdesini değiştirmeden değiştirir. Kaydedildiği gibi çalmak için çift tıklayın.",
+  "Pitch": "Perde",
+  "Higher or lower, in semitones, without changing the speed.": "Hızı değiştirmeden, yarım ton adımlarıyla daha tiz ya da daha pes.",
+  "Night listening": "Gece dinleme",
+  "Light": "Hafif",
+  "Strong": "Güçlü",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Yüksek bölümler kısılır, sessiz bölümler yükseltilir; böylece düşük ses düzeyi net kalır.",
+  "Small room": "Küçük oda",
+  "Large room": "Büyük oda",
+  "Concert hall": "Konser salonu",
+  "Adds the sound of a room around the music.": "Müziğin çevresine bir oda sesi ekler.",
+  "Protect from distortion": "Bozulmadan koru",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Ekolayzırın ya da ön amfinin fazla yükselteceği tepeleri tutar."
  }
 }

@@ -1364,6 +1364,26 @@
   "Preamp": "Esivahv.",
   "Save as a preset…": "Tallenna esiasetukseksi…",
   "Name of the preset": "Esiasetuksen nimi",
-  "There are already %@ presets. Delete one first.": "Esiasetuksia on jo %@. Poista ensin yksi."
+  "There are already %@ presets. Delete one first.": "Esiasetuksia on jo %@. Poista ensin yksi.",
+  "Balance": "Tasapaino",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "Tekee toisesta puolesta toista voimakkaamman. Palaa keskelle kaksoisosoittamalla.",
+  "Left": "Vasen",
+  "Right": "Oikea",
+  "Mono": "Mono",
+  "Both sides play the same sound. For one earphone, or one speaker.": "Molemmat puolet toistavat saman äänen. Yhdelle kuulokkeelle tai yhdelle kaiuttimelle.",
+  "Speed": "Nopeus",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "Muuttaa kappaleen nopeutta muuttamatta sävelkorkeutta. Kaksoisosoita toistaaksesi äänitetyllä nopeudella.",
+  "Pitch": "Sävelkorkeus",
+  "Higher or lower, in semitones, without changing the speed.": "Korkeammalle tai matalammalle puolisävelaskelin, nopeutta muuttamatta.",
+  "Night listening": "Yökuuntelu",
+  "Light": "Kevyt",
+  "Strong": "Vahva",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "Voimakkaita kohtia hiljennetään ja hiljaisia voimistetaan, jotta pieni äänenvoimakkuus pysyy selkeänä.",
+  "Small room": "Pieni huone",
+  "Large room": "Suuri huone",
+  "Concert hall": "Konserttisali",
+  "Adds the sound of a room around the music.": "Lisää musiikin ympärille huoneen soinnin.",
+  "Protect from distortion": "Suojaa säröltä",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "Pidättelee huippuja, jotka taajuuskorjain tai esivahvistin nostaisi liian korkealle."
  }
 }

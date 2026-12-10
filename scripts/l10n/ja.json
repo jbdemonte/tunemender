@@ -1333,6 +1333,26 @@
   "Preamp": "プリアンプ",
   "Save as a preset…": "プリセットとして保存…",
   "Name of the preset": "プリセットの名前",
-  "There are already %@ presets. Delete one first.": "プリセットがすでに %@ 個あります。先に1つ削除してください。"
+  "There are already %@ presets. Delete one first.": "プリセットがすでに %@ 個あります。先に1つ削除してください。",
+  "Balance": "バランス",
+  "Makes one side louder than the other. Double-click to go back to the middle.": "片側をもう片側より大きくします。ダブルクリックで中央に戻ります。",
+  "Left": "左",
+  "Right": "右",
+  "Mono": "モノラル",
+  "Both sides play the same sound. For one earphone, or one speaker.": "両側で同じ音を再生します。片耳のイヤフォンやスピーカー1台のとき用です。",
+  "Speed": "速度",
+  "Changes how fast the track plays, without changing its pitch. Double-click to play as recorded.": "音の高さを変えずに曲の速さを変えます。ダブルクリックで録音どおりに再生します。",
+  "Pitch": "ピッチ",
+  "Higher or lower, in semitones, without changing the speed.": "速さを変えずに、半音単位で高く、または低くします。",
+  "Night listening": "夜間リスニング",
+  "Light": "弱",
+  "Strong": "強",
+  "Loud passages are turned down and quiet ones up, so that a low volume stays clear.": "大きな音を下げ、小さな音を上げて、小音量でも聞き取りやすくします。",
+  "Small room": "小さな部屋",
+  "Large room": "大きな部屋",
+  "Concert hall": "コンサートホール",
+  "Adds the sound of a room around the music.": "音楽のまわりに部屋の響きを加えます。",
+  "Protect from distortion": "歪みを防ぐ",
+  "Holds back the peaks that the equaliser or the preamp would push too far.": "イコライザやプリアンプで上がりすぎるピークを抑えます。"
  }
 }

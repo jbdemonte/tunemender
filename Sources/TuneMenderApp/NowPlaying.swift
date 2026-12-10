@@ -139,6 +139,10 @@ final class NowPlaying {
         player.$albumName
             .sink { [weak self] _ in self?.scheduleRefresh() }
             .store(in: &subscriptions)
+        // A speed changed says a new rate to the system, and moves the elapsed time at that rate.
+        player.$shaping
+            .sink { [weak self] _ in self?.scheduleRefresh() }
+            .store(in: &subscriptions)
         // The tick of the player moves the position by a quarter of a second; a jump of a second or
         // more is somebody moving in the track, which the system must be told of.
         player.playhead.$position
@@ -149,7 +153,7 @@ final class NowPlaying {
     private func positionMoved(to position: Double) {
         let expected: Double
         if let written {
-            expected = written.time + (player.isPlaying ? Date().timeIntervalSince(written.at) : 0)
+            expected = written.time + (player.isPlaying ? Date().timeIntervalSince(written.at) * player.shaping.speed : 0)
         } else {
             expected = position
         }
@@ -188,7 +192,7 @@ final class NowPlaying {
         if !album.isEmpty { info[MPMediaItemPropertyAlbumTitle] = album }
         if player.duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = player.duration }
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.position
-        info[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? player.shaping.speed : 0.0
         info[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
         if let cover = player.cover { info[MPMediaItemPropertyArtwork] = NowPlaying.artwork(cover) }
         center.nowPlayingInfo = info
