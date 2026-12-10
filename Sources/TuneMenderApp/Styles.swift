@@ -61,6 +61,41 @@ struct PopItem: Identifiable {
 
 /// The search of a page, in its head: a magnifier, the text, a cross to empty it.
 /// Until it is clicked there is no text field at all: a field would take the keyboard as the page opens.
+/// The first of several versions of a row that fits the width, as `ViewThatFits` picks it, at a
+/// fraction of the cost: each version is measured when it changes size, not at each pass of layout.
+/// The versions go from the widest to the narrowest; the last one is shown when none fits.
+struct FirstFit: View {
+    let versions: [AnyView]
+    @State private var sizes: [Int: CGSize] = [:]
+    @State private var room: CGFloat = 0
+
+    init(_ versions: [AnyView]) { self.versions = versions }
+
+    private var chosen: Int {
+        versions.indices.first { index in sizes[index].map { $0.width <= room + 0.5 } ?? false } ?? versions.count - 1
+    }
+
+    var body: some View {
+        let chosen = chosen
+        // The row takes the width it is given and the height of the version shown: what it shows
+        // lies over it, and so has no say in that width. A version too wide would otherwise widen
+        // the row, which would then never learn that there is less room.
+        Color.clear.frame(maxWidth: .infinity).frame(height: sizes[chosen]?.height ?? 0)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+            .overlay(alignment: .leading) { versions[chosen] }
+            // Each version at the size it asks for: out of sight and out of reach.
+            .background(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(versions.indices, id: \.self) { index in
+                        versions[index].fixedSize()
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: { sizes[index] = $0 }
+                    }
+                }
+                .hidden().allowsHitTesting(false).accessibilityHidden(true)
+            }
+    }
+}
+
 struct SearchField: View {
     @Binding var text: String
     let prompt: String

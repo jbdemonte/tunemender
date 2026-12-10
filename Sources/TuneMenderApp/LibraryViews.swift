@@ -1297,11 +1297,9 @@ struct LibraryBrowser: View {
     }
 
     /// What is done to the collection: choosing several albums, reading it again, looking for the covers it lacks.
-    private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            actionRow
-            actionRow.labelStyle(.iconOnly)
-        }
+    @ViewBuilder
+    private func actions(icons: Bool) -> some View {
+        if icons { actionRow.labelStyle(.iconOnly) } else { actionRow }
     }
 
     /// The actions with their names; the row above shows the same ones as icons when the width runs out.
@@ -1385,11 +1383,14 @@ struct LibraryBrowser: View {
         let searching = !store.search.isEmpty
         return VStack(alignment: .leading, spacing: 14) {
             // In a narrow window the facts go first, never the names of the buttons.
-            ViewThatFits(in: .horizontal) {
-                top(searching: searching, withFacts: true)
-                top(searching: searching, withFacts: false)
-                top(searching: searching, withFacts: false, compact: true)
-            }
+            // The widest that fits. Not `ViewThatFits`: it made and measured every one of them again at
+            // each pass of layout, sixty times a second while the grid below scrolled.
+            FirstFit([
+                AnyView(top(searching: searching, withFacts: true)),
+                AnyView(top(searching: searching, withFacts: false)),
+                AnyView(top(searching: searching, withFacts: false, compact: true)),
+                AnyView(top(searching: searching, withFacts: false, compact: true, icons: true)),
+            ])
             HStack(alignment: .center, spacing: 26) {
                 if searching {
                     FilterTab(title: L("Search"), selected: true) {}
@@ -1432,7 +1433,7 @@ struct LibraryBrowser: View {
     }
 
     /// `compact`: the views by their symbols alone, the last resort of a narrow window.
-    private func top(searching: Bool, withFacts: Bool, compact: Bool = false) -> some View {
+    private func top(searching: Bool, withFacts: Bool, compact: Bool = false, icons: Bool = false) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Text(library.name).font(.system(size: 28, weight: .bold)).lineLimit(1)
                 .frame(minWidth: 160, alignment: .leading)
@@ -1443,7 +1444,7 @@ struct LibraryBrowser: View {
             }
             if withFacts { facts.fixedSize() }
             Spacer(minLength: 0)
-            actions
+            actions(icons: icons)
         }
     }
 
