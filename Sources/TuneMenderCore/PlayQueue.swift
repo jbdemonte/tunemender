@@ -19,7 +19,7 @@ public struct PlayQueue {
     /// Set by the application: ffmpeg is there to decode Ogg Vorbis and Opus for the player.
     public static var decodesOgg = false
 
-    public static func canPlay(_ track: Track) -> Bool { track.playOnly || track.kind != .ogg || decodesOgg }
+    public static func canPlay(_ track: Track) -> Bool { !OpenedFiles.isPiped(track.url) || decodesOgg }
 
     public mutating func setShuffle(_ enabled: Bool) {
         drawnRound = nil

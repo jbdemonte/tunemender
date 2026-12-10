@@ -23,19 +23,28 @@ public enum OpenedFiles {
     private static let collectionExtensions: Set<String> = ["mp3", "m4a", "flac"]
     private static let playOnlyExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
     private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls"]
-    /// Ogg Vorbis, Opus and the older Ogg audio extension: played when ffmpeg can decode them.
-    private static let oggExtensions: Set<String> = ["ogg", "opus", "oga"]
-    private static let unplayedExtensions: Set<String> = ["wma", "ape", "wv", "dsf", "dff", "mka", "cue", "xspf"]
+    /// The formats ffmpeg decodes as it plays, which macOS does not read: Ogg Vorbis, Opus and
+    /// many others. They are played when ffmpeg is there.
+    public static let pipedExtensions: Set<String> = [
+        "ogg", "opus", "oga", "wma", "ape", "wv", "tta", "tak", "mpc", "mka", "webm",
+        "ac3", "eac3", "dts", "dsf", "dff", "mp2", "mpa", "au", "snd", "amr", "spx", "shn",
+    ]
+    private static let unplayedExtensions: Set<String> = ["cue", "xspf"]
 
     /// The family of an URL from its extension alone (case-insensitive). Reads nothing.
     public static func sort(_ url: URL) -> Sort {
         guard url.scheme?.lowercased() == "file" else { return .other }
         let ext = url.pathExtension.lowercased()
         if collectionExtensions.contains(ext) || playOnlyExtensions.contains(ext) { return .track }
-        if oggExtensions.contains(ext) { return PlayQueue.decodesOgg ? .track : .unplayed }
+        if pipedExtensions.contains(ext) { return PlayQueue.decodesOgg ? .track : .unplayed }
         if playlistExtensions.contains(ext) { return .playlist }
         if unplayedExtensions.contains(ext) { return .unplayed }
         return .other
+    }
+
+    /// A file ffmpeg has to decode as it plays, from its extension alone.
+    public static func isPiped(_ url: URL) -> Bool {
+        pipedExtensions.contains(url.pathExtension.lowercased())
     }
 
     /// The entries of a playlist. Reads nothing.
@@ -95,10 +104,20 @@ public enum OpenedFiles {
     public static func placeholder(_ url: URL) -> Track? {
         guard sort(url) == .track else { return nil }
         let ext = url.pathExtension.lowercased()
-        let playOnly = playOnlyExtensions.contains(ext)
+        let playOnly: Bool
         let kind: AudioKind?
-        // `AudioKind.from(extension:)` does not know the older `.oga`: it is Ogg all the same.
-        if playOnly { kind = .m4a } else { kind = ext == "oga" ? .ogg : AudioKind.from(extension: ext) }
+        if ["ogg", "opus", "oga"].contains(ext) {
+            // `AudioKind.from(extension:)` does not know the older `.oga`: it is Ogg all the same.
+            kind = .ogg
+            playOnly = false
+        } else if pipedExtensions.contains(ext) || playOnlyExtensions.contains(ext) {
+            // The other formats ffmpeg decodes, like the WAV: played, never written.
+            kind = .m4a
+            playOnly = true
+        } else {
+            kind = AudioKind.from(extension: ext)
+            playOnly = false
+        }
         guard let kind else { return nil }
         return Track(url: url, kind: kind, title: url.deletingPathExtension().lastPathComponent,
                      artist: "", album: "", albumArtist: "", trackNumber: "", year: "",

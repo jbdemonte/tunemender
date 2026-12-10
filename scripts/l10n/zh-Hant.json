@@ -1265,7 +1265,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender 尚無法播放此格式:%@",
   "Open TuneMender": "打開 TuneMender",
   "Quit TuneMender": "結束 TuneMender",
-  "Not enough free space to play this track.": "可用空間不足，無法播放此曲目。",
   "Ogg and Opus need ffmpeg to be played.": "播放 Ogg 和 Opus 需要 ffmpeg。",
   "Resume where I left off": "從上次停下的地方繼續",
   "At launch the player finds its queue and its place again, paused.": "啟動時，播放器會找回佇列和播放位置，並保持暫停。",

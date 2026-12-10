@@ -1,0 +1,277 @@
+import Foundation
+import Dispatch
+
+/// What went wrong with a source read from the output of ffmpeg.
+public enum PipedError: Error {
+    case notAudio
+    case cannotStart
+}
+
+/// The samples of a file decoded by an ffmpeg whose standard output is read as it plays.
+/// One reader at a time; `seek` and `close` may come from another thread while a read waits on
+/// the pipe: they kill the process first, which lets the read return, then take the source lock.
+public final class PipedSource: SampleSource, @unchecked Sendable {
+    /// What ffmpeg says of a file before it is decoded.
+    public struct Probe: Sendable, Equatable {
+        public let sampleRate: Double
+        public let duration: Double
+    }
+
+    public let sampleRate: Double
+    /// The estimate of the length: the duration of the probe at this rate, 0 when unknown.
+    public let frames: Int64
+
+    private let file: URL
+    private let ffmpeg: URL
+    private let mono: Bool
+
+    /// Held for a whole `read`, so that a kill makes it give way.
+    private let gate = NSLock()
+    /// The stream itself: the process, the pipe and the place read so far.
+    private let state = NSLock()
+    private var process: Process?
+    private var output: FileHandle?
+    /// The bytes of a frame cut at the end of a read, kept for the next one.
+    private var leftover = Data()
+    private var position: Int64 = 0
+    private var reading = false
+    private var closed = false
+
+    /// Opens `file` and starts decoding it from the beginning. `probe` is asked of ffmpeg when it
+    /// is not given; `sampleRate` forces another output rate (the analyser asks for a low one).
+    public init(file: URL, ffmpeg: URL, probe: Probe? = nil, sampleRate: Double? = nil, mono: Bool = false) throws {
+        let measured: Probe
+        if let probe { measured = probe } else { measured = try PipedSource.probe(file, ffmpeg: ffmpeg) }
+        let rate = sampleRate ?? measured.sampleRate
+        self.file = file
+        self.ffmpeg = ffmpeg
+        self.mono = mono
+        self.sampleRate = rate
+        frames = Int64(measured.duration * rate)
+        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: rate, mono: mono, at: 0)
+        process = launched.process
+        output = launched.output
+    }
+
+    deinit {
+        close()
+    }
+
+    // MARK: Asking ffmpeg what it sees
+
+    /// What ffmpeg says of `file`: its duration and the rate of its first audio stream.
+    /// The process leaves with an error, which is expected: the answer is on its error output.
+    public static func probe(_ file: URL, ffmpeg: URL) throws -> Probe {
+        let process = Process()
+        process.executableURL = ffmpeg
+        process.arguments = ["-nostdin", "-hide_banner", "-i", file.path]
+        let errors = Pipe()
+        process.standardError = errors
+        process.standardOutput = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        do { try process.run() } catch { throw PipedError.cannotStart }
+        // Drained on another thread: a full pipe would block the process, and the wait with it.
+        let text = ProbeText()
+        let reading = DispatchSemaphore(value: 0)
+        let handle = errors.fileHandleForReading
+        DispatchQueue.global(qos: .utility).async {
+            text.value = String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
+            reading.signal()
+        }
+        process.waitUntilExit()
+        reading.wait()
+        guard let probe = parse(text.value) else { throw PipedError.notAudio }
+        return probe
+    }
+
+    /// The probe from the text ffmpeg writes about a file; nil when it names no audio stream.
+    static func parse(_ text: String) -> Probe? {
+        var duration: Double = 0
+        if let line = text.range(of: "Duration: ") {
+            let value = String(text[line.upperBound...].prefix(while: { $0 != "," && $0 != "\n" && $0 != "\r" }))
+                .trimmingCharacters(in: .whitespaces)
+            if value != "N/A", let seconds = parseDuration(value) { duration = seconds }
+        }
+        // The first stream that is an audio one: a video may come first.
+        var found: Double?
+        for line in text.components(separatedBy: .newlines) {
+            guard line.range(of: "Stream #") != nil, let audio = line.range(of: "Audio:") else { continue }
+            found = hertz(in: line[audio.upperBound...]) ?? 44_100
+            break
+        }
+        guard let rate = found else { return nil }
+        // A DSD announces megahertz: a rate nothing else can play is brought back to the usual one.
+        let sampleRate = rate >= 8_000 && rate <= 192_000 ? rate : 44_100
+        return Probe(sampleRate: sampleRate, duration: duration)
+    }
+
+    /// "00:02:03.45" as 123.45.
+    private static func parseDuration(_ text: String) -> Double? {
+        let parts = text.split(separator: ":")
+        guard parts.count == 3,
+              let hours = Double(String(parts[0])),
+              let minutes = Double(String(parts[1])),
+              let seconds = Double(String(parts[2])) else { return nil }
+        return hours * 3600 + minutes * 60 + seconds
+    }
+
+    /// The first rate written ", 44100 Hz" after an `Audio:` tag.
+    private static func hertz(in text: Substring) -> Double? {
+        for part in text.split(separator: ",") {
+            let token = String(part).trimmingCharacters(in: .whitespaces)
+            guard let hertz = token.range(of: " Hz") else { continue }
+            let head = String(token[..<hertz.lowerBound]).trimmingCharacters(in: .whitespaces)
+            guard let number = head.split(whereSeparator: { $0 == " " || $0 == "\t" }).last,
+                  let value = Double(String(number)) else { continue }
+            return value
+        }
+        return nil
+    }
+
+    /// The text read on another thread, handed over through a semaphore.
+    private final class ProbeText: @unchecked Sendable {
+        var value = ""
+    }
+
+    // MARK: Reading
+
+    /// Up to `count` frames, de-interleaved into `left` and `right` (mono fills both). 0 at the end.
+    public func read(_ count: Int, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>) throws -> Int {
+        guard count > 0 else { return 0 }
+        let channels = mono ? 1 : 2
+        let bytesPerFrame = channels * 4
+        let wanted = count * bytesPerFrame
+        gate.lock()
+        defer { gate.unlock() }
+        state.lock()
+        guard !closed, let handle = output else { state.unlock(); return 0 }
+        reading = true
+        var data = leftover
+        leftover = Data()
+        state.unlock()
+        defer {
+            state.lock()
+            reading = false
+            state.unlock()
+        }
+        // Whole frames are wanted: a short read may be the pipe handing what it has.
+        while data.count < wanted {
+            let chunk: Data?
+            do { chunk = try handle.read(upToCount: wanted - data.count) } catch { chunk = nil }
+            guard let chunk, !chunk.isEmpty else { break }
+            data.append(chunk)
+        }
+        let readFrames = data.count / bytesPerFrame
+        let used = readFrames * bytesPerFrame
+        if readFrames > 0 {
+            data.withUnsafeBytes { raw in
+                if channels == 2 {
+                    for index in 0..<readFrames {
+                        let offset = index * bytesPerFrame
+                        left[index] = raw.loadUnaligned(fromByteOffset: offset, as: Float.self)
+                        right[index] = raw.loadUnaligned(fromByteOffset: offset + 4, as: Float.self)
+                    }
+                } else {
+                    for index in 0..<readFrames {
+                        let value = raw.loadUnaligned(fromByteOffset: index * bytesPerFrame, as: Float.self)
+                        left[index] = value
+                        right[index] = value
+                    }
+                }
+            }
+        }
+        state.lock()
+        if used < data.count { leftover = Data(data[used...]) }
+        position += Int64(readFrames)
+        state.unlock()
+        return readFrames
+    }
+
+    /// Moves the reading point. The same frame as the current place does nothing. Any other place
+    /// kills the process in flight and starts another one there.
+    public func seek(to frame: Int64) throws {
+        let target = max(0, frame)
+        state.lock()
+        let same = !closed && !reading && target == position
+        state.unlock()
+        if same { return }
+        // The kill comes first: a read waiting on the pipe then gives way.
+        let old = stopProcess()
+        gate.lock()
+        defer { gate.unlock() }
+        if let output = old.output { try? output.close() }
+        // A seek already under way may have started a process after the first kill.
+        let late = stopProcess()
+        if let output = late.output { try? output.close() }
+        state.lock()
+        defer { state.unlock() }
+        guard !closed else { return }
+        leftover = Data()
+        position = target
+        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: sampleRate, mono: mono,
+                                              at: Double(target) / sampleRate)
+        process = launched.process
+        output = launched.output
+    }
+
+    /// Kills the process and lets go of the pipe. Idempotent; reading afterwards gives 0.
+    public func close() {
+        state.lock()
+        if closed { state.unlock(); return }
+        closed = true
+        let process = self.process
+        let output = self.output
+        self.process = nil
+        self.output = nil
+        state.unlock()
+        if let process, process.isRunning { process.terminate() }
+        // Waits for the read in flight, which the kill just ended, before closing its handle.
+        gate.lock()
+        // A seek already under way may have started another process.
+        let late = stopProcess()
+        if let process = late.process, process.isRunning { process.terminate() }
+        if let output = late.output { try? output.close() }
+        if let output { try? output.close() }
+        gate.unlock()
+    }
+
+    // MARK: The process
+
+    /// Kills the running process and hands back what held it. The caller keeps the output alive
+    /// until the read in flight has given way.
+    private func stopProcess() -> (process: Process?, output: FileHandle?) {
+        state.lock()
+        let process = self.process
+        let output = self.output
+        self.process = nil
+        self.output = nil
+        state.unlock()
+        if let process, process.isRunning { process.terminate() }
+        return (process, output)
+    }
+
+    private static func launch(ffmpeg: URL, file: URL, rate: Double, mono: Bool, at seconds: Double)
+        throws -> (process: Process, output: FileHandle) {
+        let process = Process()
+        process.executableURL = ffmpeg
+        var arguments = ["-nostdin", "-v", "error"]
+        // Before the input: ffmpeg then jumps instead of decoding and throwing the beginning away.
+        if seconds > 0 { arguments += ["-ss", String(format: "%.6f", seconds)] }
+        arguments += ["-i", file.path, "-vn", "-map", "0:a:0", "-ac", mono ? "1" : "2",
+                      "-ar", rateArgument(rate), "-f", "f32le", "pipe:1"]
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        process.standardInput = FileHandle.nullDevice
+        // The process is never waited for on the calling thread: the handler sees it end.
+        process.terminationHandler = { _ in }
+        do { try process.run() } catch { throw PipedError.cannotStart }
+        return (process, pipe.fileHandleForReading)
+    }
+
+    private static func rateArgument(_ rate: Double) -> String {
+        let rounded = rate.rounded()
+        return abs(rate - rounded) < 0.5 ? String(Int(rounded)) : String(format: "%.3f", rate)
+    }
+}

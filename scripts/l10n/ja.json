@@ -1265,7 +1265,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender はまだこのフォーマットを再生できません:%@",
   "Open TuneMender": "TuneMender を開く",
   "Quit TuneMender": "TuneMender を終了",
-  "Not enough free space to play this track.": "このトラックを再生するための空き容量が足りません。",
   "Ogg and Opus need ffmpeg to be played.": "Ogg と Opus の再生には ffmpeg が必要です。",
   "Resume where I left off": "前回の続きから再開",
   "At launch the player finds its queue and its place again, paused.": "起動時に、プレーヤーはキューと再生位置を一時停止の状態で復元します。",

@@ -255,7 +255,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender does not play this format yet: %@",
   "Open TuneMender": "Open TuneMender",
   "Quit TuneMender": "Quit TuneMender",
-  "Not enough free space to play this track.": "Not enough free space to play this track.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg and Opus need ffmpeg to be played.",
   "Resume where I left off": "Resume where I left off",
   "At launch the player finds its queue and its place again, paused.": "At launch the player finds its queue and its place again, paused.",

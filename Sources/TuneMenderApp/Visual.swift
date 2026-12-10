@@ -20,6 +20,8 @@ final class Analyser: @unchecked Sendable {
     private let queue = DispatchQueue(label: "tunemender.analyser", qos: .userInitiated)
     private var ticket = 0
     private var file: AVAudioFile?
+    /// The samples of a track ffmpeg decodes as it plays.
+    private var piped: PipedSource?
     private var rate: Double = 44_100
     private var start = 0
     private var left: [Float] = []
@@ -36,16 +38,39 @@ final class Analyser: @unchecked Sendable {
     /// Removes what a previous run may have left.
     static func sweep() { try? FileManager.default.removeItem(at: temporary) }
 
-    /// Opens `url`; `data` is its content when the player holds it in memory. `outline` receives the
-    /// shape of the whole track, or nil when it cannot be read.
-    func open(_ url: URL, data: Data?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
+    /// Opens `url`; `data` is its content when the player holds it in memory. `ffmpeg` decodes the
+    /// formats macOS cannot read. `outline` receives the shape of the whole track, or nil.
+    func open(_ url: URL, data: Data?, ffmpeg: URL?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
         let asked: Int = lock.withLock {
             ticket += 1
-            file = nil; left = []; right = []; start = 0; filling = false; reachesEnd = false
+            file = nil; piped?.close(); piped = nil
+            left = []; right = []; start = 0; filling = false; reachesEnd = false
             return ticket
         }
         queue.async { [self] in
-            guard let source = Analyser.readable(url, data: data), let opened = try? AVAudioFile(forReading: source) else {
+            // A format macOS cannot read is decoded by an ffmpeg of its own, read as it plays.
+            if OpenedFiles.isPiped(url), let ffmpeg {
+                guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg) else {
+                    outline(nil)
+                    return
+                }
+                let current: Bool = lock.withLock {
+                    guard ticket == asked else { return false }
+                    piped = source
+                    rate = source.sampleRate
+                    return true
+                }
+                guard current else { source.close(); return }
+                // The shape is read from a second source, so that the playhead is served meanwhile.
+                DispatchQueue.global(qos: .utility).async { [self] in
+                    let shape = Analyser.outline(of: url, ffmpeg: ffmpeg, buckets: buckets) {
+                        self.lock.withLock { self.ticket != asked }
+                    }
+                    if lock.withLock({ ticket == asked }) { outline(shape) }
+                }
+                return
+            }
+            guard let readable = Analyser.readable(url, data: data), let opened = try? AVAudioFile(forReading: readable) else {
                 outline(nil)
                 return
             }
@@ -58,7 +83,7 @@ final class Analyser: @unchecked Sendable {
             guard current else { return }
             // The outline is read from a second handle, so that the playhead is served meanwhile.
             DispatchQueue.global(qos: .utility).async { [self] in
-                let shape = Analyser.outline(of: source, buckets: buckets) { self.lock.withLock { self.ticket != asked } }
+                let shape = Analyser.outline(of: readable, buckets: buckets) { self.lock.withLock { self.ticket != asked } }
                 if lock.withLock({ ticket == asked }) { outline(shape) }
             }
         }
@@ -66,10 +91,14 @@ final class Analyser: @unchecked Sendable {
 
     /// Lets go of the file: it may be deleted, rewritten or its drive ejected right after.
     func close() {
-        lock.withLock {
+        let closing: PipedSource? = lock.withLock {
             ticket += 1
+            let source = piped
+            piped = nil
             file = nil; left = []; right = []; filling = false
+            return source
         }
+        closing?.close()
         queue.sync {}
         Analyser.sweep()
     }
@@ -78,7 +107,7 @@ final class Analyser: @unchecked Sendable {
     func window(at seconds: Double, count: Int) -> (left: [Float], right: [Float], rate: Double)? {
         lock.lock()
         defer { lock.unlock() }
-        guard file != nil else { return nil }
+        guard file != nil || piped != nil else { return nil }
         let frame = max(0, Int(seconds * rate))
         let held = frame >= start && frame + count <= start + left.count
         let nearEnd = frame + count + Int(rate) > start + left.count
@@ -93,8 +122,30 @@ final class Analyser: @unchecked Sendable {
     }
 
     private func fill(from frame: Int, ticket asked: Int) {
-        let opened: AVAudioFile? = lock.withLock { ticket == asked ? file : nil }
-        guard let opened else { return }
+        var source: PipedSource?
+        var opened: AVAudioFile?
+        var heldStart = 0
+        var held = 0
+        let valid: Bool = lock.withLock {
+            guard ticket == asked else { return false }
+            source = piped
+            opened = file
+            heldStart = start
+            held = left.count
+            return true
+        }
+        guard valid else { return }
+        if let source {
+            fillPiped(source, from: frame, ticket: asked, start: heldStart, held: held)
+        } else if let opened {
+            fillFile(opened, from: frame, ticket: asked)
+        } else {
+            lock.withLock { if ticket == asked { filling = false } }
+        }
+    }
+
+    /// Reads a whole file from `frame`, four seconds of it.
+    private func fillFile(_ opened: AVAudioFile, from frame: Int, ticket asked: Int) {
         let wanted = AVAudioFrameCount(opened.processingFormat.sampleRate * 4)
         var newLeft: [Float] = [], newRight: [Float] = []
         var ended = false
@@ -113,6 +164,43 @@ final class Analyser: @unchecked Sendable {
         lock.withLock {
             guard ticket == asked else { return }
             start = frame; left = newLeft; right = newRight
+            reachesEnd = ended
+            filling = false
+        }
+    }
+
+    /// Reads a source decoded by ffmpeg. The reading is sequential: what follows what is held is
+    /// added to it, and a jump starts a new process at the frame, never one 0.2 s back.
+    private func fillPiped(_ source: PipedSource, from frame: Int, ticket asked: Int, start heldStart: Int, held: Int) {
+        let rate = source.sampleRate
+        let wanted = Int(rate * 4)
+        let end = heldStart + held
+        // The frame asked for is this one, less the 0.2 s kept before it.
+        let sequential = frame >= heldStart && frame <= end + Int(rate * 2)
+        if !sequential { try? source.seek(to: Int64(max(0, frame))) }
+        var newLeft: [Float] = [], newRight: [Float] = []
+        var blockLeft = [Float](repeating: 0, count: 16_384)
+        var blockRight = [Float](repeating: 0, count: 16_384)
+        var ended = false
+        while newLeft.count < wanted {
+            if lock.withLock({ ticket != asked }) { return }
+            let count = min(blockLeft.count, wanted - newLeft.count)
+            let read = (try? source.read(count, left: &blockLeft, right: &blockRight)) ?? 0
+            guard read > 0 else { ended = true; break }
+            newLeft.append(contentsOf: blockLeft[0..<read])
+            newRight.append(contentsOf: blockRight[0..<read])
+        }
+        lock.withLock {
+            guard ticket == asked else { return }
+            let combinedLeft = sequential ? left + newLeft : newLeft
+            let combinedRight = sequential ? right + newRight : newRight
+            // What precedes the wanted frame less 0.2 s is dropped; what was never held is not sought again.
+            let floor = sequential ? heldStart : frame
+            let trim = min(max(frame, floor), floor + combinedLeft.count)
+            let offset = max(0, trim - floor)
+            start = trim
+            left = Array(combinedLeft[offset...])
+            right = Array(combinedRight[offset...])
             reachesEnd = ended
             filling = false
         }
@@ -150,6 +238,25 @@ final class Analyser: @unchecked Sendable {
                 block[index] = stereo ? max(abs(channels[0][index]), abs(channels[1][index])) : abs(channels[0][index])
             }
             gatherer.add(Array(block[0..<count]))
+        }
+        return gatherer.loudness
+    }
+
+    /// The shape of a track ffmpeg decodes: a second source, mono at 8 kHz, read to the end.
+    private static func outline(of url: URL, ffmpeg: URL, buckets: Int, cancelled: () -> Bool) -> [Float]? {
+        guard let probe = try? PipedSource.probe(url, ffmpeg: ffmpeg), probe.duration > 0 else { return nil }
+        guard let source = try? PipedSource(file: url, ffmpeg: ffmpeg, probe: probe, sampleRate: 8_000, mono: true) else { return nil }
+        defer { source.close() }
+        let frames = Int(probe.duration * 8_000)
+        guard frames > 0 else { return nil }
+        var gatherer = Waveform.Gatherer(frames: frames, buckets: buckets)
+        var blockLeft = [Float](repeating: 0, count: 16_384)
+        var blockRight = [Float](repeating: 0, count: 16_384)
+        while true {
+            if cancelled() { return nil }
+            let read = (try? source.read(blockLeft.count, left: &blockLeft, right: &blockRight)) ?? 0
+            guard read > 0 else { break }
+            gatherer.add(Array(blockLeft[0..<read]))
         }
         return gatherer.loudness
     }
@@ -308,7 +415,10 @@ final class Visual: ObservableObject {
         flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         Analyser.sweep()
-        Decoded.sweep()
+        // The copies ffmpeg made for an older version: that folder is not used any more.
+        let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("TuneMender/decoded", isDirectory: true)
+        try? FileManager.default.removeItem(at: oldDecoded)
         reload()
     }
 
@@ -474,8 +584,8 @@ final class Visual: ObservableObject {
 
     // MARK: The track
 
-    /// `reading` is the file the samples are read from when it is not the track's own: a decoded
-    /// copy of an Ogg track. `url` stays the identity of the track in the queue.
+    /// `reading` is the file the samples are read from when it is not the track's own; a piped
+    /// track has none, and the analyser decodes it itself. `url` stays the identity of the track.
     func trackStarted(_ url: URL, data: Data?, reading: URL? = nil) {
         outline = nil
         listen(to: reading ?? url, data: data, identity: url)
@@ -484,7 +594,7 @@ final class Visual: ObservableObject {
     }
 
     private func listen(to url: URL, data: Data?, identity: URL) {
-        analyser.open(url, data: data, buckets: Visual.outlineSlices) { [weak self] shape in
+        analyser.open(url, data: data, ffmpeg: AppModel.current?.converter?.ffmpeg, buckets: Visual.outlineSlices) { [weak self] shape in
             Task { @MainActor in
                 guard let self, self.player?.current?.url == identity else { return }
                 self.outline = shape.flatMap { $0.isEmpty ? nil : $0 }

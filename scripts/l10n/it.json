@@ -1296,7 +1296,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender non riproduce ancora questo formato: %@",
   "Open TuneMender": "Apri TuneMender",
   "Quit TuneMender": "Esci da TuneMender",
-  "Not enough free space to play this track.": "Spazio libero insufficiente per riprodurre questa traccia.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg e Opus richiedono ffmpeg per essere riprodotti.",
   "Resume where I left off": "Riprendi da dove ero rimasto",
   "At launch the player finds its queue and its place again, paused.": "All'avvio il lettore ritrova la coda e il punto in cui era, in pausa.",

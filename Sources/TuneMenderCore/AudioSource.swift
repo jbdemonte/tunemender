@@ -9,9 +9,21 @@ public struct AudioSourceError: Error {
     public init(status: OSStatus) { self.status = status }
 }
 
+/// Samples to play, wherever they come from.
+public protocol SampleSource: AnyObject, Sendable {
+    var sampleRate: Double { get }
+    /// The length in frames; an estimate for a source decoded as it plays, 0 when unknown.
+    var frames: Int64 { get }
+    func seek(to frame: Int64) throws
+    /// Up to `count` frames; 0 at the end.
+    func read(_ count: Int, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>) throws -> Int
+    /// Lets go of what it holds (a file, a process). Reading afterwards gives 0.
+    func close()
+}
+
 /// Reads the samples of a sound file, from an URL or from the whole file held in memory, as Float32
 /// left and right at the sample rate of the file. One thread at a time: the caller keeps it under a lock.
-public final class AudioSource: @unchecked Sendable {
+public final class AudioSource: SampleSource, @unchecked Sendable {
     public let sampleRate: Double
     /// 1 or 2; a file with more channels is refused.
     public let channels: Int
@@ -58,8 +70,15 @@ public final class AudioSource: @unchecked Sendable {
     }
 
     deinit {
-        if let file { ExtAudioFileDispose(file) }
-        if let audioFile { AudioFileClose(audioFile) }
+        close()
+    }
+
+    /// Lets go of the file. Reading afterwards gives 0; calling it twice does nothing.
+    public func close() {
+        lock.lock()
+        if let file { ExtAudioFileDispose(file); self.file = nil }
+        if let audioFile { AudioFileClose(audioFile); self.audioFile = nil }
+        lock.unlock()
     }
 
     /// Moves the reading point. Clamped to 0...frames.

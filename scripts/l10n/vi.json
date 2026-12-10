@@ -1265,7 +1265,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender chưa phát được định dạng này: %@",
   "Open TuneMender": "Mở TuneMender",
   "Quit TuneMender": "Thoát TuneMender",
-  "Not enough free space to play this track.": "Không đủ dung lượng trống để phát bản nhạc này.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg và Opus cần ffmpeg để phát.",
   "Resume where I left off": "Tiếp tục từ chỗ đã dừng",
   "At launch the player finds its queue and its place again, paused.": "Khi mở, trình phát tìm lại hàng chờ và vị trí của mình, ở trạng thái tạm dừng.",

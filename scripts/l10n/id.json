@@ -1265,7 +1265,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender belum memutar format ini: %@",
   "Open TuneMender": "Buka TuneMender",
   "Quit TuneMender": "Keluar dari TuneMender",
-  "Not enough free space to play this track.": "Ruang kosong tidak cukup untuk memutar lagu ini.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg dan Opus memerlukan ffmpeg untuk diputar.",
   "Resume where I left off": "Lanjutkan dari terakhir kali",
   "At launch the player finds its queue and its place again, paused.": "Saat dibuka, pemutar menemukan kembali antrean dan posisinya, dalam keadaan jeda.",

@@ -177,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             AppModel.current?.player.visual.closeFlyingPlayer()
-            AppModel.current?.player.decoded.clear()
+            AppModel.current?.player.piped.clear()
             // The application is leaving: the place and the listening are kept now, before nothing else can.
             AppModel.current?.player.saveSessionNow()
             AppModel.current?.playlists.saveListeningNow()

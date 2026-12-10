@@ -355,7 +355,7 @@ final class EngineVoice: PlayerVoice {
     private let feedQueue = DispatchQueue(label: "TuneMender.player.voice")
 
     // Under `lock`, for the main actor, the feeding queue and the callbacks of the engine.
-    private var source: AudioSource?
+    private var source: SampleSource?
     /// Raised at each jump, stop and reconstruction: what belongs to a past one does nothing.
     private var generation = 0
     private var framesGiven: Int64 = 0
@@ -376,19 +376,24 @@ final class EngineVoice: PlayerVoice {
     private var fade: DispatchSourceTimer?
 
     @MainActor
-    init(url: URL, data: Data?) throws {
+    init(source: SampleSource, duration: Double) throws {
+        self.source = source
+        self.duration = duration
+        format = AVAudioFormat(standardFormatWithSampleRate: source.sampleRate, channels: 2)!
+        engine = PlayerEngine.shared
+        engine.attach(node, format: format)
+        engine.register(self)
+    }
+
+    @MainActor
+    convenience init(url: URL, data: Data?) throws {
         let opened: AudioSource
         if let data {
             opened = try AudioSource(data: data, hint: AudioSource.hint(forExtension: url.pathExtension))
         } else {
             opened = try AudioSource(url: url)
         }
-        source = opened
-        duration = opened.duration
-        format = AVAudioFormat(standardFormatWithSampleRate: opened.sampleRate, channels: 2)!
-        engine = PlayerEngine.shared
-        engine.attach(node, format: format)
-        engine.register(self)
+        try self.init(source: opened, duration: opened.duration)
     }
 
     deinit {
@@ -500,9 +505,12 @@ final class EngineVoice: PlayerVoice {
         if stopped { lock.unlock(); return }
         stopped = true
         generation += 1
+        let closing = source
         source = nil
         lock.unlock()
         cancelFade()
+        // The source is let go outside the lock: a read waiting on a pipe gives way to a close.
+        closing?.close()
         // `stop` waits for the callbacks of the sound thread: never under the lock.
         node.stop()
         engine.detach(node)
@@ -557,9 +565,12 @@ final class EngineVoice: PlayerVoice {
         lock.unlock()
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
-        lock.lock()
+        // The source protects itself: a read in flight gives way to the seek. A read of the past
+        // generation that was about to start may still take samples at the new place: it is let
+        // finish, and the place is put back (which costs nothing when nothing moved it).
         try? source.seek(to: Int64(place * rate))
-        lock.unlock()
+        feedQueue.sync {}
+        try? source.seek(to: Int64(place * rate))
         feedFirst(gen)
         if wasPlaying, PlayerEngine.shared.start() { node.play() }
     }
@@ -586,9 +597,12 @@ final class EngineVoice: PlayerVoice {
         lock.unlock()
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
-        lock.lock()
+        // The source protects itself: a read in flight gives way to the seek. A read of the past
+        // generation that was about to start may still take samples at the new place: it is let
+        // finish, and the place is put back (which costs nothing when nothing moved it).
         try? source.seek(to: Int64(target * rate))
-        lock.unlock()
+        feedQueue.sync {}
+        try? source.seek(to: Int64(target * rate))
         feedFirst(gen)
         if wasPlaying, PlayerEngine.shared.start() { node.play() }
     }
@@ -618,7 +632,8 @@ final class EngineVoice: PlayerVoice {
     }
 
     /// Reads the file ahead of the sound, up to 3 seconds of it, and gives it to the node. Runs on
-    /// the voice's own queue, one call at a time.
+    /// the voice's own queue, one call at a time. The read itself is made outside the lock: a slow
+    /// source (a network share, a pipe) must not hold up the window.
     private func fill(_ gen: Int, buffers: Int = .max) {
         var done = 0
         while done < buffers {
@@ -632,12 +647,16 @@ final class EngineVoice: PlayerVoice {
             guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(wanted)),
                   let channels = buffer.floatChannelData else { lock.unlock(); return }
             buffer.frameLength = AVAudioFrameCount(wanted)
+            lock.unlock()
             let read: Int
             do {
                 read = try source.read(wanted, left: channels[0], right: channels[1])
             } catch {
                 read = 0
             }
+            lock.lock()
+            // The track was stopped or moved while the read went on: the buffer is dropped.
+            guard gen == generation, !stopped else { lock.unlock(); return }
             guard read > 0 else {
                 readEnded = true
                 // Nothing left to be played either (an empty file, a jump to the very end): no

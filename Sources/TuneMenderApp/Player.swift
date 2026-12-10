@@ -75,7 +75,8 @@ final class Player: NSObject, ObservableObject {
     /// The track that fades out under the one that plays.
     private var leaving: PlayerVoice?
     /// The next track, set to start at the very instant this one ends: no blank between the two.
-    /// `url` names the track in the queue; `audio` is the file it is read from, when that is a decoded copy.
+    /// `url` names the track in the queue; `audio` is the file it is read from (the track itself
+    /// when ffmpeg decodes it as it plays).
     private var upcoming: (player: PlayerVoice, id: UUID, url: URL, data: Data?, audio: URL, gain: Float)?
     private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
     /// Seconds one track fades into the next; 0 is none.
@@ -220,8 +221,8 @@ final class Player: NSObject, ObservableObject {
 
     /// What the music looks like: the scenes and the shape of the track.
     let visual = Visual()
-    /// The copies ffmpeg makes of the tracks macOS cannot decode.
-    let decoded = Decoded()
+    /// The sources ffmpeg feeds for the tracks macOS cannot decode.
+    let piped = Piped()
     /// Where the track is at this very instant; `position` follows it twice a second.
     var currentTime: Double { audio?.currentTime ?? 0 }
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
@@ -390,8 +391,8 @@ final class Player: NSObject, ObservableObject {
     /// macOS has no Ogg Vorbis decoder: ffmpeg writes a copy for the player when it is there.
     static func canPlay(_ track: Track) -> Bool { PlayQueue.canPlay(track) }
 
-    /// A track macOS cannot decode itself, which ffmpeg has to turn into a file the player reads.
-    static func needsDecoding(_ track: Track) -> Bool { !track.playOnly && track.kind == .ogg }
+    /// A track macOS cannot decode itself, which ffmpeg decodes as it plays.
+    static func needsDecoding(_ track: Track) -> Bool { OpenedFiles.isPiped(track.url) }
 
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var hasNext: Bool { successor != nil }
@@ -711,23 +712,29 @@ final class Player: NSObject, ObservableObject {
         // one already fetching this very track is kept, and waited for.
         wantedFiles = [url]
         for (other, fetch) in fetches where other != url { fetch.cancel(); fetches[other] = nil; fetching.remove(other) }
-        // Only this track and the one after it keep a decoded copy.
-        var decodedKeep: Set<URL> = [url]
-        if let next = successor { decodedKeep.insert(queue[next.index].url) }
-        decoded.keep(decodedKeep)
-        // A format macOS does not read is decoded by ffmpeg first, on its own thread. Without
-        // ffmpeg the track is not one the player starts at all (the queue greys it out).
+        // Only this track and the one after it keep a source ready.
+        var pipedKeep: Set<URL> = [url]
+        if let next = successor { pipedKeep.insert(queue[next.index].url) }
+        piped.keep(pipedKeep)
+        // A format macOS does not read is decoded by ffmpeg as it plays, on its own thread.
+        // Without ffmpeg the track is not one the player starts at all (the queue greys it out).
         if Player.needsDecoding(track), Player.canPlay(track) {
             isLoading = true
             starting = Task {
                 do {
-                    let file = try await self.decoded.file(for: url)
-                    guard asked == self.request else { return }
-                    // The tags are those of the track in the queue, never of the decoded copy.
+                    let ready = try await self.piped.source(for: url)
+                    guard asked == self.request else {
+                        ready.source.close()
+                        return
+                    }
+                    // The tags are those of the track in the queue.
                     let gain = await self.readGain(for: url)
-                    guard asked == self.request else { return }
+                    guard asked == self.request else {
+                        ready.source.close()
+                        return
+                    }
                     self.isLoading = false
-                    self.begin(url, data: nil, audio: file, gain: gain)
+                    self.begin(url, data: nil, piped: ready, gain: gain)
                 } catch {
                     guard asked == self.request else { return }
                     self.isLoading = false
@@ -851,10 +858,15 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
-    private func make(_ url: URL, data: Data?, gain: Float) throws -> PlayerVoice {
+    private func make(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil, gain: Float) throws -> PlayerVoice {
         let voice: PlayerVoice
-        // The engine of TuneMender when it is asked for; a file it cannot take keeps the old player.
-        if Player.usesEngine, let byEngine = try? EngineVoice(url: url, data: data) {
+        if let ready {
+            // A source fed by ffmpeg is always played by the engine: no other player reads a pipe.
+            let track = queue.first { $0.url == url }
+            let length = ready.duration > 0 ? ready.duration : Double(track?.lengthMilliseconds ?? 0) / 1000
+            voice = try EngineVoice(source: ready.source, duration: length)
+        } else if Player.usesEngine, let byEngine = try? EngineVoice(url: url, data: data) {
+            // The engine of TuneMender when it is asked for; a file it cannot take keeps the old player.
             voice = byEngine
         } else {
             voice = try SystemVoice(url: url, data: data)
@@ -878,9 +890,9 @@ final class Player: NSObject, ObservableObject {
     }
 
     /// The player that sounds from now on is this one. `audio` is the file it was made from when
-    /// that is a decoded copy, the analyser reading that rather than the source.
+    /// that is not the track itself; the analyser reads that rather than the source.
     private func adopt(_ player: PlayerVoice, _ url: URL, data: Data?, audio source: URL? = nil, gain: Float, playing: Bool = true) {
-        // The file of the track, never the decoded copy it may be played from: its words are there.
+        // The file of the track, never another file it may be played from: its words are there.
         readLyrics(url)
         // A track starts, the same one again, or the next through a handover: a new listen to count.
         heardSeconds = 0
@@ -898,7 +910,8 @@ final class Player: NSObject, ObservableObject {
         isPlaying = playing
         if playing { startTimer() }
         updateSuccessor()
-        visual.trackStarted(url, data: data, reading: source)
+        // A piped track is read by the analyser itself, through ffmpeg: no file to give it.
+        visual.trackStarted(url, data: data, reading: OpenedFiles.isPiped(url) ? nil : source)
         // One sound at a time: the decks of the booth give way.
         if playing { AppModel.current?.booth.playerStarted() }
     }
@@ -923,12 +936,18 @@ final class Player: NSObject, ObservableObject {
         if !Player.fadesInAlbum, url.deletingLastPathComponent() == queue[index].url.deletingLastPathComponent() { fade = 0 }
         if audio.duration < fade * 3 { fade = 0 }
         guard left <= max(fade, 0.8), left > 0.05 else { return }
-        // The next track is read from its decoded copy when macOS cannot read it itself.
+        // The next track is decoded as it plays when macOS cannot read it itself.
+        var ready: (source: PipedSource, duration: Double)?
         let reading: URL
         let data: Data?
         if Player.needsDecoding(track) {
-            guard let file = decoded.fileIfReady(for: url) else { return }
-            reading = file
+            guard let taken = piped.take(url) else {
+                // Let go since it was prepared (a stopped handover, a card change): made again.
+                prepareNeighbour(url)
+                return
+            }
+            ready = taken
+            reading = url
             data = nil
         } else {
             guard let held = loaded[url] else { return }
@@ -938,7 +957,13 @@ final class Player: NSObject, ObservableObject {
         let gain = effectiveGain(for: url)
         // The correction is normally read with the neighbour; a track toggled in later may lack it.
         let uncorrected = Player.evensVolume && gains[url] == nil
-        guard let player = try? make(reading, data: data, gain: gain) else { return }
+        let player: PlayerVoice
+        do {
+            player = try make(reading, data: data, piped: ready, gain: gain)
+        } catch {
+            ready?.source.close()
+            return
+        }
         if fade > 0 {
             player.volume = 0
             guard player.play() else { return }
@@ -961,16 +986,19 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
-    private func begin(_ url: URL, data: Data?, audio source: URL? = nil, gain read: Float? = nil) {
+    private func begin(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil,
+                       audio source: URL? = nil, gain read: Float? = nil) {
         // A read made while the setting was on may come back after it was turned off.
         let gain = Player.evensVolume ? (read ?? gains[url] ?? 1) : 1
         do {
-            let player = try make(source ?? url, data: data, gain: gain)
+            let player = try make(source ?? url, data: data, piped: ready, gain: gain)
             guard wantsPlayback ? player.play() : player.prepareToPlay() else { throw CocoaError(.fileReadCorruptFile) }
             adopt(player, url, data: data, audio: source, gain: gain, playing: wantsPlayback)
             // Nothing was read yet: the track starts at full volume and settles once its tags are read.
             if Player.evensVolume, gains[url] == nil { readGainLater(url, player: player) }
         } catch {
+            // The source was not taken by a voice: its ffmpeg does not stay behind.
+            ready?.source.close()
             // Preparing a queue may encounter an unplugged drive. Keep the queue available for editing.
             if wantsPlayback && !workshopQueue { stop() }
             else {
@@ -984,7 +1012,7 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
-    /// A decoded copy that could not be made: the usual error of the player, with what went wrong.
+    /// A source that could not be made: the usual error of the player, with what went wrong.
     private func failedToPlay(_ error: Error, url: URL) {
         if wantsPlayback && !workshopQueue { stop() }
         else {
@@ -1018,10 +1046,10 @@ final class Player: NSObject, ObservableObject {
         loaded = loaded.filter { keep.contains($0.key) }
         gains = gains.filter { keep.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
-        // Decoded copies: only the current track's and the next's, never the previous one's.
-        var decodedKeep: Set<URL> = [queue[index].url]
-        if let next { decodedKeep.insert(queue[next].url) }
-        decoded.keep(decodedKeep)
+        // Sources: only the current track's and the next's, never the previous one's.
+        var pipedKeep: Set<URL> = [queue[index].url]
+        if let next { pipedKeep.insert(queue[next].url) }
+        piped.keep(pipedKeep)
         for track in wanted where !Player.needsDecoding(track) && loaded[track.url] == nil && !fetching.contains(track.url) && Player.fileSize(of: track) <= Player.preloadLimit {
             let url = track.url
             fetching.insert(url)
@@ -1037,17 +1065,25 @@ final class Player: NSObject, ObservableObject {
                 if let data, self.wantedFiles.contains(url) { self.loaded[url] = data; self.handOver() }
             }
         }
-        // The next track in a format macOS cannot read is decoded ahead, like the others are read ahead.
-        if let next, Player.needsDecoding(queue[next]), Player.canPlay(queue[next]), decoded.fileIfReady(for: queue[next].url) == nil {
-            let url = queue[next].url
-            Task {
-                _ = try? await self.decoded.file(for: url)
-                guard self.wantedFiles.contains(url), self.decoded.fileIfReady(for: url) != nil else { return }
-                // The tags are those of the original track, read once its decoded copy is ready.
-                _ = await self.readGain(for: url)
-                guard self.wantedFiles.contains(url) else { return }
-                self.handOver()
+        // The next track in a format macOS cannot read is prepared ahead, like the others are read ahead.
+        if let next {
+            let track = queue[next]
+            if Player.needsDecoding(track), Player.canPlay(track) {
+                prepareNeighbour(track.url)
             }
+        }
+    }
+
+    /// Makes the piped source of the track to come ready, then asks the handover to look again.
+    private func prepareNeighbour(_ url: URL) {
+        guard !piped.isReady(url) else { return }
+        Task {
+            try? await self.piped.prepare(url)
+            guard self.wantedFiles.contains(url), self.piped.isReady(url) else { return }
+            // The tags are those of the original track.
+            _ = await self.readGain(for: url)
+            guard self.wantedFiles.contains(url) else { return }
+            self.handOver()
         }
     }
 
@@ -1147,8 +1183,8 @@ final class Player: NSObject, ObservableObject {
         starting?.cancel(); starting = nil
         fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
-        // The decoded copies go with the queue.
-        decoded.clear()
+        // The piped sources go with the queue.
+        piped.clear()
         finderURLs.removeAll()
         lineup = PlayQueue(shuffled: shuffles)
         AppModel.current?.undo.forget(.queue)

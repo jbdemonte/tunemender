@@ -7,11 +7,11 @@ Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La f
 - Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
 - **Lire ensuite** et **Ajouter à la file d'attente**, dans le menu d'un album ou d'un morceau, gardent ce qui joue.
 - Glissez des morceaux ou des albums vers la colonne de la file. Un trait indique où ils seront insérés. Déposés sur le lecteur lui-même, ils jouent tout de suite.
-- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF, AAC, Ogg Vorbis et Opus, ainsi que les playlists M3U, M3U8 et PLS. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
+- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), ainsi que les playlists M3U, M3U8 et PLS. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
 
 Les touches lecture, suivant et précédent du clavier et les boutons d'un casque commandent le lecteur. Le Centre de contrôle montre le morceau, sa pochette et sa position.
 
-Ogg Vorbis et Opus demandent ffmpeg : macOS ne sait pas les décoder, ffmpeg en fait donc une copie temporaire que le lecteur lit. La copie est effacée quand le lecteur s'arrête.
+macOS ne sait pas décoder Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 ni l'audio Matroska. ffmpeg les décode pendant la lecture : rien n'est copié sur le disque et le morceau démarre tout de suite. Sans ffmpeg, ces morceaux restent grisés. Ogg et Opus font partie de la collection ; les autres se lisent quand on les ouvre depuis le Finder ou qu'une playlist les nomme.
 
 ## La file
 

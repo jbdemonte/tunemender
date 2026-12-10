@@ -7,11 +7,11 @@ The player sits across the bottom of the window and slides up when music starts.
 - Double-click a track, or click **Play** on an album, an artist, a genre or a playlist. **Shuffle** plays what the page shows in a random order.
 - **Play next** and **Add to the queue**, in the menu of an album or a track, keep what is playing.
 - Drag tracks or albums to the queue column. A line marks where they will land. Dropped on the player itself, they play at once.
-- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF, AAC, Ogg Vorbis and Opus, and M3U, M3U8 or PLS playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
+- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), and M3U, M3U8 or PLS playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
 
 The play, next and previous keys of the keyboard and the buttons of a headset command the player. The Control Centre shows the track, its cover and its position.
 
-Ogg Vorbis and Opus need ffmpeg: macOS cannot decode them, so ffmpeg makes a temporary copy the player reads. The copy is erased when the player stops.
+macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed. Ogg and Opus are part of the collection; the others play when opened from the Finder or named by a playlist.
 
 ## The queue
 

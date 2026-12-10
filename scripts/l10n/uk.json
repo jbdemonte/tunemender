@@ -1358,7 +1358,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender поки не відтворює цей формат: %@",
   "Open TuneMender": "Відкрити TuneMender",
   "Quit TuneMender": "Завершити TuneMender",
-  "Not enough free space to play this track.": "Недостатньо вільного місця для відтворення цієї доріжки.",
   "Ogg and Opus need ffmpeg to be played.": "Для відтворення Ogg та Opus потрібен ffmpeg.",
   "Resume where I left off": "Продовжувати з місця зупинки",
   "At launch the player finds its queue and its place again, paused.": "Під час запуску програвач відновлює чергу й місце в ній, на паузі.",

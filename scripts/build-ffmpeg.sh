@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the ffmpeg shipped inside TuneMender: one static executable that reads the audio
-# formats the application handles, writes MP3, and decodes Ogg to WAV for the player.
+# formats the application handles, writes MP3, and decodes for the player, as it plays, the
+# formats macOS does not read (Ogg, Opus, WMA, Monkey's Audio, WavPack, Musepack, DSD…).
 # LGPL: no --enable-gpl, no --enable-nonfree. Result in vendor/ffmpeg/ (not versioned),
 # rebuilt only when a version or an option below changes.
 #   FORCE=1   builds again even when vendor/ffmpeg/ is up to date
@@ -18,16 +19,17 @@ target=14.0
 
 # Relative paths to LAME below: the configure line is kept in the binary, and must not
 # carry the folders of whoever built it.
-# What the application needs: its formats in, MP3 out; WAV too, for the player's copies.
+# What the application needs: its formats in, MP3 out; and, for the player, the formats macOS
+# does not read in, raw samples out on a pipe.
 options="--disable-everything --disable-autodetect --disable-doc --disable-debug
 --disable-network --disable-ffplay --disable-ffprobe --disable-avdevice --disable-swscale
 --disable-shared --enable-static --enable-libmp3lame
---enable-protocol=file
---enable-demuxer=mp3,flac,mov,ogg
---enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus
---enable-parser=mpegaudio,flac,aac,vorbis,opus
---enable-encoder=libmp3lame,pcm_s16le
---enable-muxer=mp3,wav
+--enable-protocol=file,pipe
+--enable-demuxer=mp3,flac,mov,ogg,asf,ape,wv,tta,tak,mpc,mpc8,matroska,ac3,eac3,dts,dtshd,dsf,iff,au,amr,shorten,wav,aiff,caf
+--enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus,mp1,mp1float,mp2,mp2float,wmav1,wmav2,wmapro,wmalossless,wmavoice,ape,wavpack,tta,tak,mpc7,mpc8,ac3,eac3,dca,dsd_lsbf,dsd_msbf,dsd_lsbf_planar,dsd_msbf_planar,amrnb,amrwb,shorten,speex,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_s16be,pcm_s24be,pcm_s32be,pcm_u8,pcm_s8,pcm_mulaw,pcm_alaw
+--enable-parser=mpegaudio,flac,aac,vorbis,opus,ac3,dca,tak
+--enable-encoder=libmp3lame,pcm_s16le,pcm_f32le
+--enable-muxer=mp3,wav,pcm_f32le
 --enable-filter=aresample,aformat,anull"
 options=$(echo $options)
 lame="--extra-cflags=-I../prefix/include --extra-ldflags=-L../prefix/lib"

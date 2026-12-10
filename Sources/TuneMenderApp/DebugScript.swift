@@ -86,6 +86,10 @@ enum DebugScript {
                     equaliser.enabled = true
                     player.setEqualiser(equaliser)
                 }
+            case "window":
+                // What the scenes are given to draw at this instant: the peak of the samples around the playhead.
+                let found = player.visual.analyser.window(at: player.currentTime, count: 2048)
+                print("DO window at \(String(format: "%.2f", player.currentTime)): " + (found.map { "peak \(String(format: "%.4f", $0.left.map(abs).max() ?? 0)) rate \($0.rate)" } ?? "nothing yet"))
             case "engine": player.engineChanged()
             case "next": player.next()
             case "outputs": print("DO outputs " + player.outputs.filter { $0.outputs > 0 }.map { "\($0.name)=\($0.uid)" }.joined(separator: " | ") + " missing \(player.outputMissing)")

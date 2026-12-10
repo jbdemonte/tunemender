@@ -1265,7 +1265,6 @@
   "TuneMender does not play this format yet: %@": "TuneMender는 아직 이 포맷을 재생하지 못합니다: %@",
   "Open TuneMender": "TuneMender 열기",
   "Quit TuneMender": "TuneMender 종료",
-  "Not enough free space to play this track.": "이 트랙을 재생할 여유 공간이 부족합니다.",
   "Ogg and Opus need ffmpeg to be played.": "Ogg와 Opus를 재생하려면 ffmpeg가 필요합니다.",
   "Resume where I left off": "마지막 위치에서 이어 듣기",
   "At launch the player finds its queue and its place again, paused.": "실행하면 플레이어가 대기열과 재생 위치를 일시 정지 상태로 되찾습니다.",

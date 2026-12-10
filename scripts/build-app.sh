@@ -78,7 +78,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
             </array>
         </dict>
         <dict>
-            <key>CFBundleTypeName</key><string>Ogg audio</string>
+            <key>CFBundleTypeName</key><string>Audio decoded by ffmpeg</string>
             <key>CFBundleTypeRole</key><string>Viewer</string>
             <key>LSHandlerRank</key><string>Alternate</string>
             <key>CFBundleTypeExtensions</key>
@@ -86,6 +86,26 @@ cat > "$app/Contents/Info.plist" <<PLIST
                 <string>ogg</string>
                 <string>oga</string>
                 <string>opus</string>
+                <string>wma</string>
+                <string>ape</string>
+                <string>wv</string>
+                <string>tta</string>
+                <string>tak</string>
+                <string>mpc</string>
+                <string>mka</string>
+                <string>webm</string>
+                <string>ac3</string>
+                <string>eac3</string>
+                <string>dts</string>
+                <string>dsf</string>
+                <string>dff</string>
+                <string>mp2</string>
+                <string>mpa</string>
+                <string>au</string>
+                <string>snd</string>
+                <string>amr</string>
+                <string>spx</string>
+                <string>shn</string>
             </array>
         </dict>
     </array>

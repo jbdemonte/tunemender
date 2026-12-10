@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Decoded as it plays.** Ogg Vorbis and Opus are no longer copied to the disk before they play: ffmpeg decodes them as the music goes, the track starts at once and one follows the other without a blank. The same way now plays, when opened from the Finder or named by a playlist, what macOS cannot read: WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2, Matroska audio. The ffmpeg shipped in a release decodes them all.
 - **An equaliser.** Ten bands from 31 Hz to 16 kHz and twelve presets (More bass, Voice, Rock, Spoken word…), heard as they are moved; raising a band lowers the whole volume by as much, so that nothing distorts. It sits in a new “Sound” section of the settings, with the output of the player, the fade and the even volume.
 - **A sound engine of its own, on trial.** A setting of the player plays the music through TuneMender's own engine instead of the player of macOS: the same queue, fades, even volume and output, with the next track starting on the very sample after the last (measured: under one sample of error between two files of one recording). Off by default; the equaliser and formats decoded as they play will be built on it.
 - **An output of its own for the player.** A setting sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output; changing it moves the track where it is, without starting it over. If that output is unplugged the music goes on through the system's, and the app says so.
