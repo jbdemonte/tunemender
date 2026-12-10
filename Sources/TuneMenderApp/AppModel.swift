@@ -761,6 +761,7 @@ final class AppModel: ObservableObject {
     var trackCount: Int { albums.reduce(0) { $0 + $1.tracks.count } }
 
     var isBusy: Bool { progress != nil }
+    var blocksPlayback: Bool { progress?.keepsPlaying == false }
     var sourceIsVolume: Bool { openVolume != nil }
     var selectedAlbum: Album? { albums.first { $0.id == selection } }
 

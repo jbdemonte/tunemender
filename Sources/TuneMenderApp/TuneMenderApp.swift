@@ -230,10 +230,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct FlyingPlayerCommands: View {
     @ObservedObject var model: AppModel
     @ObservedObject var visual: Visual
+    // canEnterSolo also reads whether the booth is open.
+    @ObservedObject var booth: Booth
 
     var body: some View {
         Button(L("Hide the window of TuneMender")) { model.enterSolo() }
-            .disabled(visual.solo || !visual.playerDetached || !model.canEnterSolo || visual.flyingPlayer?.isBlocked == true)
+            .disabled(!visual.playerDetached || !model.canEnterSolo)
     }
 }
 
@@ -281,7 +283,7 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
             CommandGroup(after: .windowArrangement) {
-                FlyingPlayerCommands(model: model, visual: model.player.visual)
+                FlyingPlayerCommands(model: model, visual: model.player.visual, booth: model.booth)
             }
             CommandGroup(replacing: .appInfo) {
                 Button(L("About TuneMender")) { AboutCredits.show() }

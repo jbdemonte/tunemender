@@ -20,7 +20,28 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     /// True by default: it only acts on what would distort.
     public var limiter: Bool
 
-    public enum Night: String, Codable, CaseIterable, Sendable { case off, light, strong }
+    public enum Night: String, Codable, CaseIterable, Sendable {
+        case off, light, strong
+
+        /// The levels set on the dynamics processor, in decibels.
+        public var law: (threshold: Double, headroom: Double, gain: Double)? {
+            switch self {
+            case .off: return nil
+            case .light: return (-20, 8, 4)
+            case .strong: return (-32, 5, 9)
+            }
+        }
+
+        /// Draws the intended steady levels. The processor's attack and release are not measured here.
+        public func output(for input: Double) -> Double {
+            guard let law else { return input }
+            let knee = law.threshold + law.gain
+            if input <= law.threshold { return min(0, input + law.gain) }
+            let ceiling = min(0, knee + law.headroom)
+            let fraction = min(input - law.threshold, -law.threshold) / -law.threshold
+            return knee + fraction * (ceiling - knee)
+        }
+    }
     public enum Room: String, Codable, CaseIterable, Sendable { case off, small, large, hall }
 
     /// Where the shaping is kept in the defaults.

@@ -50,9 +50,13 @@ The **Lyrics** button of the player shows the words of the track when its file c
 
 The equaliser opens from the button beside the lyrics in the player, and from the same button in the large player and in the detached player. It comes as a popover in the window and as a module of its own beside the detached player: the module sticks under the player or floats free, and the queue that sticks below moves under it. Ten bands go from 31 Hz to 16 kHz, and a preamp at their left gives level back, or takes more away. Raising a band lowers the whole volume by as much, so that nothing distorts.
 
+The curve above the bands shows their combined response from 20 Hz to 20 kHz, including the preamp and before the automatic volume reduction.
+
+When the queue is empty, the **Equaliser** button in **Settings → Sound** opens the same controls.
+
 ## Presets of your own
 
-The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name; a name already taken replaces its curve, and **Delete “…”** removes one without touching the bands, which then read **Custom**. The list is shared by the window and the detached module and is found again at the next launch. A preset never changes the preamp.
+The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name. Saving under the same name replaces its curve. **Delete “…”** removes the chosen saved name and keeps the bands where they are, even if they match a factory preset. The list is shared by the window and the detached module and is found again at the next launch. A preset never changes the preamp.
 
 ## Sound
 
@@ -69,6 +73,8 @@ The **Sound** tab of the equaliser panel, in the window and in the detached modu
 | **Protect from distortion** | Holds back the peaks that the equaliser or the preamp would push too far. It is on by default and only acts when something would distort. |
 
 The button of the equaliser is lit when the equaliser is on, or when one of these settings is at work.
+
+The Night listening graph shows how an input level becomes an output level, with the diagonal marking equal levels.
 
 ## Listening comfort
 

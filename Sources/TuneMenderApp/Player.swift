@@ -1943,19 +1943,31 @@ enum ShapingText {
 
 /// Shows the equaliser in a popover: lit while it shapes the sound.
 struct EqualiserButton: View {
+    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var player: Player
     @EnvironmentObject private var visual: Visual
     @State private var shown = false
     var side: CGFloat = 36
+    var showsLabel = false
 
     var body: some View {
-        PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .primary, help: L("Equaliser")) {
-            shown = true
+        Group {
+            if showsLabel {
+                Button(L("Equaliser")) { shown = true }
+            } else {
+                PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled || !player.shaping.isNeutral ? .brand : .primary, help: L("Equaliser")) {
+                    shown = true
+                }
+            }
+        }
+        .disabled(model.blocksPlayback)
+        .onChange(of: model.blocksPlayback) { _, blocked in
+            if blocked { shown = false }
         }
         .popover(isPresented: $shown, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("Equaliser")).font(.headline)
-                EqualiserPanel(player: player, trackHeight: 120)
+                EqualiserPanel(player: player, trackHeight: 120, curveHeight: 56)
             }
             .padding(14)
             .frame(width: 470)

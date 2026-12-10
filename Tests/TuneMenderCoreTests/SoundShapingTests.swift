@@ -94,6 +94,38 @@ final class SoundShapingTests: XCTestCase {
         XCTAssertEqual(shaping.pitch, 0)
     }
 
+    // MARK: Night listening
+
+    func testNightOffLeavesEveryLevelAlone() {
+        XCTAssertNil(SoundShaping.Night.off.law)
+        for input in stride(from: -100.0, through: 0, by: 0.5) {
+            XCTAssertEqual(SoundShaping.Night.off.output(for: input), input)
+        }
+    }
+
+    func testNightBringsUpQuietSoundsAndCompressesAboveTheThreshold() throws {
+        for night in [SoundShaping.Night.light, .strong] {
+            let law = try XCTUnwrap(night.law)
+            let knee = law.threshold + law.gain
+            let ceiling = min(0, knee + law.headroom)
+            XCTAssertEqual(night.output(for: -40), -40 + law.gain)
+            XCTAssertGreaterThan(night.output(for: -40), -40)
+            XCTAssertLessThan(night.output(for: 0) - night.output(for: -40), 40)
+            XCTAssertEqual(night.output(for: law.threshold - 0.0001), knee, accuracy: 0.00011)
+            XCTAssertEqual(night.output(for: law.threshold), knee)
+            XCTAssertEqual(night.output(for: law.threshold + 0.0001), knee, accuracy: 0.00011)
+            XCTAssertEqual(night.output(for: law.threshold / 2), (knee + ceiling) / 2)
+            XCTAssertEqual(night.output(for: 0), ceiling)
+            var previous = -Double.infinity
+            for input in stride(from: -100.0, through: 0, by: 0.5) {
+                let output = night.output(for: input)
+                XCTAssertGreaterThan(output, previous)
+                XCTAssertLessThanOrEqual(output, 0)
+                previous = output
+            }
+        }
+    }
+
     // MARK: Sides
 
     func testSidesInTheMiddle() {

@@ -546,6 +546,11 @@ struct SoundSettings: View {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }
             Section {
+                // With no track the player's bar is hidden. Both sides of its panel are still needed here.
+                if player.current == nil {
+                    EqualiserButton(showsLabel: true)
+                        .environmentObject(player)
+                }
                 // The way back to the player of macOS, for a sound that goes wrong. The equaliser
                 // and the sound shaping are played by TuneMender's engine alone: shown off and
                 // left alone while one of them is at work.

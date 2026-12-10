@@ -55,8 +55,13 @@ public struct EqualiserPresets: Codable, Equatable, Sendable {
 
     /// The saved curve these gains are (to 0.05 dB), the first by name when several match.
     public func match(_ gains: [Double]) -> Saved? {
+        matching(gains).first
+    }
+
+    /// Each saved name for this curve has its own entry to delete in the menu.
+    public func matching(_ gains: [Double]) -> [Saved] {
         let fitted = Equaliser.fitted(gains)
-        return all.first { saved in
+        return all.filter { saved in
             zip(saved.gains, fitted).allSatisfy { pair in abs(pair.0 - pair.1) <= 0.05 }
         }
     }

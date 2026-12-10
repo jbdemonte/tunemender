@@ -6,17 +6,17 @@ import TuneMenderCore
 
 /// The ten bands of the equaliser, and the preamp before them, with the scale of their gains at the left.
 struct EqualiserBands: View {
-    let preamp: Double
-    let gains: [Double]
-    let enabled: Bool
-    var trackHeight: CGFloat = 140
+    let equaliser: Equaliser
+    let trackHeight: CGFloat
+    let curveHeight: CGFloat
     /// Shown under the pointer on the title of the preamp, where the panel has no room for a note.
     var preampHelp: String?
     let change: (_ band: Int, _ gain: Double) -> Void
     let changePreamp: (Double) -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        let top = curveHeight + 6
+        HStack(alignment: .top, spacing: 4) {
             VStack(alignment: .trailing, spacing: 0) {
                 Text("+12")
                 Spacer(minLength: 0)
@@ -27,29 +27,32 @@ struct EqualiserBands: View {
             .font(.system(size: 10).monospacedDigit())
             .foregroundStyle(.secondary)
             .frame(width: 26, height: trackHeight, alignment: .trailing)
-            // The value shown above each band while it is dragged keeps the same room.
-            .padding(.top, 15)
+            .padding(.trailing, 2)
+            .padding(.top, top + 15)
             .accessibilityHidden(true)
-            HStack(alignment: .top, spacing: 4) {
-                EqualiserBand(label: L("Preamp"), gain: preamp, enabled: enabled,
-                              trackHeight: trackHeight, help: preampHelp, shrinkLabel: true, change: changePreamp)
-                    // Its name is a word, wider than a frequency: it is given the room to be read whole.
-                    .frame(width: 48)
-                // The preamp is set apart from the ten bands, which keep their own curve.
-                Rectangle().fill(Color.primary.opacity(0.15))
-                    .frame(width: 1, height: trackHeight)
-                    .padding(.top, 15)
-                    .padding(.horizontal, 6)
-                    .allowsHitTesting(false)
-                ForEach(Equaliser.frequencies.indices, id: \.self) { index in
-                    EqualiserBand(label: frequencyLabel(Equaliser.frequencies[index]),
-                                  gain: index < gains.count ? gains[index] : 0,
-                                  enabled: enabled, trackHeight: trackHeight, help: nil, shrinkLabel: false,
-                                  change: { gain in change(index, gain) })
-                        .frame(maxWidth: .infinity)
+            EqualiserBand(label: L("Preamp"), gain: equaliser.preamp, enabled: equaliser.enabled,
+                          trackHeight: trackHeight, help: preampHelp, shrinkLabel: true, change: changePreamp)
+                .frame(width: 48)
+                .padding(.top, top)
+            Rectangle().fill(Color.primary.opacity(0.15))
+                .frame(width: 1, height: trackHeight)
+                .padding(.top, top + 15)
+                .padding(.horizontal, 6)
+                .allowsHitTesting(false)
+            // The curve and its ten bands share the same left and right edges.
+            VStack(spacing: 6) {
+                EqualiserCurve(equaliser: equaliser).equatable()
+                    .frame(height: curveHeight)
+                HStack(spacing: 4) {
+                    ForEach(Equaliser.frequencies.indices, id: \.self) { index in
+                        EqualiserBand(label: frequencyLabel(Equaliser.frequencies[index]),
+                                      gain: equaliser.gains[index], enabled: equaliser.enabled,
+                                      trackHeight: trackHeight, help: nil,
+                                      change: { gain in change(index, gain) })
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
-            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -89,13 +92,16 @@ struct EqualiserBand: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            // Shown while the band is dragged, and nothing otherwise.
-            Text(String(format: "%+.1f dB", gain))
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .opacity(dragging ? 1 : 0)
-                .frame(height: 12)
+            // The value can extend over its neighbours without widening the band.
+            Color.clear.frame(height: 12)
+                .overlay {
+                    if dragging {
+                        Text(String(format: "%+.1f dB", gain))
+                            .font(.system(size: 10, weight: .medium).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
+                }
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let height = geometry.size.height
@@ -130,7 +136,7 @@ struct EqualiserBand: View {
                 .simultaneousGesture(TapGesture(count: 2).onEnded { _ in change(0) })
             }
             .frame(height: trackHeight)
-            labelText
+            labelText.frame(height: 12)
         }
         .frame(minWidth: 28)
         .opacity(enabled ? 1 : 0.45)
@@ -175,6 +181,84 @@ private func frequencyLabel(_ frequency: Double) -> String {
     }
 }
 
+// MARK: - Response curves
+
+private struct EqualiserCurve: View, Equatable {
+    let equaliser: Equaliser
+
+    var body: some View {
+        let samples = equaliser.curve()
+        Canvas { context, size in
+            let zero = size.height / 2
+            var guides = Path()
+            guides.move(to: CGPoint(x: 0, y: zero))
+            guides.addLine(to: CGPoint(x: size.width, y: zero))
+            context.stroke(guides, with: .color(.secondary.opacity(0.45)), lineWidth: 0.6)
+
+            var line = Path()
+            for (index, gain) in samples.enumerated() {
+                let db = min(max(gain + equaliser.preamp, -Equaliser.range), Equaliser.range)
+                let x = size.width * CGFloat(index) / CGFloat(samples.count - 1)
+                let point = CGPoint(x: x, y: zero * (1 - db / Equaliser.range))
+                if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
+            }
+            if equaliser.enabled {
+                var area = line
+                area.addLine(to: CGPoint(x: size.width, y: zero))
+                area.addLine(to: CGPoint(x: 0, y: zero))
+                area.closeSubpath()
+                context.fill(area, with: .color(Color.brand.opacity(0.22)))
+            }
+            for (hz, label) in [(100.0, "100"), (1000.0, "1k"), (10_000.0, "10k")] {
+                let x = size.width * log10(hz / 20) / 3
+                var guide = Path()
+                guide.move(to: CGPoint(x: x, y: 0))
+                guide.addLine(to: CGPoint(x: x, y: size.height))
+                context.stroke(guide, with: .color(.secondary.opacity(0.2)), lineWidth: 0.5)
+                let text = Text(verbatim: label).font(.system(size: 9)).foregroundStyle(.secondary)
+                context.draw(text, at: CGPoint(x: x, y: size.height - 1), anchor: .bottom)
+            }
+            let color: Color = equaliser.enabled ? .brand : .secondary.opacity(0.45)
+            context.stroke(line, with: .color(color), lineWidth: 1.5)
+        }
+        .background(Color.primary.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct NightCurve: View {
+    let night: SoundShaping.Night
+
+    var body: some View {
+        Canvas { context, size in
+            func point(_ input: Double, _ output: Double) -> CGPoint {
+                CGPoint(x: size.width * (input + 60) / 60, y: size.height * -output / 60)
+            }
+            var diagonal = Path()
+            diagonal.move(to: point(-60, -60))
+            diagonal.addLine(to: point(0, 0))
+            context.stroke(diagonal, with: .color(.secondary.opacity(0.55)), lineWidth: 0.75)
+            guard let law = night.law else { return }
+            var line = Path()
+            line.move(to: point(-60, night.output(for: -60)))
+            line.addLine(to: point(law.threshold, night.output(for: law.threshold)))
+            line.addLine(to: point(0, night.output(for: 0)))
+            var area = line
+            area.addLine(to: point(0, -60))
+            area.addLine(to: point(-60, -60))
+            area.closeSubpath()
+            context.fill(area, with: .color(Color.brand.opacity(0.22)))
+            context.stroke(line, with: .color(.brand), lineWidth: 1.5)
+        }
+        .background(Color.primary.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .help(SoundShapingPanel.nightHelp)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - The panel
 
 /// The whole equaliser: its switch, its presets, its bands and the note that explains it, and the
@@ -182,6 +266,7 @@ private func frequencyLabel(_ frequency: Double) -> String {
 struct EqualiserPanel: View {
     @ObservedObject var player: Player
     var trackHeight: CGFloat
+    var curveHeight: CGFloat
     /// In the popover of the window; the module is too low for it and shows it as a help on the preamp.
     var showsNote = true
 
@@ -229,10 +314,7 @@ struct EqualiserPanel: View {
                 }
             }
             if tab == .equaliser {
-                EqualiserBands(preamp: player.equaliser.preamp,
-                               gains: player.equaliser.gains,
-                               enabled: player.equaliser.enabled,
-                               trackHeight: trackHeight,
+                EqualiserBands(equaliser: player.equaliser, trackHeight: trackHeight, curveHeight: curveHeight,
                                preampHelp: showsNote ? nil : Self.note,
                                change: { index, gain in
                                    var changed = player.equaliser
@@ -244,13 +326,15 @@ struct EqualiserPanel: View {
                                    changed.setPreamp(gain)
                                    player.setEqualiser(changed)
                                })
-                if showsNote {
-                    Text(Self.note).font(.system(size: 11)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             } else {
-                // The same height as the bands: the panel never scrolls.
-                SoundShapingPanel(player: player, height: trackHeight + 30)
+                // Both faces reserve the same space for the curve, tracks and labels.
+                SoundShapingPanel(player: player, height: curveHeight + 6 + trackHeight + 30)
+            }
+            if showsNote {
+                Text(Self.note).font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(tab == .equaliser ? 1 : 0)
+                    .accessibilityHidden(tab == .sound)
             }
         }
         .focusEffectDisabled()
@@ -275,10 +359,14 @@ struct EqualiserPanel: View {
 /// rows as high as the bands of the equaliser.
 struct SoundShapingPanel: View {
     @ObservedObject var player: Player
-    /// The height of the bands at this size, so that the two faces of the panel are alike.
+    /// The space occupied by the curve and bands on the other side of the panel.
     var height: CGFloat
 
     private static let rowHeight: CGFloat = 28
+    fileprivate static let nightHelp = L("Loud passages are turned down and quiet ones up, so that a low volume stays clear.")
+
+    /// What remains under three rows, including the space before the curve.
+    private var curveSide: CGFloat { min(64, height - 3 * (Self.rowHeight + 2)) }
 
     private func change(_ body: (inout SoundShaping) -> Void) {
         var shaped = player.shaping
@@ -341,6 +429,10 @@ struct SoundShapingPanel: View {
                 nightRow
                 roomRow
                 limiterRow
+                if curveSide >= Self.rowHeight {
+                    NightCurve(night: player.shaping.night)
+                        .frame(width: curveSide, height: curveSide)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -428,9 +520,13 @@ struct SoundShapingPanel: View {
             .fixedSize()
             .frame(minHeight: 28)
             .accessibilityLabel(L("Night listening"))
+            if curveSide < Self.rowHeight {
+                NightCurve(night: player.shaping.night)
+                    .frame(width: Self.rowHeight, height: Self.rowHeight)
+            }
         }
         .frame(height: Self.rowHeight)
-        .help(L("Loud passages are turned down and quiet ones up, so that a low volume stays clear."))
+        .help(Self.nightHelp)
     }
 
     private var roomRow: some View {
@@ -472,28 +568,17 @@ struct SoundShapingPanel: View {
 struct EqualiserPresetMenu: View {
     @ObservedObject var player: Player
     @EnvironmentObject private var visual: Visual
+    @Environment(\.isEnabled) private var enabled
     @State private var naming = false
 
-    private var matchedSaved: EqualiserPresets.Saved? {
-        player.equaliserPresets.match(player.equaliser.gains)
-    }
-
-    /// The listener's preset being heard, when the curve is no preset of origin.
-    private var currentSaved: EqualiserPresets.Saved? {
-        player.equaliser.preset == nil ? matchedSaved : nil
-    }
-
-    private var title: String {
-        if let preset = player.equaliser.preset { return preset.title }
-        if let saved = matchedSaved { return saved.name }
-        return L("Custom")
-    }
-
     var body: some View {
+        let preset = player.equaliser.preset
+        let matches = player.equaliserPresets.matching(player.equaliser.gains)
+        let currentSaved = preset == nil ? matches.first : nil
         Menu {
             ForEach(Equaliser.Preset.allCases, id: \.rawValue) { item in
                 Button { choose(item) } label: {
-                    if player.equaliser.preset == item {
+                    if preset == item {
                         Label(item.title, systemImage: "checkmark")
                     } else {
                         Text(item.title)
@@ -515,7 +600,7 @@ struct EqualiserPresetMenu: View {
             Divider()
             // Once the menu has closed: a popover asked for while it is still tracking does not open.
             Button(L("Save as a preset…")) { DispatchQueue.main.async { naming = true } }
-            if let saved = currentSaved {
+            ForEach(matches) { saved in
                 Button(role: .destructive) {
                     player.deleteEqualiserPreset(saved.id)
                 } label: {
@@ -523,13 +608,16 @@ struct EqualiserPresetMenu: View {
                 }
             }
         } label: {
-            Text(title).lineLimit(1)
+            Text(preset?.title ?? currentSaved?.name ?? L("Custom")).lineLimit(1)
         }
         .menuStyle(.borderlessButton)
         .lineLimit(1)
         .popover(isPresented: $naming, arrowEdge: .bottom) {
             SavePresetPopover(player: player, name: currentSaved?.name ?? "") { naming = false }
                 .environmentObject(visual)
+        }
+        .onChange(of: enabled) { _, enabled in
+            if !enabled { naming = false }
         }
     }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The equaliser draws the response of its bands and preamp as you adjust them, and the Sound tab shows how Night listening changes quiet and loud passages.
 - **A sleep timer.** The moon of the player stops the music in 15, 30, 45, 60 or 90 minutes: the volume goes down over the last 20 seconds, then the music pauses where it is and the volume comes back. A pause by hand cancels it.
 - **“Stop after this track”.** The end of the track makes the next one ready, paused at its start, without a fade or a hand-over. In the menu of the track being played in the queue, in the Dock menu and in the sleep menu.
 - **A loop for a passage.** A first press marks A, a second B (at least one second later), a third takes the loop away; the reading goes back to A at B, and the passage shows on the bar of the track. It leaves with the track, or with a jump outside it.

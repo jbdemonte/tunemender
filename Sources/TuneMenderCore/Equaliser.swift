@@ -48,6 +48,67 @@ public struct Equaliser: Codable, Equatable, Sendable {
     /// True when the whole equaliser changes nothing: no band raised or lowered, and no preamp.
     public var isNeutral: Bool { isFlat && preamp == 0 }
 
+    /// What the ten bands do to a frequency, in decibels: the curve the panel draws. Each band is the
+    /// peaking filter of one octave the engine plays it with. The preamp and the headroom move the
+    /// whole curve and are left out.
+    public func response(at frequency: Double, sampleRate: Double = 48_000) -> Double {
+        guard frequency > 0, frequency < sampleRate / 2 else { return 0 }
+        var total = 0.0
+        let w = 2 * Double.pi * frequency / sampleRate
+        for (centre, gain) in zip(Self.frequencies, gains) where gain != 0 && centre < sampleRate / 2 {
+            total += Peak(centre: centre, gain: gain, sampleRate: sampleRate).response(at: w)
+        }
+        return total
+    }
+
+    /// Samples the same response at equal intervals on a logarithmic frequency scale.
+    public func curve(points: Int = 96, from low: Double = 20, to high: Double = 20_000) -> [Double] {
+        guard points >= 2, low.isFinite, high.isFinite, low > 0, high > 0 else { return [] }
+        let sampleRate = 48_000.0
+        let step = (log(high) - log(low)) / Double(points - 1)
+        let ratio = exp(step)
+        var values = Array(repeating: 0.0, count: points)
+        for (centre, gain) in zip(Self.frequencies, gains) where gain != 0 {
+            let peak = Peak(centre: centre, gain: gain, sampleRate: sampleRate)
+            var frequency = low
+            for index in values.indices {
+                if index == points - 1 { frequency = high }
+                if frequency < sampleRate / 2 {
+                    values[index] += peak.response(at: 2 * .pi * frequency / sampleRate)
+                }
+                frequency *= ratio
+            }
+        }
+        return values
+    }
+
+    /// The coefficients of one octave-wide peaking filter, shared by every point of the curve.
+    private struct Peak {
+        let b: (Double, Double, Double)
+        let d: (Double, Double, Double)
+
+        init(centre: Double, gain: Double, sampleRate: Double) {
+            let w0 = 2 * Double.pi * centre / sampleRate
+            let a = pow(10, gain / 40)
+            let alpha = sin(w0) * sinh(log(2) / 2 * w0 / sin(w0))
+            b = (1 + alpha * a, -2 * cos(w0), 1 - alpha * a)
+            d = (1 + alpha / a, -2 * cos(w0), 1 - alpha / a)
+        }
+
+        func response(at w: Double) -> Double {
+            let cosine = cos(w), sine = sin(w)
+            let cosine2 = cos(2 * w), sine2 = sin(2 * w)
+            // The squared magnitude of the polynomial on the unit circle.
+            func size(_ c: (Double, Double, Double)) -> Double {
+                let real = c.0 + c.1 * cosine + c.2 * cosine2
+                let imaginary = -(c.1 * sine + c.2 * sine2)
+                return real * real + imaginary * imaginary
+            }
+            let below = size(d)
+            return below > 0 ? 10 * log10(size(b) / below) : 0
+        }
+    }
+
     /// Sets one band, clamped to the range. An index out of bounds does nothing.
     public mutating func set(_ gain: Double, band: Int) {
         guard gains.indices.contains(band) else { return }

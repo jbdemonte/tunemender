@@ -249,20 +249,19 @@ final class PlayerEngine {
     var speed: Double { shaping.speed }
 
     private func applyNight(_ setting: SoundShaping.Night) {
-        switch setting {
-        case .off:
+        guard let law = setting.law else {
             night.bypass = true
-        case .light, .strong:
-            let strong = setting == .strong
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_Threshold), strong ? -32 : -20)
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_HeadRoom), strong ? 5 : 8)
-            // No expansion: only the loud passages are turned down, and the quiet ones brought up.
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_ExpansionRatio), 1)
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_AttackTime), strong ? 0.005 : 0.01)
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_ReleaseTime), strong ? 0.2 : 0.25)
-            set(night, AudioUnitParameterID(kDynamicsProcessorParam_OverallGain), strong ? 9 : 4)
-            night.bypass = false
+            return
         }
+        let strong = setting == .strong
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_Threshold), Float(law.threshold))
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_HeadRoom), Float(law.headroom))
+        // No expansion: only the loud passages are turned down, and the quiet ones brought up.
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_ExpansionRatio), 1)
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_AttackTime), strong ? 0.005 : 0.01)
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_ReleaseTime), strong ? 0.2 : 0.25)
+        set(night, AudioUnitParameterID(kDynamicsProcessorParam_OverallGain), Float(law.gain))
+        night.bypass = false
     }
 
     private func applyRoom(_ setting: SoundShaping.Room, previous: SoundShaping.Room) {

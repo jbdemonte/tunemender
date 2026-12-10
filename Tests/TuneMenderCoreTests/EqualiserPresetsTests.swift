@@ -72,6 +72,20 @@ final class EqualiserPresetsTests: XCTestCase {
         XCTAssertNil(presets.match([1]))
     }
 
+    func testEverySavedNameForAFactoryCurveCanBeDeletedSeparately() throws {
+        let gains = Equaliser.Preset.rock.gains
+        var presets = EqualiserPresets()
+        let first = try XCTUnwrap(presets.save("A", gains: gains))
+        let second = try XCTUnwrap(presets.save("B", gains: gains))
+        presets.save("Other", gains: Equaliser.Preset.flat.gains)
+        XCTAssertEqual(presets.matching(gains), [first, second])
+        presets.delete(second.id)
+        XCTAssertEqual(presets.matching(gains), [first])
+        presets.delete(first.id)
+        XCTAssertTrue(presets.matching(gains).isEmpty)
+        XCTAssertEqual(presets.all.map(\.name), ["Other"])
+    }
+
     func testTheFiftyFirstNewNameIsRefusedAndAReplacementPasses() {
         var presets = EqualiserPresets()
         for index in 0..<EqualiserPresets.countLimit {
