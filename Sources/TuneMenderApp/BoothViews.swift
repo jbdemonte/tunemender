@@ -165,7 +165,10 @@ struct BoothView: View {
             VStack(spacing: 6) {
                 HStack(spacing: 4) {
                     ForEach(BoothTab.allCases, id: \.self) { item in
-                        Pad(label: item.title, symbol: item.symbol, tint: skin.accent, lit: tab == item, width: item == .effects ? 170 : 130, height: 28) { tab = item }
+                        // The pads are an Advanced tab; the booth in Simple keeps its three.
+                        if item != .pads || !booth.simple {
+                            Pad(label: item.title, symbol: item.symbol, tint: skin.accent, lit: tab == item, width: item == .effects ? 170 : 130, height: 28) { tab = item }
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -173,6 +176,7 @@ struct BoothView: View {
                     switch tab {
                     case .library: BoothLibraryView()
                     case .effects: BoothEffects()
+                    case .pads: BoothPads()
                     case .screens: BoothScreens()
                     }
                 }
@@ -232,12 +236,13 @@ struct BoothView: View {
 }
 
 enum BoothTab: String, CaseIterable {
-    case library, effects, screens
+    case library, effects, pads, screens
 
     var title: String {
         switch self {
         case .library: return L("Music")
         case .effects: return L("Effects & microphone")
+        case .pads: return L("Pads")
         case .screens: return L("Screens")
         }
     }
@@ -246,6 +251,7 @@ enum BoothTab: String, CaseIterable {
         switch self {
         case .library: return "music.note.list"
         case .effects: return "wand.and.rays"
+        case .pads: return "square.grid.2x2"
         case .screens: return "rectangle.on.rectangle"
         }
     }

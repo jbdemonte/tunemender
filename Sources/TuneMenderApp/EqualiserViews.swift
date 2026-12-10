@@ -306,6 +306,9 @@ struct EqualiserPanel: View {
                         .frame(minHeight: 28)
                     Spacer(minLength: 8)
                     Button(L("Reset")) { reset() }
+                        // Read whole in every language: the name of the preset gives way first.
+                        .fixedSize()
+                        .layoutPriority(1)
                         .disabled(player.equaliser.isNeutral)
                 } else {
                     Spacer(minLength: 8)

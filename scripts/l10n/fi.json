@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "sävellaji %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % %@:sta"
+  "±6 % of %@": "±6 % %@:sta",
+  "An echo that goes from one side to the other": "Kaiku, joka kulkee puolelta toiselle",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Leikkaa ääntä tahdissa neljäsosanuotista kuudestoistaosanuottiin",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Raahaa ääni Finderista tai musiikkitaulukosta padille. Kopio jää DJ-kopin kansioon ja ensimmäiset kolmekymmentä sekuntia toistetaan.",
+  "Drop a sound here, from the Finder or the music table.": "Raahaa ääni tähän Finderista tai musiikkitaulukosta.",
+  "Empty": "Tyhjennä",
+  "Holds the tail of the reverb for as long as it is on": "Pitää kaiun hännän yllä niin kauan kuin se on päällä",
+  "Mode": "Tila",
+  "Name the pad": "Nimeä pad",
+  "Name…": "Nimeä…",
+  "One shot": "Kertatoisto",
+  "Pad %@": "Pad %@",
+  "Pads": "Padit",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Toistaa äänen. Nimeä se, muuta sen tilaa tai tasoa tai tyhjennä se napsauttamalla hiiren oikealla painikkeella.",
+  "Reverb freeze": "Jäädytetty kaiku",
+  "This sound cannot be copied": "Tätä ääntä ei voi kopioida",
+  "This sound cannot be read": "Tätä ääntä ei voi lukea",
+  "Transform": "Muunna",
+  "While held": "Niin kauan kuin pidetään painettuna"
  }
 }

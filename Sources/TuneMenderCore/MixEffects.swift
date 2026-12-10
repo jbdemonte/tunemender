@@ -4,6 +4,7 @@ import Foundation
 
 public enum EffectKind: String, CaseIterable, Codable, Sendable {
     case echo, reverb, flanger, phaser, filter, crusher, roll, gate
+    case pingPong, freeze, transform
 }
 
 /// One effect, working in place on a stereo signal.
@@ -39,6 +40,9 @@ public enum MixEffects {
         case .crusher: return Crusher(rate: rate)
         case .roll: return Roll(rate: rate)
         case .gate: return Gate(rate: rate)
+        case .pingPong: return PingPong(rate: rate)
+        case .freeze: return Freeze(rate: rate)
+        case .transform: return Transform(rate: rate)
         }
     }
 }
@@ -254,6 +258,119 @@ private final class Echo: MixEffect {
     }
 }
 
+// MARK: - Ping-pong delay
+
+/// An echo of one musical length whose repeats come back on the other side each time: left, right, left.
+/// The input goes into the left line; what that line gives back is played on the right and returns to the
+/// left, so every repeat has crossed the stereo field once more.
+private final class PingPong: MixEffect {
+    private static let feedback: Float = 0.55
+    /// The longest delay: two seconds. The lines hold four times that, so that the ring counter below can
+    /// always pass a whole round trip.
+    private static let longest = 2.0
+    private let rate: Double
+    private let size: Int
+    private let left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>
+    private let step: Float
+    private let darken: Float
+
+    private var at = 0
+    /// Read distance in samples; whole while it slides to a new length.
+    private var delay = 1.0
+    private var shade: Float = 0
+    private var wetNow: Float = 0, feedNow: Float = 0
+    private var feeding = false
+    /// Samples since something audible went into a line.
+    private var quiet: Int
+
+    init(rate: Double) {
+        self.rate = rate
+        size = Int(4 * PingPong.longest * rate) + 2
+        left = zeroed(size)
+        right = zeroed(size)
+        step = glideStep(rate)
+        darken = onePole(6_000, rate)
+        quiet = size
+    }
+
+    deinit {
+        left.deallocate()
+        right.deallocate()
+    }
+
+    var ringing: Bool {
+        feeding || feedNow > 0 || quiet <= max(1, Int(delay.rounded(.up))) * 2
+    }
+
+    func reset() {
+        left.update(repeating: 0, count: size)
+        right.update(repeating: 0, count: size)
+        at = 0
+        delay = 1
+        shade = 0
+        wetNow = 0
+        feedNow = 0
+        feeding = false
+        quiet = size
+    }
+
+    /// A round trip is two delays: the feedback is set so that whatever is left is gone within about ten seconds.
+    private static func tailFeedback(seconds: Double) -> Float {
+        let repeats = max(1, Int(10 / (2 * seconds)) - 1)
+        return min(feedback, Float(pow(4e-5, 1 / Double(repeats))))
+    }
+
+    func process(left l: UnsafeMutablePointer<Float>, right r: UnsafeMutablePointer<Float>, count: Int,
+                 wet: Float, period: Double, beats: Double, feeding: Bool) {
+        guard count > 0 else { return }
+        let knobs = Knobs(wet: wet, period: period, beats: beats)
+        self.feeding = feeding
+        let size = self.size, step = self.step, darken = self.darken
+        let lineL = left, lineR = right
+        let most = Int(PingPong.longest * rate)
+        let target = min(most, max(1, Int((knobs.length * rate).rounded())))
+        let tail = PingPong.tailFeedback(seconds: Double(target) / rate)
+        let feedTarget: Float = feeding ? 1 : 0
+        var at = self.at, delay = self.delay, shade = self.shade
+        var wetNow = self.wetNow, feedNow = self.feedNow, quiet = self.quiet
+        var i = 0
+        while i < count {
+            wetNow = glide(wetNow, to: knobs.wet, by: step)
+            feedNow = glide(feedNow, to: feedTarget, by: step)
+            if delay != Double(target) {
+                // Nothing audible can be reached by either head: move at once. Otherwise slide, one sample per
+                // sample, which bends the repeats for a moment rather than clicking.
+                if quiet > max(Int(delay.rounded(.up)), target) {
+                    delay = Double(target)
+                } else if delay < Double(target) {
+                    delay += 1
+                } else {
+                    delay -= 1
+                }
+            }
+            let heardL = interpolated(lineL, size, at, delay), heardR = interpolated(lineR, size, at, delay)
+            shade = flushed(shade + darken * (heardR - shade))
+            let feedback = tail + (PingPong.feedback - tail) * feedNow
+            let inL = flushed(finite(l[i]) * feedNow + feedback * shade)
+            let inR = flushed(heardL)
+            lineL[at] = inL
+            lineR[at] = inR
+            if abs(inL) > audible || abs(inR) > audible { quiet = 0 } else if quiet < size { quiet += 1 }
+            l[i] += wetNow * tamed(heardL)
+            r[i] += wetNow * tamed(heardR)
+            at += 1
+            if at == size { at = 0 }
+            i += 1
+        }
+        self.at = at
+        self.delay = delay
+        self.shade = shade
+        self.wetNow = wetNow
+        self.feedNow = feedNow
+        self.quiet = quiet
+    }
+}
+
 // MARK: - Reverb
 
 /// A hall after Freeverb: eight damped combs and four allpasses per side, the right side a little longer for width.
@@ -401,6 +518,161 @@ private final class Reverb: MixEffect {
                 positions[k] = p + 1 == lengths[k] ? 0 : p + 1
                 let out = delayed - diffusion * into
                 if k < 20 { sumL = out } else { sumR = out }
+                k += 1
+            }
+            if level > audible { quiet = 0 } else if quiet < hold { quiet += 1 }
+            let dry = 1 - 0.3 * wetNow * feedNow
+            l[i] = l[i] * dry + wetNow * tamed(sumL)
+            r[i] = r[i] * dry + wetNow * tamed(sumR)
+            i += 1
+        }
+        self.bass = bass
+        self.wetNow = wetNow
+        self.feedNow = feedNow
+        self.quiet = quiet
+    }
+}
+
+// MARK: - Reverb freeze
+
+/// A reverb that holds its tail: while the effect is on, the combs feed back almost without loss, so that
+/// what went in keeps turning; turned off, they lose their sound in a second or two.
+private final class Freeze: MixEffect {
+    private static let combTuning = [1116, 1277, 1422, 1557]
+    private static let allpassTuning = [556, 441]
+    private static let spread = 23
+    private static let damp: Float = 0.3
+    private static let diffusion: Float = 0.5
+    /// Small on purpose: a frozen comb has a gain of nearly one, so a little input goes a long way.
+    private static let inputGain: Float = 0.12
+    /// The two decay times the combs move between: held, and let go.
+    private static let heldSeconds = 120.0
+    private static let releasedSeconds = 1.5
+
+    private let rate: Double
+    private let memory: UnsafeMutablePointer<Float>
+    private let total: Int
+    /// Lines 0..<4 are the left combs, 4..<8 the right ones, 8..<10 the left allpasses, 10..<12 the right ones.
+    private let starts: UnsafeMutablePointer<Int>, lengths: UnsafeMutablePointer<Int>, positions: UnsafeMutablePointer<Int>
+    private let damped: UnsafeMutablePointer<Float>
+    private let held: UnsafeMutablePointer<Float>
+    private let released: UnsafeMutablePointer<Float>
+    private let hold: Int
+    private let step: Float
+    /// Bass in a reverb only muddies the mix, and near 0 Hz the combs would pile up: it is cut on the way in.
+    private let rumble: Float
+
+    private var bass: Float = 0
+    private var wetNow: Float = 0, feedNow: Float = 0
+    private var feeding = false
+    private var quiet: Int
+
+    init(rate: Double) {
+        self.rate = rate
+        let scale = rate / 44_100
+        var lengths = [Int]()
+        for side in 0..<2 {
+            for tuning in Freeze.combTuning {
+                lengths.append(max(1, Int((Double(tuning + side * Freeze.spread) * scale).rounded())))
+            }
+        }
+        for side in 0..<2 {
+            for tuning in Freeze.allpassTuning {
+                lengths.append(max(1, Int((Double(tuning + side * Freeze.spread) * scale).rounded())))
+            }
+        }
+        total = lengths.reduce(0, +)
+        memory = zeroed(total)
+        starts = .allocate(capacity: 12)
+        self.lengths = .allocate(capacity: 12)
+        positions = .allocate(capacity: 12)
+        var start = 0
+        for (index, length) in lengths.enumerated() {
+            starts[index] = start
+            self.lengths[index] = length
+            positions[index] = 0
+            start += length
+        }
+        damped = zeroed(8)
+        held = zeroed(8)
+        released = zeroed(8)
+        var k = 0
+        while k < 8 {
+            held[k] = Float(pow(10, -3 * Double(lengths[k]) / (rate * Freeze.heldSeconds)))
+            released[k] = Float(pow(10, -3 * Double(lengths[k]) / (rate * Freeze.releasedSeconds)))
+            k += 1
+        }
+        hold = Int(4 * rate)
+        step = glideStep(rate)
+        rumble = onePole(150, rate)
+        quiet = hold
+    }
+
+    deinit {
+        memory.deallocate()
+        starts.deallocate()
+        lengths.deallocate()
+        positions.deallocate()
+        damped.deallocate()
+        held.deallocate()
+        released.deallocate()
+    }
+
+    var ringing: Bool { feeding || feedNow > 0 || quiet < hold }
+
+    func reset() {
+        memory.update(repeating: 0, count: total)
+        positions.update(repeating: 0, count: 12)
+        damped.update(repeating: 0, count: 8)
+        bass = 0
+        wetNow = 0
+        feedNow = 0
+        feeding = false
+        quiet = hold
+    }
+
+    func process(left l: UnsafeMutablePointer<Float>, right r: UnsafeMutablePointer<Float>, count: Int,
+                 wet: Float, period: Double, beats: Double, feeding: Bool) {
+        guard count > 0 else { return }
+        let knobs = Knobs(wet: wet, period: period, beats: beats)
+        self.feeding = feeding
+        let memory = self.memory, starts = self.starts, lengths = self.lengths, positions = self.positions
+        let damped = self.damped, held = self.held, released = self.released
+        let step = self.step, rumble = self.rumble, hold = self.hold
+        let damp = Freeze.damp, keep = 1 - Freeze.damp, diffusion = Freeze.diffusion, inputGain = Freeze.inputGain
+        let feedTarget: Float = feeding ? 1 : 0
+        var bass = self.bass, wetNow = self.wetNow, feedNow = self.feedNow, quiet = self.quiet
+        var i = 0
+        while i < count {
+            wetNow = glide(wetNow, to: knobs.wet, by: step)
+            feedNow = glide(feedNow, to: feedTarget, by: step)
+            var x = (finite(l[i]) + finite(r[i])) * 0.5 * feedNow
+            bass = flushed(bass + rumble * (x - bass))
+            x = (x - bass) * inputGain
+            var sumL: Float = 0, sumR: Float = 0, level: Float = 0
+            var k = 0
+            while k < 8 {
+                let line = memory + starts[k]
+                let p = positions[k]
+                let y = line[p]
+                let shaded = flushed(y * keep + damped[k] * damp)
+                damped[k] = shaded
+                let feedback = released[k] + (held[k] - released[k]) * feedNow
+                line[p] = x + shaded * feedback
+                positions[k] = p + 1 == lengths[k] ? 0 : p + 1
+                if k < 4 { sumL += y } else { sumR += y }
+                level += abs(y)
+                k += 1
+            }
+            while k < 12 {
+                let line = memory + starts[k]
+                let p = positions[k]
+                let delayed = line[p]
+                let into = flushed((k < 10 ? sumL : sumR) + diffusion * delayed)
+                line[p] = into
+                positions[k] = p + 1 == lengths[k] ? 0 : p + 1
+                let out = delayed - diffusion * into
+                if k < 10 { sumL = out } else { sumR = out }
                 k += 1
             }
             if level > audible { quiet = 0 } else if quiet < hold { quiet += 1 }
@@ -1011,6 +1283,73 @@ private final class Gate: MixEffect {
             feedNow = glide(feedNow, to: feedTarget, by: step)
             // Open for the first half, shut for the second; each edge ends on its boundary,
             // so that the second half is fully shut and the sound is fully back on the beat.
+            let open: Double
+            if phase < 0.5 - edge {
+                open = 1
+            } else if phase < 0.5 {
+                open = 0.5 + 0.5 * cos(Double.pi * (phase - (0.5 - edge)) / edge)
+            } else if phase < 1 - edge {
+                open = 0
+            } else {
+                open = 0.5 - 0.5 * cos(Double.pi * (phase - (1 - edge)) / edge)
+            }
+            let gain = 1 - wetNow * feedNow * (1 - Float(open))
+            l[i] *= gain
+            r[i] *= gain
+            phase += increment
+            if phase >= 1 { phase -= 1 }
+            i += 1
+        }
+        self.phase = phase
+        self.wetNow = wetNow
+        self.feedNow = feedNow
+    }
+}
+
+// MARK: - Transform
+
+/// The sound chopped in time: open for half of each step, shut for the other half, from a quarter note
+/// to a sixteenth note. The edges are short but soft, so that the cut does not click.
+private final class Transform: MixEffect {
+    private let rate: Double
+    private let step: Float
+
+    private var phase = 0.0
+    private var wetNow: Float = 0, feedNow: Float = 0
+    private var feeding = false
+
+    init(rate: Double) {
+        self.rate = rate
+        step = glideStep(rate)
+    }
+
+    var ringing: Bool { feeding || feedNow > 0 }
+
+    func reset() {
+        phase = 0
+        wetNow = 0
+        feedNow = 0
+        feeding = false
+    }
+
+    func process(left l: UnsafeMutablePointer<Float>, right r: UnsafeMutablePointer<Float>, count: Int,
+                 wet: Float, period: Double, beats: Double, feeding: Bool) {
+        guard count > 0 else { return }
+        let knobs = Knobs(wet: wet, period: period, beats: beats)
+        self.feeding = feeding
+        // Engaged from silence, the first half starts open, on the beat it was pressed.
+        if wetNow * feedNow == 0 && knobs.wet > 0 && feeding { phase = 0 }
+        let length = knobs.length
+        let increment = 1 / (length * rate)
+        // 2 ms edges, shorter on very short steps so that the shut half is still reached.
+        let edge = min(0.002, length / 8) / length
+        let step = self.step
+        let feedTarget: Float = feeding ? 1 : 0
+        var phase = self.phase, wetNow = self.wetNow, feedNow = self.feedNow
+        var i = 0
+        while i < count {
+            wetNow = glide(wetNow, to: knobs.wet, by: step)
+            feedNow = glide(feedNow, to: feedTarget, by: step)
             let open: Double
             if phase < 0.5 - edge {
                 open = 1

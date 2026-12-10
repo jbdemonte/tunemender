@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "τονικότητα %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % του %@"
+  "±6 % of %@": "±6 % του %@",
+  "An echo that goes from one side to the other": "Μια ηχώ που πηγαίνει από τη μία πλευρά στην άλλη",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Κόβει τον ήχο στον ρυθμό, από ένα τέταρτο έως ένα δέκατο έκτο",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Σύρετε έναν ήχο από το Finder ή τον πίνακα μουσικής σε ένα pad. Το αντίγραφο παραμένει στον φάκελο του θαλάμου και αναπαράγονται τα πρώτα τριάντα δευτερόλεπτα.",
+  "Drop a sound here, from the Finder or the music table.": "Σύρετε εδώ έναν ήχο, από το Finder ή τον πίνακα μουσικής.",
+  "Empty": "Άδειασμα",
+  "Holds the tail of the reverb for as long as it is on": "Κρατά την ουρά του reverb όσο είναι ενεργό",
+  "Mode": "Λειτουργία",
+  "Name the pad": "Ονομασία pad",
+  "Name…": "Ονομασία…",
+  "One shot": "Μία αναπαραγωγή",
+  "Pad %@": "Pad %@",
+  "Pads": "Pad",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Αναπαράγει τον ήχο. Δεξί κλικ για μετονομασία, αλλαγή λειτουργίας ή στάθμης ή άδειασμα.",
+  "Reverb freeze": "Παγωμένο reverb",
+  "This sound cannot be copied": "Αυτός ο ήχος δεν μπορεί να αντιγραφεί",
+  "This sound cannot be read": "Αυτός ο ήχος δεν μπορεί να διαβαστεί",
+  "Transform": "Μετασχηματισμός",
+  "While held": "Όσο κρατιέται"
  }
 }

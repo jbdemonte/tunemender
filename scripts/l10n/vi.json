@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "tông %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % của %@"
+  "±6 % of %@": "±6 % của %@",
+  "An echo that goes from one side to the other": "Tiếng vọng di chuyển từ bên này sang bên kia",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Cắt âm thanh theo nhịp, từ nốt đen đến nốt móc kép",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Kéo một âm thanh từ Finder hoặc bảng nhạc vào một pad. Bản sao vẫn ở trong thư mục của buồng DJ và ba mươi giây đầu tiên được phát.",
+  "Drop a sound here, from the Finder or the music table.": "Kéo một âm thanh vào đây, từ Finder hoặc bảng nhạc.",
+  "Empty": "Làm trống",
+  "Holds the tail of the reverb for as long as it is on": "Giữ đuôi reverb chừng nào còn bật",
+  "Mode": "Chế độ",
+  "Name the pad": "Đặt tên cho pad",
+  "Name…": "Đặt tên…",
+  "One shot": "Phát một lần",
+  "Pad %@": "Pad %@",
+  "Pads": "Pad",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Phát âm thanh. Nhấp chuột phải để đặt tên, đổi chế độ hoặc mức âm lượng, hoặc làm trống.",
+  "Reverb freeze": "Đóng băng reverb",
+  "This sound cannot be copied": "Không thể sao chép âm thanh này",
+  "This sound cannot be read": "Không thể đọc âm thanh này",
+  "Transform": "Biến đổi",
+  "While held": "Trong khi giữ"
  }
 }

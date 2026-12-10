@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "nada %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % dari %@"
+  "±6 % of %@": "±6 % dari %@",
+  "An echo that goes from one side to the other": "Gema yang berpindah dari satu sisi ke sisi lain",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Memotong suara sesuai ketukan, dari not seperempat hingga not seperenambelas",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Seret suara dari Finder atau tabel musik ke sebuah pad. Salinannya tetap di folder bilik dan tiga puluh detik pertama diputar.",
+  "Drop a sound here, from the Finder or the music table.": "Seret suara ke sini, dari Finder atau tabel musik.",
+  "Empty": "Kosongkan",
+  "Holds the tail of the reverb for as long as it is on": "Menahan ekor reverb selama aktif",
+  "Mode": "Mode",
+  "Name the pad": "Beri nama pad",
+  "Name…": "Beri nama…",
+  "One shot": "Sekali putar",
+  "Pad %@": "Pad %@",
+  "Pads": "Pad",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Memutar suara. Klik kanan untuk menamainya, mengubah mode atau levelnya, atau mengosongkannya.",
+  "Reverb freeze": "Reverb beku",
+  "This sound cannot be copied": "Suara ini tidak dapat disalin",
+  "This sound cannot be read": "Suara ini tidak dapat dibaca",
+  "Transform": "Ubah",
+  "While held": "Selama ditahan"
  }
 }

@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "キー %@",
   "slip": "slip",
-  "±6 % of %@": "%@ の ±6 %"
+  "±6 % of %@": "%@ の ±6 %",
+  "An echo that goes from one side to the other": "片方の側からもう片方の側へ動くエコー",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "音をリズムに合わせて、4分音符から16分音符まで刻みます",
+  "Delay ping-pong": "ディレイピンポン",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Finder または音楽テーブルからサウンドをパッドにドロップします。コピーはブースのフォルダに残り、最初の30秒が再生されます。",
+  "Drop a sound here, from the Finder or the music table.": "Finder または音楽テーブルから、ここにサウンドをドロップします。",
+  "Empty": "空にする",
+  "Holds the tail of the reverb for as long as it is on": "オンになっている間、リバーブの余韻を保持します",
+  "Mode": "モード",
+  "Name the pad": "パッドに名前を付ける",
+  "Name…": "名前を付ける…",
+  "One shot": "1回再生",
+  "Pad %@": "パッド %@",
+  "Pads": "パッド",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "サウンドを再生します。右クリックで名前の変更、モードやレベルの変更、または空にできます。",
+  "Reverb freeze": "リバーブ固定",
+  "This sound cannot be copied": "このサウンドはコピーできません",
+  "This sound cannot be read": "このサウンドは読み込めません",
+  "Transform": "変換",
+  "While held": "押している間"
  }
 }

@@ -1561,6 +1561,25 @@
   "auto %@": "auto %@",
   "key %@": "tonacja %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % od %@"
+  "±6 % of %@": "±6 % od %@",
+  "An echo that goes from one side to the other": "Echo przechodzące z jednej strony na drugą",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Tnie dźwięk w rytmie, od ćwierćnuty do szesnastki",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Przeciągnij dźwięk z Findera lub tabeli muzyki na pad. Kopia pozostaje w folderze kabiny, a pierwsze trzydzieści sekund jest odtwarzane.",
+  "Drop a sound here, from the Finder or the music table.": "Przeciągnij tutaj dźwięk z Findera lub tabeli muzyki.",
+  "Empty": "Wyczyść",
+  "Holds the tail of the reverb for as long as it is on": "Utrzymuje ogon pogłosu, dopóki jest włączony",
+  "Mode": "Tryb",
+  "Name the pad": "Nazwij pad",
+  "Name…": "Nazwij…",
+  "One shot": "Jednorazowo",
+  "Pad %@": "Pad %@",
+  "Pads": "Pady",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Odtwarza dźwięk. Kliknij prawym przyciskiem, aby go nazwać, zmienić tryb lub poziom albo go wyczyścić.",
+  "Reverb freeze": "Zamrożony pogłos",
+  "This sound cannot be copied": "Nie można skopiować tego dźwięku",
+  "This sound cannot be read": "Nie można odczytać tego dźwięku",
+  "Transform": "Przekształć",
+  "While held": "Podczas przytrzymania"
  }
 }

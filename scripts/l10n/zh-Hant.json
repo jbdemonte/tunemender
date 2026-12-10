@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "調性 %@",
   "slip": "slip",
-  "±6 % of %@": "%@ 的 ±6 %"
+  "±6 % of %@": "%@ 的 ±6 %",
+  "An echo that goes from one side to the other": "從一側到另一側的回聲",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "依節拍切割聲音，從四分音符到十六分音符",
+  "Delay ping-pong": "延遲乒乓",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "將聲音從 Finder 或音樂表拖放到 Pad 上。副本會保留在 DJ 台的資料夾中，並播放前三十秒。",
+  "Drop a sound here, from the Finder or the music table.": "將聲音從 Finder 或音樂表拖放到此處。",
+  "Empty": "清空",
+  "Holds the tail of the reverb for as long as it is on": "開啟期間持續保留殘響的尾音",
+  "Mode": "模式",
+  "Name the pad": "為 Pad 命名",
+  "Name…": "命名…",
+  "One shot": "單次播放",
+  "Pad %@": "Pad %@",
+  "Pads": "Pad",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "播放聲音。按右鍵可為其命名、變更模式或音量，或將其清空。",
+  "Reverb freeze": "殘響凍結",
+  "This sound cannot be copied": "無法複製此聲音",
+  "This sound cannot be read": "無法讀取此聲音",
+  "Transform": "轉換",
+  "While held": "按住期間"
  }
 }

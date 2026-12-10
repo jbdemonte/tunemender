@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "hangnem %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % a(z) %@-hoz képest"
+  "±6 % of %@": "±6 % a(z) %@-hoz képest",
+  "An echo that goes from one side to the other": "Egy visszhang, amely átmegy az egyik oldalról a másikra",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "A hangot ritmusban vágja, negyedhangtól tizenhatodhangig",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Húzz egy hangot a Finderből vagy a zenetáblázatból egy padra. A másolat a kabin mappájában marad, és az első harminc másodperc kerül lejátszásra.",
+  "Drop a sound here, from the Finder or the music table.": "Húzz ide egy hangot a Finderből vagy a zenetáblázatból.",
+  "Empty": "Kiürítés",
+  "Holds the tail of the reverb for as long as it is on": "A reverb farkát tartja, amíg be van kapcsolva",
+  "Mode": "Mód",
+  "Name the pad": "Pad elnevezése",
+  "Name…": "Elnevezés…",
+  "One shot": "Egyszeri lejátszás",
+  "Pad %@": "Pad %@",
+  "Pads": "Padok",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Lejátssza a hangot. Jobb kattintással elnevezheti, módosíthatja a módját vagy szintjét, vagy kiürítheti.",
+  "Reverb freeze": "Befagyasztott reverb",
+  "This sound cannot be copied": "Ez a hang nem másolható",
+  "This sound cannot be read": "Ez a hang nem olvasható",
+  "Transform": "Átalakítás",
+  "While held": "Amíg nyomva tartva"
  }
 }

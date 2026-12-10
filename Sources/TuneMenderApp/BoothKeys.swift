@@ -102,6 +102,14 @@ final class BoothKeyboard: ObservableObject {
         case .quantize: booth.quantize.toggle()
         case .tapA: a.tap()
         case .tapB: b.tap()
+        case .pad1: booth.padDown(0)
+        case .pad2: booth.padDown(1)
+        case .pad3: booth.padDown(2)
+        case .pad4: booth.padDown(3)
+        case .pad5: booth.padDown(4)
+        case .pad6: booth.padDown(5)
+        case .pad7: booth.padDown(6)
+        case .pad8: booth.padDown(7)
         }
         return true
     }
@@ -114,6 +122,14 @@ final class BoothKeyboard: ObservableObject {
         case .slowB, .fastB: booth.engine.nudge(1, by: 0)
         case .rollQuarterA, .rollHalfA, .rollOneA, .rollTwoA: booth.decks[0].endRoll()
         case .rollQuarterB, .rollHalfB, .rollOneB, .rollTwoB: booth.decks[1].endRoll()
+        case .pad1: booth.padUp(0)
+        case .pad2: booth.padUp(1)
+        case .pad3: booth.padUp(2)
+        case .pad4: booth.padUp(3)
+        case .pad5: booth.padUp(4)
+        case .pad6: booth.padUp(5)
+        case .pad7: booth.padUp(6)
+        case .pad8: booth.padUp(7)
         default: break
         }
     }
@@ -121,13 +137,14 @@ final class BoothKeyboard: ObservableObject {
 
 struct BoothKeys: View {
     typealias Key = BoothKeymap.Action
+    static let padActions: [Key] = [.pad1, .pad2, .pad3, .pad4, .pad5, .pad6, .pad7, .pad8]
     @Environment(\.boothSkin) private var skin
     @EnvironmentObject private var booth: Booth
     @ObservedObject var keyboard: BoothKeyboard
 
     /// Translate the position with the current layout, including the printed accent of a dead key.
     static func name(_ action: Key, in map: BoothKeymap) -> String {
-        let code = map.key(for: action)
+        guard let code = map.key(for: action) else { return L("None") }
         let source = TISCopyCurrentKeyboardLayoutInputSource().takeRetainedValue()
         guard let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return "#\(code)" }
         let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue()
@@ -222,6 +239,13 @@ struct BoothKeys: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .top, spacing: 16) { deck(0); Divider(); deck(1) }
+                    Divider()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("Pads")).font(.headline).foregroundStyle(skin.accent)
+                        ForEach(0..<Self.padActions.count, id: \.self) { index in
+                            row(L("Pad %@", "\(index + 1)"), Self.padActions[index], skin.accent)
+                        }
+                    }
                     Divider()
                     row(L("Mix now"), .mix, skin.accent)
                     row(L("Quantize"), .quantize, skin.accent)

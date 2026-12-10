@@ -196,12 +196,22 @@ output is chosen.
 ## Effects and microphone
 
 Two effects, each on deck A, deck B, the microphone or the whole mix: echo, reverb, flanger,
-phaser, sweep, crusher, roll and gate, timed in beats of the track. An effect that is on shows
-at the top of the booth, even when its tab is closed.
+phaser, sweep, crusher, roll and gate, timed in beats of the track. Delay ping-pong sends its
+repeats from one side to the other, reverb freeze holds the tail for as long as it is on, and
+transform chops the sound in time, from a quarter note to a sixteenth note. An effect that is on
+shows at the top of the booth, even when its tab is closed.
 
 The microphone has its level, bass, treble, a low cut, and **Talkover**: how much the music
 gives way when someone speaks. macOS asks the first time whether TuneMender may listen; it only
 listens while the microphone is open, which the booth recalls at the top.
+
+## Pads
+
+The **Pads** tab holds eight large pads. Drop a sound on one from the Finder or the music table:
+a copy is kept in the booth's folder, never read from the collection while playing, and the first
+thirty seconds are used. Right-click a pad for its name, its mode (One shot, While held or Loop),
+its level, or to empty it. The pads go out with the room, after the crossfader and before the
+limiter, and are recorded. Each pad has a key: none is set until one is chosen in the Keys panel.
 
 ## Screens
 

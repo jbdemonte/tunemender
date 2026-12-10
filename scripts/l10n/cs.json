@@ -1561,6 +1561,25 @@
   "auto %@": "auto %@",
   "key %@": "tónina %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % z %@"
+  "±6 % of %@": "±6 % z %@",
+  "An echo that goes from one side to the other": "Echo, které přechází z jedné strany na druhou",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Řeže zvuk v rytmu, od čtvrťové noty po šestnáctinovou",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Přetáhněte zvuk z Finderu nebo z hudební tabulky na pad. Kopie zůstane ve složce kabiny a přehraje se prvních třicet sekund.",
+  "Drop a sound here, from the Finder or the music table.": "Přetáhněte sem zvuk z Finderu nebo z hudební tabulky.",
+  "Empty": "Vyprázdnit",
+  "Holds the tail of the reverb for as long as it is on": "Drží dozvuk reverbu, dokud je zapnutý",
+  "Mode": "Režim",
+  "Name the pad": "Pojmenovat pad",
+  "Name…": "Pojmenovat…",
+  "One shot": "Jednorázově",
+  "Pad %@": "Pad %@",
+  "Pads": "Pady",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Přehrává zvuk. Kliknutím pravým tlačítkem ho pojmenujete, změníte jeho režim nebo úroveň, nebo ho vyprázdníte.",
+  "Reverb freeze": "Zamrzlý reverb",
+  "This sound cannot be copied": "Tento zvuk nelze zkopírovat",
+  "This sound cannot be read": "Tento zvuk nelze přečíst",
+  "Transform": "Transformovat",
+  "While held": "Dokud je držen"
  }
 }

@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "toonsoort %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % van %@"
+  "±6 % of %@": "±6 % van %@",
+  "An echo that goes from one side to the other": "Een echo die van de ene kant naar de andere gaat",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Snijdt het geluid in de maat, van een kwartnoot tot een zestiende noot",
+  "Delay ping-pong": "Delay-pingpong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Sleep een geluid van de Finder of de muziektabel naar een pad. De kopie blijft in de map van de cabine en de eerste dertig seconden worden afgespeeld.",
+  "Drop a sound here, from the Finder or the music table.": "Sleep hier een geluid naartoe, vanuit de Finder of de muziektabel.",
+  "Empty": "Leegmaken",
+  "Holds the tail of the reverb for as long as it is on": "Houdt de staart van de reverb vast zolang die aan staat",
+  "Mode": "Modus",
+  "Name the pad": "Pad een naam geven",
+  "Name…": "Naam geven…",
+  "One shot": "Eenmalig",
+  "Pad %@": "Pad %@",
+  "Pads": "Pads",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Speelt het geluid af. Rechtsklik om het een naam te geven, het niveau of de modus te wijzigen of het leeg te maken.",
+  "Reverb freeze": "Reverb bevriezen",
+  "This sound cannot be copied": "Dit geluid kan niet worden gekopieerd",
+  "This sound cannot be read": "Dit geluid kan niet worden gelezen",
+  "Transform": "Transformeren",
+  "While held": "Zolang ingedrukt"
  }
 }

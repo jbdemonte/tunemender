@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "tonart %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % av %@"
+  "±6 % of %@": "±6 % av %@",
+  "An echo that goes from one side to the other": "Ett eko som går från ena sidan till den andra",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Klipper ljudet i takt, från en fjärdedelsnot till en sextondelsnot",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Dra ett ljud från Finder eller musiktabellen till en pad. Kopian stannar i båsets mapp och de första trettio sekunderna spelas upp.",
+  "Drop a sound here, from the Finder or the music table.": "Dra ett ljud hit från Finder eller musiktabellen.",
+  "Empty": "Töm",
+  "Holds the tail of the reverb for as long as it is on": "Håller kvar reverbets svans så länge det är på",
+  "Mode": "Läge",
+  "Name the pad": "Namnge pad",
+  "Name…": "Namnge…",
+  "One shot": "Engångsuppspelning",
+  "Pad %@": "Pad %@",
+  "Pads": "Pads",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Spelar upp ljudet. Högerklicka för att namnge det, ändra dess läge eller nivå eller tömma det.",
+  "Reverb freeze": "Fryst reverb",
+  "This sound cannot be copied": "Det här ljudet kan inte kopieras",
+  "This sound cannot be read": "Det här ljudet kan inte läsas",
+  "Transform": "Omvandla",
+  "While held": "Så länge den hålls"
  }
 }

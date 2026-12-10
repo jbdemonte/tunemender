@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import TuneMenderCore
 
 /// Records what the room hears: a click chooses the file and starts, another ends.
@@ -150,6 +151,9 @@ extension EffectKind {
         case .crusher: return L("Crusher")
         case .roll: return L("Roll")
         case .gate: return L("Gate")
+        case .pingPong: return L("Delay ping-pong")
+        case .freeze: return L("Reverb freeze")
+        case .transform: return L("Transform")
         }
     }
 
@@ -163,6 +167,9 @@ extension EffectKind {
         case .crusher: return L("Crushes the sound, as an old sampler does")
         case .roll: return L("Repeats the last beats over and over")
         case .gate: return L("Cuts the sound in and out, on the beat")
+        case .pingPong: return L("An echo that goes from one side to the other")
+        case .freeze: return L("Holds the tail of the reverb for as long as it is on")
+        case .transform: return L("Cuts the sound in time, from a quarter note to a sixteenth note")
         }
     }
 }
@@ -232,6 +239,109 @@ struct EffectUnit: View {
             Spacer(minLength: 0)
         }
         .modifier(BoothPlate(padding: 8 * k))
+    }
+}
+
+// MARK: - Pads
+
+extension PadMode {
+    var title: String {
+        switch self {
+        case .oneShot: return L("One shot")
+        case .whileHeld: return L("While held")
+        case .loop: return L("Loop")
+        }
+    }
+}
+
+/// The eight pads: a sound each, played with the mouse or a key, kept in the booth's folder.
+struct BoothPads: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
+    @EnvironmentObject var booth: Booth
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8 * k) {
+                    Text(L("Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played."))
+                        .font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8 * k), count: 4), spacing: 8 * k) {
+                        ForEach(booth.pads.indices, id: \.self) { index in
+                            BoothPadTile(index: index)
+                        }
+                    }
+                }
+                .padding(8 * k)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+private struct BoothPadTile: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
+    @EnvironmentObject private var booth: Booth
+    let index: Int
+    @State private var over = false
+    @State private var naming = false
+    @State private var draft = ""
+
+    var body: some View {
+        let pad = booth.pads[index]
+        let name = pad.name.isEmpty ? L("Pad %@", "\(index + 1)") : pad.name
+        VStack(spacing: 4 * k) {
+            Pad(label: name, symbol: pad.file == nil ? "plus" : nil, tint: pad.file == nil ? skin.dim : skin.accent,
+                lit: booth.padSounding(index), height: 78, fontSize: 13,
+                hold: { down in if down { booth.padDown(index) } else { booth.padUp(index) } })
+                .hint(name, pad.file == nil ? L("Drop a sound here, from the Finder or the music table.")
+                                           : L("Plays the sound. Right-click to name it, change its mode or level, or empty it."))
+            HStack(spacing: 5 * k) {
+                Text(pad.mode.title).font(.system(size: 10 * k, weight: .semibold, design: skin.design)).foregroundStyle(skin.dim)
+                if pad.file != nil {
+                    Text("\(Int((pad.volume * 100).rounded())) %").font(.system(size: 10 * k, design: skin.design)).foregroundStyle(skin.dim)
+                }
+            }
+        }
+        .padding(6 * k)
+        .background {
+            RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
+                .strokeBorder(over ? skin.accent : skin.edge, lineWidth: over ? 2 : 1)
+        }
+        .onDrop(of: [.fileURL, .text], isTargeted: $over) { providers in
+            booth.attachPad(index, providers: providers)
+            return true
+        }
+        .contextMenu {
+            Button(L("Name…")) { draft = pad.name; naming = true }
+            Menu(L("Mode")) {
+                ForEach(PadMode.allCases, id: \.self) { mode in
+                    Button { booth.setPadMode(index, mode) } label: {
+                        if pad.mode == mode { Label(mode.title, systemImage: "checkmark") } else { Text(mode.title) }
+                    }
+                }
+            }
+            Menu(L("Volume")) {
+                ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { value in
+                    Button { booth.setPadVolume(index, Float(value)) } label: {
+                        if abs(Double(pad.volume) - value) < 0.01 {
+                            Label("\(Int(value * 100)) %", systemImage: "checkmark")
+                        } else {
+                            Text("\(Int(value * 100)) %")
+                        }
+                    }
+                }
+            }
+            Button(L("Empty"), role: .destructive) { booth.clearPad(index) }
+                .disabled(pad.file == nil)
+        }
+        .alert(L("Name the pad"), isPresented: $naming) {
+            TextField(L("Name"), text: $draft)
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Name")) { booth.renamePad(index, draft) }
+        }
     }
 }
 

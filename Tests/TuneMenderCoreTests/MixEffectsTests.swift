@@ -225,6 +225,61 @@ final class MixEffectsTests: XCTestCase {
         XCTAssertLessThan(largestStep, 0.1)
     }
 
+    func testPingPongAlternatesSides() {
+        let wet: Float = 0.8, period = 0.5, beats = 0.5
+        let start = 2_000, delay = Int((period * beats * rate).rounded())
+        var input = silence(seconds: 2)
+        input[start] = 1
+        let (left, right) = render(MixEffects.make(.pingPong, sampleRate: rate), input, input,
+                                   block: 256, wet: wet, period: period, beats: beats)
+        XCTAssertLessThan(peak(left[(start + 1)..<(start + delay - 2)]), 1e-6, "nothing before the first repeat")
+        XCTAssertLessThan(peak(right[(start + 1)..<(start + 2 * delay - 2)]), 1e-6, "the right side waits for the second repeat")
+
+        let first = left[(start + delay - 50)...(start + delay + 50)]
+        let firstPeak = first.indices.max { abs(left[$0]) < abs(left[$1]) }!
+        XCTAssertLessThanOrEqual(abs(firstPeak - (start + delay)), 2)
+        XCTAssertEqual(left[firstPeak], wet, accuracy: 0.02)
+
+        let second = right[(start + 2 * delay - 50)...(start + 2 * delay + 50)]
+        let secondPeak = second.indices.max { abs(right[$0]) < abs(right[$1]) }!
+        XCTAssertLessThanOrEqual(abs(secondPeak - (start + 2 * delay)), 2)
+        XCTAssertEqual(right[secondPeak], wet, accuracy: 0.02)
+        XCTAssertLessThan(peak(left[(start + 2 * delay - 50)...(start + 2 * delay + 50)]), 0.05, "the second repeat is on the right only")
+
+        // The third repeat crossed back through the feedback: it is on the left, softer.
+        let third = left[(start + 3 * delay - 50)...(start + 3 * delay + 50)]
+        XCTAssertGreaterThan(peak(third), 0.1 * wet)
+        XCTAssertLessThan(peak(right[(start + 3 * delay - 50)...(start + 3 * delay + 50)]), 0.05)
+    }
+
+    func testFreezeHoldsAfterTheInputStops() {
+        let effect = MixEffects.make(.freeze, sampleRate: rate)
+        let burst = noise(seconds: 0.3, seed: 14, amplitude: 0.8)
+        _ = render(effect, burst, burst, wet: 1, period: 0.5, beats: 1)
+        let (tail, _) = render(effect, silence(seconds: 2), silence(seconds: 2), wet: 1, period: 0.5, beats: 1)
+        XCTAssertTrue(effect.ringing)
+        XCTAssertGreaterThan(peak(tail[(Int(1.8 * rate))...]), 0.001, "the tail still turns two seconds after the input")
+    }
+
+    func testTransformCutsAtTheRequestedStep() {
+        let period = 0.5, beats = 0.25
+        let input = noise(seconds: 1.5, seed: 15, amplitude: 0.8)
+        let (output, _) = render(MixEffects.make(.transform, sampleRate: rate), input, input, block: 300, wet: 1, period: period, beats: beats)
+        let length = period * beats * rate, edge = 0.002 * rate
+        for index in 1..<Int(Double(input.count) / length) - 1 {
+            let start = Double(index) * length
+            let shut = (Int(start + length / 2) + 1)..<Int(start + length - edge)
+            XCTAssertLessThan(peak(output[shut]), 1e-6, "step \(index)")
+            let open = (Int(start) + 1)..<Int(start + length / 2 - edge)
+            XCTAssertLessThan(largestDifference(output[open], input[open]), 1e-6, "step \(index)")
+        }
+
+        // At half depth the shut half is only halved.
+        let ones = [Float](repeating: 1, count: Int(rate))
+        let (half, _) = render(MixEffects.make(.transform, sampleRate: rate), ones, ones, wet: 0.5, period: period, beats: beats)
+        XCTAssertEqual(half[Int(0.75 * length)], 0.5, accuracy: 1e-5)
+    }
+
     func testGateShutsTheSecondHalfOfEachLength() {
         let period = 0.5, beats = 0.5
         let input = noise(seconds: 1.5, seed: 8, amplitude: 0.8)

@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "คีย์ %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % ของ %@"
+  "±6 % of %@": "±6 % ของ %@",
+  "An echo that goes from one side to the other": "เสียงสะท้อนที่เคลื่อนจากด้านหนึ่งไปอีกด้านหนึ่ง",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "ตัดเสียงตามจังหวะ ตั้งแต่โน้ตตัวดำถึงโน้ตเขบ็ตสองชั้น",
+  "Delay ping-pong": "ดีเลย์ปิงปอง",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "ลากเสียงจาก Finder หรือตารางเพลงไปยังแพด สำเนาจะอยู่ในโฟลเดอร์ของห้องดีเจ และเล่นสามสิบวินาทีแรก",
+  "Drop a sound here, from the Finder or the music table.": "ลากเสียงมาวางที่นี่ จาก Finder หรือตารางเพลง",
+  "Empty": "ล้าง",
+  "Holds the tail of the reverb for as long as it is on": "คงหางของรีเวิร์บไว้ตราบเท่าที่เปิดอยู่",
+  "Mode": "โหมด",
+  "Name the pad": "ตั้งชื่อแพด",
+  "Name…": "ตั้งชื่อ…",
+  "One shot": "เล่นครั้งเดียว",
+  "Pad %@": "แพด %@",
+  "Pads": "แพด",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "เล่นเสียง คลิกขวาเพื่อตั้งชื่อ เปลี่ยนโหมดหรือระดับเสียง หรือล้าง",
+  "Reverb freeze": "รีเวิร์บแช่แข็ง",
+  "This sound cannot be copied": "ไม่สามารถคัดลอกเสียงนี้ได้",
+  "This sound cannot be read": "ไม่สามารถอ่านเสียงนี้ได้",
+  "Transform": "แปลง",
+  "While held": "ตราบเท่าที่กดค้างไว้"
  }
 }

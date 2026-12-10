@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "toneart %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % av %@"
+  "±6 % of %@": "±6 % av %@",
+  "An echo that goes from one side to the other": "Et ekko som går fra den ene siden til den andre",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Kutter lyden i takt, fra en fjerdedelsnote til en sekstendelsnote",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Dra en lyd fra Finder eller musikktabellen til en pad. Kopien blir i mappen til båsen, og de første tretti sekundene spilles av.",
+  "Drop a sound here, from the Finder or the music table.": "Dra en lyd hit fra Finder eller musikktabellen.",
+  "Empty": "Tøm",
+  "Holds the tail of the reverb for as long as it is on": "Holder reverbets hale så lenge det er på",
+  "Mode": "Modus",
+  "Name the pad": "Gi pad et navn",
+  "Name…": "Gi navn…",
+  "One shot": "Engangsavspilling",
+  "Pad %@": "Pad %@",
+  "Pads": "Pads",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Spiller av lyden. Høyreklikk for å gi den navn, endre modus eller nivå, eller tømme den.",
+  "Reverb freeze": "Frosset reverb",
+  "This sound cannot be copied": "Denne lyden kan ikke kopieres",
+  "This sound cannot be read": "Denne lyden kan ikke leses",
+  "Transform": "Transformer",
+  "While held": "Så lenge den holdes"
  }
 }

@@ -10,8 +10,12 @@ final class BoothKeymapTests: XCTestCase {
     }
 
     private func checkInvariant(_ map: BoothKeymap, line: UInt = #line) {
+        let pads: Set<BoothKeymap.Action> = [.pad1, .pad2, .pad3, .pad4, .pad5, .pad6, .pad7, .pad8]
         for action in BoothKeymap.Action.allCases {
-            let code = map.key(for: action)
+            guard let code = map.key(for: action) else {
+                XCTAssertTrue(pads.contains(action), "\(action) has no key", line: line)
+                continue
+            }
             XCTAssertTrue(BoothKeymap.isAssignable(code), line: line)
             XCTAssertEqual(map.action(for: code), action, line: line)
         }
@@ -78,8 +82,24 @@ final class BoothKeymapTests: XCTestCase {
         map = BoothKeymap(defaults: defaults)
         XCTAssertEqual(map.action(for: 5), .playA)
         XCTAssertEqual(map.action(for: 46), .cueA)
-        XCTAssertEqual(map.key(for: .mix), 18) // first free factory position
+        XCTAssertEqual(map.key(for: .mix), UInt16(18)) // first free factory position
         XCTAssertEqual(map.action(for: 9), .cueB)
+        checkInvariant(map)
+    }
+
+    func testPadsHaveNoKeyUntilOneIsChosenAndCanBeClearedAgain() {
+        var map = BoothKeymap.factory
+        let pads: [BoothKeymap.Action] = [.pad1, .pad2, .pad3, .pad4, .pad5, .pad6, .pad7, .pad8]
+        for action in pads {
+            XCTAssertNil(map.key(for: action), "\(action) starts without a key")
+        }
+        XCTAssertEqual(map.assign(8, to: .pad1), .assigned)
+        XCTAssertEqual(map.action(for: 8), .pad1)
+        map.save(to: defaults)
+        XCTAssertEqual(BoothKeymap(defaults: defaults).key(for: .pad1), UInt16(8))
+        XCTAssertEqual(map.reset(.pad1), .cleared)
+        XCTAssertNil(map.key(for: .pad1))
+        XCTAssertNil(map.action(for: 8))
         checkInvariant(map)
     }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Pads, and three more effects.** Eight pads in the booth hold short sounds (thirty seconds at most) kept in its own folder, each with a name, a level and a mode: one shot, while held, or loop. They play from the mouse or from keys chosen in the keyboard panel, go out with the room after the crossfader and before the limiter, and are recorded. Delay ping-pong, reverb freeze and transform join the effects.
 - **The booth plays what the player plays.** The decks now load Ogg, Opus, WMA, Monkey's Audio, WavPack, console music and the other formats ffmpeg decodes, whole in memory and off the main thread; without ffmpeg those tracks stay greyed with the reason under the pointer. WAV, AIFF, CAF and M4B load through macOS.
 - **Each track keeps its sheet.** The cue point, eight marks with names, the last loop, the key and a note with a colour stay with a track from one session to the next, in the booth's own folder. A tempo corrected by hand is kept too. The music table gains a Key column and a note-and-colour column; right-click a row to write them.
 - **Split cue.** With one sound output, a setting sends the room in mono to the left and the pre-listening in mono to the right, for a cable in Y. Off by default; ignored when a second output is chosen.

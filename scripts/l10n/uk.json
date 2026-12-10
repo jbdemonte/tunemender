@@ -1561,6 +1561,25 @@
   "auto %@": "auto %@",
   "key %@": "тональність %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % від %@"
+  "±6 % of %@": "±6 % від %@",
+  "An echo that goes from one side to the other": "Відлуння, що переходить від одного боку до іншого",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Ріже звук у ритмі, від чвертної ноти до шістнадцятої",
+  "Delay ping-pong": "Дилей пінг-понг",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Перетягніть звук із Finder або таблиці музики на pad. Копія залишається в теці кабіни, і відтворюються перші тридцять секунд.",
+  "Drop a sound here, from the Finder or the music table.": "Перетягніть сюди звук із Finder або таблиці музики.",
+  "Empty": "Очистити",
+  "Holds the tail of the reverb for as long as it is on": "Утримує хвіст ревербу, поки він увімкнений",
+  "Mode": "Режим",
+  "Name the pad": "Назвати pad",
+  "Name…": "Назвати…",
+  "One shot": "Одноразово",
+  "Pad %@": "Pad %@",
+  "Pads": "Pad",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Відтворює звук. Клацніть правою кнопкою, щоб назвати його, змінити режим чи рівень або очистити.",
+  "Reverb freeze": "Заморожений реверб",
+  "This sound cannot be copied": "Цей звук неможливо скопіювати",
+  "This sound cannot be read": "Цей звук неможливо прочитати",
+  "Transform": "Перетворити",
+  "While held": "Поки утримується"
  }
 }

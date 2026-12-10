@@ -14,6 +14,8 @@ public struct BoothKeymap: Equatable {
         case rollQuarterB, rollHalfB, rollOneB, rollTwoB
         case quantize
         case tapA, tapB
+        // The eight pads of the booth. They have no key until one is chosen.
+        case pad1, pad2, pad3, pad4, pad5, pad6, pad7, pad8
     }
 
     private var codes: [Action: UInt16]
@@ -29,7 +31,8 @@ public struct BoothKeymap: Equatable {
         .tapA: 33, .tapB: 39
     ])
 
-    public func key(for action: Action) -> UInt16 { codes[action]! }
+    /// The key of an action, or nil for one that was never given a key, as the pads are at first.
+    public func key(for action: Action) -> UInt16? { codes[action] }
     public func action(for code: UInt16) -> Action? { codes.first { $0.value == code }?.key }
 
     /// Character keys on ANSI, ISO and JIS keyboards, including the numeric keypad.
@@ -41,7 +44,7 @@ public struct BoothKeymap: Equatable {
     }
 
     public enum Change: Equatable {
-        case reserved, assigned, swapped(Action)
+        case reserved, assigned, swapped(Action), cleared
     }
 
     @discardableResult
@@ -50,13 +53,21 @@ public struct BoothKeymap: Equatable {
         let previous = key(for: action)
         guard previous != code else { return .assigned }
         let other = self.action(for: code)
-        if let other { codes[other] = previous }
+        if let other {
+            if let previous { codes[other] = previous } else { codes.removeValue(forKey: other) }
+        }
         codes[action] = code
         return other.map(Change.swapped) ?? .assigned
     }
 
+    /// Puts an action back on its factory key; one that has none, such as a pad, loses its key.
+    @discardableResult
     public mutating func reset(_ action: Action) -> Change {
-        assign(Self.factory.key(for: action), to: action)
+        guard let code = Self.factory.key(for: action) else {
+            codes.removeValue(forKey: action)
+            return .cleared
+        }
+        return assign(code, to: action)
     }
 
     public init(defaults: UserDefaults) {
@@ -69,12 +80,15 @@ public struct BoothKeymap: Equatable {
                   let code = UInt16(exactly: number), Self.isAssignable(code), taken.insert(code).inserted else { continue }
             codes[action] = code
         }
+        // Only actions with a factory key get one; the pads stay unassigned until one is chosen.
         for action in Action.allCases where codes[action] == nil {
-            let code = Self.factory.key(for: action)
-            if taken.insert(code).inserted { codes[action] = code }
+            if let code = Self.factory.key(for: action), taken.insert(code).inserted { codes[action] = code }
         }
-        var remaining = Action.allCases.map { Self.factory.key(for: $0) }.filter { !taken.contains($0) }.makeIterator()
-        for action in Action.allCases where codes[action] == nil { codes[action] = remaining.next() }
+        var remaining = Action.allCases.compactMap { Self.factory.key(for: $0) }.filter { !taken.contains($0) }.makeIterator()
+        for action in Action.allCases where Self.factory.key(for: action) != nil && codes[action] == nil {
+            guard let code = remaining.next() else { continue }
+            codes[action] = code
+        }
     }
 
     public func save(to defaults: UserDefaults) {

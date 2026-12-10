@@ -1499,6 +1499,25 @@
   "auto %@": "auto %@",
   "key %@": "ton %@",
   "slip": "slip",
-  "±6 % of %@": "%@'in ±6 %'sı"
+  "±6 % of %@": "%@'in ±6 %'sı",
+  "An echo that goes from one side to the other": "Bir taraftan diğerine geçen bir yankı",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Sesi ritmik olarak dörtlükten on altılığa kadar keser",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Finder'dan veya müzik tablosundan bir sesi pad üzerine bırakın. Kopya kabinin klasöründe kalır ve ilk otuz saniye çalınır.",
+  "Drop a sound here, from the Finder or the music table.": "Finder'dan veya müzik tablosundan buraya bir ses bırakın.",
+  "Empty": "Boşalt",
+  "Holds the tail of the reverb for as long as it is on": "Açık olduğu sürece reverb kuyruğunu tutar",
+  "Mode": "Mod",
+  "Name the pad": "Pad'i adlandır",
+  "Name…": "Adlandır…",
+  "One shot": "Tek seferlik",
+  "Pad %@": "Pad %@",
+  "Pads": "Padler",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Sesi çalar. Adlandırmak, modunu veya seviyesini değiştirmek ya da boşaltmak için sağ tıklayın.",
+  "Reverb freeze": "Donmuş reverb",
+  "This sound cannot be copied": "Bu ses kopyalanamaz",
+  "This sound cannot be read": "Bu ses okunamaz",
+  "Transform": "Dönüştür",
+  "While held": "Basılı tutulduğu sürece"
  }
 }

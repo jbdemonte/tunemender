@@ -470,6 +470,25 @@
   "auto %@": "auto %@",
   "key %@": "key %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % of %@"
+  "±6 % of %@": "±6 % of %@",
+  "An echo that goes from one side to the other": "An echo that goes from one side to the other",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Cuts the sound in time, from a quarter note to a sixteenth note",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.",
+  "Drop a sound here, from the Finder or the music table.": "Drop a sound here, from the Finder or the music table.",
+  "Empty": "Empty",
+  "Holds the tail of the reverb for as long as it is on": "Holds the tail of the reverb for as long as it is on",
+  "Mode": "Mode",
+  "Name the pad": "Name the pad",
+  "Name…": "Name…",
+  "One shot": "One shot",
+  "Pad %@": "Pad %@",
+  "Pads": "Pads",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Plays the sound. Right-click to name it, change its mode or level, or empty it.",
+  "Reverb freeze": "Reverb freeze",
+  "This sound cannot be copied": "This sound cannot be copied",
+  "This sound cannot be read": "This sound cannot be read",
+  "Transform": "Transform",
+  "While held": "While held"
  }
 }

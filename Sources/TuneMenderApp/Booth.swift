@@ -1088,13 +1088,15 @@ enum BoothLoader {
     }
 
     /// `ffmpeg` decodes the formats macOS does not read, `retro` names the song inside a console file.
+    /// `seconds` caps a short read, such as a pad: the rest of the file is not decoded.
     static func read(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool = false,
-                     ffmpeg: URL? = nil, retro: RetroTrack? = nil,
+                     seconds: Double? = nil, ffmpeg: URL? = nil, retro: RetroTrack? = nil,
                      ready: (TrackSamples) async -> Bool) async -> Result? {
         // Everything ffmpeg has to decode goes through the same pipe as the player's music.
         if OpenedFiles.isPiped(url) {
             guard let ffmpeg else { return nil }
-            return await readPiped(url, into: shape, flag: flag, tempoOnly: tempoOnly, ffmpeg: ffmpeg, retro: retro, ready: ready)
+            return await readPiped(url, into: shape, flag: flag, tempoOnly: tempoOnly, seconds: seconds,
+                                   ffmpeg: ffmpeg, retro: retro, ready: ready)
         }
         guard let file = try? AVAudioFile(forReading: url) else { return nil }
         let format = file.processingFormat
@@ -1102,7 +1104,8 @@ enum BoothLoader {
         guard rate > 0, file.length > 0 else { return nil }
         // An hour and a half at most: a longer file is a recording of a set, not a track for a deck.
         // To find a tempo, the first four minutes are all that is listened to.
-        let frames = min(Int(file.length) + Int(rate * 2), Int(rate * (tempoOnly ? 242 : 5400)))
+        let most = tempoOnly ? 242.0 : (seconds ?? 5400)
+        let frames = min(Int(file.length) + Int(rate * 2), Int(rate * most))
         // To find a tempo nothing is kept to be played or drawn: only the thinned sound the detection listens to.
         let samples = TrackSamples(rate: rate, capacity: tempoOnly ? 1 : frames)
         var done = 0
@@ -1169,7 +1172,7 @@ enum BoothLoader {
 
     /// The same reading, from the pipe of the ffmpeg the player uses. A format macOS cannot open
     /// is decoded whole in memory, off the main thread; the deck plays as soon as its first seconds are in.
-    private static func readPiped(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool,
+    private static func readPiped(_ url: URL, into shape: WaveData, flag: Flag, tempoOnly: Bool, seconds: Double?,
                                   ffmpeg: URL, retro: RetroTrack?,
                                   ready: (TrackSamples) async -> Bool) async -> Result? {
         // For a tempo, ffmpeg is asked for the low rate the detection listens to, mono.
@@ -1179,7 +1182,7 @@ enum BoothLoader {
         let rate = source.sampleRate
         guard rate > 0 else { return nil }
         // An hour and a half at most; four minutes for a tempo. The sound buffer is only touched as it is read.
-        let frames = Int(rate * (tempoOnly ? 242 : 5400))
+        let frames = Int(rate * (tempoOnly ? 242 : (seconds ?? 5400)))
         let samples = TrackSamples(rate: rate, capacity: tempoOnly ? 1 : frames)
         let chunk = 32_768
         let left = UnsafeMutablePointer<Float>.allocate(capacity: chunk)
@@ -1259,6 +1262,37 @@ enum BoothKeyStyle: String, CaseIterable {
     }
 }
 
+/// Where the pads keep their copies: the booth's own folder, never the collection.
+private let boothPadsFolder = LibraryIndex.supportDirectory.appendingPathComponent("pads", isDirectory: true)
+
+/// One of the eight pads: a short sound kept in the booth's folder, with its name, its mode and its level.
+struct BoothPad: Codable, Equatable, Sendable {
+    var name = ""
+    var mode = PadMode.oneShot
+    var volume: Float = 0.75
+    /// The file in the pads folder, never the one in the collection.
+    var file: String?
+}
+
+/// The pads kept from the last session, always eight of them.
+private func storedBoothPads() -> [BoothPad] {
+    var pads = UserDefaults.standard.data(forKey: "boothPads")
+        .flatMap { try? JSONDecoder().decode([BoothPad].self, from: $0) } ?? []
+    if pads.count > 8 { pads.removeLast(pads.count - 8) }
+    while pads.count < 8 { pads.append(BoothPad()) }
+    return pads
+}
+
+/// The first thirty seconds of a pad's file, decoded away from the sound thread.
+private func decodePad(_ url: URL, ffmpeg: URL?) async -> TrackSamples? {
+    var found: TrackSamples?
+    let result = await BoothLoader.read(url, into: WaveData(), flag: BoothLoader.Flag(), seconds: 30, ffmpeg: ffmpeg) { samples in
+        found = samples
+        return true
+    }
+    return result == nil ? nil : found
+}
+
 /// The mixing booth: two decks, the mixer between them, what the room and the headphones hear.
 @MainActor
 final class Booth: ObservableObject, LiveSound {
@@ -1281,6 +1315,12 @@ final class Booth: ObservableObject, LiveSound {
     @Published var effects = [EffectSettings(), EffectSettings()] {
         didSet { for unit in 0..<2 where effects[unit] != oldValue[unit] { engine.setEffect(unit, effects[unit]) } }
     }
+    /// The eight pads: their sounds are copied into the booth's folder and read again at each launch.
+    @Published var pads = storedBoothPads() {
+        didSet { savePads(); pushPads() }
+    }
+    /// The drop being read for each pad: a slower one must not put its sound over a newer one.
+    private var padTickets = [Int](repeating: 0, count: 8)
     /// The two lists play by themselves, one deck fading into the other, track after track.
     @Published var auto = false { didSet { if director.auto != auto { director.setAuto(auto); publish() } } }
     /// One transition is asked for, at the end of the track that plays.
@@ -1437,6 +1477,133 @@ final class Booth: ObservableObject, LiveSound {
                 self?.refreshDevices()
             }
         }
+        pushPads()
+        Task { [weak self] in await self?.restorePads() }
+    }
+
+    // MARK: Pads
+
+    private func savePads() {
+        if let data = try? JSONEncoder().encode(pads) { UserDefaults.standard.set(data, forKey: "boothPads") }
+    }
+
+    /// The modes and levels go to the sound thread; the sounds themselves are read from the booth's folder.
+    private func pushPads() {
+        for (index, pad) in pads.prefix(8).enumerated() {
+            engine.padBank.setMode(index, pad.mode)
+            engine.padBank.setVolume(index, pad.volume)
+        }
+    }
+
+    /// Reads the copies of the pads kept from the last session, one after the other, off the main thread.
+    private func restorePads() async {
+        let stored = pads
+        let ffmpeg = model?.converter?.ffmpeg
+        for (index, pad) in stored.enumerated() {
+            guard let file = pad.file else { continue }
+            let url = boothPadsFolder.appendingPathComponent(file)
+            let samples = await decodePad(url, ffmpeg: ffmpeg)
+            // A sound dropped in the meantime wins over the one being read.
+            guard pads.indices.contains(index), pads[index].file == file else { continue }
+            engine.padBank.setSamples(index, samples)
+        }
+    }
+
+    /// Plays a pad for as long as its button is down; the mode decides what the release means.
+    func padDown(_ index: Int) { engine.padBank.trigger(index) }
+    func padUp(_ index: Int) { engine.padBank.release(index) }
+    func padSounding(_ index: Int) -> Bool { engine.padBank.isSounding(index) }
+    func stopPad(_ index: Int) { engine.padBank.stop(index) }
+
+    func setPadMode(_ index: Int, _ mode: PadMode) {
+        guard pads.indices.contains(index) else { return }
+        pads[index].mode = mode
+    }
+
+    func setPadVolume(_ index: Int, _ volume: Float) {
+        guard pads.indices.contains(index) else { return }
+        pads[index].volume = min(1, max(0, volume))
+    }
+
+    func renamePad(_ index: Int, _ name: String) {
+        guard pads.indices.contains(index) else { return }
+        pads[index].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Copies a sound into the booth's folder, keeps the first thirty seconds of it and gives it to its pad.
+    func attachPad(_ index: Int, url: URL) {
+        guard pads.indices.contains(index) else { return }
+        engine.padBank.stop(index)
+        padTickets[index] += 1
+        let ticket = padTickets[index]
+        let ffmpeg = model?.converter?.ffmpeg
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let manager = FileManager.default
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            do {
+                try manager.createDirectory(at: boothPadsFolder, withIntermediateDirectories: true)
+                let prefix = "pad-\(index + 1)."
+                let name = url.pathExtension.isEmpty ? "audio" : url.pathExtension.lowercased()
+                // Copied under a name of its own first: a file dropped from the pads folder itself must not
+                // be removed before it has been read.
+                let fresh = boothPadsFolder.appendingPathComponent("incoming-\(UUID().uuidString).\(name)")
+                try manager.copyItem(at: url, to: fresh)
+                // Read before the old copy of the pad goes: a sound that cannot be read leaves the pad as it was.
+                guard let samples = await decodePad(fresh, ffmpeg: ffmpeg) else {
+                    try? manager.removeItem(at: fresh)
+                    await MainActor.run {
+                        guard self?.padTickets[index] == ticket else { return }
+                        self?.model?.toast(L("This sound cannot be read"), url.lastPathComponent, kind: .warning)
+                    }
+                    return
+                }
+                let current = await MainActor.run { self?.padTickets[index] == ticket }
+                guard current else { try? manager.removeItem(at: fresh); return }
+                if let files = try? manager.contentsOfDirectory(at: boothPadsFolder, includingPropertiesForKeys: nil) {
+                    for file in files where file.lastPathComponent.hasPrefix(prefix) { try? manager.removeItem(at: file) }
+                }
+                let place = boothPadsFolder.appendingPathComponent(prefix + name)
+                try manager.moveItem(at: fresh, to: place)
+                await MainActor.run {
+                    guard let self, self.padTickets[index] == ticket else { return }
+                    self.pads[index].name = url.deletingPathExtension().lastPathComponent
+                    self.pads[index].file = place.lastPathComponent
+                    self.engine.padBank.setSamples(index, samples)
+                }
+            } catch {
+                await MainActor.run {
+                    guard self?.padTickets[index] == ticket else { return }
+                    self?.model?.toast(L("This sound cannot be copied"), url.lastPathComponent, kind: .warning)
+                }
+            }
+        }
+    }
+
+    /// Takes a drop from the Finder or from the music table.
+    func attachPad(_ index: Int, providers: [NSItemProvider]) {
+        Drops.urls(from: providers) { [weak self] urls in
+            guard let self else { return }
+            if let url = urls.first { self.attachPad(index, url: url); return }
+            BrowserDrag.read(providers) { [weak self] texts in
+                guard let self else { return }
+                for text in texts {
+                    if let path = BrowserDrag.paths(text)?.first { self.attachPad(index, url: URL(fileURLWithPath: path)); return }
+                }
+            }
+        }
+    }
+
+    /// Empties a pad: its sound leaves the booth's folder, its name, mode and level go back to rest.
+    func clearPad(_ index: Int) {
+        guard pads.indices.contains(index) else { return }
+        padTickets[index] += 1
+        engine.padBank.stop(index)
+        engine.padBank.setSamples(index, nil)
+        if let file = pads[index].file {
+            try? FileManager.default.removeItem(at: boothPadsFolder.appendingPathComponent(file))
+        }
+        pads[index] = BoothPad()
     }
 
     // MARK: Set once

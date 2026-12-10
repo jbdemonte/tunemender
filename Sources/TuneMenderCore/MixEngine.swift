@@ -592,6 +592,8 @@ public final class MixEngine: @unchecked Sendable {
 
     /// The microphone, written by whoever listens to it.
     public let microphone = SoundRing(capacity: 16384)
+    /// Eight short sounds, mixed into the room after the crossfader and before the limiter.
+    public let padBank: PadBank
     /// The rate the microphone is sampled at.
     public var microphoneRate: Double {
         get { lock.withLock { micRate } }
@@ -609,6 +611,7 @@ public final class MixEngine: @unchecked Sendable {
 
     public init(sampleRate: Double) {
         self.sampleRate = sampleRate
+        padBank = PadBank(sampleRate: sampleRate)
         lock = .allocate(capacity: 1)
         lock.initialize(to: os_unfair_lock())
         decks = [DeckCore(rate: sampleRate), DeckCore(rate: sampleRate)]
@@ -876,6 +879,9 @@ public final class MixEngine: @unchecked Sendable {
 
         // Effects on everything follow the beat of the deck that is heard most.
         for unit in 0..<2 { run(unit, on: .master, mainLeft, mainRight, count: count, period: decks[loudest].settings.period) }
+
+        // The pads come after the crossfader and before the way out, so that they are heard and recorded like the mix.
+        padBank.mix(into: mainLeft, right: mainRight, count: count)
 
         // The way out: the master volume, then a limiter that never lets the sound clip.
         let masterStep = (mix.master - master) * step

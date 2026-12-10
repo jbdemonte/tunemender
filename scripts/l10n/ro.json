@@ -1530,6 +1530,25 @@
   "auto %@": "auto %@",
   "key %@": "tonalitate %@",
   "slip": "slip",
-  "±6 % of %@": "±6 % din %@"
+  "±6 % of %@": "±6 % din %@",
+  "An echo that goes from one side to the other": "Un ecou care merge dintr-o parte în cealaltă",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "Taie sunetul pe ritm, de la o pătrime la o șaisprezecime",
+  "Delay ping-pong": "Delay ping-pong",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Trage un sunet din Finder sau din tabelul de muzică pe un pad. Copia rămâne în folderul cabinei, iar primele treizeci de secunde sunt redate.",
+  "Drop a sound here, from the Finder or the music table.": "Trage un sunet aici, din Finder sau din tabelul de muzică.",
+  "Empty": "Golește",
+  "Holds the tail of the reverb for as long as it is on": "Ține coada reverbului cât timp este pornit",
+  "Mode": "Mod",
+  "Name the pad": "Denumește padul",
+  "Name…": "Denumește…",
+  "One shot": "O singură redare",
+  "Pad %@": "Pad %@",
+  "Pads": "Paduri",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Redă sunetul. Clic dreapta pentru a-l denumi, a-i schimba modul sau nivelul, sau a-l goli.",
+  "Reverb freeze": "Reverb înghețat",
+  "This sound cannot be copied": "Acest sunet nu poate fi copiat",
+  "This sound cannot be read": "Acest sunet nu poate fi citit",
+  "Transform": "Transformă",
+  "While held": "Cât timp este ținut"
  }
 }

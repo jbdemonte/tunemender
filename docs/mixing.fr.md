@@ -203,12 +203,23 @@ sortie est choisie.
 ## Effets et micro
 
 Deux effets, chacun sur la platine A, la platine B, le micro ou tout le mix : écho, réverbération,
-flanger, phaser, balayage, crusher, roll et gate, réglés en temps du morceau. Un effet en marche
-s'affiche en haut de la cabine, même quand son onglet est fermé.
+flanger, phaser, balayage, crusher, roll et gate, réglés en temps du morceau. Le delay ping-pong
+renvoie ses répétitions d'un côté à l'autre, la réverbération figée tient sa queue tant qu'elle est
+allumée, et le transform hache le son en mesure, d'une noire à une double croche. Un effet en
+marche s'affiche en haut de la cabine, même quand son onglet est fermé.
 
 Le micro a son niveau, ses graves, ses aigus, un coupe-bas, et le **Talkover** : de combien la
 musique s'efface quand quelqu'un parle. macOS demande la première fois si TuneMender peut
 écouter ; il n'écoute que pendant que le micro est ouvert, ce que la cabine rappelle en haut.
+
+## Les pads
+
+L'onglet **Pads** contient huit grands pads. Déposez un son sur l'un d'eux depuis le Finder ou la
+table de musique : une copie est gardée dans le dossier de la cabine, jamais lue depuis la
+collection pendant la soirée, et les trente premières secondes sont utilisées. Un clic droit sur un
+pad donne son nom, son mode (One shot, Tant que tenu ou Boucle), son niveau, ou permet de le vider.
+Les pads sortent dans la salle, après le crossfader et avant le limiteur, et sont enregistrés.
+Chaque pad a une touche : aucune n'est posée avant d'en choisir une dans le panneau des touches.
 
 ## Les écrans
 

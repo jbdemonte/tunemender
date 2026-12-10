@@ -1468,6 +1468,25 @@
   "auto %@": "auto %@",
   "key %@": "키 %@",
   "slip": "slip",
-  "±6 % of %@": "%@의 ±6 %"
+  "±6 % of %@": "%@의 ±6 %",
+  "An echo that goes from one side to the other": "한쪽에서 다른 쪽으로 이동하는 에코",
+  "Cuts the sound in time, from a quarter note to a sixteenth note": "소리를 박자에 맞춰 4분음표에서 16분음표까지 자릅니다",
+  "Delay ping-pong": "딜레이 핑퐁",
+  "Drop a sound from the Finder or the music table onto a pad. The copy stays in the booth's folder, and the first thirty seconds are played.": "Finder 또는 음악 표에서 사운드를 패드로 드롭하세요. 복사본은 부스 폴더에 남고 처음 30초가 재생됩니다.",
+  "Drop a sound here, from the Finder or the music table.": "Finder 또는 음악 표에서 여기로 사운드를 드롭하세요.",
+  "Empty": "비우기",
+  "Holds the tail of the reverb for as long as it is on": "켜져 있는 동안 리버브의 잔향을 유지합니다",
+  "Mode": "모드",
+  "Name the pad": "패드 이름 지정",
+  "Name…": "이름 지정…",
+  "One shot": "한 번 재생",
+  "Pad %@": "패드 %@",
+  "Pads": "패드",
+  "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "사운드를 재생합니다. 오른쪽 클릭하여 이름을 지정하거나 모드 또는 레벨을 변경하거나 비울 수 있습니다.",
+  "Reverb freeze": "리버브 고정",
+  "This sound cannot be copied": "이 사운드는 복사할 수 없습니다",
+  "This sound cannot be read": "이 사운드를 읽을 수 없습니다",
+  "Transform": "변환",
+  "While held": "누르고 있는 동안"
  }
 }
