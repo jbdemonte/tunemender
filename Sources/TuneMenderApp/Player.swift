@@ -70,6 +70,12 @@ final class Player: NSObject, ObservableObject {
     @Published private(set) var isLoading = false
 
     private var audio: PlayerVoice?
+    /// The sample rate of the track being played, in Hz: the one written in the index, else the one
+    /// the engine reads the file at. 0 when neither is known.
+    var playingRate: Int {
+        if let rate = current?.sampleRate, rate > 0 { return rate }
+        return Int((audio as? EngineVoice)?.sampleRate ?? 0)
+    }
     /// The factor applied to `audio`'s volume: 1 when nothing corrects it.
     private var audioGain: Float = 1
     /// The track that fades out under the one that plays.
@@ -1542,6 +1548,32 @@ struct PlayerVolume: View {
     }
 }
 
+/// "FLAC · 1 697 kb/s · 96 kHz": the format, the bitrate and the sample rate of a track.
+enum TrackFacts {
+    static func text(_ track: Track, rate: Int) -> String {
+        var parts = [track.url.pathExtension.uppercased()]
+        if track.bitrate > 0 { parts.append("\(track.bitrate.formatted(.number)) kb/s") }
+        if rate > 0 {
+            parts.append("\((Double(rate) / 1000).formatted(.number.precision(.fractionLength(0...1)))) kHz")
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// Opens the equaliser, which lives in the settings: lit while it shapes the sound.
+struct EqualiserButton: View {
+    @EnvironmentObject private var player: Player
+    @Environment(\.openSettings) private var openSettings
+    var side: CGFloat = 36
+
+    var body: some View {
+        PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled ? .brand : .primary, help: L("Equaliser")) {
+            UserDefaults.standard.set(SettingsPane.sound.rawValue, forKey: SettingsPane.key)
+            openSettings()
+        }
+    }
+}
+
 struct PlayerButton: View {
     let icon: String
     var size: CGFloat = 15
@@ -1696,8 +1728,14 @@ struct PlayerBar: View {
                                 // Beside the title of the track being played.
                                 FavoriteButton(track: track, side: 28)
                             }
-                            Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
-                                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Text([track.artist, player.albumName].filter { !$0.isEmpty }.joined(separator: " — "))
+                                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                                // What the file is made of, as the players of old showed it.
+                                Text(TrackFacts.text(track, rate: player.playingRate))
+                                    .font(.caption).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                                    .fixedSize().layoutPriority(1)
+                            }
                         }
                         Spacer(minLength: 8)
                         HStack(spacing: 0) {
@@ -1707,6 +1745,7 @@ struct PlayerBar: View {
                                 PlayerVolume(sliderWidth: 0)
                             }
                             LyricsButton()
+                            EqualiserButton()
                             SceneButton()
                             DetachButton()
                             PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop playback")) { player.stop() }

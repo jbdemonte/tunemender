@@ -349,6 +349,8 @@ final class EngineVoice: PlayerVoice {
     private let node = AVAudioPlayerNode()
     private let engine: PlayerEngine
     private let format: AVAudioFormat
+    /// The sample rate of the file, in Hz.
+    var sampleRate: Double { format.sampleRate }
     let duration: Double
 
     private let lock = NSLock()
@@ -377,6 +379,8 @@ final class EngineVoice: PlayerVoice {
     @MainActor private var hushed = false
     /// Numbers the soft cuts: a late one that is no longer the last does nothing.
     @MainActor private var cut = 0
+    /// Under the lock: the next buffer given starts a new place, and rises from silence.
+    private var rises = false
     @MainActor var onFinish: (() -> Void)?
     /// The ramp of `setVolume`, on the main queue.
     private var fade: DispatchSourceTimer?
@@ -471,8 +475,9 @@ final class EngineVoice: PlayerVoice {
         }
     }
 
-    /// The time a volume change is given to reach silence: the mixer takes about 24 ms (measured).
-    private static let slope = 0.026
+    /// The time a volume change is given to reach silence: the mixer takes about 26 ms once the
+    /// change reaches it, a buffer of the card later (measured: 45 ms leaves nothing to cut).
+    private static let slope = 0.045
 
     @MainActor
     var currentDevice: String? {
@@ -623,6 +628,7 @@ final class EngineVoice: PlayerVoice {
         framesPlayed = 0
         readEnded = false
         finished = false
+        rises = true
         let rate = source.sampleRate
         lock.unlock()
         hush(wait: true)
@@ -635,15 +641,12 @@ final class EngineVoice: PlayerVoice {
         feedQueue.sync {}
         try? source.seek(to: Int64(place * rate))
         feedFirst(gen)
-        if wasPlaying, PlayerEngine.shared.start() {
-            hushed = true
-            applyLevel()
-            node.play()
-            unhush()
-        } else {
-            hushed = false
-            applyLevel()
-        }
+        // The volume is given back at once: the first samples of the new place rise by themselves
+        // (see `fill`), which does not depend on the instant the node starts to sound.
+        cut += 1
+        hushed = false
+        applyLevel()
+        if wasPlaying, PlayerEngine.shared.start() { node.play() }
     }
 
     // MARK: Jumping
@@ -664,6 +667,7 @@ final class EngineVoice: PlayerVoice {
         framesPlayed = 0
         readEnded = false
         finished = false
+        rises = true
         let rate = source.sampleRate
         lock.unlock()
         hush(wait: true)
@@ -676,15 +680,12 @@ final class EngineVoice: PlayerVoice {
         feedQueue.sync {}
         try? source.seek(to: Int64(target * rate))
         feedFirst(gen)
-        if wasPlaying, PlayerEngine.shared.start() {
-            hushed = true
-            applyLevel()
-            node.play()
-            unhush()
-        } else {
-            hushed = false
-            applyLevel()
-        }
+        // The volume is given back at once: the first samples of the new place rise by themselves
+        // (see `fill`), which does not depend on the instant the node starts to sound.
+        cut += 1
+        hushed = false
+        applyLevel()
+        if wasPlaying, PlayerEngine.shared.start() { node.play() }
     }
 
     // MARK: Feeding
@@ -748,6 +749,16 @@ final class EngineVoice: PlayerVoice {
                 return
             }
             buffer.frameLength = AVAudioFrameCount(read)
+            if rises {
+                // The first samples after a jump rise from silence over 10 ms: no step, no click.
+                rises = false
+                let span = min(read, Int(format.sampleRate * 0.010))
+                for index in 0..<span {
+                    let gain = Float(index) / Float(span)
+                    channels[0][index] *= gain
+                    channels[1][index] *= gain
+                }
+            }
             framesGiven += Int64(read)
             // Given under the lock: a stop of the node waits for the callbacks, and would then come
             // between a jump and the buffers it does not want.

@@ -1002,7 +1002,7 @@ final class LibraryStore: ObservableObject {
     private func visibleNow(onCard: Set<String>) -> [LibraryAlbum] {
         let words = search.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(whereSeparator: \.isWhitespace)
         let place = sourceFilter.flatMap { id in sources.first { $0.id == id } }.flatMap(root).map { $0.path + "/" }
-        return albums.filter { album in
+        let kept = albums.filter { album in
             if let place, !(album.root + "/").hasPrefix(place) { return false }
             if let genreFilter, album.genre != genreFilter { return false }
             if let detailFilter, album.genreDetail != detailFilter { return false }
@@ -1019,7 +1019,12 @@ final class LibraryStore: ObservableObject {
                 .joined(separator: " ").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             return words.allSatisfy { text.contains($0) }
         }
-        .sorted { a, b in
+        // What the order compares is worked out once per album, not once per comparison: the date
+        // and the weight of an album are sums over its tracks.
+        var newest: [String: Double] = [:], bytes: [String: Int64] = [:]
+        if sort == .recent { for album in kept { newest[album.id] = album.newest } }
+        if sort == .size { for album in kept { bytes[album.id] = album.bytes } }
+        return kept.sorted { a, b in
             switch sort {
             case .name: break
             case .artist:
@@ -1029,8 +1034,8 @@ final class LibraryStore: ObservableObject {
                 if order != .orderedSame { return order == .orderedAscending }
                 if a.year != b.year { return a.year < b.year }
             case .year: if a.year != b.year { return a.year > b.year }
-            case .size: if a.bytes != b.bytes { return a.bytes > b.bytes }
-            case .recent: if a.newest != b.newest { return a.newest > b.newest }
+            case .size: if bytes[a.id] != bytes[b.id] { return bytes[a.id] ?? 0 > bytes[b.id] ?? 0 }
+            case .recent: if newest[a.id] != newest[b.id] { return newest[a.id] ?? 0 > newest[b.id] ?? 0 }
             case .genre:
                 if a.genre != b.genre { return Genres.order(a.genre) < Genres.order(b.genre) }
                 let order = a.artist.localizedStandardCompare(b.artist)
@@ -1521,7 +1526,8 @@ struct LibraryBrowser: View {
 
     var body: some View {
         let onCard = store.onCard
-        let albums = store.visible(onCard: onCard)
+        // While searching, the results take the place of the grid: nothing to filter and sort for it.
+        let albums = store.search.isEmpty ? store.visible(onCard: onCard) : []
         VStack(spacing: 0) {
             if !store.isConnected(library) {
                 Notice(symbol: "wifi.slash", tint: .orange,

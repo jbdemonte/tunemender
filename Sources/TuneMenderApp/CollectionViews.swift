@@ -204,9 +204,11 @@ struct LibrarySearchResults: View {
     var body: some View {
         let found = store.searchIndex.find(store.search)
         let onCard = store.onCard
-        let albums = found.albums.compactMap { store.album($0.id) }
+        // Looked up by name once, not by going through the collection for each line.
+        let known = Dictionary(store.albums.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let albums = found.albums.compactMap { known[$0.id] }
         // The tracks whose album is still there, in the order the rows are shown.
-        let shown = found.tracks.filter { store.album($0.albumID) != nil }.map(\.track)
+        let shown = found.tracks.filter { known[$0.albumID] != nil }.map(\.track)
         let order = shown.map(\.path)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
@@ -224,7 +226,9 @@ struct LibrarySearchResults: View {
                 if !albums.isEmpty {
                     title(L("Albums"), albums.count)
                     LazyVGrid(columns: tileColumns, spacing: 22) {
-                        ForEach(albums) { album in
+                        // The first ones, as for the artists and the tracks: a letter alone matches
+                        // most of a collection, and drawing it all made typing wait.
+                        ForEach(albums.prefix(48)) { album in
                             LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
                                 .onTapGesture { store.openAlbum = album.id }
                                 .modifier(AlbumCarry(album: album))
@@ -233,9 +237,11 @@ struct LibrarySearchResults: View {
                 }
                 if !found.tracks.isEmpty {
                     title(L("Tracks"), found.tracks.count)
-                    VStack(spacing: 2) {
+                    // Lazy: the lines out of sight are not made, and a letter typed no longer waits
+                    // for sixty of them.
+                    LazyVStack(spacing: 2) {
                         ForEach(found.tracks) { hit in
-                            if let album = store.album(hit.albumID) {
+                            if let album = known[hit.albumID] {
                                 HStack(spacing: 0) {
                                     LibraryTrackRow(
                                         track: hit.track, album: album, showsAlbum: true,

@@ -819,6 +819,8 @@ struct ContentView: View {
             if environment["TUNEMENDER_CHURN"] != nil {
                 // Going about the collection as one does, a track playing: how long each move keeps the window busy.
                 let store = model.library, player = model.player
+                // The collection shown, as after a click on it in the sidebar.
+                if store.activeID == nil { store.activeID = store.connected.first?.id }
                 for _ in 0..<240 where store.albums.count < 3 { try? await Task.sleep(nanoseconds: 250_000_000) }
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 let albums = store.albums.filter { $0.tracks.count >= 4 }
@@ -844,6 +846,12 @@ struct ContentView: View {
                 await move("albums") { store.mode = LibraryMode.allCases[0] }
                 await move("search for 'a'") { store.search = "a" }
                 await move("search for 'love'") { store.search = "love" }
+                // Typed as one types: a letter at a time, each one drawing the results again.
+                print("CHURN \(store.albums.count) albums, \(store.albums.reduce(0) { $0 + $1.tracks.count }) tracks")
+                let typed = environment["TUNEMENDER_TYPED"] ?? "david guetta"
+                for end in typed.indices {
+                    await move("typed '\(typed[...end])'") { store.search = String(typed[...end]) }
+                }
                 await move("search emptied") { store.search = "" }
                 await move("an album opened") { store.openAlbum = albums.dropFirst(5).first?.id }
                 await move("back to the grid") { store.openAlbum = nil }

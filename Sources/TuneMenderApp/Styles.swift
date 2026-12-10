@@ -68,16 +68,30 @@ struct SearchField: View {
     var focusOnAppear = false
     @State private var active = false
     @FocusState private var focused: Bool
+    /// What is typed, shown at once; `text` follows when the typing pauses, so that what it
+    /// filters is not drawn again at each letter.
+    @State private var draft = ""
+    /// The last value sent to `text`: any other one comes from elsewhere, and the field takes it.
+    @State private var sent = ""
+    @State private var pending: Task<Void, Never>?
+
+    private func send(_ value: String) {
+        pending?.cancel()
+        pending = nil
+        sent = value
+        if text != value { text = value }
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            if active || !text.isEmpty {
-                TextField("", text: $text, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
-                    .onExitCommand { text = ""; focused = false; active = false }
-                if !text.isEmpty {
-                    Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            if active || !draft.isEmpty {
+                TextField("", text: $draft, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
+                    .onExitCommand { draft = ""; send(""); focused = false; active = false }
+                    .onSubmit { send(draft) }
+                if !draft.isEmpty {
+                    Button { draft = ""; send("") } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                         .buttonStyle(.plain)
                 }
             } else {
@@ -94,8 +108,27 @@ struct SearchField: View {
             active = true
             DispatchQueue.main.async { focused = true }
         }
-        .onChange(of: focused) { _, now in if !now, text.isEmpty { active = false } }
+        .onChange(of: focused) { _, now in if !now, draft.isEmpty { active = false } }
+        .onChange(of: draft) { _, now in
+            guard now != sent else { return }
+            // Emptied: at once. Typed: once the typing pauses.
+            guard !now.isEmpty else { send(""); return }
+            pending?.cancel()
+            pending = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                if !Task.isCancelled { send(now) }
+            }
+        }
+        .onChange(of: text) { _, now in
+            guard now != sent else { return }
+            pending?.cancel()
+            pending = nil
+            sent = now
+            draft = now
+        }
         .onAppear {
+            draft = text
+            sent = text
             guard focusOnAppear else { return }
             active = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { focused = true }

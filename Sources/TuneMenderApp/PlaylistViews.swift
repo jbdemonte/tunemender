@@ -67,7 +67,11 @@ final class Playlists: ObservableObject {
 
     func attach(_ library: LibraryStore) {
         self.library = library
-        watching = library.objectWillChange.sink { [weak self] _ in
+        // Only what the lists are made of: the collection also says it changes at each letter typed
+        // in its search field, and forgetting everything then made typing crawl.
+        let changes = [library.$tracks.map { _ in () }.eraseToAnyPublisher(), library.$albums.map { _ in () }.eraseToAnyPublisher(),
+                       library.$overrides.map { _ in () }.eraseToAnyPublisher(), library.$volumes.map { _ in () }.eraseToAnyPublisher()]
+        watching = Publishers.MergeMany(changes).sink { [weak self] _ in
             self?.byPath = nil
             self?.albumOf = nil
             self?.resolved = [:]
@@ -118,6 +122,7 @@ final class Playlists: ObservableObject {
     static var keepsHistory: Bool { UserDefaults.standard.object(forKey: "keepsHistory") as? Bool ?? true }
 
     func isFavorite(_ url: URL) -> Bool { listening.isFavorite(url.path) }
+    func isFavorite(path: String) -> Bool { listening.isFavorite(path) }
 
     func toggleFavorite(_ track: LibraryTrack) { toggleFavorite(PlaylistEntry(track)) }
 
@@ -681,7 +686,9 @@ private struct FavoriteHeart: View {
     @State private var hovered = false
 
     private var favorite: Bool {
-        entry.map { playlists.isFavorite(URL(fileURLWithPath: $0.path)) } ?? false
+        // By its path as it is: making a URL of it asks the disk, a network share at times, once
+        // per heart drawn.
+        entry.map { playlists.isFavorite(path: $0.path) } ?? false
     }
     private var help: String { favorite ? L("Remove from favorites") : L("Add to favorites") }
 
