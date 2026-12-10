@@ -7,7 +7,7 @@ The player sits across the bottom of the window and slides up when music starts.
 - Double-click a track, or click **Play** on an album, an artist, a genre or a playlist. **Shuffle** plays what the page shows in a random order.
 - **Play next** and **Add to the queue**, in the menu of an album or a track, keep what is playing.
 - Drag tracks or albums to the queue column. A line marks where they will land. Dropped on the player itself, they play at once.
-- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), and M3U, M3U8, PLS, XSPF, WPL or ASX playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
+- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF and AAC, the formats ffmpeg decodes (see below), M3U, M3U8, PLS, XSPF, WPL or ASX playlists, and CUE sheets. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
 
 The play, next and previous keys of the keyboard and the buttons of a headset command the player. The Control Centre shows the track, its cover and its position.
 
@@ -18,6 +18,14 @@ macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TT
 WAV, AIFF, AIFC, CAF, AAC and M4B are read by macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, Matroska audio, AC-3, E-AC-3, DTS, DSD (DSF and DFF), MP2, AU, AMR, Speex, Shorten and Ogg (`oga`) are read by ffmpeg. All of them are part of the collection: titles, artists, albums, numbers, years and genres are read from their tags, and their duration is measured. Files ffmpeg reads are asked once, off the main thread and at most four at a time; an unchanged file is not asked again. A Matroska file that carries moving pictures is left out.
 
 These formats are read-only: nothing is written in them, and the tools that fix tags, covers, names and numbers leave them alone without an error. Sending an album to a drive turns each of them into an MP3. A cover image lying in the folder (`cover.jpg`, `front.jpg`, `folder.jpg`…) is used; a picture embedded in a file read by ffmpeg is not extracted. Without an ffmpeg that reads the format, the track is still listed under its file name and is read again once such an ffmpeg is there.
+
+## CUE sheets
+
+An album kept as one audio file and a `.cue` sheet is shown as the tracks of the sheet: title, artist, album, number, year and genre come from the sheet. Each track plays from its `INDEX 01` to the start of the next one, or to the end of the file; the position and the length shown are those of the track, and a seek or a loop stays inside it. Two neighbouring tracks of the same file follow each other without a blank: the file is not loaded again.
+
+The sheet may name its file with another extension (`.wav` written, `.flac` present). One file uses one sheet; when several name it, the first by name is read. A sheet whose file is absent is ignored, as is a sheet with a single track: the file then stays a single track. `INDEX 00` is ignored, several `FILE` lines are read, unknown lines are skipped, and the text is UTF-8 (with or without a byte order mark) or Windows-1252. A `.cue` opened from the Finder puts its tracks in the queue.
+
+Each track of a sheet becomes its own MP3 on the way to a drive, cut at its passage and tagged from the sheet. The audio file and the sheet are never written. The tools that fix tags, covers, names and numbers leave these tracks alone without an error. A cover image lying in the folder (`cover.jpg`, `front.jpg`, `folder.jpg`…) is used.
 
 ## Console music and tracker modules
 

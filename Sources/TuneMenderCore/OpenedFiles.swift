@@ -3,7 +3,7 @@ import Foundation
 /// What TuneMender does with the files macOS hands it: it sorts them by their extension alone,
 /// reads the playlists and makes provisional tracks until their tags are read.
 public enum OpenedFiles {
-    public enum Sort: Sendable { case track, playlist, unplayed, other }
+    public enum Sort: Sendable { case track, playlist, cue, unplayed, other }
 
     public struct Listing: Sendable, Equatable {
         /// Entries of family `.track`, in order, as absolute file URLs.
@@ -32,7 +32,7 @@ public enum OpenedFiles {
         "ogg", "opus", "oga", "wma", "ape", "wv", "tta", "tak", "mpc", "mka", "webm",
         "ac3", "eac3", "dts", "dsf", "dff", "mp2", "mpa", "au", "snd", "amr", "spx", "shn",
     ]).union(RetroMusic.extensions)
-    private static let unplayedExtensions: Set<String> = ["cue"]
+    private static let unplayedExtensions: Set<String> = []
 
     /// The family of an URL from its extension alone (case-insensitive). Reads nothing.
     public static func sort(_ url: URL) -> Sort {
@@ -41,6 +41,7 @@ public enum OpenedFiles {
         if collectionExtensions.contains(ext) || playOnlyExtensions.contains(ext) { return .track }
         if pipedExtensions.contains(ext) { return PlayQueue.canDecode(url) ? .track : .unplayed }
         if playlistExtensions.contains(ext) { return .playlist }
+        if ext == "cue" { return .cue }
         if unplayedExtensions.contains(ext) { return .unplayed }
         return .other
     }
@@ -178,7 +179,7 @@ public enum OpenedFiles {
         switch sort(entry) {
         case .track: listing.tracks.append(entry)
         case .unplayed: listing.unplayed.append(entry.pathExtension.lowercased())
-        case .playlist, .other: break
+        case .playlist, .cue, .other: break
         }
     }
 
@@ -243,7 +244,7 @@ public enum OpenedFiles {
             guard let value, value > 0 else { return old }
             return value
         }
-        return Track(retro: track.retro, url: track.url, kind: track.kind,
+        return Track(retro: track.retro, cue: track.cue, url: track.url, kind: track.kind,
                      title: keptText(title, track.title), artist: keptText(artist, track.artist), album: keptText(album, track.album),
                      albumArtist: track.albumArtist, trackNumber: track.trackNumber, year: track.year,
                      sampleRate: track.sampleRate,

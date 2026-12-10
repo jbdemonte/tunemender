@@ -1510,6 +1510,7 @@
   "Scratch": "Goresan",
   "Use this controller": "Gunakan pengontrol ini",
   "Other audio formats": "Format audio lain",
-  "%@ links ignored": "%@ tautan diabaikan"
+  "%@ links ignored": "%@ tautan diabaikan",
+  "This CUE sheet could not be read: %@": "Lembar CUE ini tidak dapat dibaca: %@"
  }
 }

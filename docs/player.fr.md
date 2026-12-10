@@ -7,7 +7,7 @@ Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La f
 - Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
 - **Lire ensuite** et **Ajouter à la file d'attente**, dans le menu d'un album ou d'un morceau, gardent ce qui joue.
 - Glissez des morceaux ou des albums vers la colonne de la file. Un trait indique où ils seront insérés. Déposés sur le lecteur lui-même, ils jouent tout de suite.
-- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), ainsi que les playlists M3U, M3U8, PLS, XSPF, WPL et ASX. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
+- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF et AAC, les formats que ffmpeg décode (voir plus bas), les playlists M3U, M3U8, PLS, XSPF, WPL et ASX, et les feuilles CUE. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
 
 Les touches lecture, suivant et précédent du clavier et les boutons d'un casque commandent le lecteur. Le Centre de contrôle montre le morceau, sa pochette et sa position.
 
@@ -35,6 +35,14 @@ Les deux se lisent, se mélangent et s'envoient sur un support comme une playlis
 WAV, AIFF, AIFC, CAF, AAC et M4B sont lus par macOS. WMA, Monkey's Audio, WavPack, TTA, TAK, Musepack, l'audio Matroska, AC-3, E-AC-3, DTS, DSD (DSF et DFF), MP2, AU, AMR, Speex, Shorten et Ogg (`oga`) sont lus par ffmpeg. Tous font partie de la collection : les titres, artistes, albums, numéros, années et genres sont lus dans leurs étiquettes, et leur durée est mesurée. Les fichiers lus par ffmpeg sont interrogés une fois, hors du fil principal et quatre au plus à la fois ; un fichier inchangé n'est pas interrogé de nouveau. Un fichier Matroska qui contient de la vidéo est laissé de côté.
 
 Ces formats ne s'écrivent pas : rien n'est modifié dans leurs fichiers, et les outils qui corrigent les étiquettes, les pochettes, les noms et les numéros les laissent de côté sans erreur. Envoyer un album sur un support transforme chacun d'eux en MP3. Une image posée dans le dossier (`cover.jpg`, `front.jpg`, `folder.jpg`…) sert de pochette ; une image incrustée dans un fichier lu par ffmpeg n'est pas extraite. Sans ffmpeg capable de lire le format, le morceau est quand même listé sous le nom de son fichier et sera lu quand un tel ffmpeg sera là.
+
+## Les feuilles CUE
+
+Un album tenu dans un seul fichier audio et une feuille `.cue` s'affiche comme les pistes de la feuille : titre, artiste, album, numéro, année et genre viennent de la feuille. Chaque piste joue de son `INDEX 01` au début de la suivante, ou à la fin du fichier ; la position et la durée affichées sont celles de la piste, et un déplacement ou une boucle reste dans ses bornes. Deux pistes voisines du même fichier s'enchaînent sans blanc : le fichier n'est pas rechargé.
+
+La feuille peut nommer son fichier avec une autre extension (`.wav` écrit, `.flac` présent). Un fichier n'utilise qu'une feuille ; si plusieurs le nomment, la première par ordre alphabétique est lue. Une feuille dont le fichier manque est ignorée, tout comme une feuille qui ne décrit qu'une piste : le fichier reste alors une piste unique. `INDEX 00` est ignoré, plusieurs lignes `FILE` sont lues, les lignes inconnues sont sautées, et le texte est en UTF-8 (avec ou sans BOM) ou en Windows-1252. Une feuille `.cue` ouverte depuis le Finder met ses pistes dans la file.
+
+Chaque piste d'une feuille devient son propre MP3 vers un support, découpé à son passage et étiqueté d'après la feuille. Le fichier audio et la feuille ne sont jamais modifiés. Les outils qui corrigent les étiquettes, les pochettes, les noms et les numéros laissent ces pistes de côté sans erreur. Une image posée dans le dossier (`cover.jpg`, `front.jpg`, `folder.jpg`…) sert de pochette.
 
 ## Les playlists
 

@@ -17,9 +17,12 @@ final class OpenedFilesTests: XCTestCase {
         for name in ["a.m3u", "a.m3u8", "a.pls", "a.M3U", "a.xspf", "a.XSPF", "a.wpl", "a.asx"] {
             XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .playlist, name)
         }
-        for name in ["a.ogg", "a.opus", "a.oga", "a.wma", "a.ape", "a.wv", "a.dsf", "a.dff", "a.mka", "a.cue"] {
+        for name in ["a.ogg", "a.opus", "a.oga", "a.wma", "a.ape", "a.wv", "a.dsf", "a.dff", "a.mka"] {
             XCTAssertEqual(OpenedFiles.sort(file("/music/" + name)), .unplayed, name)
         }
+        // A CUE sheet names its tracks: it is opened, not left as an unplayed format.
+        XCTAssertEqual(OpenedFiles.sort(file("/music/a.cue")), .cue)
+        XCTAssertEqual(OpenedFiles.sort(file("/music/a.CUE")), .cue)
         XCTAssertEqual(OpenedFiles.sort(file("/music/a.txt")), .other)
         XCTAssertEqual(OpenedFiles.sort(URL(string: "https://example.com/a.mp3")!), .other)
     }

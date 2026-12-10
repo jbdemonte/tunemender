@@ -104,13 +104,19 @@ public struct Converter: Sendable {
     /// `cover` is the canonical picture to embed; nil reuses the source's own picture.
     /// `bitrate` is constant, in kbit/s.
     public func convertToMP3(source: URL, destination: URL, cover: Data?, bitrate: Int = Profile.current.audioQuality.kbps,
-                             retro: RetroTrack? = nil) throws {
+                             retro: RetroTrack? = nil, cue: CueTrack? = nil) throws {
         let ext = source.pathExtension.lowercased()
         let retro = try RetroMusic.resolved(retro, file: source, ffmpeg: ffmpeg)
         let timing = retro?.timing
         var arguments = ["-nostdin", "-v", "error", "-y"]
         if let retro { arguments += RetroMusic.input(ext, index: retro.index) }
         arguments += ["-i", source.path]
+        // A track of a CUE sheet: only its passage of the file becomes the MP3.
+        if let cue, retro == nil {
+            let start = Double(max(0, cue.start)) / 1000
+            let length = Double(max(0, cue.end - cue.start)) / 1000
+            arguments += ["-ss", String(format: "%.3f", start), "-t", String(format: "%.3f", length)]
+        }
         arguments += timing?.output() ?? []
         arguments += ["-vn",
             "-map_metadata", "0", "-map_metadata", "0:s:a:0",
@@ -122,13 +128,14 @@ public struct Converter: Sendable {
         }
         // A format TagLib does not read (WMA, DSD…) has no tags to carry over: ffmpeg converts it
         // and the plan writes the tags of the collection track afterwards.
-        let readByTagLib = retro == nil && AudioKind.from(extension: ext) != .other
+        // A CUE track takes the tags the plan writes, not those of the whole file it comes from.
+        let readByTagLib = retro == nil && cue == nil && AudioKind.from(extension: ext) != .other
         let original = readByTagLib ? TagFile(url: source, readOnly: true) : nil
         guard original != nil || retro != nil || !readByTagLib else { throw ConversionError.unreadableSource }
         defer { original?.close() }
         guard let converted = TagFile(url: destination, readOnly: false) else { throw ConversionError.unreadableOutput }
         defer { converted.close() }
-        let expected = original?.lengthMilliseconds ?? Int(((timing?.seconds ?? 0) * 1000).rounded())
+        let expected = cue.map(\.milliseconds) ?? original?.lengthMilliseconds ?? Int(((timing?.seconds ?? 0) * 1000).rounded())
         guard converted.lengthMilliseconds > 0, expected == 0 || abs(expected - converted.lengthMilliseconds) <= 500 else {
             throw ConversionError.durationMismatch
         }

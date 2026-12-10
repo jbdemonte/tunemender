@@ -13,21 +13,43 @@ struct OpenedBatch: Sendable {
     var unplayed: String?
     /// The name of the first playlist that could not be read, was empty, or weighed more than 2 MB.
     var unreadablePlaylist: String?
+    /// The name of the first CUE sheet that could not be read or named no playable file.
+    var unreadableCue: String?
 
-    /// Develops one lot: folders are left out, playlists are replaced by the files they name.
+    /// One entry of the lot, in the order the Finder gave it.
+    private enum Input {
+        case file(URL)
+        case tracks([Track])
+    }
+
+    /// Develops one lot: folders are left out, playlists are replaced by the files they name,
+    /// and a CUE sheet by the tracks it describes.
     static func expand(_ urls: [URL]) async -> OpenedBatch {
         var batch = OpenedBatch()
-        var tracks: [URL] = []
+        var inputs: [Input] = []
+        var files: [URL] = []
+        func addFile(_ url: URL) {
+            files.append(url)
+            inputs.append(.file(url))
+        }
         for url in urls {
             // A folder holds nothing to play; an error while looking is not a reason to leave the file out.
             if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true { continue }
             switch OpenedFiles.sort(url) {
             case .track:
-                tracks.append(url)
+                addFile(url)
             case .unplayed:
                 if batch.unplayed == nil { batch.unplayed = url.pathExtension.lowercased() }
             case .other:
                 continue
+            case .cue:
+                // The sheet names files of its folder: they are read here, before the first one plays.
+                let tracks = LibraryIndex.cueTracks(at: url, covers: nil).compactMap(\.asTrack)
+                if tracks.isEmpty {
+                    if batch.unreadableCue == nil { batch.unreadableCue = url.lastPathComponent }
+                } else {
+                    inputs.append(.tracks(tracks))
+                }
             case .playlist:
                 // The size is checked before anything is read: 2 MB of text is not a playlist to wait for.
                 let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
@@ -40,7 +62,7 @@ struct OpenedBatch: Sendable {
                 for entry in listing.tracks {
                     var isDirectory: ObjCBool = false
                     if FileManager.default.fileExists(atPath: entry.path, isDirectory: &isDirectory), !isDirectory.boolValue {
-                        tracks.append(entry)
+                        addFile(entry)
                         kept += 1
                     } else {
                         batch.missing += 1
@@ -51,12 +73,28 @@ struct OpenedBatch: Sendable {
                 if kept == 0, batch.unreadablePlaylist == nil { batch.unreadablePlaylist = url.lastPathComponent }
             }
         }
-        batch.tracks = OpenedFiles.playable(tracks).flatMap { file -> [Track] in
+        // One track per file, in the order the Finder gave them; a CUE sheet already made its own.
+        var byFile: [String: Track] = [:]
+        for file in OpenedFiles.playable(files) {
+            let made: [Track]
             if RetroMusic.extensions.contains(file.pathExtension.lowercased()) {
-                return LibraryIndex.read(files: [file], covers: nil).compactMap(\.asTrack)
+                made = LibraryIndex.read(files: [file], covers: nil).compactMap(\.asTrack)
+            } else {
+                made = OpenedFiles.placeholder(file).map { [$0] } ?? []
             }
-            return OpenedFiles.placeholder(file).map { [$0] } ?? []
+            if let track = made.first { byFile[file.standardizedFileURL.path] = track }
         }
+        var result: [Track] = []
+        var seen: Set<String> = []
+        for input in inputs {
+            switch input {
+            case .file(let url):
+                let path = url.standardizedFileURL.path
+                if seen.insert(path).inserted, let track = byFile[path] { result.append(track) }
+            case .tracks(let list): result += list
+            }
+        }
+        batch.tracks = result
         return batch
     }
 

@@ -86,6 +86,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
                 <string>xspf</string>
                 <string>wpl</string>
                 <string>asx</string>
+                <string>cue</string>
             </array>
         </dict>
         <dict>

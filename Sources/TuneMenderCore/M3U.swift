@@ -10,6 +10,7 @@ public enum M3U {
         public var artist: String
         /// Length of the track in seconds; 0 when unknown.
         public var seconds: Int
+        /// The place of the track inside a multi-track file (a console song, a CUE track); nil otherwise.
         public var index: Int?
 
         public init(path: String, title: String = "", artist: String = "", seconds: Int = 0, index: Int? = nil) {

@@ -1603,6 +1603,7 @@
   "Scratch": "Škrábání",
   "Use this controller": "Použít tento kontroler",
   "Other audio formats": "Jiné zvukové formáty",
-  "%@ links ignored": "Ignorované odkazy: %@"
+  "%@ links ignored": "Ignorované odkazy: %@",
+  "This CUE sheet could not be read: %@": "Tento soubor CUE se nepodařilo přečíst: %@"
  }
 }

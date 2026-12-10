@@ -92,18 +92,20 @@ public enum Fixer {
         let targetHash = target.map(ImageInspector.sha256)
         let profile = Profile.current
         let toWrite = target == nil ? [] : album.tracks.filter { track in
-            track.kind.isWritable && profile.reads(track.kind)
+            track.cue == nil && track.kind.isWritable && profile.reads(track.kind)
                 && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
         }
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
-                             tracksToConvert: album.tracks.filter { $0.kind != .retro && !profile.reads($0.kind) })
+                             tracksToConvert: album.tracks.filter { $0.cue == nil && $0.kind != .retro && !profile.reads($0.kind) })
         plan.renumbering = Numbering.fixes(for: album).filter {
-            $0.track.kind != .retro && $0.track.kind != .other && ($0.track.kind.isWritable || !profile.reads($0.track.kind))
+            $0.track.cue == nil && $0.track.kind != .retro && $0.track.kind != .other
+                && ($0.track.kind.isWritable || !profile.reads($0.track.kind))
         }
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             plan.albumName = name
             plan.tracksToName = album.tracks.filter {
-                $0.kind != .retro && $0.kind != .other && $0.album != name && ($0.kind.isWritable || !profile.reads($0.kind))
+                $0.cue == nil && $0.kind != .retro && $0.kind != .other && $0.album != name
+                    && ($0.kind.isWritable || !profile.reads($0.kind))
             }
         }
         return plan

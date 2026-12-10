@@ -1541,6 +1541,7 @@
   "Scratch": "Grattare",
   "Use this controller": "Usa questo controllore",
   "Other audio formats": "Altri formati audio",
-  "%@ links ignored": "%@ link ignorati"
+  "%@ links ignored": "%@ link ignorati",
+  "This CUE sheet could not be read: %@": "Impossibile leggere questo file CUE: %@"
  }
 }

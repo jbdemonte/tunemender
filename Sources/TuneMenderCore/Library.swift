@@ -8,10 +8,12 @@ import UniformTypeIdentifiers
 
 /// What the index keeps about one audio file.
 public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
-    public var id: String { RetroTrack.key(path, retro?.index) }
-    public var playbackID: URL { RetroTrack.identity(url, retro?.index) }
+    public var id: String { cue.map { CueTrack.key(path, $0.index) } ?? RetroTrack.key(path, retro?.index) }
+    public var playbackID: URL { cue.map { CueTrack.identity(url, $0.index) } ?? RetroTrack.identity(url, retro?.index) }
     public var retro: RetroTrack?
-    public var playbackMilliseconds: Int { retro?.playbackMilliseconds ?? duration }
+    /// A track inside one file, named by a CUE sheet.
+    public var cue: CueTrack?
+    public var playbackMilliseconds: Int { cue?.milliseconds ?? retro?.playbackMilliseconds ?? duration }
     public var path: String
     public var size: Int64
     /// Modification date, seconds since 1970.
@@ -43,7 +45,7 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
                 album: String = "", albumArtist: String = "", trackNumber: String = "", discNumber: String = "",
                 year: String = "", compilation: Bool = false, releaseID: String = "", duration: Int = 0, bitrate: Int = 0,
                 coverHash: String = "", coverWidth: Int = 0, coverHeight: Int = 0, folderCoverHash: String = "",
-                genre: String? = "", retro: RetroTrack? = nil, needsProbe: Bool? = nil) {
+                genre: String? = "", retro: RetroTrack? = nil, cue: CueTrack? = nil, needsProbe: Bool? = nil) {
         self.path = path; self.size = size; self.modified = modified; self.title = title; self.artist = artist
         self.album = album; self.albumArtist = albumArtist; self.trackNumber = trackNumber; self.discNumber = discNumber
         self.year = year; self.compilation = compilation; self.releaseID = releaseID; self.duration = duration
@@ -51,6 +53,7 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
         self.folderCoverHash = folderCoverHash
         self.genre = genre
         self.retro = retro
+        self.cue = cue
         self.needsProbe = needsProbe
     }
 
@@ -65,7 +68,7 @@ public struct LibraryTrack: Codable, Sendable, Identifiable, Equatable {
     public static func fileBytes(_ tracks: [LibraryTrack]) -> Int64 {
         var counted = Set<String>()
         return tracks.reduce(0) { sum, track in
-            if track.retro?.index != nil && !counted.insert(track.path).inserted { return sum }
+            if (track.retro?.index != nil || track.cue != nil) && !counted.insert(track.path).inserted { return sum }
             return sum + track.size
         }
     }
@@ -485,6 +488,8 @@ public enum LibraryIndex {
                                shouldContinue: () -> Bool = { true }) -> Refresh {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
         var files: [(url: URL, size: Int64, modified: Double)] = []
+        /// CUE sheets met on the way: they name audio files of their folder.
+        var cueSheets: [URL] = []
         // The walk may give the canonical form of a path ("/private/var" for "/var").
         let prefixes = folders.flatMap { [$0.path, (try? $0.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath ?? $0.path] }
             .map { $0.hasSuffix("/") ? $0 : $0 + "/" }
@@ -506,8 +511,9 @@ public enum LibraryIndex {
             guard let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { continue }
             for case let url as URL in enumerator {
                 guard shouldContinue() else { return Refresh(tracks: known, readCount: 0, cancelled: true) }
-                guard extensions.contains(url.pathExtension.lowercased()),
-                      let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+                let candidate = url.pathExtension.lowercased()
+                guard candidate == "cue" || extensions.contains(candidate) else { continue }
+                guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
                 // The walk may answer with the canonical form of the folder ("/private/tmp" for "/tmp"): every path is
                 // kept under the folder as it was given, so that an index can be matched to its place.
                 var url = url
@@ -516,6 +522,9 @@ public enum LibraryIndex {
                     let prefix = real.hasSuffix("/") ? real : real + "/"
                     if url.path.hasPrefix(prefix) { url = URL(fileURLWithPath: given + url.path.dropFirst(prefix.count), isDirectory: false) }
                 }
+                let ext = url.pathExtension.lowercased()
+                if ext == "cue" { cueSheets.append(url); continue }
+                guard extensions.contains(ext) else { continue }
                 files.append((url, Int64(values.fileSize ?? 0), values.contentModificationDate?.timeIntervalSince1970 ?? 0))
                 if status != nil {
                     state.done = files.count
@@ -536,6 +545,20 @@ public enum LibraryIndex {
         }
         let kept = known.filter { track in unreachable.contains { isUnder(track.path, $0) } }
         let old = Dictionary(grouping: known, by: \.path)
+        // A sheet names an audio file of its folder, with its own extension or another one. The first
+        // sheet by name wins when several name the same file; sheets with one track are left alone.
+        var cueTargets: [String: (sheet: CueSheet, file: CueSheet.File)] = [:]
+        if !cueSheets.isEmpty {
+            let audioFiles = files.map(\.url)
+            for cue in cueSheets.sorted(by: { ($0.lastPathComponent.lowercased(), $0.path) < ($1.lastPathComponent.lowercased(), $1.path) }) {
+                guard let sheet = CueSheet.sheet(at: cue) else { continue }
+                for file in sheet.files where file.tracks.count >= 2 {
+                    guard let target = cueFile(named: file.name, at: cue.deletingLastPathComponent(), among: audioFiles),
+                          cueTargets[target.path] == nil else { continue }
+                    cueTargets[target.path] = (sheet, file)
+                }
+            }
+        }
         if let covers { try? FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true) }
 
         // Unchanged files come from the index; the others are read, several at a time: over a network
@@ -549,9 +572,11 @@ public enum LibraryIndex {
             let waiting = old[file.url.path]?.contains { $0.retro?.needsProbe == true || $0.needsProbe == true } ?? false
             let probeNow = old[file.url.path]?.contains { $0.retro?.needsProbe == true } == true
                 ? RetroMusic.canDecode(ext, ffmpeg: ffmpeg) : ffmpeg != nil
+            // A file that was indexed as the tracks of a sheet is read again once the sheet is gone.
+            let wasCue = old[file.url.path]?.contains { $0.cue != nil } ?? false
             if let group = old[file.url.path], let same = group.first, same.size == file.size,
                abs(same.modified - file.modified) < 1, same.genre != nil,
-               !(waiting && probeNow) {
+               !(waiting && probeNow), !(wasCue && cueTargets[file.url.path] == nil) {
                 result[index] = group
             }
             else { toRead.append(index) }
@@ -637,6 +662,8 @@ public enum LibraryIndex {
             return Refresh(tracks: tracks, readCount: readCount, cancelled: true, unreachable: (unreachable + lost).map { folders[$0].path })
         }
         tracks += kept
+        // One audio file named by a sheet with several tracks becomes those tracks, and is not kept as one.
+        tracks = cueVirtualTracks(tracks, targets: cueTargets)
         // Tracks without an embedded cover may have an image in their folder.
         var folderCovers: [String: String] = [:]
         let retroFolders = Set(tracks.lazy.filter { $0.retro != nil }.map(\.folder))
@@ -674,6 +701,83 @@ public enum LibraryIndex {
         files.flatMap { url in
             let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
             return read(url, size: Int64(values?.fileSize ?? 0), modified: values?.contentModificationDate?.timeIntervalSince1970 ?? 0, covers: covers, ffmpeg: ffmpeg)
+        }
+    }
+
+    /// The file a sheet names: the path as written, else the file of the same name with another
+    /// indexable extension (a sheet that says `.wav` for the `.flac` that is there).
+    static func cueFile(named name: String, at folder: URL, among files: [URL]) -> URL? {
+        let clean = name.replacingOccurrences(of: "\\", with: "/")
+        let wanted = URL(fileURLWithPath: clean, relativeTo: folder).standardizedFileURL
+        if let exact = files.first(where: { $0.standardizedFileURL.path == wanted.path }) { return exact }
+        let directory = wanted.deletingLastPathComponent().standardizedFileURL.path
+        let stem = wanted.deletingPathExtension().lastPathComponent.lowercased()
+        return files.first {
+            $0.deletingLastPathComponent().standardizedFileURL.path == directory
+                && $0.deletingPathExtension().lastPathComponent.lowercased() == stem
+        }
+    }
+
+    /// The tracks a sheet describes, built from what the index knows of their file. `fileDuration`
+    /// is the length of the whole file; the last track ends there.
+    static func cueTracks(base: LibraryTrack, sheet: CueSheet, file: CueSheet.File, fileDuration: Int? = nil) -> [LibraryTrack] {
+        let fileDuration = fileDuration ?? base.duration
+        return file.tracks.enumerated().map { position, item in
+            let start = max(0, item.start)
+            let end = max(start, item.end ?? max(fileDuration, start))
+            var track = base
+            track.retro = nil
+            track.cue = CueTrack(index: position + 1, start: start, end: end)
+            track.title = item.title
+            track.artist = item.performer.isEmpty ? (sheet.performer.isEmpty ? base.artist : sheet.performer) : item.performer
+            track.album = sheet.title.isEmpty ? base.album : sheet.title
+            track.albumArtist = sheet.performer.isEmpty ? base.albumArtist : sheet.performer
+            track.trackNumber = String(item.number)
+            track.year = sheet.date
+            if !sheet.genre.isEmpty { track.genre = sheet.genre }
+            track.duration = max(0, end - start)
+            return track
+        }
+    }
+
+    /// The tracks of a sheet, each file read as the collection reads it. Used for a sheet opened
+    /// from the Finder: no collection has indexed its file beforehand.
+    public static func cueTracks(at cue: URL, covers: URL? = coverDirectory, ffmpeg: URL? = RetroMusic.decoder) -> [LibraryTrack] {
+        guard let sheet = CueSheet.sheet(at: cue) else { return [] }
+        let folder = cue.deletingLastPathComponent()
+        let resolved: [(file: CueSheet.File, url: URL)] = sheet.files.filter { !$0.tracks.isEmpty }.compactMap { file in
+            let clean = file.name.replacingOccurrences(of: "\\", with: "/")
+            let url = URL(fileURLWithPath: clean, relativeTo: folder).standardizedFileURL
+            if FileManager.default.fileExists(atPath: url.path) { return (file, url) }
+            let stem = url.deletingPathExtension().lastPathComponent.lowercased()
+            let directory = url.deletingLastPathComponent()
+            let siblings = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isRegularFileKey])) ?? []
+            guard let found = siblings.first(where: {
+                extensions.contains($0.pathExtension.lowercased())
+                    && $0.deletingPathExtension().lastPathComponent.lowercased() == stem
+            }) else { return nil }
+            return (file, found)
+        }
+        let bases = Dictionary(grouping: read(files: resolved.map(\.url), covers: covers, ffmpeg: ffmpeg), by: \.path)
+        var result: [LibraryTrack] = []
+        for entry in resolved {
+            guard let base = bases[entry.url.path]?.first else { continue }
+            result += cueTracks(base: base, sheet: sheet, file: entry.file)
+        }
+        return result
+    }
+
+    private static func cueVirtualTracks(_ tracks: [LibraryTrack], targets: [String: (sheet: CueSheet, file: CueSheet.File)]) -> [LibraryTrack] {
+        guard !targets.isEmpty else { return tracks }
+        let groups = Dictionary(grouping: tracks, by: \.path)
+        var replaced = Set<String>()
+        return tracks.flatMap { track -> [LibraryTrack] in
+            guard let target = targets[track.path] else { return [track] }
+            guard replaced.insert(track.path).inserted else { return [] }
+            // A file already described by its sheet keeps the end of its last track.
+            let group = groups[track.path] ?? [track]
+            let duration = group.map { $0.cue?.end ?? $0.duration }.max() ?? track.duration
+            return cueTracks(base: track, sheet: target.sheet, file: target.file, fileDuration: duration)
         }
     }
 
@@ -894,7 +998,8 @@ public enum LibrarySender {
                     plan.unconvertible.append(track.url)
                     continue
                 }
-                var needsConversion = !profile.reads(kind)
+                // A track of a CUE sheet is a passage of a file: it always becomes an MP3 of its own.
+                var needsConversion = track.cue != nil || !profile.reads(kind)
                 if needsConversion && !converterAvailable { plan.unconvertible.append(track.url); continue }
                 if converterAvailable, kind == .mp3, profile.shrinks(track.bitrate) { needsConversion = true }
 
@@ -924,7 +1029,7 @@ public enum LibrarySender {
                     continue
                 }
                 // A converted file takes the room of its MP3, not of its source (a WAV is huge).
-                if needsConversion, kind == .other {
+                if needsConversion, kind == .other || track.cue != nil {
                     plan.totalBytes += Int64(Double(track.duration) / 1000 * Double(Profile.current.audioQuality.kbps) * 125) + 150_000
                 } else {
                     plan.totalBytes += track.retro?.estimatedMP3Bytes ?? track.size
@@ -932,6 +1037,7 @@ public enum LibrarySender {
                 var item = ImportPlan.Item(source: track.url, destinationFolder: folder, destinationName: name,
                                            needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder, isDirectory: true))
                 item.retro = track.retro
+                item.cue = track.cue
                 item.fill["TITLE"] = title
                 item.fill["TRACKNUMBER"] = String(position.number)
                 if multi { item.fill["DISCNUMBER"] = String(position.disc) }
@@ -956,7 +1062,7 @@ extension LibraryTrack {
     /// The same file as the player and the card views know tracks. Nil for a format the app does not handle.
     public var asTrack: Track? {
         guard let kind else { return nil }
-        return Track(retro: retro, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
+        return Track(retro: retro, cue: cue, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                      trackNumber: trackNumber, year: year, sampleRate: 0, lengthMilliseconds: duration,
                      bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [],
                      playOnly: kind == .retro || kind == .other)

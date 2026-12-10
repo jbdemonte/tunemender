@@ -130,7 +130,7 @@ final class Playlists: ObservableObject {
         // The player plays it, so the file is there: the line is playable before the check of the files.
         if index()[track.trackKey] == nil { outside.insert(track.url.path) }
         toggleFavorite(PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
-                                     album: track.album, duration: track.lengthMilliseconds, retro: track.retro))
+                                     album: track.album, duration: track.lengthMilliseconds, retro: track.retro, cue: track.cue))
     }
 
     private func toggleFavorite(_ entry: PlaylistEntry) {
@@ -143,7 +143,7 @@ final class Playlists: ObservableObject {
         // The player plays it, so the file is there: the line is playable before the check of the files.
         if index()[track.trackKey] == nil { outside.insert(track.url.path) }
         let entry = PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
-                                  album: track.album, duration: track.lengthMilliseconds, retro: track.retro)
+                                  album: track.album, duration: track.lengthMilliseconds, retro: track.retro, cue: track.cue)
         updateListening { $0.played(entry, at: Date()) }
     }
 
@@ -261,7 +261,7 @@ final class Playlists: ObservableObject {
         if let there = collection[entry.trackKey] { return there }
         if outside.contains(entry.path) {
             return LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
-                                album: entry.album, duration: entry.duration, retro: entry.retro)
+                                album: entry.album, duration: entry.duration, retro: entry.retro, cue: entry.cue)
         }
         // A miss is remembered too: the search over the whole collection is not made again at each drawing.
         if let found = resolved[entry.id] { return found }
@@ -299,7 +299,8 @@ final class Playlists: ObservableObject {
         guard let model else { return }
         let items = tracks(of: list).map { track in
             M3U.Item(path: track.path, title: track.title, artist: track.artist,
-                     seconds: Int((Double(track.playbackMilliseconds) / 1000).rounded()), index: track.retro?.index)
+                     seconds: Int((Double(track.playbackMilliseconds) / 1000).rounded()),
+                     index: track.cue?.index ?? track.retro?.index)
         }
         let text = M3U.text(items, savedIn: url.deletingLastPathComponent())
         // The disk is asked behind the window: a slow drive must not freeze the list.
@@ -362,7 +363,7 @@ final class Playlists: ObservableObject {
                 byFile = Dictionary(grouping: library?.tracks ?? []) { $0.path.precomposedStringWithCanonicalMapping }
             }
             if let group = byFile?[path.precomposedStringWithCanonicalMapping] {
-                found += group.sorted { ($0.retro?.index ?? 0) < ($1.retro?.index ?? 0) }
+                found += group.sorted { ($0.cue?.index ?? $0.retro?.index ?? 0) < ($1.cue?.index ?? $1.retro?.index ?? 0) }
             } else { missing += 1 }
         }
         guard !found.isEmpty else {
@@ -381,7 +382,7 @@ final class Playlists: ObservableObject {
     /// extension, as one opened from the Finder: the formats the collection does not keep play too.
     func playerTrack(_ entry: PlaylistEntry) -> Track? {
         guard let found = track(entry) else { return nil }
-        if found.retro != nil || index()[found.id] != nil { return found.asTrack }
+        if found.retro != nil || found.cue != nil || index()[found.id] != nil { return found.asTrack }
         guard let placeholder = OpenedFiles.placeholder(found.url) else { return nil }
         return OpenedFiles.enriched(placeholder, title: entry.title, artist: entry.artist, album: entry.album,
                                     lengthMilliseconds: entry.duration, fileSize: nil)
@@ -634,7 +635,8 @@ struct FavoriteButton: View {
 
     init(track: Track?, side: CGFloat = 28) {
         self.init(entry: track.map {
-            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds, retro: $0.retro)
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds,
+                          retro: $0.retro, cue: $0.cue)
         }, playing: track, side: side, given: nil)
     }
 
@@ -649,7 +651,8 @@ struct FavoriteButton: View {
 
     init(playlists: Playlists, track: Track?, side: CGFloat = 28) {
         self.init(entry: track.map {
-            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds, retro: $0.retro)
+            PlaylistEntry(path: $0.url.path, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.lengthMilliseconds,
+                          retro: $0.retro, cue: $0.cue)
         }, playing: track, side: side, given: playlists)
     }
 
@@ -705,7 +708,7 @@ private struct FavoriteHeart: View {
             if let playing { playlists.toggleFavorite(playing); return }
             guard let entry else { return }
             playlists.toggleFavorite(LibraryTrack(path: entry.path, title: entry.title, artist: entry.artist,
-                                                  album: entry.album, duration: entry.duration, retro: entry.retro))
+                                                  album: entry.album, duration: entry.duration, retro: entry.retro, cue: entry.cue))
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .font(.system(size: 13, weight: .semibold))
@@ -1050,7 +1053,7 @@ struct PlaylistPage: View {
                     Button(favorite ? L("Remove from favorites") : L("Add to favorites")) {
                         playlists.toggleFavorite(track ?? LibraryTrack(path: entry.path, title: entry.title,
                                                                       artist: entry.artist, album: entry.album,
-                                                                      duration: entry.duration, retro: entry.retro))
+                                                                      duration: entry.duration, retro: entry.retro, cue: entry.cue))
                     }
                 }
                 if let track {

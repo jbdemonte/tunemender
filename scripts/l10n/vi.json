@@ -1510,6 +1510,7 @@
   "Scratch": "Cào",
   "Use this controller": "Dùng bộ điều khiển này",
   "Other audio formats": "Định dạng âm thanh khác",
-  "%@ links ignored": "Đã bỏ qua %@ liên kết"
+  "%@ links ignored": "Đã bỏ qua %@ liên kết",
+  "This CUE sheet could not be read: %@": "Không đọc được tệp CUE này: %@"
  }
 }

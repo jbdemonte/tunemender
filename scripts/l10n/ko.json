@@ -1510,6 +1510,7 @@
   "Scratch": "스크래치",
   "Use this controller": "이 컨트롤러 사용",
   "Other audio formats": "기타 오디오 포맷",
-  "%@ links ignored": "링크 %@개 무시됨"
+  "%@ links ignored": "링크 %@개 무시됨",
+  "This CUE sheet could not be read: %@": "이 CUE 시트를 읽을 수 없습니다: %@"
  }
 }

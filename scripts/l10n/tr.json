@@ -1541,6 +1541,7 @@
   "Scratch": "Kazıma",
   "Use this controller": "Bu denetleyiciyi kullan",
   "Other audio formats": "Diğer ses biçimleri",
-  "%@ links ignored": "%@ bağlantı yok sayıldı"
+  "%@ links ignored": "%@ bağlantı yok sayıldı",
+  "This CUE sheet could not be read: %@": "Bu CUE dosyası okunamadı: %@"
  }
 }

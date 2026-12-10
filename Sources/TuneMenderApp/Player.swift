@@ -175,7 +175,7 @@ final class Player: NSObject, ObservableObject {
         let sounding = audio.soundingDevice(in: outputs)
         guard sounding != wanted else { return }
         let keptLoop = loop
-        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: currentTime, silent: true)
         loop = keptLoop
         if keptLoop.end != nil { dropUpcoming() }
     }
@@ -184,7 +184,7 @@ final class Player: NSObject, ObservableObject {
     func engineChanged() {
         guard let audio, queue.indices.contains(index) else { return }
         let keptLoop = loop
-        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: audio.currentTime, silent: true)
+        start(at: index, playing: isPlaying || (isLoading && wantsPlayback), resumingAt: currentTime, silent: true)
         loop = keptLoop
         if keptLoop.end != nil { dropUpcoming() }
     }
@@ -278,7 +278,7 @@ final class Player: NSObject, ObservableObject {
         wantsPlayback = false
         dropNeighbours()
         audio.pause()
-        position = audio.currentTime
+        position = currentTime
         isPlaying = false
         timer?.invalidate()
         timer = nil
@@ -329,8 +329,20 @@ final class Player: NSObject, ObservableObject {
     let visual = Visual()
     /// The sources ffmpeg feeds for the tracks macOS cannot decode.
     let piped = Piped()
-    /// Where the track is at this very instant; `position` follows it twice a second.
-    var currentTime: Double { audio?.currentTime ?? 0 }
+    /// Where the track is at this very instant, from its own beginning; `position` follows it four
+    /// times a second. A track of a CUE sheet starts partway into its file.
+    var currentTime: Double { max(0, (audio?.currentTime ?? 0) - cueStart) }
+    /// Where the track being played starts in its file, in seconds. 0 outside a CUE track.
+    private var cueStart: Double { Double(current?.cue?.start ?? 0) / 1000 }
+    /// Where the track being played ends in its file, in seconds.
+    private var cueEnd: Double? { current?.cue.map { Double($0.end) / 1000 } }
+    /// The end of the track being played in its file: the end of the CUE track, else the end of the file.
+    private var trackEnd: Double { cueEnd ?? audio?.duration ?? 0 }
+    /// The next track is the next passage of the same file: the file must not be loaded again.
+    private func isNextCueTrack(_ current: Track, _ next: Track) -> Bool {
+        guard let cue = current.cue, let following = next.cue else { return false }
+        return next.url == current.url && following.index == cue.index + 1
+    }
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
     /// « suivant » and « précédent » start at once even from a network share.
     private var loaded: [URL: Data] = [:]
@@ -494,7 +506,7 @@ final class Player: NSObject, ObservableObject {
                 if !visual.picker { visual.step(code == 123 ? -1 : 1) }
             } else if code == 123 { previous() } else if hasNext { next() }
         } else {
-            seek(to: (audio?.currentTime ?? 0) + (code == 123 ? -Player.step : Player.step))
+            seek(to: currentTime + (code == 123 ? -Player.step : Player.step))
         }
         return true
     }
@@ -737,7 +749,7 @@ final class Player: NSObject, ObservableObject {
         albumName = found?.album ?? current.album
         let folder = current.url.deletingLastPathComponent()
         cover = found?.cover ?? AppModel.current?.thumbnails[folder]
-        if cover == nil, current.retro != nil, finderURLs.contains(current.url) {
+        if cover == nil, current.retro != nil || current.cue != nil, finderURLs.contains(current.url) {
             Task {
                 let image = await Task.detached(priority: .utility) {
                     Fixer.folderImage(in: folder, anyPNG: true).flatMap { try? Data(contentsOf: $0) }
@@ -824,6 +836,8 @@ final class Player: NSObject, ObservableObject {
         isPlaying = false
         let track = queue[newIndex]
         let url = track.url
+        // A CUE track has a length of its own, known before its file is read.
+        if let cue = track.cue { duration = Double(cue.milliseconds) / 1000 }
         readLyrics(url)
         if !Player.canPlay(track) {
             if playing { error = L("This track needs an ffmpeg build that can decode its format.") }
@@ -988,7 +1002,8 @@ final class Player: NSObject, ObservableObject {
         if let ready {
             // A source fed by ffmpeg is always played by the engine: no other player reads a pipe.
             let track = queue.first { $0.url == url }
-            let length = ready.duration > 0 ? ready.duration : Double(track?.lengthMilliseconds ?? 0) / 1000
+            let length = ready.duration > 0 ? ready.duration
+                : track?.cue.map { Double($0.end) / 1000 } ?? Double(track?.lengthMilliseconds ?? 0) / 1000
             voice = try EngineVoice(source: ready.source, duration: length)
         } else if Player.usesEngine, let byEngine = try? EngineVoice(url: url, data: data) {
             // The engine of TuneMender when it is asked for; a file it cannot take keeps the old player.
@@ -1024,7 +1039,8 @@ final class Player: NSObject, ObservableObject {
         countedListen = false
         audio = player
         audioGain = gain
-        duration = player.duration
+        // A CUE track is shown with its own length, not with the length of the file it comes from.
+        duration = current?.cue.map { Double($0.milliseconds) / 1000 } ?? player.duration
         position = 0
         // The place kept from the last launch, once the track is ready: the same move as a scrub.
         if let seconds = pendingSeek {
@@ -1055,15 +1071,21 @@ final class Player: NSObject, ObservableObject {
               queue.indices.contains(index), loop.end == nil else { return }
         // The track is counted in its own time; at another speed it gives the clock less or more.
         let speed = audio is EngineVoice ? max(shaping.speed, 0.5) : 1
-        let left = (audio.duration - audio.currentTime) / speed
+        // A CUE track ends before its file may: the next one comes at the end of the passage.
+        let end = trackEnd
+        let left = (end - audio.currentTime) / speed
         var fade = Player.fade
         guard let next = successor, next.id != lineup.currentID else { return }
         let target = next.index
         let track = queue[target]
         let url = track.url
+        // The next passage of the same file is not loaded again: the file goes on (see `followCue`).
+        guard !isNextCueTrack(queue[index], track) else { return }
         // Inside an album the tracks follow each other as on the record, unless asked otherwise.
         if !Player.fadesInAlbum, url.deletingLastPathComponent() == queue[index].url.deletingLastPathComponent() { fade = 0 }
-        if audio.duration / speed < fade * 3 { fade = 0 }
+        // A passage of a CUE sheet is played to its end: no fade starts the next file before it.
+        if queue[index].cue != nil { fade = 0 }
+        if (end - cueStart) / speed < fade * 3 { fade = 0 }
         guard left <= max(fade, 0.8), left > 0.05 else { return }
         // The next track is decoded as it plays when macOS cannot read it itself.
         var ready: (source: PipedSource, duration: Double)?
@@ -1093,6 +1115,8 @@ final class Player: NSObject, ObservableObject {
             ready?.source.close()
             return
         }
+        // The next track begins at its own place in the file, which a CUE sheet may put after 0.
+        if let start = track.cue.map({ Double($0.start) / 1000 }), start > 0 { player.currentTime = start }
         // The card went away while the next track was being made: the player was paused, and this
         // track waits with it.
         guard isPlaying else {
@@ -1116,8 +1140,8 @@ final class Player: NSObject, ObservableObject {
         } else {
             player.prepareToPlay()
             // On the engine the end of this track is known to the sample; otherwise to what the clock says.
-            let end = (player is EngineVoice ? (audio as? EngineVoice)?.endTime : nil) ?? player.deviceCurrentTime + left
-            guard player.play(atTime: end) else { return }
+            let startsAt = (player is EngineVoice ? (audio as? EngineVoice)?.endTime : nil) ?? player.deviceCurrentTime + left
+            guard player.play(atTime: startsAt) else { return }
             upcoming = (player, next.id, url, data, reading, gain)
             if uncorrected { readGainLater(url, player: player) }
         }
@@ -1130,13 +1154,16 @@ final class Player: NSObject, ObservableObject {
         do {
             let player = try make(source ?? url, data: data, piped: ready, gain: gain)
             // A place to come back to is taken before the first sound: the start of the track is
-            // not heard for an instant on the way there.
+            // not heard for an instant on the way there. A CUE track begins partway into its file.
+            let start = Double(current?.cue?.start ?? 0) / 1000
+            let end = current?.cue.map { Double($0.end) / 1000 } ?? player.duration
             let resumed = pendingSeek
             pendingSeek = nil
-            if let resumed { player.currentTime = min(max(resumed, 0), max(player.duration - 0.2, 0)) }
+            let target = min(max(start + (resumed ?? 0), start), max(end - 0.2, start))
+            if resumed != nil || target > 0 { player.currentTime = target }
             guard wantsPlayback ? player.play() : player.prepareToPlay() else { throw CocoaError(.fileReadCorruptFile) }
             adopt(player, url, data: data, audio: source, gain: gain, playing: wantsPlayback)
-            if resumed != nil { position = player.currentTime }
+            if resumed != nil { position = max(0, player.currentTime - start) }
             // Nothing was read yet: the track starts at full volume and settles once its tags are read.
             if Player.evensVolume, gains[url] == nil { readGainLater(url, player: player) }
         } catch {
@@ -1316,7 +1343,7 @@ final class Player: NSObject, ObservableObject {
         sleep = nil
         if let audio {
             audio.pause()
-            position = audio.currentTime
+            position = currentTime
         }
         isPlaying = false
         timer?.invalidate()
@@ -1328,7 +1355,7 @@ final class Player: NSObject, ObservableObject {
 
     /// A, then B, then nothing: the passage to play again. A B less than a second after A is refused.
     func markLoop() {
-        let place = audio?.currentTime ?? position
+        let place = currentTime
         if loop.start == nil {
             loop = (place, nil)
         } else if loop.end == nil {
@@ -1355,7 +1382,7 @@ final class Player: NSObject, ObservableObject {
     /// Back to A when the reading reaches B, in the clock of the track.
     private func keepLoop() {
         guard let start = loop.start, let end = loop.end else { return }
-        guard (audio?.currentTime ?? position) >= end else { return }
+        guard currentTime >= end else { return }
         jump(to: start, clearsLoop: false)
     }
 
@@ -1372,7 +1399,7 @@ final class Player: NSObject, ObservableObject {
         dropNeighbours()
         if audio.isPlaying {
             audio.pause()
-            position = audio.currentTime
+            position = currentTime
         } else {
             audio.play()
         }
@@ -1408,7 +1435,7 @@ final class Player: NSObject, ObservableObject {
     /// Back to the start of the track, or to the previous one in its first three seconds.
     func previous() {
         guard let audio else { return }
-        if audio.currentTime > 3 { seek(to: 0); return }
+        if currentTime > 3 { seek(to: 0); return }
         guard let target = lineup.order.previous(before: index, playable: { Player.canPlay(queue[$0]) }) else { seek(to: 0); return }
         start(at: target)
     }
@@ -1421,12 +1448,14 @@ final class Player: NSObject, ObservableObject {
     /// from B does not.
     private func jump(to seconds: Double, clearsLoop: Bool) {
         upcoming?.player.stop(); upcoming = nil
-        let target = min(max(seconds, 0), max(duration - 0.2, 0))
+        // A CUE track is a passage of its file: its own bounds are the ones that count.
+        let length = cueEnd.map { $0 - cueStart } ?? duration
+        let target = min(max(seconds, 0), max(length - 0.2, 0))
         if clearsLoop, let start = loop.start, let end = loop.end, target < start || target > end {
             clearLoop()
         }
-        audio?.currentTime = target
-        position = audio?.currentTime ?? 0
+        audio?.currentTime = cueStart + target
+        position = audio.map { max(0, $0.currentTime - cueStart) } ?? 0
     }
 
     /// Stops only when one of the files queued is about to be rewritten or deleted: the rest plays on.
@@ -1450,7 +1479,7 @@ final class Player: NSObject, ObservableObject {
         guard let audio, audio.isPlaying else { return }
         dropNeighbours()
         audio.pause()
-        position = audio.currentTime
+        position = currentTime
         isPlaying = false
         timer?.invalidate(); timer = nil
         clearSleep()
@@ -1503,7 +1532,9 @@ final class Player: NSObject, ObservableObject {
                 // Counted from what is played, not from the position: moving in the track counts nothing.
                 self.countListenTick()
                 guard !self.isScrubbing else { return }
-                self.position = audio.currentTime
+                // A CUE track ends before its file: the next passage takes over without a blank.
+                self.followCue()
+                self.position = self.currentTime
                 self.keepLoop()
                 self.tickSleep()
                 self.handOver()
@@ -1533,12 +1564,86 @@ final class Player: NSObject, ObservableObject {
     /// is dragged or the music paused, where the slider says.
     func liveFraction(dragging: Bool) -> Double {
         guard duration > 0 else { return 0 }
-        let seconds = dragging || isScrubbing || !isPlaying ? position : (audio?.currentTime ?? position)
+        let seconds = dragging || isScrubbing || !isPlaying ? position : currentTime
         return min(max(seconds / duration, 0), 1)
     }
 
     /// True while the user drags the slider: the timer then leaves the position alone.
     var isScrubbing = false
+
+    /// The track being played is a passage of a file: when that passage ends, the next passage of
+    /// the same file takes over without loading anything, or the next track comes in as usual.
+    private func followCue() {
+        guard let audio, let track = current, let cue = track.cue else { return }
+        let end = Double(cue.end) / 1000
+        guard audio.currentTime >= end - 0.02 else { return }
+        // A track of another file was set to start at this very instant: it takes over.
+        if upcoming != nil, takeUpcoming(stoppingOld: true) { return }
+        if isPlaying, !stopsAfterTrack, again != .one, loop.end == nil,
+           let next = successor, isNextCueTrack(track, queue[next.index]) {
+            advanceCue(to: next)
+            return
+        }
+        // The file itself ends here: the ordinary end of the file takes over.
+        guard audio.duration - end > 0.05 else { return }
+        if loop.end != nil { return }
+        if stopsAfterTrack {
+            dropNeighbours()
+            stopsAfterTrack = false
+            clearSleep()
+            if let next = successor {
+                lineup.advance(to: next)
+                start(at: next.index, playing: false)
+            } else {
+                stop()
+            }
+        } else if again == .one {
+            start(at: index)
+        } else if let next = successor {
+            lineup.advance(to: next)
+            start(at: next.index)
+        } else {
+            stop()
+        }
+    }
+
+    /// The next passage of the same file: the sound goes on, only the track shown changes.
+    private func advanceCue(to next: PlayQueue.Next) {
+        guard queue.indices.contains(next.index) else { return }
+        lineup.advance(to: next)
+        // Another track is another passage.
+        clearLoop()
+        heardSeconds = 0
+        countedListen = false
+        let track = queue[next.index]
+        duration = track.cue.map { Double($0.milliseconds) / 1000 } ?? duration
+        position = 0
+        refreshAlbum()
+        // The next track after this passage, and the one to prepare for its end.
+        updateSuccessor()
+    }
+
+    /// The player set to start at the end of this track takes over. True when it did.
+    @discardableResult
+    private func takeUpcoming(stoppingOld: Bool) -> Bool {
+        guard let ready = upcoming else { return false }
+        upcoming = nil
+        if again != .one, let next = successor, next.id == ready.id {
+            lineup.advance(to: next)
+            // Another track is another passage.
+            clearLoop()
+            if stoppingOld {
+                audio?.stop()
+                audio = nil
+            }
+            refreshAlbum()
+            request += 1
+            adopt(ready.player, ready.url, data: ready.data, audio: ready.audio, gain: ready.gain)
+            return true
+        }
+        ready.player.stop()
+        return false
+    }
 
     /// The track reached its end by itself: the next one comes in, or it starts again.
     private func finished(_ voice: PlayerVoice) {
@@ -1558,20 +1663,7 @@ final class Player: NSObject, ObservableObject {
             return
         }
         // The next track was set to start at this very instant: it is already sounding.
-        if let ready = upcoming {
-            upcoming = nil
-            if again != .one, let next = successor, next.id == ready.id {
-                lineup.advance(to: next)
-                // Another track is another passage.
-                clearLoop()
-                audio = nil
-                refreshAlbum()
-                request += 1
-                adopt(ready.player, ready.url, data: ready.data, audio: ready.audio, gain: ready.gain)
-                return
-            }
-            ready.player.stop()
-        }
+        if takeUpcoming(stoppingOld: false) { return }
         // One track again and again: only a press on « next » leaves it.
         if again == .one { start(at: index) } else { next() }
     }

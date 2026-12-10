@@ -1603,6 +1603,7 @@
   "Scratch": "Царапание",
   "Use this controller": "Использовать этот контроллер",
   "Other audio formats": "Другие аудиоформаты",
-  "%@ links ignored": "Пропущено ссылок: %@"
+  "%@ links ignored": "Пропущено ссылок: %@",
+  "This CUE sheet could not be read: %@": "Не удалось прочитать этот CUE-файл: %@"
  }
 }

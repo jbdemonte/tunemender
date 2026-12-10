@@ -1510,6 +1510,7 @@
   "Scratch": "搓碟",
   "Use this controller": "使用此控制器",
   "Other audio formats": "其他音訊格式",
-  "%@ links ignored": "已忽略 %@ 個連結"
+  "%@ links ignored": "已忽略 %@ 個連結",
+  "This CUE sheet could not be read: %@": "無法讀取這個 CUE 檔案：%@"
  }
 }

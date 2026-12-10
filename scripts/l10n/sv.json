@@ -1541,6 +1541,7 @@
   "Scratch": "Skrapa",
   "Use this controller": "Använd den här styrenheten",
   "Other audio formats": "Andra ljudformat",
-  "%@ links ignored": "%@ länkar ignorerade"
+  "%@ links ignored": "%@ länkar ignorerade",
+  "This CUE sheet could not be read: %@": "Det här CUE-bladet kunde inte läsas: %@"
  }
 }

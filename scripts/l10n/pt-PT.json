@@ -1541,6 +1541,7 @@
   "Scratch": "Raspar",
   "Use this controller": "Usar este controlador",
   "Other audio formats": "Outros formatos de áudio",
-  "%@ links ignored": "%@ ligações ignoradas"
+  "%@ links ignored": "%@ ligações ignoradas",
+  "This CUE sheet could not be read: %@": "Não foi possível ler esta folha CUE: %@"
  }
 }

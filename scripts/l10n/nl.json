@@ -1541,6 +1541,7 @@
   "Scratch": "Krassen",
   "Use this controller": "Deze regelaar gebruiken",
   "Other audio formats": "Andere audioformaten",
-  "%@ links ignored": "%@ links genegeerd"
+  "%@ links ignored": "%@ links genegeerd",
+  "This CUE sheet could not be read: %@": "Dit CUE-bestand kon niet worden gelezen: %@"
  }
 }

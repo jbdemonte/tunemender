@@ -1541,6 +1541,7 @@
   "Scratch": "Skrab",
   "Use this controller": "Brug denne styreenhed",
   "Other audio formats": "Andre lydformater",
-  "%@ links ignored": "%@ links ignoreret"
+  "%@ links ignored": "%@ links ignoreret",
+  "This CUE sheet could not be read: %@": "Dette CUE-ark kunne ikke læses: %@"
  }
 }

@@ -1541,6 +1541,7 @@
   "Scratch": "Kratzen",
   "Use this controller": "Dieses Steuergerät verwenden",
   "Other audio formats": "Andere Audioformate",
-  "%@ links ignored": "%@ Links ignoriert"
+  "%@ links ignored": "%@ Links ignoriert",
+  "This CUE sheet could not be read: %@": "Dieses CUE-Sheet konnte nicht gelesen werden: %@"
  }
 }

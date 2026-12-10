@@ -1572,6 +1572,7 @@
   "Scratch": "Zgâriere",
   "Use this controller": "Folosește acest controler",
   "Other audio formats": "Alte formate audio",
-  "%@ links ignored": "%@ linkuri ignorate"
+  "%@ links ignored": "%@ linkuri ignorate",
+  "This CUE sheet could not be read: %@": "Această foaie CUE nu a putut fi citită: %@"
  }
 }

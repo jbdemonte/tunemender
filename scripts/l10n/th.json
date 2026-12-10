@@ -1510,6 +1510,7 @@
   "Scratch": "ขูด",
   "Use this controller": "ใช้คอนโทรลเลอร์นี้",
   "Other audio formats": "รูปแบบเสียงอื่น ๆ",
-  "%@ links ignored": "ข้ามลิงก์ %@ รายการ"
+  "%@ links ignored": "ข้ามลิงก์ %@ รายการ",
+  "This CUE sheet could not be read: %@": "อ่านไฟล์ CUE นี้ไม่ได้: %@"
  }
 }

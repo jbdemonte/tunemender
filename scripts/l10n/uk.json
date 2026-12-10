@@ -1603,6 +1603,7 @@
   "Scratch": "Дряпання",
   "Use this controller": "Використовувати цей контролер",
   "Other audio formats": "Інші аудіоформати",
-  "%@ links ignored": "Пропущено посилань: %@"
+  "%@ links ignored": "Пропущено посилань: %@",
+  "This CUE sheet could not be read: %@": "Не вдалося прочитати цей CUE-файл: %@"
  }
 }

@@ -171,8 +171,8 @@ final class PipedSourceTests: XCTestCase {
         PlayQueue.decodesOgg = true
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.wma")), .track)
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.opus")), .track)
-        // A cue sheet is not played yet; a playlist is read, never played.
-        XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.cue")), .unplayed)
+        // A CUE sheet names tracks to play; a playlist is read, never played.
+        XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.cue")), .cue)
         XCTAssertEqual(OpenedFiles.sort(URL(fileURLWithPath: "/music/a.xspf")), .playlist)
 
         let wma = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/a.wma")))

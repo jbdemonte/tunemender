@@ -77,6 +77,20 @@ final class PlaylistTests: XCTestCase {
         XCTAssertEqual(store.playlists.map(\.name), ["L 2"])
     }
 
+    func testACueEntryKeepsItsPlaceInTheFile() throws {
+        let cue = CueTrack(index: 2, start: 60_000, end: 90_000)
+        let track = LibraryTrack(path: "/m/a.flac", title: "Two", artist: "A", album: "B", duration: 30_000, cue: cue)
+        let entry = PlaylistEntry(track)
+        XCTAssertEqual(entry.cue, cue)
+        XCTAssertEqual(entry.trackKey, track.id)
+        XCTAssertEqual(entry.playbackMilliseconds, 30_000)
+        let back = try JSONDecoder().decode(PlaylistEntry.self, from: JSONEncoder().encode(entry))
+        XCTAssertEqual(back, entry)
+        // A file found again under another name is the same passage of the same file.
+        XCTAssertEqual(PlaylistStore.resolve(entry, byPath: [:], all: [track])?.id, track.id)
+        XCTAssertNil(PlaylistStore.resolve(entry, byPath: [:], all: []))
+    }
+
     func testAMovedFileIsFoundByWhatItSaysAndAMissingOneIsKept() {
         let entry = PlaylistEntry(track("/old/one.mp3", "One"))
         let moved = track("/new/01 One.mp3", "One", duration: 200_900)

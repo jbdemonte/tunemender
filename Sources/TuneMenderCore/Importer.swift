@@ -10,6 +10,8 @@ public struct ImportPlan: Sendable {
         /// Folder the file was found in, searched for a cover image if the files carry none.
         public let originFolder: URL
         public var retro: RetroTrack?
+        /// The passage of a file a CUE sheet names, when this item is one of its tracks.
+        public var cue: CueTrack?
         /// Tags written in the copy when it has none: the source is never touched.
         public var fill: [String: String] = [:]
         /// Tags the copy must carry, written when they differ.
@@ -200,7 +202,7 @@ public enum Importer {
         defer { try? FileManager.default.removeItem(at: staged) }
         if item.needsConversion {
             guard let converter else { throw Fixer.WriteError(Converter.installHint) }
-            try converter.convertToMP3(source: item.source, destination: staged, cover: cover, retro: item.retro)
+            try converter.convertToMP3(source: item.source, destination: staged, cover: cover, retro: item.retro, cue: item.cue)
         } else {
             try FileManager.default.copyItem(at: item.source, to: staged)
             if let cover {

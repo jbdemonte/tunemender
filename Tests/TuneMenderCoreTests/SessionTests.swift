@@ -165,6 +165,23 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(start(170), 170)
     }
 
+    func testACueTrackKeepsItsPassageAndItsOwnLength() throws {
+        let scratch = Scratch()
+        let cue = CueTrack(index: 2, start: 60_000, end: 90_000)
+        let passage = Track(retro: nil, cue: cue, url: URL(fileURLWithPath: "/music/Album.flac"), kind: .flac,
+                            title: "Two", artist: "A", album: "Album", albumArtist: "A", trackNumber: "2",
+                            year: "", sampleRate: 44_100, lengthMilliseconds: 30_000, bitrate: 0, fileSize: 1,
+                            flacHasID3v2: false, pictures: [])
+        let folder = scratch.folder("data"), file = Session.file(in: folder)
+        try session([passage], index: 0, position: 20).save(to: file)
+        let loaded = try XCTUnwrap(Session.load(from: file))
+        XCTAssertEqual(loaded.tracks.first?.cue, cue)
+        XCTAssertEqual(loaded.position, 20)
+        // The length of the passage is the one that clamps, not the length of its file.
+        XCTAssertEqual(session([passage], index: 0, position: 28).position, 0)
+        XCTAssertEqual(session([passage], index: 0, position: 12).position, 12)
+    }
+
     func testAnUnknownLengthKeepsNoPosition() {
         let unknown = track("a", lengthMilliseconds: 0)
         XCTAssertEqual(session([unknown], index: 0, position: 42).position, 0)

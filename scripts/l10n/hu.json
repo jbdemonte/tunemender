@@ -1541,6 +1541,7 @@
   "Scratch": "Kaparás",
   "Use this controller": "Ennek a vezérlőnek a használata",
   "Other audio formats": "Egyéb hangformátumok",
-  "%@ links ignored": "%@ hivatkozás kihagyva"
+  "%@ links ignored": "%@ hivatkozás kihagyva",
+  "This CUE sheet could not be read: %@": "Ezt a CUE-lapot nem sikerült beolvasni: %@"
  }
 }

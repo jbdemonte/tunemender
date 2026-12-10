@@ -1541,6 +1541,7 @@
   "Scratch": "Raapiminen",
   "Use this controller": "Käytä tätä ohjainta",
   "Other audio formats": "Muut äänimuodot",
-  "%@ links ignored": "%@ linkkiä ohitettu"
+  "%@ links ignored": "%@ linkkiä ohitettu",
+  "This CUE sheet could not be read: %@": "Tätä CUE-tiedostoa ei voitu lukea: %@"
  }
 }

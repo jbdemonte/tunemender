@@ -5,22 +5,27 @@ import Foundation
 public struct PlaylistEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var retro: RetroTrack?
-    public var trackKey: String { RetroTrack.key(path, retro?.index) }
+    /// The passage of a file a CUE sheet names, when the entry is one of its tracks.
+    public var cue: CueTrack?
+    public var trackKey: String { cue.map { CueTrack.key(path, $0.index) } ?? RetroTrack.key(path, retro?.index) }
     public var path: String
     public var title: String
     public var artist: String
     public var album: String
     /// In milliseconds.
     public var duration: Int
-    public var playbackMilliseconds: Int { retro?.playbackMilliseconds ?? duration }
+    public var playbackMilliseconds: Int { cue?.milliseconds ?? retro?.playbackMilliseconds ?? duration }
 
-    public init(id: UUID = UUID(), path: String, title: String = "", artist: String = "", album: String = "", duration: Int = 0, retro: RetroTrack? = nil) {
+    public init(id: UUID = UUID(), path: String, title: String = "", artist: String = "", album: String = "", duration: Int = 0,
+                retro: RetroTrack? = nil, cue: CueTrack? = nil) {
         self.retro = retro
+        self.cue = cue
         self.id = id; self.path = path; self.title = title; self.artist = artist; self.album = album; self.duration = duration
     }
 
     public init(_ track: LibraryTrack) {
-        self.init(path: track.path, title: track.title, artist: track.artist, album: track.album, duration: track.duration, retro: track.retro)
+        self.init(path: track.path, title: track.title, artist: track.artist, album: track.album, duration: track.duration,
+                  retro: track.retro, cue: track.cue)
     }
 
     /// What is shown when the track says no title.
@@ -125,7 +130,11 @@ public struct PlaylistStore: Equatable, Sendable {
     public static func resolve(_ entry: PlaylistEntry, byPath: [String: LibraryTrack], all: [LibraryTrack]) -> LibraryTrack? {
         if let there = byPath[entry.trackKey] { return there }
         guard !entry.title.isEmpty else { return nil }
-        let same = all.filter { $0.retro?.index == entry.retro?.index && $0.title == entry.title && $0.artist == entry.artist && $0.album == entry.album && abs($0.duration - entry.duration) <= 1500 }
+        let same = all.filter {
+            $0.cue?.index == entry.cue?.index && $0.retro?.index == entry.retro?.index
+                && $0.title == entry.title && $0.artist == entry.artist && $0.album == entry.album
+                && abs($0.duration - entry.duration) <= 1500
+        }
         return same.count == 1 ? same[0] : nil
     }
 }

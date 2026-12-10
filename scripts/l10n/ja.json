@@ -1510,6 +1510,7 @@
   "Scratch": "スクラッチ",
   "Use this controller": "このコントローラーを使用",
   "Other audio formats": "その他のオーディオ形式",
-  "%@ links ignored": "%@ 件のリンクを無視"
+  "%@ links ignored": "%@ 件のリンクを無視",
+  "This CUE sheet could not be read: %@": "この CUE シートを読み込めませんでした：%@"
  }
 }

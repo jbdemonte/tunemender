@@ -1541,6 +1541,7 @@
   "Scratch": "Ξύσιμο",
   "Use this controller": "Χρήση αυτού του ελεγκτή",
   "Other audio formats": "Άλλες μορφές ήχου",
-  "%@ links ignored": "%@ σύνδεσμοι αγνοήθηκαν"
+  "%@ links ignored": "%@ σύνδεσμοι αγνοήθηκαν",
+  "This CUE sheet could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτού του αρχείου CUE: %@"
  }
 }

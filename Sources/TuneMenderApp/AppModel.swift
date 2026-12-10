@@ -876,7 +876,7 @@ final class AppModel: ObservableObject {
         player.openFiles(tracks)
         if !tracks.isEmpty {
             Task.detached(priority: .utility) {
-                for track in tracks where track.retro == nil {
+                for track in tracks where track.retro == nil && track.cue == nil {
                     if let enriched = await OpenedBatch.read(track) {
                         await MainActor.run { AppModel.current?.player.refresh(enriched) }
                     }
@@ -888,6 +888,8 @@ final class AppModel: ObservableObject {
             message = L("TuneMender does not play this format yet: %@", ext.uppercased())
         } else if tracks.isEmpty, let name = batch.unreadablePlaylist {
             message = L("This playlist could not be read: %@", name)
+        } else if tracks.isEmpty, let name = batch.unreadableCue {
+            message = L("This CUE sheet could not be read: %@", name)
         } else if batch.missing > 0 {
             message = L("Not found and left out: %@", counted(batch.missing, "track", "tracks"))
         }

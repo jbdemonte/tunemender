@@ -1603,6 +1603,7 @@
   "Scratch": "Skrobanie",
   "Use this controller": "Użyj tego kontrolera",
   "Other audio formats": "Inne formaty audio",
-  "%@ links ignored": "Pominięte łącza: %@"
+  "%@ links ignored": "Pominięte łącza: %@",
+  "This CUE sheet could not be read: %@": "Nie udało się odczytać tego pliku CUE: %@"
  }
 }
