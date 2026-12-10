@@ -36,17 +36,28 @@ final class WaveData: @unchecked Sendable {
         }
     }
 
+    /// The last overview made: the same width and length asked again only adds what was read since.
+    private var kept: (columns: Int, all: Int, read: Int, slice: Slice)?
+
     /// The whole track in `columns` slots, each the loudest of what it covers.
     func overview(columns: Int, total: Int) -> Slice {
         lock.withLock {
-            var result = Slice(loud: .init(repeating: 0, count: columns), low: .init(repeating: 0, count: columns),
-                               mid: .init(repeating: 0, count: columns), high: .init(repeating: 0, count: columns))
             let all = max(total, loud.count, 1)
-            for index in loud.indices {
+            var result: Slice, from = 0
+            // The view asks many times a second. Going through a long track each time kept the main
+            // thread busy and made the thread that reads the file wait for the lock.
+            if let kept, kept.columns == columns, kept.all == all, kept.read <= loud.count {
+                result = kept.slice; from = kept.read
+            } else {
+                result = Slice(loud: .init(repeating: 0, count: columns), low: .init(repeating: 0, count: columns),
+                               mid: .init(repeating: 0, count: columns), high: .init(repeating: 0, count: columns))
+            }
+            for index in from..<loud.count {
                 let slot = min(columns - 1, index * columns / all)
                 result.loud[slot] = max(result.loud[slot], loud[index]); result.low[slot] = max(result.low[slot], low[index])
                 result.mid[slot] = max(result.mid[slot], mid[index]); result.high[slot] = max(result.high[slot], high[index])
             }
+            kept = (columns, all, loud.count, result)
             return result
         }
     }
