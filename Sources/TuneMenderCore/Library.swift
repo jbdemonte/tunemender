@@ -885,6 +885,12 @@ public enum LibraryIndex {
         // Nothing read: the file is not one AVFoundation understands, and ffmpeg may.
         guard let entry, entry.duration > 0 || !entry.title.isEmpty || !entry.artist.isEmpty
                 || !entry.album.isEmpty || !entry.trackNumber.isEmpty else { return nil }
+        // A file without a title is shown by its name, as the other formats are.
+        if entry.title.isEmpty {
+            var named = entry
+            named.title = url.deletingPathExtension().lastPathComponent
+            return named
+        }
         return entry
     }
 
