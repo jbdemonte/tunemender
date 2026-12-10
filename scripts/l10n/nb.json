@@ -1355,8 +1355,15 @@
   "Voice": "Stemme",
   "Acoustic": "Akustisk",
   "Spoken word": "Tale",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Å heve et bånd senker hele volumet like mye, slik at ingenting forvrenges. Equalizeren spiller musikken gjennom TuneMenders egen lydmotor.",
   "Use the player of macOS instead": "Bruk macOS-spilleren i stedet",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spiller musikken gjennom sin egen lydmotor. Slå dette bare på hvis noe høres feil ut; equalizeren og formatene ffmpeg dekoder, beholder TuneMenders motor."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spiller musikken gjennom sin egen lydmotor. Slå dette bare på hvis noe høres feil ut; equalizeren og formatene ffmpeg dekoder, beholder TuneMenders motor.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Å heve et bånd senker hele volumet like mye, slik at ingenting forvrenges. Forforsterkeren gir nivå tilbake eller tar bort mer: satt for høyt kan sterke partier forvrenges. Equalizeren spiller musikken gjennom TuneMenders egen lydmotor.",
+  "Hide the window of TuneMender": "Skjul TuneMender-vinduet",
+  "Show the equaliser": "Vis equalizeren",
+  "Hide the equaliser": "Skjul equalizeren",
+  "Preamp": "Forforst.",
+  "Save as a preset…": "Lagre som forhåndsinnstilling…",
+  "Name of the preset": "Navn på forhåndsinnstillingen",
+  "There are already %@ presets. Delete one first.": "Det finnes allerede %@ forhåndsinnstillinger. Slett én først."
  }
 }

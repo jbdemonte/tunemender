@@ -1324,8 +1324,15 @@
   "Voice": "Vokal",
   "Acoustic": "Akustik",
   "Spoken word": "Ucapan",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Menaikkan satu pita menurunkan seluruh volume sebesar itu, agar tidak ada yang terdistorsi. Ekualiser memutar musik melalui mesin suara milik TuneMender sendiri.",
   "Use the player of macOS instead": "Gunakan pemutar macOS saja",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender memutar musik melalui mesin suaranya sendiri. Aktifkan ini hanya jika ada yang terdengar salah; ekualiser dan format yang didekode ffmpeg tetap memakai mesin TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender memutar musik melalui mesin suaranya sendiri. Aktifkan ini hanya jika ada yang terdengar salah; ekualiser dan format yang didekode ffmpeg tetap memakai mesin TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Menaikkan satu pita menurunkan seluruh volume sebesar itu, agar tidak ada yang terdistorsi. Preamp mengembalikan level atau menguranginya lagi: jika terlalu tinggi, bagian yang keras bisa terdistorsi. Ekualiser memutar musik melalui mesin suara milik TuneMender sendiri.",
+  "Hide the window of TuneMender": "Sembunyikan jendela TuneMender",
+  "Show the equaliser": "Tampilkan ekualiser",
+  "Hide the equaliser": "Sembunyikan ekualiser",
+  "Preamp": "Preamp",
+  "Save as a preset…": "Simpan sebagai preset…",
+  "Name of the preset": "Nama preset",
+  "There are already %@ presets. Delete one first.": "Sudah ada %@ preset. Hapus satu dulu."
  }
 }

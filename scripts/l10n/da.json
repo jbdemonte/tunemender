@@ -1355,8 +1355,15 @@
   "Voice": "Stemme",
   "Acoustic": "Akustisk",
   "Spoken word": "Tale",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Når et bånd hæves, sænkes den samlede lydstyrke tilsvarende, så intet forvrænger. Equalizeren afspiller musikken gennem TuneMenders egen lydmotor.",
   "Use the player of macOS instead": "Brug macOS' afspiller i stedet",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender afspiller musikken gennem sin egen lydmotor. Slå kun dette til, hvis noget lyder forkert; equalizeren og de formater, ffmpeg afkoder, bliver på TuneMenders motor."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender afspiller musikken gennem sin egen lydmotor. Slå kun dette til, hvis noget lyder forkert; equalizeren og de formater, ffmpeg afkoder, bliver på TuneMenders motor.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Når et bånd hæves, sænkes den samlede lydstyrke tilsvarende, så intet forvrænger. Forforstærkeren giver niveau tilbage eller tager mere væk: sat for højt kan kraftige passager forvrænge. Equalizeren afspiller musikken gennem TuneMenders egen lydmotor.",
+  "Hide the window of TuneMender": "Skjul TuneMenders vindue",
+  "Show the equaliser": "Vis equalizeren",
+  "Hide the equaliser": "Skjul equalizeren",
+  "Preamp": "Forforst.",
+  "Save as a preset…": "Gem som forindstilling…",
+  "Name of the preset": "Forindstillingens navn",
+  "There are already %@ presets. Delete one first.": "Der er allerede %@ forindstillinger. Slet først en."
  }
 }

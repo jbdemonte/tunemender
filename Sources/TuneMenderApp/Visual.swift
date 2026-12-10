@@ -297,6 +297,11 @@ final class Visual: ObservableObject {
         case hidden, below, right, free
     }
 
+    /// Where the module of the equaliser of the detached player is.
+    enum FlyingEqualiser: String {
+        case hidden, docked, free
+    }
+
     /// The player shown large, in place of the content of the window.
     @Published var expanded = false
     /// A scene over the whole window, in full screen.
@@ -338,11 +343,19 @@ final class Visual: ObservableObject {
     @Published var solo = false {
         didSet { syncFlyingPlayer() }
     }
-    /// Where the queue module of the detached player is.
+    /// The player was made alone by its own button, not by a file at launch: the cross attaches it
+    /// again instead of quitting. Never remembered.
+    @Published var soloByChoice = false
     /// A sheet hangs from the main window: told by the detached player, which must not ask over it.
     @Published var mainHasSheet = false
+    /// The name of a preset is being typed: the keys of the player leave them alone.
+    var presetNaming = false
     @Published var flyingQueue: FlyingQueue {
         didSet { UserDefaults.standard.set(flyingQueue.rawValue, forKey: "flyingQueue") }
+    }
+    /// Where the equaliser module of the detached player is.
+    @Published var flyingEqualiser: FlyingEqualiser {
+        didSet { UserDefaults.standard.set(flyingEqualiser.rawValue, forKey: "flyingEqualiser") }
     }
     /// The detached player stays above the other applications.
     @Published var flyingOnTop: Bool {
@@ -373,7 +386,7 @@ final class Visual: ObservableObject {
     var panelCycled: [UUID: Date] = [:]
     var panelAwake: NSObjectProtocol?
     var screensWatch: NSObjectProtocol?
-    /// The detached player, when it is up: it holds its two panels (see FlyingPlayer.swift).
+    /// The detached player, when it is up: it holds its three panels (see FlyingPlayer.swift).
     var flyingPlayer: FlyingPlayerController?
 
     weak var player: Player?
@@ -413,6 +426,7 @@ final class Visual: ObservableObject {
         queueShown = defaults.object(forKey: "queueShown") as? Bool ?? true
         playerDetached = defaults.object(forKey: "playerDetached") as? Bool ?? false
         flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
+        flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         Analyser.sweep()
         // The copies ffmpeg made for an older version: that folder is not used any more.

@@ -1355,8 +1355,15 @@
   "Voice": "Stem",
   "Acoustic": "Akoestisch",
   "Spoken word": "Gesproken woord",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Een band verhogen verlaagt het totale volume evenveel, zodat er niets vervormt. De equalizer speelt de muziek af via de eigen geluidsengine van TuneMender.",
   "Use the player of macOS instead": "In plaats daarvan de speler van macOS gebruiken",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender speelt de muziek af via zijn eigen geluidsengine. Zet dit alleen aan als iets verkeerd klinkt; de equalizer en de formaten die ffmpeg decodeert blijven de engine van TuneMender gebruiken."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender speelt de muziek af via zijn eigen geluidsengine. Zet dit alleen aan als iets verkeerd klinkt; de equalizer en de formaten die ffmpeg decodeert blijven de engine van TuneMender gebruiken.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Een band verhogen verlaagt het totale volume evenveel, zodat er niets vervormt. De voorversterker geeft niveau terug of haalt er meer af: te hoog gezet kunnen luide passages vervormen. De equalizer speelt de muziek af via de eigen geluidsengine van TuneMender.",
+  "Hide the window of TuneMender": "Venster van TuneMender verbergen",
+  "Show the equaliser": "Equalizer tonen",
+  "Hide the equaliser": "Equalizer verbergen",
+  "Preamp": "Voorverst.",
+  "Save as a preset…": "Bewaar als voorinstelling…",
+  "Name of the preset": "Naam van de voorinstelling",
+  "There are already %@ presets. Delete one first.": "Er zijn al %@ voorinstellingen. Verwijder er eerst een."
  }
 }

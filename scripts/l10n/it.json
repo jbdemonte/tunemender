@@ -1355,8 +1355,15 @@
   "Voice": "Voce",
   "Acoustic": "Acustico",
   "Spoken word": "Parlato",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Alzare una banda abbassa di altrettanto il volume generale, così nulla distorce. L'equalizzatore riproduce la musica con il motore audio proprio di TuneMender.",
   "Use the player of macOS instead": "Usa invece il lettore di macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender riproduce la musica con il proprio motore audio. Attiva questa opzione solo se qualcosa suona male; l'equalizzatore e i formati decodificati da ffmpeg restano sul motore di TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender riproduce la musica con il proprio motore audio. Attiva questa opzione solo se qualcosa suona male; l'equalizzatore e i formati decodificati da ffmpeg restano sul motore di TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Alzare una banda abbassa di altrettanto il volume generale, così nulla distorce. Il preamplificatore restituisce livello o ne toglie altro: se alzato troppo, i passaggi forti possono distorcere. L'equalizzatore riproduce la musica con il motore audio proprio di TuneMender.",
+  "Hide the window of TuneMender": "Nascondi la finestra di TuneMender",
+  "Show the equaliser": "Mostra l'equalizzatore",
+  "Hide the equaliser": "Nascondi l'equalizzatore",
+  "Preamp": "Preamp",
+  "Save as a preset…": "Salva come preimpostazione…",
+  "Name of the preset": "Nome della preimpostazione",
+  "There are already %@ presets. Delete one first.": "Ci sono già %@ preimpostazioni. Eliminane prima una."
  }
 }

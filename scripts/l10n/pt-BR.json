@@ -1355,8 +1355,15 @@
   "Voice": "Voz",
   "Acoustic": "Acústico",
   "Spoken word": "Voz falada",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Aumentar uma banda reduz o volume geral na mesma medida, para que nada distorça. O equalizador toca a música pelo motor de som próprio do TuneMender.",
   "Use the player of macOS instead": "Usar o player do macOS em vez disso",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "O TuneMender toca a música pelo seu próprio motor de som. Ative isto apenas se algo soar errado; o equalizador e os formatos decodificados pelo ffmpeg continuam no motor do TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "O TuneMender toca a música pelo seu próprio motor de som. Ative isto apenas se algo soar errado; o equalizador e os formatos decodificados pelo ffmpeg continuam no motor do TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Aumentar uma banda reduz o volume geral na mesma medida, para que nada distorça. O pré-amplificador devolve nível ou tira mais: alto demais, as passagens fortes podem distorcer. O equalizador toca a música pelo motor de som próprio do TuneMender.",
+  "Hide the window of TuneMender": "Ocultar a janela do TuneMender",
+  "Show the equaliser": "Mostrar o equalizador",
+  "Hide the equaliser": "Ocultar o equalizador",
+  "Preamp": "Pré-amp",
+  "Save as a preset…": "Salvar como predefinição…",
+  "Name of the preset": "Nome da predefinição",
+  "There are already %@ presets. Delete one first.": "Já existem %@ predefinições. Apague uma primeiro."
  }
 }

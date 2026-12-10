@@ -1324,8 +1324,15 @@
   "Voice": "เสียงร้อง",
   "Acoustic": "อะคูสติก",
   "Spoken word": "เสียงพูด",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "การเพิ่มย่านความถี่จะลดระดับเสียงโดยรวมลงเท่ากัน เพื่อไม่ให้เสียงแตก อีควอไลเซอร์เล่นเพลงผ่านเอนจินเสียงของ TuneMender เอง",
   "Use the player of macOS instead": "ใช้เครื่องเล่นของ macOS แทน",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender เล่นเพลงผ่านเอนจินเสียงของตัวเอง เปิดตัวเลือกนี้เฉพาะเมื่อมีสิ่งใดฟังดูผิดปกติ อีควอไลเซอร์และรูปแบบที่ ffmpeg ถอดรหัสยังคงใช้เอนจินของ TuneMender"
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender เล่นเพลงผ่านเอนจินเสียงของตัวเอง เปิดตัวเลือกนี้เฉพาะเมื่อมีสิ่งใดฟังดูผิดปกติ อีควอไลเซอร์และรูปแบบที่ ffmpeg ถอดรหัสยังคงใช้เอนจินของ TuneMender",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "การเพิ่มย่านความถี่จะลดระดับเสียงโดยรวมลงเท่ากัน เพื่อไม่ให้เสียงแตก ปรีแอมป์คืนระดับเสียงหรือลดลงอีก หากปรับสูงเกินไป ช่วงที่ดังอาจเสียงแตก อีควอไลเซอร์เล่นเพลงผ่านเอนจินเสียงของ TuneMender เอง",
+  "Hide the window of TuneMender": "ซ่อนหน้าต่างของ TuneMender",
+  "Show the equaliser": "แสดงอีควอไลเซอร์",
+  "Hide the equaliser": "ซ่อนอีควอไลเซอร์",
+  "Preamp": "ปรีแอมป์",
+  "Save as a preset…": "บันทึกเป็นค่าที่ตั้งไว้…",
+  "Name of the preset": "ชื่อค่าที่ตั้งไว้",
+  "There are already %@ presets. Delete one first.": "มีค่าที่ตั้งไว้ %@ รายการแล้ว โปรดลบออกหนึ่งรายการก่อน"
  }
 }

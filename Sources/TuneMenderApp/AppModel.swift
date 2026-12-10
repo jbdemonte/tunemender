@@ -698,9 +698,35 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Whether the main window may step aside for the detached player alone.
+    var canEnterSolo: Bool {
+        let visual = player.visual
+        guard launch == .normal, !isBusy, confirmation == nil, !booth.shown, !visual.solo else { return false }
+        if visual.mainHasSheet { return false }
+        let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
+        return main?.attachedSheet == nil
+    }
+
+    /// Puts the main window aside and leaves the detached player alone, on demand. Nothing is
+    /// remembered: the next launch shows the window again.
+    func enterSolo() {
+        guard canEnterSolo else { return }
+        let visual = player.visual
+        // What the window showed of the player is put away before the window goes.
+        visual.expanded = false
+        visual.setStage(false)
+        if !visual.playerDetached { visual.playerDetached = true }
+        visual.soloByChoice = true
+        // The window goes away before the reader takes the keyboard: showing it is not the same as
+        // playing alone, and the gate must not bring it back on the way.
+        launch = .solo
+        visual.solo = true
+    }
+
     /// Leaves the player alone for the window, once. The player stays where it is; the music does not stop.
     func leaveSolo() {
         guard launch == .solo || player.visual.solo else { return }
+        player.visual.soloByChoice = false
         player.visual.solo = false
         launch = .normal
         if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {

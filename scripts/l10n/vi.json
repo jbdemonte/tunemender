@@ -1324,8 +1324,15 @@
   "Voice": "Giọng hát",
   "Acoustic": "Mộc",
   "Spoken word": "Lời nói",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Nâng một dải sẽ hạ âm lượng chung xuống bấy nhiêu để không bị méo tiếng. Bộ chỉnh âm phát nhạc qua bộ máy âm thanh riêng của TuneMender.",
   "Use the player of macOS instead": "Dùng trình phát của macOS thay thế",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender phát nhạc qua bộ máy âm thanh riêng. Chỉ bật mục này nếu có gì nghe không ổn; bộ chỉnh âm và các định dạng do ffmpeg giải mã vẫn dùng bộ máy của TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender phát nhạc qua bộ máy âm thanh riêng. Chỉ bật mục này nếu có gì nghe không ổn; bộ chỉnh âm và các định dạng do ffmpeg giải mã vẫn dùng bộ máy của TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Nâng một dải sẽ hạ âm lượng chung xuống bấy nhiêu để không bị méo tiếng. Tiền khuếch đại trả lại mức âm hoặc giảm thêm: đặt quá cao, các đoạn lớn có thể bị méo tiếng. Bộ chỉnh âm phát nhạc qua bộ máy âm thanh riêng của TuneMender.",
+  "Hide the window of TuneMender": "Ẩn cửa sổ TuneMender",
+  "Show the equaliser": "Hiện bộ chỉnh âm",
+  "Hide the equaliser": "Ẩn bộ chỉnh âm",
+  "Preamp": "Tiền KĐ",
+  "Save as a preset…": "Lưu thành thiết lập sẵn…",
+  "Name of the preset": "Tên thiết lập sẵn",
+  "There are already %@ presets. Delete one first.": "Đã có %@ thiết lập sẵn. Hãy xóa một cái trước."
  }
 }

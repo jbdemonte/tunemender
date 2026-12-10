@@ -1324,8 +1324,15 @@
   "Voice": "ボーカル",
   "Acoustic": "アコースティック",
   "Spoken word": "トーク",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "帯域を上げると、音が歪まないよう全体の音量が同じだけ下がります。イコライザは TuneMender 独自のサウンドエンジンで音楽を再生します。",
   "Use the player of macOS instead": "代わりに macOS のプレーヤーを使う",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender は独自のサウンドエンジンで音楽を再生します。音がおかしい場合にのみオンにしてください。イコライザと ffmpeg がデコードするフォーマットは TuneMender のエンジンのままです。"
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender は独自のサウンドエンジンで音楽を再生します。音がおかしい場合にのみオンにしてください。イコライザと ffmpeg がデコードするフォーマットは TuneMender のエンジンのままです。",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "帯域を上げると、音が歪まないよう全体の音量が同じだけ下がります。プリアンプは音量を戻したり、さらに下げたりします。上げすぎると大きな音の箇所が歪むことがあります。イコライザは TuneMender 独自のサウンドエンジンで音楽を再生します。",
+  "Hide the window of TuneMender": "TuneMender のウインドウを隠す",
+  "Show the equaliser": "イコライザを表示",
+  "Hide the equaliser": "イコライザを隠す",
+  "Preamp": "プリアンプ",
+  "Save as a preset…": "プリセットとして保存…",
+  "Name of the preset": "プリセットの名前",
+  "There are already %@ presets. Delete one first.": "プリセットがすでに %@ 個あります。先に1つ削除してください。"
  }
 }

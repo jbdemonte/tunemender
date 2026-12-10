@@ -1417,8 +1417,15 @@
   "Voice": "Вокал",
   "Acoustic": "Акустика",
   "Spoken word": "Мовлення",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Підняття смуги на стільки ж знижує загальну гучність, щоб нічого не спотворювалося. Еквалайзер відтворює музику через власний звуковий рушій TuneMender.",
   "Use the player of macOS instead": "Використовувати натомість плеєр macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender відтворює музику через власний звуковий рушій. Вмикайте це, лише якщо щось звучить не так; еквалайзер і формати, які декодує ffmpeg, залишаються на рушії TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender відтворює музику через власний звуковий рушій. Вмикайте це, лише якщо щось звучить не так; еквалайзер і формати, які декодує ffmpeg, залишаються на рушії TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Підняття смуги на стільки ж знижує загальну гучність, щоб нічого не спотворювалося. Передпідсилювач повертає рівень або зменшує ще: за надто високого значення гучні місця можуть спотворюватися. Еквалайзер відтворює музику через власний звуковий рушій TuneMender.",
+  "Hide the window of TuneMender": "Сховати вікно TuneMender",
+  "Show the equaliser": "Показати еквалайзер",
+  "Hide the equaliser": "Сховати еквалайзер",
+  "Preamp": "Передпідс.",
+  "Save as a preset…": "Зберегти як пресет…",
+  "Name of the preset": "Назва пресета",
+  "There are already %@ presets. Delete one first.": "Уже є %@ пресетів. Спершу видаліть один."
  }
 }

@@ -211,6 +211,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// The Window menu's command that leaves the main window out of sight and the detached player alone.
+struct FlyingPlayerCommands: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var visual: Visual
+
+    var body: some View {
+        Button(L("Hide the window of TuneMender")) { model.enterSolo() }
+            .disabled(visual.solo || !visual.playerDetached || !model.canEnterSolo || visual.flyingPlayer?.isBlocked == true)
+    }
+}
+
 @main
 struct TuneMenderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
@@ -252,6 +263,9 @@ struct TuneMenderApp: App {
             }
             CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
+            CommandGroup(after: .windowArrangement) {
+                FlyingPlayerCommands(model: model, visual: model.player.visual)
+            }
             CommandGroup(replacing: .appInfo) {
                 Button(L("About TuneMender")) { AboutCredits.show() }
             }

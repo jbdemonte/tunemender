@@ -316,6 +316,14 @@
   "Spoken word": "Spoken word",
   "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.",
   "Use the player of macOS instead": "Use the player of macOS instead",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.",
+  "Hide the window of TuneMender": "Hide the window of TuneMender",
+  "Show the equaliser": "Show the equaliser",
+  "Hide the equaliser": "Hide the equaliser",
+  "Preamp": "Preamp",
+  "Save as a preset…": "Save as a preset…",
+  "Name of the preset": "Name of the preset",
+  "There are already %@ presets. Delete one first.": "There are already %@ presets. Delete one first."
  }
 }

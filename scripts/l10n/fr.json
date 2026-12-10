@@ -1355,8 +1355,15 @@
   "Voice": "Voix",
   "Acoustic": "Acoustique",
   "Spoken word": "Voix parlée",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Monter une bande baisse d'autant le volume général, pour que rien ne sature. L'égaliseur fait jouer la musique par le moteur sonore propre à TuneMender.",
   "Use the player of macOS instead": "Utiliser plutôt le lecteur de macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender joue la musique avec son propre moteur sonore. N'activez ceci que si quelque chose sonne mal ; l'égaliseur et les formats décodés par ffmpeg gardent le moteur de TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender joue la musique avec son propre moteur sonore. N'activez ceci que si quelque chose sonne mal ; l'égaliseur et les formats décodés par ffmpeg gardent le moteur de TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Monter une bande baisse d'autant le volume général, pour que rien ne sature. Le préampli rend du niveau, ou en retire davantage : monté trop haut, les passages forts peuvent saturer. L'égaliseur fait jouer la musique par le moteur sonore propre à TuneMender.",
+  "Hide the window of TuneMender": "Masquer la fenêtre de TuneMender",
+  "Show the equaliser": "Afficher l'égaliseur",
+  "Hide the equaliser": "Masquer l'égaliseur",
+  "Preamp": "Préampli",
+  "Save as a preset…": "Enregistrer comme préréglage…",
+  "Name of the preset": "Nom du préréglage",
+  "There are already %@ presets. Delete one first.": "Il y a déjà %@ préréglages. Supprimez-en un d'abord."
  }
 }

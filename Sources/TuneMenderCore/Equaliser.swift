@@ -14,14 +14,20 @@ public struct Equaliser: Codable, Equatable, Sendable {
     public var gains: [Double] {
         didSet { gains = Equaliser.fitted(gains) }
     }
+    /// A level given back to the whole signal, in decibels, within `-range...range`.
+    /// It is set by hand and belongs to no preset.
+    public var preamp: Double {
+        didSet { preamp = min(max(preamp, -Self.range), Self.range) }
+    }
 
-    public init(enabled: Bool = false, gains: [Double] = Array(repeating: 0, count: 10)) {
+    public init(enabled: Bool = false, gains: [Double] = Array(repeating: 0, count: 10), preamp: Double = 0) {
         self.enabled = enabled
         self.gains = Equaliser.fitted(gains)
+        self.preamp = min(max(preamp, -Equaliser.range), Equaliser.range)
     }
 
     /// Exactly ten values, each within the range: taken short and completed with silence, cut long.
-    private static func fitted(_ gains: [Double]) -> [Double] {
+    static func fitted(_ gains: [Double]) -> [Double] {
         var values = Array(gains.prefix(Self.frequencies.count))
         if values.count < Self.frequencies.count {
             values += Array(repeating: 0, count: Self.frequencies.count - values.count)
@@ -39,10 +45,18 @@ public struct Equaliser: Codable, Equatable, Sendable {
     /// True when every band is at 0.
     public var isFlat: Bool { gains.allSatisfy { $0 == 0 } }
 
+    /// True when the whole equaliser changes nothing: no band raised or lowered, and no preamp.
+    public var isNeutral: Bool { isFlat && preamp == 0 }
+
     /// Sets one band, clamped to the range. An index out of bounds does nothing.
     public mutating func set(_ gain: Double, band: Int) {
         guard gains.indices.contains(band) else { return }
         gains[band] = min(max(gain, -Self.range), Self.range)
+    }
+
+    /// Sets the preamp, clamped to the range.
+    public mutating func setPreamp(_ gain: Double) {
+        preamp = min(max(gain, -Self.range), Self.range)
     }
 
     /// The preset whose gains these are (to 0.05 dB), or nil for a custom curve.
@@ -77,22 +91,25 @@ public struct Equaliser: Codable, Equatable, Sendable {
 
     // MARK: The file
 
-    private enum CodingKeys: String, CodingKey { case enabled, gains }
+    private enum CodingKeys: String, CodingKey { case enabled, gains, preamp }
 
     /// Tolerant: a list of the wrong length is brought to ten values, and every value to the range.
-    /// A field that is absent takes its default.
+    /// A field that is absent takes its default, the preamp included.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let savedEnabled = try container.decodeIfPresent(Bool.self, forKey: .enabled)
         let savedGains = try container.decodeIfPresent([Double].self, forKey: .gains)
+        let savedPreamp = try container.decodeIfPresent(Double.self, forKey: .preamp)
         enabled = savedEnabled ?? false
         gains = Equaliser.fitted(savedGains ?? [])
+        preamp = min(max(savedPreamp ?? 0, -Equaliser.range), Equaliser.range)
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(enabled, forKey: .enabled)
         try container.encode(gains, forKey: .gains)
+        try container.encode(preamp, forKey: .preamp)
     }
 
     /// The equaliser kept in `defaults`; the default one when nothing was kept or it cannot be read.

@@ -1417,8 +1417,15 @@
   "Voice": "Głos",
   "Acoustic": "Akustyczny",
   "Spoken word": "Mowa",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Podniesienie pasma obniża o tyle samo całą głośność, aby nic nie było zniekształcone. Korektor odtwarza muzykę przez własny silnik dźwięku TuneMender.",
   "Use the player of macOS instead": "Użyj zamiast tego odtwarzacza macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender odtwarza muzykę przez własny silnik dźwięku. Włącz to tylko wtedy, gdy coś brzmi źle; korektor i formaty dekodowane przez ffmpeg nadal korzystają z silnika TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender odtwarza muzykę przez własny silnik dźwięku. Włącz to tylko wtedy, gdy coś brzmi źle; korektor i formaty dekodowane przez ffmpeg nadal korzystają z silnika TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Podniesienie pasma obniża o tyle samo całą głośność, aby nic nie było zniekształcone. Przedwzmacniacz przywraca poziom albo odejmuje więcej: ustawiony zbyt wysoko może zniekształcać głośne fragmenty. Korektor odtwarza muzykę przez własny silnik dźwięku TuneMender.",
+  "Hide the window of TuneMender": "Ukryj okno TuneMender",
+  "Show the equaliser": "Pokaż korektor",
+  "Hide the equaliser": "Ukryj korektor",
+  "Preamp": "Preamp",
+  "Save as a preset…": "Zapisz jako ustawienie…",
+  "Name of the preset": "Nazwa ustawienia",
+  "There are already %@ presets. Delete one first.": "Jest już %@ ustawień. Najpierw usuń jedno."
  }
 }

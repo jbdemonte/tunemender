@@ -1324,8 +1324,15 @@
   "Voice": "人聲",
   "Acoustic": "原聲",
   "Spoken word": "語音",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "提高某個頻段會把整體音量降低同樣的幅度，以免失真。等化器透過 TuneMender 自己的聲音引擎播放音樂。",
   "Use the player of macOS instead": "改用 macOS 的播放器",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender 透過自己的聲音引擎播放音樂。僅在聽起來不對時才打開此項；等化器和由 ffmpeg 解碼的格式仍使用 TuneMender 的引擎。"
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender 透過自己的聲音引擎播放音樂。僅在聽起來不對時才打開此項；等化器和由 ffmpeg 解碼的格式仍使用 TuneMender 的引擎。",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "提高某個頻段會把整體音量降低同樣的幅度，以免失真。前級放大可以補回音量，或再降低一些：調得太高時，響亮的段落可能失真。等化器透過 TuneMender 自己的聲音引擎播放音樂。",
+  "Hide the window of TuneMender": "隱藏 TuneMender 視窗",
+  "Show the equaliser": "顯示等化器",
+  "Hide the equaliser": "隱藏等化器",
+  "Preamp": "前級",
+  "Save as a preset…": "儲存為預設組…",
+  "Name of the preset": "預設組名稱",
+  "There are already %@ presets. Delete one first.": "已有 %@ 個預設組。請先刪除一個。"
  }
 }

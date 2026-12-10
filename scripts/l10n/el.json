@@ -1355,8 +1355,15 @@
   "Voice": "Φωνή",
   "Acoustic": "Ακουστικό",
   "Spoken word": "Ομιλία",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Η ανύψωση μιας ζώνης χαμηλώνει εξίσου τη συνολική ένταση, ώστε τίποτα να μην παραμορφώνεται. Ο ισοσταθμιστής παίζει τη μουσική με τη μηχανή ήχου του ίδιου του TuneMender.",
   "Use the player of macOS instead": "Χρήση του προγράμματος αναπαραγωγής του macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "Το TuneMender παίζει τη μουσική με τη δική του μηχανή ήχου. Ενεργοποιήστε το μόνο αν κάτι δεν ακούγεται σωστά· ο ισοσταθμιστής και οι μορφές που αποκωδικοποιεί το ffmpeg παραμένουν στη μηχανή του TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "Το TuneMender παίζει τη μουσική με τη δική του μηχανή ήχου. Ενεργοποιήστε το μόνο αν κάτι δεν ακούγεται σωστά· ο ισοσταθμιστής και οι μορφές που αποκωδικοποιεί το ffmpeg παραμένουν στη μηχανή του TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Η ανύψωση μιας ζώνης χαμηλώνει εξίσου τη συνολική ένταση, ώστε τίποτα να μην παραμορφώνεται. Ο προενισχυτής δίνει πίσω στάθμη ή αφαιρεί περισσότερη: αν ανέβει πολύ, τα δυνατά σημεία μπορεί να παραμορφωθούν. Ο ισοσταθμιστής παίζει τη μουσική με τη μηχανή ήχου του ίδιου του TuneMender.",
+  "Hide the window of TuneMender": "Απόκρυψη του παραθύρου του TuneMender",
+  "Show the equaliser": "Εμφάνιση του ισοσταθμιστή",
+  "Hide the equaliser": "Απόκρυψη του ισοσταθμιστή",
+  "Preamp": "Προενισχ.",
+  "Save as a preset…": "Αποθήκευση ως προεπιλογή…",
+  "Name of the preset": "Όνομα της προεπιλογής",
+  "There are already %@ presets. Delete one first.": "Υπάρχουν ήδη %@ προεπιλογές. Διαγράψτε πρώτα μία."
  }
 }

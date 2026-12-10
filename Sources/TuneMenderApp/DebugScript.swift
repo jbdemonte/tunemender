@@ -86,6 +86,59 @@ enum DebugScript {
                     equaliser.enabled = true
                     player.setEqualiser(equaliser)
                 }
+            case "eq.preamp":
+                // "eq.preamp:-3": the preamp in dB.
+                if let gain = Double(value) {
+                    var equaliser = player.equaliser
+                    equaliser.setPreamp(gain)
+                    equaliser.enabled = true
+                    player.setEqualiser(equaliser)
+                }
+            case "eq.save":
+                player.saveEqualiserPreset(named: value)
+            case "eq.delete":
+                if let saved = player.equaliserPresets.saved(named: value) { player.deleteEqualiserPreset(saved.id) }
+            case "eq.use":
+                if let saved = player.equaliserPresets.saved(named: value) {
+                    var equaliser = player.equaliser
+                    equaliser.gains = saved.gains
+                    player.setEqualiser(equaliser)
+                } else {
+                    print("DO unknown preset \(value)")
+                }
+            case "fly":
+                // "fly:on" detaches the player, "fly:off" brings it back into the window.
+                if value == "on" { player.visual.playerDetached = true }
+                else if value == "off" { player.visual.playerDetached = false }
+            case "fly.eq":
+                if let controller = player.visual.flyingPlayer {
+                    switch value {
+                    case "show": controller.showEqualiser()
+                    case "hide": controller.hideEqualiser()
+                    case "dock": controller.placeEqualiser(.docked)
+                    case "free": controller.placeEqualiser(.free)
+                    default: print("DO unknown step \(step)")
+                    }
+                }
+            case "fly.queue":
+                if let controller = player.visual.flyingPlayer {
+                    switch value {
+                    case "below": controller.placeQueue(.below)
+                    case "right": controller.placeQueue(.right)
+                    case "free": controller.placeQueue(.free)
+                    case "hidden": controller.placeQueue(.hidden)
+                    default: print("DO unknown step \(step)")
+                    }
+                }
+            case "fly.hide": model.enterSolo()
+            case "fly.show": model.leaveSolo()
+            case "fly.print":
+                let visual = player.visual
+                let controller = visual.flyingPlayer
+                let frames = controller.map {
+                    "reader \(NSStringFromRect($0.reader.frame)) queue \(NSStringFromRect($0.queue.frame)) equaliser \(NSStringFromRect($0.equaliser.frame))"
+                } ?? "reader - queue - equaliser -"
+                print("DO fly solo \(visual.solo) soloByChoice \(visual.soloByChoice) flyingQueue \(visual.flyingQueue.rawValue) flyingEqualiser \(visual.flyingEqualiser.rawValue) \(frames) presets [" + player.equaliserPresets.all.map(\.name).joined(separator: ", ") + "]")
             case "window":
                 // What the scenes are given to draw at this instant: the peak of the samples around the playhead.
                 let found = player.visual.analyser.window(at: player.currentTime, count: 2048)

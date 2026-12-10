@@ -1417,8 +1417,15 @@
   "Voice": "Hlas",
   "Acoustic": "Akustický",
   "Spoken word": "Mluvené slovo",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Zvýšení pásma o stejnou hodnotu sníží celkovou hlasitost, aby nic nezkreslovalo. Ekvalizér přehrává hudbu vlastním zvukovým jádrem TuneMenderu.",
   "Use the player of macOS instead": "Použít místo toho přehrávač macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender přehrává hudbu vlastním zvukovým jádrem. Zapněte to jen tehdy, když něco zní špatně; ekvalizér a formáty dekódované ffmpegem zůstávají u jádra TuneMenderu."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender přehrává hudbu vlastním zvukovým jádrem. Zapněte to jen tehdy, když něco zní špatně; ekvalizér a formáty dekódované ffmpegem zůstávají u jádra TuneMenderu.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Zvýšení pásma o stejnou hodnotu sníží celkovou hlasitost, aby nic nezkreslovalo. Předzesilovač úroveň vrací, nebo ubírá víc: při příliš vysokém nastavení mohou hlasité pasáže zkreslovat. Ekvalizér přehrává hudbu vlastním zvukovým jádrem TuneMenderu.",
+  "Hide the window of TuneMender": "Skrýt okno TuneMenderu",
+  "Show the equaliser": "Zobrazit ekvalizér",
+  "Hide the equaliser": "Skrýt ekvalizér",
+  "Preamp": "Předzes.",
+  "Save as a preset…": "Uložit jako předvolbu…",
+  "Name of the preset": "Název předvolby",
+  "There are already %@ presets. Delete one first.": "Už existuje %@ předvoleb. Nejdřív jednu smažte."
  }
 }

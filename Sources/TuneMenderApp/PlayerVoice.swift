@@ -154,8 +154,8 @@ final class PlayerEngine {
         for (band, gain) in zip(eq.bands, equaliser.gains) {
             band.gain = Float(gain)
         }
-        eq.globalGain = Float(equaliser.headroom)
-        eq.bypass = !equaliser.enabled || equaliser.isFlat
+        eq.globalGain = Float(equaliser.headroom + equaliser.preamp)
+        eq.bypass = !equaliser.enabled || equaliser.isNeutral
     }
 
     /// Puts a voice in the graph, on its own format: the input mixer converts what it needs.

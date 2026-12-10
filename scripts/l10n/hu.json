@@ -1355,8 +1355,15 @@
   "Voice": "Ének",
   "Acoustic": "Akusztikus",
   "Spoken word": "Beszéd",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Egy sáv emelése ugyanannyival csökkenti a teljes hangerőt, hogy semmi ne torzítson. A hangszínszabályzó a TuneMender saját hangmotorjával játssza le a zenét.",
   "Use the player of macOS instead": "Inkább a macOS lejátszójának használata",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "A TuneMender a saját hangmotorjával játssza le a zenét. Csak akkor kapcsold be, ha valami rosszul szól; a hangszínszabályzó és az ffmpeg által dekódolt formátumok a TuneMender motorjánál maradnak."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "A TuneMender a saját hangmotorjával játssza le a zenét. Csak akkor kapcsold be, ha valami rosszul szól; a hangszínszabályzó és az ffmpeg által dekódolt formátumok a TuneMender motorjánál maradnak.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Egy sáv emelése ugyanannyival csökkenti a teljes hangerőt, hogy semmi ne torzítson. Az előerősítő visszaad a szintből, vagy még többet elvesz: túl magasra állítva a hangos részek torzulhatnak. A hangszínszabályzó a TuneMender saját hangmotorjával játssza le a zenét.",
+  "Hide the window of TuneMender": "A TuneMender ablakának elrejtése",
+  "Show the equaliser": "Hangszínszabályzó megjelenítése",
+  "Hide the equaliser": "Hangszínszabályzó elrejtése",
+  "Preamp": "Előerősítő",
+  "Save as a preset…": "Mentés előbeállításként…",
+  "Name of the preset": "Az előbeállítás neve",
+  "There are already %@ presets. Delete one first.": "Már %@ előbeállítás van. Előbb töröljön egyet."
  }
 }

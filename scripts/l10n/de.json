@@ -1355,8 +1355,15 @@
   "Voice": "Stimme",
   "Acoustic": "Akustisch",
   "Spoken word": "Sprache",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Ein Band anzuheben senkt die Gesamtlautstärke um denselben Wert, damit nichts verzerrt. Der Equalizer spielt die Musik über die eigene Audio-Engine von TuneMender.",
   "Use the player of macOS instead": "Stattdessen den Player von macOS verwenden",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spielt die Musik über seine eigene Audio-Engine. Schalte dies nur ein, wenn etwas falsch klingt; der Equalizer und die von ffmpeg dekodierten Formate bleiben bei der Engine von TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spielt die Musik über seine eigene Audio-Engine. Schalte dies nur ein, wenn etwas falsch klingt; der Equalizer und die von ffmpeg dekodierten Formate bleiben bei der Engine von TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Ein Band anzuheben senkt die Gesamtlautstärke um denselben Wert, damit nichts verzerrt. Der Vorverstärker gibt Pegel zurück oder nimmt mehr weg: Zu hoch eingestellt, können laute Stellen verzerren. Der Equalizer spielt die Musik über die eigene Audio-Engine von TuneMender.",
+  "Hide the window of TuneMender": "Fenster von TuneMender ausblenden",
+  "Show the equaliser": "Equalizer einblenden",
+  "Hide the equaliser": "Equalizer ausblenden",
+  "Preamp": "Vorverst.",
+  "Save as a preset…": "Als Voreinstellung sichern …",
+  "Name of the preset": "Name der Voreinstellung",
+  "There are already %@ presets. Delete one first.": "Es gibt bereits %@ Voreinstellungen. Lösche zuerst eine."
  }
 }

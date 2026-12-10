@@ -1386,8 +1386,15 @@
   "Voice": "Voce",
   "Acoustic": "Acustic",
   "Spoken word": "Voce vorbită",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Ridicarea unei benzi scade volumul general cu tot atât, ca nimic să nu distorsioneze. Egalizatorul redă muzica prin motorul de sunet propriu al TuneMender.",
   "Use the player of macOS instead": "Folosește în schimb playerul din macOS",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender redă muzica prin propriul motor de sunet. Activează asta doar dacă ceva sună greșit; egalizatorul și formatele decodate de ffmpeg păstrează motorul TuneMender."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender redă muzica prin propriul motor de sunet. Activează asta doar dacă ceva sună greșit; egalizatorul și formatele decodate de ffmpeg păstrează motorul TuneMender.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Ridicarea unei benzi scade volumul general cu tot atât, ca nimic să nu distorsioneze. Preamplificatorul redă din nivel sau ia mai mult: ridicat prea mult, pasajele puternice pot distorsiona. Egalizatorul redă muzica prin motorul de sunet propriu al TuneMender.",
+  "Hide the window of TuneMender": "Ascunde fereastra TuneMender",
+  "Show the equaliser": "Afișează egalizatorul",
+  "Hide the equaliser": "Ascunde egalizatorul",
+  "Preamp": "Preamp",
+  "Save as a preset…": "Salvează ca presetare…",
+  "Name of the preset": "Numele presetării",
+  "There are already %@ presets. Delete one first.": "Există deja %@ presetări. Șterge mai întâi una."
  }
 }

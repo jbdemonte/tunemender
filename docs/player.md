@@ -44,7 +44,15 @@ The **Lyrics** button of the player shows the words of the track when its file c
 
 - **V** opens the large player, with the scene as the page. **F** opens the scene in full screen. **Escape** leaves.
 - The scene button of the player opens a menu: scene in this window, in full screen, or in a new scene window that you can drag to another screen.
-- **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides.
+- **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides. A button of its title bar hides the main window and leaves the player alone; the Dock or **Open TuneMender** brings the window back, and the cross of the player attaches it again.
+
+## The equaliser
+
+The equaliser opens from the button beside the lyrics in the player, and from the same button in the large player and in the detached player. It comes as a popover in the window and as a module of its own beside the detached player: the module sticks under the player or floats free, and the queue that sticks below moves under it. Ten bands go from 31 Hz to 16 kHz, and a preamp at their left gives level back, or takes more away. Raising a band lowers the whole volume by as much, so that nothing distorts.
+
+## Presets of your own
+
+The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name; a name already taken replaces its curve, and **Delete “…”** removes one without touching the bands, which then read **Custom**. The list is shared by the window and the detached module and is found again at the next launch. A preset never changes the preamp.
 
 ## Settings
 
@@ -52,7 +60,6 @@ The sound is set in **Settings › Sound**:
 
 | Setting | What it does |
 |---|---|
-| **Equaliser** | Ten bands and presets (More bass, Voice, Rock…). Raising a band lowers the whole volume by as much, so that nothing distorts. |
 | **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
 | **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
 | **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
@@ -73,6 +80,7 @@ In **Settings › General**, under **Player**:
 | **←** / **→** | Move back or forward in the track |
 | **⌘←** / **⌘→** | Previous or next track |
 | **L** | Fold or open the queue |
+| **E** | Show or hide the equaliser of the detached player |
 | **V** | Large player |
 | **F** | Scene in full screen |
 | **⇧P** | New scene window |

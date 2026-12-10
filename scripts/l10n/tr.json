@@ -1355,8 +1355,15 @@
   "Voice": "Vokal",
   "Acoustic": "Akustik",
   "Spoken word": "Konuşma",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Bir bandı yükseltmek, hiçbir şey bozulmasın diye genel sesi aynı miktarda düşürür. Ekolayzır müziği TuneMender'ın kendi ses motoruyla çalar.",
   "Use the player of macOS instead": "Bunun yerine macOS oynatıcısını kullan",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender müziği kendi ses motoruyla çalar. Bunu yalnızca bir şey yanlış duyulursa açın; ekolayzır ve ffmpeg'in çözdüğü biçimler TuneMender motorunda kalır."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender müziği kendi ses motoruyla çalar. Bunu yalnızca bir şey yanlış duyulursa açın; ekolayzır ve ffmpeg'in çözdüğü biçimler TuneMender motorunda kalır.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Bir bandı yükseltmek, hiçbir şey bozulmasın diye genel sesi aynı miktarda düşürür. Ön amfi seviyeyi geri verir ya da daha fazla düşürür: çok yükseltilirse yüksek sesli bölümler bozulabilir. Ekolayzır müziği TuneMender'ın kendi ses motoruyla çalar.",
+  "Hide the window of TuneMender": "TuneMender penceresini gizle",
+  "Show the equaliser": "Ekolayzırı göster",
+  "Hide the equaliser": "Ekolayzırı gizle",
+  "Preamp": "Ön amfi",
+  "Save as a preset…": "Ön ayar olarak kaydet…",
+  "Name of the preset": "Ön ayarın adı",
+  "There are already %@ presets. Delete one first.": "Zaten %@ ön ayar var. Önce birini silin."
  }
 }

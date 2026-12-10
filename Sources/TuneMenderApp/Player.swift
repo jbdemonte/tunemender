@@ -45,6 +45,8 @@ final class Player: NSObject, ObservableObject {
     @Published var error: String?
     /// The equaliser of the player, kept from one launch to the next.
     @Published private(set) var equaliser = Equaliser.load()
+    /// The curves saved under a name of their own, kept from one launch to the next.
+    @Published private(set) var equaliserPresets = EqualiserPresets.load()
 
     /// In which order the queue is played. Shuffling lays an order over the queue and leaves it as it is.
     @Published var shuffles = UserDefaults.standard.bool(forKey: "playerShuffle") {
@@ -173,6 +175,24 @@ final class Player: NSObject, ObservableObject {
         if toggled { engineChanged() }
     }
 
+    /// Saves the curve being heard under `name`, and keeps it for the next launch.
+    /// False when the name is empty or the list is full and the name is new.
+    @discardableResult
+    func saveEqualiserPreset(named name: String) -> Bool {
+        var presets = equaliserPresets
+        guard presets.save(name, gains: equaliser.gains) != nil else { return false }
+        equaliserPresets = presets
+        presets.save()
+        return true
+    }
+
+    func deleteEqualiserPreset(_ id: UUID) {
+        var presets = equaliserPresets
+        presets.delete(id)
+        equaliserPresets = presets
+        presets.save()
+    }
+
     /// Reads the sound cards again: one came or went. When the card of the player went away, the
     /// track goes on through the output of the system, and the loss is said once.
     private func refreshOutputs() {
@@ -222,7 +242,7 @@ final class Player: NSObject, ObservableObject {
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
-    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom))" }
+    var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom)) preamp \(String(format: "%.2f", equaliser.preamp))" }
     #endif
 
     /// What the music looks like: the scenes and the shape of the track.
@@ -308,6 +328,8 @@ final class Player: NSObject, ObservableObject {
     /// of the Mac. Keys are left alone
     /// while text is being typed, under a sheet, in a menu, or with another modifier key.
     private func arrow(_ code: UInt16, _ typed: String, flags: NSEvent.ModifierFlags, windowNumber: Int, repeating: Bool) -> Bool {
+        // The name of a preset is being typed: every key belongs to the field.
+        guard !visual.presetNaming else { return false }
         // Shift with P opens a panel, with F closes the panels or brings them back.
         // M opens the mixing booth, with or without music playing.
         guard let model = AppModel.current, !model.booth.shown else { return false }
@@ -1560,17 +1582,33 @@ enum TrackFacts {
     }
 }
 
-/// Opens the equaliser, which lives in the settings: lit while it shapes the sound.
+/// Shows the equaliser in a popover: lit while it shapes the sound.
 struct EqualiserButton: View {
     @EnvironmentObject private var player: Player
-    @Environment(\.openSettings) private var openSettings
+    @EnvironmentObject private var visual: Visual
+    @State private var shown = false
     var side: CGFloat = 36
 
     var body: some View {
         PlayerButton(icon: "slider.vertical.3", side: side, tint: player.equaliser.enabled ? .brand : .primary, help: L("Equaliser")) {
-            UserDefaults.standard.set(SettingsPane.sound.rawValue, forKey: SettingsPane.key)
-            openSettings()
+            shown = true
         }
+        .popover(isPresented: $shown, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("Equaliser")).font(.headline)
+                EqualiserPanel(player: player, trackHeight: 120)
+            }
+            .padding(14)
+            .frame(width: 470)
+            .environmentObject(visual)
+            .buttonStyle(.pill)
+            // No ring around the button that has the keyboard, here as in the window.
+            .focusEffectDisabled()
+        }
+        #if DEBUG
+        // For screen captures while developing: TUNEMENDER_SHOW=equaliser opens the popover.
+        .onAppear { if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"] == "equaliser" { shown = true } }
+        #endif
     }
 }
 

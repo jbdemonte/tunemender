@@ -100,6 +100,9 @@ struct NowPlayingView: View {
                                             .font(.system(size: 26, weight: .bold)).lineLimit(2)
                                         if !track.artist.isEmpty { Text(track.artist).font(.title3).opacity(0.85).lineLimit(1) }
                                         if !player.albumName.isEmpty { Text(player.albumName).font(.callout).opacity(0.6).lineLimit(1) }
+                                        // What the file is made of, under the artist and the album.
+                                        Text(TrackFacts.text(track, rate: player.playingRate))
+                                            .font(.callout).opacity(0.6).lineLimit(1)
                                     }
                                     .foregroundStyle(.white)
                                     .shadow(color: .black.opacity(0.8), radius: 6)
@@ -121,6 +124,7 @@ struct NowPlayingView: View {
                                 HStack(spacing: 2) {
                                     PlayerVolume()
                                     LyricsButton()
+                                    EqualiserButton()
                                     PlayerButton(icon: "waveform", tint: .brand, help: L("Close the large player (V)")) { visual.expanded = false }
                                     // The list over the scene is shown and hidden; in a narrow window it is under the button.
                                     let floats = geometry.size.width >= 720

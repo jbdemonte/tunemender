@@ -1355,8 +1355,15 @@
   "Voice": "Röst",
   "Acoustic": "Akustisk",
   "Spoken word": "Tal",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "Att höja ett band sänker hela volymen lika mycket, så att inget förvrängs. Equalizern spelar musiken genom TuneMenders egen ljudmotor.",
   "Use the player of macOS instead": "Använd macOS spelare i stället",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spelar musiken genom sin egen ljudmotor. Slå bara på detta om något låter fel; equalizern och de format som ffmpeg avkodar behåller TuneMenders motor."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender spelar musiken genom sin egen ljudmotor. Slå bara på detta om något låter fel; equalizern och de format som ffmpeg avkodar behåller TuneMenders motor.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "Att höja ett band sänker hela volymen lika mycket, så att inget förvrängs. Förförstärkaren ger tillbaka nivå eller tar bort mer: för högt ställd kan starka partier förvrängas. Equalizern spelar musiken genom TuneMenders egen ljudmotor.",
+  "Hide the window of TuneMender": "Göm TuneMenders fönster",
+  "Show the equaliser": "Visa equalizern",
+  "Hide the equaliser": "Göm equalizern",
+  "Preamp": "Förförst.",
+  "Save as a preset…": "Spara som förinställning…",
+  "Name of the preset": "Förinställningens namn",
+  "There are already %@ presets. Delete one first.": "Det finns redan %@ förinställningar. Radera en först."
  }
 }

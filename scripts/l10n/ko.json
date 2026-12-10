@@ -1324,8 +1324,15 @@
   "Voice": "보컬",
   "Acoustic": "어쿠스틱",
   "Spoken word": "음성",
-  "Raising a band lowers the whole volume by as much, so that nothing distorts. The equaliser plays the music through TuneMender's own sound engine.": "대역을 올리면 소리가 왜곡되지 않도록 전체 음량이 그만큼 낮아집니다. 이퀄라이저는 TuneMender 자체 사운드 엔진으로 음악을 재생합니다.",
   "Use the player of macOS instead": "대신 macOS 플레이어 사용",
-  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender는 자체 사운드 엔진으로 음악을 재생합니다. 소리가 이상할 때만 켜십시오. 이퀄라이저와 ffmpeg가 디코딩하는 포맷은 TuneMender 엔진을 그대로 사용합니다."
+  "TuneMender plays the music through its own sound engine. Turn this on only if something sounds wrong; the equaliser and the formats ffmpeg decodes keep TuneMender's engine.": "TuneMender는 자체 사운드 엔진으로 음악을 재생합니다. 소리가 이상할 때만 켜십시오. 이퀄라이저와 ffmpeg가 디코딩하는 포맷은 TuneMender 엔진을 그대로 사용합니다.",
+  "Raising a band lowers the whole volume by as much, so that nothing distorts. The preamp gives level back, or takes more away: raised too far, loud passages may distort. The equaliser plays the music through TuneMender's own sound engine.": "대역을 올리면 소리가 왜곡되지 않도록 전체 음량이 그만큼 낮아집니다. 프리앰프는 레벨을 되돌리거나 더 낮춥니다. 너무 높이면 큰 소리 구간이 왜곡될 수 있습니다. 이퀄라이저는 TuneMender 자체 사운드 엔진으로 음악을 재생합니다.",
+  "Hide the window of TuneMender": "TuneMender 윈도우 가리기",
+  "Show the equaliser": "이퀄라이저 보기",
+  "Hide the equaliser": "이퀄라이저 가리기",
+  "Preamp": "프리앰프",
+  "Save as a preset…": "프리셋으로 저장…",
+  "Name of the preset": "프리셋 이름",
+  "There are already %@ presets. Delete one first.": "프리셋이 이미 %@개 있습니다. 먼저 하나를 삭제하세요."
  }
 }

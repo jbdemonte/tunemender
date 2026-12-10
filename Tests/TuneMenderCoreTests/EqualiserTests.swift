@@ -109,4 +109,53 @@ final class EqualiserTests: XCTestCase {
         equaliser.save(defaults)
         XCTAssertEqual(Equaliser.load(defaults), equaliser)
     }
+
+    func testPreampIsZeroByDefault() {
+        XCTAssertEqual(Equaliser().preamp, 0)
+        XCTAssertTrue(Equaliser().isNeutral)
+    }
+
+    func testSetPreampClampsToTheRange() {
+        var equaliser = Equaliser()
+        equaliser.setPreamp(40)
+        XCTAssertEqual(equaliser.preamp, Equaliser.range)
+        equaliser.setPreamp(-40)
+        XCTAssertEqual(equaliser.preamp, -Equaliser.range)
+        equaliser.preamp = 100
+        XCTAssertEqual(equaliser.preamp, Equaliser.range)
+    }
+
+    func testJSONWithoutAPreampGivesZero() throws {
+        let equaliser = try JSONDecoder().decode(Equaliser.self, from: Data(#"{"enabled":true,"gains":[1,2,3]}"#.utf8))
+        XCTAssertEqual(equaliser.preamp, 0)
+    }
+
+    func testJSONWithAPreampAboveTheRangeIsBroughtBackIn() throws {
+        let equaliser = try JSONDecoder().decode(Equaliser.self, from: Data(#"{"preamp":40}"#.utf8))
+        XCTAssertEqual(equaliser.preamp, Equaliser.range)
+    }
+
+    func testIsNeutralLooksAtTheBandsAndThePreamp() {
+        XCTAssertTrue(Equaliser(preamp: 0).isNeutral)
+        XCTAssertFalse(Equaliser(preamp: 1).isNeutral)
+        XCTAssertFalse(Equaliser(gains: Equaliser.Preset.bass.gains).isNeutral)
+        XCTAssertFalse(Equaliser(gains: Equaliser.Preset.bass.gains, preamp: 1).isNeutral)
+    }
+
+    func testPreampChangesNeitherThePresetNorTheHeadroom() {
+        let flat = Equaliser(preamp: 6)
+        XCTAssertEqual(flat.preset, Equaliser.Preset.flat)
+        XCTAssertEqual(flat.headroom, 0)
+
+        let bass = Equaliser(gains: Equaliser.Preset.bass.gains, preamp: -6)
+        XCTAssertEqual(bass.preset, Equaliser.Preset.bass)
+        XCTAssertEqual(bass.headroom, -6)
+    }
+
+    func testPreampRoundTrip() throws {
+        let equaliser = Equaliser(enabled: true, gains: Equaliser.Preset.rock.gains, preamp: -3.5)
+        let copy = try JSONDecoder().decode(Equaliser.self, from: JSONEncoder().encode(equaliser))
+        XCTAssertEqual(copy, equaliser)
+        XCTAssertEqual(copy.preamp, -3.5)
+    }
 }
