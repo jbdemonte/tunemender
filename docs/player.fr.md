@@ -1,23 +1,75 @@
 # Le lecteur
 
-Ouvrez **Lecteur** dans la colonne de gauche, cliquez sur le bouton à deux colonnes de la barre de lecture ou appuyez sur **L**. Vous pouvez préparer une file avant de lancer le premier morceau. En haut, la pochette et les commandes suivent le morceau courant. **V** ouvre le grand lecteur à scènes. Un nouvel appui sur **V** vous ramène à la page.
+Le lecteur occupe le bas de la fenêtre et monte quand la musique démarre. La file **À l'écoute** est une colonne à droite de chaque page : vous ne quittez jamais la page où vous êtes pour écouter. **L** replie la file en une bande étroite, ou la rouvre.
 
-## Composer la file
+## Lancer l'écoute
 
-Dans **Albums**, un clic choisit un album et un double clic l'ouvre. Maintenez **⌘** pour choisir plusieurs albums ou **⇧** pour étendre la sélection. Glissez-les dans **À l'écoute**, à gauche. Le trait indique où ils seront insérés. Vous pouvez aussi cliquer sur **Ajouter**. Les albums suivent l'ordre de la grille, et leurs morceaux gardent l'ordre des disques et des pistes.
+- Double-cliquez sur un morceau, ou cliquez sur **Lire** sur un album, un artiste, un genre ou une playlist. **Aléatoire** joue ce que la page montre dans un ordre tiré au sort.
+- **Lire ensuite** et **Ajouter à la file d'attente**, dans le menu d'un album ou d'un morceau, gardent ce qui joue.
+- Glissez des morceaux ou des albums vers la colonne de la file. Un trait indique où ils seront insérés. Déposés sur le lecteur lui-même, ils jouent tout de suite.
+- Ouvrez un fichier depuis le Finder avec TuneMender : MP3, M4A, FLAC, WAV, AIFF, CAF, AAC, Ogg Vorbis et Opus, ainsi que les playlists M3U, M3U8 et PLS. Si TuneMender était fermé, le petit lecteur apparaît seul et joue le fichier. Un bouton de sa barre de titre ouvre la grande fenêtre.
 
-Dans **Artistes** ou **Genres**, choisissez un nom à gauche pour afficher ses albums. La grille d’un artiste comprend aussi les albums auxquels il participe. Ouvrir un album permet d’en choisir les morceaux. **Échap** revient à la grille du même artiste ou genre.
+Les touches lecture, suivant et précédent du clavier et les boutons d'un casque commandent le lecteur. Le Centre de contrôle montre le morceau, sa pochette et sa position.
 
-Dans **Playlists**, choisissez une liste enregistrée. Ses morceaux disponibles gardent leur ordre et leurs répétitions. Le lecteur indique combien sont introuvables dans la collection. Sélectionnez les lignes à ajouter ou cliquez sur **Tout ajouter** pour copier la liste entière dans la file. La playlist enregistrée reste intacte.
+Ogg Vorbis et Opus demandent ffmpeg : macOS ne sait pas les décoder, ffmpeg en fait donc une copie temporaire que le lecteur lit. La copie est effacée quand le lecteur s'arrête.
 
-Dans un album, choisissez quelques morceaux de la même façon, ou cliquez sur **Tout ajouter**. Un double clic sur un morceau l'ajoute à la fin de la file. **Tout** présente les morceaux de la collection. **⌘F** cherche dans les titres, les artistes et les albums depuis les cinq onglets. La table de la collection affiche jusqu'à 1 500 résultats. Effacez la recherche pour retrouver le groupe ou l’album ouvert. Les albums et les playlists peuvent dépasser ce plafond.
+## La file
 
-Le premier ajout prépare le morceau en pause. Pour écouter immédiatement, déposez la sélection sur le lecteur du haut. S'il y a déjà une file, la sélection prend place après le morceau courant et le premier morceau déposé démarre. Le bouton **Lire** d'un album fait de même.
+- Un clic choisit une ligne, un double clic la joue. Maintenez **⌘** ou **⇧** pour en choisir plusieurs, et glissez-les pour les réordonner.
+- **⌫** retire la sélection. Sous le pointeur, une ligne montre un cœur et une croix. Un clic droit propose lire, favori et retirer.
+- **Vider** conserve le morceau en cours. **Aléatoire** change l'ordre de lecture, pas l'ordre des lignes.
+- **Enregistrer comme playlist…** garde les morceaux de la collection, dans cet ordre.
+- **⌘Z** annule un retrait, un vidage, un réordonnement ou un ajout. **⇧⌘Z** le rétablit. La musique n'est pas coupée tant que le morceau en cours figure dans la file remise.
 
-## Modifier ce qui joue
+## Favoris et Historique
 
-À gauche, un clic choisit une occurrence et un double clic la joue. Un même morceau peut figurer plusieurs fois. Déplacez plusieurs lignes ensemble avec **⌘** ou **⇧**. **⌫** retire la sélection. Si elle contenait le morceau courant, son successeur prend sa place et conserve l'état de lecture ou de pause. Si vous retirez le dernier morceau dans l’ordre de lecture, le premier morceau restant se prépare en pause, sauf si la répétition de toute la file est activée. Quand une file que vous avez composée se termine, son premier morceau est prêt à être rejoué.
+Un cœur dans le lecteur et sur les lignes de morceaux marque un favori. Deux listes se placent au-dessus de vos playlists :
 
-**Vider** conserve le morceau en cours. Si la lecture est arrêtée ou en pause au début du morceau, toute la file est vidée. En lecture aléatoire, les lignes gardent l'ordre dans lequel vous les avez placées. **Enregistrer comme playlist…** garde les morceaux de la collection dans cet ordre. Si des morceaux viennent d'ailleurs, leur nombre est indiqué avant la création.
+- **Favoris** contient les morceaux que vous avez marqués.
+- **Historique** reçoit un morceau dès que la moitié, ou quatre minutes, en a été écoutée.
 
-**Tab** passe de la file au parcours. **↑** et **↓** déplacent la sélection dans la zone active. Dans la grille des albums, **←** et **→** choisissent la pochette voisine. Dans la liste des artistes, genres ou playlists, **↑** et **↓** changent de groupe. **→** ou **Entrée** passe à son contenu. Depuis la première colonne, **←** revient aux groupes. **Entrée** joue la ligne choisie à gauche ou ajoute la sélection à droite. **Échap** revient d'un album à la grille. Hors de la recherche, **Espace** met en pause ou reprend la lecture.
+Les deux se lisent, se mélangent et s'envoient sur un support comme une playlist. Elles gardent aussi les fichiers ouverts depuis le Finder qui ne sont dans aucune collection, tant que le fichier existe. Rien n'est écrit dans les fichiers de musique.
+
+## Les playlists en M3U
+
+**Exporter en M3U…**, dans le menu Fichier et dans le menu d'une playlist, écrit un fichier `.m3u8` que lisent les autres lecteurs et les autoradios. Les Favoris et l'Historique s'exportent de la même façon.
+
+Pour importer un fichier `.m3u`, `.m3u8` ou `.pls`, passez par le menu Fichier ou faites un clic droit sur **Nouvelle playlist**. Les morceaux que la collection contient deviennent une playlist. TuneMender indique combien n'ont pas été trouvés.
+
+## Paroles
+
+Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichier les porte dans ses tags, ou quand un fichier `.lrc` du même nom se trouve à côté. Les paroles horodatées suivent la musique. Cliquez sur une ligne pour y aller. Rien n'est cherché sur Internet.
+
+## Scènes, grand lecteur, lecteur détaché
+
+- **V** ouvre le grand lecteur, avec la scène pour page. **F** ouvre la scène en plein écran. **Échap** en sort.
+- Le bouton des scènes du lecteur ouvre un menu : scène dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de scène à glisser sur un autre écran.
+- **Détacher le lecteur** le sort de la fenêtre dans un module large et bas. Sa file se colle dessous ou à sa droite, flotte seule, ou se cache.
+
+## Réglages
+
+Dans **Réglages › Général**, sous **Lecteur** :
+
+| Réglage | Ce qu'il fait |
+|---|---|
+| **Sortie son du lecteur** | Envoie le lecteur sur une carte son, une enceinte ou un casque pendant que le reste du Mac garde sa sortie. Si cette sortie est débranchée, la musique continue sur celle du système. |
+| **Fondu entre les morceaux** | Arrêt, ou 1 à 12 secondes. **Pas dans un album** laisse les morceaux d'un même album enchaînés, comme sur le disque. |
+| **Égaliser le volume entre les morceaux** | Applique la correction enregistrée dans les fichiers (ReplayGain, Sound Check). Les morceaux forts sont baissés. Un morceau sans correction joue tel quel. |
+| **Reprendre où j'en étais** | Au lancement, le lecteur retrouve sa file, son morceau et sa position, en pause. |
+| **Garder un historique de ce que j'écoute** | Décoché, plus rien n'est ajouté à l'Historique. |
+| **Garder le lecteur détaché au-dessus des autres fenêtres** | Le lecteur détaché reste au-dessus des autres applications. |
+
+## Touches
+
+| Touche | Action |
+|---|---|
+| **Espace** | Pause ou reprise |
+| **←** / **→** | Reculer ou avancer dans le morceau |
+| **⌘←** / **⌘→** | Morceau précédent ou suivant |
+| **L** | Replier ou rouvrir la file |
+| **V** | Grand lecteur |
+| **F** | Scène en plein écran |
+| **⇧P** | Nouvelle fenêtre de scène |
+| **⇧F** | Fermer les fenêtres de scène, ou les rouvrir |
+| **M** | Mixage |
+| **⌘Z** / **⇧⌘Z** | Annuler, rétablir |

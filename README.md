@@ -106,7 +106,7 @@ The scenes shown while music plays are small text files anyone can write: see th
 
 ## Player
 
-Build and rearrange the listening queue from the Player page. [Player guide](docs/player.md) · [Le lecteur](docs/player.fr.md)
+The queue beside every page, favorites and history, lyrics, M3U playlists and the settings of the player. [Player guide](docs/player.md) · [Le lecteur](docs/player.fr.md)
 
 ## Mixing
 

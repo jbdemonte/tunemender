@@ -1,23 +1,75 @@
 # The player
 
-Open **Player** in the sidebar, click the two-column button in the playback bar, or press **L**. You can build a queue before starting the first track. The cover and controls at the top follow the current track. Press **V** to open the large player with its scenes. Press **V** again to return to the page.
+The player sits across the bottom of the window and slides up when music starts. The **Listening queue** is a column at the right of every page: you never leave the page you are on to listen. Press **L** to fold the queue to a narrow band, or to open it again.
 
-## Build a queue
+## Start listening
 
-In **Albums**, click to select an album or double-click to open it. Hold **⌘** to select several albums, or **⇧** to extend the selection. Drag them into the **Listening queue** on the left. A line marks where they will land. You can also click **Add**. Albums follow the order of the grid, with their tracks in disc and track order.
+- Double-click a track, or click **Play** on an album, an artist, a genre or a playlist. **Shuffle** plays what the page shows in a random order.
+- **Play next** and **Add to the queue**, in the menu of an album or a track, keep what is playing.
+- Drag tracks or albums to the queue column. A line marks where they will land. Dropped on the player itself, they play at once.
+- Open a file from the Finder with TuneMender: MP3, M4A, FLAC, WAV, AIFF, CAF, AAC, Ogg Vorbis and Opus, and M3U, M3U8 or PLS playlists. If TuneMender was closed, the small player comes up alone and plays the file. A button of its title bar opens the large window.
 
-In **Artists** or **Genres**, choose a name on the left to see its albums. An artist’s grid includes albums they appear on. Open an album to pick individual tracks. **Escape** returns to the same artist or genre.
+The play, next and previous keys of the keyboard and the buttons of a headset command the player. The Control Centre shows the track, its cover and its position.
 
-In **Playlists**, choose a saved list. Its available tracks appear in their saved order, including repeated tracks. The player shows how many are missing from the collection. Select the rows you want or click **Add all** to copy the whole list into the queue. The saved playlist stays intact.
+Ogg Vorbis and Opus need ffmpeg: macOS cannot decode them, so ffmpeg makes a temporary copy the player reads. The copy is erased when the player stops.
 
-Inside an album, select individual tracks the same way, or use **Add all**. Double-clicking a track appends it to the queue. **Everything** lists the collection's tracks. **⌘F** searches track titles, artists and albums from all five tabs. The collection table displays up to 1,500 results. Clear the search to return to the group or album you opened. Albums and playlists can exceed this limit.
+## The queue
 
-The first addition leaves the track ready to play. To listen immediately, drop the selection on the player at the top. In an existing queue, the selection goes immediately after the current track and the first dropped track starts. An album's **Play** button works the same way.
+- Click a line to choose it, double-click to play it. Hold **⌘** or **⇧** to choose several, and drag them to reorder.
+- **Delete** removes what is chosen. Under the pointer, a line shows a heart and a cross. A right-click offers play, favorite and remove.
+- **Clear queue** keeps the track being played. **Shuffle** changes the order of play, not the order of the lines.
+- **Save as playlist…** keeps the tracks of the collection, in that order.
+- **⌘Z** undoes a removal, a clearing, a reordering or an addition. **⇧⌘Z** redoes it. The music is not cut while the track being played is still in the queue put back.
 
-## Edit while listening
+## Favorites and History
 
-In the queue, click to select an occurrence or double-click to play it. The same track can appear several times. Select several rows with **⌘** or **⇧** to move them together. **Delete** removes the selection. If it included the current track, its successor takes its place and playback stays playing or paused. Removing the last track in playback order leaves the first remaining track paused, unless repeat-all is on. At the end of a queue you have composed, the first track is ready to play again.
+A heart in the player and on the lines of tracks marks a favorite. Two lists sit above your playlists:
 
-**Clear queue** keeps the current track. When stopped or paused at the start, it clears the entire queue. With shuffle on, the rows still show the order you arranged. **Save as playlist…** saves the collection tracks in that order. If any tracks come from elsewhere, the player shows how many will be omitted before creating the playlist.
+- **Favorites** holds the tracks you marked.
+- **History** takes a track once half of it, or four minutes, has been heard.
 
-**Tab** switches between the queue and the browser. **↑** and **↓** move the selection in the active pane. In the album grid, **←** and **→** select the adjacent cover. In the list of artists, genres or playlists, **↑** and **↓** change groups. **→** or **Return** moves into the group’s contents. From the first column, **←** returns to the groups. **Return** plays the selected occurrence on the left or appends the selection on the right. **Escape** returns from an album to the grid. Outside the search field, **Space** pauses or resumes playback.
+Both play, shuffle and go to a drive as a playlist does. They also hold files opened from the Finder that are in no collection, for as long as the file is there. Nothing is written in the music files.
+
+## Playlists as M3U
+
+**Export as M3U…**, in the File menu and in the menu of a playlist, writes an `.m3u8` file that other players and car stereos read. Favorites and History are exported the same way.
+
+To import an `.m3u`, `.m3u8` or `.pls` file, use the File menu or right-click **New playlist**. The tracks the collection holds become a playlist. TuneMender says how many were not found.
+
+## Lyrics
+
+The **Lyrics** button of the player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music. Click a line to move there. Nothing is fetched from the Internet.
+
+## Scenes, large player, detached player
+
+- **V** opens the large player, with the scene as the page. **F** opens the scene in full screen. **Escape** leaves.
+- The scene button of the player opens a menu: scene in this window, in full screen, or in a new scene window that you can drag to another screen.
+- **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides.
+
+## Settings
+
+In **Settings › General**, under **Player**:
+
+| Setting | What it does |
+|---|---|
+| **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
+| **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
+| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
+| **Resume where I left off** | At launch the player finds its queue, its track and its place again, paused. |
+| **Keep a history of what I listen to** | Off, nothing more is added to History. |
+| **Keep the detached player above other windows** | The detached player stays over the other applications. |
+
+## Keys
+
+| Key | Action |
+|---|---|
+| **Space** | Pause or resume |
+| **←** / **→** | Move back or forward in the track |
+| **⌘←** / **⌘→** | Previous or next track |
+| **L** | Fold or open the queue |
+| **V** | Large player |
+| **F** | Scene in full screen |
+| **⇧P** | New scene window |
+| **⇧F** | Close the scene windows, or bring them back |
+| **M** | Mixing booth |
+| **⌘Z** / **⇧⌘Z** | Undo, redo |
