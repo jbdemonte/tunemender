@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Ingen låttext i den här filen",
   "Click a line to jump there.": "Klicka på en rad för att hoppa dit.",
   "Even out the volume between tracks": "Jämna ut volymen mellan låtar",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Använder korrigeringen som sparats i filerna (ReplayGain, Sound Check). Starka låtar sänks; låtar utan den spelas som de är.",
   "Sound output of the player": "Spelarens ljudutgång",
   "%@ (unplugged)": "%@ (frånkopplad)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Resten av datorn behåller sin egen utgång. Om den här kopplas från fortsätter musiken på systemets.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Använd den här styrenheten",
   "Other audio formats": "Andra ljudformat",
   "%@ links ignored": "%@ länkar ignorerade",
-  "This CUE sheet could not be read: %@": "Det här CUE-bladet kunde inte läsas: %@"
+  "This CUE sheet could not be read: %@": "Det här CUE-bladet kunde inte läsas: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Spår utan volymtagg mäts första gången de spelas. Inget skrivs i filerna.",
+  "Resume long tracks where they were left": "Återuppta långa spår där de lämnades",
+  "Resumed at %@": "Återupptogs vid %@",
+  "From the start": "Från början"
  }
 }

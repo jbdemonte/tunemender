@@ -27,6 +27,17 @@ public enum TrackGain {
         return Float(pow(10, min(12, max(-12, decibels)) / 20))
     }
 
+    /// The level a volume tag aims at (ReplayGain 2), four decibels under the booth's own.
+    public static let tagLevel = -18.0
+
+    /// The factor the player gives a track it measured itself: the measure is brought to the
+    /// level the tags aim at, so that measured and tagged tracks sound alike, and like a tag it
+    /// only ever turns a track down.
+    public static func measuredFactor(decibels: Double) -> Float {
+        guard decibels.isFinite else { return 1 }
+        return factor(decibels: decibels + (tagLevel - targetLevel))
+    }
+
     /// The correction written in the file's tags, in decibels; nil when there is none.
     /// Call it off the main thread: it reads the file.
     public static func decibels(of file: URL) -> Double? {
@@ -85,6 +96,26 @@ public enum TrackGain {
     public static func balancing(mono: [Float], sampleRate: Double) -> Double? {
         guard let level = measuredLevel(mono: mono, sampleRate: sampleRate) else { return nil }
         return min(12, max(-12, targetLevel - level))
+    }
+
+    /// The correction and the peak of `mono`, for a measure that must not push the track over
+    /// 0 dBFS. `peak` may be the peak of the file before it was thinned; the one in `mono` is used
+    /// otherwise. Nil when there is nothing to measure.
+    public static func balancingAndPeak(mono: [Float], sampleRate: Double,
+                                        peak knownPeak: Float? = nil) -> (decibels: Double, peak: Float)? {
+        guard let correction = balancing(mono: mono, sampleRate: sampleRate) else { return nil }
+        let peak = knownPeak ?? mono.reduce(Float(0)) { max($0, abs($1.isFinite ? $1 : 0)) }
+        return (limited(correction, peak: peak), peak)
+    }
+
+    /// A correction that never makes a known peak pass 0 dBFS, and stays within ±12 dB.
+    public static func limited(_ decibels: Double, peak: Float) -> Double {
+        guard decibels.isFinite else { return 0 }
+        let bounded = min(12, max(-12, decibels))
+        guard peak.isFinite, peak > 0 else { return bounded }
+        let headroom = -20 * log10(Double(peak))
+        // Only a file already over full scale can ask for less than the ±12 dB floor.
+        return max(-12, min(bounded, headroom))
     }
 
     // MARK: Reading the tags

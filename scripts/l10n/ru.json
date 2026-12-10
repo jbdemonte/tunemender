@@ -1390,7 +1390,6 @@
   "No lyrics in this file": "В этом файле нет текста песни",
   "Click a line to jump there.": "Нажмите строку, чтобы перейти к ней.",
   "Even out the volume between tracks": "Выравнивать громкость между треками",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Использует поправку, сохранённую в файлах (ReplayGain, Sound Check). Громкие треки приглушаются; треки без неё играют как есть.",
   "Sound output of the player": "Звуковой выход плеера",
   "%@ (unplugged)": "%@ (отключён)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Остальной Mac сохраняет свой выход. Если этот отключить, музыка продолжит играть через выход системы.",
@@ -1604,6 +1603,10 @@
   "Use this controller": "Использовать этот контроллер",
   "Other audio formats": "Другие аудиоформаты",
   "%@ links ignored": "Пропущено ссылок: %@",
-  "This CUE sheet could not be read: %@": "Не удалось прочитать этот CUE-файл: %@"
+  "This CUE sheet could not be read: %@": "Не удалось прочитать этот CUE-файл: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Треки без метки громкости измеряются при первом воспроизведении. В файлы ничего не записывается.",
+  "Resume long tracks where they were left": "Продолжать длинные треки с места остановки",
+  "Resumed at %@": "Продолжено с %@",
+  "From the start": "С начала"
  }
 }

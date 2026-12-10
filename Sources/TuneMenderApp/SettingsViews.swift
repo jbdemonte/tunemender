@@ -341,6 +341,7 @@ struct GeneralSettings: View {
     @EnvironmentObject private var visual: Visual
     @AppStorage(AppLanguage.key) private var language = ""
     @AppStorage("playerResume") private var resume = true
+    @AppStorage("playerResumeLong") private var resumeLong = true
     @AppStorage("keepsHistory") private var keepsHistory = true
     @AppStorage(ScenePreviewSetting.key) private var animatesPreview = true
     @AppStorage("menuBarPlayer") private var menuBarPlayer = false
@@ -436,6 +437,7 @@ struct GeneralSettings: View {
             Section {
                 Toggle(L("Resume where I left off"), isOn: $resume)
                     .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }
+                Toggle(L("Resume long tracks where they were left"), isOn: $resumeLong)
                 Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
@@ -543,7 +545,7 @@ struct SoundSettings: View {
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
                 Toggle(L("Even out the volume between tracks"), isOn: $evensVolume)
                     .onChange(of: evensVolume) { _, _ in player.evenVolumeChanged() }
-                note(L("Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are."))
+                note(L("Tracks without a volume tag are measured the first time they play. Nothing is written in the files."))
             } header: { Text(L("Between tracks")) } footer: {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }

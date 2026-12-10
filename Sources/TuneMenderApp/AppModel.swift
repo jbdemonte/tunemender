@@ -215,6 +215,14 @@ struct Toast: Identifiable, Equatable {
     let title: String
     var message = ""
     var kind: ReportSheet.Kind = .success
+    /// A button that answers the notice, when it asks something.
+    var actionTitle = ""
+    var action: (() -> Void)?
+
+    static func == (left: Toast, right: Toast) -> Bool {
+        left.id == right.id && left.title == right.title && left.message == right.message
+            && left.kind == right.kind && left.actionTitle == right.actionTitle
+    }
 }
 
 /// Put in front of a report line to say how it went, whatever the language of the line.
@@ -404,11 +412,14 @@ final class AppModel: ObservableObject {
     /// How long a notice stays, in seconds.
     @AppStorage("toastSeconds") var toastSeconds = 5.0
 
-    /// Shows a notice for `toastSeconds`; several stack.
-    func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success, lasting factor: Double = 1) {
+    /// Shows a notice for `toastSeconds`; several stack. A notice may carry one button, which
+    /// closes it and runs its action.
+    func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success, lasting factor: Double = 1,
+               actionTitle: String = "", action: (() -> Void)? = nil) {
         // The same thing said twice in a row shows once.
         if let last = toasts.last, last.title == title, last.message == message { return }
-        let toast = Toast(title: title, message: message, kind: kind)
+        let toast = Toast(title: title, message: message, kind: kind,
+                          actionTitle: actionTitle, action: action)
         toasts.append(toast)
         if toasts.count > 6 { toasts.removeFirst(toasts.count - 6) }
         let seconds = min(max(toastSeconds, 1), 60) * factor

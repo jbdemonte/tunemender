@@ -34,6 +34,7 @@ enum DebugScript {
             case "lib.refresh": model.library.refresh()
             case "lib.print": print("DO lib " + model.library.albums.map { "\($0.title)(\($0.tracks.count))" }.joined(separator: ", ") + " decoder \(RetroMusic.decoder?.path ?? "-")")
             case "now.print": print("DO now “\(player.current?.title ?? "-")” \(String(format: "%.1f", player.currentTime))/\(String(format: "%.1f", player.duration)) playing \(player.isPlaying)")
+            case "resume.print": print("DO resume " + player.debugResume)
             case "q.remove": if let first = numbers.first { player.remove(at: first, byHand: true) }
             case "q.clear": player.clearRest()
             case "q.move": if numbers.count == 2 { player.move(from: numbers[0], to: numbers[1], byHand: true) }

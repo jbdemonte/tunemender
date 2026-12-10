@@ -1297,7 +1297,6 @@
   "No lyrics in this file": "이 파일에 가사가 없습니다",
   "Click a line to jump there.": "줄을 클릭하면 그 위치로 이동합니다.",
   "Even out the volume between tracks": "트랙 간 음량 맞추기",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "파일에 저장된 보정값(ReplayGain, Sound Check)을 사용합니다. 소리가 큰 트랙은 낮추고, 보정값이 없는 트랙은 그대로 재생합니다.",
   "Sound output of the player": "플레이어의 사운드 출력",
   "%@ (unplugged)": "%@(연결 해제됨)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Mac의 나머지는 원래 출력을 그대로 씁니다. 이 출력이 연결 해제되면 음악은 시스템 출력으로 계속됩니다.",
@@ -1511,6 +1510,10 @@
   "Use this controller": "이 컨트롤러 사용",
   "Other audio formats": "기타 오디오 포맷",
   "%@ links ignored": "링크 %@개 무시됨",
-  "This CUE sheet could not be read: %@": "이 CUE 시트를 읽을 수 없습니다: %@"
+  "This CUE sheet could not be read: %@": "이 CUE 시트를 읽을 수 없습니다: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "음량 태그가 없는 곡은 처음 재생할 때 측정됩니다. 파일에는 아무것도 기록하지 않습니다.",
+  "Resume long tracks where they were left": "긴 곡을 멈춘 곳부터 이어서 재생",
+  "Resumed at %@": "%@부터 이어서 재생",
+  "From the start": "처음부터"
  }
 }

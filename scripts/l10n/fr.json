@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Pas de paroles dans ce fichier",
   "Click a line to jump there.": "Cliquez sur une ligne pour y aller.",
   "Even out the volume between tracks": "Égaliser le volume entre les morceaux",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Utilise la correction enregistrée dans les fichiers (ReplayGain, Sound Check). Les morceaux forts sont baissés ; ceux qui n'en ont pas jouent tels quels.",
   "Sound output of the player": "Sortie son du lecteur",
   "%@ (unplugged)": "%@ (débranchée)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Le reste du Mac garde sa propre sortie. Si celle-ci est débranchée, la musique continue sur celle du système.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Utiliser ce contrôleur",
   "Other audio formats": "Autres formats audio",
   "%@ links ignored": "%@ liens ignorés",
-  "This CUE sheet could not be read: %@": "Cette feuille CUE n’a pas pu être lue : %@"
+  "This CUE sheet could not be read: %@": "Cette feuille CUE n’a pas pu être lue : %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Les morceaux sans indication de volume sont mesurés à leur première écoute. Rien n’est écrit dans les fichiers.",
+  "Resume long tracks where they were left": "Reprendre les longs morceaux là où on les a laissés",
+  "Resumed at %@": "Repris à %@",
+  "From the start": "Depuis le début"
  }
 }

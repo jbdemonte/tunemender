@@ -108,6 +108,7 @@ The Night listening graph shows how an input level becomes an output level, with
 - **Stop after this track.** In the menu of the track being played in the queue, in the Dock menu and in the sleep menu: the next track is made ready, paused at its start, without a fade.
 - **Loop a passage.** A first press marks A, a second B (at least one second after A), a third takes the loop away. The reading goes back to A when it reaches B, and the marks and the passage show on the bar of the track. Changing the track or jumping outside A–B takes the loop away. The detached player has the command in the menu of its bar.
 - **Unplugged output.** When the headphones or the chosen output are unplugged, the music pauses instead of going on through the speakers of the Mac. A setting of **Settings › Sound**, on by default.
+- **Long tracks.** A track of 20 minutes or more starts again where it was left, whether it comes from the queue or from a click. A notice says **Resumed at …** and offers **From the start**. The place is kept at a pause, a track change, a stop, a quit and every 30 seconds. **Previous** starts the previous track at its beginning.
 - **Menu bar, Dock and notifications.** Three settings of **Settings › General**, under **Player**: the player beside the clock of the menu bar; the cover of the track being played on the Dock icon; a notification for each new track when TuneMender is not the active application.
 
 ## Settings
@@ -119,13 +120,14 @@ The sound is set in **Settings › Sound**:
 | **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
 | **Pause when the headphones or the chosen output are unplugged** | On by default: the music pauses when the card it was sounding on disappears, before the sound can leave through another one. Off, it goes on through the system's output. |
 | **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
-| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down. A track without it plays as it is. |
+| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Opus R128, Sound Check). A track without one is measured the first time it plays, on its own sound, and the correction is kept by TuneMender; nothing is written in the files. A tag always wins over the measure. Loud tracks are turned down; a quiet one is never turned up. |
 
 In **Settings › General**, under **Player**:
 
 | Setting | What it does |
 |---|---|
 | **Resume where I left off** | At launch the player finds its queue, its track and its place again, paused. |
+| **Resume long tracks where they were left** | On by default: a track of 20 minutes or more starts again a little before the place it was left. A notice offers **From the start**. |
 | **Keep a history of what I listen to** | Off, nothing more is added to History. |
 | **Keep the detached player above other windows** | The detached player stays over the other applications. |
 | **Show the player in the menu bar** | The player sits beside the clock, with the track, its cover, the position, the transport and the volume. **Open TuneMender** brings the window back. |

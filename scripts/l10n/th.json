@@ -1297,7 +1297,6 @@
   "No lyrics in this file": "ไม่มีเนื้อเพลงในไฟล์นี้",
   "Click a line to jump there.": "คลิกบรรทัดเพื่อข้ามไปตรงนั้น",
   "Even out the volume between tracks": "ปรับระดับเสียงระหว่างเพลงให้เท่ากัน",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "ใช้ค่าปรับแก้ที่เก็บไว้ในไฟล์ (ReplayGain, Sound Check) เพลงที่ดังจะถูกลดเสียงลง ส่วนเพลงที่ไม่มีค่านี้จะเล่นตามเดิม",
   "Sound output of the player": "เอาต์พุตเสียงของเครื่องเล่น",
   "%@ (unplugged)": "%@ (ถูกถอดออก)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "เสียงอื่นของ Mac ยังใช้เอาต์พุตเดิม หากเอาต์พุตนี้ถูกถอดออก เพลงจะเล่นต่อผ่านเอาต์พุตของระบบ",
@@ -1511,6 +1510,10 @@
   "Use this controller": "ใช้คอนโทรลเลอร์นี้",
   "Other audio formats": "รูปแบบเสียงอื่น ๆ",
   "%@ links ignored": "ข้ามลิงก์ %@ รายการ",
-  "This CUE sheet could not be read: %@": "อ่านไฟล์ CUE นี้ไม่ได้: %@"
+  "This CUE sheet could not be read: %@": "อ่านไฟล์ CUE นี้ไม่ได้: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "เพลงที่ไม่มีแท็กระดับเสียงจะถูกวัดเมื่อเล่นครั้งแรก ไม่มีการเขียนอะไรลงในไฟล์",
+  "Resume long tracks where they were left": "เล่นเพลงยาวต่อจากจุดที่ค้างไว้",
+  "Resumed at %@": "เล่นต่อจาก %@",
+  "From the start": "ตั้งแต่ต้น"
  }
 }

@@ -69,13 +69,14 @@ Le son se règle dans **Réglages › Son** :
 | **Égaliseur** | Dix bandes et des préréglages (Plus de basses, Voix, Rock…). Monter une bande baisse d'autant le volume général, pour que rien ne sature. |
 | **Sortie son du lecteur** | Envoie le lecteur sur une carte son, une enceinte ou un casque pendant que le reste du Mac garde sa sortie. Si cette sortie est débranchée, la musique continue sur celle du système. |
 | **Fondu entre les morceaux** | Arrêt, ou 1 à 12 secondes. **Pas dans un album** laisse les morceaux d'un même album enchaînés, comme sur le disque. |
-| **Égaliser le volume entre les morceaux** | Applique la correction enregistrée dans les fichiers (ReplayGain, Sound Check). Les morceaux forts sont baissés. Un morceau sans correction joue tel quel. |
+| **Égaliser le volume entre les morceaux** | Applique la correction enregistrée dans les fichiers (ReplayGain, R128 d'Opus, Sound Check). Un morceau sans correction est mesuré à sa première lecture, sur son propre son, et TuneMender garde la correction ; rien n'est écrit dans les fichiers. Une étiquette l'emporte toujours sur la mesure. Les morceaux forts sont baissés ; un morceau faible n'est jamais monté. |
 
 Dans **Réglages › Général**, sous **Lecteur** :
 
 | Réglage | Ce qu'il fait |
 |---|---|
 | **Reprendre où j'en étais** | Au lancement, le lecteur retrouve sa file, son morceau et sa position, en pause. |
+| **Reprendre les longs morceaux là où on les a laissés** | Allumé par défaut : un morceau de 20 minutes ou plus reprend un peu avant la place où il a été laissé. Un message propose **Depuis le début**. |
 | **Garder un historique de ce que j'écoute** | Décoché, plus rien n'est ajouté à l'Historique. |
 | **Garder le lecteur détaché au-dessus des autres fenêtres** | Le lecteur détaché reste au-dessus des autres applications. |
 

@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Tässä tiedostossa ei ole sanoja",
   "Click a line to jump there.": "Siirry kohtaan napsauttamalla riviä.",
   "Even out the volume between tracks": "Tasaa äänenvoimakkuus kappaleiden välillä",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Käyttää tiedostoihin tallennettua korjausta (ReplayGain, Sound Check). Kovaäänisiä kappaleita hiljennetään; kappaleet ilman korjausta soivat sellaisinaan.",
   "Sound output of the player": "Soittimen äänen ulostulo",
   "%@ (unplugged)": "%@ (irrotettu)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Muu Mac käyttää omaa ulostuloaan. Jos tämä irrotetaan, musiikki jatkuu järjestelmän ulostulossa.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Käytä tätä ohjainta",
   "Other audio formats": "Muut äänimuodot",
   "%@ links ignored": "%@ linkkiä ohitettu",
-  "This CUE sheet could not be read: %@": "Tätä CUE-tiedostoa ei voitu lukea: %@"
+  "This CUE sheet could not be read: %@": "Tätä CUE-tiedostoa ei voitu lukea: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Kappaleet, joissa ei ole äänenvoimakkuustunnistetta, mitataan ensimmäisellä toistokerralla. Tiedostoihin ei kirjoiteta mitään.",
+  "Resume long tracks where they were left": "Jatka pitkiä kappaleita siitä, mihin ne jäivät",
+  "Resumed at %@": "Jatkettu kohdasta %@",
+  "From the start": "Alusta"
  }
 }

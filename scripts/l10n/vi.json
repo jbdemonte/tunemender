@@ -1297,7 +1297,6 @@
   "No lyrics in this file": "Không có lời bài hát trong tệp này",
   "Click a line to jump there.": "Nhấp vào một dòng để chuyển đến đó.",
   "Even out the volume between tracks": "Cân bằng âm lượng giữa các bài",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Dùng mức hiệu chỉnh lưu trong tệp (ReplayGain, Sound Check). Bài to tiếng được giảm xuống; bài không có mức này phát nguyên trạng.",
   "Sound output of the player": "Đầu ra âm thanh của trình phát",
   "%@ (unplugged)": "%@ (đã rút)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Phần còn lại của Mac vẫn giữ đầu ra riêng. Nếu đầu ra này bị rút, nhạc tiếp tục phát qua đầu ra của hệ thống.",
@@ -1511,6 +1510,10 @@
   "Use this controller": "Dùng bộ điều khiển này",
   "Other audio formats": "Định dạng âm thanh khác",
   "%@ links ignored": "Đã bỏ qua %@ liên kết",
-  "This CUE sheet could not be read: %@": "Không đọc được tệp CUE này: %@"
+  "This CUE sheet could not be read: %@": "Không đọc được tệp CUE này: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Các bài không có thẻ âm lượng được đo ở lần phát đầu tiên. Không ghi gì vào tệp.",
+  "Resume long tracks where they were left": "Phát tiếp các bài dài từ chỗ đã dừng",
+  "Resumed at %@": "Phát tiếp từ %@",
+  "From the start": "Từ đầu"
  }
 }

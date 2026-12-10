@@ -1390,7 +1390,6 @@
   "No lyrics in this file": "V tomto souboru není text písně",
   "Click a line to jump there.": "Kliknutím na řádek na něj přejdete.",
   "Even out the volume between tracks": "Vyrovnat hlasitost mezi skladbami",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Používá korekci uloženou v souborech (ReplayGain, Sound Check). Hlasité skladby se ztlumí; skladby bez ní hrají beze změny.",
   "Sound output of the player": "Zvukový výstup přehrávače",
   "%@ (unplugged)": "%@ (odpojeno)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Zbytek Macu si ponechá vlastní výstup. Pokud se tento odpojí, hudba hraje dál přes výstup systému.",
@@ -1604,6 +1603,10 @@
   "Use this controller": "Použít tento kontroler",
   "Other audio formats": "Jiné zvukové formáty",
   "%@ links ignored": "Ignorované odkazy: %@",
-  "This CUE sheet could not be read: %@": "Tento soubor CUE se nepodařilo přečíst: %@"
+  "This CUE sheet could not be read: %@": "Tento soubor CUE se nepodařilo přečíst: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Skladby bez značky hlasitosti se změří při prvním přehrání. Do souborů se nic nezapisuje.",
+  "Resume long tracks where they were left": "Pokračovat v dlouhých skladbách tam, kde skončily",
+  "Resumed at %@": "Pokračuje se od %@",
+  "From the start": "Od začátku"
  }
 }

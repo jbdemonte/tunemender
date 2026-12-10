@@ -1359,7 +1359,6 @@
   "No lyrics in this file": "Fără versuri în acest fișier",
   "Click a line to jump there.": "Fă clic pe un rând pentru a sări acolo.",
   "Even out the volume between tracks": "Uniformizează volumul între piese",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Folosește corecția stocată în fișiere (ReplayGain, Sound Check). Piesele tari sunt date mai încet; cele fără corecție se redau așa cum sunt.",
   "Sound output of the player": "Ieșirea de sunet a playerului",
   "%@ (unplugged)": "%@ (deconectată)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Restul Mac-ului își păstrează propria ieșire. Dacă aceasta este deconectată, muzica continuă pe cea a sistemului.",
@@ -1573,6 +1572,10 @@
   "Use this controller": "Folosește acest controler",
   "Other audio formats": "Alte formate audio",
   "%@ links ignored": "%@ linkuri ignorate",
-  "This CUE sheet could not be read: %@": "Această foaie CUE nu a putut fi citită: %@"
+  "This CUE sheet could not be read: %@": "Această foaie CUE nu a putut fi citită: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Piesele fără etichetă de volum sunt măsurate la prima redare. Nu se scrie nimic în fișiere.",
+  "Resume long tracks where they were left": "Reia piesele lungi de unde au rămas",
+  "Resumed at %@": "Reluat de la %@",
+  "From the start": "De la început"
  }
 }

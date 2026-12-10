@@ -513,6 +513,10 @@
   "Use this controller": "Use this controller",
   "Other audio formats": "Other audio formats",
   "%@ links ignored": "%@ links ignored",
-  "This CUE sheet could not be read: %@": "This CUE sheet could not be read: %@"
+  "This CUE sheet could not be read: %@": "This CUE sheet could not be read: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.",
+  "Resume long tracks where they were left": "Resume long tracks where they were left",
+  "Resumed at %@": "Resumed at %@",
+  "From the start": "From the start"
  }
 }

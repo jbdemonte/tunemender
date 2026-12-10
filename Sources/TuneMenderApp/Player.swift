@@ -11,6 +11,8 @@ extension EngineVoice: PlayerVoice {}
 final class Player: NSObject, ObservableObject {
     @Published private(set) var lineup = PlayQueue() {
         didSet {
+            // A measure whose track left the queue is no longer worth its reading.
+            pruneMeasures()
             // Stopping a player that was already empty must not erase the session of the last launch.
             guard !oldValue.tracks.isEmpty || !lineup.tracks.isEmpty else { return }
             sessionTouched = true
@@ -100,14 +102,19 @@ final class Player: NSObject, ObservableObject {
     /// The next track, set to start at the very instant this one ends: no blank between the two.
     /// `url` names the track in the queue; `audio` is the file it is read from (the track itself
     /// when ffmpeg decodes it as it plays).
-    private var upcoming: (player: PlayerVoice, id: UUID, url: URL, data: Data?, audio: URL, gain: Float)?
-    private func dropUpcoming() { upcoming?.player.stop(); upcoming = nil }
+    private var upcoming: (player: PlayerVoice, id: UUID, url: URL, data: Data?, audio: URL, gain: Float, track: Track)?
+    private func dropUpcoming() {
+        upcoming?.player.stop()
+        upcoming = nil
+    }
     /// Seconds one track fades into the next; 0 is none.
     static var fade: Double { UserDefaults.standard.double(forKey: "playerFade") }
     /// Whether the tracks of one album fade into each other too.
     static var fadesInAlbum: Bool { UserDefaults.standard.bool(forKey: "playerFadeInAlbum") }
     /// Whether the correction stored in the tags of a track is applied to its volume.
     static var evensVolume: Bool { UserDefaults.standard.bool(forKey: "playerEvenVolume") }
+    /// Whether a long track starts again where it was left. On by default.
+    static var resumeLong: Bool { UserDefaults.standard.object(forKey: "playerResumeLong") as? Bool ?? true }
     /// Whether a card that goes away pauses the music. On by default.
     static var pauseOnUnplug: Bool { UserDefaults.standard.object(forKey: "playerPauseOnUnplug") as? Bool ?? true }
     /// Whether the equaliser is on. Kept here so that `usesEngine` decodes nothing at each track.
@@ -282,6 +289,7 @@ final class Player: NSObject, ObservableObject {
         isPlaying = false
         timer?.invalidate()
         timer = nil
+        keepResumePlace()
         clearSleep()
         saveSession()
     }
@@ -289,14 +297,14 @@ final class Player: NSObject, ObservableObject {
     /// The setting was changed: the track playing takes the correction at once, or gives it up,
     /// in a ramp; the track already ready to follow takes it too, before it sounds.
     func evenVolumeChanged() {
-        if let audio, let url = current?.url {
+        if let audio, let track = current {
             if Player.evensVolume {
-                if let gain = gains[url] {
+                if let gain = gains[track.trackKey]?.factor {
                     audioGain = gain
                     audio.setVolume(level(gain), fadeDuration: 0.4)
                 } else {
                     // It started at full volume: the correction comes in as soon as it is read.
-                    readGainLater(url, player: audio)
+                    readGainLater(track, player: audio)
                 }
             } else {
                 audioGain = 1
@@ -305,12 +313,12 @@ final class Player: NSObject, ObservableObject {
         }
         if var ready = upcoming {
             if Player.evensVolume {
-                if let gain = gains[ready.url] {
+                if let gain = gains[ready.track.trackKey]?.factor {
                     ready.gain = gain
                     ready.player.volume = level(gain)
                     upcoming = ready
                 } else {
-                    readGainLater(ready.url, player: ready.player)
+                    readGainLater(ready.track, player: ready.player)
                 }
             } else if ready.gain != 1 {
                 ready.gain = 1
@@ -318,11 +326,23 @@ final class Player: NSObject, ObservableObject {
                 upcoming = ready
             }
         }
+        if !Player.evensVolume {
+            // A measure under way is no longer wanted; what is already kept stays.
+            measuring?.task.cancel()
+            measuring = nil
+            pendingMeasures.removeAll()
+        }
     }
 
     #if DEBUG
     /// For checks while developing: what the player that sounds is set to, and its correction.
     var debugLevel: String { "\(audio is EngineVoice ? "engine" : "system") at \(String(format: "%.2f", audio?.currentTime ?? -1))/\(String(format: "%.2f", audio?.duration ?? -1)) volume \(audio?.volume ?? -1) gain \(audioGain) next \(upcoming?.gain ?? -1) device \(audio?.currentDevice ?? "system") eq \(equaliser.enabled ? "on" : "off") headroom \(String(format: "%.2f", equaliser.headroom)) preamp \(String(format: "%.2f", equaliser.preamp)) shaping \(String(format: "%.2f", shaping.balance)) mono \(shaping.mono ? 1 : 0) speed \(String(format: "%.2f", shaping.speed)) pitch \(String(format: "%.1f", shaping.pitch)) night \(shaping.night.rawValue) room \(shaping.room.rawValue) limiter \(shaping.limiter ? 1 : 0)" }
+    /// The place kept for the track being played: its name and seconds, or "none".
+    var debugResume: String {
+        guard let track = current else { return "none" }
+        guard let entry = resumeStore.place(for: fileKey(for: track)) else { return "none" }
+        return "\(track.title) \(String(format: "%.1f", entry.seconds)) \(String(format: "%.0f", entry.date.timeIntervalSince1970))"
+    }
     #endif
 
     /// What the music looks like: the scenes and the shape of the track.
@@ -346,8 +366,30 @@ final class Player: NSObject, ObservableObject {
     /// Files held in memory: the current track and its neighbours, fetched ahead so that
     /// « suivant » and « précédent » start at once even from a network share.
     private var loaded: [URL: Data] = [:]
-    /// The correction read from the tags of each track, by the URL of the track in the queue.
-    private var gains: [URL: Float] = [:]
+    /// A correction and where it came from: a tag wins over a measure, always.
+    private struct Gain {
+        var factor: Float
+        var measured: Bool
+    }
+    /// The correction of each track, by its key: the track's id, which tells the passages of one
+    /// file apart. It holds both tags and measures for the life of this queue.
+    private var gains: [String: Gain] = [:]
+    /// The identity of the files this queue has already asked the disk about.
+    private var fileKeys: [String: String] = [:]
+    /// The corrections measured by TuneMender itself, kept from one launch to the next.
+    private let loudness = LoudnessStore(file: LoudnessStore.file(in: LibraryIndex.supportDirectory))
+    private let resumeStore = ResumeStore(file: ResumeStore.file(in: LibraryIndex.supportDirectory))
+    /// The one measure under way, and the tracks that wait for their turn. One at a time.
+    private var measuring: (track: Track, key: String, task: Task<LoudnessMeasure.Result?, Never>)?
+    private var pendingMeasures: [(track: Track, key: String)] = []
+    /// Tracks that could not be measured this session: they are not asked again at each play.
+    private var failedMeasures: Set<String> = []
+    /// Where a track was resumed from, to say it once the sound is there.
+    private var resumeNotice: (key: String, seconds: Double)?
+    /// The track the sound currently belongs to, which a queue change may already have replaced.
+    private var playingTrack: Track?
+    /// Counts the ticks of the timer, to keep the place every thirty seconds.
+    private var resumeTicks = 0
     private var fetching: Set<URL> = []
     /// The reads going on, so that one nobody waits for any more can be stopped.
     private var fetches: [URL: Task<Void, Never>] = [:]
@@ -805,7 +847,7 @@ final class Player: NSObject, ObservableObject {
         let first = lineup.index
         let playable = Player.canPlay(tracks[first])
         // Without a playable track the queue is put back all the same, on that track, unprepared.
-        start(at: first, playing: false, resumingAt: playable ? session.position : nil, silent: true)
+        start(at: first, playing: false, resumingAt: playable ? session.position : nil, silent: true, resumes: false)
         if !mixed {
             // A mixed queue followed the track above; an album keeps its name and finds its cover
             // from the collection or the folder, as `refreshAlbum()` does.
@@ -814,7 +856,60 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
-    private func start(at newIndex: Int, playing: Bool = true, resumingAt seconds: Double? = nil, silent: Bool = false) {
+    // MARK: Long tracks
+
+    private func seconds(of track: Track) -> Double {
+        max(0, Double(track.playbackMilliseconds) / 1000)
+    }
+
+    /// The identity the stores use, asked of the disk once per queue.
+    private func fileKey(for track: Track) -> String {
+        if let known = fileKeys[track.trackKey] { return known }
+        let key = TrackFileKey.key(for: track)
+        fileKeys[track.trackKey] = key
+        return key
+    }
+
+    /// Where a long track was left, moved five seconds back; nil when it should start at its beginning.
+    private func resumePlace(for track: Track) -> Double? {
+        guard Player.resumeLong else { return nil }
+        let duration = seconds(of: track)
+        guard ResumeStore.shouldKeep(duration: duration),
+              let entry = resumeStore.place(for: fileKey(for: track)) else { return nil }
+        return ResumeStore.place(toResume: entry.seconds, duration: duration)
+    }
+
+    /// Keeps where the track being played is, when it is long enough; forgets the place near an end.
+    /// The track is the one the sound belongs to: a queue may already have moved on.
+    func keepResumePlace() {
+        guard Player.resumeLong, let audio, let track = playingTrack else { return }
+        // A short track keeps nothing: the disk is not even asked which file it is.
+        guard ResumeStore.shouldKeep(duration: seconds(of: track)) else { return }
+        let start = Double(track.cue?.start ?? 0) / 1000
+        let place = max(0, audio.currentTime - start)
+        resumeStore.remember(position: place, duration: seconds(of: track), for: fileKey(for: track))
+    }
+
+    /// Writes at once what must survive a quit.
+    func saveForQuit() {
+        keepResumePlace()
+        resumeStore.flush()
+        loudness.flush()
+    }
+
+    private func showResumeNotice(_ seconds: Double, key: String) {
+        AppModel.current?.toast(L("Resumed at %@", Player.clock(seconds)), kind: .info,
+                                actionTitle: L("From the start")) { [weak self] in
+            guard let self, self.current?.trackKey == key else { return }
+            self.seek(to: 0)
+        }
+    }
+
+    private func start(at newIndex: Int, playing: Bool = true, resumingAt seconds: Double? = nil,
+                       silent: Bool = false, resumes: Bool = true) {
+        // The track being left keeps its place in a long file.
+        if queue.indices.contains(index), current != nil { keepResumePlace() }
+        resumeNotice = nil
         // Another track is another passage: the loop does not follow.
         clearLoop()
         silentStart = silent
@@ -824,24 +919,30 @@ final class Player: NSObject, ObservableObject {
         dropNeighbours()
         audio?.stop()
         audio = nil
+        playingTrack = nil
         timer?.invalidate()
         lineup.select(newIndex)
         successor = lineup.next(repeatAll: again == .all)
         refreshAlbum()
         request += 1
-        // A place asked for once: another track being asked for forgets it.
-        pendingSeek = seconds
+        let track = queue[newIndex]
+        let url = track.url
+        // A place asked for once: another track being asked for forgets it. Without one, a long
+        // track that was left partway starts where it was, unless this start came from the
+        // session or from “previous”, which know better.
+        let resume = seconds == nil && resumes && Player.resumeLong ? resumePlace(for: track) : nil
+        pendingSeek = seconds ?? resume
+        if let resume { resumeNotice = (track.trackKey, resume) }
         position = 0
         duration = 0
         isPlaying = false
-        let track = queue[newIndex]
-        let url = track.url
         // A CUE track has a length of its own, known before its file is read.
         if let cue = track.cue { duration = Double(cue.milliseconds) / 1000 }
         readLyrics(url)
         if !Player.canPlay(track) {
             if playing { error = L("This track needs an ffmpeg build that can decode its format.") }
             isLoading = false
+            resumeNotice = nil
             visual.trackEnded()
             return
         }
@@ -867,13 +968,13 @@ final class Player: NSObject, ObservableObject {
                         return
                     }
                     // The tags are those of the track in the queue.
-                    let gain = await self.readGain(for: url)
+                    let gain = await self.readGain(for: track)
                     guard asked == self.request else {
                         ready.source.close()
                         return
                     }
                     self.isLoading = false
-                    self.begin(url, data: nil, piped: ready, gain: gain)
+                    self.begin(url, data: nil, piped: ready, gain: gain?.factor)
                 } catch {
                     guard asked == self.request else { return }
                     self.isLoading = false
@@ -904,10 +1005,10 @@ final class Player: NSObject, ObservableObject {
             guard asked == self.request else { return }
             if let data { self.loaded[url] = data }
             // The correction is read before the track sounds, off the main thread.
-            let gain = await self.readGain(for: url)
+            let gain = await self.readGain(for: track)
             guard asked == self.request else { return }
             self.isLoading = false
-            self.begin(url, data: data, gain: gain)
+            self.begin(url, data: data, gain: gain?.factor)
         }
     }
 
@@ -965,36 +1066,127 @@ final class Player: NSObject, ObservableObject {
     }
 
     /// The correction to give a track, from what is already read: none when the setting is off.
-    private func effectiveGain(for url: URL) -> Float {
+    private func effectiveGain(for track: Track) -> Float {
         guard Player.evensVolume else { return 1 }
-        return gains[url] ?? 1
+        return gains[track.trackKey]?.factor ?? 1
     }
 
-    /// Reads the correction of a track off the main thread; nil when the setting is off. What is
-    /// read is kept for the next time the track plays.
-    private func readGain(for url: URL) async -> Float? {
+    /// Reads the correction of a track off the main thread; nil while it is not known yet. A tag
+    /// always wins; without one the measure kept by TuneMender is used, else the track is measured.
+    private func readGain(for track: Track) async -> Gain? {
         guard Player.evensVolume else { return nil }
-        if let known = gains[url] { return known }
-        let factor = await Task.detached(priority: .utility) { TrackGain.factor(of: url) }.value
-        gains[url] = factor
-        return factor
+        if let known = gains[track.trackKey] { return known }
+        let url = track.url
+        let read = await Task.detached(priority: .utility) { () -> (tag: Double?, key: String) in
+            (TrackGain.decibels(of: url), TrackFileKey.key(for: track))
+        }.value
+        fileKeys[track.trackKey] = read.key
+        if let tag = read.tag {
+            let gain = Gain(factor: TrackGain.factor(decibels: tag), measured: false)
+            gains[track.trackKey] = gain
+            return gain
+        }
+        if let decibels = loudness.decibels(for: read.key) {
+            let gain = Gain(factor: TrackGain.measuredFactor(decibels: decibels), measured: true)
+            gains[track.trackKey] = gain
+            return gain
+        }
+        measureLater(track, key: read.key)
+        return nil
     }
 
-    /// Gives a player the correction of its track once read: the track playing takes it in a
-    /// ramp of 0.4 s; the next one takes it before it starts.
-    private func readGainLater(_ url: URL, player: PlayerVoice) {
+    /// Gives a player the correction of its track once read: the track playing takes it in a ramp
+    /// of 0.4 s in its first three seconds; the next one takes it before it starts. A measured
+    /// correction that arrives later keeps its place for the next play.
+    private func readGainLater(_ track: Track, player: PlayerVoice) {
         Task {
-            guard let gain = await self.readGain(for: url), Player.evensVolume else { return }
+            guard let gain = await self.readGain(for: track), Player.evensVolume else { return }
             // The player may have started meanwhile: it then takes the correction while playing.
             if var ready = self.upcoming, ready.player === player {
-                ready.gain = gain
-                ready.player.volume = self.level(gain)
+                ready.gain = gain.factor
+                ready.player.volume = self.level(gain.factor)
                 self.upcoming = ready
             } else if self.audio === player {
-                self.audioGain = gain
-                player.setVolume(self.level(gain), fadeDuration: 0.4)
+                if gain.measured, self.currentTime > 3 { return }
+                self.audioGain = gain.factor
+                player.setVolume(self.level(gain.factor), fadeDuration: 0.4)
             }
         }
+    }
+
+    // MARK: Measuring a track without a tag
+
+    private func measureLater(_ track: Track, key: String) {
+        let id = track.trackKey
+        guard !failedMeasures.contains(id), measuring?.track.trackKey != id,
+              !pendingMeasures.contains(where: { $0.track.trackKey == id }) else { return }
+        if measuring == nil {
+            launchMeasure(track, key: key)
+        } else {
+            pendingMeasures.append((track, key))
+        }
+    }
+
+    private func launchMeasure(_ track: Track, key: String) {
+        let ffmpeg = AppModel.current?.converter?.ffmpeg
+        let task = Task.detached(priority: .background) {
+            await LoudnessMeasure.measure(track, ffmpeg: ffmpeg)
+        }
+        measuring = (track, key, task)
+        Task { [weak self] in
+            let result = await task.value
+            guard let self, self.measuring?.track.trackKey == track.trackKey else { return }
+            self.finishMeasure(track, key: key, result: result)
+        }
+    }
+
+    private func finishMeasure(_ track: Track, key: String, result: LoudnessMeasure.Result?) {
+        guard measuring?.track.trackKey == track.trackKey else { return }
+        measuring = nil
+        if let result, result.decibels.isFinite {
+            loudness.set(result.decibels, for: key)
+            let gain = Gain(factor: TrackGain.measuredFactor(decibels: result.decibels), measured: true)
+            gains[track.trackKey] = gain
+            if Player.evensVolume, queue.contains(where: { $0.trackKey == track.trackKey }) {
+                apply(gain, to: track)
+            }
+        } else {
+            failedMeasures.insert(track.trackKey)
+        }
+        startNextMeasure()
+    }
+
+    /// A measure that arrives while its track still plays: in the first three seconds it takes the
+    /// correction in a ramp; later the track keeps its level and the correction serves next time.
+    private func apply(_ gain: Gain, to track: Track) {
+        if var ready = upcoming, ready.track.trackKey == track.trackKey {
+            ready.gain = gain.factor
+            ready.player.volume = level(gain.factor)
+            upcoming = ready
+        } else if let audio, current?.trackKey == track.trackKey, currentTime <= 3 {
+            audioGain = gain.factor
+            audio.setVolume(level(gain.factor), fadeDuration: 0.4)
+        }
+    }
+
+    private func startNextMeasure() {
+        while measuring == nil, !pendingMeasures.isEmpty {
+            let next = pendingMeasures.removeFirst()
+            guard queue.contains(where: { $0.trackKey == next.track.trackKey }) else { continue }
+            launchMeasure(next.track, key: next.key)
+        }
+    }
+
+    /// A measure is let go when its track leaves the queue before it can serve.
+    private func pruneMeasures() {
+        if let measuring, !queue.contains(where: { $0.trackKey == measuring.track.trackKey }) {
+            measuring.task.cancel()
+            self.measuring = nil
+        }
+        pendingMeasures.removeAll { item in
+            !queue.contains(where: { $0.trackKey == item.track.trackKey })
+        }
+        startNextMeasure()
     }
 
     private func make(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil, gain: Float) throws -> PlayerVoice {
@@ -1038,6 +1230,7 @@ final class Player: NSObject, ObservableObject {
         heardSeconds = 0
         countedListen = false
         audio = player
+        playingTrack = current
         audioGain = gain
         // A CUE track is shown with its own length, not with the length of the file it comes from.
         duration = current?.cue.map { Double($0.milliseconds) / 1000 } ?? player.duration
@@ -1046,6 +1239,11 @@ final class Player: NSObject, ObservableObject {
         if let seconds = pendingSeek {
             pendingSeek = nil
             jump(to: seconds, clearsLoop: false)
+        }
+        // The place this track was resumed from is said once the sound is there, with a way back.
+        if let notice = resumeNotice, current?.trackKey == notice.key {
+            resumeNotice = nil
+            showResumeNotice(notice.seconds, key: notice.key)
         }
         silentStart = false
         isPlaying = playing
@@ -1060,7 +1258,7 @@ final class Player: NSObject, ObservableObject {
     /// Lets go of the track that fades out and of the one set to follow.
     private func dropNeighbours() {
         leaving?.stop(); leaving = nil
-        upcoming?.player.stop(); upcoming = nil
+        dropUpcoming()
     }
 
     /// Near the end of a track, brings the next one in: through a fade when one is asked, and
@@ -1105,9 +1303,9 @@ final class Player: NSObject, ObservableObject {
             reading = url
             data = held
         }
-        let gain = effectiveGain(for: url)
+        let gain = effectiveGain(for: track)
         // The correction is normally read with the neighbour; a track toggled in later may lack it.
-        let uncorrected = Player.evensVolume && gains[url] == nil
+        let uncorrected = Player.evensVolume && gains[track.trackKey] == nil
         let player: PlayerVoice
         do {
             player = try make(reading, data: data, piped: ready, gain: gain)
@@ -1115,17 +1313,29 @@ final class Player: NSObject, ObservableObject {
             ready?.source.close()
             return
         }
-        // The next track begins at its own place in the file, which a CUE sheet may put after 0.
-        if let start = track.cue.map({ Double($0.start) / 1000 }), start > 0 { player.currentTime = start }
+        // The next track begins at its own place in the file, which a CUE sheet may put after 0,
+        // or where a long track was left: the queue going on is a start by itself.
+        let start = Double(track.cue?.start ?? 0) / 1000
+        let resume = resumePlace(for: track)
+        if let resume {
+            player.currentTime = start + resume
+            resumeNotice = (track.trackKey, resume)
+        } else if start > 0 {
+            player.currentTime = start
+        }
         // The card went away while the next track was being made: the player was paused, and this
         // track waits with it.
         guard isPlaying else {
             player.stop()
+            resumeNotice = nil
             return
         }
         if fade > 0 {
             player.volume = 0
-            guard player.play() else { return }
+            guard player.play() else {
+                resumeNotice = nil
+                return
+            }
             // Another track is another passage.
             clearLoop()
             lineup.advance(to: next)
@@ -1136,21 +1346,26 @@ final class Player: NSObject, ObservableObject {
             refreshAlbum()
             request += 1
             adopt(player, url, data: data, audio: reading, gain: gain)
-            if uncorrected { readGainLater(url, player: player) }
+            if uncorrected { readGainLater(track, player: player) }
         } else {
             player.prepareToPlay()
             // On the engine the end of this track is known to the sample; otherwise to what the clock says.
             let startsAt = (player is EngineVoice ? (audio as? EngineVoice)?.endTime : nil) ?? player.deviceCurrentTime + left
-            guard player.play(atTime: startsAt) else { return }
-            upcoming = (player, next.id, url, data, reading, gain)
-            if uncorrected { readGainLater(url, player: player) }
+            guard player.play(atTime: startsAt) else {
+                resumeNotice = nil
+                return
+            }
+            upcoming = (player, next.id, url, data, reading, gain, track)
+            if uncorrected { readGainLater(track, player: player) }
         }
     }
 
     private func begin(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil,
                        audio source: URL? = nil, gain read: Float? = nil) {
-        // A read made while the setting was on may come back after it was turned off.
-        let gain = Player.evensVolume ? (read ?? gains[url] ?? 1) : 1
+        let track = current
+        // A read made while the setting was on may come back after it was turned off. A measure
+        // that arrived while the file was being read is found here, before the first sound.
+        let gain = Player.evensVolume ? (read ?? track.flatMap { gains[$0.trackKey]?.factor } ?? 1) : 1
         do {
             let player = try make(source ?? url, data: data, piped: ready, gain: gain)
             // A place to come back to is taken before the first sound: the start of the track is
@@ -1165,7 +1380,7 @@ final class Player: NSObject, ObservableObject {
             adopt(player, url, data: data, audio: source, gain: gain, playing: wantsPlayback)
             if resumed != nil { position = max(0, player.currentTime - start) }
             // Nothing was read yet: the track starts at full volume and settles once its tags are read.
-            if Player.evensVolume, gains[url] == nil { readGainLater(url, player: player) }
+            if Player.evensVolume, let track, gains[track.trackKey] == nil { readGainLater(track, player: player) }
         } catch {
             // The source was not taken by a voice: its ffmpeg does not stay behind.
             ready?.source.close()
@@ -1221,9 +1436,10 @@ final class Player: NSObject, ObservableObject {
         let previous = lineup.order.previous(before: index) { Player.canPlay(queue[$0]) }
         let wanted = [next, previous].compactMap { $0 }.map { queue[$0] }
         let keep = Set(wanted.map(\.url) + [queue[index].url])
+        let keepKeys = Set(wanted.map(\.trackKey) + [queue[index].trackKey])
         wantedFiles = keep
         loaded = loaded.filter { keep.contains($0.key) }
-        gains = gains.filter { keep.contains($0.key) }
+        gains = gains.filter { keepKeys.contains($0.key) }
         for (url, fetch) in fetches where !keep.contains(url) { fetch.cancel(); fetches[url] = nil; fetching.remove(url) }
         // Sources: only the current track's and the next's, never the previous one's.
         var pipedKeep: Set<URL> = [queue[index].id]
@@ -1237,7 +1453,7 @@ final class Player: NSObject, ObservableObject {
                 // Stopped and maybe asked again since: that other read is the one that counts.
                 guard !Task.isCancelled else { return }
                 // The correction is read with the data, before this neighbour can start.
-                if data != nil { _ = await self.readGain(for: url) }
+                if data != nil { _ = await self.readGain(for: track) }
                 guard !Task.isCancelled else { return }
                 self.fetching.remove(url); self.fetches[url] = nil
                 // A read started on a previous track can still be the data needed for this handover.
@@ -1249,6 +1465,9 @@ final class Player: NSObject, ObservableObject {
             let track = queue[next]
             if Player.needsDecoding(track), Player.canPlay(track) {
                 prepareNeighbour(track)
+            } else if !fetching.contains(track.url), Player.evensVolume, gains[track.trackKey] == nil {
+                // A large file is not read ahead: its correction is still found before it starts.
+                Task { _ = await self.readGain(for: track) }
             }
         }
     }
@@ -1261,7 +1480,7 @@ final class Player: NSObject, ObservableObject {
             try? await self.piped.prepare(track)
             guard self.wantedFiles.contains(url), self.piped.isReady(track.id) else { return }
             // The tags are those of the original track.
-            _ = await self.readGain(for: url)
+            _ = await self.readGain(for: track)
             guard self.wantedFiles.contains(url) else { return }
             self.handOver()
         }
@@ -1348,6 +1567,7 @@ final class Player: NSObject, ObservableObject {
         isPlaying = false
         timer?.invalidate()
         timer = nil
+        keepResumePlace()
         sleepFactor = 1
         audio?.volume = level(audioGain)
         saveSession()
@@ -1410,6 +1630,7 @@ final class Player: NSObject, ObservableObject {
         else {
             timer?.invalidate()
             timer = nil
+            keepResumePlace()
             clearSleep()
             saveSession()
         }
@@ -1437,7 +1658,8 @@ final class Player: NSObject, ObservableObject {
         guard let audio else { return }
         if currentTime > 3 { seek(to: 0); return }
         guard let target = lineup.order.previous(before: index, playable: { Player.canPlay(queue[$0]) }) else { seek(to: 0); return }
-        start(at: target)
+        // Going back to the previous track is asked to play it from its beginning.
+        start(at: target, resumes: false)
     }
 
     func seek(to seconds: Double) {
@@ -1482,11 +1704,19 @@ final class Player: NSObject, ObservableObject {
         position = currentTime
         isPlaying = false
         timer?.invalidate(); timer = nil
+        keepResumePlace()
         clearSleep()
         saveSession()
     }
 
     func stop() {
+        // The track being left keeps its place before the queue goes.
+        keepResumePlace()
+        measuring?.task.cancel()
+        measuring = nil
+        pendingMeasures.removeAll()
+        failedMeasures.removeAll()
+        resumeNotice = nil
         clearSleep()
         clearLoop()
         // The scenes read the same file: it is let go first.
@@ -1498,12 +1728,14 @@ final class Player: NSObject, ObservableObject {
         dropNeighbours()
         audio?.stop()
         audio = nil
+        playingTrack = nil
         request += 1
         pendingSeek = nil
         silentStart = false
         isLoading = false
         loaded = [:]
         gains = [:]
+        fileKeys = [:]
         starting?.cancel(); starting = nil
         fetches.values.forEach { $0.cancel() }; fetches = [:]; fetching = []
         wantedFiles.removeAll()
@@ -1526,6 +1758,7 @@ final class Player: NSObject, ObservableObject {
     private func startTimer() {
         timer?.invalidate()
         sessionTicks = 0
+        resumeTicks = 0
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, let audio = self.audio else { return }
@@ -1543,6 +1776,12 @@ final class Player: NSObject, ObservableObject {
                     self.sessionTicks = 0
                     // Every ten seconds the place is kept: a crash loses no more than that.
                     self.saveSession()
+                }
+                self.resumeTicks += 1
+                if self.resumeTicks >= 120 {
+                    self.resumeTicks = 0
+                    // Every thirty seconds a long track keeps where it was.
+                    self.keepResumePlace()
                 }
             }
         }
@@ -1598,7 +1837,7 @@ final class Player: NSObject, ObservableObject {
                 stop()
             }
         } else if again == .one {
-            start(at: index)
+            start(at: index, resumes: false)
         } else if let next = successor {
             lineup.advance(to: next)
             start(at: next.index)
@@ -1616,8 +1855,23 @@ final class Player: NSObject, ObservableObject {
         heardSeconds = 0
         countedListen = false
         let track = queue[next.index]
+        playingTrack = track
         duration = track.cue.map { Double($0.milliseconds) / 1000 } ?? duration
         position = 0
+        // A long passage that was left partway starts again there, as the queue goes on.
+        if let resume = resumePlace(for: track), resume > 0, let audio {
+            audio.currentTime = Double(track.cue?.start ?? 0) / 1000 + resume
+            position = resume
+            showResumeNotice(resume, key: track.trackKey)
+        }
+        // The next passage may carry a correction of its own, kept or still to be measured.
+        if Player.evensVolume {
+            if gains[track.trackKey] == nil, let audio { readGainLater(track, player: audio) }
+            else if let gain = gains[track.trackKey]?.factor, gain != audioGain, let audio {
+                audioGain = gain
+                audio.setVolume(level(gain), fadeDuration: 0.4)
+            }
+        }
         refreshAlbum()
         // The next track after this passage, and the one to prepare for its end.
         updateSuccessor()
@@ -1642,6 +1896,7 @@ final class Player: NSObject, ObservableObject {
             return true
         }
         ready.player.stop()
+        resumeNotice = nil
         return false
     }
 
@@ -1665,7 +1920,7 @@ final class Player: NSObject, ObservableObject {
         // The next track was set to start at this very instant: it is already sounding.
         if takeUpcoming(stoppingOld: false) { return }
         // One track again and again: only a press on « next » leaves it.
-        if again == .one { start(at: index) } else { next() }
+        if again == .one { start(at: index, resumes: false) } else { next() }
     }
 
     static func trackClock(_ milliseconds: Int, retro: RetroTrack?) -> String {

@@ -1390,7 +1390,6 @@
   "No lyrics in this file": "У цьому файлі немає тексту пісні",
   "Click a line to jump there.": "Натисніть рядок, щоб перейти до нього.",
   "Even out the volume between tracks": "Вирівнювати гучність між треками",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Використовує поправку, збережену у файлах (ReplayGain, Sound Check). Гучні треки приглушуються; треки без неї грають як є.",
   "Sound output of the player": "Звуковий вихід плеєра",
   "%@ (unplugged)": "%@ (відключено)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Решта Mac зберігає власний вихід. Якщо цей відключити, музика продовжить грати через вихід системи.",
@@ -1604,6 +1603,10 @@
   "Use this controller": "Використовувати цей контролер",
   "Other audio formats": "Інші аудіоформати",
   "%@ links ignored": "Пропущено посилань: %@",
-  "This CUE sheet could not be read: %@": "Не вдалося прочитати цей CUE-файл: %@"
+  "This CUE sheet could not be read: %@": "Не вдалося прочитати цей CUE-файл: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Треки без мітки гучності вимірюються під час першого відтворення. У файли нічого не записується.",
+  "Resume long tracks where they were left": "Продовжувати довгі треки з місця зупинки",
+  "Resumed at %@": "Продовжено з %@",
+  "From the start": "Спочатку"
  }
 }

@@ -76,7 +76,9 @@ extension Player {
     }
 
     /// The same, for the moment the application leaves: the write is over when the call returns.
+    /// The long tracks' places and the measured corrections are written too.
     func saveSessionNow() {
+        saveForQuit()
         guard sessionTouched else { return }
         SessionKeeper.shared.writeNow { [weak self] in
             guard SessionKeeper.enabled else { return nil }

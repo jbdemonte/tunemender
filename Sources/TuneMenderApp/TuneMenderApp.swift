@@ -379,6 +379,14 @@ struct ToastStack: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(toast.title).font(.callout.weight(.semibold)).lineLimit(5).fixedSize(horizontal: false, vertical: true)
                         if !toast.message.isEmpty { Text(toast.message).font(.callout).foregroundStyle(.secondary).lineLimit(3) }
+                        if let action = toast.action, !toast.actionTitle.isEmpty {
+                            Button(toast.actionTitle) {
+                                model.dismiss(toast)
+                                action()
+                            }
+                            .buttonStyle(.pill)
+                            .padding(.top, 4)
+                        }
                     }
                     Spacer(minLength: 0)
                 }

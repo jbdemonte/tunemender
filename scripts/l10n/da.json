@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Ingen sangtekst i denne fil",
   "Click a line to jump there.": "Klik på en linje for at hoppe dertil.",
   "Even out the volume between tracks": "Udjævn lydstyrken mellem numre",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Bruger den korrektion, der er gemt i filerne (ReplayGain, Sound Check). Høje numre skrues ned; numre uden den afspilles, som de er.",
   "Sound output of the player": "Afspillerens lydoutput",
   "%@ (unplugged)": "%@ (afbrudt)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Resten af Mac'en beholder sit eget output. Hvis dette afbrydes, fortsætter musikken på systemets.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Brug denne styreenhed",
   "Other audio formats": "Andre lydformater",
   "%@ links ignored": "%@ links ignoreret",
-  "This CUE sheet could not be read: %@": "Dette CUE-ark kunne ikke læses: %@"
+  "This CUE sheet could not be read: %@": "Dette CUE-ark kunne ikke læses: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Numre uden lydstyrkemærke måles første gang, de afspilles. Der skrives intet i filerne.",
+  "Resume long tracks where they were left": "Genoptag lange numre, hvor de blev forladt",
+  "Resumed at %@": "Genoptaget ved %@",
+  "From the start": "Fra begyndelsen"
  }
 }

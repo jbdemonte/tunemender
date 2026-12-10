@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Geen songtekst in dit bestand",
   "Click a line to jump there.": "Klik op een regel om erheen te gaan.",
   "Even out the volume between tracks": "Volume tussen nummers gelijktrekken",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Gebruikt de correctie die in de bestanden is opgeslagen (ReplayGain, Sound Check). Luide nummers worden zachter gezet; nummers zonder correctie spelen zoals ze zijn.",
   "Sound output of the player": "Geluidsuitgang van de speler",
   "%@ (unplugged)": "%@ (losgekoppeld)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "De rest van de Mac houdt zijn eigen uitgang. Als deze wordt losgekoppeld, speelt de muziek verder via die van het systeem.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Deze regelaar gebruiken",
   "Other audio formats": "Andere audioformaten",
   "%@ links ignored": "%@ links genegeerd",
-  "This CUE sheet could not be read: %@": "Dit CUE-bestand kon niet worden gelezen: %@"
+  "This CUE sheet could not be read: %@": "Dit CUE-bestand kon niet worden gelezen: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Nummers zonder volumetag worden gemeten bij de eerste keer afspelen. Er wordt niets in de bestanden geschreven.",
+  "Resume long tracks where they were left": "Lange nummers hervatten waar ze waren gebleven",
+  "Resumed at %@": "Hervat op %@",
+  "From the start": "Vanaf het begin"
  }
 }

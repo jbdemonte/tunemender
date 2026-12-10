@@ -1328,7 +1328,6 @@
   "No lyrics in this file": "Δεν υπάρχουν στίχοι σε αυτό το αρχείο",
   "Click a line to jump there.": "Κάντε κλικ σε μια γραμμή για μετάβαση εκεί.",
   "Even out the volume between tracks": "Εξίσωση έντασης μεταξύ κομματιών",
-  "Uses the correction stored in the files (ReplayGain, Sound Check). Loud tracks are turned down; tracks without it play as they are.": "Χρησιμοποιεί τη διόρθωση που είναι αποθηκευμένη στα αρχεία (ReplayGain, Sound Check). Τα δυνατά κομμάτια χαμηλώνουν· όσα δεν την έχουν παίζουν ως έχουν.",
   "Sound output of the player": "Έξοδος ήχου του προγράμματος αναπαραγωγής",
   "%@ (unplugged)": "%@ (αποσυνδεδεμένη)",
   "The rest of the Mac keeps its own output. If this one is unplugged, the music goes on through the system's.": "Το υπόλοιπο Mac κρατά τη δική του έξοδο. Αν αυτή αποσυνδεθεί, η μουσική συνεχίζει στην έξοδο του συστήματος.",
@@ -1542,6 +1541,10 @@
   "Use this controller": "Χρήση αυτού του ελεγκτή",
   "Other audio formats": "Άλλες μορφές ήχου",
   "%@ links ignored": "%@ σύνδεσμοι αγνοήθηκαν",
-  "This CUE sheet could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτού του αρχείου CUE: %@"
+  "This CUE sheet could not be read: %@": "Δεν ήταν δυνατή η ανάγνωση αυτού του αρχείου CUE: %@",
+  "Tracks without a volume tag are measured the first time they play. Nothing is written in the files.": "Τα κομμάτια χωρίς ετικέτα έντασης μετριούνται την πρώτη φορά που παίζουν. Τίποτα δεν γράφεται στα αρχεία.",
+  "Resume long tracks where they were left": "Συνέχιση των μεγάλων κομματιών από εκεί που έμειναν",
+  "Resumed at %@": "Συνέχεια από %@",
+  "From the start": "Από την αρχή"
  }
 }
