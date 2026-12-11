@@ -917,7 +917,7 @@ struct DeckList: View {
         }()
         return HStack(spacing: 6 * k) {
             Group {
-                if current { Image(systemName: deck.playing ? "speaker.wave.2.fill" : "record.circle").foregroundStyle(tint) } else { Text("\(offset + 1)").foregroundStyle(secondaryInk) }
+                if current { Image(systemName: deck.playing ? "speaker.wave.2.fill" : "record.circle").foregroundStyle(selectedSecondaryInk ?? tint) } else { Text("\(offset + 1)").foregroundStyle(secondaryInk) }
             }
             .font(.system(size: 11 * k, weight: .semibold, design: .monospaced)).frame(width: 22 * k)
             VStack(alignment: .leading, spacing: 0) {

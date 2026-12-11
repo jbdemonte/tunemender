@@ -783,7 +783,7 @@ meilleur point de départ, dupliquez-en un et modifiez la copie.
 - [`hifi.tmskin`](../Skins/hifi.tmskin) : rectangulaire, brossé et biseauté, avec des potentiomètres vintage et un vumètre maître analogique.
 - [`grand-prix.tmskin`](../Skins/grand-prix.tmskin) : chanfreiné, carbone et quadrillé, avec des potentiomètres segmentés et des disques jog.
 - [`nordic.tmskin`](../Skins/nordic.tmskin) : bouleau pâle et blanc cassé, plat et très arrondi, avec de larges écarts, des potentiomètres plats, des curseurs en barre et des courbes `line`.
-- [`cargo.tmskin`](../Skins/cargo.tmskin) : une console de pont de fret, plaques rectangulaires à bords épais et vis, ambre et vert pâle, écrans `crt` et disques mécaniques.
+- [`cargo.tmskin`](../Skins/cargo.tmskin) : une console de pont de fret, plaques rectangulaires à bords épais, ambre et vert pâle, écrans `crt` et disques mécaniques.
 - [`verre.tmskin`](../Skins/verre.tmskin) : verre, très arrondi, dégradés à plusieurs arrêts et bords pâles, potentiomètres en anneau, têtes de curseur rondes et disques jog.
 - [`industrial.tmskin`](../Skins/industrial.tmskin) : un panneau de machine lourde en acier brossé, doubles biseaux et vis, jaune de danger, potentiomètres `pointer` et disques mécaniques.
 - [`mp3-1999.tmskin`](../Skins/mp3-1999.tmskin) : un petit lecteur logiciel de la fin des années 1990, métal sombre, chiffres verts sur `lcd`, lignes de bibliothèque compactes.

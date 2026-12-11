@@ -766,7 +766,7 @@ starting point: duplicate one and change the copy.
 - [`hifi.tmskin`](../Skins/hifi.tmskin): rectangular, brushed and bevelled, with vintage knobs and an analog master meter.
 - [`grand-prix.tmskin`](../Skins/grand-prix.tmskin): chamfered, carbon and gridded, with segmented knobs and jog platters.
 - [`nordic.tmskin`](../Skins/nordic.tmskin): pale birch and off-white, flat and very round, with wide gaps, flat knobs, bar faders and line waveforms.
-- [`cargo.tmskin`](../Skins/cargo.tmskin): a freight-deck console of rectangular plates, heavy borders and screws, amber and pale green, with crt screens and mechanical platters.
+- [`cargo.tmskin`](../Skins/cargo.tmskin): a freight-deck console of rectangular plates, heavy borders, amber and pale green, with crt screens and mechanical platters.
 - [`verre.tmskin`](../Skins/verre.tmskin): glass, very round, multi-stop gradients with pale borders, ring knobs, rounded fader caps and jog platters.
 - [`industrial.tmskin`](../Skins/industrial.tmskin): a heavy machine panel of brushed steel, double bevels and screws, hazard yellow, with pointer knobs and mechanical platters.
 - [`mp3-1999.tmskin`](../Skins/mp3-1999.tmskin): a late-nineties software player, gun-metal, green digital digits on lcd, compact library rows.

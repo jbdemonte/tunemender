@@ -4,7 +4,7 @@
   "schema_version": 2,
   "metadata": {
     "author": "TuneMender",
-    "description": "Freight-deck console: rectangular plates, heavy borders and screws, amber and pale green on near-black.",
+    "description": "Freight-deck console: rectangular plates, heavy borders, amber and pale green on near-black.",
     "version": "1.0",
     "license": "CC0",
     "tags": ["dark", "utilitarian", "amber", "industrial"]
@@ -33,7 +33,7 @@
   "wave_high": "#D8E3C4",
   "font": "monospaced",
   "glow": 0.2,
-  "screws": true,
+  "screws": false,
   "scheme": "dark",
   "button_style": "bevel",
   "button_corner": 0,
