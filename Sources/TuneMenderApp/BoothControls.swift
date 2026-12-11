@@ -1210,6 +1210,7 @@ extension Platter {
 struct OverviewWave: View {
     @Environment(\.boothSkin) private var skin
     @ObservedObject var deck: BoothDeck
+    @State private var dragging = false
 
     var body: some View {
         GeometryReader { box in
@@ -1248,9 +1249,12 @@ struct OverviewWave: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                 let duration = deck.status.duration
+                // The deck is silent while its place is dragged: a track sought many times a second only makes noise.
+                if !dragging { dragging = true; deck.booth.engine.hold(deck.number, true) }
                 if duration > 0 { deck.seek(to: Double(min(1, max(0, drag.location.x / box.size.width))) * duration) }
-            })
+            }.onEnded { _ in dragging = false; deck.booth.engine.hold(deck.number, false) })
         }
+        .onDisappear { if dragging { dragging = false; deck.booth.engine.hold(deck.number, false) } }
         .background(skin.screen, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
     }
 }
