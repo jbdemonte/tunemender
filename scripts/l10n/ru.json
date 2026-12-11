@@ -1782,6 +1782,7 @@
   "What is wrong with “%@”": "Что не так с «%@»",
   "Written for a newer TuneMender: some of it may not be drawn.": "Написано для более новой версии TuneMender: часть может не отображаться.",
   "by %@": "автор: %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» нельзя использовать в %@: он сбрасывает поле или объект V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» нельзя использовать в %@: он сбрасывает поле или объект V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Не отображается: TuneMender не показывает кольцо фокуса."
  }
 }

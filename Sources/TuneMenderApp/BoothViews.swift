@@ -168,7 +168,12 @@ struct BoothView: View {
             Color.clear.frame(width: 118, height: 1)
             Pad(symbol: "chevron.left", tint: skin.text, role: .navigation, width: 36, height: 32) { booth.shown = false }
                 .hint(L("Back to the music"), L("Leaves the booth. What plays goes on, and a bar at the bottom of the window brings you back."), key: "Esc")
-            Text(L("Mixing")).font(.system(size: 20 * k, weight: .heavy, design: skin.design)).fixedSize()
+            let titleType = skin.typography(zone: .toolbar)
+            Text(L("Mixing"))
+                .font(.system(size: 20 * k, weight: titleType.titleWeight?.weight ?? .heavy,
+                              design: titleType.family?.design ?? skin.design))
+                .tracking(titleType.tracking)
+                .fixedSize()
             // How much of the booth is shown: the sound is the same in both.
             HStack(spacing: 2) {
                 Pad(label: L("Simple"), tint: skin.accent, lit: booth.simple, role: .toggle, width: 76, height: 32) { booth.simple = true }
@@ -660,15 +665,34 @@ struct DeckView: View {
             .hint(L("The whole track"), L("The track from its start to its end, with where it is now. Loud and quiet parts show where it changes."), how: L("Click to go there."))
     }
 
-    /// The little screen of the deck: what plays, its tempo, where it is.
+    /// The little screen of the deck: what plays, its tempo, where it is. The family of `displays`
+    /// dresses its ground and its numerals; `typography` decides the type of its texts.
     private func info(_ tint: Color) -> some View {
-        HStack(spacing: 10 * k) {
+        // The deck display belongs to its deck, even if the environment above DeckView says nothing.
+        let deckZone: BoothZone = deck.number == 0 ? .deck_a : .deck_b
+        let type = skin.typography(zone: deckZone)
+        let ground = skin.displayGround(zone: deckZone)
+        let bpmLook = skin.displayLook(zone: deckZone, role: .bpm)
+        let timeLook = skin.displayLook(zone: deckZone, role: .time)
+        let padH: CGFloat = ground.padding.map { CGFloat($0) } ?? 8
+        let padV: CGFloat = ground.padding.map { CGFloat($0) * 0.62 } ?? 5
+        let titleWeight = type.titleWeight?.weight ?? .bold
+        let titleDesign = type.family?.design ?? skin.design
+        let numericDesign: Font.Design = type.numericFamily == .monospaced ? .monospaced : skin.design
+        let bpmColour = bpmLook.numericColor.map { skin.colour($0, deck: deck.number, tint: tint) } ?? tint
+        let bpmInactive = bpmLook.inactiveColor.map { skin.colour($0, deck: deck.number, tint: tint) } ?? bpmColour.opacity(0.12)
+        let timeNumeric = timeLook.numericColor.map { skin.colour($0, deck: deck.number, tint: tint) } ?? skin.screenText
+        let timeInactive = timeLook.inactiveColor.map { skin.colour($0, deck: deck.number, tint: tint) } ?? timeNumeric.opacity(0.12)
+        return HStack(spacing: 10 * k) {
             CoverThumbnail(image: deck.cover, side: 52 * k).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(deck.letter).font(.system(size: 13 * k, weight: .black, design: skin.design)).foregroundStyle(skin.screen)
                         .frame(width: 20 * k, height: 20 * k).background(tint, in: RoundedRectangle(cornerRadius: 5 * k, style: .continuous))
-                    Text(deck.track == nil ? L("Deck %@", deck.letter) : deck.title).font(.system(size: 16 * k, weight: .bold, design: skin.design)).lineLimit(1)
+                    Text(deck.track == nil ? L("Deck %@", deck.letter) : deck.title)
+                        .font(.system(size: 16 * k, weight: titleWeight, design: titleDesign))
+                        .tracking(type.tracking)
+                        .lineLimit(1)
                 }
                 Text(deck.track?.artist ?? L("No track")).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.screenText.opacity(0.65)).lineLimit(1)
             }
@@ -676,7 +700,14 @@ struct DeckView: View {
             if deck.loading { ProgressView().controlSize(.small).tint(tint) }
             VStack(alignment: .trailing, spacing: 0) {
                 if let bpm = deck.bpm {
-                    Text(String(format: "%.1f", bpm)).font(.system(size: 24 * k, weight: .heavy, design: .monospaced)).foregroundStyle(tint)
+                    let text = String(format: "%.1f", bpm)
+                    let height = 24 * k * type.numericScale
+                    if type.numericFamily == .digital {
+                        DigitalText(text: text, height: height, color: bpmColour, inactive: bpmInactive)
+                    } else {
+                        Text(text).font(.system(size: height, weight: .heavy, design: numericDesign))
+                            .foregroundStyle(bpmColour)
+                    }
                 } else {
                     Text(deck.track == nil ? "—" : deck.loading ? L("analysing…") : L("tempo unknown")).font(.system(size: 12 * k, weight: .semibold, design: skin.design)).foregroundStyle(skin.screenText.opacity(0.65))
                         .frame(height: 28 * k)
@@ -706,23 +737,37 @@ struct DeckView: View {
                 let status = deck.status
                 let seconds = showsRemaining ? max(0, status.duration - status.position) : status.position
                 let ending = status.duration > 0 && status.duration - status.position < 30 && status.playing
+                let text = (showsRemaining ? "-" : "") + Player.clock(seconds)
+                let size = 20 * k * type.numericScale * (timeLook.timeEmphasis == .large ? 1.4 : 1)
+                let ink = ending ? Color.red : timeNumeric
+                // Bigger digits take a wider place, so that the time is never cut short.
+                let wide = 76 * k * min(1.75, max(1, size / (20 * k)))
+                // One character is 0.6 × its height: the room of the time never jumps.
+                let room = wide / (0.6 * CGFloat(max(1, text.count)))
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text((showsRemaining ? "-" : "") + Player.clock(seconds)).font(.system(size: 20 * k, weight: .heavy, design: .monospaced))
-                        // The last thirty seconds are told: time to bring the other deck in.
-                        .foregroundStyle(ending ? Color.red : skin.screenText)
+                    if type.numericFamily == .digital {
+                        DigitalText(text: text, height: min(size, room), color: ink,
+                                    inactive: ending ? Color.red.opacity(0.12) : timeInactive)
+                    } else {
+                        Text(text).font(.system(size: size, weight: .heavy, design: numericDesign))
+                            // The last thirty seconds are told: time to bring the other deck in.
+                            .foregroundStyle(ink)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                    }
                     Text(ending ? L("ending") : showsRemaining ? L("left") : L("played")).font(.system(size: 11 * k, weight: .semibold, design: skin.design))
                         .foregroundStyle(ending ? Color.red : skin.screenText.opacity(0.65))
                 }
-                .frame(width: 76 * k, alignment: .trailing)
+                .frame(width: wide, alignment: .trailing)
             }
             .contentShape(Rectangle())
             .onTapGesture { showsRemaining.toggle() }
             .hint(L("Time"), L("How long the track still has to play, or how long it has played. In its last thirty seconds it turns red: time to bring the other deck in."), how: L("Click to switch between the two."))
         }
         .foregroundStyle(skin.screenText)
-        .padding(.horizontal, 8 * k).padding(.vertical, 5 * k)
+        .padding(.horizontal, padH * k).padding(.vertical, padV * k)
         .frame(height: 64 * k)
-        .boothScreen(radius: min(8, skin.corner), clip: false)
+        .boothScreen(radius: min(8, skin.corner), clip: false,
+                     display: ground.affectsGround ? ground : nil)
     }
 
     /// Where the deck stands, in words, and whatever is set on it that is not at rest.

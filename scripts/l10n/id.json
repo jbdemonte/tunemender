@@ -1689,6 +1689,7 @@
   "What is wrong with “%@”": "Apa yang salah dengan “%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "Ditulis untuk TuneMender versi lebih baru: sebagian mungkin tidak digambar.",
   "by %@": "oleh %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” tidak dapat digunakan di %@: ini mereset bidang atau objek V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” tidak dapat digunakan di %@: ini mereset bidang atau objek V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Tidak digambar: TuneMender tidak menampilkan cincin fokus."
  }
 }

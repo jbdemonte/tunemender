@@ -1720,6 +1720,7 @@
   "What is wrong with “%@”": "Τι δεν πάει καλά με το «%@»",
   "Written for a newer TuneMender: some of it may not be drawn.": "Γράφτηκε για νεότερη έκδοση του TuneMender: ορισμένα μέρη ίσως δεν σχεδιαστούν.",
   "by %@": "από %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "Το «@native» δεν μπορεί να χρησιμοποιηθεί στο %@: επαναφέρει ένα πεδίο ή αντικείμενο V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "Το «@native» δεν μπορεί να χρησιμοποιηθεί στο %@: επαναφέρει ένα πεδίο ή αντικείμενο V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Δεν σχεδιάζεται: το TuneMender δεν εμφανίζει δακτύλιο εστίασης."
  }
 }

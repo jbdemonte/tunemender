@@ -1720,6 +1720,7 @@
   "What is wrong with “%@”": "“%@” ile ilgili sorunlar",
   "Written for a newer TuneMender: some of it may not be drawn.": "TuneMender'ın daha yeni bir sürümü için yazılmış: bir kısmı çizilmeyebilir.",
   "by %@": "yazan: %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” %@ içinde kullanılamaz: bir V2 alanını veya nesnesini sıfırlar."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” %@ içinde kullanılamaz: bir V2 alanını veya nesnesini sıfırlar.",
+  "Not drawn: TuneMender shows no focus ring.": "Çizilmedi: TuneMender odak halkası göstermez."
  }
 }

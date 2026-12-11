@@ -216,5 +216,30 @@
         }
       }
     }
+  },
+  "waveform": {
+    "style": "line",
+    "mirror": true,
+    "color_mode": "deck",
+    "line_width": 2,
+    "grid": "none",
+    "playhead_style": "line_triangle",
+    "playhead_width": 2
+  },
+  "displays": {
+    "style": "inset",
+    "background": ["#101113", "#08090A"],
+    "numeric_color": "#FFB347",
+    "inactive_color": "#FFB3471F",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "monospaced",
+    "numeric_family": "digital",
+    "title_weight": "bold",
+    "label_weight": "semibold",
+    "numeric_scale": 1,
+    "label_scale": 1,
+    "tracking": 0
   }
 }

@@ -1751,6 +1751,7 @@
   "What is wrong with “%@”": "Ce nu e în regulă la „%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "Scris pentru o versiune mai nouă de TuneMender: o parte ar putea să nu fie desenată.",
   "by %@": "de %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native” nu poate fi folosit în %@: resetează un câmp sau un obiect V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native” nu poate fi folosit în %@: resetează un câmp sau un obiect V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Nedesenat: TuneMender nu afișează inel de focalizare."
  }
 }

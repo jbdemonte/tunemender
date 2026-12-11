@@ -1337,7 +1337,7 @@ final class SkinFileTests: XCTestCase {
         XCTAssertNotNil(states.hover)
         XCTAssertNotNil(states.disabled)
         XCTAssertNotNil(states.focused)
-        XCTAssertEqual(skin.warnings, [L("Not drawn yet by this version: %@", "focused")])
+        XCTAssertEqual(skin.warnings, [L("Not drawn: TuneMender shows no focus ring.")])
     }
 
     func testThePriorityOfButtonStatesIsDisabledPressedActiveHoverNormal() {
@@ -1421,12 +1421,18 @@ final class SkinFileTests: XCTestCase {
         {"name": "Mine", "schema_version": 2, "metadata": {"author": "Me"},
          "surfaces": {"panel": {"texture": "grid"}},
          "controls": {"roles": {"play": {"shape": "circle"}}},
-         "zones": {"mixer": {"controls": {"button": {"corner": 3}}}},
+         "zones": {"mixer": {"controls": {"button": {"corner": 3}},
+                             "waveform": {"line_width": 2},
+                             "typography": {"tracking": 0.5}}},
+         "waveform": {"style": "line", "roles": {"scrolling": {"line_width": 3}}},
+         "displays": {"padding": 5, "roles": {"time": {"numeric_color": "@text"}}},
+         "typography": {"family": "serif", "numeric_family": "digital"},
          "button_style": "flat", "button_corner": 5}
         """##)
         let data = try skin.encoded()
         let text = String(decoding: data, as: UTF8.self)
-        for key in ["schema_version", "metadata", "surfaces", "controls", "zones", "texture", "roles"] {
+        for key in ["schema_version", "metadata", "surfaces", "controls", "zones", "texture", "roles",
+                    "waveform", "displays", "typography", "numeric_color", "tracking"] {
             XCTAssertTrue(text.contains("\"\(key)\""), key)
         }
         let reread = try SkinFile.parse(data, url: URL(fileURLWithPath: "/tmp/Mine copy.tmskin"))
@@ -1447,6 +1453,286 @@ final class SkinFileTests: XCTestCase {
         for url in files {
             let skin = try SkinFile.parse(Data(contentsOf: url), url: url)
             XCTAssertTrue(skin.warnings.isEmpty, url.lastPathComponent)
+        }
+    }
+
+    // MARK: Lot 3: waveforms, displays, typography
+
+    func testEveryWaveformField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "waveform": {
+          "style": "line", "mirror": false, "color_mode": "monochrome",
+          "line_color": "@accent", "line_width": 3, "bar_width": 5, "bar_gap": 0.5,
+          "background": ["#FF0000", "#00FF00"], "grid": "bars", "grid_color": "@dim",
+          "grid_opacity": 0.4, "playhead_style": "line_triangle", "playhead_width": 3,
+          "playhead_color": "@text", "cue_color": "@accent", "loop_color": "@deck_b",
+          "played_opacity": 0.3, "unplayed_opacity": 0.9}}
+        """##)
+        let style = skin.styles.waveformStyle(.scrolling)
+        XCTAssertEqual(style.style?.value, .line)
+        XCTAssertEqual(style.mirror?.value, false)
+        XCTAssertEqual(style.colorMode?.value, .monochrome)
+        XCTAssertEqual(style.lineColor?.value, .token("@accent"))
+        XCTAssertEqual(style.lineWidth?.value, 3)
+        XCTAssertEqual(style.barWidth?.value, 5)
+        XCTAssertEqual(style.barGap?.value, 0.5)
+        XCTAssertEqual(style.background?.value,
+                       .gradient(.colour(SkinColor(hex: "#FF0000")!), .colour(SkinColor(hex: "#00FF00")!)))
+        XCTAssertEqual(style.grid?.value, .bars)
+        XCTAssertEqual(style.gridColor?.value, .token("@dim"))
+        XCTAssertEqual(style.gridOpacity?.value, 0.4)
+        XCTAssertEqual(style.playheadStyle?.value, .line_triangle)
+        XCTAssertEqual(style.playheadWidth?.value, 3)
+        XCTAssertEqual(style.playheadColor?.value, .token("@text"))
+        XCTAssertEqual(style.cueColor?.value, .token("@accent"))
+        XCTAssertEqual(style.loopColor?.value, .token("@deck_b"))
+        XCTAssertEqual(style.playedOpacity?.value, 0.3)
+        XCTAssertEqual(style.unplayedOpacity?.value, 0.9)
+    }
+
+    func testEveryDisplayField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "displays": {
+          "style": "crt", "background": ["#FF0000", "#00FF00"], "border_color": "@text",
+          "padding": 9, "scanline_opacity": 0.12, "numeric_color": "@accent",
+          "inactive_color": "#11223344", "time_emphasis": "large"}}
+        """##)
+        let style = skin.styles.displayStyle(.time)
+        XCTAssertEqual(style.style?.value, .crt)
+        XCTAssertEqual(style.background?.value,
+                       .gradient(.colour(SkinColor(hex: "#FF0000")!), .colour(SkinColor(hex: "#00FF00")!)))
+        XCTAssertEqual(style.borderColor?.value, .token("@text"))
+        XCTAssertEqual(style.padding?.value, 9)
+        XCTAssertEqual(style.scanlineOpacity?.value, 0.12)
+        XCTAssertEqual(style.numericColor?.value, .token("@accent"))
+        XCTAssertEqual(style.inactiveColor?.value, .colour(SkinColor(hex: "#11223344")!))
+        XCTAssertEqual(style.timeEmphasis?.value, .large)
+    }
+
+    func testEveryTypographyField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "typography": {
+          "family": "serif", "numeric_family": "digital", "title_weight": "heavy",
+          "label_weight": "bold", "numeric_scale": 1.5, "label_scale": 1.3,
+          "tracking": 1.5}}
+        """##)
+        let style = skin.styles.typographyStyle()
+        XCTAssertEqual(style.family?.value, .serif)
+        XCTAssertEqual(style.numericFamily?.value, .digital)
+        XCTAssertEqual(style.titleWeight?.value, .heavy)
+        XCTAssertEqual(style.labelWeight?.value, .bold)
+        XCTAssertEqual(style.numericScale?.value, 1.5)
+        XCTAssertEqual(style.labelScale?.value, 1.3)
+        XCTAssertEqual(style.tracking?.value, 1.5)
+    }
+
+    func testTheFieldsOfLotThreeNameTheirPathWhenOutOfRangeOrOfTheWrongKind() {
+        let waveformNumbers: [(String, String)] = [
+            ("line_width", "0.5"), ("line_width", "4"), ("bar_width", "0"), ("bar_width", "7"),
+            ("bar_gap", "-1"), ("bar_gap", "5"), ("grid_opacity", "-0.1"), ("grid_opacity", "0.6"),
+            ("playhead_width", "0"), ("playhead_width", "5"),
+            ("played_opacity", "0.1"), ("played_opacity", "1.1"),
+            ("unplayed_opacity", "0.1"), ("unplayed_opacity", "1.1"),
+        ]
+        for (field, value) in waveformNumbers {
+            let error = message("{\"name\": \"Mine\", \"waveform\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("waveform.\(field)") == true, "\(field): \(error ?? "")")
+        }
+        let waveformKinds: [(String, String)] = [
+            ("style", "3"), ("mirror", "\"yes\""), ("color_mode", "true"),
+            ("background", "3"), ("grid", "false"), ("playhead_style", "2"),
+            ("line_color", "3"), ("cue_color", "\"@brand\""),
+        ]
+        for (field, value) in waveformKinds {
+            let error = message("{\"name\": \"Mine\", \"waveform\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("waveform.\(field)") == true, "\(field): \(error ?? "")")
+        }
+        let displayNumbers: [(String, String)] = [
+            ("padding", "1"), ("padding", "13"), ("scanline_opacity", "-0.1"),
+            ("scanline_opacity", "0.2"),
+        ]
+        for (field, value) in displayNumbers {
+            let error = message("{\"name\": \"Mine\", \"displays\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("displays.\(field)") == true, "\(field): \(error ?? "")")
+        }
+        for (field, value) in [("style", "1"), ("background", "true"), ("time_emphasis", "3")] {
+            let error = message("{\"name\": \"Mine\", \"displays\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("displays.\(field)") == true, "\(field): \(error ?? "")")
+        }
+        let typographyNumbers: [(String, String)] = [
+            ("numeric_scale", "0.8"), ("numeric_scale", "1.6"),
+            ("label_scale", "0.8"), ("label_scale", "1.4"),
+            ("tracking", "-0.6"), ("tracking", "2.1"),
+        ]
+        for (field, value) in typographyNumbers {
+            let error = message("{\"name\": \"Mine\", \"typography\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("typography.\(field)") == true, "\(field): \(error ?? "")")
+        }
+        for (field, value) in [("family", "1"), ("numeric_family", "\"text\""),
+                               ("title_weight", "\"black\""), ("label_weight", "\"heavy\""),
+                               ("tracking", "\"wide\"")] {
+            let error = message("{\"name\": \"Mine\", \"typography\": {\"\(field)\": \(value)}}")
+            XCTAssertTrue(error?.contains("typography.\(field)") == true, "\(field): \(error ?? "")")
+        }
+    }
+
+    func testTheLotThreeCascade() throws {
+        let skin = try parse(##"""
+        {"name": "M",
+         "waveform": {"line_width": 1, "bar_width": 1.5,
+                      "roles": {"scrolling": {"line_width": 2, "bar_width": 2}}},
+         "displays": {"padding": 3,
+                      "roles": {"time": {"numeric_color": "@text"},
+                                "bpm": {"numeric_color": "@accent"}}},
+         "typography": {"family": "serif", "label_scale": 1.1},
+         "zones": {
+           "waveform": {"waveform": {"line_width": 2.2,
+                                     "roles": {"scrolling": {"bar_width": 3}}}},
+           "deck": {"waveform": {"line_width": 2.5},
+                    "displays": {"padding": 4},
+                    "typography": {"family": "rounded"}},
+           "deck_a": {"waveform": {"line_width": 2.8},
+                      "displays": {"padding": 5},
+                      "typography": {"family": "monospaced", "label_scale": 1.2}}}}
+        """##)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling).lineWidth?.value, 2)
+        XCTAssertEqual(skin.styles.waveformStyle(.overview).lineWidth?.value, 1)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling, zone: .waveform).lineWidth?.value, 2.2)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling, zone: .waveform).barWidth?.value, 3)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling, zone: .deck_a).lineWidth?.value, 2.8)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling, zone: .deck_a).barWidth?.value, 3)
+        XCTAssertEqual(skin.styles.waveformStyle(.scrolling, zone: .deck_b).lineWidth?.value, 2.5)
+        XCTAssertEqual(skin.styles.displayStyle(.time, zone: .deck_a).padding?.value, 5)
+        XCTAssertEqual(skin.styles.displayStyle(.time, zone: .deck_a).numericColor?.value, .token("@text"))
+        XCTAssertEqual(skin.styles.displayStyle(.bpm, zone: .deck_a).numericColor?.value, .token("@accent"))
+        XCTAssertEqual(skin.styles.displayStyle(.bpm, zone: .deck_a).padding?.value, 5)
+        XCTAssertNil(skin.styles.displayStyle(.key, zone: .deck_a).numericColor)
+        XCTAssertEqual(skin.styles.typographyStyle(zone: .deck_a).family?.value, .monospaced)
+        XCTAssertEqual(skin.styles.typographyStyle(zone: .deck_a).labelScale?.value, 1.2)
+        XCTAssertEqual(skin.styles.typographyStyle(zone: .deck_b).family?.value, .rounded)
+        XCTAssertEqual(skin.styles.typographyStyle(zone: .deck_b).labelScale?.value, 1.1)
+    }
+
+    func testTheTimeRoleDoesNotStyleBPM() throws {
+        let skin = try parse(##"""
+        {"name": "M", "displays": {"roles": {"time": {"numeric_color": "@text"}}}}
+        """##)
+        XCTAssertEqual(skin.styles.displayStyle(.time).numericColor?.value, .token("@text"))
+        XCTAssertNil(skin.styles.displayStyle(.bpm).numericColor)
+    }
+
+    func testTheV1AndV2FormsOfTypographyAreOneProperty() throws {
+        let v2Parent = try parse(##"""
+        {"name": "P", "typography": {"family": "serif", "label_scale": 1.2}}
+        """##, "p")
+        let v1Child = try parse(##"""
+        {"name": "C", "based_on": "p", "font": "rounded", "label_size": 0.9}
+        """##, "c")
+        let upward = v1Child.merged(over: v2Parent).styles
+        XCTAssertEqual(upward.typographyStyle().family?.value, .rounded)
+        XCTAssertEqual(upward.typographyStyle().labelScale?.value, 0.9)
+
+        let v1Parent = try parse(##"""
+        {"name": "P", "font": "serif", "label_size": 1.2}
+        """##, "p")
+        let v2Child = try parse(##"""
+        {"name": "C", "based_on": "p",
+         "typography": {"family": "rounded", "label_scale": 0.9}}
+        """##, "c")
+        let downward = v2Child.merged(over: v1Parent).styles
+        XCTAssertEqual(downward.typographyStyle().family?.value, .rounded)
+        XCTAssertEqual(downward.typographyStyle().labelScale?.value, 0.9)
+
+        // Within one file the version 2 form wins.
+        let both = try parse(##"""
+        {"name": "M", "font": "serif", "label_size": 1.2,
+         "typography": {"family": "rounded", "label_scale": 0.9}}
+        """##)
+        XCTAssertEqual(both.styles.typographyStyle().family?.value, .rounded)
+        XCTAssertEqual(both.styles.typographyStyle().labelScale?.value, 0.9)
+    }
+
+    func testNativeOnLotThreeFieldsRolesAndFamilies() throws {
+        let parent = try parse(##"""
+        {"name": "P",
+         "waveform": {"style": "bars", "line_width": 3,
+                      "roles": {"scrolling": {"bar_width": 4}}},
+         "displays": {"padding": 7,
+                      "roles": {"time": {"numeric_color": "@text"}}},
+         "typography": {"family": "serif"}}
+        """##, "p")
+        let child = try parse(##"""
+        {"name": "C", "based_on": "p",
+         "waveform": {"style": "@native", "roles": {"scrolling": "@native"}},
+         "displays": {"padding": "@native"},
+         "typography": "@native"}
+        """##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertNil(styles.waveformStyle(.scrolling).style)
+        XCTAssertEqual(styles.waveformStyle(.scrolling).lineWidth?.value, 3)
+        XCTAssertNil(styles.waveformStyle(.scrolling).barWidth)
+        XCTAssertNil(styles.displayStyle(.time).padding)
+        XCTAssertEqual(styles.displayStyle(.time).numericColor?.value, .token("@text"))
+        XCTAssertTrue(styles.typographyStyle().isEmpty)
+
+        let whole = try parse(##"{"name": "W", "based_on": "p", "waveform": "@native"}"##, "w")
+        XCTAssertTrue(whole.merged(over: parent).styles.waveformStyle(.scrolling).isEmpty)
+    }
+
+    func testTheLitSegmentsOfTheDigits() {
+        XCTAssertEqual(DigitalDigits.glyphs(of: "−0:07"), [
+            .minus,
+            .segments([.a, .b, .c, .d, .e, .f]),
+            .colon,
+            .segments([.a, .b, .c, .d, .e, .f]),
+            .segments([.a, .b, .c]),
+        ])
+        XCTAssertEqual(DigitalDigits.glyphs(of: "128.0"), [
+            .segments([.b, .c]),
+            .segments([.a, .b, .g, .e, .d]),
+            .segments([.a, .b, .c, .d, .e, .f, .g]),
+            .point,
+            .segments([.a, .b, .c, .d, .e, .f]),
+        ])
+        XCTAssertEqual(DigitalDigits.glyph("-"), .minus)
+        XCTAssertEqual(DigitalDigits.glyph(":"), .colon)
+        XCTAssertEqual(DigitalDigits.glyph("."), .point)
+        XCTAssertEqual(DigitalDigits.glyph("x"), .fallback("x"))
+    }
+
+    func testEveryFieldOfSectionThreeHasAVisibleEffect() throws {
+        let waveforms: [(String, String)] = [
+            ("style", "\"line\""), ("mirror", "false"), ("color_mode", "\"deck\""),
+            ("line_color", "\"@accent\""), ("line_width", "3"), ("bar_width", "5"),
+            ("bar_gap", "2"), ("background", "[\"#FF0000\", \"#00FF00\"]"),
+            ("grid", "\"bars\""), ("grid_color", "\"@dim\""), ("grid_opacity", "0.4"),
+            ("playhead_style", "\"triangle\""), ("playhead_width", "3"),
+            ("playhead_color", "\"@text\""), ("cue_color", "\"@accent\""),
+            ("loop_color", "\"@deck\""), ("played_opacity", "0.3"),
+            ("unplayed_opacity", "0.9"),
+        ]
+        for (field, value) in waveforms {
+            let skin = try parse("{\"name\": \"Mine\", \"waveform\": {\"\(field)\": \(value)}}")
+            XCTAssertNotEqual(skin.styles.waveformStyle(.scrolling), WaveformStyle(), field)
+        }
+        let displays: [(String, String)] = [
+            ("style", "\"crt\""), ("background", "[\"#FF0000\", \"#00FF00\"]"),
+            ("border_color", "\"@text\""), ("padding", "9"), ("scanline_opacity", "0.12"),
+            ("numeric_color", "\"@accent\""), ("inactive_color", "\"#11223344\""),
+            ("time_emphasis", "\"large\""),
+        ]
+        for (field, value) in displays {
+            let skin = try parse("{\"name\": \"Mine\", \"displays\": {\"\(field)\": \(value)}}")
+            XCTAssertNotEqual(skin.styles.displayStyle(.time), DisplayStyle(), field)
+        }
+        let typography: [(String, String)] = [
+            ("family", "\"serif\""), ("numeric_family", "\"digital\""),
+            ("title_weight", "\"heavy\""), ("label_weight", "\"bold\""),
+            ("numeric_scale", "1.5"), ("label_scale", "1.3"), ("tracking", "1.5"),
+        ]
+        for (field, value) in typography {
+            let skin = try parse("{\"name\": \"Mine\", \"typography\": {\"\(field)\": \(value)}}")
+            XCTAssertNotEqual(skin.styles.typographyStyle(), TypographyStyle(), field)
         }
     }
 

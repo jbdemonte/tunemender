@@ -199,6 +199,63 @@ public enum FaderCapMark: String, CaseIterable, Sendable { case none, line, doub
 public enum PlatterMarker: String, CaseIterable, Sendable { case line, dot, triangle }
 public enum PlatterCenter: String, CaseIterable, Sendable { case artwork, label, plain }
 public enum MeterStyle: String, CaseIterable, Sendable { case led, segmented, continuous, analog }
+public enum WaveformStyleKind: String, CaseIterable, Sendable { case filled, line, bars }
+public enum WaveformColorMode: String, CaseIterable, Sendable { case spectrum, deck, monochrome }
+public enum WaveformGrid: String, CaseIterable, Sendable { case none, beats, bars }
+public enum PlayheadStyle: String, CaseIterable, Sendable { case line, triangle, line_triangle }
+public enum DisplayStyleKind: String, CaseIterable, Sendable { case flat, inset, lcd, crt }
+public enum TimeEmphasis: String, CaseIterable, Sendable { case normal, large }
+public enum NumericFamily: String, CaseIterable, Sendable { case standard = "default", monospaced, digital }
+public enum TitleWeight: String, CaseIterable, Sendable { case regular, medium, semibold, bold, heavy }
+public enum LabelWeight: String, CaseIterable, Sendable { case regular, medium, semibold, bold }
+public enum WaveformRole: String, CaseIterable, Sendable { case scrolling, overview }
+public enum DisplayRole: String, CaseIterable, Sendable { case time, bpm, key, title }
+
+/// One of the seven bars of a seven-segment digit.
+public enum SevenSegment: String, CaseIterable, Sendable { case a, b, c, d, e, f, g }
+
+/// What one character of a digital display is made of.
+public enum DigitalGlyph: Equatable, Sendable {
+    case segments([SevenSegment])
+    case colon
+    case point
+    case minus
+    case fallback(Character)
+}
+
+/// The lit segments of a character of the deck display's digits. A pure function, in Core so that
+/// it is tested without a window; the drawing lives in the application.
+public enum DigitalDigits {
+    private static let digits: [Character: [SevenSegment]] = [
+        "0": [.a, .b, .c, .d, .e, .f],
+        "1": [.b, .c],
+        "2": [.a, .b, .g, .e, .d],
+        "3": [.a, .b, .c, .d, .g],
+        "4": [.f, .g, .b, .c],
+        "5": [.a, .f, .g, .c, .d],
+        "6": [.a, .f, .g, .e, .c, .d],
+        "7": [.a, .b, .c],
+        "8": [.a, .b, .c, .d, .e, .f, .g],
+        "9": [.a, .b, .c, .d, .f, .g],
+    ]
+
+    /// "0"–"9", "-" (either hyphen), ":" and "."; anything else falls back to the system font.
+    public static func glyph(_ character: Character) -> DigitalGlyph {
+        if let segments = digits[character] { return .segments(segments) }
+        switch character {
+        case ":": return .colon
+        case ".", "·": return .point
+        case "-", "−", "–": return .minus
+        default: return .fallback(character)
+        }
+    }
+
+    public static func glyphs(of text: String) -> [DigitalGlyph] { text.map(glyph) }
+
+    public static func hasFallback(_ text: String) -> Bool {
+        text.contains { if case .fallback = glyph($0) { return true }; return false }
+    }
+}
 
 /// The state a button shows, chosen by priority: disabled, then pressed, then active, then hover.
 public enum ButtonDrawnState: String, CaseIterable, Sendable {
@@ -278,6 +335,33 @@ private func mergeControls(_ child: SkinValue<ControlsStyle>?, _ parent: SkinVal
     case .native: return nil
     case .set(let controls):
         return .set(controls.merged(over: parent?.value ?? ControlsStyle()))
+    }
+}
+
+private func mergeWaveformFamilies(_ child: SkinValue<WaveformFamily>?,
+                                   _ parent: SkinValue<WaveformFamily>?) -> SkinValue<WaveformFamily>? {
+    guard let child else { return parent }
+    switch child {
+    case .native: return nil
+    case .set(let family): return .set(family.merged(over: parent?.value ?? WaveformFamily()))
+    }
+}
+
+private func mergeDisplayFamilies(_ child: SkinValue<DisplayFamily>?,
+                                  _ parent: SkinValue<DisplayFamily>?) -> SkinValue<DisplayFamily>? {
+    guard let child else { return parent }
+    switch child {
+    case .native: return nil
+    case .set(let family): return .set(family.merged(over: parent?.value ?? DisplayFamily()))
+    }
+}
+
+private func mergeTypography(_ child: SkinValue<TypographyStyle>?,
+                             _ parent: SkinValue<TypographyStyle>?) -> SkinValue<TypographyStyle>? {
+    guard let child else { return parent }
+    switch child {
+    case .native: return nil
+    case .set(let style): return .set(style.merged(over: parent?.value ?? TypographyStyle()))
     }
 }
 
@@ -603,6 +687,209 @@ public struct ControlStyle: Equatable, Sendable {
     }
 }
 
+/// A waveform, as a file writes it. Absent fields keep the drawing of version 1.
+public struct WaveformStyle: Equatable, Sendable {
+    public var style: SkinValue<WaveformStyleKind>?
+    public var mirror: SkinValue<Bool>?
+    public var colorMode: SkinValue<WaveformColorMode>?
+    public var lineColor: SkinValue<SkinPaint>?
+    public var lineWidth: SkinValue<Double>?
+    public var barWidth: SkinValue<Double>?
+    public var barGap: SkinValue<Double>?
+    public var background: SkinValue<SkinFill>?
+    public var grid: SkinValue<WaveformGrid>?
+    public var gridColor: SkinValue<SkinPaint>?
+    public var gridOpacity: SkinValue<Double>?
+    public var playheadStyle: SkinValue<PlayheadStyle>?
+    public var playheadWidth: SkinValue<Double>?
+    public var playheadColor: SkinValue<SkinPaint>?
+    public var cueColor: SkinValue<SkinPaint>?
+    public var loopColor: SkinValue<SkinPaint>?
+    public var playedOpacity: SkinValue<Double>?
+    public var unplayedOpacity: SkinValue<Double>?
+
+    public init(style: SkinValue<WaveformStyleKind>? = nil, mirror: SkinValue<Bool>? = nil,
+                colorMode: SkinValue<WaveformColorMode>? = nil, lineColor: SkinValue<SkinPaint>? = nil,
+                lineWidth: SkinValue<Double>? = nil, barWidth: SkinValue<Double>? = nil,
+                barGap: SkinValue<Double>? = nil, background: SkinValue<SkinFill>? = nil,
+                grid: SkinValue<WaveformGrid>? = nil, gridColor: SkinValue<SkinPaint>? = nil,
+                gridOpacity: SkinValue<Double>? = nil, playheadStyle: SkinValue<PlayheadStyle>? = nil,
+                playheadWidth: SkinValue<Double>? = nil, playheadColor: SkinValue<SkinPaint>? = nil,
+                cueColor: SkinValue<SkinPaint>? = nil, loopColor: SkinValue<SkinPaint>? = nil,
+                playedOpacity: SkinValue<Double>? = nil, unplayedOpacity: SkinValue<Double>? = nil) {
+        self.style = style; self.mirror = mirror; self.colorMode = colorMode
+        self.lineColor = lineColor; self.lineWidth = lineWidth; self.barWidth = barWidth
+        self.barGap = barGap; self.background = background; self.grid = grid
+        self.gridColor = gridColor; self.gridOpacity = gridOpacity
+        self.playheadStyle = playheadStyle; self.playheadWidth = playheadWidth
+        self.playheadColor = playheadColor; self.cueColor = cueColor; self.loopColor = loopColor
+        self.playedOpacity = playedOpacity; self.unplayedOpacity = unplayedOpacity
+    }
+
+    public func merged(over other: WaveformStyle) -> WaveformStyle {
+        WaveformStyle(
+            style: boxed(mergeV2(style, other.style?.value)),
+            mirror: boxed(mergeV2(mirror, other.mirror?.value)),
+            colorMode: boxed(mergeV2(colorMode, other.colorMode?.value)),
+            lineColor: boxed(mergeV2(lineColor, other.lineColor?.value)),
+            lineWidth: boxed(mergeV2(lineWidth, other.lineWidth?.value)),
+            barWidth: boxed(mergeV2(barWidth, other.barWidth?.value)),
+            barGap: boxed(mergeV2(barGap, other.barGap?.value)),
+            background: boxed(mergeV2(background, other.background?.value)),
+            grid: boxed(mergeV2(grid, other.grid?.value)),
+            gridColor: boxed(mergeV2(gridColor, other.gridColor?.value)),
+            gridOpacity: boxed(mergeV2(gridOpacity, other.gridOpacity?.value)),
+            playheadStyle: boxed(mergeV2(playheadStyle, other.playheadStyle?.value)),
+            playheadWidth: boxed(mergeV2(playheadWidth, other.playheadWidth?.value)),
+            playheadColor: boxed(mergeV2(playheadColor, other.playheadColor?.value)),
+            cueColor: boxed(mergeV2(cueColor, other.cueColor?.value)),
+            loopColor: boxed(mergeV2(loopColor, other.loopColor?.value)),
+            playedOpacity: boxed(mergeV2(playedOpacity, other.playedOpacity?.value)),
+            unplayedOpacity: boxed(mergeV2(unplayedOpacity, other.unplayedOpacity?.value)))
+    }
+
+    public var isEmpty: Bool {
+        style == nil && mirror == nil && colorMode == nil && lineColor == nil && lineWidth == nil
+            && barWidth == nil && barGap == nil && background == nil && grid == nil
+            && gridColor == nil && gridOpacity == nil && playheadStyle == nil
+            && playheadWidth == nil && playheadColor == nil && cueColor == nil && loopColor == nil
+            && playedOpacity == nil && unplayedOpacity == nil
+    }
+}
+
+/// The display of a deck (or of one of its parts), as a file writes it.
+public struct DisplayStyle: Equatable, Sendable {
+    public var style: SkinValue<DisplayStyleKind>?
+    public var background: SkinValue<SkinFill>?
+    public var borderColor: SkinValue<SkinPaint>?
+    public var padding: SkinValue<Double>?
+    public var scanlineOpacity: SkinValue<Double>?
+    public var numericColor: SkinValue<SkinPaint>?
+    public var inactiveColor: SkinValue<SkinPaint>?
+    public var timeEmphasis: SkinValue<TimeEmphasis>?
+
+    public init(style: SkinValue<DisplayStyleKind>? = nil, background: SkinValue<SkinFill>? = nil,
+                borderColor: SkinValue<SkinPaint>? = nil, padding: SkinValue<Double>? = nil,
+                scanlineOpacity: SkinValue<Double>? = nil, numericColor: SkinValue<SkinPaint>? = nil,
+                inactiveColor: SkinValue<SkinPaint>? = nil, timeEmphasis: SkinValue<TimeEmphasis>? = nil) {
+        self.style = style; self.background = background; self.borderColor = borderColor
+        self.padding = padding; self.scanlineOpacity = scanlineOpacity
+        self.numericColor = numericColor; self.inactiveColor = inactiveColor
+        self.timeEmphasis = timeEmphasis
+    }
+
+    public func merged(over other: DisplayStyle) -> DisplayStyle {
+        DisplayStyle(
+            style: boxed(mergeV2(style, other.style?.value)),
+            background: boxed(mergeV2(background, other.background?.value)),
+            borderColor: boxed(mergeV2(borderColor, other.borderColor?.value)),
+            padding: boxed(mergeV2(padding, other.padding?.value)),
+            scanlineOpacity: boxed(mergeV2(scanlineOpacity, other.scanlineOpacity?.value)),
+            numericColor: boxed(mergeV2(numericColor, other.numericColor?.value)),
+            inactiveColor: boxed(mergeV2(inactiveColor, other.inactiveColor?.value)),
+            timeEmphasis: boxed(mergeV2(timeEmphasis, other.timeEmphasis?.value)))
+    }
+
+    public var isEmpty: Bool {
+        style == nil && background == nil && borderColor == nil && padding == nil
+            && scanlineOpacity == nil && numericColor == nil && inactiveColor == nil
+            && timeEmphasis == nil
+    }
+}
+
+/// The type of the booth, as a file writes it. `family` is the same property as the version 1
+/// `font`, and `labelScale` the same as `label_size`.
+public struct TypographyStyle: Equatable, Sendable {
+    public var family: SkinValue<SkinFile.FontDesign>?
+    public var numericFamily: SkinValue<NumericFamily>?
+    public var titleWeight: SkinValue<TitleWeight>?
+    public var labelWeight: SkinValue<LabelWeight>?
+    public var numericScale: SkinValue<Double>?
+    public var labelScale: SkinValue<Double>?
+    public var tracking: SkinValue<Double>?
+
+    public init(family: SkinValue<SkinFile.FontDesign>? = nil,
+                numericFamily: SkinValue<NumericFamily>? = nil,
+                titleWeight: SkinValue<TitleWeight>? = nil,
+                labelWeight: SkinValue<LabelWeight>? = nil,
+                numericScale: SkinValue<Double>? = nil,
+                labelScale: SkinValue<Double>? = nil,
+                tracking: SkinValue<Double>? = nil) {
+        self.family = family; self.numericFamily = numericFamily
+        self.titleWeight = titleWeight; self.labelWeight = labelWeight
+        self.numericScale = numericScale; self.labelScale = labelScale; self.tracking = tracking
+    }
+
+    public func merged(over other: TypographyStyle) -> TypographyStyle {
+        TypographyStyle(
+            family: boxed(mergeV2(family, other.family?.value)),
+            numericFamily: boxed(mergeV2(numericFamily, other.numericFamily?.value)),
+            titleWeight: boxed(mergeV2(titleWeight, other.titleWeight?.value)),
+            labelWeight: boxed(mergeV2(labelWeight, other.labelWeight?.value)),
+            numericScale: boxed(mergeV2(numericScale, other.numericScale?.value)),
+            labelScale: boxed(mergeV2(labelScale, other.labelScale?.value)),
+            tracking: boxed(mergeV2(tracking, other.tracking?.value)))
+    }
+
+    public var isEmpty: Bool {
+        family == nil && numericFamily == nil && titleWeight == nil && labelWeight == nil
+            && numericScale == nil && labelScale == nil && tracking == nil
+    }
+}
+
+private func mergeRoleStyles<Key: Hashable, Value: Equatable & Sendable>(
+    _ child: [Key: SkinValue<Value>], _ parent: [Key: SkinValue<Value>],
+    empty: Value, merge: (Value, Value) -> Value) -> [Key: SkinValue<Value>] {
+    var out = parent.filter { !$0.value.isNative }
+    for (key, slot) in child {
+        switch slot {
+        case .native: out[key] = nil
+        case .set(let style): out[key] = .set(merge(style, out[key]?.value ?? empty))
+        }
+    }
+    return out
+}
+
+/// The `waveform` object: one style, and one per role.
+public struct WaveformFamily: Equatable, Sendable {
+    public var style: WaveformStyle
+    public var roles: [WaveformRole: SkinValue<WaveformStyle>]
+
+    public init(style: WaveformStyle = WaveformStyle(),
+                roles: [WaveformRole: SkinValue<WaveformStyle>] = [:]) {
+        self.style = style; self.roles = roles
+    }
+
+    public func merged(over other: WaveformFamily) -> WaveformFamily {
+        WaveformFamily(style: style.merged(over: other.style),
+                       roles: mergeRoleStyles(roles, other.roles, empty: WaveformStyle()) {
+                           $0.merged(over: $1)
+                       })
+    }
+
+    public var isEmpty: Bool { style.isEmpty && roles.isEmpty }
+}
+
+/// The `displays` object: one style, and one per role.
+public struct DisplayFamily: Equatable, Sendable {
+    public var style: DisplayStyle
+    public var roles: [DisplayRole: SkinValue<DisplayStyle>]
+
+    public init(style: DisplayStyle = DisplayStyle(),
+                roles: [DisplayRole: SkinValue<DisplayStyle>] = [:]) {
+        self.style = style; self.roles = roles
+    }
+
+    public func merged(over other: DisplayFamily) -> DisplayFamily {
+        DisplayFamily(style: style.merged(over: other.style),
+                      roles: mergeRoleStyles(roles, other.roles, empty: DisplayStyle()) {
+                          $0.merged(over: $1)
+                      })
+    }
+
+    public var isEmpty: Bool { style.isEmpty && roles.isEmpty }
+}
+
 /// The `controls` object of a file or zone: one slot per family, one per role. Roles are keyed by
 /// their name, since a role is read only by the family it belongs to.
 public struct ControlsStyle: Equatable, Sendable {
@@ -625,17 +912,30 @@ public struct ControlsStyle: Equatable, Sendable {
 public struct ZoneStyle: Equatable, Sendable {
     public var surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>?
     public var controls: SkinValue<ControlsStyle>?
+    public var waveform: SkinValue<WaveformFamily>?
+    public var displays: SkinValue<DisplayFamily>?
+    public var typography: SkinValue<TypographyStyle>?
 
     public init(surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>? = nil,
-                controls: SkinValue<ControlsStyle>? = nil) {
-        self.surfaces = surfaces; self.controls = controls
+                controls: SkinValue<ControlsStyle>? = nil,
+                waveform: SkinValue<WaveformFamily>? = nil,
+                displays: SkinValue<DisplayFamily>? = nil,
+                typography: SkinValue<TypographyStyle>? = nil) {
+        self.surfaces = surfaces; self.controls = controls; self.waveform = waveform
+        self.displays = displays; self.typography = typography
     }
 
     public func merged(over other: ZoneStyle) -> ZoneStyle {
-        ZoneStyle(surfaces: mergeSurfaces(surfaces, other.surfaces), controls: mergeControls(controls, other.controls))
+        ZoneStyle(surfaces: mergeSurfaces(surfaces, other.surfaces),
+                  controls: mergeControls(controls, other.controls),
+                  waveform: mergeWaveformFamilies(waveform, other.waveform),
+                  displays: mergeDisplayFamilies(displays, other.displays),
+                  typography: mergeTypography(typography, other.typography))
     }
 
-    public var isEmpty: Bool { surfaces == nil && controls == nil }
+    public var isEmpty: Bool {
+        surfaces == nil && controls == nil && waveform == nil && displays == nil && typography == nil
+    }
 }
 
 /// Everything a file says about surfaces, controls and zones. The one place styles are looked up:
@@ -645,11 +945,18 @@ public struct SkinStyles: Equatable, Sendable {
     public var surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>?
     public var controls: SkinValue<ControlsStyle>?
     public var zones: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>?
+    public var waveform: SkinValue<WaveformFamily>?
+    public var displays: SkinValue<DisplayFamily>?
+    public var typography: SkinValue<TypographyStyle>?
 
     public init(surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>? = nil,
                 controls: SkinValue<ControlsStyle>? = nil,
-                zones: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>? = nil) {
+                zones: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>? = nil,
+                waveform: SkinValue<WaveformFamily>? = nil,
+                displays: SkinValue<DisplayFamily>? = nil,
+                typography: SkinValue<TypographyStyle>? = nil) {
         self.surfaces = surfaces; self.controls = controls; self.zones = zones
+        self.waveform = waveform; self.displays = displays; self.typography = typography
     }
 
     public static func chain(_ zone: BoothZone?) -> [BoothZone] {
@@ -658,6 +965,18 @@ public struct SkinStyles: Equatable, Sendable {
         case .deck_a: return [.deck, .deck_a]
         case .deck_b: return [.deck, .deck_b]
         default: return [zone]
+        }
+    }
+
+    /// A waveform belongs to its deck even inside the `waveform` zone: the block first, then
+    /// `deck`, then `deck_a` or `deck_b`.
+    public static func waveformChain(_ zone: BoothZone?) -> [BoothZone] {
+        switch zone {
+        case .deck_a?: return [.waveform, .deck, .deck_a]
+        case .deck_b?: return [.waveform, .deck, .deck_b]
+        case .deck?: return [.waveform, .deck]
+        case .waveform?: return [.waveform]
+        default: return []
         }
     }
 
@@ -719,13 +1038,67 @@ public struct SkinStyles: Equatable, Sendable {
         controlStyle(.platter, zone: zone)
     }
 
+    private func cleaned(_ style: WaveformStyle) -> WaveformStyle { style.merged(over: WaveformStyle()) }
+    private func cleaned(_ style: DisplayStyle) -> DisplayStyle { style.merged(over: DisplayStyle()) }
+    private func cleaned(_ style: TypographyStyle) -> TypographyStyle { style.merged(over: TypographyStyle()) }
+
+    /// A waveform's style: family → role → the zone's family and role, along `waveformChain`.
+    public func waveformStyle(_ role: WaveformRole = .scrolling, zone: BoothZone? = nil) -> WaveformStyle {
+        var style = cleaned(waveform?.value?.style ?? WaveformStyle())
+        if let override = waveform?.value?.roles[role]?.value {
+            style = cleaned(override).merged(over: style)
+        }
+        for step in Self.waveformChain(zone) {
+            guard let family = zones?.value?[step]?.value?.waveform?.value else { continue }
+            style = cleaned(family.style).merged(over: style)
+            if let override = family.roles[role]?.value {
+                style = cleaned(override).merged(over: style)
+            }
+        }
+        return style
+    }
+
+    /// A display's style: family → role → the zone's family and role. `role` nil reads the
+    /// family alone, which is the ground of the display.
+    public func displayStyle(_ role: DisplayRole? = nil, zone: BoothZone? = nil) -> DisplayStyle {
+        var style = cleaned(displays?.value?.style ?? DisplayStyle())
+        if let role, let override = displays?.value?.roles[role]?.value {
+            style = cleaned(override).merged(over: style)
+        }
+        for step in Self.chain(zone) {
+            guard let family = zones?.value?[step]?.value?.displays?.value else { continue }
+            style = cleaned(family.style).merged(over: style)
+            if let role, let override = family.roles[role]?.value {
+                style = cleaned(override).merged(over: style)
+            }
+        }
+        return style
+    }
+
+    /// The type of a zone: the global typography, then the zone's, field by field.
+    public func typographyStyle(zone: BoothZone? = nil) -> TypographyStyle {
+        var style = cleaned(typography?.value ?? TypographyStyle())
+        for step in Self.chain(zone) {
+            if let override = zones?.value?[step]?.value?.typography?.value {
+                style = cleaned(override).merged(over: style)
+            }
+        }
+        return style
+    }
+
     public func merged(over other: SkinStyles) -> SkinStyles {
         SkinStyles(surfaces: mergeSurfaces(surfaces, other.surfaces),
                    controls: mergeControls(controls, other.controls),
-                   zones: mergeZones(zones, other.zones))
+                   zones: mergeZones(zones, other.zones),
+                   waveform: mergeWaveformFamilies(waveform, other.waveform),
+                   displays: mergeDisplayFamilies(displays, other.displays),
+                   typography: mergeTypography(typography, other.typography))
     }
 
-    public var isEmpty: Bool { surfaces == nil && controls == nil && zones == nil }
+    public var isEmpty: Bool {
+        surfaces == nil && controls == nil && zones == nil && waveform == nil
+            && displays == nil && typography == nil
+    }
 }
 
 /// The bounded cache of texture tiles: at most `limits.tiles` entries and `limits.bytes` of pixel
@@ -978,6 +1351,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         if version > 2 { skin.warnings.append(L("Written for a newer TuneMender: some of it may not be drawn.")) }
         skin.metadata = try readMetadata(raw.metadata, url)
         skin.hasV2Styles = raw.surfaces != nil || raw.controls != nil || raw.zones != nil
+            || raw.waveform != nil || raw.displays != nil || raw.typography != nil
         try skin.readStyles(raw, url: url)
         skin.normalizeV1()
 
@@ -1197,6 +1571,14 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 styles.surfaces = .set(map)
             }
         }
+        // `font` and `label_size` are the version 1 forms of `typography.family` and
+        // `typography.label_scale`; within one file the version 2 form wins.
+        if font != nil || labelSize != nil, styles.typography?.isNative != true {
+            var style = styles.typography?.value ?? TypographyStyle()
+            if style.family == nil, let value = font { style.family = .set(value) }
+            if style.labelScale == nil, let value = labelSize { style.labelScale = .set(value) }
+            styles.typography = .set(style)
+        }
     }
 
     // MARK: Writing
@@ -1255,6 +1637,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         raw.surfaces = SkinFile.rawSurfacesSet(styles.surfaces)
         raw.controls = SkinFile.rawControlsSet(styles.controls)
         raw.zones = SkinFile.rawZones(styles.zones)
+        raw.waveform = SkinFile.rawWaveformFamily(styles.waveform)
+        raw.displays = SkinFile.rawDisplayFamily(styles.displays)
+        raw.typography = SkinFile.rawTypographySlot(styles.typography)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(raw)
@@ -1267,11 +1652,16 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         styles.surfaces = try Self.surfacesSet(raw.surfaces, "surfaces", url)
         styles.controls = try Self.controlsSet(raw.controls, "controls", url, undrawn: &undrawn)
         styles.zones = try Self.zonesSet(raw.zones, "zones", url, undrawn: &undrawn)
-        // Pressed, hover and disabled are drawn for buttons now. `focused` waits for a later lot,
-        // and a `states` object on a knob, fader, platter or meter is kept but not drawn.
-        let names = ["focused", "states"].filter { undrawn.contains($0) }
-        if !names.isEmpty {
-            warnings.append(L("Not drawn yet by this version: %@", names.joined(separator: ", ")))
+        styles.waveform = try Self.waveformFamily(raw.waveform, "waveform", url)
+        styles.displays = try Self.displayFamily(raw.displays, "displays", url)
+        styles.typography = try Self.typographySlot(raw.typography, "typography", url)
+        // Pressed, hover and disabled are drawn for buttons; `focused` is kept but never drawn, and
+        // a `states` object on a knob, fader, platter or meter is kept but not drawn.
+        if undrawn.contains("focused") {
+            warnings.append(L("Not drawn: TuneMender shows no focus ring."))
+        }
+        if undrawn.contains("states") {
+            warnings.append(L("Not drawn yet by this version: %@", "states"))
         }
     }
 
@@ -1369,7 +1759,102 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     private static func zoneStyle(_ raw: RawZone, _ field: String, _ url: URL,
                                   undrawn: inout Set<String>) throws -> ZoneStyle {
         ZoneStyle(surfaces: try surfacesSet(raw.surfaces, field + ".surfaces", url),
-                  controls: try controlsSet(raw.controls, field + ".controls", url, undrawn: &undrawn))
+                  controls: try controlsSet(raw.controls, field + ".controls", url, undrawn: &undrawn),
+                  waveform: try waveformFamily(raw.waveform, field + ".waveform", url),
+                  displays: try displayFamily(raw.displays, field + ".displays", url),
+                  typography: try typographySlot(raw.typography, field + ".typography", url))
+    }
+
+    private static func waveformStyle(_ raw: RawWaveform, _ field: String, _ url: URL) throws -> WaveformStyle {
+        WaveformStyle(
+            style: try choiceField(raw.style, field + ".style", WaveformStyleKind.self, url),
+            mirror: try boolField(raw.mirror, field + ".mirror", url),
+            colorMode: try choiceField(raw.color_mode, field + ".color_mode", WaveformColorMode.self, url),
+            lineColor: try paintField(raw.line_color, field + ".line_color", url),
+            lineWidth: try numberField(raw.line_width, field + ".line_width", 1...3, url),
+            barWidth: try numberField(raw.bar_width, field + ".bar_width", 1...6, url),
+            barGap: try numberField(raw.bar_gap, field + ".bar_gap", 0...4, url),
+            background: try fillField(raw.background, field + ".background", url),
+            grid: try choiceField(raw.grid, field + ".grid", WaveformGrid.self, url),
+            gridColor: try paintField(raw.grid_color, field + ".grid_color", url),
+            gridOpacity: try numberField(raw.grid_opacity, field + ".grid_opacity", 0...0.5, url),
+            playheadStyle: try choiceField(raw.playhead_style, field + ".playhead_style", PlayheadStyle.self, url),
+            playheadWidth: try numberField(raw.playhead_width, field + ".playhead_width", 1...4, url),
+            playheadColor: try paintField(raw.playhead_color, field + ".playhead_color", url),
+            cueColor: try paintField(raw.cue_color, field + ".cue_color", url),
+            loopColor: try paintField(raw.loop_color, field + ".loop_color", url),
+            playedOpacity: try numberField(raw.played_opacity, field + ".played_opacity", 0.15...1, url),
+            unplayedOpacity: try numberField(raw.unplayed_opacity, field + ".unplayed_opacity", 0.15...1, url))
+    }
+
+    private static func waveformFamily(_ slot: RawSlot<RawWaveform>?, _ field: String,
+                                       _ url: URL) throws -> SkinValue<WaveformFamily>? {
+        guard let slot else { return nil }
+        switch slot {
+        case .native:
+            return .native
+        case .object(let raw):
+            var roles: [WaveformRole: SkinValue<WaveformStyle>] = [:]
+            for key in (raw.roles ?? [:]).keys.sorted() {
+                guard let role = WaveformRole(rawValue: key) else { continue }
+                switch raw.roles![key]! {
+                case .native: roles[role] = .native
+                case .object(let style): roles[role] = .set(try waveformStyle(style, field + ".roles." + key, url))
+                }
+            }
+            return .set(WaveformFamily(style: try waveformStyle(raw, field, url), roles: roles))
+        }
+    }
+
+    private static func displayStyle(_ raw: RawDisplay, _ field: String, _ url: URL) throws -> DisplayStyle {
+        DisplayStyle(
+            style: try choiceField(raw.style, field + ".style", DisplayStyleKind.self, url),
+            background: try fillField(raw.background, field + ".background", url),
+            borderColor: try paintField(raw.border_color, field + ".border_color", url),
+            padding: try numberField(raw.padding, field + ".padding", 2...12, url),
+            scanlineOpacity: try numberField(raw.scanline_opacity, field + ".scanline_opacity", 0...0.15, url),
+            numericColor: try paintField(raw.numeric_color, field + ".numeric_color", url),
+            inactiveColor: try paintField(raw.inactive_color, field + ".inactive_color", url),
+            timeEmphasis: try choiceField(raw.time_emphasis, field + ".time_emphasis", TimeEmphasis.self, url))
+    }
+
+    private static func displayFamily(_ slot: RawSlot<RawDisplay>?, _ field: String,
+                                      _ url: URL) throws -> SkinValue<DisplayFamily>? {
+        guard let slot else { return nil }
+        switch slot {
+        case .native:
+            return .native
+        case .object(let raw):
+            var roles: [DisplayRole: SkinValue<DisplayStyle>] = [:]
+            for key in (raw.roles ?? [:]).keys.sorted() {
+                guard let role = DisplayRole(rawValue: key) else { continue }
+                switch raw.roles![key]! {
+                case .native: roles[role] = .native
+                case .object(let style): roles[role] = .set(try displayStyle(style, field + ".roles." + key, url))
+                }
+            }
+            return .set(DisplayFamily(style: try displayStyle(raw, field, url), roles: roles))
+        }
+    }
+
+    private static func typographyStyle(_ raw: RawTypography, _ field: String, _ url: URL) throws -> TypographyStyle {
+        TypographyStyle(
+            family: try choiceField(raw.family, field + ".family", SkinFile.FontDesign.self, url),
+            numericFamily: try choiceField(raw.numeric_family, field + ".numeric_family", NumericFamily.self, url),
+            titleWeight: try choiceField(raw.title_weight, field + ".title_weight", TitleWeight.self, url),
+            labelWeight: try choiceField(raw.label_weight, field + ".label_weight", LabelWeight.self, url),
+            numericScale: try numberField(raw.numeric_scale, field + ".numeric_scale", 0.85...1.5, url),
+            labelScale: try numberField(raw.label_scale, field + ".label_scale", 0.85...1.3, url),
+            tracking: try numberField(raw.tracking, field + ".tracking", -0.5...2, url))
+    }
+
+    private static func typographySlot(_ slot: RawSlot<RawTypography>?, _ field: String,
+                                       _ url: URL) throws -> SkinValue<TypographyStyle>? {
+        guard let slot else { return nil }
+        switch slot {
+        case .native: return .native
+        case .object(let raw): return .set(try typographyStyle(raw, field, url))
+        }
     }
 
     private static func surface(_ raw: RawSurfaceStyle, _ field: String, _ url: URL) throws -> SurfaceStyle {
@@ -1874,6 +2359,45 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "peak_hold": .scalar, "peak_color": .scalar, "needle_color": .scalar, "needle_width": .scalar,
     ])
 
+    private static let waveformRoleNode = Node.object([
+        "style": .scalar, "mirror": .scalar, "color_mode": .scalar, "line_color": .scalar,
+        "line_width": .scalar, "bar_width": .scalar, "bar_gap": .scalar, "background": .scalar,
+        "grid": .scalar, "grid_color": .scalar, "grid_opacity": .scalar,
+        "playhead_style": .scalar, "playhead_width": .scalar, "playhead_color": .scalar,
+        "cue_color": .scalar, "loop_color": .scalar, "played_opacity": .scalar,
+        "unplayed_opacity": .scalar,
+    ])
+
+    private static let waveformNode = Node.object([
+        "style": .scalar, "mirror": .scalar, "color_mode": .scalar, "line_color": .scalar,
+        "line_width": .scalar, "bar_width": .scalar, "bar_gap": .scalar, "background": .scalar,
+        "grid": .scalar, "grid_color": .scalar, "grid_opacity": .scalar,
+        "playhead_style": .scalar, "playhead_width": .scalar, "playhead_color": .scalar,
+        "cue_color": .scalar, "loop_color": .scalar, "played_opacity": .scalar,
+        "unplayed_opacity": .scalar,
+        "roles": .object(["scrolling": waveformRoleNode, "overview": waveformRoleNode]),
+    ])
+
+    private static let displayRoleNode = Node.object([
+        "style": .scalar, "background": .scalar, "border_color": .scalar, "padding": .scalar,
+        "scanline_opacity": .scalar, "numeric_color": .scalar, "inactive_color": .scalar,
+        "time_emphasis": .scalar,
+    ])
+
+    private static let displayNode = Node.object([
+        "style": .scalar, "background": .scalar, "border_color": .scalar, "padding": .scalar,
+        "scanline_opacity": .scalar, "numeric_color": .scalar, "inactive_color": .scalar,
+        "time_emphasis": .scalar,
+        "roles": .object(["time": displayRoleNode, "bpm": displayRoleNode,
+                          "key": displayRoleNode, "title": displayRoleNode]),
+    ])
+
+    private static let typographyNode = Node.object([
+        "family": .scalar, "numeric_family": .scalar, "title_weight": .scalar,
+        "label_weight": .scalar, "numeric_scale": .scalar, "label_scale": .scalar,
+        "tracking": .scalar,
+    ])
+
     private static let surfacesNode = Node.object(["panel": surfaceNode, "screen": surfaceNode])
     private static let controlsNode = Node.object([
         "button": buttonControlNode, "knob": knobControlNode, "fader": faderControlNode,
@@ -1898,6 +2422,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "surfaces": surfacesNode,
         "controls": controlsNode,
         "zones": .zones,
+        "waveform": waveformNode,
+        "displays": displayNode,
+        "typography": typographyNode,
     ]
 
     private static func inspect(_ data: Data) -> Inspection {
@@ -1948,7 +2475,11 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                     inspection.unknown.append(field)
                     continue
                 }
-                walk(item, path: field, node: .object(["surfaces": surfacesNode, "controls": controlsNode]), into: &inspection)
+                walk(item, path: field, node: .object([
+                    "surfaces": surfacesNode, "controls": controlsNode,
+                    "waveform": waveformNode, "displays": displayNode,
+                    "typography": typographyNode,
+                ]), into: &inspection)
             }
         case .roles:
             guard let object = value as? [String: Any] else { return }
@@ -2182,6 +2713,58 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         }
     }
 
+    private static func rawWaveformSlot(_ value: SkinValue<WaveformStyle>) -> RawSlot<RawWaveform> {
+        switch value {
+        case .native: return .native
+        case .set(let style): return .object(RawWaveform(style))
+        }
+    }
+
+    private static func rawWaveformFamily(_ value: SkinValue<WaveformFamily>?) -> RawSlot<RawWaveform>? {
+        guard let value else { return nil }
+        switch value {
+        case .native: return .native
+        case .set(let family):
+            var raw = RawWaveform(family.style)
+            if !family.roles.isEmpty {
+                raw.roles = Dictionary(uniqueKeysWithValues: family.roles.map {
+                    ($0.key.rawValue, rawWaveformSlot($0.value))
+                })
+            }
+            return .object(raw)
+        }
+    }
+
+    private static func rawDisplaySlot(_ value: SkinValue<DisplayStyle>) -> RawSlot<RawDisplay> {
+        switch value {
+        case .native: return .native
+        case .set(let style): return .object(RawDisplay(style))
+        }
+    }
+
+    private static func rawDisplayFamily(_ value: SkinValue<DisplayFamily>?) -> RawSlot<RawDisplay>? {
+        guard let value else { return nil }
+        switch value {
+        case .native: return .native
+        case .set(let family):
+            var raw = RawDisplay(family.style)
+            if !family.roles.isEmpty {
+                raw.roles = Dictionary(uniqueKeysWithValues: family.roles.map {
+                    ($0.key.rawValue, rawDisplaySlot($0.value))
+                })
+            }
+            return .object(raw)
+        }
+    }
+
+    private static func rawTypographySlot(_ value: SkinValue<TypographyStyle>?) -> RawSlot<RawTypography>? {
+        guard let value else { return nil }
+        switch value {
+        case .native: return .native
+        case .set(let style): return .object(RawTypography(style))
+        }
+    }
+
     // MARK: The JSON as it is written
 
     private enum RawField<T: Codable>: Codable {
@@ -2296,6 +2879,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         var surfaces: RawSlot<RawSurfaces>?
         var controls: RawSlot<RawControls>?
         var zones: RawSlot<[String: RawSlot<RawZone>]>?
+        var waveform: RawSlot<RawWaveform>?
+        var displays: RawSlot<RawDisplay>?
+        var typography: RawSlot<RawTypography>?
     }
 
     private struct RawLayout: Codable {
@@ -2534,17 +3120,153 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         }
     }
 
+    private struct RawWaveform: Codable {
+        var style: RawField<String>?
+        var mirror: RawField<Bool>?
+        var color_mode: RawField<String>?
+        var line_color: RawField<String>?
+        var line_width: RawField<Double>?
+        var bar_width: RawField<Double>?
+        var bar_gap: RawField<Double>?
+        var background: RawField<RawFill>?
+        var grid: RawField<String>?
+        var grid_color: RawField<String>?
+        var grid_opacity: RawField<Double>?
+        var playhead_style: RawField<String>?
+        var playhead_width: RawField<Double>?
+        var playhead_color: RawField<String>?
+        var cue_color: RawField<String>?
+        var loop_color: RawField<String>?
+        var played_opacity: RawField<Double>?
+        var unplayed_opacity: RawField<Double>?
+        var roles: [String: RawSlot<RawWaveform>]?
+
+        init(style: RawField<String>? = nil, mirror: RawField<Bool>? = nil,
+             color_mode: RawField<String>? = nil, line_color: RawField<String>? = nil,
+             line_width: RawField<Double>? = nil, bar_width: RawField<Double>? = nil,
+             bar_gap: RawField<Double>? = nil, background: RawField<RawFill>? = nil,
+             grid: RawField<String>? = nil, grid_color: RawField<String>? = nil,
+             grid_opacity: RawField<Double>? = nil, playhead_style: RawField<String>? = nil,
+             playhead_width: RawField<Double>? = nil, playhead_color: RawField<String>? = nil,
+             cue_color: RawField<String>? = nil, loop_color: RawField<String>? = nil,
+             played_opacity: RawField<Double>? = nil, unplayed_opacity: RawField<Double>? = nil,
+             roles: [String: RawSlot<RawWaveform>]? = nil) {
+            self.style = style; self.mirror = mirror; self.color_mode = color_mode
+            self.line_color = line_color; self.line_width = line_width; self.bar_width = bar_width
+            self.bar_gap = bar_gap; self.background = background; self.grid = grid
+            self.grid_color = grid_color; self.grid_opacity = grid_opacity
+            self.playhead_style = playhead_style; self.playhead_width = playhead_width
+            self.playhead_color = playhead_color; self.cue_color = cue_color
+            self.loop_color = loop_color; self.played_opacity = played_opacity
+            self.unplayed_opacity = unplayed_opacity; self.roles = roles
+        }
+
+        init(_ value: WaveformStyle) {
+            self.init(style: SkinFile.rawChoice(value.style),
+                      mirror: SkinFile.rawBool(value.mirror),
+                      color_mode: SkinFile.rawChoice(value.colorMode),
+                      line_color: SkinFile.rawPaint(value.lineColor),
+                      line_width: SkinFile.rawNumber(value.lineWidth),
+                      bar_width: SkinFile.rawNumber(value.barWidth),
+                      bar_gap: SkinFile.rawNumber(value.barGap),
+                      background: SkinFile.rawFill(value.background),
+                      grid: SkinFile.rawChoice(value.grid),
+                      grid_color: SkinFile.rawPaint(value.gridColor),
+                      grid_opacity: SkinFile.rawNumber(value.gridOpacity),
+                      playhead_style: SkinFile.rawChoice(value.playheadStyle),
+                      playhead_width: SkinFile.rawNumber(value.playheadWidth),
+                      playhead_color: SkinFile.rawPaint(value.playheadColor),
+                      cue_color: SkinFile.rawPaint(value.cueColor),
+                      loop_color: SkinFile.rawPaint(value.loopColor),
+                      played_opacity: SkinFile.rawNumber(value.playedOpacity),
+                      unplayed_opacity: SkinFile.rawNumber(value.unplayedOpacity))
+        }
+    }
+
+    private struct RawDisplay: Codable {
+        var style: RawField<String>?
+        var background: RawField<RawFill>?
+        var border_color: RawField<String>?
+        var padding: RawField<Double>?
+        var scanline_opacity: RawField<Double>?
+        var numeric_color: RawField<String>?
+        var inactive_color: RawField<String>?
+        var time_emphasis: RawField<String>?
+        var roles: [String: RawSlot<RawDisplay>]?
+
+        init(style: RawField<String>? = nil, background: RawField<RawFill>? = nil,
+             border_color: RawField<String>? = nil, padding: RawField<Double>? = nil,
+             scanline_opacity: RawField<Double>? = nil, numeric_color: RawField<String>? = nil,
+             inactive_color: RawField<String>? = nil, time_emphasis: RawField<String>? = nil,
+             roles: [String: RawSlot<RawDisplay>]? = nil) {
+            self.style = style; self.background = background; self.border_color = border_color
+            self.padding = padding; self.scanline_opacity = scanline_opacity
+            self.numeric_color = numeric_color; self.inactive_color = inactive_color
+            self.time_emphasis = time_emphasis; self.roles = roles
+        }
+
+        init(_ value: DisplayStyle) {
+            self.init(style: SkinFile.rawChoice(value.style),
+                      background: SkinFile.rawFill(value.background),
+                      border_color: SkinFile.rawPaint(value.borderColor),
+                      padding: SkinFile.rawNumber(value.padding),
+                      scanline_opacity: SkinFile.rawNumber(value.scanlineOpacity),
+                      numeric_color: SkinFile.rawPaint(value.numericColor),
+                      inactive_color: SkinFile.rawPaint(value.inactiveColor),
+                      time_emphasis: SkinFile.rawChoice(value.timeEmphasis))
+        }
+    }
+
+    private struct RawTypography: Codable {
+        var family: RawField<String>?
+        var numeric_family: RawField<String>?
+        var title_weight: RawField<String>?
+        var label_weight: RawField<String>?
+        var numeric_scale: RawField<Double>?
+        var label_scale: RawField<Double>?
+        var tracking: RawField<Double>?
+
+        init(family: RawField<String>? = nil, numeric_family: RawField<String>? = nil,
+             title_weight: RawField<String>? = nil, label_weight: RawField<String>? = nil,
+             numeric_scale: RawField<Double>? = nil, label_scale: RawField<Double>? = nil,
+             tracking: RawField<Double>? = nil) {
+            self.family = family; self.numeric_family = numeric_family
+            self.title_weight = title_weight; self.label_weight = label_weight
+            self.numeric_scale = numeric_scale; self.label_scale = label_scale
+            self.tracking = tracking
+        }
+
+        init(_ value: TypographyStyle) {
+            self.init(family: SkinFile.rawChoice(value.family),
+                      numeric_family: SkinFile.rawChoice(value.numericFamily),
+                      title_weight: SkinFile.rawChoice(value.titleWeight),
+                      label_weight: SkinFile.rawChoice(value.labelWeight),
+                      numeric_scale: SkinFile.rawNumber(value.numericScale),
+                      label_scale: SkinFile.rawNumber(value.labelScale),
+                      tracking: SkinFile.rawNumber(value.tracking))
+        }
+    }
+
     private struct RawZone: Codable {
         var surfaces: RawSlot<RawSurfaces>?
         var controls: RawSlot<RawControls>?
+        var waveform: RawSlot<RawWaveform>?
+        var displays: RawSlot<RawDisplay>?
+        var typography: RawSlot<RawTypography>?
 
-        init(surfaces: RawSlot<RawSurfaces>? = nil, controls: RawSlot<RawControls>? = nil) {
-            self.surfaces = surfaces; self.controls = controls
+        init(surfaces: RawSlot<RawSurfaces>? = nil, controls: RawSlot<RawControls>? = nil,
+             waveform: RawSlot<RawWaveform>? = nil, displays: RawSlot<RawDisplay>? = nil,
+             typography: RawSlot<RawTypography>? = nil) {
+            self.surfaces = surfaces; self.controls = controls; self.waveform = waveform
+            self.displays = displays; self.typography = typography
         }
 
         init(_ style: ZoneStyle) {
             surfaces = SkinFile.rawSurfacesSet(style.surfaces)
             controls = SkinFile.rawControlsSet(style.controls)
+            waveform = SkinFile.rawWaveformFamily(style.waveform)
+            displays = SkinFile.rawDisplayFamily(style.displays)
+            typography = SkinFile.rawTypographySlot(style.typography)
         }
     }
 }

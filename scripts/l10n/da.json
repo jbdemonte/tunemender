@@ -1720,6 +1720,7 @@
   "What is wrong with “%@”": "Hvad er der galt med “%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "Skrevet til en nyere version af TuneMender: noget bliver måske ikke tegnet.",
   "by %@": "af %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” kan ikke bruges i %@: det nulstiller et V2-felt eller -objekt."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” kan ikke bruges i %@: det nulstiller et V2-felt eller -objekt.",
+  "Not drawn: TuneMender shows no focus ring.": "Ikke tegnet: TuneMender viser ingen fokusring."
  }
 }

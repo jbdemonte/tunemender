@@ -1689,6 +1689,7 @@
   "What is wrong with “%@”": "「%@」の問題点",
   "Written for a newer TuneMender: some of it may not be drawn.": "より新しいTuneMender向けに書かれています。一部は描画されない可能性があります。",
   "by %@": "作者：%@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」は%@では使用できません。V2のフィールドまたはオブジェクトをリセットします。"
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」は%@では使用できません。V2のフィールドまたはオブジェクトをリセットします。",
+  "Not drawn: TuneMender shows no focus ring.": "描画されません: TuneMenderはフォーカスリングを表示しません。"
  }
 }

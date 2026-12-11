@@ -1689,6 +1689,7 @@
   "What is wrong with “%@”": "สิ่งที่ผิดปกติใน “%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "เขียนขึ้นสำหรับ TuneMender เวอร์ชันใหม่กว่า: บางส่วนอาจไม่ถูกวาด",
   "by %@": "โดย %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "ใช้ “@native” ใน %@ ไม่ได้: เพราะจะรีเซ็ตฟิลด์หรืออ็อบเจกต์ V2"
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "ใช้ “@native” ใน %@ ไม่ได้: เพราะจะรีเซ็ตฟิลด์หรืออ็อบเจกต์ V2",
+  "Not drawn: TuneMender shows no focus ring.": "ไม่แสดง: TuneMender ไม่แสดงวงแหวนโฟกัส"
  }
 }

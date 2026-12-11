@@ -1720,6 +1720,7 @@
   "What is wrong with “%@”": "Mikä on vialla kohteessa ”%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "Kirjoitettu TuneMenderin uudemmalle versiolle: osaa ei ehkä piirretä.",
   "by %@": "tekijä: %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "Tunnusta ”@native” ei voi käyttää kohdassa %@: se nollaa V2-kentän tai -objektin."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "Tunnusta ”@native” ei voi käyttää kohdassa %@: se nollaa V2-kentän tai -objektin.",
+  "Not drawn: TuneMender shows no focus ring.": "Ei piirretä: TuneMender ei näytä kohdistusrengasta."
  }
 }

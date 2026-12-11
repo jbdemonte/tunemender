@@ -25,6 +25,15 @@ typealias BoothFaderCapShape = FaderCapShape
 typealias BoothFaderCapMark = FaderCapMark
 typealias BoothPlatterMarker = PlatterMarker
 typealias BoothPlatterCenter = PlatterCenter
+typealias BoothWaveformStyle = WaveformStyleKind
+typealias BoothWaveformColorMode = WaveformColorMode
+typealias BoothWaveformGrid = WaveformGrid
+typealias BoothPlayheadStyle = PlayheadStyle
+typealias BoothDisplayStyle = DisplayStyleKind
+typealias BoothTimeEmphasis = TimeEmphasis
+typealias BoothNumericFamily = NumericFamily
+typealias BoothTitleWeight = TitleWeight
+typealias BoothLabelWeight = LabelWeight
 
 /// A colour of a surface or a control once resolved: the edge of the skin, nothing, or one of the
 /// colours a skin may write. The token `@deck` is resolved with the deck of the control.
@@ -118,6 +127,90 @@ struct BoothMeterLook: Equatable {
     var needleColor: SkinPaint?
     var needleWidth: CGFloat = 1.5
     var customized = false
+}
+
+/// A waveform style ready to draw, computed when the skin is loaded.
+struct BoothWaveformLook: Equatable {
+    var kind: BoothWaveformStyle = .filled
+    var mirror = true
+    var colorMode: BoothWaveformColorMode = .spectrum
+    var lineColor: SkinPaint = .token("@text")
+    var lineWidth: CGFloat = 1.5
+    var barWidth: CGFloat = 2
+    var barGap: CGFloat = 1
+    var background: SkinFill?
+    /// nil keeps today's grid: a line per beat, a stronger one every four.
+    var grid: BoothWaveformGrid?
+    var gridColor: SkinPaint?
+    var gridOpacity: CGFloat?
+    var playheadStyle: BoothPlayheadStyle = .line
+    /// nil keeps today's width (2).
+    var playheadWidth: CGFloat?
+    var playheadColor: SkinPaint?
+    var cueColor: SkinPaint?
+    var loopColor: SkinPaint?
+    /// nil keeps today's 0.45 for the played part.
+    var playedOpacity: CGFloat?
+    /// nil keeps today's fully opaque part still to play.
+    var unplayedOpacity: CGFloat?
+    var customized = false
+}
+
+/// A display style ready to draw.
+struct BoothDisplayLook: Equatable {
+    var kind: BoothDisplayStyle = .flat
+    var background: SkinFill?
+    var borderColor: SkinPaint?
+    /// nil keeps today's padding of the deck display.
+    var padding: CGFloat?
+    /// 0 except for `crt`, which defaults to 0.08.
+    var scanlineOpacity: CGFloat = 0
+    var numericColor: SkinPaint?
+    var inactiveColor: SkinPaint?
+    var timeEmphasis: BoothTimeEmphasis = .normal
+    var customized = false
+
+    /// Whether the family changes the ground or the edge of the display, and not only its texts.
+    var affectsGround: Bool {
+        kind != .flat || background != nil || borderColor != nil || scanlineOpacity > 0
+    }
+}
+
+/// A typography style ready to draw.
+struct BoothTypographyLook: Equatable {
+    /// nil keeps the design of the skin (`font` in version 1).
+    var family: SkinFile.FontDesign?
+    var numericFamily: BoothNumericFamily = .monospaced
+    /// nil keeps the weight each piece of writing has today.
+    var titleWeight: BoothTitleWeight?
+    var labelWeight: BoothLabelWeight?
+    var numericScale: CGFloat = 1
+    var labelScale: CGFloat = 1
+    var tracking: CGFloat = 0
+    var customized = false
+}
+
+extension BoothTitleWeight {
+    var weight: Font.Weight {
+        switch self {
+        case .regular: return .regular
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        }
+    }
+}
+
+extension BoothLabelWeight {
+    var weight: Font.Weight {
+        switch self {
+        case .regular: return .regular
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        }
+    }
 }
 
 extension ControlStyle {
@@ -260,6 +353,14 @@ struct BoothSkin: Identifiable, Equatable {
     var zoneMeterLooks: [BoothZone: [MeterRole: BoothMeterLook]] = [:]
     var platterLooks: BoothPlatterLook = BoothPlatterLook()
     var zonePlatterLooks: [BoothZone: BoothPlatterLook] = [:]
+    var waveformLooks: [WaveformRole: BoothWaveformLook] = [:]
+    var zoneWaveformLooks: [BoothZone: [WaveformRole: BoothWaveformLook]] = [:]
+    var displayLooks: [DisplayRole: BoothDisplayLook] = [:]
+    var zoneDisplayLooks: [BoothZone: [DisplayRole: BoothDisplayLook]] = [:]
+    var displayGroundLook = BoothDisplayLook()
+    var zoneDisplayGroundLooks: [BoothZone: BoothDisplayLook] = [:]
+    var typographyLook = BoothTypographyLook()
+    var zoneTypographyLooks: [BoothZone: BoothTypographyLook] = [:]
 
     func buttonLook(zone: BoothZone?, role: PadRole) -> BoothButtonLook {
         if let zone, let look = zoneButtonLooks[zone]?[role] { return look }
@@ -289,6 +390,31 @@ struct BoothSkin: Identifiable, Equatable {
     func platterLook(zone: BoothZone?) -> BoothPlatterLook {
         if let zone, let look = zonePlatterLooks[zone] { return look }
         return platterLooks
+    }
+
+    /// A waveform is dressed for its deck, wherever it is drawn.
+    func waveformLook(role: WaveformRole, deck: Int?) -> BoothWaveformLook {
+        if let deck {
+            let zone: BoothZone = deck == 0 ? .deck_a : .deck_b
+            if let look = zoneWaveformLooks[zone]?[role] { return look }
+        }
+        return waveformLooks[role] ?? BoothWaveformLook()
+    }
+
+    func displayLook(zone: BoothZone?, role: DisplayRole) -> BoothDisplayLook {
+        if let zone, let look = zoneDisplayLooks[zone]?[role] { return look }
+        return displayLooks[role] ?? BoothDisplayLook()
+    }
+
+    /// The ground and frame of the deck display: the family alone, without a role's text fields.
+    func displayGround(zone: BoothZone?) -> BoothDisplayLook {
+        if let zone, let look = zoneDisplayGroundLooks[zone] { return look }
+        return displayGroundLook
+    }
+
+    func typography(zone: BoothZone?) -> BoothTypographyLook {
+        if let zone, let look = zoneTypographyLooks[zone] { return look }
+        return typographyLook
     }
 
     /// The cascade of Core, applied for every zone and every role once, at load.
@@ -388,6 +514,58 @@ struct BoothSkin: Identifiable, Equatable {
             look.customized = style.needsMeterDrawing
             return look
         }
+        func waveform(_ style: WaveformStyle) -> BoothWaveformLook {
+            var look = BoothWaveformLook()
+            look.kind = style.style?.value ?? .filled
+            look.mirror = style.mirror?.value ?? true
+            look.colorMode = style.colorMode?.value ?? .spectrum
+            look.lineColor = style.lineColor?.value ?? .token("@text")
+            look.lineWidth = CGFloat(style.lineWidth?.value ?? 1.5)
+            look.barWidth = CGFloat(style.barWidth?.value ?? 2)
+            look.barGap = CGFloat(style.barGap?.value ?? 1)
+            look.background = style.background?.value
+            look.grid = style.grid?.value
+            look.gridColor = style.gridColor?.value
+            look.gridOpacity = style.gridOpacity?.value.map { CGFloat($0) }
+            look.playheadStyle = style.playheadStyle?.value ?? .line
+            look.playheadWidth = style.playheadWidth?.value.map { CGFloat($0) }
+            look.playheadColor = style.playheadColor?.value
+            look.cueColor = style.cueColor?.value
+            look.loopColor = style.loopColor?.value
+            look.playedOpacity = style.playedOpacity?.value.map { CGFloat($0) }
+            look.unplayedOpacity = style.unplayedOpacity?.value.map { CGFloat($0) }
+            look.customized = !style.isEmpty
+            return look
+        }
+        func display(_ style: DisplayStyle) -> BoothDisplayLook {
+            var look = BoothDisplayLook()
+            look.kind = style.style?.value ?? .flat
+            look.background = style.background?.value
+            look.borderColor = style.borderColor?.value
+            look.padding = style.padding?.value.map { CGFloat($0) }
+            if let opacity = style.scanlineOpacity?.value {
+                look.scanlineOpacity = CGFloat(opacity)
+            } else {
+                look.scanlineOpacity = style.style?.value == .crt ? 0.08 : 0
+            }
+            look.numericColor = style.numericColor?.value
+            look.inactiveColor = style.inactiveColor?.value
+            look.timeEmphasis = style.timeEmphasis?.value ?? .normal
+            look.customized = !style.isEmpty
+            return look
+        }
+        func typography(_ style: TypographyStyle) -> BoothTypographyLook {
+            var look = BoothTypographyLook()
+            look.family = style.family?.value
+            look.numericFamily = style.numericFamily?.value ?? .monospaced
+            look.titleWeight = style.titleWeight?.value
+            look.labelWeight = style.labelWeight?.value
+            look.numericScale = CGFloat(style.numericScale?.value ?? 1)
+            look.labelScale = CGFloat(style.labelScale?.value ?? Double(labelSize))
+            look.tracking = CGFloat(style.tracking?.value ?? 0)
+            look.customized = !style.isEmpty
+            return look
+        }
         var buttons: [PadRole: BoothButtonLook] = [:]
         for role in PadRole.allCases {
             buttons[role] = button(styles.controlStyle(.button, role: role))
@@ -408,12 +586,24 @@ struct BoothSkin: Identifiable, Equatable {
         for role in MeterRole.allCases { meters[role] = meter(styles.meterStyle(role)) }
         meterLooks = meters
         platterLooks = platter(styles.platterStyle())
+        var waves: [WaveformRole: BoothWaveformLook] = [:]
+        for role in WaveformRole.allCases { waves[role] = waveform(styles.waveformStyle(role)) }
+        waveformLooks = waves
+        var displays: [DisplayRole: BoothDisplayLook] = [:]
+        for role in DisplayRole.allCases { displays[role] = display(styles.displayStyle(role)) }
+        displayLooks = displays
+        displayGroundLook = display(styles.displayStyle())
+        typographyLook = typography(styles.typographyStyle())
         var zoneButtons: [BoothZone: [PadRole: BoothButtonLook]] = [:]
         var zoneSurfaces: [BoothZone: [SurfaceRole: BoothSurfaceLook]] = [:]
         var zoneKnobs: [BoothZone: [KnobRole: BoothKnobLook]] = [:]
         var zoneFaders: [BoothZone: [FaderRole: BoothFaderLook]] = [:]
         var zoneMeters: [BoothZone: [MeterRole: BoothMeterLook]] = [:]
         var zonePlatters: [BoothZone: BoothPlatterLook] = [:]
+        var zoneWaves: [BoothZone: [WaveformRole: BoothWaveformLook]] = [:]
+        var zoneDisplays: [BoothZone: [DisplayRole: BoothDisplayLook]] = [:]
+        var zoneDisplayGrounds: [BoothZone: BoothDisplayLook] = [:]
+        var zoneTypographies: [BoothZone: BoothTypographyLook] = [:]
         for zone in BoothZone.allCases {
             var roles: [PadRole: BoothButtonLook] = [:]
             for role in PadRole.allCases {
@@ -441,6 +631,18 @@ struct BoothSkin: Identifiable, Equatable {
             }
             zoneMeters[zone] = zoneMeterRoles
             zonePlatters[zone] = platter(styles.platterStyle(zone: zone))
+            var waveRoles: [WaveformRole: BoothWaveformLook] = [:]
+            for role in WaveformRole.allCases {
+                waveRoles[role] = waveform(styles.waveformStyle(role, zone: zone))
+            }
+            zoneWaves[zone] = waveRoles
+            var displayRoles: [DisplayRole: BoothDisplayLook] = [:]
+            for role in DisplayRole.allCases {
+                displayRoles[role] = display(styles.displayStyle(role, zone: zone))
+            }
+            zoneDisplays[zone] = displayRoles
+            zoneDisplayGrounds[zone] = display(styles.displayStyle(zone: zone))
+            zoneTypographies[zone] = typography(styles.typographyStyle(zone: zone))
         }
         zoneButtonLooks = zoneButtons
         zoneSurfaceLooks = zoneSurfaces
@@ -448,6 +650,10 @@ struct BoothSkin: Identifiable, Equatable {
         zoneFaderLooks = zoneFaders
         zoneMeterLooks = zoneMeters
         zonePlatterLooks = zonePlatters
+        zoneWaveformLooks = zoneWaves
+        zoneDisplayLooks = zoneDisplays
+        zoneDisplayGroundLooks = zoneDisplayGrounds
+        zoneTypographyLooks = zoneTypographies
     }
 
     /// The colour a resolved paint stands for. `deck` is the deck of the control or surface;
@@ -674,6 +880,7 @@ extension BoothSkin {
         // Each file was normalised when it was read; the styles merge field by field, and the
         // cascade of Core is applied once for every zone and every role.
         styles = file.styles.merged(over: base.styles)
+        if let family = styles.typography?.value?.family?.value { design = family.design }
         usesV2 = base.usesV2 || file.hasV2Styles
         resolveLooks()
     }
@@ -991,26 +1198,39 @@ struct BoothScreenSurface: ViewModifier {
     var border = true
     /// Whether the content is clipped to the screen, as each screen was drawn before this lot.
     var clip = true
+    /// The display family of the deck display; nil for the wells of the waveforms.
+    var display: BoothDisplayLook?
 
     func body(content: Content) -> some View {
         let look = skin.surfaceLook(.screen, zone: zone)
-        if skin.usesV2, look.customized {
+        let display = self.display
+        if skin.usesV2, look.customized || display?.customized == true {
             let shape = SkinShape(kind: look.shape.skinKind, corner: look.corner ?? radius,
                                   chamfer: look.chamfer)
-            let fill = look.fill.map { skin.style($0, deck: deck) } ?? AnyShapeStyle(skin.screen)
-            // Today's screen border is 1 on the deck display and the scrolling well, none on the
-            // overview; a screen that names no width keeps its own.
+            // The family of `displays` may replace the ground and the edge of the screen.
             let screenLook: BoothSurfaceLook = {
                 var copy = look
+                if let background = display?.background { copy.fill = background }
+                if let borderColor = display?.borderColor { copy.borderColor = .paint(borderColor) }
+                // Today's screen border is 1 on the deck display and the scrolling well, none on
+                // the overview; a screen that names no width keeps its own.
                 copy.borderWidth = look.borderWidthSet ? look.borderWidth : (border ? 1 : 0)
                 return copy
             }()
+            let fill = screenLook.fill.map { skin.style($0, deck: deck) } ?? AnyShapeStyle(skin.screen)
             content
-                .background { BoothSurfaceBackground(shape: shape, look: screenLook, fill: fill) }
+                .background {
+                    ZStack {
+                        BoothSurfaceBackground(shape: shape, look: screenLook, fill: fill)
+                        BoothDisplayGround(shape: shape, look: display,
+                                           borderWidth: screenLook.borderWidth)
+                    }
+                }
                 .clipShape(shape)
                 .overlay {
                     if screenLook.borderWidth > 0 {
-                        shape.strokeBorder(skin.colour(look.borderColor, deck: deck) ?? skin.edge, lineWidth: screenLook.borderWidth)
+                        shape.strokeBorder(skin.colour(screenLook.borderColor, deck: deck) ?? skin.edge,
+                                           lineWidth: screenLook.borderWidth)
                     }
                 }
         } else if clip {
@@ -1033,6 +1253,42 @@ struct BoothScreenSurface: ViewModifier {
     }
 }
 
+/// The ground of a display: its inset, LCD or CRT look and its static scan lines, drawn behind the
+/// text from the small tiles of lot 1 and its cache.
+private struct BoothDisplayGround: View {
+    @Environment(\.boothSkin) private var skin
+    let shape: SkinShape
+    let look: BoothDisplayLook?
+    let borderWidth: CGFloat
+
+    var body: some View {
+        if let look, look.customized {
+            ZStack {
+                switch look.kind {
+                case .flat:
+                    EmptyView()
+                case .inset:
+                    shape.inset(by: max(1, borderWidth))
+                        .fill(LinearGradient(colors: [.black.opacity(0.45), .clear],
+                                             startPoint: .top, endPoint: .bottom))
+                case .lcd:
+                    // A matt ground: no relief, a thin frame and no glow.
+                    shape.inset(by: max(1, borderWidth) + 1)
+                        .strokeBorder(skin.screenText.opacity(0.12), lineWidth: 1)
+                case .crt:
+                    shape.fill(Color.black.opacity(0.22))
+                }
+                if look.scanlineOpacity > 0 {
+                    BoothTexture(texture: .scanlines, scale: 1, angle: 0,
+                                 colour: .black, opacity: look.scanlineOpacity)
+                        .clipShape(shape)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 private extension View {
     /// `clipShape`, only when the screen had it before this lot.
     @ViewBuilder
@@ -1043,8 +1299,9 @@ private extension View {
 
 extension View {
     /// Draws the screen surface of the skin around this view.
-    func boothScreen(radius: CGFloat, border: Bool = true, clip: Bool = true) -> some View {
-        modifier(BoothScreenSurface(radius: radius, border: border, clip: clip))
+    func boothScreen(radius: CGFloat, border: Bool = true, clip: Bool = true,
+                     display: BoothDisplayLook? = nil) -> some View {
+        modifier(BoothScreenSurface(radius: radius, border: border, clip: clip, display: display))
     }
 }
 
@@ -1104,12 +1361,104 @@ struct BoothPlate: ViewModifier {
 struct BoothLabel: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothZone) private var zone
     let text: String
     var tint: Color?
 
     var body: some View {
-        Text(text).font(.system(size: 11 * k * skin.labelSize, weight: .semibold, design: skin.design))
-            .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.75)
+        let look = skin.typography(zone: zone)
+        if look.customized {
+            Text(text)
+                .font(.system(size: 11 * k * look.labelScale,
+                              weight: look.labelWeight?.weight ?? .semibold,
+                              design: look.family?.design ?? skin.design))
+                .tracking(look.tracking)
+                .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.75)
+        } else {
+            Text(text).font(.system(size: 11 * k * skin.labelSize, weight: .semibold, design: skin.design))
+                .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.75)
+        }
+    }
+}
+
+/// Seven-segment digits drawn as vector paths, with the colon, the point and the minus sign. One
+/// character takes 0.6 × the height, so a display does not jump when the time changes; anything
+/// else falls back to the monospaced system font. It carries the same label as the text it replaces.
+struct DigitalText: View {
+    let text: String
+    let height: CGFloat
+    let color: Color
+    let inactive: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let count = max(1, text.count)
+            let cell = size.width / CGFloat(count)
+            for (index, glyph) in DigitalDigits.glyphs(of: text).enumerated() {
+                draw(glyph, in: CGRect(x: CGFloat(index) * cell, y: 0, width: cell, height: size.height),
+                     context: &context)
+            }
+        }
+        .frame(width: CGFloat(max(1, text.count)) * height * 0.6, height: height)
+        .accessibilityLabel(Text(text))
+    }
+
+    private func draw(_ glyph: DigitalGlyph, in box: CGRect, context: inout GraphicsContext) {
+        var canvas = context
+        let thickness = max(1, box.height * 0.09)
+        let half = thickness / 2
+        let left = box.minX + box.width * 0.18
+        let right = box.maxX - box.width * 0.18
+        let top = box.minY + box.height * 0.08
+        let middle = box.midY
+        let bottom = box.maxY - box.height * 0.08
+
+        func stroke(_ from: CGPoint, _ to: CGPoint, _ colour: Color) {
+            canvas.stroke(Path { $0.move(to: from); $0.addLine(to: to) },
+                          with: .color(colour),
+                          style: StrokeStyle(lineWidth: thickness, lineCap: .round))
+        }
+        func lamps(_ segments: [SevenSegment], _ colour: Color) {
+            let x0 = left + half, x1 = right - half
+            let y0 = top + half, y2 = bottom - half
+            for segment in segments {
+                switch segment {
+                case .a: stroke(CGPoint(x: x0, y: top), CGPoint(x: x1, y: top), colour)
+                case .g: stroke(CGPoint(x: x0, y: middle), CGPoint(x: x1, y: middle), colour)
+                case .d: stroke(CGPoint(x: x0, y: bottom), CGPoint(x: x1, y: bottom), colour)
+                case .f: stroke(CGPoint(x: left, y: y0), CGPoint(x: left, y: middle), colour)
+                case .b: stroke(CGPoint(x: right, y: y0), CGPoint(x: right, y: middle), colour)
+                case .e: stroke(CGPoint(x: left, y: middle), CGPoint(x: left, y: y2), colour)
+                case .c: stroke(CGPoint(x: right, y: middle), CGPoint(x: right, y: y2), colour)
+                }
+            }
+        }
+
+        switch glyph {
+        case .segments(let lit):
+            lamps(SevenSegment.allCases, inactive)
+            lamps(lit, color)
+        case .colon:
+            let dot = max(1, thickness * 0.7)
+            for y in [box.minY + box.height * 0.32, box.minY + box.height * 0.68] {
+                canvas.fill(Path(ellipseIn: CGRect(x: box.midX - dot, y: y - dot,
+                                                   width: dot * 2, height: dot * 2)),
+                            with: .color(color))
+            }
+        case .point:
+            let dot = max(1, thickness * 0.7)
+            canvas.fill(Path(ellipseIn: CGRect(x: box.midX - dot, y: bottom - dot * 1.5,
+                                               width: dot * 2, height: dot * 2)),
+                        with: .color(color))
+        case .minus:
+            stroke(CGPoint(x: left, y: middle), CGPoint(x: right, y: middle), color)
+        case .fallback(let character):
+            canvas.draw(Text(String(character))
+                .font(.system(size: box.height * 0.72, weight: .semibold, design: .monospaced))
+                .foregroundColor(color),
+                at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
+        }
+        context = canvas
     }
 }
 
@@ -2900,9 +3249,16 @@ struct ScrollingWave: View {
 
     var body: some View {
         GeometryReader { box in
+            let look = skin.waveformLook(role: .scrolling, deck: deck.number)
             TimelineView(.animation(minimumInterval: 1 / 60)) { _ in
                 let status = deck.status
-                Canvas { context, size in draw(&context, size, status) }
+                Canvas { context, size in
+                    if look.customized {
+                        modernDraw(&context, size, status, look)
+                    } else {
+                        draw(&context, size, status)
+                    }
+                }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 1)
@@ -3066,6 +3422,240 @@ struct ScrollingWave: View {
         needle.fill(Path(CGRect(x: width / 2 - 1, y: 0, width: 2, height: size.height)), with: .color(tint))
         context.draw(Text(deck.letter).font(.system(size: 10, weight: .black, design: skin.design)).foregroundColor(tint), at: CGPoint(x: 10, y: 9))
     }
+
+    /// The drawing of the waveform family: background, grid, signal, loop, cue and marks, playhead.
+    /// It reads the same slice of the wave once, like the drawing of version 1.
+    private func modernDraw(_ context: inout GraphicsContext, _ size: CGSize, _ status: DeckStatus,
+                            _ look: BoothWaveformLook) {
+        let tint = skin.tint(deck.number)
+        let middle = size.height / 2, width = size.width
+        guard let wave = deck.wave, deck.track != nil else {
+            context.draw(Text(L("Deck %@: no track", deck.letter)).font(.system(size: 12, weight: .semibold, design: skin.design)).foregroundColor(skin.dim), at: CGPoint(x: width / 2, y: middle))
+            return
+        }
+        var canvas = context
+        let span = self.span * max(0.2, deck.tempo)
+        let perPoint = span * WaveData.perSecond / Double(width)
+        let first = status.position * WaveData.perSecond - Double(width) / 2 * perPoint
+        let step = max(1, Int((1.5 * perPoint).rounded(.up)))
+        let start = Int((first / Double(step)).rounded(.down)) * step
+        let count = (Int(span * WaveData.perSecond) / step + 2) * step
+        let slice = wave.slice(from: start, count: count)
+        let shift = CGFloat((Double(start) - first) / perPoint)
+        let slot = CGFloat(Double(step) / perPoint)
+        func height(_ value: UInt8) -> CGFloat { CGFloat(pow(Double(value) / 255, 1.7)) * (middle - 2) }
+        func x(of seconds: Double) -> CGFloat { width / 2 + CGFloat((seconds - status.position) / span) * width }
+        func colour(_ paint: SkinPaint) -> Color { skin.colour(paint, deck: deck.number) }
+        let signal = look.colorMode == .monochrome ? colour(look.lineColor) : tint
+        let lineStyle = StrokeStyle(lineWidth: look.lineWidth, lineCap: .round, lineJoin: .round)
+
+        if let background = look.background {
+            canvas.fill(Path(CGRect(origin: .zero, size: size)),
+                        with: skin.shading(background, in: CGRect(origin: .zero, size: size),
+                                           deck: deck.number))
+        }
+        if let grid = deck.grid, look.grid != BoothWaveformGrid.none {
+            let onlyBars = look.grid == BoothWaveformGrid.bars
+            let gridColour = look.gridColor.map(colour) ?? skin.text
+            var beat = (grid.beat(at: status.position - span / 2)).rounded(.up)
+            let last = grid.beat(at: status.position + span / 2)
+            while beat <= last {
+                let time = grid.time(ofBeat: beat)
+                if time >= 0 {
+                    let bar = Int(beat) % 4 == 0
+                    if !onlyBars || bar {
+                        let opacity = look.gridOpacity ?? (bar ? 0.55 : 0.22)
+                        let at = x(of: time)
+                        canvas.fill(Path(CGRect(x: at, y: bar ? 0 : size.height * 0.12, width: 1,
+                                                height: bar ? size.height : size.height * 0.76)),
+                                    with: .color(gridColour.opacity(opacity)))
+                        if bar, look.grid == nil, at > 24, at < width - 16 {
+                            canvas.draw(Text("\(Int(beat) / 4 + 1)").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundColor(skin.text.opacity(0.7)), at: CGPoint(x: at + 4, y: size.height - 7), anchor: .leading)
+                        }
+                    }
+                }
+                beat += 1
+            }
+        }
+
+        func drawFilled() {
+            var whole = Path(), low = Path(), mid = Path(), high = Path(), hits = Path()
+            var index = 0, before: CGFloat = -1
+            while index < count {
+                var loud: UInt8 = 0, deep: UInt8 = 0, band: UInt8 = 0, bright: UInt8 = 0
+                for inner in index..<index + step {
+                    loud = max(loud, slice.loud[inner]); deep = max(deep, slice.low[inner])
+                    band = max(band, slice.mid[inner]); bright = max(bright, slice.high[inner])
+                }
+                let all = height(loud)
+                if loud > 0 {
+                    let at = shift + CGFloat(index / step) * slot, wide = max(1, slot)
+                    let reflected: CGFloat = look.mirror ? 2 : 1
+                    whole.addRect(CGRect(x: at, y: middle - all, width: wide, height: all * reflected))
+                    let bass = min(all, height(deep))
+                    low.addRect(CGRect(x: at, y: middle - bass, width: wide, height: bass * reflected))
+                    let middleBand = min(all, height(band)) * 0.7
+                    mid.addRect(CGRect(x: at, y: middle - middleBand, width: wide, height: middleBand * reflected))
+                    let top = min(middleBand, height(bright) * 0.45)
+                    high.addRect(CGRect(x: at, y: middle - top, width: wide, height: top * reflected))
+                    if before >= 0, all - before > (middle - 2) * 0.22 {
+                        hits.addRect(CGRect(x: at, y: middle - all, width: 1.5, height: all * reflected))
+                    }
+                }
+                before = all
+                index += step
+            }
+            switch look.colorMode {
+            case .spectrum:
+                canvas.fill(whole, with: .color(tint.opacity(0.32)))
+                canvas.fill(low, with: .color(skin.waveLow.opacity(0.85)))
+                canvas.fill(mid, with: .color(skin.waveMid.opacity(0.9)))
+                canvas.fill(high, with: .color(skin.waveHigh.opacity(0.9)))
+                canvas.fill(hits, with: .color(skin.text.opacity(0.9)))
+            case .deck, .monochrome:
+                canvas.fill(whole, with: .color(signal.opacity(0.85)))
+            }
+        }
+
+        func drawLine() {
+            var low = Path(), mid = Path(), high = Path(), whole = Path()
+            var lowBack = Path(), midBack = Path(), highBack = Path(), wholeBack = Path()
+            var started = false
+            var index = 0
+            while index < count {
+                var loud: UInt8 = 0, deep: UInt8 = 0, band: UInt8 = 0, bright: UInt8 = 0
+                for inner in index..<index + step {
+                    loud = max(loud, slice.loud[inner]); deep = max(deep, slice.low[inner])
+                    band = max(band, slice.mid[inner]); bright = max(bright, slice.high[inner])
+                }
+                let at = shift + CGFloat(index / step) * slot
+                let all = height(loud)
+                let bass = min(all, height(deep))
+                let middleBand = min(all, height(band)) * 0.7
+                let top = min(middleBand, height(bright) * 0.45)
+                if started {
+                    whole.addLine(to: CGPoint(x: at, y: middle - all))
+                    low.addLine(to: CGPoint(x: at, y: middle - bass))
+                    mid.addLine(to: CGPoint(x: at, y: middle - middleBand))
+                    high.addLine(to: CGPoint(x: at, y: middle - top))
+                    if look.mirror {
+                        wholeBack.addLine(to: CGPoint(x: at, y: middle + all))
+                        lowBack.addLine(to: CGPoint(x: at, y: middle + bass))
+                        midBack.addLine(to: CGPoint(x: at, y: middle + middleBand))
+                        highBack.addLine(to: CGPoint(x: at, y: middle + top))
+                    }
+                } else {
+                    whole.move(to: CGPoint(x: at, y: middle - all))
+                    low.move(to: CGPoint(x: at, y: middle - bass))
+                    mid.move(to: CGPoint(x: at, y: middle - middleBand))
+                    high.move(to: CGPoint(x: at, y: middle - top))
+                    if look.mirror {
+                        wholeBack.move(to: CGPoint(x: at, y: middle + all))
+                        lowBack.move(to: CGPoint(x: at, y: middle + bass))
+                        midBack.move(to: CGPoint(x: at, y: middle + middleBand))
+                        highBack.move(to: CGPoint(x: at, y: middle + top))
+                    }
+                    started = true
+                }
+                index += step
+            }
+            switch look.colorMode {
+            case .spectrum:
+                canvas.stroke(whole, with: .color(tint.opacity(0.32)), style: lineStyle)
+                canvas.stroke(low, with: .color(skin.waveLow.opacity(0.9)), style: lineStyle)
+                canvas.stroke(mid, with: .color(skin.waveMid.opacity(0.9)), style: lineStyle)
+                canvas.stroke(high, with: .color(skin.waveHigh.opacity(0.9)), style: lineStyle)
+                if look.mirror {
+                    canvas.stroke(wholeBack, with: .color(tint.opacity(0.32)), style: lineStyle)
+                    canvas.stroke(lowBack, with: .color(skin.waveLow.opacity(0.9)), style: lineStyle)
+                    canvas.stroke(midBack, with: .color(skin.waveMid.opacity(0.9)), style: lineStyle)
+                    canvas.stroke(highBack, with: .color(skin.waveHigh.opacity(0.9)), style: lineStyle)
+                }
+            case .deck, .monochrome:
+                canvas.stroke(whole, with: .color(signal), style: lineStyle)
+                if look.mirror { canvas.stroke(wholeBack, with: .color(signal), style: lineStyle) }
+            }
+        }
+
+        func drawBars() {
+            let needed = max(step, Int(((Double(look.barWidth) + Double(look.barGap)) * perPoint).rounded()))
+            let wide = max(1, min(look.barWidth, CGFloat(Double(needed) / perPoint)))
+            let reflected: CGFloat = look.mirror ? 2 : 1
+            var index = 0
+            while index < count {
+                var loud: UInt8 = 0, deep: UInt8 = 0, band: UInt8 = 0, bright: UInt8 = 0
+                let end = min(count, index + needed)
+                for inner in index..<end {
+                    loud = max(loud, slice.loud[inner]); deep = max(deep, slice.low[inner])
+                    band = max(band, slice.mid[inner]); bright = max(bright, slice.high[inner])
+                }
+                do {
+                    let at = shift + CGFloat(index) / CGFloat(perPoint)
+                    // A quiet passage keeps a thin trace, as the filled drawing does.
+                    let all = max(0.75, height(loud))
+                    canvas.fill(Path(CGRect(x: at, y: middle - all, width: wide, height: all * reflected)),
+                                with: .color(look.colorMode == .spectrum
+                                             ? skin.waveLow.opacity(0.85) : signal.opacity(0.85)))
+                    if look.colorMode == .spectrum {
+                        let bass = min(all, height(deep))
+                        canvas.fill(Path(CGRect(x: at, y: middle - bass, width: wide, height: bass * reflected)),
+                                    with: .color(skin.waveMid.opacity(0.9)))
+                        let top = min(bass, height(bright) * 0.45)
+                        canvas.fill(Path(CGRect(x: at, y: middle - top, width: wide, height: top * reflected)),
+                                    with: .color(skin.waveHigh.opacity(0.9)))
+                    }
+                }
+                index += needed
+            }
+        }
+
+        switch look.kind {
+        case .filled: drawFilled()
+        case .line: drawLine()
+        case .bars: drawBars()
+        }
+
+        // The loop, over the signal.
+        if let loop = deck.loop {
+            let from = x(of: loop.lowerBound), to = x(of: loop.upperBound)
+            let loopColour = look.loopColor.map(colour) ?? skin.accent
+            canvas.fill(Path(CGRect(x: from, y: 0, width: to - from, height: size.height)),
+                        with: .color(loopColour.opacity(0.22)))
+        }
+        // Cue and marks always show: a skin changes their colour, not their presence.
+        let cueColour = look.cueColor.map(colour) ?? skin.accent
+        func flag(_ seconds: Double, _ ink: Color, _ text: String) {
+            let at = x(of: seconds)
+            guard at > -20, at < width + 20 else { return }
+            canvas.fill(Path(CGRect(x: at - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(ink))
+            canvas.fill(Path(roundedRect: CGRect(x: at, y: 0, width: 13, height: 12), cornerRadius: 2), with: .color(ink))
+            canvas.draw(Text(text).font(.system(size: 8, weight: .black)).foregroundColor(.black), at: CGPoint(x: at + 6.5, y: 6))
+        }
+        flag(deck.cue, cueColour, "C")
+        for (slot, mark) in deck.marks.enumerated() {
+            if let mark { flag(mark, Platter.markColours[slot], "\(slot + 1)") }
+        }
+
+        // Where the needle is.
+        let playheadColour = look.playheadColor.map(colour) ?? tint
+        var needle = canvas
+        if skin.glow > 0.3 { needle.addFilter(.shadow(color: playheadColour.opacity(skin.glow), radius: 4)) }
+        let playheadWidth = look.playheadWidth ?? 2
+        if look.playheadStyle == .line || look.playheadStyle == .line_triangle {
+            needle.fill(Path(CGRect(x: width / 2 - playheadWidth / 2, y: 0, width: playheadWidth, height: size.height)),
+                        with: .color(playheadColour))
+        }
+        if look.playheadStyle == .triangle || look.playheadStyle == .line_triangle {
+            var triangle = Path()
+            triangle.move(to: CGPoint(x: width / 2 - 6, y: 0))
+            triangle.addLine(to: CGPoint(x: width / 2 + 6, y: 0))
+            triangle.addLine(to: CGPoint(x: width / 2, y: 9))
+            triangle.closeSubpath()
+            needle.fill(triangle, with: .color(playheadColour))
+        }
+        canvas.draw(Text(deck.letter).font(.system(size: 10, weight: .black, design: skin.design)).foregroundColor(tint), at: CGPoint(x: 10, y: 9))
+        context = canvas
+    }
 }
 
 extension Platter {
@@ -3092,36 +3682,15 @@ struct OverviewWave: View {
 
     var body: some View {
         GeometryReader { box in
+            let look = skin.waveformLook(role: .overview, deck: deck.number)
             TimelineView(.animation(minimumInterval: 1 / 15)) { _ in
                 let status = deck.status
                 Canvas { context, size in
-                    guard let wave = deck.wave, status.duration > 0 else { return }
-                    let columns = max(1, Int(size.width / 2))
-                    let slice = wave.overview(columns: columns, total: Int(status.duration * WaveData.perSecond))
-                    let done = status.position / status.duration
-                    var played = Path(), ahead = Path(), bright = Path()
-                    for column in 0..<columns {
-                        let height = max(1, CGFloat(slice.loud[column]) / 255 * size.height)
-                        let bar = CGRect(x: CGFloat(column) * 2, y: (size.height - height) / 2, width: 1.4, height: height)
-                        if Double(column) / Double(columns) < done { played.addRect(bar) } else {
-                            ahead.addRect(bar)
-                            let top = min(height, CGFloat(slice.high[column]) / 255 * size.height * 0.5)
-                            bright.addRect(CGRect(x: CGFloat(column) * 2, y: (size.height - top) / 2, width: 1.4, height: top))
-                        }
+                    if look.customized {
+                        modernDraw(&context, size, status, look)
+                    } else {
+                        legacyDraw(&context, size, status)
                     }
-                    context.fill(played, with: .color(skin.dim.opacity(0.45)))
-                    context.fill(ahead, with: .color(skin.tint(deck.number)))
-                    context.fill(bright, with: .color(skin.waveHigh.opacity(0.8)))
-                    func line(_ seconds: Double, _ colour: Color) {
-                        context.fill(Path(CGRect(x: size.width * CGFloat(seconds / status.duration) - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(colour))
-                    }
-                    if let loop = deck.loop {
-                        let from = size.width * CGFloat(loop.lowerBound / status.duration), to = size.width * CGFloat(loop.upperBound / status.duration)
-                        context.fill(Path(CGRect(x: from, y: 0, width: max(2, to - from), height: size.height)), with: .color(skin.accent.opacity(0.35)))
-                    }
-                    line(deck.cue, skin.accent)
-                    for (slot, mark) in deck.marks.enumerated() { if let mark { line(mark, Platter.markColours[slot]) } }
-                    context.fill(Path(CGRect(x: size.width * CGFloat(done) - 1, y: 0, width: 2, height: size.height)), with: .color(skin.text))
                 }
             }
             .contentShape(Rectangle())
@@ -3134,5 +3703,200 @@ struct OverviewWave: View {
         }
         .onDisappear { if dragging { dragging = false; deck.booth.engine.hold(deck.number, false) } }
         .boothScreen(radius: 4, border: false, clip: false)
+    }
+
+    /// The drawing of version 1, verbatim.
+    private func legacyDraw(_ context: inout GraphicsContext, _ size: CGSize, _ status: DeckStatus) {
+        guard let wave = deck.wave, status.duration > 0 else { return }
+        var canvas = context
+        let columns = max(1, Int(size.width / 2))
+        let slice = wave.overview(columns: columns, total: Int(status.duration * WaveData.perSecond))
+        let done = status.position / status.duration
+        var played = Path(), ahead = Path(), bright = Path()
+        for column in 0..<columns {
+            let height = max(1, CGFloat(slice.loud[column]) / 255 * size.height)
+            let bar = CGRect(x: CGFloat(column) * 2, y: (size.height - height) / 2, width: 1.4, height: height)
+            if Double(column) / Double(columns) < done { played.addRect(bar) } else {
+                ahead.addRect(bar)
+                let top = min(height, CGFloat(slice.high[column]) / 255 * size.height * 0.5)
+                bright.addRect(CGRect(x: CGFloat(column) * 2, y: (size.height - top) / 2, width: 1.4, height: top))
+            }
+        }
+        canvas.fill(played, with: .color(skin.dim.opacity(0.45)))
+        canvas.fill(ahead, with: .color(skin.tint(deck.number)))
+        canvas.fill(bright, with: .color(skin.waveHigh.opacity(0.8)))
+        func line(_ seconds: Double, _ colour: Color) {
+            canvas.fill(Path(CGRect(x: size.width * CGFloat(seconds / status.duration) - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(colour))
+        }
+        if let loop = deck.loop {
+            let from = size.width * CGFloat(loop.lowerBound / status.duration), to = size.width * CGFloat(loop.upperBound / status.duration)
+            canvas.fill(Path(CGRect(x: from, y: 0, width: max(2, to - from), height: size.height)), with: .color(skin.accent.opacity(0.35)))
+        }
+        line(deck.cue, skin.accent)
+        for (slot, mark) in deck.marks.enumerated() { if let mark { line(mark, Platter.markColours[slot]) } }
+        canvas.fill(Path(CGRect(x: size.width * CGFloat(done) - 1, y: 0, width: 2, height: size.height)), with: .color(skin.text))
+        context = canvas
+    }
+
+    /// The drawing of the waveform family: background, grid, signal, loop, cue and marks, playhead.
+    private func modernDraw(_ context: inout GraphicsContext, _ size: CGSize, _ status: DeckStatus,
+                            _ look: BoothWaveformLook) {
+        guard let wave = deck.wave, status.duration > 0 else { return }
+        var canvas = context
+        let tint = skin.tint(deck.number)
+        let middle = size.height / 2
+        let columns = max(1, Int(size.width / 2))
+        let slice = wave.overview(columns: columns, total: Int(status.duration * WaveData.perSecond))
+        let done = status.position / status.duration
+        func colour(_ paint: SkinPaint) -> Color { skin.colour(paint, deck: deck.number) }
+        let signal = look.colorMode == .monochrome ? colour(look.lineColor) : tint
+        let playedOpacity = look.playedOpacity ?? 0.45
+        let unplayedOpacity = look.unplayedOpacity ?? 1
+
+        if let background = look.background {
+            canvas.fill(Path(CGRect(origin: .zero, size: size)),
+                        with: skin.shading(background, in: CGRect(origin: .zero, size: size),
+                                           deck: deck.number))
+        }
+        // The whole-track curve has no grid today: it draws one only when the skin asks for it.
+        if let grid = deck.grid, let gridStyle = look.grid, gridStyle != BoothWaveformGrid.none {
+            let onlyBars = gridStyle == BoothWaveformGrid.bars
+            let gridColour = look.gridColor.map(colour) ?? skin.text
+            var beat = (grid.beat(at: 0)).rounded(.up)
+            let last = grid.beat(at: status.duration)
+            while beat <= last {
+                let time = grid.time(ofBeat: beat)
+                if time >= 0, time <= status.duration {
+                    let bar = Int(beat) % 4 == 0
+                    if !onlyBars || bar {
+                        let opacity = look.gridOpacity ?? (bar ? 0.55 : 0.22)
+                        let at = size.width * CGFloat(time / status.duration)
+                        canvas.fill(Path(CGRect(x: at, y: bar ? 0 : size.height * 0.12, width: 1,
+                                                height: bar ? size.height : size.height * 0.76)),
+                                    with: .color(gridColour.opacity(opacity)))
+                    }
+                }
+                beat += 1
+            }
+        }
+
+        switch look.kind {
+        case .filled:
+            var played = Path(), ahead = Path(), bright = Path()
+            let wide: CGFloat = 1.4
+            for column in 0..<columns {
+                let height = max(1, CGFloat(slice.loud[column]) / 255 * size.height)
+                let y = look.mirror ? (size.height - height) / 2 : middle - height
+                let bar = CGRect(x: CGFloat(column) * 2, y: y, width: wide,
+                                 height: look.mirror ? height : height)
+                if Double(column) / Double(columns) < done { played.addRect(bar) } else {
+                    ahead.addRect(bar)
+                    if look.colorMode == .spectrum {
+                        let top = min(height, CGFloat(slice.high[column]) / 255 * size.height * 0.5)
+                        bright.addRect(CGRect(x: CGFloat(column) * 2, y: look.mirror ? (size.height - top) / 2 : middle - top,
+                                              width: wide, height: top))
+                    }
+                }
+            }
+            switch look.colorMode {
+            case .spectrum:
+                canvas.fill(played, with: .color(skin.dim.opacity(Double(playedOpacity))))
+                canvas.fill(ahead, with: .color(tint.opacity(Double(unplayedOpacity))))
+                canvas.fill(bright, with: .color(skin.waveHigh.opacity(0.8 * Double(unplayedOpacity))))
+            case .deck, .monochrome:
+                canvas.fill(played, with: .color(signal.opacity(Double(playedOpacity))))
+                canvas.fill(ahead, with: .color(signal.opacity(Double(unplayedOpacity))))
+            }
+        case .bars:
+            let stepColumns = max(1, Int(((Double(look.barWidth) + Double(look.barGap)) / 2).rounded()))
+            let wide = max(1, look.barWidth)
+            var column = 0
+            while column < columns {
+                let end = min(columns, column + stepColumns)
+                var loud: UInt8 = 0, high: UInt8 = 0
+                for index in column..<end {
+                    loud = max(loud, slice.loud[index]); high = max(high, slice.high[index])
+                }
+                if loud > 0 {
+                    let height = max(1, CGFloat(loud) / 255 * size.height)
+                    let played = Double(column) / Double(columns) < done
+                    let opacity = played ? Double(playedOpacity) : Double(unplayedOpacity)
+                    let ink = look.colorMode == .spectrum ? skin.waveLow : signal
+                    canvas.fill(Path(CGRect(x: CGFloat(column) * 2, y: look.mirror ? (size.height - height) / 2 : middle - height,
+                                            width: wide, height: height)),
+                                with: .color(ink.opacity(opacity)))
+                    if look.colorMode == .spectrum, !played {
+                        let top = min(height, CGFloat(high) / 255 * size.height * 0.5)
+                        canvas.fill(Path(CGRect(x: CGFloat(column) * 2, y: (size.height - top) / 2, width: wide, height: top)),
+                                    with: .color(skin.waveHigh.opacity(0.9)))
+                    }
+                }
+                column += stepColumns
+            }
+        case .line:
+            var path = Path(), back = Path()
+            var started = false
+            for column in 0..<columns {
+                let height = max(1, CGFloat(slice.loud[column]) / 255 * size.height)
+                let at = CGFloat(column) * 2
+                if started {
+                    path.addLine(to: CGPoint(x: at, y: middle - height))
+                    if look.mirror { back.addLine(to: CGPoint(x: at, y: middle + height)) }
+                } else {
+                    path.move(to: CGPoint(x: at, y: middle - height))
+                    if look.mirror { back.move(to: CGPoint(x: at, y: middle + height)) }
+                    started = true
+                }
+            }
+            let style = StrokeStyle(lineWidth: look.lineWidth, lineCap: .round, lineJoin: .round)
+            let head = size.width * CGFloat(done)
+            var playedPart = canvas, aheadPart = canvas
+            playedPart.clip(to: Path(CGRect(x: 0, y: 0, width: head, height: size.height)))
+            aheadPart.clip(to: Path(CGRect(x: head, y: 0, width: max(0, size.width - head), height: size.height)))
+            playedPart.stroke(path, with: .color(signal.opacity(Double(playedOpacity))), style: style)
+            aheadPart.stroke(path, with: .color(signal.opacity(Double(unplayedOpacity))), style: style)
+            if look.mirror {
+                playedPart.stroke(back, with: .color(signal.opacity(Double(playedOpacity))), style: style)
+                aheadPart.stroke(back, with: .color(signal.opacity(Double(unplayedOpacity))), style: style)
+            }
+        }
+
+        // The loop, over the signal.
+        if let loop = deck.loop {
+            let from = size.width * CGFloat(loop.lowerBound / status.duration)
+            let to = size.width * CGFloat(loop.upperBound / status.duration)
+            let loopColour = look.loopColor.map(colour) ?? skin.accent
+            canvas.fill(Path(CGRect(x: from, y: 0, width: max(2, to - from), height: size.height)),
+                        with: .color(loopColour.opacity(0.35)))
+        }
+        // Cue and marks always show.
+        let cueColour = look.cueColor.map(colour) ?? skin.accent
+        func line(_ seconds: Double, _ ink: Color) {
+            canvas.fill(Path(CGRect(x: size.width * CGFloat(seconds / status.duration) - 0.75, y: 0,
+                                    width: 1.5, height: size.height)), with: .color(ink))
+        }
+        line(deck.cue, cueColour)
+        for (slot, mark) in deck.marks.enumerated() {
+            if let mark { line(mark, Platter.markColours[slot]) }
+        }
+        // Where the needle is.
+        let playheadColour = look.playheadColor.map(colour) ?? skin.text
+        var needle = canvas
+        if skin.glow > 0.3 { needle.addFilter(.shadow(color: playheadColour.opacity(skin.glow), radius: 4)) }
+        let playheadWidth = look.playheadWidth ?? 2
+        let head = size.width * CGFloat(done)
+        if look.playheadStyle == .line || look.playheadStyle == .line_triangle {
+            needle.fill(Path(CGRect(x: head - playheadWidth / 2, y: 0, width: playheadWidth, height: size.height)),
+                        with: .color(playheadColour))
+        }
+        if look.playheadStyle == .triangle || look.playheadStyle == .line_triangle {
+            var triangle = Path()
+            triangle.move(to: CGPoint(x: head - 6, y: 0))
+            triangle.addLine(to: CGPoint(x: head + 6, y: 0))
+            triangle.addLine(to: CGPoint(x: head, y: 9))
+            triangle.closeSubpath()
+            needle.fill(triangle, with: .color(playheadColour))
+        }
+        context = canvas
     }
 }

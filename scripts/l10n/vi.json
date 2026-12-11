@@ -1689,6 +1689,7 @@
   "What is wrong with “%@”": "Điều gì sai với “%@”",
   "Written for a newer TuneMender: some of it may not be drawn.": "Viết cho phiên bản TuneMender mới hơn: một phần có thể không được vẽ.",
   "by %@": "bởi %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” không thể dùng trong %@: nó đặt lại một trường hoặc đối tượng V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” không thể dùng trong %@: nó đặt lại một trường hoặc đối tượng V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Không được vẽ: TuneMender không hiển thị vòng lấy nét."
  }
 }

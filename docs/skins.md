@@ -284,9 +284,10 @@ state today (`opacity` is 1).
 button, `active` the lit one, and the others are the states the pointer and a disabled control put
 it in. They apply in the order **disabled, pressed, active, hover, normal**: a field a state does not
 name keeps what the style draws natively for that state, and the press still shrinks the button
-slightly as it always did. `focused` is read, range-checked and kept for a later version, and the
-tile says **Not drawn yet by this version**. When `states.active` makes the active face equal to the
-normal one, set an `indicator`: an active state must not rest on colour alone.
+slightly as it always did. `focused` is read, range-checked and kept, but it is never drawn:
+**TuneMender shows no focus ring**, and no button shows an outline when it has the focus. The tile
+says **Not drawn: TuneMender shows no focus ring.** When `states.active` makes the active face equal
+to the normal one, set an `indicator`: an active state must not rest on colour alone.
 
 ```json
 "controls": {
@@ -406,14 +407,101 @@ says so to no one. The red zone keeps a non-colour cue: the clipping lamp stays.
 }
 ```
 
+#### `waveform`, `displays`, `typography`
+
+These three families are not controls: their objects sit at the top level of the file, and in
+`zones.<zone>` like the others. They merge field by field along `based_on`, accept `"@native"` on a
+field and on the whole object, and follow the same cascade: the object, then its role, then the
+object and the roles of the zone. A waveform is dressed for its deck wherever it is drawn: the
+`waveform` zone comes first, then `deck`, then `deck_a` or `deck_b`.
+
+A skin that says nothing about them keeps the drawing of version 1 exactly.
+
+**`waveform`** — the two large curves. Roles: `scrolling` (the track around where it plays) and
+`overview` (the whole track).
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `filled`, `line`, `bars` | `filled` |
+| `mirror` | `true` or `false`: the envelope reflected round the middle line | today's |
+| `color_mode` | `spectrum` (the three bands), `deck` (`@deck`), `monochrome` (`line_color`) | `spectrum` |
+| `line_color` | paint, for `monochrome` | `@text` |
+| `line_width` | 1 to 3 pt, for `line` | 1.5 |
+| `bar_width` | 1 to 6 pt, for `bars` | 2 |
+| `bar_gap` | 0 to 4 pt, for `bars` | 1 |
+| `background` | paint, or a gradient of two paints from top to bottom | the `screen` surface |
+| `grid` | `none`, `beats` (a line per beat), `bars` (only every four) | today's (beats, stronger every four) |
+| `grid_color` | paint | today's |
+| `grid_opacity` | 0 to 0.5 | today's |
+| `playhead_style` | `line`, `triangle`, `line_triangle` | `line` |
+| `playhead_width` | 1 to 4 pt | today's |
+| `playhead_color` | paint | today's |
+| `cue_color`, `loop_color` | paint | today's |
+| `played_opacity`, `unplayed_opacity` | 0.15 to 1: the part already played and the part still to play (`overview`) | today's |
+
+`bars` takes the minimum and the maximum of each column of `bar_width + bar_gap` points from the
+data already read, so a transient is not lost. The order of drawing is background, grid, signal,
+loop, cue and marks, playhead. Cue, marks, the loop and the playhead can change colour or width,
+but a skin can never hide them. The grid draws only the beats of the track, when its grid exists.
+
+**`displays`** — the display of a deck. Roles: `time`, `bpm`, `key` and `title`: a role overrides
+the family for what belongs to it.
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `flat`, `inset`, `lcd`, `crt` | today's |
+| `background` | paint, or a gradient of two paints | the `screen` surface |
+| `border_color` | paint | today's |
+| `padding` | 2 to 12 pt | today's |
+| `scanline_opacity` | 0 to 0.15: static lines behind the text (`crt` defaults to 0.08) | 0 |
+| `numeric_color` | paint: the time and the BPM | today's |
+| `inactive_color` | paint: the unlit segments of the digital digits | `numeric_color` at 12 % |
+| `time_emphasis` | `normal`, `large` | `normal` |
+
+`inset` draws a dark inner top edge. `lcd` is a matt flat ground with no glow. `crt` is a dark
+ground with static scan lines, drawn from the same small tile and cache as the surfaces. The scan
+lines stay behind the text.
+
+**`typography`** — the type of the booth. It has no roles.
+
+| Field | Values | Default |
+|---|---|---|
+| `family` | `default`, `rounded`, `monospaced`, `serif` | the version 1 `font` |
+| `numeric_family` | `default`, `monospaced`, `digital` | today's (`monospaced` for the time and the BPM) |
+| `title_weight` | `regular`, `medium`, `semibold`, `bold`, `heavy` | today's |
+| `label_weight` | `regular`, `medium`, `semibold`, `bold` | today's |
+| `numeric_scale` | 0.85 to 1.5: the time and the BPM | 1 |
+| `label_scale` | 0.85 to 1.3 | the version 1 `label_size` |
+| `tracking` | −0.5 to 2 pt: labels and titles | 0 |
+
+`family` is the same property as the version 1 `font`, and `label_scale` the same as `label_size`;
+each file is normalised before the merge, and the version 2 form wins within the file.
+`numeric_family: "digital"` draws the time left and the BPM of the deck display as seven-segment
+digits, as vector paths with no font file: the digits, the colon, the point and the minus sign.
+Any other character falls back to the monospaced system font. One character is 0.6 × the height
+wide, so the display does not jump when the time changes, and the digits carry the same
+accessibility label as the text they replace. The unlit segments take `inactive_color`.
+`title_weight` applies to the track title of the deck display and the "Mixing" title;
+`label_weight` and `tracking` apply to the small labels under the controls. The other texts of the
+booth keep the skin's family and today's weights.
+
+```json
+"waveform": {"style": "line", "mirror": true, "color_mode": "deck",
+             "grid": "none", "playhead_style": "line_triangle"},
+"displays": {"style": "inset", "numeric_color": "#FFB347", "time_emphasis": "normal"},
+"typography": {"family": "monospaced", "numeric_family": "digital",
+               "label_weight": "semibold", "tracking": 0}
+```
+
 #### `zones`
 
-`zones.<zone>` may hold `surfaces` and `controls`, with the same shapes as the global objects
-(roles included). The zones are `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
-`toolbar` and `transition`. A zone overrides the global objects field by field; `deck_a` and
-`deck_b` override `deck`. The zones apply to `surfaces.panel`, `surfaces.screen` and to every
-family of controls: a skin can set the decks in brushed metal, the mixer in carbon, the library
-flat and each deck's knobs and platters different, from its file alone.
+`zones.<zone>` may hold `surfaces`, `controls`, `waveform`, `displays` and `typography`, with the
+same shapes as the global objects (roles included). The zones are `deck`, `deck_a`, `deck_b`,
+`mixer`, `waveform`, `library`, `toolbar` and `transition`. A zone overrides the global objects
+field by field; `deck_a` and `deck_b` override `deck`. The zones apply to `surfaces.panel`,
+`surfaces.screen`, every family of controls, and the waveform, display and typography families: a
+skin can set the decks in brushed metal, the mixer in carbon, the library flat, each deck's knobs
+and platters different, and each deck's waveform and display different, from its file alone.
 
 ```json
 "zones": {
@@ -542,12 +630,19 @@ the rule of version 056.
 - Platters: `rim_width` from 2 to 18, `rim_ticks` from 0 to 72, `groove_count` from 0 to 32,
   `marker_size` from 2 to 10, `center_fraction` from 0.20 to 0.65.
 - Meters: `segments` from 8 to 48, `segment_gap` from 0 to 3, `needle_width` from 1 to 3.
+- Waveforms: `line_width` from 1 to 3, `bar_width` from 1 to 6, `bar_gap` from 0 to 4,
+  `grid_opacity` from 0 to 0.5, `playhead_width` from 1 to 4, `played_opacity` and
+  `unplayed_opacity` from 0.15 to 1.
+- Displays: `padding` from 2 to 12, `scanline_opacity` from 0 to 0.15.
+- Typography: `numeric_scale` from 0.85 to 1.5, `label_scale` from 0.85 to 1.3, `tracking` from
+  −0.5 to 2.
 - A `fill`, like any gradient, is one paint or exactly two paints (top, then bottom).
 - Unknown fields are ignored, and the tile says **Not understood, ignored** with their names: a
   file written for a later version of TuneMender stays readable by this one.
 - A field written for a later version is kept and named on the tile: **Not drawn yet by this
-  version**. This is the case of the `focused` state of a button, and of a `states` object on a
-  knob, a fader, a platter or a meter.
+  version**. This is the case of a `states` object on a knob, a fader, a platter or a meter.
+- The `focused` state of a button is kept, but no button shows a focus ring: the tile says
+  **Not drawn: TuneMender shows no focus ring.** It is never an error.
 
 ## When a skin does not work
 
@@ -601,9 +696,12 @@ The five skins supplied as files are in [`Skins`](../Skins/) at the root of the 
 they are installed into your folder, so they are the best starting point: duplicate one and
 change the copy. The last two use the version 2 objects: `hifi` is rectangular, brushed and
 bevelled, with a round Play, a square Cue, vintage knobs, rectangular fader caps, a record with a
-wide brushed rim and an analog master meter; `grand-prix` is chamfered, carbon and gridded, with
-segmented knobs and faders, jog platters, glowing pads, pressed and hover states, and a different
-border paint for each deck through `zones.deck_a` and `zones.deck_b`.
+wide brushed rim and an analog master meter; its time and BPM are amber seven-segment digits on an
+inset display, over mirrored line waveforms in the deck colour with no grid, and a line-and-triangle
+playhead. `grand-prix` is chamfered, carbon and gridded, with segmented knobs and faders, jog
+platters, glowing pads, pressed and hover states, and a different border paint for each deck through
+`zones.deck_a` and `zones.deck_b`; its bars waveform follows the beats grid, its LCD display has a
+large time, and its monospaced numerals are set at 1.25 with a wider tracking on the labels.
 
 Two complete skins are in [`docs/examples`](examples):
 

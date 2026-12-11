@@ -292,9 +292,10 @@ bouton éteint, `active` le bouton allumé, et les autres sont les états où le
 contrôle désactivé le mettent. Ils s'appliquent dans l'ordre **disabled, pressed, active, hover,
 normal** : un champ qu'un état ne nomme pas garde ce que le style dessine nativement pour cet état,
 et l'appui rétrécit toujours légèrement le bouton comme avant. `focused` est lu, vérifié et
-conservé pour une version ultérieure, et la tuile dit **Pas encore dessiné par cette version**.
-Quand `states.active` rend la face allumée égale à la face éteinte, posez un `indicator` : un état
-allumé ne doit pas reposer sur la seule couleur.
+conservé, mais il n'est jamais dessiné : **TuneMender n'affiche aucun anneau de focus**, et aucun
+bouton ne montre de contour quand il a le focus. La tuile dit **Pas dessiné : TuneMender n'affiche
+aucun anneau de focus.** Quand `states.active` rend la face allumée égale à la face éteinte, posez
+un `indicator` : un état allumé ne doit pas reposer sur la seule couleur.
 
 ```json
 "controls": {
@@ -417,15 +418,104 @@ rouge garde un repère qui n'est pas une couleur : la lampe d'écrêtage reste.
 }
 ```
 
+#### `waveform`, `displays`, `typography`
+
+Ces trois familles ne sont pas des commandes : leurs objets se tiennent à la racine du fichier, et
+dans `zones.<zone>` comme les autres. Ils fusionnent champ par champ le long de `based_on`,
+acceptent `"@native"` sur un champ et sur l'objet entier, et suivent la même cascade : l'objet, puis
+son rôle, puis l'objet et les rôles de la zone. Une courbe est habillée pour sa platine où qu'elle
+soit dessinée : la zone `waveform` vient d'abord, puis `deck`, puis `deck_a` ou `deck_b`.
+
+Un habillage qui ne dit rien de ces familles garde le dessin de la version 1 au pixel près.
+
+**`waveform`** — les deux grandes courbes. Rôles : `scrolling` (le morceau autour du point de
+lecture) et `overview` (le morceau entier).
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `filled`, `line`, `bars` | `filled` |
+| `mirror` | `true` ou `false` : l'enveloppe réfléchie autour de la ligne du milieu | celle d'aujourd'hui |
+| `color_mode` | `spectrum` (les trois bandes), `deck` (`@deck`), `monochrome` (`line_color`) | `spectrum` |
+| `line_color` | peinture, pour `monochrome` | `@text` |
+| `line_width` | 1 à 3 pt, pour `line` | 1,5 |
+| `bar_width` | 1 à 6 pt, pour `bars` | 2 |
+| `bar_gap` | 0 à 4 pt, pour `bars` | 1 |
+| `background` | peinture, ou dégradé de deux peintures de haut en bas | la surface `screen` |
+| `grid` | `none`, `beats` (un trait par temps), `bars` (seulement tous les quatre) | celle d'aujourd'hui (les temps, un trait plus fort tous les quatre) |
+| `grid_color` | peinture | celle d'aujourd'hui |
+| `grid_opacity` | 0 à 0,5 | celle d'aujourd'hui |
+| `playhead_style` | `line`, `triangle`, `line_triangle` | `line` |
+| `playhead_width` | 1 à 4 pt | celle d'aujourd'hui |
+| `playhead_color` | peinture | celle d'aujourd'hui |
+| `cue_color`, `loop_color` | peinture | celles d'aujourd'hui |
+| `played_opacity`, `unplayed_opacity` | 0,15 à 1 : la partie déjà jouée et celle qui reste à jouer (`overview`) | celles d'aujourd'hui |
+
+`bars` prend le minimum et le maximum de chaque colonne de `bar_width + bar_gap` points dans les
+données déjà lues, pour qu'un transitoire ne se perde pas. L'ordre du dessin est le fond, la
+grille, le signal, la boucle, le cue et les repères, la tête de lecture. Le cue, les repères, la
+boucle et la tête de lecture changent de couleur ou de largeur, mais un habillage ne peut jamais les
+cacher. La grille ne dessine que les temps du morceau, quand sa grille existe.
+
+**`displays`** — l'écran d'une platine. Rôles : `time`, `bpm`, `key` et `title` : un rôle écrase la
+famille pour ce qui lui appartient.
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `flat`, `inset`, `lcd`, `crt` | celui d'aujourd'hui |
+| `background` | peinture, ou dégradé de deux peintures | la surface `screen` |
+| `border_color` | peinture | celui d'aujourd'hui |
+| `padding` | 2 à 12 pt | celui d'aujourd'hui |
+| `scanline_opacity` | 0 à 0,15 : des lignes statiques derrière le texte (`crt` vaut 0,08 par défaut) | 0 |
+| `numeric_color` | peinture : le temps et le BPM | celle d'aujourd'hui |
+| `inactive_color` | peinture : les segments éteints des chiffres | `numeric_color` à 12 % |
+| `time_emphasis` | `normal`, `large` | `normal` |
+
+`inset` dessine un bord intérieur sombre en haut. `lcd` est un fond mat et uni, sans halo. `crt` est
+un fond sombre avec des lignes statiques, dessinées avec la même petite tuile et le même cache que
+les surfaces. Les lignes restent derrière le texte.
+
+**`typography`** — la typographie de la cabine. Elle n'a pas de rôle.
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `family` | `default`, `rounded`, `monospaced`, `serif` | le `font` de la version 1 |
+| `numeric_family` | `default`, `monospaced`, `digital` | celui d'aujourd'hui (`monospaced` pour le temps et le BPM) |
+| `title_weight` | `regular`, `medium`, `semibold`, `bold`, `heavy` | celle d'aujourd'hui |
+| `label_weight` | `regular`, `medium`, `semibold`, `bold` | celle d'aujourd'hui |
+| `numeric_scale` | 0,85 à 1,5 : le temps et le BPM | 1 |
+| `label_scale` | 0,85 à 1,3 | le `label_size` de la version 1 |
+| `tracking` | −0,5 à 2 pt : libellés et titres | 0 |
+
+`family` est la même propriété que le `font` de la version 1, et `label_scale` la même que
+`label_size` ; chaque fichier est normalisé avant la fusion, et la forme version 2 gagne dans le
+fichier. `numeric_family: "digital"` dessine le temps restant et le BPM de l'écran d'une platine en
+chiffres à sept segments, en tracés vectoriels sans fichier de police : les chiffres, les deux
+points, le point et le signe moins. Tout autre caractère retombe sur la police système à chasse
+fixe. Un caractère fait 0,6 × la hauteur de large, pour que l'écran ne saute pas quand le temps
+change, et les chiffres portent la même étiquette d'accessibilité que le texte qu'ils remplacent.
+Les segments éteints prennent `inactive_color`. `title_weight` s'applique au titre du morceau de
+l'écran d'une platine et au titre « Mixage » ; `label_weight` et `tracking` aux petits libellés
+sous les commandes. Les autres textes de la cabine gardent la famille de l'habillage et les
+graisses d'aujourd'hui.
+
+```json
+"waveform": {"style": "line", "mirror": true, "color_mode": "deck",
+             "grid": "none", "playhead_style": "line_triangle"},
+"displays": {"style": "inset", "numeric_color": "#FFB347", "time_emphasis": "normal"},
+"typography": {"family": "monospaced", "numeric_family": "digital",
+               "label_weight": "semibold", "tracking": 0}
+```
+
 #### `zones`
 
-`zones.<zone>` peut tenir `surfaces` et `controls`, avec les mêmes formes que les objets globaux
-(rôles compris). Les zones sont `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
-`toolbar` et `transition`. Une zone écrase les objets globaux champ par champ ; `deck_a` et
-`deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`, `surfaces.screen` et sur chaque
-famille de commandes : un habillage peut mettre les platines en métal brossé, la table en carbone,
-la bibliothèque à plat et les potentiomètres et disques de chaque platine différents, depuis son
-seul fichier.
+`zones.<zone>` peut tenir `surfaces`, `controls`, `waveform`, `displays` et `typography`, avec les
+mêmes formes que les objets globaux (rôles compris). Les zones sont `deck`, `deck_a`, `deck_b`,
+`mixer`, `waveform`, `library`, `toolbar` et `transition`. Une zone écrase les objets globaux champ
+par champ ; `deck_a` et `deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`,
+`surfaces.screen`, chaque famille de commandes, et les familles waveform, displays et typography :
+un habillage peut mettre les platines en métal brossé, la table en carbone, la bibliothèque à plat,
+les potentiomètres et disques de chaque platine différents, et la courbe et l'écran de chaque
+platine différents, depuis son seul fichier.
 
 ```json
 "zones": {
@@ -557,12 +647,19 @@ ses courbes gardent la règle de la version 056.
 - Disques : `rim_width` de 2 à 18, `rim_ticks` de 0 à 72, `groove_count` de 0 à 32,
   `marker_size` de 2 à 10, `center_fraction` de 0,20 à 0,65.
 - Vumètres : `segments` de 8 à 48, `segment_gap` de 0 à 3, `needle_width` de 1 à 3.
+- Courbes : `line_width` de 1 à 3, `bar_width` de 1 à 6, `bar_gap` de 0 à 4, `grid_opacity` de 0
+  à 0,5, `playhead_width` de 1 à 4, `played_opacity` et `unplayed_opacity` de 0,15 à 1.
+- Écrans : `padding` de 2 à 12, `scanline_opacity` de 0 à 0,15.
+- Typographie : `numeric_scale` de 0,85 à 1,5, `label_scale` de 0,85 à 1,3, `tracking` de −0,5 à 2.
 - Un `fill`, comme tout dégradé, est une peinture ou exactement deux peintures (haut, puis bas).
 - Les champs inconnus sont ignorés, et la tuile le dit — **Not understood, ignored** — avec leurs
   noms : un fichier écrit pour une version plus récente reste lisible par celle-ci.
 - Un champ écrit pour une version plus récente est conservé et nommé sur la tuile : **Pas encore
-  dessiné par cette version**. C'est le cas de l'état `focused` d'un bouton, et d'un objet `states`
-  sur un potentiomètre, un curseur, un disque ou un vumètre.
+  dessiné par cette version**. C'est le cas d'un objet `states` sur un potentiomètre, un curseur, un
+  disque ou un vumètre.
+- L'état `focused` d'un bouton est conservé, mais aucun bouton n'affiche d'anneau de focus : la
+  tuile dit **Pas dessiné : TuneMender n'affiche aucun anneau de focus.** Ce n'est jamais une
+  erreur.
 
 ## Quand un habillage ne marche pas
 
@@ -618,9 +715,13 @@ dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorb
 dupliquez-en un et modifiez la copie. Les deux derniers utilisent les objets de la version 2 :
 `hifi` est rectangulaire, brossé et biseauté, avec un Play rond, un Cue carré, des potentiomètres
 vintage, des têtes de curseur rectangulaires, un disque à large bord brossé et un vumètre maître
-analogique ; `grand-prix` est chanfreiné, carbone et quadrillé, avec des potentiomètres et des
-curseurs segmentés, des disques jog, des pads lumineux, des états pressed et hover, et une
-peinture de bord différente pour chaque platine par `zones.deck_a` et `zones.deck_b`.
+analogique ; son temps et son BPM sont des chiffres à sept segments ambre sur un écran `inset`,
+par-dessus des courbes `line` symétriques à la couleur de la platine, sans grille, et une tête de
+lecture `line_triangle`. `grand-prix` est chanfreiné, carbone et quadrillé, avec des potentiomètres
+et des curseurs segmentés, des disques jog, des pads lumineux, des états pressed et hover, et une
+peinture de bord différente pour chaque platine par `zones.deck_a` et `zones.deck_b` ; sa courbe
+`bars` suit la grille des temps, son écran `lcd` a un temps `large`, et ses chiffres à chasse fixe
+sont réglés à 1,25 avec un `tracking` plus large sur les libellés.
 
 Deux habillages complets sont dans [`docs/examples`](examples) :
 

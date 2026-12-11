@@ -1782,6 +1782,7 @@
   "What is wrong with “%@”": "Co je špatně v „%@“",
   "Written for a newer TuneMender: some of it may not be drawn.": "Napsáno pro novější verzi TuneMender: část se nemusí vykreslit.",
   "by %@": "od %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native“ nelze použít v %@: resetuje pole nebo objekt V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native“ nelze použít v %@: resetuje pole nebo objekt V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Nevykresleno: TuneMender nezobrazuje fokusový rámeček."
  }
 }

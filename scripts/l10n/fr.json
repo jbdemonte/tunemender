@@ -1720,6 +1720,7 @@
   "What is wrong with “%@”": "Ce qui ne va pas dans « %@ »",
   "Written for a newer TuneMender: some of it may not be drawn.": "Écrit pour une version plus récente de TuneMender : une partie peut ne pas être dessinée.",
   "by %@": "par %@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "« @native » ne peut pas être utilisé dans %@ : il réinitialise un champ ou un objet V2."
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "« @native » ne peut pas être utilisé dans %@ : il réinitialise un champ ou un objet V2.",
+  "Not drawn: TuneMender shows no focus ring.": "Non dessiné : TuneMender n'affiche pas d'anneau de focus."
  }
 }

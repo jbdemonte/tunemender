@@ -1689,6 +1689,7 @@
   "What is wrong with “%@”": "「%@」有什麼問題",
   "Written for a newer TuneMender: some of it may not be drawn.": "為較新版本的 TuneMender 撰寫：部分內容可能不會繪製。",
   "by %@": "作者：%@",
-  "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」不能在 %@ 中使用：它會重設 V2 欄位或物件。"
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」不能在 %@ 中使用：它會重設 V2 欄位或物件。",
+  "Not drawn: TuneMender shows no focus ring.": "不繪製：TuneMender 不顯示焦點環。"
  }
 }
