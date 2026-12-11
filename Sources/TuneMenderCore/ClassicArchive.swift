@@ -35,16 +35,12 @@ public enum ClassicArchiveError: Error, Equatable {
     case unsafePath(String)
     /// A symbolic link or another special file: the name as written.
     case link(String)
-    /// Two entries with the same normalised name: the normalised name.
-    case duplicateName(String)
     case entryTooLarge(String)
     case totalTooLarge
     /// Offsets or sizes outside the file: the name.
     case truncated(String)
     /// CRC-32 of the inflated bytes differs: the name.
     case badChecksum(String)
-    /// An entry that is itself a ZIP (name ends .zip/.wsz/.wal): the name as written.
-    case nestedArchive(String)
 }
 
 /// A bounded reader of "Classic" player skins: a `.wsz` file is a ZIP of small bitmaps and text
@@ -76,7 +72,8 @@ public struct ClassicArchive: Sendable {
 
     /// The files of the skin, in the archive's order, directories and ignored files left out.
     public let entries: [Entry]
-    /// Original names of what was skipped without error: directories, macOS metadata.
+    /// Original names of what was skipped without error: directories, macOS metadata, archives
+    /// nested inside the skin (never opened), and the earlier copy of a file given twice.
     public let ignored: [String]
 
     private let bytes: [UInt8]
@@ -133,7 +130,6 @@ public struct ClassicArchive: Sendable {
 
         var kept: [Record] = []
         var skipped: [String] = []
-        var names = Set<String>()
         var total = 0
         var cursor = Int(directoryOffset)
         let directoryEnd = Int(directoryOffset) + Int(directorySize)
@@ -164,7 +160,7 @@ public struct ClassicArchive: Sendable {
             let original = ClassicArchive.decodeName(nameBytes, utf8: flags & 0x0800 != 0)
             cursor += 46 + Int(nameLength) + Int(extraLength) + Int(commentEntryLength)
 
-            // The name rules, in order: unsafe, ignored, normalised, duplicate, nested.
+            // The name rules, in order: unsafe, ignored, normalised, nested, duplicate.
             try ClassicArchive.checkUnsafe(original)
             // Directories and macOS metadata are skipped without error; they still count in the
             // directory's entry count, but they are not kept and not counted in the total.
@@ -173,10 +169,15 @@ public struct ClassicArchive: Sendable {
                 continue
             }
             let name = ClassicArchive.normalised(original)
-            if !names.insert(name).inserted { throw ClassicArchiveError.duplicateName(name) }
+            // An archive inside the skin (a readme, an older version) is never opened: skipped.
             if name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL") {
-                throw ClassicArchiveError.nestedArchive(original)
+                skipped.append(original)
+                continue
             }
+            // The same file twice, in two cases or two folders: unpacked on Windows, the later one
+            // overwrites the earlier, so the later one is kept, as the original player did.
+            let earlier = kept.firstIndex { $0.name == name }
+            let replaced = earlier.map { kept[$0].size } ?? 0
 
             // Refusals per entry, after the name rules, in this order.
             if flags & 0x0001 != 0 || flags & 0x0040 != 0 { throw ClassicArchiveError.encrypted(original) }
@@ -189,9 +190,15 @@ public struct ClassicArchive: Sendable {
             if method != 0 && method != 8 { throw ClassicArchiveError.unsupportedMethod(original) }
             // UInt32 widened to Int: the sum cannot overflow, and the limits bound it anyway.
             guard Int(uncompressedSize) <= limits.entryBytes else { throw ClassicArchiveError.entryTooLarge(original) }
-            guard total + Int(uncompressedSize) <= limits.totalBytes else { throw ClassicArchiveError.totalTooLarge }
+            guard total - replaced + Int(uncompressedSize) <= limits.totalBytes else {
+                throw ClassicArchiveError.totalTooLarge
+            }
+            if let earlier {
+                skipped.append(kept[earlier].originalName)
+                kept.remove(at: earlier)
+            }
 
-            total += Int(uncompressedSize)
+            total += Int(uncompressedSize) - replaced
             kept.append(Record(name: name, originalName: original, size: Int(uncompressedSize),
                                offset: Int(localOffset), method: method,
                                compressedSize: Int(compressedSize), uncompressedSize: Int(uncompressedSize),

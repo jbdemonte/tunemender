@@ -18,13 +18,20 @@ final class ClassicCorpusTests: XCTestCase {
     }
 
     func testEveryArchiveOpensAndEveryEntryReadsBack() throws {
-        for url in try corpus() {
-            let archive = try ClassicArchive(data: Data(contentsOf: url))
-            XCTAssertFalse(archive.entries.isEmpty, url.lastPathComponent)
-            for entry in archive.entries {
-                let data = try archive.data(for: entry.name)
-                XCTAssertEqual(data?.count, entry.size, "\(url.lastPathComponent) \(entry.name)")
+        var failures: [String] = []
+        let files = try corpus()
+        for url in files {
+            do {
+                let archive = try ClassicArchive(data: Data(contentsOf: url))
+                if archive.entries.isEmpty { failures.append("\(url.lastPathComponent): no entry") }
+                for entry in archive.entries where try archive.data(for: entry.name)?.count != entry.size {
+                    failures.append("\(url.lastPathComponent): \(entry.name) reads back wrong")
+                }
+            } catch {
+                failures.append("\(url.lastPathComponent): \(error)")
             }
         }
+        print("Classic corpus, archives: \(files.count - failures.count) of \(files.count) read")
+        XCTAssertEqual(failures, [])
     }
 }

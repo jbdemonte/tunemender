@@ -259,12 +259,27 @@ final class ClassicArchiveTests: XCTestCase {
         expect(data, .link("evil.bmp"))
     }
 
-    func testTwoEntriesWithTheSameNormalisedNameAreRefused() throws {
+    func testOfTwoEntriesWithTheSameNormalisedNameTheLaterIsKept() throws {
         let data = try archive { builder in
             builder.add(name: "a/MAIN.BMP", data: Data("one".utf8))
-            builder.add(name: "b/main.bmp", data: Data("two".utf8))
+            builder.add(name: "b/main.bmp", data: Data("two!".utf8))
+            builder.add(name: "text.bmp", data: Data("t".utf8))
         }
-        expect(data, .duplicateName("MAIN.BMP"))
+        let archive = try read(data)
+        XCTAssertEqual(archive.entries.map(\.name), ["MAIN.BMP", "TEXT.BMP"])
+        XCTAssertEqual(archive.entries.first?.originalName, "b/main.bmp")
+        XCTAssertEqual(try archive.data(for: "main.bmp"), Data("two!".utf8))
+        XCTAssertTrue(archive.ignored.contains("a/MAIN.BMP"))
+    }
+
+    func testAReplacedCopyDoesNotCountTowardsTheTotal() throws {
+        let data = try archive { builder in
+            builder.add(name: "a/main.bmp", data: Data(repeating: 1, count: 8))
+            builder.add(name: "b/main.bmp", data: Data(repeating: 2, count: 8))
+        }
+        var limits = ClassicArchiveLimits()
+        limits.totalBytes = 10
+        XCTAssertEqual(try read(data, limits).entries.count, 1)
     }
 
     func testAnEntryOverTheLimitIsRefused() throws {
@@ -284,9 +299,16 @@ final class ClassicArchiveTests: XCTestCase {
         expect(data, limits: limits, .totalTooLarge)
     }
 
-    func testAnEntryThatIsItselfAnArchiveIsRefused() throws {
-        expect(try archive { $0.add(name: "inner.zip", data: Data("x".utf8)) }, .nestedArchive("inner.zip"))
-        expect(try archive { $0.add(name: "skin.WSZ", data: Data("x".utf8)) }, .nestedArchive("skin.WSZ"))
+    func testAnEntryThatIsItselfAnArchiveIsSkippedUnopened() throws {
+        let data = try archive { builder in
+            builder.add(name: "inner.zip", data: Data("x".utf8))
+            builder.add(name: "old/skin.WSZ", data: Data("x".utf8))
+            builder.add(name: "main.bmp", data: Data("m".utf8))
+        }
+        let archive = try read(data)
+        XCTAssertEqual(archive.entries.map(\.name), ["MAIN.BMP"])
+        XCTAssertEqual(archive.ignored, ["inner.zip", "old/skin.WSZ"])
+        XCTAssertNil(try archive.data(for: "inner.zip"))
     }
 
     func testAZip64EntryCountIsRefused() throws {
