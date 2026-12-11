@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Lajityyppi päätelty artistin muista albumeista; vaihda napsauttamalla",
   "Genres": "Lajityypit",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Lajityyppejä ei ole vielä luettu tiedostoistasi. ”Päivitä” lukee ne kaikki uudelleen kerran (noin kymmenen minuuttia 12 000 tiedostolle verkkojaossa).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Valmistelee SD-kortin tai USB-muistitikun musiikin autoa varten: kansikuvat, tunnisteet, muunnokset.",
   "Go back to the files' genre": "Palaa tiedostojen lajityyppiin",
   "Grouping changed": "Ryhmittely muutettu",
   "Hidden macOS files (._*, .DS_Store) — %@": "macOS:n piilotiedostot (._*, .DS_Store) – %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Albumi poistetaan tallennusvälineeltä yhdessä sen kansion muiden tiedostojen kanssa. Tätä ei voi perua.",
   "The album's name and artist are sent to musicbrainz.org.": "Albumin nimi ja artisti lähetetään osoitteeseen musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Albumin nimi ja artisti lähetetään osoitteeseen musicbrainz.org. Valitse vastaava painos: sen nimikkeet täyttävät taulukon, eikä mitään kirjoiteta ennen kuin valitset ”Tallenna”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Valmisteltava kortti, tikku tai kansio. TuneMender korjaa ja täydentää sen sisällön.",
-  "The collection — optional": "Kokoelma — valinnainen",
   "The cover or the duration changed": "Kansikuva tai kesto muuttui",
   "The cover read back does not match": "Takaisin luettu kansikuva ei täsmää",
-  "The drive": "Tallennusväline",
   "The drive holds nothing but music.": "Tallennusvälineellä on vain musiikkia.",
   "The duration or the sample rate changed": "Kesto tai näytteenottotaajuus muuttui",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Kopioitava tiedosto viedään loppuun, sitten lähetys pysähtyy. Asemalla jo oleva säilyy siellä.",
@@ -747,7 +743,6 @@
   "Year": "Vuosi",
   "Year, newest first": "Vuosi, uusimmat ensin",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Musiikkikokoelmasi Macilla tai verkkotaltiolla. Sitä vain luetaan.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Musiikkisi Macilla tai verkkolevyllä, josta albumeita lähetetään. Sitä vain luetaan, sitä ei koskaan muuteta.",
   "about %@ min": "noin %@ min",
   "address or website, optional": "osoite tai verkkosivusto, valinnainen",
   "album": "albumi",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Tähän valitut tiedostomuodot ovat ne, jotka soitin lukee; muut muunnetaan MP3:ksi. Jos et tiedä, jätä pelkkä MP3: se toimii kaikkialla.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profiili poistuu luettelosta. Tallennusväline, joka sitä käytti, kopioidaan sellaisenaan, kunnes valitaan toinen.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Lukemattomat tiedostomuodot muunnetaan MP3:ksi matkalla tallennusvälineelle, ja ne osoitetaan siellä.",
-  "What will play this drive?": "Millä tämä tallennusväline soitetaan?"
+  "What will play this drive?": "Millä tämä tallennusväline soitetaan?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Kuuntele. Miksaa. Katsele. Vie mukanasi.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Musiikkisi Macilla: kuuntele sitä, miksaa sitä kahdella dekillä, katsele sen liikettä ja ota se mukaasi kortilla tai tikulla.",
+  "Your music": "Musiikkisi",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Kansiot, joissa musiikkisi on, Macilla tai verkkolevyllä. Sitä vain luetaan, sitä ei koskaan muuteta.",
+  "A drive — optional": "Tallennusväline — valinnainen",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-kortti, USB-muistitikku tai kannettava soitin albumien mukaan ottamiseen: kopioituna sellaisenaan tai valmisteltuna sille, mikä ne toistaa."
  }
 }

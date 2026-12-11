@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Tür, sanatçının diğer albümlerinden çıkarıldı; değiştirmek için tıklayın",
   "Genres": "Türler",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Türler henüz dosyalarınızdan okunmadı. “Yenile” hepsini bir kez yeniden okur (ağ paylaşımındaki 12.000 dosya için yaklaşık on dakika).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Bir SD kartın veya USB belleğin müziğini araca hazırlar: kapaklar, etiketler, dönüştürmeler.",
   "Go back to the files' genre": "Dosyaların türüne geri dön",
   "Grouping changed": "Gruplama değiştirildi",
   "Hidden macOS files (._*, .DS_Store) — %@": "Gizli macOS dosyaları (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Albüm, klasöründeki diğer dosyalarla birlikte sürücüden silinir. Bu işlem geri alınamaz.",
   "The album's name and artist are sent to musicbrainz.org.": "Albümün adı ve sanatçısı musicbrainz.org’a gönderilir.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Albümün adı ve sanatçısı musicbrainz.org’a gönderilir. Eşleşen sürümü seçin: başlıkları tabloyu doldurur ve “Kaydet”e tıklamadan hiçbir şey yazılmaz.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Hazırlanacak kart, bellek veya klasör. TuneMender bunu düzeltir ve tamamlar.",
-  "The collection — optional": "Koleksiyon — isteğe bağlı",
   "The cover or the duration changed": "Kapak veya süre değişti",
   "The cover read back does not match": "Yeniden okunan kapak uyuşmuyor",
-  "The drive": "Sürücü",
   "The drive holds nothing but music.": "Sürücüde müzikten başka bir şey yok.",
   "The duration or the sample rate changed": "Süre veya örnekleme hızı değişti",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Kopyalanan dosya tamamlanır, sonra gönderme durur. Sürücüde olanlar yerinde kalır.",
@@ -747,7 +743,6 @@
   "Year": "Yıl",
   "Year, newest first": "Yıl, en yeni önce",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Mac’inizdeki veya bir ağ birimindeki müzik koleksiyonunuz. Yalnızca okunur.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Mac’teki veya bir ağ birimindeki müziğiniz; albümler buradan gönderilir. Yalnızca okunur, asla değiştirilmez.",
   "about %@ min": "yaklaşık %@ dk",
   "address or website, optional": "adres veya web sitesi, isteğe bağlı",
   "album": "albüm",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Burada işaretlenen biçimler çaların okuduklarıdır; diğerleri MP3 olur. Bilmiyorsan yalnızca MP3’ü bırak: her yerde çalar.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profil listeden kalkar. Onu kullanan bir sürücü, başka bir profil seçilene kadar olduğu gibi kopyalanır.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Okunmayan biçimler sürücüye giderken MP3’e dönüştürülür ve orada belirtilir.",
-  "What will play this drive?": "Bu sürücüyü ne çalacak?"
+  "What will play this drive?": "Bu sürücüyü ne çalacak?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Dinle. Karıştır. İzle. Her yere götür.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Mac’inizdeki müziğiniz: dinleyin, iki deck’te karıştırın, hareketini izleyin ve bir kartla ya da bellekle yanınıza alın.",
+  "Your music": "Müziğiniz",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Müziğinizin bulunduğu klasörler; Mac’te veya bir ağ biriminde. Yalnızca okunur, asla değiştirilmez.",
+  "A drive — optional": "Bir sürücü — isteğe bağlı",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Albümleri yanınıza almak için bir SD kart, bir USB bellek veya taşınabilir çalar: olduğu gibi kopyalanır ya da onları çalacak cihaza göre hazırlanır."
  }
 }

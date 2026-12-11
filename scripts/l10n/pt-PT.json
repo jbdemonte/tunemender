@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Género deduzido dos outros álbuns do artista; clique para o alterar",
   "Genres": "Géneros",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Os géneros ainda não foram lidos a partir dos seus ficheiros. «Atualizar» lê-os todos de novo uma vez (cerca de dez minutos para 12 000 ficheiros numa partilha de rede).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Prepara a música de um cartão SD ou de uma pen USB para o automóvel: capas, etiquetas, conversões.",
   "Go back to the files' genre": "Voltar ao género dos ficheiros",
   "Grouping changed": "Agrupamento alterado",
   "Hidden macOS files (._*, .DS_Store) — %@": "Ficheiros ocultos do macOS (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "O álbum é apagado da unidade, juntamente com os outros ficheiros da sua pasta. Esta ação não pode ser anulada.",
   "The album's name and artist are sent to musicbrainz.org.": "O nome e o artista do álbum são enviados para musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "O nome e o artista do álbum são enviados para musicbrainz.org. Escolha a edição correspondente: os seus títulos preenchem a tabela e nada é escrito antes de «Guardar».",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "O cartão, a pen ou a pasta a preparar. É isto que o TuneMender corrige e completa.",
-  "The collection — optional": "A coleção — opcional",
   "The cover or the duration changed": "A capa ou a duração mudou",
   "The cover read back does not match": "A capa relida não corresponde",
-  "The drive": "A unidade",
   "The drive holds nothing but music.": "A unidade só contém música.",
   "The duration or the sample rate changed": "A duração ou a taxa de amostragem mudou",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "O ficheiro que está a ser copiado é concluído e depois o envio para. O que já está na unidade fica lá.",
@@ -747,7 +743,6 @@
   "Year": "Ano",
   "Year, newest first": "Ano, os mais recentes primeiro",
   "Your music collection, on the Mac or on a network volume. It is only read.": "A sua coleção de música, no Mac ou num volume de rede. É apenas lida.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "A sua música no Mac ou num volume de rede, de onde enviar álbuns. É apenas lida, nunca modificada.",
   "about %@ min": "cerca de %@ min",
   "address or website, optional": "endereço ou site, opcional",
   "album": "álbum",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Os formatos assinalados aqui são os que o leitor lê; os outros passam a MP3. Se não sabe, mantenha apenas MP3: reproduz-se em qualquer lado.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "O perfil sai da lista. Uma unidade que o usava é copiada tal como está, até se escolher outro.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Os formatos não lidos passam a MP3 a caminho da unidade e são assinalados nela.",
-  "What will play this drive?": "O que vai reproduzir esta unidade?"
+  "What will play this drive?": "O que vai reproduzir esta unidade?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Ouça. Misture. Veja. Leve para todo o lado.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "A sua música no seu Mac: ouça-a, misture-a em dois decks, veja-a mexer-se e leve-a consigo num cartão ou numa pen.",
+  "Your music": "A sua música",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "As pastas onde está a sua música, no Mac ou num volume de rede. É apenas lida, nunca modificada.",
+  "A drive — optional": "Uma unidade — opcional",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Um cartão SD, uma pen USB ou um leitor portátil para levar álbuns consigo: copiados tal como estão, ou preparados para o que os vai reproduzir."
  }
 }

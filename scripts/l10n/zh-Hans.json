@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "流派根据该艺人的其他专辑推断；点按可更改",
   "Genres": "流派",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "尚未从您的文件中读取流派。“刷新”会全部重新读取一次（网络共享上的 12,000 个文件约需十分钟）。",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "为车载音响准备好 SD 卡或 U 盘中的音乐：封面、标签、转换。",
   "Go back to the files' genre": "恢复为文件中的流派",
   "Grouping changed": "分组已更改",
   "Hidden macOS files (._*, .DS_Store) — %@": "macOS 隐藏文件（._*、.DS_Store）— %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "该专辑将从存储设备中抹掉，其文件夹中的其他文件也会一并抹掉。此操作无法撤销。",
   "The album's name and artist are sent to musicbrainz.org.": "专辑名称和艺人会发送到 musicbrainz.org。",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "专辑名称和艺人会发送到 musicbrainz.org。请选取匹配的版本：其标题将填入表格，在点按“存储”之前不会写入任何内容。",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "要准备的存储卡、U 盘或文件夹。TuneMender 会修正并补全它。",
-  "The collection — optional": "收藏 — 可选",
   "The cover or the duration changed": "封面或时长发生了变化",
   "The cover read back does not match": "回读的封面不匹配",
-  "The drive": "存储设备",
   "The drive holds nothing but music.": "存储设备上只有音乐。",
   "The duration or the sample rate changed": "时长或采样率发生了变化",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "正在拷贝的文件完成后，发送即停止。已在驱动器上的内容会保留。",
@@ -716,7 +712,6 @@
   "Year": "年份",
   "Year, newest first": "年份，从新到旧",
   "Your music collection, on the Mac or on a network volume. It is only read.": "您的音乐收藏，位于 Mac 或网络宗卷上。只会读取，不会修改。",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "您在 Mac 或网络宗卷上的音乐，可从中发送专辑。仅会读取，绝不会修改。",
   "about %@ min": "约 %@ 分钟",
   "address or website, optional": "地址或网站，可选",
   "album": "专辑",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "此处勾选的是播放设备能读取的格式，其余的会变成 MP3。如果不确定，只保留 MP3 即可：它在任何地方都能播放。",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "该配置将从列表中移除。使用过它的存储设备会按原样拷贝，直到选择了其他配置。",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "无法读取的格式会在传到存储设备的途中转为 MP3，并在设备上被指出。",
-  "What will play this drive?": "用什么来播放这个存储设备？"
+  "What will play this drive?": "用什么来播放这个存储设备？",
+  "Play it. Mix it. Watch it. Take it anywhere.": "聆听。混音。观看。随身带走。",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "您 Mac 上的音乐：聆听它，用两个碟机混音，观看它随声舞动，再用存储卡或 U 盘带走。",
+  "Your music": "您的音乐",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "您的音乐所在的文件夹，位于 Mac 或网络宗卷上。仅会读取，绝不会修改。",
+  "A drive — optional": "存储设备 — 可选",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "用于随身带走专辑的 SD 卡、U 盘或便携播放器：原样复制，或按播放设备的需求准备好。"
  }
 }

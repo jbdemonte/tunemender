@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "ประเภทที่คาดจากอัลบั้มอื่นของศิลปิน คลิกเพื่อเปลี่ยน",
   "Genres": "ประเภท",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "ยังไม่ได้อ่านประเภทจากไฟล์ของคุณ “รีเฟรช” จะอ่านทั้งหมดอีกครั้งหนึ่งรอบ (ประมาณสิบนาทีสำหรับ 12,000 ไฟล์บนที่แชร์เครือข่าย)",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "เตรียมเพลงในการ์ด SD หรือไดรฟ์ USB ให้พร้อมสำหรับรถยนต์: ปก แท็ก และการแปลง",
   "Go back to the files' genre": "กลับไปใช้ประเภทของไฟล์",
   "Grouping changed": "เปลี่ยนการจัดกลุ่มแล้ว",
   "Hidden macOS files (._*, .DS_Store) — %@": "ไฟล์ที่ซ่อนของ macOS (._*, .DS_Store) — %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "อัลบั้มจะถูกลบออกจากไดรฟ์ พร้อมกับไฟล์อื่นในโฟลเดอร์ ไม่สามารถเลิกทำได้",
   "The album's name and artist are sent to musicbrainz.org.": "ชื่ออัลบั้มและศิลปินจะถูกส่งไปยัง musicbrainz.org",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "ชื่ออัลบั้มและศิลปินจะถูกส่งไปยัง musicbrainz.org เลือกฉบับที่ตรงกัน ชื่อเพลงของฉบับนั้นจะเติมลงในตาราง และจะไม่มีการเขียนสิ่งใดก่อน “บันทึก”",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "การ์ด แฟลชไดรฟ์ หรือโฟลเดอร์ที่จะเตรียม เป็นสิ่งที่ TuneMender แก้ไขและเติมให้สมบูรณ์",
-  "The collection — optional": "คอลเลกชัน — ไม่บังคับ",
   "The cover or the duration changed": "ปกหรือความยาวเปลี่ยนไป",
   "The cover read back does not match": "ปกที่อ่านกลับมาไม่ตรงกัน",
-  "The drive": "ไดรฟ์",
   "The drive holds nothing but music.": "ไดรฟ์มีแต่เพลงเท่านั้น",
   "The duration or the sample rate changed": "ความยาวหรืออัตราสุ่มตัวอย่างเปลี่ยนไป",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "ไฟล์ที่กำลังคัดลอกจะทำให้เสร็จก่อน แล้วการส่งจึงหยุด สิ่งที่อยู่ในไดรฟ์แล้วจะยังคงอยู่",
@@ -716,7 +712,6 @@
   "Year": "ปี",
   "Year, newest first": "ปี ใหม่สุดก่อน",
   "Your music collection, on the Mac or on a network volume. It is only read.": "คอลเลกชันเพลงของคุณ บน Mac หรือบนวอลุ่มเครือข่าย จะอ่านเท่านั้น",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "เพลงของคุณบน Mac หรือบนวอลุ่มเครือข่าย เพื่อใช้ส่งอัลบั้ม ระบบจะอ่านเท่านั้น ไม่มีการแก้ไข",
   "about %@ min": "ประมาณ %@ นาที",
   "address or website, optional": "ที่อยู่หรือเว็บไซต์ (ไม่บังคับ)",
   "album": "อัลบั้ม",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "รูปแบบที่ติ๊กไว้ที่นี่คือรูปแบบที่เครื่องเล่นอ่านได้ ส่วนที่เหลือจะกลายเป็น MP3 หากไม่แน่ใจ ให้เลือกเฉพาะ MP3: เล่นได้ทุกที่",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "โปรไฟล์จะหายไปจากรายการ ไดรฟ์ที่เคยใช้โปรไฟล์นี้จะถูกคัดลอกตามเดิม จนกว่าจะเลือกโปรไฟล์อื่น",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "รูปแบบที่อ่านไม่ได้จะถูกแปลงเป็น MP3 ระหว่างทางไปยังไดรฟ์ และถูกระบุไว้ที่นั่น",
-  "What will play this drive?": "จะใช้อะไรเล่นไดรฟ์นี้"
+  "What will play this drive?": "จะใช้อะไรเล่นไดรฟ์นี้",
+  "Play it. Mix it. Watch it. Take it anywhere.": "ฟัง มิกซ์ ชม พกไปได้ทุกที่",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "เพลงของคุณบน Mac: ฟัง มิกซ์บนสองเด็ค ชมภาพที่เคลื่อนไหวไปกับเสียง แล้วพกติดตัวไปในการ์ดหรือแฟลชไดรฟ์",
+  "Your music": "เพลงของคุณ",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "โฟลเดอร์ที่เก็บเพลงของคุณ บน Mac หรือบนวอลุ่มเครือข่าย ระบบจะอ่านเท่านั้น ไม่มีการแก้ไข",
+  "A drive — optional": "ไดรฟ์ — ไม่บังคับ",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "การ์ด SD, USB แฟลชไดรฟ์ หรือเครื่องเล่นพกพา สำหรับพกอัลบั้มติดตัว: คัดลอกตามต้นฉบับ หรือเตรียมให้เหมาะกับอุปกรณ์ที่จะเล่น"
  }
 }

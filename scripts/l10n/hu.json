@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Az előadó többi albumából kikövetkeztetett műfaj; kattintson a módosításhoz",
   "Genres": "Műfajok",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "A műfajokat még nem olvasta be a fájlokból. A „Frissítés” egyszer újraolvassa mindet (12 000 fájlnál kb. tíz perc hálózati megosztáson).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Egy SD-kártya vagy USB-meghajtó zenéjét készíti elő az autóhoz: borítók, címkék, átalakítások.",
   "Go back to the files' genre": "Vissza a fájlok műfajához",
   "Grouping changed": "Csoportosítás módosítva",
   "Hidden macOS files (._*, .DS_Store) — %@": "A macOS rejtett fájljai (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Az album törlődik a meghajtóról a mappájában lévő többi fájllal együtt. Ez nem vonható vissza.",
   "The album's name and artist are sent to musicbrainz.org.": "Az album neve és előadója elküldésre kerül a musicbrainz.org oldalra.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Az album neve és előadója elküldésre kerül a musicbrainz.org oldalra. Válassza ki az egyező kiadást: a címei kitöltik a táblázatot, és a „Mentés” előtt semmi sem íródik.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Az előkészítendő kártya, pendrive vagy mappa. A TuneMender ezt javítja és egészíti ki.",
-  "The collection — optional": "A gyűjtemény — nem kötelező",
   "The cover or the duration changed": "A borító vagy az időtartam megváltozott",
   "The cover read back does not match": "A visszaolvasott borító nem egyezik",
-  "The drive": "A meghajtó",
   "The drive holds nothing but music.": "A meghajtón csak zene van.",
   "The duration or the sample rate changed": "Az időtartam vagy a mintavételi frekvencia megváltozott",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Az éppen másolt fájl elkészül, majd a küldés leáll. Ami már a meghajtón van, ott marad.",
@@ -747,7 +743,6 @@
   "Year": "Év",
   "Year, newest first": "Év, a legújabbak előre",
   "Your music collection, on the Mac or on a network volume. It is only read.": "A zenegyűjteménye a Macen vagy egy hálózati köteten. Csak olvasásra használja a program.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "A Macen vagy hálózati köteten lévő zenéje, amelyből albumokat küldhet. Csak olvassa a program, soha nem módosítja.",
   "about %@ min": "kb. %@ perc",
   "address or website, optional": "cím vagy weboldal, nem kötelező",
   "album": "album",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Az itt bejelölt formátumokat olvassa a lejátszó; a többi MP3-má alakul. Ha nem tudja, hagyja csak az MP3-at: az mindenhol lejátszható.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "A profil kikerül a listából. Az a meghajtó, amely használta, változtatás nélkül kerül másolásra, amíg másikat nem választ.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Az olvashatatlan formátumok útközben MP3-má alakulnak a meghajtóra, és ott jelzi őket a program.",
-  "What will play this drive?": "Mivel fogják lejátszani ezt a meghajtót?"
+  "What will play this drive?": "Mivel fogják lejátszani ezt a meghajtót?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Hallgassa. Keverje. Nézze. Vigye mindenhová.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "A zenéje a Macen: hallgassa, keverje két decken, nézze, ahogy mozog, és vigye magával kártyán vagy pendrive-on.",
+  "Your music": "A zenéje",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Azok a mappák, ahol a zenéje van, a Macen vagy hálózati köteten. Csak olvassa a program, soha nem módosítja.",
+  "A drive — optional": "Meghajtó — nem kötelező",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-kártya, USB-meghajtó vagy hordozható lejátszó az albumok magával viteléhez: úgy másolva, ahogy vannak, vagy arra előkészítve, ami le fogja játszani őket."
  }
 }

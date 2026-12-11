@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Genre diperkirakan dari album lain milik artis; klik untuk mengubahnya",
   "Genres": "Genre",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Genre belum dibaca dari file Anda. “Segarkan” membacanya kembali sekali (sekitar sepuluh menit untuk 12.000 file di jaringan bersama).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Menyiapkan musik dari kartu SD atau drive USB untuk mobil: sampul, tag, konversi.",
   "Go back to the files' genre": "Kembali ke genre file",
   "Grouping changed": "Pengelompokan diubah",
   "Hidden macOS files (._*, .DS_Store) — %@": "File tersembunyi macOS (._*, .DS_Store) — %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Album dihapus dari drive, beserta file lain di foldernya. Tindakan ini tidak dapat dibatalkan.",
   "The album's name and artist are sent to musicbrainz.org.": "Nama album dan artis dikirim ke musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Nama album dan artis dikirim ke musicbrainz.org. Pilih edisi yang sesuai: judulnya mengisi tabel, dan tidak ada yang ditulis sebelum “Simpan”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Kartu, flash disk, atau folder yang akan disiapkan. Inilah yang diperbaiki dan dilengkapi TuneMender.",
-  "The collection — optional": "Koleksi — opsional",
   "The cover or the duration changed": "Sampul atau durasi berubah",
   "The cover read back does not match": "Sampul yang dibaca kembali tidak sesuai",
-  "The drive": "Drive",
   "The drive holds nothing but music.": "Drive hanya berisi musik.",
   "The duration or the sample rate changed": "Durasi atau frekuensi sampel berubah",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "File yang sedang disalin diselesaikan, lalu pengiriman berhenti. Yang sudah ada di drive tetap di sana.",
@@ -716,7 +712,6 @@
   "Year": "Tahun",
   "Year, newest first": "Tahun, terbaru dulu",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Koleksi musik Anda, di Mac atau di volume jaringan. Hanya dibaca.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Musik Anda di Mac atau di volume jaringan, tempat album dikirim. Hanya dibaca, tidak pernah diubah.",
   "about %@ min": "sekitar %@ mnt",
   "address or website, optional": "alamat atau situs web, opsional",
   "album": "album",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Format yang dicentang di sini adalah yang dibaca pemutar; sisanya menjadi MP3. Jika tidak tahu, biarkan MP3 saja: bisa diputar di mana-mana.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profil dihapus dari daftar. Drive yang memakainya disalin apa adanya, sampai profil lain dipilih.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Format yang tidak terbaca diubah menjadi MP3 dalam perjalanan ke drive, dan ditandai di sana.",
-  "What will play this drive?": "Apa yang akan memutar drive ini?"
+  "What will play this drive?": "Apa yang akan memutar drive ini?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Putar. Mix. Tonton. Bawa ke mana saja.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Musik Anda di Mac: putar, mix di dua deck, tonton geraknya, dan bawa bersama Anda dalam kartu atau flash disk.",
+  "Your music": "Musik Anda",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Folder tempat musik Anda berada, di Mac atau di volume jaringan. Hanya dibaca, tidak pernah diubah.",
+  "A drive — optional": "Sebuah drive — opsional",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Kartu SD, flash disk USB, atau pemutar portabel untuk membawa album: disalin apa adanya, atau disiapkan untuk perangkat yang akan memutarnya."
  }
 }

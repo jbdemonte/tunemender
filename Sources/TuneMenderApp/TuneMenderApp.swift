@@ -321,7 +321,7 @@ enum AboutCredits {
             NSAttributedString(string: string + "\n", attributes: [.font: font, .foregroundColor: colour, .paragraphStyle: centred])
         }
         let text = NSMutableAttributedString()
-        text.append(line("Fix your music. Enjoy the ride.", .systemFont(ofSize: 12), .secondaryLabelColor))
+        text.append(line(L("Play it. Mix it. Watch it. Take it anywhere."), .systemFont(ofSize: 12), .secondaryLabelColor))
         text.append(line(" ", .systemFont(ofSize: 4), .clear))
         text.append(line("Jean-Baptiste DEMONTE", .boldSystemFont(ofSize: 13), .labelColor))
         // The project as a concert: one person holds the baton, the agents play.
@@ -1494,12 +1494,15 @@ struct WelcomeView: View {
                 }
                 VStack(spacing: 6) {
                     Text("TuneMender").font(.system(size: 28, weight: .bold))
-                    Text("Fix your music. Enjoy the ride.").font(.title3.weight(.medium)).foregroundStyle(Color.brand)
-                    Text(L("Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions."))
-                        .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(L("Play it. Mix it. Watch it. Take it anywhere.")).font(.title3.weight(.medium)).foregroundStyle(Color.brand)
+                    Text(L("Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick."))
+                        .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 520)
                 }
                 VStack(spacing: 10) {
-                    step(1, L("The drive"), L("The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.")) {
+                    step(1, L("Your music"), L("The folders where your music is, on the Mac or on a network volume. It is only read, never modified.")) {
+                        Button { library.chooseNew() } label: { Label(L("Add music…"), systemImage: "music.note.house") }
+                    }
+                    step(2, L("A drive — optional"), L("An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.")) {
                         if model.volumes.isEmpty {
                             Label(L("Insert an SD card or a USB drive: it opens by itself."), systemImage: "arrow.down.to.line")
                                 .font(.callout).foregroundStyle(.secondary)
@@ -1521,9 +1524,6 @@ struct WelcomeView: View {
                             .buttonStyle(.plain)
                         }
                         Button { model.chooseFolder() } label: { Label(L("Open Folder…"), systemImage: "folder") }
-                    }
-                    step(2, L("The collection — optional"), L("Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.")) {
-                        Button { library.chooseNew() } label: { Label(L("Add music…"), systemImage: "music.note.house") }
                     }
                 }
                 .frame(width: 560)

@@ -477,7 +477,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Žánr odvozený z ostatních alb interpreta; kliknutím ho změníte",
   "Genres": "Žánry",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Žánry ještě nebyly z vašich souborů načteny. „Obnovit“ je jednou znovu načte všechny (asi deset minut pro 12 000 souborů na síťovém sdílení).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Připraví hudbu z karty SD nebo USB disku pro auto: obaly, tagy, převody.",
   "Go back to the files' genre": "Vrátit se k žánru souborů",
   "Grouping changed": "Seskupení změněno",
   "Hidden macOS files (._*, .DS_Store) — %@": "Skryté soubory macOS (._*, .DS_Store) — %@",
@@ -730,11 +729,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Album se z média smaže spolu s ostatními soubory ve své složce. Tuto akci nelze vrátit zpět.",
   "The album's name and artist are sent to musicbrainz.org.": "Název alba a interpret se odesílají na musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Název alba a interpret se odesílají na musicbrainz.org. Vyberte odpovídající vydání: jeho názvy vyplní tabulku a nic se nezapíše před kliknutím na „Uložit“.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Karta, flash disk nebo složka k přípravě. Právě ji TuneMender opravuje a doplňuje.",
-  "The collection — optional": "Sbírka — volitelná",
   "The cover or the duration changed": "Obal nebo délka se změnily",
   "The cover read back does not match": "Znovu načtený obal neodpovídá",
-  "The drive": "Médium",
   "The drive holds nothing but music.": "Médium neobsahuje nic než hudbu.",
   "The duration or the sample rate changed": "Délka nebo vzorkovací frekvence se změnila",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Právě kopírovaný soubor se dokončí, pak se odesílání zastaví. Co už je na disku, tam zůstane.",
@@ -809,7 +805,6 @@
   "Year": "Rok",
   "Year, newest first": "Rok, od nejnovějších",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Vaše hudební sbírka, na Macu nebo na síťovém svazku. Pouze se čte.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Vaše hudba v Macu nebo na síťovém svazku, odkud se posílají alba. Pouze se čte, nikdy se nemění.",
   "about %@ min": "asi %@ min",
   "address or website, optional": "adresa nebo web, volitelné",
   "album": "album",
@@ -1715,6 +1710,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Zaškrtnuté formáty jsou ty, které přehrávač čte; ostatní se změní na MP3. Pokud nevíte, nechte jen MP3: hraje všude.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profil zmizí ze seznamu. Médium, které ho používalo, se kopíruje beze změn, dokud se nezvolí jiný.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Nečtené formáty se cestou na médium změní na MP3 a jsou tam označeny.",
-  "What will play this drive?": "Co bude přehrávat toto médium?"
+  "What will play this drive?": "Co bude přehrávat toto médium?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Poslouchejte. Mixujte. Sledujte. Vezměte všude.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Vaše hudba v Macu: poslouchejte ji, mixujte ji na dvou deckách, sledujte, jak se hýbe, a berte ji s sebou na kartě nebo flashce.",
+  "Your music": "Vaše hudba",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Složky, kde je vaše hudba, v Macu nebo na síťovém svazku. Pouze se čte, nikdy se nemění.",
+  "A drive — optional": "Médium — volitelné",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Karta SD, USB disk nebo přenosný přehrávač, s nímž si odnesete alba: zkopírovaná tak, jak jsou, nebo připravená pro to, co je bude přehrávat."
  }
 }

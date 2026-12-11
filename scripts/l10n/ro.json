@@ -446,7 +446,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Gen dedus din celelalte albume ale artistului; faceți clic pentru a-l schimba",
   "Genres": "Genuri",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Genurile nu au fost încă citite din fișierele dvs. „Reîmprospătează” le citește pe toate o dată (aproximativ zece minute pentru 12 000 de fișiere de pe o resursă de rețea).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Pregătește muzica de pe un card SD sau un stick USB pentru mașină: coperți, etichete, conversii.",
   "Go back to the files' genre": "Revino la genul din fișiere",
   "Grouping changed": "Grupare modificată",
   "Hidden macOS files (._*, .DS_Store) — %@": "Fișiere ascunse macOS (._*, .DS_Store) — %@",
@@ -699,11 +698,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Albumul este șters de pe unitate, împreună cu celelalte fișiere din folderul său. Această acțiune nu poate fi anulată.",
   "The album's name and artist are sent to musicbrainz.org.": "Numele albumului și al artistului sunt trimise la musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Numele albumului și al artistului sunt trimise la musicbrainz.org. Alegeți ediția potrivită: titlurile sale completează tabelul, iar nimic nu se scrie înainte de „Salvează”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Cardul, stickul sau folderul de pregătit. Pe acesta îl corectează și îl completează TuneMender.",
-  "The collection — optional": "Colecția — opțională",
   "The cover or the duration changed": "Coperta sau durata s-a schimbat",
   "The cover read back does not match": "Coperta citită din nou nu corespunde",
-  "The drive": "Unitatea",
   "The drive holds nothing but music.": "Unitatea nu conține decât muzică.",
   "The duration or the sample rate changed": "Durata sau frecvența de eșantionare s-a schimbat",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Fișierul în curs de copiere este terminat, apoi trimiterea se oprește. Ce este deja pe unitate rămâne acolo.",
@@ -778,7 +774,6 @@
   "Year": "An",
   "Year, newest first": "An, cele mai recente primele",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Colecția dvs. de muzică, pe Mac sau pe un volum de rețea. Este doar citită.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Muzica dvs. de pe Mac sau de pe un volum de rețea, de unde trimiteți albume. Este doar citită, niciodată modificată.",
   "about %@ min": "aproximativ %@ min",
   "address or website, optional": "adresă sau site web, opțional",
   "album": "album",
@@ -1684,6 +1679,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Formatele bifate aici sunt cele pe care playerul le citește; celelalte devin MP3. Dacă nu știți, păstrați doar MP3: merge peste tot.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profilul dispare din listă. O unitate care îl folosea este copiată așa cum este, până când se alege altul.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Formatele necitite devin MP3 pe drumul spre unitate și sunt semnalate acolo.",
-  "What will play this drive?": "Ce va reda această unitate?"
+  "What will play this drive?": "Ce va reda această unitate?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Ascultați. Mixați. Priviți. Luați-o oriunde.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Muzica dvs. pe Mac: ascultați-o, mixați-o pe două deckuri, priviți-o mișcându-se și luați-o cu dvs. pe un card sau pe un stick.",
+  "Your music": "Muzica dvs.",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Folderele în care se află muzica dvs., pe Mac sau pe un volum de rețea. Este doar citită, niciodată modificată.",
+  "A drive — optional": "O unitate — opțională",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Un card SD, un stick USB sau un player portabil pentru a lua albume cu dvs.: copiate așa cum sunt sau pregătite pentru ceea ce le va reda."
  }
 }

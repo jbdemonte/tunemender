@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "アーティストの他のアルバムから推定したジャンルです。クリックして変更できます",
   "Genres": "ジャンル",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "ファイルのジャンルはまだ読み込まれていません。「更新」を実行すると、すべて一度に読み込み直します(ネットワーク共有上の12,000ファイルで約10分)。",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "SDカードやUSBメモリの音楽を、アートワーク、タグ、変換など車で使える状態に整えます。",
   "Go back to the files' genre": "ファイルのジャンルに戻す",
   "Grouping changed": "グループ分けを変更しました",
   "Hidden macOS files (._*, .DS_Store) — %@": "macOSの隠しファイル(._*、.DS_Store) — %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "アルバムは、同じフォルダ内の他のファイルとともにドライブから消去されます。この操作は取り消せません。",
   "The album's name and artist are sent to musicbrainz.org.": "アルバム名とアーティストがmusicbrainz.orgに送信されます。",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "アルバム名とアーティストがmusicbrainz.orgに送信されます。一致するエディションを選択してください。そのタイトルが表に入力され、「保存」をクリックするまで何も書き込まれません。",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "準備するカード、USBメモリ、またはフォルダ。TuneMenderが修正と補完を行う対象です。",
-  "The collection — optional": "コレクション — 任意",
   "The cover or the duration changed": "アートワークまたは長さが変更されました",
   "The cover read back does not match": "読み戻したアートワークが一致しません",
-  "The drive": "ドライブ",
   "The drive holds nothing but music.": "ドライブには音楽しかありません。",
   "The duration or the sample rate changed": "長さまたはサンプルレートが変更されました",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "コピー中のファイルを完了してから送信を停止します。すでにドライブにあるものは残ります。",
@@ -716,7 +712,6 @@
   "Year": "年",
   "Year, newest first": "年順(新しいものから)",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Mac上またはネットワークボリューム上の音楽コレクションです。読み取りのみ行われます。",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Macまたはネットワークボリューム上の音楽で、アルバムの送信元になります。読み取りのみで、変更されることはありません。",
   "about %@ min": "約%@分",
   "address or website, optional": "アドレスまたはWebサイト(任意)",
   "album": "アルバム",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "ここでチェックした形式がプレーヤーで読める形式で、それ以外はMP3になります。わからない場合はMP3だけにしてください。どこでも再生できます。",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "プロファイルは一覧から外れます。それを使っていたドライブは、別のプロファイルを選ぶまでそのままコピーされます。",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "読めない形式は、ドライブへ送る途中でMP3に変換され、ドライブ上で検出されます。",
-  "What will play this drive?": "このドライブは何で再生しますか？"
+  "What will play this drive?": "このドライブは何で再生しますか？",
+  "Play it. Mix it. Watch it. Take it anywhere.": "聴く。ミックスする。見る。どこへでも。",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Macの中の音楽を、聴いて、2台のデッキでミックスして、動きを見て、カードやスティックで持ち出せます。",
+  "Your music": "あなたの音楽",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "音楽があるフォルダ（Macまたはネットワークボリューム上）。読み取りのみで、変更されることはありません。",
+  "A drive — optional": "ドライブ — 任意",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "アルバムを持ち出すためのSDカード、USBメモリ、ポータブルプレーヤー。そのままコピーすることも、再生する機器に合わせて準備することもできます。"
  }
 }

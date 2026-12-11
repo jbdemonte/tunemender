@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Είδος που προκύπτει από τα άλλα άλμπουμ του καλλιτέχνη· κάντε κλικ για να το αλλάξετε",
   "Genres": "Είδη",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Τα είδη δεν έχουν διαβαστεί ακόμη από τα αρχεία σας. Η «Ανανέωση» τα διαβάζει όλα ξανά μία φορά (περίπου δέκα λεπτά για 12.000 αρχεία σε κοινόχρηστο δικτύου).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Προετοιμάζει τη μουσική μιας κάρτας SD ή μονάδας USB για το αυτοκίνητο: εξώφυλλα, ετικέτες, μετατροπές.",
   "Go back to the files' genre": "Επιστροφή στο είδος των αρχείων",
   "Grouping changed": "Η ομαδοποίηση άλλαξε",
   "Hidden macOS files (._*, .DS_Store) — %@": "Κρυφά αρχεία του macOS (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Το άλμπουμ διαγράφεται από τη μονάδα, μαζί με τα άλλα αρχεία του φακέλου του. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
   "The album's name and artist are sent to musicbrainz.org.": "Το όνομα του άλμπουμ και του καλλιτέχνη αποστέλλονται στο musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Το όνομα του άλμπουμ και του καλλιτέχνη αποστέλλονται στο musicbrainz.org. Επιλέξτε την έκδοση που ταιριάζει: οι τίτλοι της συμπληρώνουν τον πίνακα και τίποτα δεν γράφεται πριν πατήσετε «Αποθήκευση».",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Η κάρτα, το στικάκι ή ο φάκελος προς προετοιμασία. Αυτό διορθώνει και συμπληρώνει το TuneMender.",
-  "The collection — optional": "Η συλλογή — προαιρετική",
   "The cover or the duration changed": "Το εξώφυλλο ή η διάρκεια άλλαξε",
   "The cover read back does not match": "Το εξώφυλλο που διαβάστηκε ξανά δεν ταιριάζει",
-  "The drive": "Η μονάδα",
   "The drive holds nothing but music.": "Η μονάδα περιέχει μόνο μουσική.",
   "The duration or the sample rate changed": "Η διάρκεια ή η συχνότητα δειγματοληψίας άλλαξε",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Το αρχείο που αντιγράφεται ολοκληρώνεται και μετά η αποστολή σταματά. Ό,τι βρίσκεται ήδη στη μονάδα παραμένει.",
@@ -747,7 +743,6 @@
   "Year": "Έτος",
   "Year, newest first": "Έτος, τα πιο πρόσφατα πρώτα",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Η μουσική σας συλλογή, στο Mac ή σε έναν τόμο δικτύου. Μόνο διαβάζεται.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Η μουσική σας στο Mac ή σε δικτυακό τόμο, από όπου στέλνετε άλμπουμ. Μόνο διαβάζεται, ποτέ δεν τροποποιείται.",
   "about %@ min": "περίπου %@ λεπτά",
   "address or website, optional": "διεύθυνση ή ιστότοπος, προαιρετικό",
   "album": "άλμπουμ",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Οι μορφές που τσεκάρετε εδώ είναι αυτές που διαβάζει η συσκευή· οι υπόλοιπες γίνονται MP3. Αν δεν ξέρετε, κρατήστε μόνο το MP3: παίζει παντού.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Το προφίλ φεύγει από τη λίστα. Μια μονάδα που το χρησιμοποιούσε αντιγράφεται όπως είναι, μέχρι να επιλεγεί άλλο.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Οι μορφές που δεν διαβάζονται γίνονται MP3 καθ’ οδόν προς τη μονάδα και επισημαίνονται εκεί.",
-  "What will play this drive?": "Με τι θα παίζει αυτή η μονάδα;"
+  "What will play this drive?": "Με τι θα παίζει αυτή η μονάδα;",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Ακούστε. Μιξάρετε. Δείτε. Πάρτε το παντού.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Η μουσική σας στο Mac: ακούστε την, μιξάρετέ την σε δύο deck, δείτε την να κινείται και πάρτε την μαζί σας σε κάρτα ή σε στικάκι.",
+  "Your music": "Η μουσική σας",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Οι φάκελοι όπου βρίσκεται η μουσική σας, στο Mac ή σε δικτυακό τόμο. Μόνο διαβάζεται, ποτέ δεν τροποποιείται.",
+  "A drive — optional": "Μια μονάδα — προαιρετική",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Μια κάρτα SD, μια μονάδα USB ή μια φορητή συσκευή για να πάρετε άλμπουμ μαζί σας: αντιγραμμένα ως έχουν ή προετοιμασμένα για αυτό που θα τα παίξει."
  }
 }

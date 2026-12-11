@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Thể loại được suy ra từ các album khác của nghệ sĩ; nhấp để thay đổi",
   "Genres": "Thể loại",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Thể loại chưa được đọc từ các tệp của bạn. “Làm mới” sẽ đọc lại tất cả một lần (khoảng mười phút cho 12.000 tệp trên chia sẻ mạng).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Chuẩn bị nhạc trên thẻ SD hoặc ổ USB để dùng trên ô tô: ảnh bìa, tag, chuyển đổi.",
   "Go back to the files' genre": "Quay lại thể loại của các tệp",
   "Grouping changed": "Đã đổi cách nhóm",
   "Hidden macOS files (._*, .DS_Store) — %@": "Tệp ẩn của macOS (._*, .DS_Store) — %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Album sẽ bị xóa khỏi ổ đĩa, cùng với các tệp khác trong thư mục của nó. Không thể hoàn tác thao tác này.",
   "The album's name and artist are sent to musicbrainz.org.": "Tên album và nghệ sĩ được gửi đến musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Tên album và nghệ sĩ được gửi đến musicbrainz.org. Hãy chọn phiên bản khớp: các tên bài hát của nó sẽ điền vào bảng, và không có gì được ghi trước khi chọn “Lưu”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Thẻ, USB hoặc thư mục cần chuẩn bị. TuneMender sẽ sửa và bổ sung nội dung của nó.",
-  "The collection — optional": "Bộ sưu tập — không bắt buộc",
   "The cover or the duration changed": "Ảnh bìa hoặc thời lượng đã thay đổi",
   "The cover read back does not match": "Ảnh bìa đọc lại không khớp",
-  "The drive": "Ổ đĩa",
   "The drive holds nothing but music.": "Ổ đĩa chỉ chứa toàn nhạc.",
   "The duration or the sample rate changed": "Thời lượng hoặc tần số lấy mẫu đã thay đổi",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Tệp đang sao chép sẽ được hoàn tất, rồi việc gửi dừng lại. Những gì đã có trên ổ đĩa vẫn ở đó.",
@@ -716,7 +712,6 @@
   "Year": "Năm",
   "Year, newest first": "Năm, mới nhất trước",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Bộ sưu tập nhạc của bạn, trên máy Mac hoặc trên ổ đĩa mạng. Nó chỉ được đọc.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Nhạc của bạn trên máy Mac hoặc trên ổ mạng, để gửi album đi. Chỉ được đọc, không bao giờ bị sửa.",
   "about %@ min": "khoảng %@ phút",
   "address or website, optional": "địa chỉ hoặc trang web, tùy chọn",
   "album": "album",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Các định dạng được đánh dấu ở đây là những định dạng trình phát đọc được; các định dạng còn lại sẽ thành MP3. Nếu không biết, hãy chỉ giữ MP3: nó phát được ở mọi nơi.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Hồ sơ sẽ bị gỡ khỏi danh sách. Ổ đĩa đã dùng hồ sơ đó sẽ được sao chép nguyên trạng, cho đến khi chọn hồ sơ khác.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Các định dạng không đọc được sẽ thành MP3 trên đường đến ổ đĩa, và được chỉ ra ở đó.",
-  "What will play this drive?": "Ổ đĩa này sẽ được phát bằng gì?"
+  "What will play this drive?": "Ổ đĩa này sẽ được phát bằng gì?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Nghe. Phối. Ngắm. Mang đi khắp nơi.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Nhạc của bạn trên máy Mac: nghe, phối trên hai deck, ngắm nhạc chuyển động, rồi mang theo trên thẻ hoặc USB.",
+  "Your music": "Nhạc của bạn",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Các thư mục chứa nhạc của bạn, trên máy Mac hoặc trên ổ mạng. Chỉ được đọc, không bao giờ bị sửa.",
+  "A drive — optional": "Một ổ đĩa — không bắt buộc",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Thẻ SD, ổ USB hoặc máy nghe nhạc di động để mang album theo: sao chép nguyên trạng, hoặc chuẩn bị cho thiết bị sẽ phát chúng."
  }
 }

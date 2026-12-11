@@ -384,7 +384,6 @@
   "Genre inferred from the artist's other albums; click to change it": "아티스트의 다른 앨범에서 추정한 장르입니다. 클릭하여 변경하십시오",
   "Genres": "장르",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "장르를 아직 파일에서 읽지 않았습니다. “새로 고침”을 누르면 한 번 모두 다시 읽습니다 (네트워크 공유의 파일 12,000개 기준 약 10분).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "SD 카드나 USB 드라이브의 음악을 차량용으로 준비합니다: 커버, 태그, 변환.",
   "Go back to the files' genre": "파일의 장르로 되돌리기",
   "Grouping changed": "그룹 변경됨",
   "Hidden macOS files (._*, .DS_Store) — %@": "macOS 숨김 파일 (._*, .DS_Store) — %@",
@@ -637,11 +636,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "앨범이 폴더의 다른 파일과 함께 드라이브에서 지워집니다. 이 동작은 되돌릴 수 없습니다.",
   "The album's name and artist are sent to musicbrainz.org.": "앨범 이름과 아티스트가 musicbrainz.org로 전송됩니다.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "앨범 이름과 아티스트가 musicbrainz.org로 전송됩니다. 일치하는 에디션을 선택하십시오. 해당 제목이 표를 채우며, “저장”을 누르기 전에는 아무것도 기록되지 않습니다.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "준비할 카드, USB 메모리 또는 폴더입니다. TuneMender가 수정하고 보완하는 대상입니다.",
-  "The collection — optional": "컬렉션 — 선택 사항",
   "The cover or the duration changed": "커버 또는 길이가 변경됨",
   "The cover read back does not match": "다시 읽은 커버가 일치하지 않음",
-  "The drive": "드라이브",
   "The drive holds nothing but music.": "드라이브에 음악만 들어 있습니다.",
   "The duration or the sample rate changed": "길이 또는 샘플링 레이트가 변경됨",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "복사 중인 파일을 마친 다음 보내기가 중지됩니다. 이미 드라이브에 있는 것은 그대로 남습니다.",
@@ -716,7 +712,6 @@
   "Year": "연도",
   "Year, newest first": "연도순 (최신 먼저)",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Mac 또는 네트워크 볼륨에 있는 음악 컬렉션입니다. 읽기만 합니다.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Mac 또는 네트워크 볼륨에 있는 음악으로, 앨범을 보낼 원본입니다. 읽기만 하며 수정되지 않습니다.",
   "about %@ min": "약 %@분",
   "address or website, optional": "주소 또는 웹사이트 (선택 사항)",
   "album": "앨범",
@@ -1622,6 +1617,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "여기서 체크한 형식은 플레이어가 읽을 수 있는 형식이고, 나머지는 MP3로 바뀝니다. 잘 모르겠다면 MP3만 두세요. 어디서나 재생됩니다.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "프로필이 목록에서 사라집니다. 그 프로필을 쓰던 드라이브는 다른 프로필을 고를 때까지 그대로 복사됩니다.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "읽을 수 없는 형식은 드라이브로 보내는 도중 MP3로 바뀌며, 드라이브에서 표시됩니다.",
-  "What will play this drive?": "이 드라이브는 무엇으로 재생하나요?"
+  "What will play this drive?": "이 드라이브는 무엇으로 재생하나요?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "듣고. 믹스하고. 보고. 어디든 가져가세요.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Mac 속 음악을 듣고, 두 대의 덱으로 믹스하고, 움직이는 모습을 보고, 카드나 스틱에 담아 가져가세요.",
+  "Your music": "내 음악",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "음악이 있는 폴더입니다(Mac 또는 네트워크 볼륨). 읽기만 하며 수정되지 않습니다.",
+  "A drive — optional": "드라이브 — 선택 사항",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "앨범을 가져갈 SD 카드, USB 스틱 또는 휴대용 플레이어: 그대로 복사하거나, 재생할 기기에 맞게 준비합니다."
  }
 }

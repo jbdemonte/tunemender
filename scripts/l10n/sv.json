@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Genre härledd från artistens andra album; klicka för att ändra den",
   "Genres": "Genrer",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Genrerna har ännu inte lästs från dina filer. ”Uppdatera” läser om dem alla en gång (cirka tio minuter för 12 000 filer på en nätverksdelning).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Gör musiken på ett SD-kort eller ett USB-minne redo för bilen: omslag, taggar, konverteringar.",
   "Go back to the files' genre": "Gå tillbaka till filernas genre",
   "Grouping changed": "Gruppering ändrad",
   "Hidden macOS files (._*, .DS_Store) — %@": "Dolda macOS-filer (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Albumet raderas från minnet, tillsammans med de andra filerna i dess mapp. Det går inte att ångra.",
   "The album's name and artist are sent to musicbrainz.org.": "Albumets namn och artist skickas till musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Albumets namn och artist skickas till musicbrainz.org. Välj den utgåva som stämmer: dess titlar fyller tabellen, och inget skrivs före ”Spara”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Kortet, USB-minnet eller mappen som ska förberedas. Det är detta som TuneMender rättar och kompletterar.",
-  "The collection — optional": "Samlingen — valfri",
   "The cover or the duration changed": "Omslaget eller längden ändrades",
   "The cover read back does not match": "Det inlästa omslaget stämmer inte",
-  "The drive": "Minnet",
   "The drive holds nothing but music.": "Minnet innehåller bara musik.",
   "The duration or the sample rate changed": "Längden eller samplingsfrekvensen ändrades",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Filen som kopieras görs klar, sedan stoppas sändningen. Det som redan finns på enheten ligger kvar.",
@@ -747,7 +743,6 @@
   "Year": "År",
   "Year, newest first": "År, nyaste först",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Din musiksamling, på datorn eller på en nätverksvolym. Den bara läses.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Din musik på Mac eller på en nätverksvolym, att skicka album från. Den läses bara, aldrig ändras.",
   "about %@ min": "cirka %@ min",
   "address or website, optional": "adress eller webbplats, valfritt",
   "album": "album",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "De format som är ikryssade här är de som spelaren läser; de andra blir MP3. Om du inte vet, behåll bara MP3: det spelas överallt.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profilen försvinner från listan. En enhet som använde den kopieras som den är, tills en annan väljs.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Format som inte läses blir MP3 på väg till enheten och pekas ut där.",
-  "What will play this drive?": "Vad ska spela upp den här enheten?"
+  "What will play this drive?": "Vad ska spela upp den här enheten?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Spela. Mixa. Se. Ta med överallt.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Din musik på din Mac: lyssna på den, mixa den på två däck, se den röra sig och ta med den på ett kort eller ett minne.",
+  "Your music": "Din musik",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Mapparna där din musik finns, på Mac eller på en nätverksvolym. Den läses bara, aldrig ändras.",
+  "A drive — optional": "Ett minne — valfritt",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Ett SD-kort, ett USB-minne eller en bärbar spelare för att ta med album: kopierade som de är, eller förberedda för det som ska spela upp dem."
  }
 }

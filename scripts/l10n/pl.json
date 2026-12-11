@@ -477,7 +477,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Gatunek wywnioskowany z pozostałych albumów wykonawcy; kliknij, aby go zmienić",
   "Genres": "Gatunki",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Gatunki nie zostały jeszcze odczytane z Twoich plików. „Odśwież” odczyta je wszystkie jeszcze raz (około dziesięciu minut dla 12 000 plików w udziale sieciowym).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Przygotowuje muzykę z karty SD lub pamięci USB dla samochodu: okładki, tagi, konwersje.",
   "Go back to the files' genre": "Wróć do gatunku z plików",
   "Grouping changed": "Grupowanie zmienione",
   "Hidden macOS files (._*, .DS_Store) — %@": "Ukryte pliki macOS (._*, .DS_Store) — %@",
@@ -730,11 +729,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Album zostanie usunięty z nośnika razem z pozostałymi plikami w jego folderze. Tej operacji nie można cofnąć.",
   "The album's name and artist are sent to musicbrainz.org.": "Nazwa i wykonawca albumu są wysyłane do musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Nazwa i wykonawca albumu są wysyłane do musicbrainz.org. Wybierz pasujące wydanie: jego tytuły wypełnią tabelę, a nic nie zostanie zapisane przed kliknięciem „Zapisz”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Karta, pendrive lub folder do przygotowania. To jego TuneMender poprawia i uzupełnia.",
-  "The collection — optional": "Kolekcja — opcjonalnie",
   "The cover or the duration changed": "Okładka lub czas trwania uległy zmianie",
   "The cover read back does not match": "Ponownie odczytana okładka nie zgadza się",
-  "The drive": "Nośnik",
   "The drive holds nothing but music.": "Na nośniku jest tylko muzyka.",
   "The duration or the sample rate changed": "Czas trwania lub częstotliwość próbkowania uległy zmianie",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Kopiowany plik zostanie dokończony, potem wysyłanie się zatrzyma. To, co już jest na nośniku, pozostaje.",
@@ -809,7 +805,6 @@
   "Year": "Rok",
   "Year, newest first": "Rok, od najnowszych",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Twoja kolekcja muzyki, na Macu lub w woluminie sieciowym. Jest tylko odczytywana.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Twoja muzyka na Macu lub na woluminie sieciowym, z której wysyłasz albumy. Jest tylko odczytywana, nigdy modyfikowana.",
   "about %@ min": "około %@ min",
   "address or website, optional": "adres lub strona internetowa, opcjonalnie",
   "album": "album",
@@ -1715,6 +1710,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Zaznaczone tu formaty to te, które odtwarzacz odczytuje; pozostałe zamieniają się na MP3. Jeśli nie wiesz, zostaw samo MP3: gra wszędzie.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Profil znika z listy. Nośnik, który go używał, jest kopiowany bez zmian, dopóki nie zostanie wybrany inny.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Nieodczytywane formaty zamieniają się na MP3 w drodze na nośnik i są tam wskazywane.",
-  "What will play this drive?": "Co będzie odtwarzać ten nośnik?"
+  "What will play this drive?": "Co będzie odtwarzać ten nośnik?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Słuchaj. Miksuj. Oglądaj. Zabierz wszędzie.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Twoja muzyka na Macu: słuchaj jej, miksuj na dwóch deckach, oglądaj, jak się porusza, i zabierz ją ze sobą na karcie lub pendrivie.",
+  "Your music": "Twoja muzyka",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Foldery, w których jest Twoja muzyka, na Macu lub na woluminie sieciowym. Jest tylko odczytywana, nigdy modyfikowana.",
+  "A drive — optional": "Nośnik — opcjonalnie",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Karta SD, pamięć USB lub przenośny odtwarzacz, by zabrać albumy ze sobą: skopiowane bez zmian albo przygotowane pod to, co je odtworzy."
  }
 }

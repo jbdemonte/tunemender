@@ -415,7 +415,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Genre afgeleid van de andere albums van de artiest; klik om het te wijzigen",
   "Genres": "Genres",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "De genres zijn nog niet uit uw bestanden gelezen. “Vernieuw” leest ze eenmalig opnieuw in (ongeveer tien minuten voor 12.000 bestanden op een netwerkvolume).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Maakt de muziek van een SD-kaart of USB-stick klaar voor de auto: hoezen, tags, conversies.",
   "Go back to the files' genre": "Ga terug naar het genre van de bestanden",
   "Grouping changed": "Groepering gewijzigd",
   "Hidden macOS files (._*, .DS_Store) — %@": "Verborgen macOS-bestanden (._*, .DS_Store) — %@",
@@ -668,11 +667,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Het album wordt van de schijf gewist, samen met de andere bestanden in de map. Dit kan niet ongedaan worden gemaakt.",
   "The album's name and artist are sent to musicbrainz.org.": "De naam en de artiest van het album worden naar musicbrainz.org verstuurd.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "De naam en de artiest van het album worden naar musicbrainz.org verstuurd. Kies de overeenkomstige uitgave: de titels ervan vullen de tabel en er wordt niets geschreven vóór “Bewaar”.",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "De kaart, de stick of de map om voor te bereiden. Dit is wat TuneMender corrigeert en aanvult.",
-  "The collection — optional": "De collectie — optioneel",
   "The cover or the duration changed": "De hoes of de duur is gewijzigd",
   "The cover read back does not match": "De teruggelezen hoes komt niet overeen",
-  "The drive": "De schijf",
   "The drive holds nothing but music.": "De schijf bevat alleen muziek.",
   "The duration or the sample rate changed": "De duur of de samplefrequentie is gewijzigd",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Het bestand dat wordt gekopieerd wordt afgemaakt, daarna stopt het verzenden. Wat al op de schijf staat, blijft staan.",
@@ -747,7 +743,6 @@
   "Year": "Jaar",
   "Year, newest first": "Jaar, nieuwste eerst",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Uw muziekcollectie, op de Mac of op een netwerkvolume. Ze wordt alleen gelezen.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Uw muziek op de Mac of op een netwerkvolume, om albums vanuit te versturen. Ze wordt alleen gelezen, nooit gewijzigd.",
   "about %@ min": "ongeveer %@ min",
   "address or website, optional": "adres of website, optioneel",
   "album": "album",
@@ -1653,6 +1648,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "De formaten die hier zijn aangevinkt, leest de speler; de andere worden mp3. Als u het niet weet, kies dan alleen mp3: dat speelt overal.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Het profiel verdwijnt uit de lijst. Een schijf die het gebruikte, wordt gekopieerd zoals hij is, tot er een ander profiel is gekozen.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Niet gelezen formaten worden onderweg naar de schijf mp3 en worden daar aangegeven.",
-  "What will play this drive?": "Wat gaat deze schijf afspelen?"
+  "What will play this drive?": "Wat gaat deze schijf afspelen?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Luister. Mix. Kijk. Neem overal mee.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Uw muziek op uw Mac: luister ernaar, mix ze op twee decks, zie ze bewegen en neem ze mee op een kaart of een stick.",
+  "Your music": "Uw muziek",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "De mappen waarin uw muziek staat, op de Mac of op een netwerkvolume. Ze wordt alleen gelezen, nooit gewijzigd.",
+  "A drive — optional": "Een schijf — optioneel",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Een SD-kaart, een USB-stick of een draagbare speler om albums mee te nemen: gekopieerd zoals ze zijn, of aangepast aan wat ze gaat afspelen."
  }
 }

@@ -477,7 +477,6 @@
   "Genre inferred from the artist's other albums; click to change it": "Жанр визначено за іншими альбомами виконавця; натисніть, щоб змінити",
   "Genres": "Жанри",
   "Genres have not been read from your files yet. “Refresh” reads them all again once (about ten minutes for 12,000 files on a network share).": "Жанри ще не прочитано з ваших файлів. «Оновити» прочитає їх усі ще раз (близько десяти хвилин для 12 000 файлів на мережевому ресурсі).",
-  "Gets the music of an SD card or USB drive ready for the car: covers, tags, conversions.": "Готує музику з SD-картки або USB-накопичувача для автомобіля: обкладинки, теги, конвертація.",
   "Go back to the files' genre": "Повернутися до жанру файлів",
   "Grouping changed": "Групування змінено",
   "Hidden macOS files (._*, .DS_Store) — %@": "Приховані файли macOS (._*, .DS_Store) — %@",
@@ -730,11 +729,8 @@
   "The album is erased from the drive, along with the other files in its folder. This cannot be undone.": "Альбом стирається з накопичувача разом з іншими файлами в його папці. Скасувати це неможливо.",
   "The album's name and artist are sent to musicbrainz.org.": "Назва й виконавець альбому надсилаються до musicbrainz.org.",
   "The album's name and artist are sent to musicbrainz.org. Choose the matching edition: its titles fill the table, and nothing is written before “Save”.": "Назва й виконавець альбому надсилаються до musicbrainz.org. Виберіть відповідне видання: його назви заповнять таблицю, і нічого не буде записано до натискання «Зберегти».",
-  "The card, the stick or the folder to prepare. This is what TuneMender fixes and completes.": "Картка, флешка або папка для підготовки. Саме її TuneMender виправляє й доповнює.",
-  "The collection — optional": "Колекція — необов’язково",
   "The cover or the duration changed": "Обкладинка або тривалість змінилися",
   "The cover read back does not match": "Прочитана назад обкладинка не збігається",
-  "The drive": "Накопичувач",
   "The drive holds nothing but music.": "На накопичувачі лише музика.",
   "The duration or the sample rate changed": "Тривалість або частота дискретизації змінилися",
   "The file being copied is finished, then sending stops. What is already on the drive stays there.": "Файл, що копіюється, буде завершено, потім надсилання зупиниться. Те, що вже на носії, залишиться.",
@@ -809,7 +805,6 @@
   "Year": "Рік",
   "Year, newest first": "Рік, спершу найновіші",
   "Your music collection, on the Mac or on a network volume. It is only read.": "Ваша музична колекція на Mac або на мережевому томі. Вона лише читається.",
-  "Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.": "Ваша музика на Mac або на мережевому томі, звідки надсилаються альбоми. Її лише читають, ніколи не змінюють.",
   "about %@ min": "приблизно %@ хв",
   "address or website, optional": "адреса або сайт, необов’язково",
   "album": "альбом",
@@ -1715,6 +1710,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "Позначені тут формати плеєр читає; решта стають MP3. Якщо не знаєте, залиште лише MP3: він грає всюди.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "Профіль зникає зі списку. Накопичувач, що його використовував, копіюється як є, доки не буде вибрано інший.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Нечитабельні формати дорогою на накопичувач перетворюються на MP3 і позначаються там.",
-  "What will play this drive?": "На чому гратиме цей накопичувач?"
+  "What will play this drive?": "На чому гратиме цей накопичувач?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Слухайте. Мікшуйте. Дивіться. Беріть із собою.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Ваша музика на Mac: слухайте її, мікшуйте на двох деках, дивіться, як вона рухається, і беріть із собою на картці чи флешці.",
+  "Your music": "Ваша музика",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Теки, де лежить ваша музика, на Mac або на мережевому томі. Її лише читають, ніколи не змінюють.",
+  "A drive — optional": "Накопичувач — необов’язково",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-картка, USB-флешка або портативний плеєр, щоб узяти альбоми із собою: скопійовані як є або підготовлені для того, що їх відтворюватиме."
  }
 }

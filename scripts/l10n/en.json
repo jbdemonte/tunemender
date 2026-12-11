@@ -659,6 +659,12 @@
   "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.": "The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere.",
   "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.": "The profile leaves the list. A drive that used it is copied as it is, until another is chosen.",
   "Unread formats become MP3 on the way to the drive, and are pointed out there.": "Unread formats become MP3 on the way to the drive, and are pointed out there.",
-  "What will play this drive?": "What will play this drive?"
+  "What will play this drive?": "What will play this drive?",
+  "Play it. Mix it. Watch it. Take it anywhere.": "Play it. Mix it. Watch it. Take it anywhere.",
+  "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.": "Your music on your Mac: listen to it, mix it on two decks, watch it move, and take it with you on a card or a stick.",
+  "Your music": "Your music",
+  "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.",
+  "A drive — optional": "A drive — optional",
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them."
  }
 }
