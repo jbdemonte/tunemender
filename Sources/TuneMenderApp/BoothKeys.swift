@@ -168,108 +168,138 @@ struct BoothKeys: View {
         }
     }
 
+    @State private var topic = BoothSheetKind.capturedTopic(.keys)
+
+    /// One command and its key. A click on the key waits for another; the arrow beside it, shown only once
+    /// the key was changed, gives the original back.
     private func row(_ title: String, _ action: Key, _ tint: Color) -> some View {
         let listening = keyboard.listening == action
         let name = Self.name(action, in: booth.keymap)
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
-                Text(title).font(.callout).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 2)
-                Button { keyboard.listen(for: action, booth) } label: {
-                    Text(name)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 6).frame(minWidth: 34).frame(height: 28)
-                        .background(tint.opacity(listening ? 0.4 : 0.2), in: Capsule())
-                        .overlay { Capsule().strokeBorder(tint.opacity(0.7)) }
+        let changed = booth.keymap.key(for: action) != BoothKeymap.factory.key(for: action)
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13, weight: .semibold, design: skin.design)).foregroundStyle(skin.text).lineLimit(1).minimumScaleFactor(0.75)
+                if listening {
+                    Text(keyboard.refusal ?? L("Press a key…")).font(.system(size: 11, design: skin.design)).foregroundStyle(keyboard.refusal == nil ? tint : Color.orange)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.plain)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel(title + " · " + name)
-                .accessibilityValue(listening ? L("Press a key…") : name)
-                Button { keyboard.reset(action, booth) } label: {
-                    Image(systemName: "arrow.counterclockwise").frame(width: 28, height: 28)
-                }
-                .buttonStyle(.borderless)
+            }
+            Spacer(minLength: 2)
+            Pad(symbol: "arrow.counterclockwise", tint: skin.text, width: 32, height: 30, fontSize: 11) { keyboard.reset(action, booth) }
                 .help(L("Restore default key"))
                 .accessibilityLabel(L("Restore default key") + " · " + title)
-                .disabled(booth.keymap.key(for: action) == BoothKeymap.factory.key(for: action))
-            }
-            if listening {
-                Text(keyboard.refusal ?? L("Press a key…")).font(.caption).foregroundStyle(skin.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                .opacity(changed ? 1 : 0)
+                .disabled(!changed)
+            Pad(label: listening ? "…" : name, tint: tint, lit: listening, height: 30, fontSize: 12.5) { keyboard.listen(for: action, booth) }
+                .frame(minWidth: 62).fixedSize()
+                .accessibilityLabel(title + " · " + name)
+                .accessibilityValue(listening ? L("Press a key…") : name)
         }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 40)
+        .background(skin.well, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .keyframeAnimator(initialValue: 0.0, trigger: keyboard.flashes[action, default: 0]) { content, opacity in
-            content.background(tint.opacity(opacity), in: RoundedRectangle(cornerRadius: 6))
+            content.overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.opacity(opacity)).allowsHitTesting(false) }
         } keyframes: { _ in
             LinearKeyframe(0.5, duration: 0.1)
             LinearKeyframe(0, duration: 0.35)
         }
     }
 
-    private func deck(_ side: Int) -> some View {
-        let a = side == 0, tint = skin.tint(side)
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(a ? L("Deck A") : L("Deck B")).font(.headline).foregroundStyle(tint)
-            row(L("Cue"), a ? .cueA : .cueB, tint)
-            row(L("Play or pause"), a ? .playA : .playB, tint)
-            row(L("Sync"), a ? .syncA : .syncB, tint)
-            row(L("Loop"), a ? .loopA : .loopB, tint)
-            row(L("Tap the tempo"), a ? .tapA : .tapB, tint)
-            row(L("Hold back"), a ? .slowA : .slowB, tint)
-            row(L("Push"), a ? .fastA : .fastB, tint)
-            row(L("Loop in"), a ? .loopInA : .loopInB, tint)
-            row(L("Loop out"), a ? .loopOutA : .loopOutB, tint)
-            row(L("Exit / Reloop"), a ? .loopExitA : .loopExitB, tint)
-            row(L("Jump back"), a ? .jumpBackA : .jumpBackB, tint)
-            row(L("Jump forward"), a ? .jumpForwardA : .jumpForwardB, tint)
-            row(L("Slip"), a ? .slipA : .slipB, tint)
-            row(L("Loop roll ¼"), a ? .rollQuarterA : .rollQuarterB, tint)
-            row(L("Loop roll ½"), a ? .rollHalfA : .rollHalfB, tint)
-            row(L("Loop roll 1"), a ? .rollOneA : .rollOneB, tint)
-            row(L("Loop roll 2"), a ? .rollTwoA : .rollTwoB, tint)
+    /// Rows side by side in two columns, read down the first and then down the second.
+    private func columns(_ rows: [(String, Key)], _ tint: Color) -> some View {
+        let half = (rows.count + 1) / 2
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 4) { ForEach(rows[..<half], id: \.1) { item in row(item.0, item.1, tint) } }
+            VStack(spacing: 4) { ForEach(rows[half...], id: \.1) { item in row(item.0, item.1, tint) } }
         }
-        .frame(maxWidth: .infinity)
     }
 
+    private func deck(_ side: Int) -> some View {
+        let a = side == 0
+        return columns([
+            (L("Cue"), a ? .cueA : .cueB),
+            (L("Play or pause"), a ? .playA : .playB),
+            (L("Sync"), a ? .syncA : .syncB),
+            (L("Tap the tempo"), a ? .tapA : .tapB),
+            (L("Hold back"), a ? .slowA : .slowB),
+            (L("Push"), a ? .fastA : .fastB),
+            (L("Jump back"), a ? .jumpBackA : .jumpBackB),
+            (L("Jump forward"), a ? .jumpForwardA : .jumpForwardB),
+            (L("Slip"), a ? .slipA : .slipB),
+            (L("Loop"), a ? .loopA : .loopB),
+            (L("Loop in"), a ? .loopInA : .loopInB),
+            (L("Loop out"), a ? .loopOutA : .loopOutB),
+            (L("Exit / Reloop"), a ? .loopExitA : .loopExitB),
+            (L("Loop roll ¼"), a ? .rollQuarterA : .rollQuarterB),
+            (L("Loop roll ½"), a ? .rollHalfA : .rollHalfB),
+            (L("Loop roll 1"), a ? .rollOneA : .rollOneB),
+            (L("Loop roll 2"), a ? .rollTwoA : .rollTwoB)
+        ], skin.tint(side))
+    }
+
+    /// A key that is not chosen: what it is, and what it does.
     private func line(_ keys: String, _ what: String) -> some View {
-        HStack(spacing: 8) {
-            Text(keys).font(.system(.callout, design: .monospaced).bold()).frame(minWidth: 56, alignment: .leading)
-            Text(what).font(.callout)
+        HStack(spacing: 10) {
+            Text(keys).font(.system(size: 12.5, weight: .bold, design: .monospaced)).foregroundStyle(skin.text)
+                .frame(minWidth: 62, minHeight: 26)
+                .background { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.dim.opacity(0.6)) }
+            Text(what).font(.system(size: 13, design: skin.design)).foregroundStyle(skin.text)
+            Spacer(minLength: 0)
         }
+    }
+
+    private static var topics: [BoothTopic] {
+        [
+            BoothTopic(id: 0, title: L("Deck A"), symbol: "a.circle.fill"),
+            BoothTopic(id: 1, title: L("Deck B"), symbol: "b.circle.fill"),
+            BoothTopic(id: 2, title: L("Pads"), symbol: "square.grid.2x2"),
+            BoothTopic(id: 3, title: L("Mixing"), symbol: "arrow.left.arrow.right")
+        ]
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .top, spacing: 16) { deck(0); Divider(); deck(1) }
-                    Divider()
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("Pads")).font(.headline).foregroundStyle(skin.accent)
-                        ForEach(0..<Self.padActions.count, id: \.self) { index in
-                            row(L("Pad %@", "\(index + 1)"), Self.padActions[index], skin.accent)
+        BoothSheetFrame(symbol: "keyboard", title: L("Keys"), subtitle: L("Click a key, then press the one you want. If another command already has it, the two swap keys. Escape cancels."),
+                        topics: Self.topics, topic: Binding(get: { topic }, set: { keyboard.endEditing(booth); topic = $0 }),
+                        footnote: L("The letters shown are those of your keyboard."),
+                        trailing: {
+            Pad(label: L("Restore all defaults"), symbol: "arrow.counterclockwise", tint: skin.text, height: 34, fontSize: 12.5) { keyboard.resetAll(booth) }
+                .fixedSize()
+                .disabled(booth.keymap == .factory)
+        }) {
+            VStack(alignment: .leading, spacing: 10) {
+                switch topic {
+                case 1: deck(1)
+                case 2:
+                    BoothPageTitle(title: L("Pads"), lead: L("No pad has a key until you give it one."))
+                    columns(Self.padActions.enumerated().map { (L("Pad %@", "\($0.offset + 1)"), $0.element) }, skin.accent)
+                case 3:
+                    columns([(L("Mix now"), .mix), (L("Quantize"), .quantize)], skin.accent)
+                    BoothPageTitle(title: L("Keys that stay as they are"), lead: L("These are the same on every keyboard and cannot be changed."))
+                        .padding(.top, 8)
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            line("← →", L("Crossfader, towards A or B"))
+                            line("⌘F", L("Search the music"))
+                            line("↑ ↓", L("Walk through the music"))
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            line("⇧← ⇧→", L("Put the track chosen on A or B"))
+                            line("↩", L("Add it to what plays next"))
+                            line("Esc", L("Back to the music"))
                         }
                     }
-                    Divider()
-                    row(L("Mix now"), .mix, skin.accent)
-                    row(L("Quantize"), .quantize, skin.accent)
-                    Divider()
-                    line("← →", L("Crossfader, towards A or B"))
-                    line("⌘F", L("Search the music"))
-                    line("↑ ↓", L("Walk through the music"))
-                    line("⇧← ⇧→", L("Put the track chosen on A or B"))
-                    line("↩", L("Add it to what plays next"))
-                    line("Esc", L("Back to the music"))
+                default: deck(0)
                 }
-                .padding(2)
+                Spacer(minLength: 0)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            Divider()
-            Button(L("Restore all defaults")) { keyboard.resetAll(booth) }
-                .disabled(booth.keymap == .factory)
         }
-        .padding(14)
-        .frame(width: 590, height: 475)
+        .onAppear {
+            // For screen captures while developing: one key changed, another waiting for its key.
+            if BoothSheetKind.capturedDemo {
+                _ = booth.keymap.assign(BoothKeymap.factory.key(for: .syncA) ?? 13, to: .playA)
+                keyboard.listen(for: .tapA, booth)
+            }
+        }
     }
 }

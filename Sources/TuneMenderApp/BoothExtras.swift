@@ -20,107 +20,6 @@ struct RecordButton: View {
     }
 }
 
-/// What is set once: where the sound goes, how the decks behave, how the booth mixes by itself, and what it looks like.
-struct BoothSettings: View {
-    @EnvironmentObject var booth: Booth
-    let midi: BoothMidi
-
-    private func picker(_ title: String, _ selection: Binding<String?>, inputs: Bool, none: String) -> some View {
-        Picker(title, selection: selection) {
-            Text(none).tag(String?.none)
-            ForEach(booth.devices.filter { inputs ? $0.inputs > 0 : $0.outputs > 0 }) { device in
-                Text(device.name + (device.wireless ? " ⚠︎" : "")).tag(String?.some(device.uid))
-            }
-        }
-    }
-
-    private func note(_ text: String, warning: Bool = false) -> some View {
-        Text(text).font(.caption).foregroundStyle(warning ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary)).fixedSize(horizontal: false, vertical: true)
-    }
-
-    var body: some View {
-        let outputs = booth.devices.filter { $0.outputs > 0 }
-        Form {
-            Section(L("Sound")) {
-                picker(L("Room"), $booth.roomDevice, inputs: false, none: L("Output of the system"))
-                picker(L("Headphones"), $booth.phonesDevice, inputs: false, none: L("None"))
-                if outputs.count < 2 {
-                    note(L("Pre-listening needs a second sound output: a screen with sound, a USB sound card or USB headphones. The loudspeakers of the Mac and its headphone jack are one and the same output."))
-                } else if booth.phonesDevice != nil, !booth.phonesOn {
-                    note(L("The headphones play on the same output as the room: choose another one."), warning: true)
-                } else if outputs.contains(where: { $0.wireless && ($0.uid == booth.phonesDevice || $0.uid == booth.roomDevice) }) {
-                    note(L("⚠︎ A wireless output plays late: too late to beat-match by ear."), warning: true)
-                }
-                Toggle(L("Split cue"), isOn: $booth.splitCue)
-                note(L("With one output only, the room comes out in mono on the left and the pre-listening in mono on the right; a Y cable does the rest. Ignored when a second output is chosen."))
-                picker(L("Microphone"), $booth.micDevice, inputs: true, none: L("Input of the system"))
-                Toggle(L("Even out the level of the tracks"), isOn: $booth.evenLevel)
-                note(L("Each track is turned up or down to about the same level, from the correction in its tags or from a measure of its sound. The gain knob stays yours: at the middle it adds nothing."))
-                Toggle(L("Write a track list beside the recording"), isOn: $booth.recordingNotes)
-                note(L("When Rec stops, a text file and a cue sheet of the same name are written beside the sound file, with each track entered in the room. Switch off to write nothing."))
-            }
-            Section(L("Decks")) {
-                ForEach(booth.decks, id: \.number) { deck in DeckKind(deck: deck) }
-                note(L("A record is held and moved by hand, as on a turntable. A CD player has a wheel: its top moves the track, its rim only pushes it."))
-                Picker(L("Range of the tempo"), selection: Binding(get: { booth.tempoRange }, set: { booth.tempoRange = $0 })) {
-                    ForEach([0.06, 0.08, 0.1, 0.16, 0.5], id: \.self) { range in Text("±\(Int((range * 100).rounded())) %").tag(range) }
-                }
-                note(L("How far the tempo sliders go. A small range is finer under the hand; ±8 % suits most music."))
-                Picker(L("Crossfader"), selection: Binding(get: { booth.sharp }, set: { booth.sharp = $0 })) {
-                    Text(L("Fades")).tag(false)
-                    Text(L("Cuts")).tag(true)
-                }
-                .pickerStyle(.segmented)
-                note(L("“Fades” goes smoothly from one deck to the other. “Cuts” opens a deck at once, for scratching."))
-                Toggle(L("Quantize"), isOn: $booth.quantize)
-                note(L("Marks, loops and beat jumps land on the nearest beat when the tempo of the track is known. One switch for the whole booth."))
-                Toggle(L("Keep the lists between sessions"), isOn: $booth.keepLists)
-                note(L("The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written."))
-            }
-            Section(L("Auto mix")) {
-                Picker(L("Length of a transition"), selection: $booth.autoBeats) {
-                    ForEach([8.0, 16, 32, 64], id: \.self) { beats in Text(L("%@ beats", "\(Int(beats))")).tag(beats) }
-                }
-                note(L("How long the booth takes to go from one track to the next. 16 beats is about eight seconds of dance music; when a tempo is not known it counts half a second a beat."))
-            }
-            Section(L("Sync")) {
-                Toggle(L("Follow the beat"), isOn: $booth.follows)
-                note(L("While Sync is lit, the deck is played a touch faster or slower, never more than 1.5 %, so that its beats stay on those of the other deck. Switch it off if your ear tells you the beats were better left alone."))
-            }
-            Section(L("Look")) {
-                Picker(L("Skin"), selection: $booth.skinID) {
-                    ForEach(BoothSkin.all) { skin in Text(skin.title).tag(skin.id) }
-                }
-                Picker(L("Show keys as"), selection: $booth.keyStyle) {
-                    ForEach(BoothKeyStyle.allCases, id: \.self) { style in Text(style.title).tag(style) }
-                }
-                note(L("A key can be written on the Camelot wheel (“8A”), in notes (“Am”), or both. The wheel is what most DJs read: two neighbouring numbers, or the same number in the other letter, mix well."))
-                Toggle(L("Explain each control under the pointer"), isOn: $booth.hints)
-                note(L("Turned off, the explanations still come while the Option key is held."))
-            }
-            Section(L("Controller")) {
-                BoothControllerSettings(midi: midi)
-                note(L("Plug a controller into a USB port. It appears here the first time it is seen; “Learn…” links its buttons, faders and platters to the commands of the booth. No controller is preset, and no make is named."))
-            }
-        }
-        .formStyle(.grouped)
-        .frame(height: 620)
-        .onAppear { booth.refreshDevices() }
-    }
-}
-
-private struct DeckKind: View {
-    @ObservedObject var deck: BoothDeck
-
-    var body: some View {
-        Picker(L("Deck %@", deck.letter), selection: $deck.vinyl) {
-            Text(L("Vinyl")).tag(true)
-            Text(L("CD")).tag(false)
-        }
-        .pickerStyle(.segmented)
-    }
-}
-
 // MARK: - Effects and microphone
 
 struct BoothEffects: View {
@@ -247,7 +146,7 @@ struct EffectUnit: View {
                 .hint(L("Length of the effect"), L("How long one turn of the effect lasts, counted in beats of the track: an echo every beat, every half beat…"))
                 Spacer(minLength: 0)
                 Knob(value: $booth.effects[unit].wet, rest: 0.5, label: L("Amount"), tint: skin.accent, side: 40, shows: BoothUnit.percent)
-                    .hint(L("Amount"), L("How much of the effect is heard over the sound itself."), how: L("Drag up or down. Double-click for half."))
+                    .hint(L("Amount"), L("How much of the effect is heard over the sound itself."), how: L("Turn it round with the pointer. Double-click for half."))
                 Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, height: 44, fontSize: 14) { booth.effects[unit].on.toggle() }
                     .frame(minWidth: 76 * k).fixedSize()
                     .hint(L("Effect on or off"), L("Turns the effect on. Turned off, an echo or a reverb rings out by itself."))

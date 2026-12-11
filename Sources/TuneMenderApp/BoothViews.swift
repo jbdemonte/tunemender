@@ -10,9 +10,8 @@ struct BoothView: View {
     @State private var tab = BoothTab(rawValue: ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_TAB"] ?? "") ?? .library
     @State private var keys: Any?
     @State private var keyboard = BoothKeyboard()
-    @State private var showsKeys = false
-    @State private var showsSettings = false
-    @State private var showsGuide = false
+    /// The guide, the keys or the settings: one window at a time, over the booth.
+    @State private var sheet = BoothSheetKind.captured?.kind
     @State private var dragFrom: Double?
     @State private var overHandle = false
 
@@ -67,6 +66,18 @@ struct BoothView: View {
         .environment(\.colorScheme, skin.scheme)
         .environmentObject(library)
         .foregroundStyle(skin.text)
+        .sheet(item: $sheet) { kind in
+            Group {
+                switch kind {
+                case .guide: BoothGuide()
+                case .keys: BoothKeys(keyboard: keyboard).onDisappear { keyboard.endEditing(booth) }
+                case .settings: BoothSettings(midi: booth.midi)
+                }
+            }
+            .environmentObject(booth)
+            .environment(\.boothSkin, skin)
+            .onAppear { HintCenter.shared.leave() }
+        }
         .onChange(of: booth.showEffects) { _, _ in tab = .effects; booth.showLibrary() }
         .onAppear {
             library.attach(model)
@@ -107,20 +118,16 @@ struct BoothView: View {
             }
             Spacer(minLength: 4)
             RecordButton()
-            Pad(symbol: "questionmark", tint: skin.text, lit: showsGuide, width: 36, height: 32) { showsGuide.toggle() }
+            Pad(symbol: "questionmark", tint: skin.text, lit: sheet == .guide, width: 36, height: 32) { sheet = .guide }
                 .hint(L("Guide"), L("The booth explained from the start: putting music on the decks, going from one track to the next, the headphones."))
-                .popover(isPresented: $showsGuide, arrowEdge: .bottom) { Group { BoothGuide() }.focusEffectDisabled() }
-            Pad(symbol: "keyboard", tint: skin.text, lit: showsKeys, width: 36, height: 32) { showsKeys.toggle() }
+            Pad(symbol: "keyboard", tint: skin.text, lit: sheet == .keys, width: 36, height: 32) { sheet = .keys }
                 .hint(L("Keys"), L("The keys of the booth, with the letters of your keyboard."))
-                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { Group { BoothKeys(keyboard: keyboard).environment(\.boothSkin, skin)
-                    .onDisappear { keyboard.endEditing(booth) } }.focusEffectDisabled() }
             Pad(symbol: library.visible ? "rectangle.bottomthird.inset.filled" : "rectangle", tint: skin.text, lit: !library.visible, width: 36, height: 32) {
                 if library.visible { booth.libraryShown = false; booth.libraryForced = false } else { booth.showLibrary() }
             }
                 .hint(L("Music and lists"), L("Hides what is under the decks to mix with larger waveforms, and brings it back."))
-            Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: showsSettings, width: 36, height: 32) { showsSettings.toggle() }
+            Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: sheet == .settings, width: 36, height: 32) { sheet = .settings }
                 .hint(L("Settings of the booth"), L("What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin."))
-                .popover(isPresented: $showsSettings, arrowEdge: .bottom) { Group { BoothSettings(midi: booth.midi).environmentObject(booth).frame(width: 420) }.focusEffectDisabled() }
         }
         .frame(height: 36 * k)
     }
@@ -332,46 +339,6 @@ enum BoothTab: String, CaseIterable {
         case .pads: return "square.grid.2x2"
         case .screens: return "rectangle.on.rectangle"
         }
-    }
-}
-
-/// The guide of the booth, as shipped with the app, in the language of the app when it has it.
-struct BoothGuide: View {
-    private static let text: String = {
-        let french = Locale.preferredLanguages.first?.hasPrefix("fr") == true
-        let folder = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/docs")
-        for name in french ? ["mixing.fr.md", "mixing.md"] : ["mixing.md"] {
-            if let text = try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) { return text }
-        }
-        return ""
-    }()
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                // A guide is prose: paragraphs, titles and lists are enough to read it here.
-                ForEach(Array(BoothGuide.text.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, block in
-                    let trimmed = block.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if trimmed.hasPrefix("## ") { Text(trimmed.dropFirst(3)).font(.title3.weight(.bold)).padding(.top, 6) }
-                    else if trimmed.hasPrefix("# ") { Text(trimmed.dropFirst(2)).font(.title2.weight(.heavy)) }
-                    else if trimmed.hasPrefix("*[") { EmptyView() }
-                    else if !trimmed.isEmpty {
-                        ForEach(Array(trimmed.components(separatedBy: "\n- ").enumerated()), id: \.offset) { offset, item in
-                            let plain = (offset == 0 && trimmed.hasPrefix("- ") ? String(item.dropFirst(2)) : item).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "  ", with: " ")
-                            let bullet = offset > 0 || trimmed.hasPrefix("- ")
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                if bullet { Text("•") }
-                                Text((try? AttributedString(markdown: plain)) ?? AttributedString(plain)).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                }
-                if BoothGuide.text.isEmpty { Text(L("The guide is in the file docs/mixing.md of the project.")).foregroundStyle(.secondary) }
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(width: 520, height: 560)
     }
 }
 
@@ -868,7 +835,7 @@ struct MixerView: View {
             .hint(L("Level of the room"), L("How loud the mix goes out, left and right, in decibels. The red lamp at the top lights when it is too loud and the booth has to hold it back."),
                   how: L("Too often red? Turn the volume of the room down, or the gain of a deck."))
             Knob(value: $booth.mix.master, range: 0...1.5, rest: 1, label: L("Volume"), tint: skin.accent, side: 40, shows: BoothUnit.decibels)
-                .hint(L("Volume of the room"), L("How loud everything goes out to the loudspeakers."), how: L("Drag up or down. Double-click to come back to normal."))
+                .hint(L("Volume of the room"), L("How loud everything goes out to the loudspeakers."), how: L("Turn it round with the pointer. Double-click to come back to normal."))
             if !booth.simple {
                 HStack(spacing: 6 * k) {
                     Knob(value: $booth.mix.cueMix, rest: 0, label: L("Cue/Mix"), tint: skin.accent, side: 30, shows: { $0 < 0.02 ? L("pre-listening") : $0 > 0.98 ? L("room") : BoothUnit.percent($0) })
@@ -923,11 +890,11 @@ struct MixerStrip: View {
             if !booth.simple, deck.number == 0 { extras(tint) }
             VStack(spacing: 2 * k) {
                 Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, shows: BoothUnit.decibels)
-                    .hint(L("Treble"), L("The cymbals and the brightness of this deck: more to the right, less to the left, none at all fully left."), how: L("Drag up or down. Double-click to come back to neutral."))
+                    .hint(L("Treble"), L("The cymbals and the brightness of this deck: more to the right, less to the left, none at all fully left."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
                 Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, shows: BoothUnit.decibels)
-                    .hint(L("Mids"), L("The voices and most instruments of this deck: more to the right, less to the left, none at all fully left."), how: L("Drag up or down. Double-click to come back to neutral."))
+                    .hint(L("Mids"), L("The voices and most instruments of this deck: more to the right, less to the left, none at all fully left."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
                 Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, shows: BoothUnit.decibels)
-                    .hint(L("Bass"), L("The kick drum and the bass of this deck. Two tracks with their bass at full sound muddy together: turn one down while the other comes in."), how: L("Drag up or down. Double-click to come back to neutral."))
+                    .hint(L("Bass"), L("The kick drum and the bass of this deck. Two tracks with their bass at full sound muddy together: turn one down while the other comes in."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
             }
             .frame(maxWidth: .infinity)
             if !booth.simple, deck.number == 1 { extras(tint) }

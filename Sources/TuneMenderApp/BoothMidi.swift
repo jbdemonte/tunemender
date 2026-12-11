@@ -662,37 +662,49 @@ struct MidiIndicator: View {
 
 /// The controllers seen, and the way to learn or forget their links.
 struct BoothControllerSettings: View {
+    @Environment(\.boothSkin) private var skin
     @ObservedObject var midi: BoothMidi
     @State private var learning: MidiControllerInfo?
 
     var body: some View {
         Group {
         if midi.controllers.isEmpty {
-            Text(L("No controller has been seen. Plug one in: it appears here."))
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Image(systemName: "cable.connector").font(.system(size: 18, weight: .semibold))
+                Text(L("No controller has been seen. Plug one in: it appears here."))
+                    .font(.system(size: 12.5, design: skin.design)).fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(skin.dim)
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(skin.well, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         } else {
             ForEach(midi.controllers) { device in
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Text(device.name).font(.body.weight(.medium)).lineLimit(1)
-                        Text(device.connected ? L("Connected") : L("Not connected"))
-                            .font(.caption).foregroundStyle(device.connected ? Color.green : Color.secondary)
-                        Spacer(minLength: 4)
-                    }
-                    Toggle(L("Use this controller"), isOn: Binding(
-                        get: { midi.isEnabled(device.name) },
-                        set: { midi.setEnabled($0, for: device.name) }))
-                        .toggleStyle(.switch)
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
-                        Button(L("Learn…")) { learning = device }
-                            .disabled(!device.connected)
-                        Button(L("Forget every link")) { midi.forget(device.name) }
-                            .disabled(!midi.hasLinks(for: device.name))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(device.name).font(.system(size: 13.5, weight: .bold, design: skin.design)).foregroundStyle(skin.text).lineLimit(1)
+                            Text(device.connected ? L("Connected") : L("Not connected"))
+                                .font(.system(size: 11.5, design: skin.design)).foregroundStyle(device.connected ? Color.green : skin.dim)
+                        }
+                        Spacer(minLength: 4)
+                        Text(L("Use this controller")).font(.system(size: 12.5, design: skin.design)).foregroundStyle(skin.dim)
+                        Pad(label: midi.isEnabled(device.name) ? L("On") : L("Off"), tint: skin.accent, lit: midi.isEnabled(device.name), width: 72, height: 32, fontSize: 13) {
+                            midi.setEnabled(!midi.isEnabled(device.name), for: device.name)
+                        }
+                        .accessibilityLabel(L("Use this controller"))
+                        .accessibilityValue(midi.isEnabled(device.name) ? L("On") : L("Off"))
+                    }
+                    HStack(spacing: 6) {
+                        Pad(label: L("Learn…"), symbol: "link", tint: skin.accent, height: 32, fontSize: 12.5) { learning = device }
+                            .fixedSize().disabled(!device.connected)
+                        Pad(label: L("Forget every link"), tint: skin.text, height: 32, fontSize: 12.5) { midi.forget(device.name) }
+                            .fixedSize().disabled(!midi.hasLinks(for: device.name))
                         Spacer(minLength: 0)
                     }
-                    .buttonStyle(.borderless)
                 }
-                .padding(.vertical, 2)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 9)
+                .overlay(alignment: .bottom) { Rectangle().fill(skin.edge).frame(height: 1) }
             }
         }
         }
