@@ -1026,6 +1026,9 @@ struct ScrollingWave: View {
                     }
                 }
                 .onEnded { _ in lastX = nil; release += 1; deck.booth.engine.scratch(deck.number, touching: false) })
+            // Before the catcher is laid over, as on the platter: set on the catcher itself, it made it take the
+            // clicks, and the picture could not be dragged.
+            .onHover { restingSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
             .overlay {
                 // Two fingers sideways move the track as a hand on the picture does; up and down is left to the page.
                 ScrollCatcher(sideways: { delta in
@@ -1051,7 +1054,6 @@ struct ScrollingWave: View {
                     release += 1; speed = 0
                     deck.booth.engine.scratch(deck.number, touching: false)
                 }) { _ in false }
-                .onHover { restingSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
             }
         }
         .background(skin.screen)
