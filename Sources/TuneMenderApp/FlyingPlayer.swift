@@ -1231,11 +1231,12 @@ struct FlyingQueueView: View {
             .padding(.horizontal, 6)
         }
         .frame(height: 28)
-        .onContinuousHover { phase in if case .active = phase, NSCursor.current != .arrow { NSCursor.arrow.set() } }
         .background(FlyingModuleDrag(canDrag: { !controller.isBlocked },
                                      began: { controller.queueDragBegan() },
                                      dragged: { controller.queueDragged() },
                                      ended: { controller.queueDragEnded() }))
+        // After the drag view, as on the reader: put before it, the hover kept the mouse from reaching it.
+        .onContinuousHover { phase in if case .active = phase, NSCursor.current != .arrow { NSCursor.arrow.set() } }
     }
 
     private var rule: some View {
@@ -1369,11 +1370,12 @@ struct FlyingEqualiserView: View {
             .padding(.horizontal, 6)
         }
         .frame(height: 44)
-        .onContinuousHover { phase in if case .active = phase, NSCursor.current != .arrow { NSCursor.arrow.set() } }
         .background(FlyingModuleDrag(canDrag: { !controller.isBlocked },
                                      began: { controller.equaliserDragBegan() },
                                      dragged: { controller.equaliserDragged() },
                                      ended: { controller.equaliserDragEnded() }))
+        // After the drag view, as on the reader: put before it, the hover kept the mouse from reaching it.
+        .onContinuousHover { phase in if case .active = phase, NSCursor.current != .arrow { NSCursor.arrow.set() } }
     }
 }
 
