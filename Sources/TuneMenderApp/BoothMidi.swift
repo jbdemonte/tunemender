@@ -70,7 +70,14 @@ final class BoothMidi: ObservableObject {
         started = true
         maps = MidiMap.load()
         loadEnabled()
-        openClient()
+        // The first client of a session wakes the MIDI service of the Mac, which can take a second: that
+        // wait is taken off the main thread, so that the booth opens at once. Ours is opened after it.
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var first = MIDIClientRef()
+            let woke = MIDIClientCreateWithBlock("TuneMender booth wake" as CFString, &first, nil) == noErr
+            await self?.openClient()
+            if woke { MIDIClientDispose(first) }
+        }
     }
 
     private func openClient() {

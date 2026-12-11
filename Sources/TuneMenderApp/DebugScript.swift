@@ -27,7 +27,10 @@ enum DebugScript {
             let player = model.player, lists = model.playlists
             func album(_ title: String) -> LibraryAlbum? { model.library.albums.first { $0.title.localizedCaseInsensitiveContains(title) } }
             switch name {
-            case "booth.open": model.booth.open()
+            case "booth.open":
+                let began = CFAbsoluteTimeGetCurrent()
+                model.booth.open()
+                print("DO booth.open took \(String(format: "%.0f", (CFAbsoluteTimeGetCurrent() - began) * 1000)) ms")
             case "booth.fader":
                 // "booth.fader:0,25": the fader of a deck (0 is A), in hundredths.
                 if numbers.count == 2, model.booth.decks.indices.contains(numbers[0]) { model.booth.decks[numbers[0]].fader = Float(numbers[1]) / 100 }
