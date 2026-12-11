@@ -1824,6 +1824,18 @@
   "TuneMender player": "Плеер TuneMender",
   "Use": "Применить",
   "Use the TuneMender player": "Использовать плеер TuneMender",
-  "Window shade": "Свёрнутое окно"
+  "Window shade": "Свёрнутое окно",
+  "Add files…": "Добавить файлы…",
+  "Clear the rest of the queue": "Очистить остальную очередь",
+  "Crop": "Обрезать",
+  "Current": "Текущий",
+  "Invert selection": "Инвертировать выбор",
+  "List": "Список",
+  "Misc": "Разное",
+  "Not available": "Недоступно",
+  "Remove selected": "Убрать выбранное",
+  "Resize": "Изменить размер",
+  "Scroll bar": "Полоса прокрутки",
+  "Select none": "Снять выбор"
  }
 }

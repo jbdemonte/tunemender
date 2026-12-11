@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender-spelare",
   "Use": "Använd",
   "Use the TuneMender player": "Använd TuneMender-spelaren",
-  "Window shade": "Hhoprullat fönster"
+  "Window shade": "Hhoprullat fönster",
+  "Add files…": "Lägg till filer …",
+  "Clear the rest of the queue": "Rensa resten av kön",
+  "Crop": "Beskär",
+  "Current": "Aktuell",
+  "Invert selection": "Invertera markering",
+  "List": "Lista",
+  "Misc": "Övrigt",
+  "Not available": "Inte tillgängligt",
+  "Remove selected": "Ta bort markerade",
+  "Resize": "Ändra storlek",
+  "Scroll bar": "Rullningslist",
+  "Select none": "Avmarkera alla"
  }
 }

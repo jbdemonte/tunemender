@@ -1731,6 +1731,18 @@
   "TuneMender player": "เครื่องเล่น TuneMender",
   "Use": "ใช้",
   "Use the TuneMender player": "ใช้เครื่องเล่น TuneMender",
-  "Window shade": "ม้วนหน้าต่าง"
+  "Window shade": "ม้วนหน้าต่าง",
+  "Add files…": "เพิ่มไฟล์…",
+  "Clear the rest of the queue": "ล้างคิวส่วนที่เหลือ",
+  "Crop": "ครอบตัด",
+  "Current": "ปัจจุบัน",
+  "Invert selection": "กลับการเลือก",
+  "List": "รายการ",
+  "Misc": "เบ็ดเตล็ด",
+  "Not available": "ไม่พร้อมใช้งาน",
+  "Remove selected": "เอาที่เลือกออก",
+  "Resize": "ปรับขนาด",
+  "Scroll bar": "แถบเลื่อน",
+  "Select none": "ไม่เลือกเลย"
  }
 }

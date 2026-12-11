@@ -1762,6 +1762,18 @@
   "TuneMender player": "Reproductor TuneMender",
   "Use": "Usar",
   "Use the TuneMender player": "Usar el reproductor TuneMender",
-  "Window shade": "Ventana enrollada"
+  "Window shade": "Ventana enrollada",
+  "Add files…": "Añadir archivos…",
+  "Clear the rest of the queue": "Vaciar el resto de la cola",
+  "Crop": "Recortar",
+  "Current": "Actuel",
+  "Invert selection": "Invertir selección",
+  "List": "Lista",
+  "Misc": "Varios",
+  "Not available": "No disponible",
+  "Remove selected": "Quitar la selección",
+  "Resize": "Cambiar tamaño",
+  "Scroll bar": "Barra de desplazamiento",
+  "Select none": "No seleccionar nada"
  }
 }

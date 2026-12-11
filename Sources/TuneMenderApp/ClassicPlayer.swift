@@ -119,7 +119,7 @@ final class ClassicMainView: NSView {
         updateTimer()
         guard state != lastState else { return }
         lastState = state
-        layer?.contents = image(from: ClassicMainWindow.compose(skin, state))
+        layer?.contents = Self.image(from: ClassicMainWindow.compose(skin, state))
     }
 
     private func currentState() -> ClassicMainState {
@@ -164,7 +164,8 @@ final class ClassicMainView: NSView {
 
     /// The composed RGBA bytes as a picture, shown with no interpolation: one skin pixel is a
     /// square of points. The pixels' alpha is 255 except in rare skins; premultiplied is accepted.
-    private func image(from bitmap: ClassicBitmap) -> CGImage? {
+    /// Shared with the playlist window, which composes its frame the same way.
+    static func image(from bitmap: ClassicBitmap) -> CGImage? {
         let width = bitmap.width, height = bitmap.height
         guard width > 0, height > 0, bitmap.pixels.count == 4 * width * height,
               let provider = CGDataProvider(data: Data(bitmap.pixels) as CFData) else { return nil }
@@ -217,7 +218,12 @@ final class ClassicMainView: NSView {
 
     /// The event in skin pixels: the window is flipped, so y grows downwards as the skin's does.
     private func windowPoint(_ event: NSEvent) -> (x: Int, y: Int) {
-        let point = convert(event.locationInWindow, from: nil)
+        Self.skinPoint(event, in: self, scale: scale)
+    }
+
+    /// The same conversion for any Classic view drawn at an integer scale.
+    static func skinPoint(_ event: NSEvent, in view: NSView, scale: Int) -> (x: Int, y: Int) {
+        let point = view.convert(event.locationInWindow, from: nil)
         return (Int((point.x / CGFloat(scale)).rounded(.down)),
                 Int((point.y / CGFloat(scale)).rounded(.down)))
     }
@@ -348,11 +354,17 @@ final class ClassicMainView: NSView {
 
     /// Eject: the files and folders chosen join the queue and the first of them plays.
     private func openFiles() {
+        Self.openFiles(controller: controller, prompt: L("Play"))
+    }
+
+    /// The files and folders chosen join the end of the queue as dropped files do; the first of
+    /// them starts. Shared with the playlist window's "Add files…".
+    static func openFiles(controller: FlyingPlayerController, prompt: String) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = L("Play")
+        panel.prompt = prompt
         guard panel.runModal() == .OK else { return }
         let urls = panel.urls
         guard !urls.isEmpty else { return }
@@ -574,9 +586,9 @@ final class ClassicMainView: NSView {
     }
 }
 
-/// An element of the Classic window that presses as the mouse does: the same action, on the
-/// same control.
-private final class ClassicAccessibilityItem: NSAccessibilityElement {
+/// An element of a Classic window that presses as the mouse does: the same action, on the same
+/// control. Shared with the playlist window.
+final class ClassicAccessibilityItem: NSAccessibilityElement {
     var press: (() -> Void)?
 
     override func accessibilityPerformPress() -> Bool {

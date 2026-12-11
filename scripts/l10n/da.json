@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender-afspiller",
   "Use": "Brug",
   "Use the TuneMender player": "Brug TuneMender-afspilleren",
-  "Window shade": "Oprullet vindue"
+  "Window shade": "Oprullet vindue",
+  "Add files…": "Tilføj filer…",
+  "Clear the rest of the queue": "Ryd resten af køen",
+  "Crop": "Beskær",
+  "Current": "Aktuel",
+  "Invert selection": "Omvend markering",
+  "List": "Liste",
+  "Misc": "Diverse",
+  "Not available": "Ikke tilgængelig",
+  "Remove selected": "Fjern valgte",
+  "Resize": "Tilpas størrelse",
+  "Scroll bar": "Rullebjælke",
+  "Select none": "Fravælg alle"
  }
 }

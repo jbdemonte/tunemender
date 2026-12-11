@@ -1762,6 +1762,18 @@
   "TuneMender player": "Lettore TuneMender",
   "Use": "Usa",
   "Use the TuneMender player": "Usa il lettore TuneMender",
-  "Window shade": "Finestra arrotolata"
+  "Window shade": "Finestra arrotolata",
+  "Add files…": "Aggiungi file…",
+  "Clear the rest of the queue": "Svuota il resto della coda",
+  "Crop": "Ritaglia",
+  "Current": "Corrente",
+  "Invert selection": "Inverti selezione",
+  "List": "Lista",
+  "Misc": "Varie",
+  "Not available": "Non disponibile",
+  "Remove selected": "Rimuovi selezionati",
+  "Resize": "Ridimensiona",
+  "Scroll bar": "Barra di scorrimento",
+  "Select none": "Deseleziona tutto"
  }
 }

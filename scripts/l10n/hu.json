@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender lejátszó",
   "Use": "Használat",
   "Use the TuneMender player": "A TuneMender lejátszó használata",
-  "Window shade": "Felgöngyölt ablak"
+  "Window shade": "Felgöngyölt ablak",
+  "Add files…": "Fájlok hozzáadása…",
+  "Clear the rest of the queue": "A sor többi részének ürítése",
+  "Crop": "Körülvágás",
+  "Current": "Jelenlegi",
+  "Invert selection": "Kijelölés megfordítása",
+  "List": "Lista",
+  "Misc": "Egyéb",
+  "Not available": "Nem érhető el",
+  "Remove selected": "Kijelöltek eltávolítása",
+  "Resize": "Átméretezés",
+  "Scroll bar": "Görgetősáv",
+  "Select none": "Kijelölés megszüntetése"
  }
 }

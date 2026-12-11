@@ -1824,6 +1824,18 @@
   "TuneMender player": "Přehrávač TuneMender",
   "Use": "Použít",
   "Use the TuneMender player": "Použít přehrávač TuneMender",
-  "Window shade": "Svinuté okno"
+  "Window shade": "Svinuté okno",
+  "Add files…": "Přidat soubory…",
+  "Clear the rest of the queue": "Vyprázdnit zbytek fronty",
+  "Crop": "Oříznout",
+  "Current": "Aktuální",
+  "Invert selection": "Obrátit výběr",
+  "List": "Seznam",
+  "Misc": "Různé",
+  "Not available": "Nedostupné",
+  "Remove selected": "Odebrat vybrané",
+  "Resize": "Změnit velikost",
+  "Scroll bar": "Posuvník",
+  "Select none": "Nevybrat nic"
  }
 }

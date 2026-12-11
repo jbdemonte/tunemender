@@ -1762,6 +1762,18 @@
   "TuneMender player": "Player TuneMender",
   "Use": "Χρήση",
   "Use the TuneMender player": "Χρήση του player TuneMender",
-  "Window shade": "Τυλιγμένο παράθυρο"
+  "Window shade": "Τυλιγμένο παράθυρο",
+  "Add files…": "Προσθήκη αρχείων…",
+  "Clear the rest of the queue": "Εκκαθάριση του υπόλοιπου της ουράς",
+  "Crop": "Περικοπή",
+  "Current": "Τρέχον",
+  "Invert selection": "Αντιστροφή επιλογής",
+  "List": "Λίστα",
+  "Misc": "Διάφορα",
+  "Not available": "Μη διαθέσιμο",
+  "Remove selected": "Αφαίρεση επιλεγμένων",
+  "Resize": "Αλλαγή μεγέθους",
+  "Scroll bar": "Γραμμή κύλισης",
+  "Select none": "Καμία επιλογή"
  }
 }

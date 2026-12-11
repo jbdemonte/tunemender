@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender-soitin",
   "Use": "Käytä",
   "Use the TuneMender player": "Käytä TuneMender-soitinta",
-  "Window shade": "Kääritty ikkuna"
+  "Window shade": "Kääritty ikkuna",
+  "Add files…": "Lisää tiedostoja…",
+  "Clear the rest of the queue": "Tyhjennä loput jonosta",
+  "Crop": "Rajaa",
+  "Current": "Nykyinen",
+  "Invert selection": "Käännä valinta",
+  "List": "Lista",
+  "Misc": "Muut",
+  "Not available": "Ei käytettävissä",
+  "Remove selected": "Poista valitut",
+  "Resize": "Muuta kokoa",
+  "Scroll bar": "Vierityspalkki",
+  "Select none": "Älä valitse mitään"
  }
 }

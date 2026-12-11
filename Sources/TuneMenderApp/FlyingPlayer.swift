@@ -34,6 +34,16 @@ final class FlyingPlayerController {
         return NSSize(width: 275 * scale, height: 116 * scale)
     }
 
+    /// The size of the queue module: the Classic playlist's when a skin is read (its kept steps,
+    /// 14 pixels high when shaded), else the native queue's own.
+    var queueSize: NSSize {
+        guard visual.loadedClassic != nil else { return queue.frame.size }
+        let scale = CGFloat(min(4, max(1, visual.classicScale)))
+        let size = ClassicPlaylistDefaults.size
+        let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : size.height
+        return NSSize(width: CGFloat(size.width) * scale, height: CGFloat(height) * scale)
+    }
+
     private enum Defaults {
         static let reader = "flyingPlayerFrame"
         static let queue = "flyingQueueFrame"
@@ -124,18 +134,6 @@ final class FlyingPlayerController {
     }
 
     private func installContent() {
-        let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
-            .environmentObject(model)
-            .environmentObject(player)
-            .environmentObject(player.playhead)
-            .environmentObject(visual)
-            .environmentObject(model.library)
-            .environmentObject(model.booth)
-            .environment(\.colorScheme, .dark)
-            .tint(Color.brand)
-            .buttonStyle(.pill)
-            // No ring around the button that has the keyboard, here as in the main window.
-            .focusEffectDisabled()
         let equaliserRoot = FlyingEqualiserView(controller: self)
             .environmentObject(model)
             .environmentObject(player)
@@ -149,12 +147,35 @@ final class FlyingPlayerController {
             // No ring around the button that has the keyboard, here as in the main window.
             .focusEffectDisabled()
         reader.contentView = readerContent()
-        let queueHost = FlyingHostingView(rootView: queueRoot)
-        queueHost.autoresizingMask = [.width, .height]
-        queue.contentView = queueHost
+        queue.contentView = queueContent()
         let equaliserHost = FlyingHostingView(rootView: equaliserRoot)
         equaliserHost.autoresizingMask = [.width, .height]
         equaliser.contentView = equaliserHost
+    }
+
+    /// The queue's picture: the skin's playlist when one is read, the native queue otherwise.
+    private func queueContent() -> NSView {
+        if let skin = visual.loadedClassic {
+            let view = ClassicPlaylistView(player: player, visual: visual, controller: self, skin: skin,
+                                           scale: visual.classicScale)
+            view.autoresizingMask = [.width, .height]
+            return view
+        }
+        let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
+            .environmentObject(model)
+            .environmentObject(player)
+            .environmentObject(player.playhead)
+            .environmentObject(visual)
+            .environmentObject(model.library)
+            .environmentObject(model.booth)
+            .environment(\.colorScheme, .dark)
+            .tint(Color.brand)
+            .buttonStyle(.pill)
+            // No ring around the button that has the keyboard, here as in the main window.
+            .focusEffectDisabled()
+        let queueHost = FlyingHostingView(rootView: queueRoot)
+        queueHost.autoresizingMask = [.width, .height]
+        return queueHost
     }
 
     /// The reader's picture: the Classic window when a skin is read, the native reader otherwise.
@@ -190,10 +211,19 @@ final class FlyingPlayerController {
         reader.minSize = size
         reader.maxSize = size
         reader.contentView = readerContent()
+        queue.contentView = queueContent()
         reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
                                width: size.width, height: size.height), display: true)
         applyQueueState(resize: true)
         applyEqualiserState()
+        keepGroupOnScreen()
+    }
+
+    /// The Classic playlist's form changed (the strip): the queue takes its other picture and
+    /// size, the reader and the equaliser staying as they are.
+    func playlistPresentationChanged() {
+        queue.contentView = queueContent()
+        applyQueueState(resize: true)
         keepGroupOnScreen()
     }
 
@@ -265,10 +295,19 @@ final class FlyingPlayerController {
         case .free:
             showQueueWindow()
             detachQueue()
-            var frame = queue.frame
-            frame.size.width = max(frame.width, 260)
-            frame.size.height = max(frame.height, 120)
-            queue.setFrame(frame, display: true)
+            if visual.loadedClassic != nil {
+                // The playlist keeps its whole steps: the resize corner is the only hand on it.
+                let size = queueSize
+                let frame = queue.frame
+                let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
+                queue.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
+                                      width: size.width, height: size.height), display: true)
+            } else {
+                var frame = queue.frame
+                frame.size.width = max(frame.width, 260)
+                frame.size.height = max(frame.height, 120)
+                queue.setFrame(frame, display: true)
+            }
             keepWindowOnScreen(queue)
         }
     }
@@ -453,6 +492,18 @@ final class FlyingPlayerController {
     }
 
     private func sizeLimits(for place: Visual.FlyingQueue) {
+        // A Classic playlist is resized in whole 25 × 29 steps, from the smallest frame (275 × 116,
+        // or its 14-point strip) up; the native queue keeps the limits it always had.
+        if visual.loadedClassic != nil {
+            let scale = CGFloat(min(4, max(1, visual.classicScale)))
+            let base = ClassicPlaylistSize(widthSteps: 0, heightSteps: 0)
+            let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : base.height
+            queue.minSize = NSSize(width: CGFloat(base.width) * scale, height: CGFloat(height) * scale)
+            queue.maxSize = NSSize(width: 10000, height: 10000)
+            queue.resizeIncrements = NSSize(width: 25 * scale, height: 29 * scale)
+            return
+        }
+        queue.resizeIncrements = NSSize(width: 1, height: 1)
         switch place {
         case .below:
             queue.minSize = NSSize(width: readerSize.width, height: 120)
@@ -472,13 +523,20 @@ final class FlyingPlayerController {
         var frame = queue.frame
         switch place {
         case .below:
-            frame.size.width = readerSize.width
-            if resize { frame.size.height = max(120, frame.height) }
+            if visual.loadedClassic != nil {
+                // The playlist's size is its kept steps; only the corner changes them.
+                if resize { frame.size = queueSize }
+            } else {
+                frame.size.width = readerSize.width
+                if resize { frame.size.height = max(120, frame.height) }
+            }
             let anchor = queueAnchorFrame
             frame.origin.x = anchor.minX
             frame.origin.y = anchor.minY - frame.height
         case .right:
-            if resize {
+            if visual.loadedClassic != nil {
+                if resize { frame.size = queueSize }
+            } else if resize {
                 frame.size.width = max(260, frame.width)
                 frame.size.height = max(180, frame.height)
             }
@@ -597,9 +655,47 @@ final class FlyingPlayerController {
     }
 
     private func queueResized() {
+        if visual.loadedClassic != nil {
+            // A resize from an edge of the window, if the system allows one: the frame goes back to
+            // whole steps, the kept size following it.
+            if !visual.classicPlaylistShaded {
+                let scale = CGFloat(min(4, max(1, visual.classicScale)))
+                let width = Int((queue.frame.width / scale).rounded())
+                let height = Int((queue.frame.height / scale).rounded())
+                ClassicPlaylistDefaults.size = ClassicPlaylistSize.nearest(width: width, height: height)
+            }
+            playlistResized()
+            return
+        }
         if dockedPlace != nil { keepGroupOnScreen() }
         else if visual.flyingQueue == .free { keepWindowOnScreen(queue) }
         saveFrames()
+    }
+
+    /// The playlist's own resize corner moved: the panel takes the kept steps again, its top-left
+    /// where it was, and stays under or beside the reader when it is docked.
+    func playlistResized() {
+        guard visual.loadedClassic != nil else { return }
+        sizeLimits(for: visual.flyingQueue)
+        let size = queueSize
+        if let place = dockedPlace {
+            var frame = queue.frame
+            let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
+            frame.size = size
+            frame.origin = NSPoint(x: topLeft.x, y: topLeft.y - size.height)
+            queue.setFrame(frame, display: true)
+            snapQueue(to: place, resize: false)
+            keepGroupOnScreen()
+        } else if visual.flyingQueue == .free {
+            let frame = queue.frame
+            let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
+            queue.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
+                                  width: size.width, height: size.height), display: true)
+            keepWindowOnScreen(queue)
+        }
+        saveQueueFrame()
+        // The view composes its frame from the kept steps: it reads them again at once.
+        (queue.contentView as? ClassicPlaylistView)?.playlistSizeChanged()
     }
 
     private func screensChanged() {
@@ -674,7 +770,14 @@ final class FlyingPlayerController {
         var equaliserFrame = Self.frame(forKey: Defaults.equaliser) ?? defaultEqualiserFrame()
         equaliserFrame.size = Self.equaliserSize
         equaliser.setFrame(equaliserFrame, display: false)
-        queue.setFrame(Self.frame(forKey: Defaults.queue) ?? defaultQueueFrame(), display: false)
+        var queueFrame = Self.frame(forKey: Defaults.queue) ?? defaultQueueFrame()
+        if visual.loadedClassic != nil {
+            // The playlist's whole steps win over a frame kept by the native queue.
+            let size = queueSize
+            queueFrame.size = size
+            queueFrame.origin.y = queueFrame.maxY - size.height
+        }
+        queue.setFrame(queueFrame, display: false)
     }
 
     private static func frame(forKey key: String) -> NSRect? {
@@ -700,6 +803,21 @@ final class FlyingPlayerController {
     }
 
     private func defaultQueueFrame() -> NSRect {
+        if visual.loadedClassic != nil {
+            let size = queueSize
+            switch visual.flyingQueue {
+            case .right:
+                return NSRect(x: reader.frame.maxX, y: reader.frame.maxY - size.height,
+                              width: size.width, height: size.height)
+            case .free:
+                return NSRect(x: reader.frame.minX + 40, y: reader.frame.minY - size.height - 40,
+                              width: size.width, height: size.height)
+            case .below, .hidden:
+                let anchor = queueAnchorFrame
+                return NSRect(x: anchor.minX, y: anchor.minY - size.height,
+                              width: size.width, height: size.height)
+            }
+        }
         switch visual.flyingQueue {
         case .right:
             return NSRect(x: reader.frame.maxX, y: reader.frame.maxY - 180, width: 340, height: 180)

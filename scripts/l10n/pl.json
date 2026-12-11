@@ -1824,6 +1824,18 @@
   "TuneMender player": "Odtwarzacz TuneMender",
   "Use": "Użyj",
   "Use the TuneMender player": "Użyj odtwarzacza TuneMender",
-  "Window shade": "Zwinięte okno"
+  "Window shade": "Zwinięte okno",
+  "Add files…": "Dodaj pliki…",
+  "Clear the rest of the queue": "Wyczyść resztę kolejki",
+  "Crop": "Przytnij",
+  "Current": "Bieżący",
+  "Invert selection": "Odwróć zaznaczenie",
+  "List": "Lista",
+  "Misc": "Różne",
+  "Not available": "Niedostępne",
+  "Remove selected": "Usuń zaznaczone",
+  "Resize": "Zmień rozmiar",
+  "Scroll bar": "Pasek przewijania",
+  "Select none": "Nie zaznaczaj nic"
  }
 }

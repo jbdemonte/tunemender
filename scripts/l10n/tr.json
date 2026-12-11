@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender oynatıcı",
   "Use": "Kullan",
   "Use the TuneMender player": "TuneMender oynatıcıyı kullan",
-  "Window shade": "Pencereyi sar"
+  "Window shade": "Pencereyi sar",
+  "Add files…": "Dosya Ekle…",
+  "Clear the rest of the queue": "Kuyruğun geri kalanını temizle",
+  "Crop": "Kırp",
+  "Current": "Geçerli",
+  "Invert selection": "Seçimi ters çevir",
+  "List": "Liste",
+  "Misc": "Çeşitli",
+  "Not available": "Kullanılamıyor",
+  "Remove selected": "Seçilenleri kaldır",
+  "Resize": "Yeniden boyutlandır",
+  "Scroll bar": "Kaydırma çubuğu",
+  "Select none": "Hiçbirini seçme"
  }
 }

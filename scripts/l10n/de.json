@@ -1762,6 +1762,18 @@
   "TuneMender player": "TuneMender-Player",
   "Use": "Verwenden",
   "Use the TuneMender player": "TuneMender-Player verwenden",
-  "Window shade": "Fenster aufrollen"
+  "Window shade": "Fenster aufrollen",
+  "Add files…": "Dateien hinzufügen …",
+  "Clear the rest of the queue": "Rest der Warteschlange leeren",
+  "Crop": "Zuschneiden",
+  "Current": "Aktuell",
+  "Invert selection": "Auswahl umkehren",
+  "List": "Liste",
+  "Misc": "Sonstiges",
+  "Not available": "Nicht verfügbar",
+  "Remove selected": "Auswahl entfernen",
+  "Resize": "Größe ändern",
+  "Scroll bar": "Bildlaufleiste",
+  "Select none": "Nichts auswählen"
  }
 }

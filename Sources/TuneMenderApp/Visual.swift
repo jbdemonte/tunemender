@@ -382,6 +382,14 @@ final class Visual: ObservableObject {
             if loadedClassic != nil { flyingPlayer?.presentationChanged() }
         }
     }
+    /// The playlist window of the Classic queue is shaded to its 14-pixel strip.
+    @Published var classicPlaylistShaded: Bool = UserDefaults.standard.bool(forKey: "playerClassicPlaylistShade") {
+        didSet {
+            UserDefaults.standard.set(classicPlaylistShaded, forKey: "playerClassicPlaylistShade")
+            // The strip has the width of the kept steps and 14 pixels of height.
+            if loadedClassic != nil { flyingPlayer?.playlistPresentationChanged() }
+        }
+    }
     /// The skin read and ready, or nil: the reader is the native one.
     private(set) var loadedClassic: ClassicSkin? {
         didSet {

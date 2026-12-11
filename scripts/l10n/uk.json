@@ -1824,6 +1824,18 @@
   "TuneMender player": "Програвач TuneMender",
   "Use": "Застосувати",
   "Use the TuneMender player": "Використовувати програвач TuneMender",
-  "Window shade": "Згорнуте вікно"
+  "Window shade": "Згорнуте вікно",
+  "Add files…": "Додати файли…",
+  "Clear the rest of the queue": "Очистити решту черги",
+  "Crop": "Обрізати",
+  "Current": "Поточний",
+  "Invert selection": "Інвертувати вибір",
+  "List": "Список",
+  "Misc": "Різне",
+  "Not available": "Недоступно",
+  "Remove selected": "Прибрати вибране",
+  "Resize": "Змінити розмір",
+  "Scroll bar": "Смуга прокручування",
+  "Select none": "Зняти вибір"
  }
 }

@@ -144,6 +144,23 @@ enum DebugScript {
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
+            case "panel.snap":
+                // "panel.snap:flying-queue=/path.png": a panel's layers rendered off screen, rows and all.
+                let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
+                if pair.count == 2, let panel = NSApp.windows.first(where: { $0.identifier?.rawValue == pair[0] }),
+                   let view = panel.contentView, let layer = view.layer {
+                    print("DO panel \(pair[0]) \(panel.frame) visible \(panel.isVisible)")
+                    let width = Int(view.bounds.width), height = Int(view.bounds.height)
+                    if width > 0, height > 0, let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                        if view.isFlipped { context.translateBy(x: 0, y: CGFloat(height)); context.scaleBy(x: 1, y: -1) }
+                        layer.render(in: context)
+                        if let image = context.makeImage() {
+                            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: pair[1]))
+                        }
+                    }
+                } else { print("DO panel \(pair.first ?? "-") none") }
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }

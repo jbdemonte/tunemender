@@ -1731,6 +1731,18 @@
   "TuneMender player": "TuneMender 플레이어",
   "Use": "사용",
   "Use the TuneMender player": "TuneMender 플레이어 사용",
-  "Window shade": "윈도우 셰이드"
+  "Window shade": "윈도우 셰이드",
+  "Add files…": "파일 추가…",
+  "Clear the rest of the queue": "대기열의 나머지 비우기",
+  "Crop": "자르기",
+  "Current": "현재",
+  "Invert selection": "선택 반전",
+  "List": "목록",
+  "Misc": "기타",
+  "Not available": "사용할 수 없음",
+  "Remove selected": "선택 항목 제거",
+  "Resize": "크기 조절",
+  "Scroll bar": "스크롤 막대",
+  "Select none": "선택 안 함"
  }
 }

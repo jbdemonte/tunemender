@@ -1731,6 +1731,18 @@
   "TuneMender player": "TuneMender 播放器",
   "Use": "使用",
   "Use the TuneMender player": "使用 TuneMender 播放器",
-  "Window shade": "窗口卷起"
+  "Window shade": "窗口卷起",
+  "Add files…": "添加文件…",
+  "Clear the rest of the queue": "清空队列中的其余部分",
+  "Crop": "裁剪",
+  "Current": "当前",
+  "Invert selection": "反向选择",
+  "List": "列表",
+  "Misc": "杂项",
+  "Not available": "不可用",
+  "Remove selected": "移除所选项",
+  "Resize": "调整大小",
+  "Scroll bar": "滚动条",
+  "Select none": "不选"
  }
 }
