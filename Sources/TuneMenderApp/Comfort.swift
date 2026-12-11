@@ -53,7 +53,7 @@ struct MenuBarPlayerView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let track = player.current {
                 HStack(spacing: 10) {
-                    CoverThumbnail(image: player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }, side: 56)
+                    CoverThumbnail(image: player.coverShown(model.thumbnails), side: 56)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title(track)).font(.headline).lineLimit(1)
                         Text(subtitle(track)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
@@ -134,7 +134,7 @@ final class DockCover {
         guard force || id != lastID else { return }
         lastID = id
         guard UserDefaults.standard.bool(forKey: "dockCover"), player.current != nil,
-              let cover = player.cover ?? player.albumFolder.flatMap({ AppModel.current?.thumbnails[$0] }) else {
+              let cover = player.coverShown(AppModel.current?.thumbnails ?? [:]) else {
             NSApp.dockTile.contentView = nil
             NSApp.dockTile.display()
             return
@@ -252,7 +252,7 @@ final class TrackAnnouncer {
         let album = player.albumName.isEmpty ? track.album : player.albumName
         content.body = [track.artist, album].filter { !$0.isEmpty }.joined(separator: " — ")
         content.sound = nil
-        let cover = player.cover ?? player.albumFolder.flatMap { AppModel.current?.thumbnails[$0] }
+        let cover = player.coverShown(AppModel.current?.thumbnails ?? [:])
         if let cover,
            let data = NSBitmapImageRep(cgImage: cover).representation(using: .png, properties: [:]) {
             try? data.write(to: Self.coverFile)

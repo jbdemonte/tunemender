@@ -883,6 +883,15 @@ final class Player: NSObject, ObservableObject {
     }
 
     /// The album and the cover follow the track when the queue mixes albums.
+    /// The cover to show for what plays. At launch the queue is back before the covers of the collection
+    /// are read: asked again at each drawing, the cover comes as soon as its folder has one.
+    func coverShown(_ thumbnails: [URL: CGImage]) -> CGImage? {
+        if let cover { return cover }
+        if let folder = albumFolder, let image = thumbnails[folder] { return image }
+        guard let current else { return nil }
+        return thumbnails[current.url.deletingLastPathComponent()] ?? lookup?(current.url)?.cover
+    }
+
     private func refreshAlbum() {
         guard mixed, let current else { return }
         let found = lookup?(current.url)
@@ -2605,7 +2614,7 @@ struct PlayerBar: View {
 
     var body: some View {
         if let track = player.current {
-            let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
+            let cover = player.coverShown(model.thumbnails)
             HStack(spacing: 14) {
                 // First click: the grid, on the album being played. Second click: its page, on the track.
                 Button {

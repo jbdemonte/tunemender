@@ -642,7 +642,7 @@ final class AppModel: ObservableObject {
         player.visual.coverSource = { [weak self] in
             guard let self else { return nil }
             if self.booth.onAir { return self.booth.live.cover }
-            return self.player.cover ?? self.player.albumFolder.flatMap { self.thumbnails[$0] }
+            return self.player.coverShown(self.thumbnails)
         }
         library.preload()
         loadProfiles()

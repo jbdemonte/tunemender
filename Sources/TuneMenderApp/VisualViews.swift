@@ -104,7 +104,7 @@ struct NowPlayingView: View {
 
     var body: some View {
         if let track = player.current {
-            let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
+            let cover = player.coverShown(model.thumbnails)
             GeometryReader { geometry in
                 ZStack {
                     // The scene is the page itself; what is said of the track is written over it,
@@ -403,7 +403,7 @@ struct VisualStage: View {
             }
             Spacer()
             if let track = player.current {
-                let cover = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
+                let cover = player.coverShown(model.thumbnails)
                 HStack(spacing: 16) {
                     CoverThumbnail(image: cover, side: 84)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

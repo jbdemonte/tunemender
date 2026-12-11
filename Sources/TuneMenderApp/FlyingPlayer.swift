@@ -1079,7 +1079,7 @@ struct FlyingPlayerView: View {
     }
 
     private var cover: some View {
-        let image = player.cover ?? player.albumFolder.flatMap { model.thumbnails[$0] }
+        let image = player.coverShown(model.thumbnails)
         return Group {
             if let image {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
