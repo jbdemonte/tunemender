@@ -1690,6 +1690,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "为更新版本的 TuneMender 编写：部分内容可能不会绘制。",
   "by %@": "作者：%@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native”不能在 %@ 中使用：它会重置 V2 字段或对象。",
-  "Not drawn: TuneMender shows no focus ring.": "不绘制：TuneMender 不显示焦点环。"
+  "Not drawn: TuneMender shows no focus ring.": "不绘制：TuneMender 不显示焦点环。",
+  "A gradient needs two to six stops in %@.": "%@ 中的渐变需要两到六个色标。",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "不易阅读：%@ 在 %@ 上（对比度 %@，要求 3）。",
+  "Only the pads have this state.": "只有打击垫（pad）才有此状态。",
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ 的色标位置不能倒退（%@ 在 %@ 之后）。"
  }
 }

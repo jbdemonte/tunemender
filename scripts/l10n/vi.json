@@ -1690,6 +1690,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Viết cho phiên bản TuneMender mới hơn: một phần có thể không được vẽ.",
   "by %@": "bởi %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” không thể dùng trong %@: nó đặt lại một trường hoặc đối tượng V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Không được vẽ: TuneMender không hiển thị vòng lấy nét."
+  "Not drawn: TuneMender shows no focus ring.": "Không được vẽ: TuneMender không hiển thị vòng lấy nét.",
+  "A gradient needs two to six stops in %@.": "Một dải chuyển màu cần từ hai đến sáu điểm màu trong %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Khó đọc: %@ trên %@ (độ tương phản %@, cần 3).",
+  "Only the pads have this state.": "Chỉ các pad mới có trạng thái này.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Các điểm màu của %@ không được lùi lại (%@ sau %@)."
  }
 }

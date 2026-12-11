@@ -63,16 +63,67 @@ public enum SkinPaint: Equatable, Sendable {
     }
 }
 
-/// A fill: one paint, or a gradient of two paints from top to bottom.
+/// One stop of a multi-stop gradient: a paint and its place, from 0 to 1.
+public struct SkinGradientStop: Equatable, Sendable {
+    public var paint: SkinPaint
+    public var position: Double
+
+    public init(_ paint: SkinPaint, at position: Double) {
+        self.paint = paint; self.position = position
+    }
+}
+
+/// A fill: one paint, a gradient of two paints from top to bottom (version 1), or a gradient of
+/// two to six paints with an angle (`0` left to right, `90` top to bottom).
 public enum SkinFill: Equatable, Sendable {
     case paint(SkinPaint)
     case gradient(SkinPaint, SkinPaint)
+    case stops([SkinGradientStop], angle: Double)
 
     public var paints: [SkinPaint] {
         switch self {
         case .paint(let paint): return [paint]
         case .gradient(let top, let bottom): return [top, bottom]
+        case .stops(let stops, _): return stops.map(\.paint)
         }
+    }
+
+    /// The angle the fill is drawn along: the two-colour list keeps the top-to-bottom direction.
+    public var angle: Double {
+        switch self {
+        case .paint, .gradient(_, _): return 90
+        case .stops(_, let angle): return angle
+        }
+    }
+
+    /// The stops of the fill, in order. A plain paint is one stop at 0, the two-colour list two.
+    public var gradientStops: [SkinGradientStop] {
+        switch self {
+        case .paint(let paint):
+            return [SkinGradientStop(paint, at: 0)]
+        case .gradient(let top, let bottom):
+            return [SkinGradientStop(top, at: 0), SkinGradientStop(bottom, at: 1)]
+        case .stops(let stops, _):
+            return stops
+        }
+    }
+}
+
+/// The WCAG contrast ratio between two colours: 21 for black on white, 1 for a colour on itself.
+/// A pure function, in Core so that the warnings are tested without a window.
+public enum SkinContrast {
+    public static func luminance(_ colour: SkinColor) -> Double {
+        func channel(_ value: Double) -> Double {
+            let value = min(1, max(0, value))
+            return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(colour.red) + 0.7152 * channel(colour.green)
+            + 0.0722 * channel(colour.blue)
+    }
+
+    public static func ratio(_ first: SkinColor, _ second: SkinColor) -> Double {
+        let one = luminance(first), two = luminance(second)
+        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
     }
 }
 
@@ -210,6 +261,7 @@ public enum TitleWeight: String, CaseIterable, Sendable { case regular, medium, 
 public enum LabelWeight: String, CaseIterable, Sendable { case regular, medium, semibold, bold }
 public enum WaveformRole: String, CaseIterable, Sendable { case scrolling, overview }
 public enum DisplayRole: String, CaseIterable, Sendable { case time, bpm, key, title }
+public enum LibrarySeparator: String, CaseIterable, Sendable { case none, line }
 
 /// One of the seven bars of a seven-segment digit.
 public enum SevenSegment: String, CaseIterable, Sendable { case a, b, c, d, e, f, g }
@@ -257,17 +309,21 @@ public enum DigitalDigits {
     }
 }
 
-/// The state a button shows, chosen by priority: disabled, then pressed, then active, then hover.
+/// The state a button shows, chosen by priority: disabled, pressed, active, assigned, hover, normal.
+/// `assigned` is the state of a hot-cue pad that holds a mark.
 public enum ButtonDrawnState: String, CaseIterable, Sendable {
-    case normal, hover, active, pressed, disabled
+    case normal, hover, assigned, active, pressed, disabled
 }
 
 public enum ButtonStateOrder {
-    /// The one place the priority of a button's states is decided: disabled > pressed > active > hover > normal.
-    public static func drawn(lit: Bool, pressed: Bool, hovered: Bool, enabled: Bool) -> ButtonDrawnState {
+    /// The one place the priority of a button's states is decided:
+    /// disabled > pressed > active > assigned > hover > normal.
+    public static func drawn(lit: Bool, pressed: Bool, hovered: Bool, enabled: Bool,
+                             assigned: Bool = false) -> ButtonDrawnState {
         if !enabled { return .disabled }
         if pressed { return .pressed }
         if lit { return .active }
+        if assigned { return .assigned }
         if hovered { return .hover }
         return .normal
     }
@@ -365,6 +421,14 @@ private func mergeTypography(_ child: SkinValue<TypographyStyle>?,
     }
 }
 
+private func mergeLibrary(_ child: SkinValue<LibraryStyle>?, _ parent: SkinValue<LibraryStyle>?) -> SkinValue<LibraryStyle>? {
+    guard let child else { return parent }
+    switch child {
+    case .native: return nil
+    case .set(let style): return .set(style.merged(over: parent?.value ?? LibraryStyle()))
+    }
+}
+
 private func mergeZones(_ child: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>?,
                         _ parent: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>?) -> SkinValue<[BoothZone: SkinValue<ZoneStyle>]>? {
     guard let child else { return parent }
@@ -412,24 +476,28 @@ public struct StateStyle: Equatable, Sendable {
     }
 }
 
-/// The six states of a control; two are drawn by this lot, four are kept for later.
+/// The states of a control. `assigned` is drawn for a hot-cue pad that holds a mark; `focused`
+/// is kept but never drawn.
 public struct ControlStates: Equatable, Sendable {
     public var normal: StateStyle?
     public var active: StateStyle?
+    public var assigned: StateStyle?
     public var pressed: StateStyle?
     public var hover: StateStyle?
     public var disabled: StateStyle?
     public var focused: StateStyle?
 
-    public init(normal: StateStyle? = nil, active: StateStyle? = nil, pressed: StateStyle? = nil,
-                hover: StateStyle? = nil, disabled: StateStyle? = nil, focused: StateStyle? = nil) {
-        self.normal = normal; self.active = active; self.pressed = pressed
-        self.hover = hover; self.disabled = disabled; self.focused = focused
+    public init(normal: StateStyle? = nil, active: StateStyle? = nil, assigned: StateStyle? = nil,
+                pressed: StateStyle? = nil, hover: StateStyle? = nil,
+                disabled: StateStyle? = nil, focused: StateStyle? = nil) {
+        self.normal = normal; self.active = active; self.assigned = assigned
+        self.pressed = pressed; self.hover = hover; self.disabled = disabled; self.focused = focused
     }
 
     public func merged(over other: ControlStates) -> ControlStates {
         ControlStates(normal: mergeState(normal, other.normal),
                       active: mergeState(active, other.active),
+                      assigned: mergeState(assigned, other.assigned),
                       pressed: mergeState(pressed, other.pressed),
                       hover: mergeState(hover, other.hover),
                       disabled: mergeState(disabled, other.disabled),
@@ -438,13 +506,14 @@ public struct ControlStates: Equatable, Sendable {
 
     public var undrawnKeys: [String] {
         var names: [String] = []
-        // Pressed, hover and disabled are drawn by this version; only focused waits for a later one.
+        // Every state but focused is drawn by this version.
         if focused != nil, focused?.isReset != true { names.append("focused") }
         return names
     }
 
     public var isEmpty: Bool {
-        normal == nil && active == nil && pressed == nil && hover == nil && disabled == nil && focused == nil
+        normal == nil && active == nil && assigned == nil && pressed == nil
+            && hover == nil && disabled == nil && focused == nil
     }
 }
 
@@ -837,6 +906,60 @@ public struct TypographyStyle: Equatable, Sendable {
     }
 }
 
+/// The track lists of the booth (the library table and the queues beside the decks), as a file
+/// writes them. Every field absent keeps today's drawing.
+public struct LibraryStyle: Equatable, Sendable {
+    public var rowHeight: SkinValue<Double>?
+    public var rowFill: SkinValue<SkinPaint>?
+    public var rowAlternate: SkinValue<SkinPaint>?
+    public var rowCorner: SkinValue<Double>?
+    public var selectionFill: SkinValue<SkinFill>?
+    public var selectionText: SkinValue<SkinPaint>?
+    public var separator: SkinValue<LibrarySeparator>?
+    public var separatorColor: SkinValue<SkinPaint>?
+    public var headerFill: SkinValue<SkinPaint>?
+    public var headerText: SkinValue<SkinPaint>?
+    public var text: SkinValue<SkinPaint>?
+    public var secondaryText: SkinValue<SkinPaint>?
+
+    public init(rowHeight: SkinValue<Double>? = nil, rowFill: SkinValue<SkinPaint>? = nil,
+                rowAlternate: SkinValue<SkinPaint>? = nil, rowCorner: SkinValue<Double>? = nil,
+                selectionFill: SkinValue<SkinFill>? = nil, selectionText: SkinValue<SkinPaint>? = nil,
+                separator: SkinValue<LibrarySeparator>? = nil,
+                separatorColor: SkinValue<SkinPaint>? = nil,
+                headerFill: SkinValue<SkinPaint>? = nil, headerText: SkinValue<SkinPaint>? = nil,
+                text: SkinValue<SkinPaint>? = nil, secondaryText: SkinValue<SkinPaint>? = nil) {
+        self.rowHeight = rowHeight; self.rowFill = rowFill; self.rowAlternate = rowAlternate
+        self.rowCorner = rowCorner; self.selectionFill = selectionFill
+        self.selectionText = selectionText; self.separator = separator
+        self.separatorColor = separatorColor; self.headerFill = headerFill
+        self.headerText = headerText; self.text = text; self.secondaryText = secondaryText
+    }
+
+    public func merged(over other: LibraryStyle) -> LibraryStyle {
+        LibraryStyle(
+            rowHeight: boxed(mergeV2(rowHeight, other.rowHeight?.value)),
+            rowFill: boxed(mergeV2(rowFill, other.rowFill?.value)),
+            rowAlternate: boxed(mergeV2(rowAlternate, other.rowAlternate?.value)),
+            rowCorner: boxed(mergeV2(rowCorner, other.rowCorner?.value)),
+            selectionFill: boxed(mergeV2(selectionFill, other.selectionFill?.value)),
+            selectionText: boxed(mergeV2(selectionText, other.selectionText?.value)),
+            separator: boxed(mergeV2(separator, other.separator?.value)),
+            separatorColor: boxed(mergeV2(separatorColor, other.separatorColor?.value)),
+            headerFill: boxed(mergeV2(headerFill, other.headerFill?.value)),
+            headerText: boxed(mergeV2(headerText, other.headerText?.value)),
+            text: boxed(mergeV2(text, other.text?.value)),
+            secondaryText: boxed(mergeV2(secondaryText, other.secondaryText?.value)))
+    }
+
+    public var isEmpty: Bool {
+        rowHeight == nil && rowFill == nil && rowAlternate == nil && rowCorner == nil
+            && selectionFill == nil && selectionText == nil && separator == nil
+            && separatorColor == nil && headerFill == nil && headerText == nil
+            && text == nil && secondaryText == nil
+    }
+}
+
 private func mergeRoleStyles<Key: Hashable, Value: Equatable & Sendable>(
     _ child: [Key: SkinValue<Value>], _ parent: [Key: SkinValue<Value>],
     empty: Value, merge: (Value, Value) -> Value) -> [Key: SkinValue<Value>] {
@@ -915,14 +1038,16 @@ public struct ZoneStyle: Equatable, Sendable {
     public var waveform: SkinValue<WaveformFamily>?
     public var displays: SkinValue<DisplayFamily>?
     public var typography: SkinValue<TypographyStyle>?
+    public var library: SkinValue<LibraryStyle>?
 
     public init(surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>? = nil,
                 controls: SkinValue<ControlsStyle>? = nil,
                 waveform: SkinValue<WaveformFamily>? = nil,
                 displays: SkinValue<DisplayFamily>? = nil,
-                typography: SkinValue<TypographyStyle>? = nil) {
+                typography: SkinValue<TypographyStyle>? = nil,
+                library: SkinValue<LibraryStyle>? = nil) {
         self.surfaces = surfaces; self.controls = controls; self.waveform = waveform
-        self.displays = displays; self.typography = typography
+        self.displays = displays; self.typography = typography; self.library = library
     }
 
     public func merged(over other: ZoneStyle) -> ZoneStyle {
@@ -930,11 +1055,13 @@ public struct ZoneStyle: Equatable, Sendable {
                   controls: mergeControls(controls, other.controls),
                   waveform: mergeWaveformFamilies(waveform, other.waveform),
                   displays: mergeDisplayFamilies(displays, other.displays),
-                  typography: mergeTypography(typography, other.typography))
+                  typography: mergeTypography(typography, other.typography),
+                  library: mergeLibrary(library, other.library))
     }
 
     public var isEmpty: Bool {
-        surfaces == nil && controls == nil && waveform == nil && displays == nil && typography == nil
+        surfaces == nil && controls == nil && waveform == nil && displays == nil
+            && typography == nil && library == nil
     }
 }
 
@@ -948,15 +1075,18 @@ public struct SkinStyles: Equatable, Sendable {
     public var waveform: SkinValue<WaveformFamily>?
     public var displays: SkinValue<DisplayFamily>?
     public var typography: SkinValue<TypographyStyle>?
+    public var library: SkinValue<LibraryStyle>?
 
     public init(surfaces: SkinValue<[SurfaceRole: SkinValue<SurfaceStyle>]>? = nil,
                 controls: SkinValue<ControlsStyle>? = nil,
                 zones: SkinValue<[BoothZone: SkinValue<ZoneStyle>]>? = nil,
                 waveform: SkinValue<WaveformFamily>? = nil,
                 displays: SkinValue<DisplayFamily>? = nil,
-                typography: SkinValue<TypographyStyle>? = nil) {
+                typography: SkinValue<TypographyStyle>? = nil,
+                library: SkinValue<LibraryStyle>? = nil) {
         self.surfaces = surfaces; self.controls = controls; self.zones = zones
         self.waveform = waveform; self.displays = displays; self.typography = typography
+        self.library = library
     }
 
     public static func chain(_ zone: BoothZone?) -> [BoothZone] {
@@ -1041,6 +1171,7 @@ public struct SkinStyles: Equatable, Sendable {
     private func cleaned(_ style: WaveformStyle) -> WaveformStyle { style.merged(over: WaveformStyle()) }
     private func cleaned(_ style: DisplayStyle) -> DisplayStyle { style.merged(over: DisplayStyle()) }
     private func cleaned(_ style: TypographyStyle) -> TypographyStyle { style.merged(over: TypographyStyle()) }
+    private func cleaned(_ style: LibraryStyle) -> LibraryStyle { style.merged(over: LibraryStyle()) }
 
     /// A waveform's style: family → role → the zone's family and role, along `waveformChain`.
     public func waveformStyle(_ role: WaveformRole = .scrolling, zone: BoothZone? = nil) -> WaveformStyle {
@@ -1086,18 +1217,28 @@ public struct SkinStyles: Equatable, Sendable {
         return style
     }
 
+    /// The style of the library lists: the top-level `library`, then `zones.library`, which wins.
+    public func libraryStyle(zone: BoothZone? = nil) -> LibraryStyle {
+        var style = cleaned(library?.value ?? LibraryStyle())
+        if zone == .library, let override = zones?.value?[.library]?.value?.library?.value {
+            style = cleaned(override).merged(over: style)
+        }
+        return style
+    }
+
     public func merged(over other: SkinStyles) -> SkinStyles {
         SkinStyles(surfaces: mergeSurfaces(surfaces, other.surfaces),
                    controls: mergeControls(controls, other.controls),
                    zones: mergeZones(zones, other.zones),
                    waveform: mergeWaveformFamilies(waveform, other.waveform),
                    displays: mergeDisplayFamilies(displays, other.displays),
-                   typography: mergeTypography(typography, other.typography))
+                   typography: mergeTypography(typography, other.typography),
+                   library: mergeLibrary(library, other.library))
     }
 
     public var isEmpty: Bool {
         surfaces == nil && controls == nil && zones == nil && waveform == nil
-            && displays == nil && typography == nil
+            && displays == nil && typography == nil && library == nil
     }
 }
 
@@ -1178,12 +1319,23 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         public var platter: PlatterPlacement?
         public var deckOrder: [DeckRow]?
         public var lower: LowerPlacement?
+        /// Scale of the gaps between the plates and between the controls of a row: 0.6 to 1.6.
+        public var gap: Double?
+        /// Scale of the height of the scrolling waveforms: 0.7 to 1.6.
+        public var waveHeight: Double?
+        /// Scale of the records: 0.7 to 1.15.
+        public var platterScale: Double?
+        /// Share of the window's height given to the lower part: 0.2 to 0.6.
+        public var libraryFraction: Double?
 
         public init(mixer: MixerPlacement? = nil, waves: WavesPlacement? = nil,
                     platter: PlatterPlacement? = nil, deckOrder: [DeckRow]? = nil,
-                    lower: LowerPlacement? = nil) {
+                    lower: LowerPlacement? = nil, gap: Double? = nil, waveHeight: Double? = nil,
+                    platterScale: Double? = nil, libraryFraction: Double? = nil) {
             self.mixer = mixer; self.waves = waves; self.platter = platter
-            self.deckOrder = deckOrder; self.lower = lower
+            self.deckOrder = deckOrder; self.lower = lower; self.gap = gap
+            self.waveHeight = waveHeight; self.platterScale = platterScale
+            self.libraryFraction = libraryFraction
         }
     }
 
@@ -1325,6 +1477,10 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             layout.waves = try choice(rawLayout.waves, "layout.waves", WavesPlacement.self, url)
             layout.platter = try choice(rawLayout.platter, "layout.platter", PlatterPlacement.self, url)
             layout.lower = try choice(rawLayout.lower, "layout.lower", LowerPlacement.self, url)
+            layout.gap = try number(rawLayout.gap, "layout.gap", 0.6...1.6, url)
+            layout.waveHeight = try number(rawLayout.wave_height, "layout.wave_height", 0.7...1.6, url)
+            layout.platterScale = try number(rawLayout.platter_scale, "layout.platter_scale", 0.7...1.15, url)
+            layout.libraryFraction = try number(rawLayout.library_fraction, "layout.library_fraction", 0.2...0.6, url)
             if let order = rawLayout.deck_order {
                 var rows: [DeckRow] = []
                 for text in order {
@@ -1338,7 +1494,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 }
                 layout.deckOrder = rows
             }
-            if layout.mixer != nil || layout.waves != nil || layout.platter != nil || layout.deckOrder != nil || layout.lower != nil {
+            if layout.mixer != nil || layout.waves != nil || layout.platter != nil
+                || layout.deckOrder != nil || layout.lower != nil || layout.gap != nil
+                || layout.waveHeight != nil || layout.platterScale != nil || layout.libraryFraction != nil {
                 skin.layout = layout
             }
         }
@@ -1352,8 +1510,10 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         skin.metadata = try readMetadata(raw.metadata, url)
         skin.hasV2Styles = raw.surfaces != nil || raw.controls != nil || raw.zones != nil
             || raw.waveform != nil || raw.displays != nil || raw.typography != nil
+            || raw.library != nil
         try skin.readStyles(raw, url: url)
         skin.normalizeV1()
+        skin.warnings.append(contentsOf: skin.contrastWarnings())
 
         let inspection = inspect(data)
         if !inspection.nulls.isEmpty {
@@ -1363,6 +1523,89 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             skin.warnings.append(L("Not understood, ignored: %@", inspection.unknown.sorted().joined(separator: ", ")))
         }
         return skin
+    }
+
+    // MARK: Contrast warnings
+
+    /// The WCAG contrast warnings of this file, computed from the colours it writes. A token is
+    /// resolved first; `@deck` is checked with both deck colours. A pair whose two colours are not
+    /// both known says nothing: the warning is never an error.
+    public func contrastWarnings() -> [String] {
+        let deckAColour = deckA ?? accent ?? SkinColor.rgb(0.16, 0.78, 0.95)
+        let deckBColour = deckB ?? accent ?? SkinColor.rgb(0.98, 0.36, 0.62)
+        let accentColour = accent ?? SkinColor.rgb(0.99, 0.76, 0.22)
+        let textColour = text ?? SkinColor.grey(0.94)
+        let dimColour = dim ?? SkinColor.grey(0.55)
+        let screenTextColour = screenText ?? SkinColor.grey(0.95)
+        func palette(deck: SkinColor?) -> SkinPalette {
+            SkinPalette(deckA: deckAColour, deckB: deckBColour, accent: accentColour,
+                        text: textColour, dim: dimColour, screenText: screenTextColour,
+                        deck: deck)
+        }
+        // `@deck` is checked with both deck colours; every other paint resolves once.
+        func colours(_ paint: SkinPaint) -> [SkinColor] {
+            if case .token("@deck") = paint {
+                return [palette(deck: deckAColour).colour(paint),
+                        palette(deck: deckBColour).colour(paint)]
+            }
+            return [palette(deck: nil).colour(paint)]
+        }
+        func colours(_ fill: SkinFill) -> [SkinColor] {
+            fill.paints.flatMap(colours)
+        }
+        func warn(_ text: SkinPaint, on fills: [SkinColor], _ textPath: String,
+                  _ fillPath: String, into found: inout [String]) {
+            guard !fills.isEmpty else { return }
+            var ratio = Double.greatestFiniteMagnitude
+            for ink in colours(text) {
+                for fill in fills { ratio = min(ratio, SkinContrast.ratio(ink, fill)) }
+            }
+            guard ratio.isFinite, ratio < 3 else { return }
+            found.append(L("Hard to read: %@ on %@ (contrast %@, 3 wanted).",
+                           textPath, fillPath, String(format: "%.1f", ratio)))
+        }
+
+        var found: [String] = []
+        if let text {
+            if let fill = styles.surfaces?.value?[.panel]?.value?.fill?.value {
+                warn(.colour(text), on: colours(fill), "text", "surfaces.panel.fill", into: &found)
+            } else if let plate, !plate.isEmpty {
+                warn(.colour(text), on: plate, "text", "plate", into: &found)
+            }
+        }
+        if let screenText {
+            if let fill = styles.surfaces?.value?[.screen]?.value?.fill?.value {
+                warn(.colour(screenText), on: colours(fill), "screen_text", "surfaces.screen.fill", into: &found)
+            } else if let screen {
+                warn(.colour(screenText), on: [screen], "screen_text", "screen", into: &found)
+            }
+        }
+        // A button's text on its fill, for normal and active, flat fills only. Gradients and
+        // textures are skipped: a contrast ratio is computed from one colour.
+        func buttonStates(_ states: ControlStates?, _ path: String) {
+            for (name, state) in [("normal", states?.normal), ("active", states?.active)] {
+                guard let state, let ink = state.text?.value, let fill = state.fill?.value,
+                      case .paint(let paint) = fill else { continue }
+                warn(ink, on: colours(paint), "\(path).\(name).text", "\(path).\(name).fill",
+                     into: &found)
+            }
+        }
+        buttonStates(styles.controls?.value?.families[.button]?.value?.states?.value,
+                     "controls.button.states")
+        for key in (styles.controls?.value?.roles ?? [:]).keys.sorted()
+        where PadRole(rawValue: key) != nil {
+            buttonStates(styles.controls?.value?.roles[key]?.value?.states?.value,
+                         "controls.roles.\(key).states")
+        }
+        // The library text on its row fill, when both are set.
+        let library = styles.libraryStyle(zone: .library)
+        if let ink = library.text?.value, let paint = library.rowFill?.value {
+            let zone = styles.zones?.value?[.library]?.value?.library?.value
+            let inkPath = zone?.text?.value != nil ? "zones.library.library.text" : "library.text"
+            let fillPath = zone?.rowFill?.value != nil ? "zones.library.library.row_fill" : "library.row_fill"
+            warn(ink, on: colours(paint), inkPath, fillPath, into: &found)
+        }
+        return found
     }
 
     public static func chosenID(_ saved: String) -> String {
@@ -1632,7 +1875,10 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         if let layout {
             raw.layout = RawLayout(mixer: layout.mixer?.rawValue, waves: layout.waves?.rawValue,
                                    platter: layout.platter?.rawValue, deck_order: layout.deckOrder?.map(\.rawValue),
-                                   lower: layout.lower?.rawValue)
+                                   lower: layout.lower?.rawValue, gap: layout.gap,
+                                   wave_height: layout.waveHeight,
+                                   platter_scale: layout.platterScale,
+                                   library_fraction: layout.libraryFraction)
         }
         raw.surfaces = SkinFile.rawSurfacesSet(styles.surfaces)
         raw.controls = SkinFile.rawControlsSet(styles.controls)
@@ -1640,6 +1886,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         raw.waveform = SkinFile.rawWaveformFamily(styles.waveform)
         raw.displays = SkinFile.rawDisplayFamily(styles.displays)
         raw.typography = SkinFile.rawTypographySlot(styles.typography)
+        raw.library = SkinFile.rawLibrarySlot(styles.library)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(raw)
@@ -1655,10 +1902,14 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         styles.waveform = try Self.waveformFamily(raw.waveform, "waveform", url)
         styles.displays = try Self.displayFamily(raw.displays, "displays", url)
         styles.typography = try Self.typographySlot(raw.typography, "typography", url)
+        styles.library = try Self.librarySlot(raw.library, "library", url)
         // Pressed, hover and disabled are drawn for buttons; `focused` is kept but never drawn, and
         // a `states` object on a knob, fader, platter or meter is kept but not drawn.
         if undrawn.contains("focused") {
             warnings.append(L("Not drawn: TuneMender shows no focus ring."))
+        }
+        if undrawn.contains("assigned") {
+            warnings.append(L("Only the pads have this state."))
         }
         if undrawn.contains("states") {
             warnings.append(L("Not drawn yet by this version: %@", "states"))
@@ -1709,9 +1960,14 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             for key in (raw.roles ?? [:]).keys.sorted() {
                 // A name no family knows is a warning; `inspect` names its path.
                 guard ControlRoleNames.isKnown(key) else { continue }
-                roles[key] = try controlSlot(raw.roles![key]!, field + ".roles." + key,
-                                             buttonRole: PadRole(rawValue: key) != nil,
-                                             url, undrawn: &undrawn)
+                let style = try controlSlot(raw.roles![key]!, field + ".roles." + key,
+                                            buttonRole: PadRole(rawValue: key) != nil,
+                                            url, undrawn: &undrawn)
+                // `assigned` is a state of the hot-cue pads alone: on another role it is a warning.
+                if key != PadRole.pad.rawValue, style.value?.states?.value?.assigned != nil {
+                    undrawn.insert("assigned")
+                }
+                roles[key] = style
             }
             return .set(ControlsStyle(families: families, roles: roles))
         }
@@ -1762,7 +2018,8 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                   controls: try controlsSet(raw.controls, field + ".controls", url, undrawn: &undrawn),
                   waveform: try waveformFamily(raw.waveform, field + ".waveform", url),
                   displays: try displayFamily(raw.displays, field + ".displays", url),
-                  typography: try typographySlot(raw.typography, field + ".typography", url))
+                  typography: try typographySlot(raw.typography, field + ".typography", url),
+                  library: try librarySlot(raw.library, field + ".library", url))
     }
 
     private static func waveformStyle(_ raw: RawWaveform, _ field: String, _ url: URL) throws -> WaveformStyle {
@@ -1854,6 +2111,31 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         switch slot {
         case .native: return .native
         case .object(let raw): return .set(try typographyStyle(raw, field, url))
+        }
+    }
+
+    private static func libraryStyle(_ raw: RawLibrary, _ field: String, _ url: URL) throws -> LibraryStyle {
+        LibraryStyle(
+            rowHeight: try numberField(raw.row_height, field + ".row_height", 0.85...1.4, url),
+            rowFill: try paintField(raw.row_fill, field + ".row_fill", url),
+            rowAlternate: try paintField(raw.row_alternate, field + ".row_alternate", url),
+            rowCorner: try numberField(raw.row_corner, field + ".row_corner", 0...10, url),
+            selectionFill: try fillField(raw.selection_fill, field + ".selection_fill", url),
+            selectionText: try paintField(raw.selection_text, field + ".selection_text", url),
+            separator: try choiceField(raw.separator, field + ".separator", LibrarySeparator.self, url),
+            separatorColor: try paintField(raw.separator_color, field + ".separator_color", url),
+            headerFill: try paintField(raw.header_fill, field + ".header_fill", url),
+            headerText: try paintField(raw.header_text, field + ".header_text", url),
+            text: try paintField(raw.text, field + ".text", url),
+            secondaryText: try paintField(raw.secondary_text, field + ".secondary_text", url))
+    }
+
+    private static func librarySlot(_ slot: RawSlot<RawLibrary>?, _ field: String,
+                                    _ url: URL) throws -> SkinValue<LibraryStyle>? {
+        guard let slot else { return nil }
+        switch slot {
+        case .native: return .native
+        case .object(let raw): return .set(try libraryStyle(raw, field, url))
         }
     }
 
@@ -2064,6 +2346,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             }
             let states = ControlStates(normal: try state(raw.normal, "normal"),
                                        active: try state(raw.active, "active"),
+                                       assigned: try state(raw.assigned, "assigned"),
                                        pressed: try state(raw.pressed, "pressed"),
                                        hover: try state(raw.hover, "hover"),
                                        disabled: try state(raw.disabled, "disabled"),
@@ -2105,6 +2388,35 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                     throw Failure(url: url, message: L("A gradient needs two colours in %@.", field))
                 }
                 return .set(.gradient(try paint(texts[0], field, url), try paint(texts[1], field, url)))
+            case .stops(let rawStops, let rawAngle):
+                guard (2...6).contains(rawStops.count) else {
+                    throw Failure(url: url, message: L("A gradient needs two to six stops in %@.", field + ".stops"))
+                }
+                var stops: [SkinGradientStop] = []
+                var previous = -Double.infinity
+                for (index, stop) in rawStops.enumerated() {
+                    let path = field + ".stops[\(index)].position"
+                    guard stop.position.isFinite, (0...1).contains(stop.position) else {
+                        throw Failure(url: url, message: L("Out of range: %@ in %@ (%@ to %@).",
+                                                           shown(stop.position), path, "0", "1"))
+                    }
+                    guard stop.position >= previous else {
+                        throw Failure(url: url, message: L("The stops of %@ must not go backwards (%@ after %@).",
+                                                           field, shown(stop.position), shown(previous)))
+                    }
+                    previous = stop.position
+                    let paint = try paint(stop.paint, field + ".stops[\(index)]", url)
+                    stops.append(SkinGradientStop(paint, at: stop.position))
+                }
+                var angle = 90.0
+                if let rawAngle {
+                    guard rawAngle.isFinite, (0...360).contains(rawAngle) else {
+                        throw Failure(url: url, message: L("Out of range: %@ in %@ (%@ to %@).",
+                                                           shown(rawAngle), field + ".angle", "0", "360"))
+                    }
+                    angle = rawAngle
+                }
+                return .set(.stops(stops, angle: angle))
             }
         }
     }
@@ -2304,7 +2616,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     ])
 
     private static let statesNode = Node.object([
-        "normal": stateNode, "active": stateNode, "pressed": stateNode,
+        "normal": stateNode, "active": stateNode, "assigned": stateNode, "pressed": stateNode,
         "hover": stateNode, "disabled": stateNode, "focused": stateNode,
     ])
 
@@ -2398,6 +2710,13 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "tracking": .scalar,
     ])
 
+    private static let libraryNode = Node.object([
+        "row_height": .scalar, "row_fill": .scalar, "row_alternate": .scalar,
+        "row_corner": .scalar, "selection_fill": .scalar, "selection_text": .scalar,
+        "separator": .scalar, "separator_color": .scalar, "header_fill": .scalar,
+        "header_text": .scalar, "text": .scalar, "secondary_text": .scalar,
+    ])
+
     private static let surfacesNode = Node.object(["panel": surfaceNode, "screen": surfaceNode])
     private static let controlsNode = Node.object([
         "button": buttonControlNode, "knob": knobControlNode, "fader": faderControlNode,
@@ -2418,13 +2737,16 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "fader_style": .scalar, "platter_style": .scalar, "control_scale": .scalar,
         "label_size": .scalar,
         "layout": .object(["mixer": .scalar, "waves": .scalar, "platter": .scalar,
-                           "deck_order": .array, "lower": .scalar]),
+                           "deck_order": .array, "lower": .scalar, "gap": .scalar,
+                           "wave_height": .scalar, "platter_scale": .scalar,
+                           "library_fraction": .scalar]),
         "surfaces": surfacesNode,
         "controls": controlsNode,
         "zones": .zones,
         "waveform": waveformNode,
         "displays": displayNode,
         "typography": typographyNode,
+        "library": libraryNode,
     ]
 
     private static func inspect(_ data: Data) -> Inspection {
@@ -2478,7 +2800,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 walk(item, path: field, node: .object([
                     "surfaces": surfacesNode, "controls": controlsNode,
                     "waveform": waveformNode, "displays": displayNode,
-                    "typography": typographyNode,
+                    "typography": typographyNode, "library": libraryNode,
                 ]), into: &inspection)
             }
         case .roles:
@@ -2626,6 +2948,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         case .native: return .native
         case .set(.paint(let paint)): return .set(.paint(paint.text))
         case .set(.gradient(let top, let bottom)): return .set(.gradient([top.text, bottom.text]))
+        case .set(.stops(let stops, let angle)):
+            return .set(.stops(stops.map { RawGradientStop(paint: $0.paint.text, position: $0.position) },
+                               angle: angle))
         }
     }
 
@@ -2765,6 +3090,14 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         }
     }
 
+    private static func rawLibrarySlot(_ value: SkinValue<LibraryStyle>?) -> RawSlot<RawLibrary>? {
+        guard let value else { return nil }
+        switch value {
+        case .native: return .native
+        case .set(let style): return .object(RawLibrary(style))
+        }
+    }
+
     // MARK: The JSON as it is written
 
     private enum RawField<T: Codable>: Codable {
@@ -2815,16 +3148,51 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         }
     }
 
+    private struct RawGradientStop: Codable {
+        var paint: String
+        var position: Double
+
+        init(paint: String, position: Double) {
+            self.paint = paint; self.position = position
+        }
+
+        init(from decoder: Decoder) throws {
+            var container = try decoder.unkeyedContainer()
+            paint = try container.decode(String.self)
+            position = try container.decode(Double.self)
+            guard container.isAtEnd else {
+                throw DecodingError.typeMismatch(RawGradientStop.self,
+                                                 .init(codingPath: decoder.codingPath,
+                                                       debugDescription: "A gradient stop is a paint and a position"))
+            }
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.unkeyedContainer()
+            try container.encode(paint)
+            try container.encode(position)
+        }
+    }
+
+    private struct RawStops: Codable {
+        var stops: [RawGradientStop]
+        var angle: Double?
+    }
+
     private enum RawFill: Codable {
         case paint(String)
         case gradient([String])
+        case stops([RawGradientStop], angle: Double?)
 
         init(from decoder: Decoder) throws {
             let container = try decoder.singleValueContainer()
             if let text = try? container.decode(String.self) {
                 self = .paint(text)
+            } else if let texts = try? container.decode([String].self) {
+                self = .gradient(texts)
             } else {
-                self = .gradient(try container.decode([String].self))
+                let object = try container.decode(RawStops.self)
+                self = .stops(object.stops, angle: object.angle)
             }
         }
 
@@ -2833,6 +3201,8 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             switch self {
             case .paint(let text): try container.encode(text)
             case .gradient(let texts): try container.encode(texts)
+            case .stops(let stops, let angle):
+                try container.encode(RawStops(stops: stops, angle: angle))
             }
         }
     }
@@ -2882,6 +3252,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         var waveform: RawSlot<RawWaveform>?
         var displays: RawSlot<RawDisplay>?
         var typography: RawSlot<RawTypography>?
+        var library: RawSlot<RawLibrary>?
     }
 
     private struct RawLayout: Codable {
@@ -2890,6 +3261,10 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         var platter: String?
         var deck_order: [String]?
         var lower: String?
+        var gap: Double?
+        var wave_height: Double?
+        var platter_scale: Double?
+        var library_fraction: Double?
     }
 
     private struct RawMetadata: Codable {
@@ -3089,6 +3464,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     private struct RawStates: Codable {
         var normal: RawSlot<RawStateStyle>?
         var active: RawSlot<RawStateStyle>?
+        var assigned: RawSlot<RawStateStyle>?
         var pressed: RawSlot<RawStateStyle>?
         var hover: RawSlot<RawStateStyle>?
         var disabled: RawSlot<RawStateStyle>?
@@ -3097,6 +3473,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         init(_ states: ControlStates) {
             normal = SkinFile.rawState(states.normal)
             active = SkinFile.rawState(states.active)
+            assigned = SkinFile.rawState(states.assigned)
             pressed = SkinFile.rawState(states.pressed)
             hover = SkinFile.rawState(states.hover)
             disabled = SkinFile.rawState(states.disabled)
@@ -3247,18 +3624,63 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         }
     }
 
+    private struct RawLibrary: Codable {
+        var row_height: RawField<Double>?
+        var row_fill: RawField<String>?
+        var row_alternate: RawField<String>?
+        var row_corner: RawField<Double>?
+        var selection_fill: RawField<RawFill>?
+        var selection_text: RawField<String>?
+        var separator: RawField<String>?
+        var separator_color: RawField<String>?
+        var header_fill: RawField<String>?
+        var header_text: RawField<String>?
+        var text: RawField<String>?
+        var secondary_text: RawField<String>?
+
+        init(row_height: RawField<Double>? = nil, row_fill: RawField<String>? = nil,
+             row_alternate: RawField<String>? = nil, row_corner: RawField<Double>? = nil,
+             selection_fill: RawField<RawFill>? = nil, selection_text: RawField<String>? = nil,
+             separator: RawField<String>? = nil, separator_color: RawField<String>? = nil,
+             header_fill: RawField<String>? = nil, header_text: RawField<String>? = nil,
+             text: RawField<String>? = nil, secondary_text: RawField<String>? = nil) {
+            self.row_height = row_height; self.row_fill = row_fill
+            self.row_alternate = row_alternate; self.row_corner = row_corner
+            self.selection_fill = selection_fill; self.selection_text = selection_text
+            self.separator = separator; self.separator_color = separator_color
+            self.header_fill = header_fill; self.header_text = header_text
+            self.text = text; self.secondary_text = secondary_text
+        }
+
+        init(_ value: LibraryStyle) {
+            self.init(row_height: SkinFile.rawNumber(value.rowHeight),
+                      row_fill: SkinFile.rawPaint(value.rowFill),
+                      row_alternate: SkinFile.rawPaint(value.rowAlternate),
+                      row_corner: SkinFile.rawNumber(value.rowCorner),
+                      selection_fill: SkinFile.rawFill(value.selectionFill),
+                      selection_text: SkinFile.rawPaint(value.selectionText),
+                      separator: SkinFile.rawChoice(value.separator),
+                      separator_color: SkinFile.rawPaint(value.separatorColor),
+                      header_fill: SkinFile.rawPaint(value.headerFill),
+                      header_text: SkinFile.rawPaint(value.headerText),
+                      text: SkinFile.rawPaint(value.text),
+                      secondary_text: SkinFile.rawPaint(value.secondaryText))
+        }
+    }
+
     private struct RawZone: Codable {
         var surfaces: RawSlot<RawSurfaces>?
         var controls: RawSlot<RawControls>?
         var waveform: RawSlot<RawWaveform>?
         var displays: RawSlot<RawDisplay>?
         var typography: RawSlot<RawTypography>?
+        var library: RawSlot<RawLibrary>?
 
         init(surfaces: RawSlot<RawSurfaces>? = nil, controls: RawSlot<RawControls>? = nil,
              waveform: RawSlot<RawWaveform>? = nil, displays: RawSlot<RawDisplay>? = nil,
-             typography: RawSlot<RawTypography>? = nil) {
+             typography: RawSlot<RawTypography>? = nil, library: RawSlot<RawLibrary>? = nil) {
             self.surfaces = surfaces; self.controls = controls; self.waveform = waveform
-            self.displays = displays; self.typography = typography
+            self.displays = displays; self.typography = typography; self.library = library
         }
 
         init(_ style: ZoneStyle) {
@@ -3267,6 +3689,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             waveform = SkinFile.rawWaveformFamily(style.waveform)
             displays = SkinFile.rawDisplayFamily(style.displays)
             typography = SkinFile.rawTypographySlot(style.typography)
+            library = SkinFile.rawLibrarySlot(style.library)
         }
     }
 }

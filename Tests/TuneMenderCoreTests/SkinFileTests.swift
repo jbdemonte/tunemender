@@ -1736,6 +1736,198 @@ final class SkinFileTests: XCTestCase {
         }
     }
 
+    // MARK: Lot 4a
+
+    func testAGradientWithStopsAndAnAngle() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "surfaces": {"panel": {"fill": {
+          "stops": [["#101827", 0], ["#344B66", 0.6], ["@deck", 1]], "angle": 90}}}}
+        """##)
+        let fill = try XCTUnwrap(skin.styles.surfaceStyle(.panel).fill?.value)
+        XCTAssertEqual(fill, .stops([
+            SkinGradientStop(.colour(SkinColor(hex: "#101827")!), at: 0),
+            SkinGradientStop(.colour(SkinColor(hex: "#344B66")!), at: 0.6),
+            SkinGradientStop(.token("@deck"), at: 1),
+        ], angle: 90))
+        XCTAssertEqual(fill.paints, [.colour(SkinColor(hex: "#101827")!),
+                                     .colour(SkinColor(hex: "#344B66")!), .token("@deck")])
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testAGradientWithStopsNamesItsPathWhenItIsWrong() {
+        let cases: [(String, String)] = [
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0]]}}}}"##,
+             "surfaces.panel.fill.stops"),
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0], ["#111111", 0.5], ["#222222", 0.4]]}}}}"##,
+             "stops"),
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0], ["#111111", 1.5]]}}}}"##,
+             "surfaces.panel.fill.stops[1].position"),
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0], ["#111111", 1]], "angle": 361}}}}"##,
+             "surfaces.panel.fill.angle"),
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0], ["@brand", 1]]}}}}"##,
+             "surfaces.panel.fill.stops[1]"),
+            (##"{"name": "M", "surfaces": {"panel": {"fill": {"stops": [["#000000", 0], ["#111111", "end"]]}}}}"##,
+             "stops"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testEveryLibraryField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "library": {
+          "row_height": 1.2, "row_fill": "#111111", "row_alternate": "#222222",
+          "row_corner": 8, "selection_fill": ["#000000", "#111111"],
+          "selection_text": "#FFFFFF", "separator": "line", "separator_color": "#333333",
+          "header_fill": "#444444", "header_text": "#EEEEEE", "text": "#DDDDDD",
+          "secondary_text": "#AAAAAA"}}
+        """##)
+        let library = skin.styles.libraryStyle()
+        XCTAssertEqual(library.rowHeight?.value, 1.2)
+        XCTAssertEqual(library.rowFill?.value, .colour(SkinColor(hex: "#111111")!))
+        XCTAssertEqual(library.rowAlternate?.value, .colour(SkinColor(hex: "#222222")!))
+        XCTAssertEqual(library.rowCorner?.value, 8)
+        XCTAssertEqual(library.selectionFill?.value,
+                       .gradient(.colour(SkinColor(hex: "#000000")!), .colour(SkinColor(hex: "#111111")!)))
+        XCTAssertEqual(library.selectionText?.value, .colour(SkinColor(hex: "#FFFFFF")!))
+        XCTAssertEqual(library.separator?.value, .line)
+        XCTAssertEqual(library.separatorColor?.value, .colour(SkinColor(hex: "#333333")!))
+        XCTAssertEqual(library.headerFill?.value, .colour(SkinColor(hex: "#444444")!))
+        XCTAssertEqual(library.headerText?.value, .colour(SkinColor(hex: "#EEEEEE")!))
+        XCTAssertEqual(library.text?.value, .colour(SkinColor(hex: "#DDDDDD")!))
+        XCTAssertEqual(library.secondaryText?.value, .colour(SkinColor(hex: "#AAAAAA")!))
+        XCTAssertNotEqual(library, LibraryStyle())
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testTheLibraryFieldsNameTheirPathWhenWrong() {
+        let cases: [(String, String)] = [
+            (##"{"name": "M", "library": {"row_height": 0.8}}"##, "library.row_height"),
+            (##"{"name": "M", "library": {"row_height": 1.5}}"##, "library.row_height"),
+            (##"{"name": "M", "library": {"row_corner": 11}}"##, "library.row_corner"),
+            (##"{"name": "M", "library": {"separator": "dash"}}"##, "library.separator"),
+            (##"{"name": "M", "library": {"row_fill": 3}}"##, "library.row_fill"),
+            (##"{"name": "M", "library": {"selection_fill": ["#000000"]}}"##, "library.selection_fill"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testEveryLibraryFieldHasAVisibleEffect() throws {
+        let cases: [(String, String)] = [
+            ("row_height", "1.2"), ("row_fill", "\"#111111\""), ("row_alternate", "\"#222222\""),
+            ("row_corner", "8"), ("selection_fill", "[\"#000000\", \"#111111\"]"),
+            ("selection_text", "\"#FFFFFF\""), ("separator", "\"line\""),
+            ("separator_color", "\"#333333\""), ("header_fill", "\"#444444\""),
+            ("header_text", "\"#EEEEEE\""), ("text", "\"#DDDDDD\""),
+            ("secondary_text", "\"#AAAAAA\""),
+        ]
+        for (field, value) in cases {
+            let skin = try parse("{\"name\": \"Mine\", \"library\": {\"\(field)\": \(value)}}")
+            XCTAssertNotEqual(skin.styles.libraryStyle(), LibraryStyle(), field)
+        }
+    }
+
+    func testTheLibraryZoneWinsOverTheGlobalLibrary() throws {
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "library": {"row_fill": "#111111", "row_corner": 2},
+         "zones": {"library": {"library": {"row_fill": "#222222"}}}}
+        """##)
+        let library = skin.styles.libraryStyle(zone: .library)
+        XCTAssertEqual(library.rowFill?.value, .colour(SkinColor(hex: "#222222")!))
+        XCTAssertEqual(library.rowCorner?.value, 2)
+        XCTAssertEqual(skin.styles.libraryStyle().rowFill?.value,
+                       .colour(SkinColor(hex: "#111111")!))
+    }
+
+    func testTheLayoutMeasures() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "layout": {
+          "gap": 1.3, "wave_height": 0.8, "platter_scale": 1.1, "library_fraction": 0.45}}
+        """##)
+        XCTAssertEqual(skin.layout?.gap, 1.3)
+        XCTAssertEqual(skin.layout?.waveHeight, 0.8)
+        XCTAssertEqual(skin.layout?.platterScale, 1.1)
+        XCTAssertEqual(skin.layout?.libraryFraction, 0.45)
+        let cases: [(String, String)] = [
+            (##"{"name": "M", "layout": {"gap": 0.5}}"##, "layout.gap"),
+            (##"{"name": "M", "layout": {"gap": 1.7}}"##, "layout.gap"),
+            (##"{"name": "M", "layout": {"wave_height": 1.7}}"##, "layout.wave_height"),
+            (##"{"name": "M", "layout": {"platter_scale": 1.2}}"##, "layout.platter_scale"),
+            (##"{"name": "M", "layout": {"library_fraction": 0.1}}"##, "layout.library_fraction"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testTheAssignedStateOfThePads() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"roles": {"pad": {"states": {"assigned": {
+          "fill": "#123456", "text": "#FFFFFF", "border": "@accent", "glow": 0.4, "opacity": 1}}}}}}
+        """##)
+        let assigned = try XCTUnwrap(skin.styles.controlStyle(.button, role: .pad).states?.value?.assigned)
+        XCTAssertEqual(assigned.fill?.value, .paint(.colour(SkinColor(hex: "#123456")!)))
+        XCTAssertEqual(assigned.text?.value, .colour(SkinColor(hex: "#FFFFFF")!))
+        XCTAssertTrue(skin.warnings.isEmpty)
+
+        // The same state on another role is kept but warned.
+        let other = try parse(##"""
+        {"name": "Mine", "controls": {"roles": {"play": {"states": {"assigned": {"fill": "#123456"}}}}}}
+        """##)
+        XCTAssertEqual(other.warnings, [L("Only the pads have this state.")])
+    }
+
+    func testThePriorityOfTheButtonStates() {
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: false, pressed: false, hovered: false, enabled: true),
+                       .normal)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: false, pressed: false, hovered: true, enabled: true,
+                                              assigned: true), .assigned)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: false, hovered: true, enabled: true,
+                                              assigned: true), .active)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: true, hovered: true, enabled: true,
+                                              assigned: true), .pressed)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: true, hovered: true, enabled: false,
+                                              assigned: true), .disabled)
+    }
+
+    func testTheContrastRatio() {
+        XCTAssertEqual(SkinContrast.ratio(SkinColor(white: 0), SkinColor(white: 1)), 21, accuracy: 0.001)
+        XCTAssertEqual(SkinContrast.ratio(SkinColor(white: 0.4), SkinColor(white: 0.4)), 1, accuracy: 0.001)
+        XCTAssertEqual(SkinContrast.ratio(SkinColor(white: 1), SkinColor(white: 0)), 21, accuracy: 0.001)
+    }
+
+    func testASkinThatIsHardToReadWarnsButLoads() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "text": "#222222", "plate": ["#333333", "#333333"]}
+        """##)
+        XCTAssertEqual(skin.name, "Mine")
+        let warning = try XCTUnwrap(skin.warnings.first { $0.hasPrefix("Hard to read") })
+        XCTAssertTrue(warning.contains("text"), warning)
+        XCTAssertTrue(warning.contains("plate"), warning)
+        XCTAssertTrue(warning.contains("3 wanted"), warning)
+    }
+
+    func testTokensAreResolvedBeforeTheContrastIsChecked() throws {
+        // `@deck` is checked with both deck colours: the blue one is hard to read, the pink one is not,
+        // and the warning follows the worse one.
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "deck_a": "#111111", "deck_b": "#FFFFFF", "accent": "#111111",
+         "controls": {"button": {"states": {"active": {"fill": "@deck", "text": "#222222"}}}}}
+        """##)
+        XCTAssertTrue(skin.warnings.contains { $0.hasPrefix("Hard to read") }, "\(skin.warnings)")
+    }
+
     @discardableResult
     private func write(_ text: String, _ name: String, in folder: URL) throws -> URL {
         let url = folder.appendingPathComponent(name)

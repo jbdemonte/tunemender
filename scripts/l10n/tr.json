@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "TuneMender'ın daha yeni bir sürümü için yazılmış: bir kısmı çizilmeyebilir.",
   "by %@": "yazan: %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” %@ içinde kullanılamaz: bir V2 alanını veya nesnesini sıfırlar.",
-  "Not drawn: TuneMender shows no focus ring.": "Çizilmedi: TuneMender odak halkası göstermez."
+  "Not drawn: TuneMender shows no focus ring.": "Çizilmedi: TuneMender odak halkası göstermez.",
+  "A gradient needs two to six stops in %@.": "Bir gradyan, %@ içinde iki ila altı renk durağı gerektirir.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Okunması zor: %@, %@ üzerinde (kontrast %@, 3 isteniyor).",
+  "Only the pads have this state.": "Bu duruma yalnızca pad'ler sahiptir.",
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ içindeki duraklar geriye gitmemelidir (%@, %@ değerinden sonra)."
  }
 }

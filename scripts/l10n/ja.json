@@ -1690,6 +1690,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "より新しいTuneMender向けに書かれています。一部は描画されない可能性があります。",
   "by %@": "作者：%@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」は%@では使用できません。V2のフィールドまたはオブジェクトをリセットします。",
-  "Not drawn: TuneMender shows no focus ring.": "描画されません: TuneMenderはフォーカスリングを表示しません。"
+  "Not drawn: TuneMender shows no focus ring.": "描画されません: TuneMenderはフォーカスリングを表示しません。",
+  "A gradient needs two to six stops in %@.": "%@ のグラデーションには、2〜6 個のストップが必要です。",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "読みにくい組み合わせです: %@ と %@ (コントラスト %@、必要値は 3)。",
+  "Only the pads have this state.": "この状態があるのはパッドだけです。",
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ のストップは後戻りできません (%@ が %@ の後にあります)。"
  }
 }

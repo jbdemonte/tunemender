@@ -308,6 +308,39 @@ struct BoothLibraryView: View {
     private var showKey: Bool { tableWidth >= 620 }
     private var showTempo: Bool { tableWidth >= 290 }
     private let noteWidth: CGFloat = 112, keyWidth: CGFloat = 58
+
+    /// The style of the list, resolved when the skin was loaded: nothing is computed per row.
+    private var listLook: BoothLibraryLook { skin.libraryLook }
+    private var titleInk: Color { skin.colour(listLook.text ?? .token("@text"), deck: nil) }
+    private var secondaryInk: Color { skin.colour(listLook.secondaryText ?? .token("@dim"), deck: nil) }
+    /// Today's BPM column is not dim: absent `secondary_text` keeps the skin's text colour there.
+    private var numberInk: Color {
+        listLook.secondaryText.map { skin.colour($0, deck: nil) } ?? skin.text
+    }
+    private func selectionInk(_ selected: Bool) -> Color? {
+        guard selected, let paint = listLook.selectionText else { return nil }
+        return skin.colour(paint, deck: nil)
+    }
+    /// One background shape per row: the selection, the pointer, the alternate rows and the fill.
+    private func rowBackground(_ selected: Bool, pointed: Bool, offset: Int) -> AnyShapeStyle? {
+        if selected {
+            if let fill = listLook.selectionFill { return skin.style(fill, deck: nil) }
+            return AnyShapeStyle(skin.accent.opacity(0.2))
+        }
+        if pointed { return AnyShapeStyle(skin.text.opacity(0.07)) }
+        if offset % 2 == 1, let paint = listLook.rowAlternate {
+            return AnyShapeStyle(skin.colour(paint, deck: nil))
+        }
+        if let paint = listLook.rowFill { return AnyShapeStyle(skin.colour(paint, deck: nil)) }
+        return nil
+    }
+    @ViewBuilder
+    private func separator(_ offset: Int) -> some View {
+        if listLook.separator == .line, offset >= 0 {
+            Rectangle().fill(skin.colour(listLook.separatorColor, deck: nil)).frame(height: 1)
+                .allowsHitTesting(false)
+        }
+    }
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -558,7 +591,8 @@ struct BoothLibraryView: View {
             if !trailing { Spacer(minLength: 0) }
         }
         .font(.system(size: 11 * k, weight: .bold, design: skin.design))
-        .foregroundStyle(library.sort == column ? skin.accent : skin.dim)
+        .foregroundStyle(skin.libraryLook.headerText.map { skin.colour($0, deck: nil) }
+                         ?? (library.sort == column ? skin.accent : skin.dim))
         .frame(width: width.map { $0 * k }).frame(maxWidth: width == nil ? .infinity : nil).frame(height: 28 * k)
         .contentShape(Rectangle())
         .onTapGesture { library.press(column) }
@@ -571,7 +605,8 @@ struct BoothLibraryView: View {
             if showArtist { heading(L("Artist"), .artist) }
             if showAlbum { heading(L("Album"), .album) }
             if showNote {
-                Text(L("Note")).font(.system(size: 11 * k, weight: .bold, design: skin.design)).foregroundStyle(skin.dim)
+                Text(L("Note")).font(.system(size: 11 * k, weight: .bold, design: skin.design))
+                    .foregroundStyle(skin.libraryLook.headerText.map { skin.colour($0, deck: nil) } ?? skin.dim)
                     .frame(width: noteWidth * k, alignment: .leading)
                     .hint(L("Note"), L("A word about the track, and its colour, set by right-clicking it. They stay in the booth and are never written in the music."))
             }
@@ -581,6 +616,12 @@ struct BoothLibraryView: View {
             Color.clear.frame(width: ((showState ? stateWidth + 8 : 0) + sendWidth) * k, height: 1)
         }
         .padding(.horizontal, 6 * k)
+        .background {
+            if let paint = skin.libraryLook.headerFill {
+                RoundedRectangle(cornerRadius: skin.libraryLook.rowCorner, style: .continuous)
+                    .fill(skin.colour(paint, deck: nil))
+            }
+        }
         .hint(L("Sorting"), L("Click the name of a column to sort the table by it; again for the other way round; a third time to come back to the order of the collection."))
     }
 
@@ -623,16 +664,16 @@ struct BoothLibraryView: View {
         let already = booth.played.contains(track.path) || booth.historyPlayed.contains(track.path)
         return HStack(spacing: 8 * k) {
             CoverThumbnail(image: store.image(track.coverHash.isEmpty ? track.folderCoverHash : track.coverHash), side: 26 * k)
-            Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.system(size: 13 * k, weight: .semibold, design: skin.design)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            if showArtist { Text(track.artist).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
-            if showAlbum { Text(track.album).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+            Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.system(size: 13 * k, weight: .semibold, design: skin.design)).foregroundStyle(selectionInk(on) ?? titleInk).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if showArtist { Text(track.artist).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(selectionInk(on) ?? secondaryInk).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+            if showAlbum { Text(track.album).font(.system(size: 12 * k, design: skin.design)).foregroundStyle(selectionInk(on) ?? secondaryInk).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
             if showNote { noteCell(track) }
             if showTempo { Group {
-                if let grid = BeatCache.grid(for: BeatCache.key(track)) { Text(String(format: "%.0f", grid.bpm)).foregroundStyle(skin.text) } else { Text("—").foregroundStyle(skin.dim) }
+                if let grid = BeatCache.grid(for: BeatCache.key(track)) { Text(String(format: "%.0f", grid.bpm)).foregroundStyle(selectionInk(on) ?? numberInk) } else { Text("—").foregroundStyle(selectionInk(on) ?? secondaryInk) }
             }
             .font(.system(size: 12 * k, weight: .semibold, design: .monospaced)).frame(width: tempoWidth * k, alignment: .trailing) }
             if showKey { keyCell(track) }
-            if showLength { Text(Player.clock(Double(track.duration) / 1000)).font(.system(size: 12 * k, design: .monospaced)).foregroundStyle(skin.dim).frame(width: lengthWidth * k, alignment: .trailing) }
+            if showLength { Text(Player.clock(Double(track.duration) / 1000)).font(.system(size: 12 * k, design: .monospaced)).foregroundStyle(selectionInk(on) ?? secondaryInk).frame(width: lengthWidth * k, alignment: .trailing) }
             if showState { Group {
                 if let state = state(track) { Pill(text: state.0, tint: state.1) } else { Color.clear }
             }
@@ -652,10 +693,15 @@ struct BoothLibraryView: View {
             .disabled(!playable)
         }
         .padding(.horizontal, 6 * k)
-        .frame(height: 34 * k)
+        .frame(height: 34 * k * listLook.rowHeight)
         .opacity(playable ? (library.goesWellNext && already ? 0.5 : 1) : 0.5)
         .help(playable ? track.path : L("This track needs an ffmpeg build that can decode its format."))
-        .background(on || library.marked.contains(track.id) ? skin.accent.opacity(0.2) : pointed ? skin.text.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .background {
+            if let fill = rowBackground(on || library.marked.contains(track.id), pointed: pointed, offset: offset) {
+                RoundedRectangle(cornerRadius: listLook.rowCorner, style: .continuous).fill(fill)
+            }
+        }
+        .overlay(alignment: .bottom) { separator(offset) }
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? track.id : (hovered == track.id ? nil : hovered) }
         // The first click chooses at once: told apart from a double click by waiting, it would lag by as long as
@@ -734,7 +780,7 @@ struct BoothLibraryView: View {
             if let colour = sheet?.colour, (1...6).contains(colour) {
                 Circle().fill(Platter.trackColours[colour - 1]).frame(width: 8 * k, height: 8 * k)
             }
-            Text(sheet?.note ?? "").font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1)
+            Text(sheet?.note ?? "").font(.system(size: 11 * k, design: skin.design)).foregroundStyle(secondaryInk).lineLimit(1)
         }
         .frame(width: noteWidth * k, alignment: .leading)
     }
@@ -807,7 +853,8 @@ struct DeckList: View {
     private func open(_ tint: Color) -> some View {
         VStack(spacing: 4 * k) {
             HStack(spacing: 4 * k) {
-                Text(L("Up next on %@", deck.letter)).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(tint).lineLimit(1)
+                Text(L("Up next on %@", deck.letter)).font(.system(size: 13 * k, weight: .heavy, design: skin.design))
+                    .foregroundStyle(skin.libraryLook.headerText.map { skin.colour($0, deck: nil) } ?? tint).lineLimit(1)
                 Spacer(minLength: 0)
                 Pad(symbol: "arrow.right.to.line", tint: tint, lit: deck.continues, role: .toggle, width: 30, height: 28) { deck.continues.toggle() }
                     .hint(L("Carry on"), deck.continues ? L("Lit: at the end of a track, the next one of this list starts by itself on this deck.") : L("Off: at the end of a track, this deck stops."))
@@ -823,6 +870,12 @@ struct DeckList: View {
                     .hint(L("Add a playlist"), L("Adds a whole playlist to this list, or empties the list."))
                 Pad(symbol: deck.number == 0 ? "chevron.left" : "chevron.right", tint: skin.text, role: .navigation, width: 30, height: 28) { booth.listShown[deck.number] = false }
                     .hint(L("Fold the list"), L("Folds this list away to leave its room to the music."))
+            }
+            .background {
+                if let paint = skin.libraryLook.headerFill {
+                    RoundedRectangle(cornerRadius: skin.libraryLook.rowCorner, style: .continuous)
+                        .fill(skin.colour(paint, deck: nil))
+                }
             }
             ScrollView {
                 LazyVStack(spacing: 1) {
@@ -843,28 +896,57 @@ struct DeckList: View {
 
     private func row(_ offset: Int, _ track: LibraryTrack, _ tint: Color) -> some View {
         let current = deck.index == offset
+        let look = skin.libraryLook
+        // Today's queue draws the current title in the deck's tint and the rest of the row dim;
+        // `selection_text` replaces both, and its absence keeps today's drawing.
+        let selectedTitleInk = current ? look.selectionText.map { skin.colour($0, deck: nil) } ?? tint : nil
+        let selectedSecondaryInk = current ? look.selectionText.map { skin.colour($0, deck: nil) } : nil
+        let titleInk = selectedTitleInk ?? skin.colour(look.text ?? .token("@text"), deck: nil)
+        let secondaryInk = selectedSecondaryInk ?? skin.colour(look.secondaryText ?? .token("@dim"), deck: nil)
+        let background: AnyShapeStyle? = {
+            if current {
+                if let fill = look.selectionFill { return skin.style(fill, deck: nil) }
+                return AnyShapeStyle(tint.opacity(0.16))
+            }
+            if hovered == offset { return AnyShapeStyle(skin.text.opacity(0.07)) }
+            if offset % 2 == 1, let paint = look.rowAlternate {
+                return AnyShapeStyle(skin.colour(paint, deck: nil))
+            }
+            if let paint = look.rowFill { return AnyShapeStyle(skin.colour(paint, deck: nil)) }
+            return nil
+        }()
         return HStack(spacing: 6 * k) {
             Group {
-                if current { Image(systemName: deck.playing ? "speaker.wave.2.fill" : "record.circle").foregroundStyle(tint) } else { Text("\(offset + 1)").foregroundStyle(skin.dim) }
+                if current { Image(systemName: deck.playing ? "speaker.wave.2.fill" : "record.circle").foregroundStyle(tint) } else { Text("\(offset + 1)").foregroundStyle(secondaryInk) }
             }
             .font(.system(size: 11 * k, weight: .semibold, design: .monospaced)).frame(width: 22 * k)
             VStack(alignment: .leading, spacing: 0) {
                 Text(track.title.isEmpty ? (track.fileName as NSString).deletingPathExtension : track.title).font(.system(size: 12 * k, weight: current ? .bold : .medium, design: skin.design))
-                    .foregroundStyle(current ? tint : skin.text).lineLimit(1)
-                Text(track.artist).font(.system(size: 11 * k, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1)
+                    .foregroundStyle(titleInk).lineLimit(1)
+                Text(track.artist).font(.system(size: 11 * k, design: skin.design)).foregroundStyle(secondaryInk).lineLimit(1)
             }
             Spacer(minLength: 2)
             if hovered == offset {
                 Button { deck.remove(at: offset) } label: { Image(systemName: "xmark").font(.system(size: 10 * k, weight: .black)).frame(width: 28 * k, height: 28 * k).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(skin.dim).accessibilityLabel(L("Remove from the list"))
+                    .buttonStyle(.plain).foregroundStyle(secondaryInk).accessibilityLabel(L("Remove from the list"))
             } else if let grid = BeatCache.grid(for: BeatCache.key(track)) {
-                Text(String(format: "%.0f", grid.bpm)).font(.system(size: 11 * k, weight: .semibold, design: .monospaced)).foregroundStyle(skin.dim)
+                Text(String(format: "%.0f", grid.bpm)).font(.system(size: 11 * k, weight: .semibold, design: .monospaced)).foregroundStyle(secondaryInk)
             }
         }
         .padding(.horizontal, 5 * k)
-        .frame(height: 34 * k)
-        .background(current ? tint.opacity(0.16) : hovered == offset ? skin.text.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .frame(height: 34 * k * look.rowHeight)
+        .background {
+            if let background {
+                RoundedRectangle(cornerRadius: look.rowCorner, style: .continuous).fill(background)
+            }
+        }
         .overlay(alignment: .top) { if over == offset, carried != offset { Capsule().fill(tint).frame(height: 2).offset(y: -1) } }
+        .overlay(alignment: .bottom) {
+            if look.separator == .line {
+                Rectangle().fill(skin.colour(look.separatorColor, deck: nil)).frame(height: 1)
+                    .allowsHitTesting(false)
+            }
+        }
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? offset : (hovered == offset ? nil : hovered) }
         .onTapGesture(count: 2) { deck.load(at: offset) }

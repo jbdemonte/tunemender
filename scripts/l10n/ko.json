@@ -1690,6 +1690,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "더 최신 TuneMender용으로 작성됨: 일부가 그려지지 않을 수 있습니다.",
   "by %@": "제작: %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native”은(는) %@에서 사용할 수 없습니다: V2 필드 또는 객체를 초기화합니다.",
-  "Not drawn: TuneMender shows no focus ring.": "그려지지 않음: TuneMender는 초점 링을 표시하지 않습니다."
+  "Not drawn: TuneMender shows no focus ring.": "그려지지 않음: TuneMender는 초점 링을 표시하지 않습니다.",
+  "A gradient needs two to six stops in %@.": "%@의 그라디언트에는 2개에서 6개의 스톱이 필요합니다.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "읽기 어렵습니다: %@ / %@ (대비 %@, 필요한 값은 3).",
+  "Only the pads have this state.": "이 상태는 패드에만 있습니다.",
+  "The stops of %@ must not go backwards (%@ after %@).": "%@의 스톱은 뒤로 가면 안 됩니다 (%@가 %@ 뒤에 있음)."
  }
 }

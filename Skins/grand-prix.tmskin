@@ -46,7 +46,8 @@
     "waves": "top",
     "platter": "outer",
     "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
-    "lower": "shown"
+    "lower": "shown",
+    "gap": 1.25
   },
   "surfaces": {
     "panel": {
@@ -174,6 +175,12 @@
             "fill": ["#00C8FF", "#FF7020"],
             "text": "#071018",
             "glow": 0.95
+          },
+          "assigned": {
+            "fill": "@deck",
+            "text": "#071018",
+            "border": "@deck",
+            "glow": 0.55
           }
         }
       },

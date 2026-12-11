@@ -1752,6 +1752,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Scris pentru o versiune mai nouă de TuneMender: o parte ar putea să nu fie desenată.",
   "by %@": "de %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native” nu poate fi folosit în %@: resetează un câmp sau un obiect V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Nedesenat: TuneMender nu afișează inel de focalizare."
+  "Not drawn: TuneMender shows no focus ring.": "Nedesenat: TuneMender nu afișează inel de focalizare.",
+  "A gradient needs two to six stops in %@.": "Un gradient necesită între două și șase opriri de culoare în %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Greu de citit: %@ pe %@ (contrast %@, se cere 3).",
+  "Only the pads have this state.": "Doar pad-urile au această stare.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Opririle din %@ nu trebuie să meargă înapoi (%@ după %@)."
  }
 }

@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Geschreven voor een nieuwere versie van TuneMender: een deel wordt mogelijk niet getekend.",
   "by %@": "door %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "‘@native’ kan niet worden gebruikt in %@: het zet een V2-veld of -object terug.",
-  "Not drawn: TuneMender shows no focus ring.": "Niet getekend: TuneMender toont geen focusring."
+  "Not drawn: TuneMender shows no focus ring.": "Niet getekend: TuneMender toont geen focusring.",
+  "A gradient needs two to six stops in %@.": "Een verloop heeft twee tot zes kleurstops nodig in %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Moeilijk leesbaar: %@ op %@ (contrast %@, 3 gevraagd).",
+  "Only the pads have this state.": "Alleen de pads hebben deze status.",
+  "The stops of %@ must not go backwards (%@ after %@).": "De kleurstops van %@ mogen niet teruglopen (%@ na %@)."
  }
 }

@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Skrevet for en nyere versjon av TuneMender: noe blir kanskje ikke tegnet.",
   "by %@": "av %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» kan ikke brukes i %@: det tilbakestiller et V2-felt eller -objekt.",
-  "Not drawn: TuneMender shows no focus ring.": "Ikke tegnet: TuneMender viser ingen fokusring."
+  "Not drawn: TuneMender shows no focus ring.": "Ikke tegnet: TuneMender viser ingen fokusring.",
+  "A gradient needs two to six stops in %@.": "En gradient trenger to til seks fargestopp i %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Vanskelig å lese: %@ på %@ (kontrast %@, 3 ønskes).",
+  "Only the pads have this state.": "Bare padene har denne tilstanden.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Fargestoppene i %@ må ikke gå bakover (%@ etter %@)."
  }
 }

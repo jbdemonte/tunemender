@@ -251,6 +251,27 @@ extension ControlStyle {
     }
 }
 
+/// The style of the library table and of the queues beside the decks, resolved when the skin is
+/// loaded. Every value absent keeps today's drawing.
+struct BoothLibraryLook: Equatable {
+    var rowHeight: CGFloat = 1
+    var rowFill: SkinPaint?
+    var rowAlternate: SkinPaint?
+    var rowCorner: CGFloat = 5
+    var selectionFill: SkinFill?
+    var selectionText: SkinPaint?
+    /// nil keeps today's rows: no line between them.
+    var separator: LibrarySeparator?
+    var separatorColor: SkinPaint = .token("@dim")
+    var headerFill: SkinPaint?
+    var headerText: SkinPaint?
+    /// nil keeps the text of the skin.
+    var text: SkinPaint?
+    /// nil keeps the dim text of the skin.
+    var secondaryText: SkinPaint?
+    var customized = false
+}
+
 /// A surface style ready to draw, computed when the skin is loaded.
 struct BoothSurfaceLook: Equatable {
     var fill: SkinFill?
@@ -332,6 +353,11 @@ struct BoothSkin: Identifiable, Equatable {
     /// The rows of a deck in their order; nil is today's order, with every row.
     var deckOrder: [BoothDeckRow]? = nil
     var lowerPlacement: BoothLowerPlacement = .shown
+    /// The layout measures of lot 4a, as the file wishes them; the plan reduces them to fit.
+    var gapScale: CGFloat = 1
+    var waveScale: CGFloat = 1
+    var platterScale: CGFloat = 1
+    var libraryFraction: CGFloat? = nil
 
     /// What the file says about itself, shown as the tile’s tooltip.
     var metadata: SkinFile.Metadata? = nil
@@ -361,6 +387,7 @@ struct BoothSkin: Identifiable, Equatable {
     var zoneDisplayGroundLooks: [BoothZone: BoothDisplayLook] = [:]
     var typographyLook = BoothTypographyLook()
     var zoneTypographyLooks: [BoothZone: BoothTypographyLook] = [:]
+    var libraryLook = BoothLibraryLook()
 
     func buttonLook(zone: BoothZone?, role: PadRole) -> BoothButtonLook {
         if let zone, let look = zoneButtonLooks[zone]?[role] { return look }
@@ -554,6 +581,23 @@ struct BoothSkin: Identifiable, Equatable {
             look.customized = !style.isEmpty
             return look
         }
+        func library(_ style: LibraryStyle) -> BoothLibraryLook {
+            var look = BoothLibraryLook()
+            look.rowHeight = CGFloat(style.rowHeight?.value ?? 1)
+            look.rowFill = style.rowFill?.value
+            look.rowAlternate = style.rowAlternate?.value
+            look.rowCorner = CGFloat(style.rowCorner?.value ?? 5)
+            look.selectionFill = style.selectionFill?.value
+            look.selectionText = style.selectionText?.value
+            look.separator = style.separator?.value
+            look.separatorColor = style.separatorColor?.value ?? .token("@dim")
+            look.headerFill = style.headerFill?.value
+            look.headerText = style.headerText?.value
+            look.text = style.text?.value
+            look.secondaryText = style.secondaryText?.value
+            look.customized = !style.isEmpty
+            return look
+        }
         func typography(_ style: TypographyStyle) -> BoothTypographyLook {
             var look = BoothTypographyLook()
             look.family = style.family?.value
@@ -654,6 +698,7 @@ struct BoothSkin: Identifiable, Equatable {
         zoneDisplayLooks = zoneDisplays
         zoneDisplayGroundLooks = zoneDisplayGrounds
         zoneTypographyLooks = zoneTypographies
+        libraryLook = library(styles.libraryStyle(zone: .library))
     }
 
     /// The colour a resolved paint stands for. `deck` is the deck of the control or surface;
@@ -686,16 +731,30 @@ struct BoothSkin: Identifiable, Equatable {
         }
     }
 
-    /// A V2 fill as the style SwiftUI draws: a colour, or a gradient from top to bottom.
+    /// The one place a `SkinFill` becomes the gradient SwiftUI draws. `0` degrees goes from left
+    /// to right, `90` from top to bottom; the two-colour list is the top-to-bottom case.
     func style(_ fill: SkinFill, deck: Int?, tint own: Color? = nil) -> AnyShapeStyle {
         switch fill {
         case .paint(let paint):
             return AnyShapeStyle(colour(paint, deck: deck, tint: own))
-        case .gradient(let top, let bottom):
-            return AnyShapeStyle(LinearGradient(colors: [colour(top, deck: deck, tint: own),
-                                                         colour(bottom, deck: deck, tint: own)],
-                                                startPoint: .top, endPoint: .bottom))
+        case .gradient(_, _), .stops(_, _):
+            return AnyShapeStyle(linearGradient(fill, deck: deck, tint: own))
         }
+    }
+
+    private func linearGradient(_ fill: SkinFill, deck: Int?, tint own: Color?) -> LinearGradient {
+        let stops = fill.gradientStops.map {
+            Gradient.Stop(color: colour($0.paint, deck: deck, tint: own), location: $0.position)
+        }
+        let points = Self.gradientPoints(fill.angle)
+        return LinearGradient(gradient: Gradient(stops: stops), startPoint: points.0, endPoint: points.1)
+    }
+
+    /// The two unit points of a gradient along `angle`, centred in the frame.
+    private static func gradientPoints(_ angle: Double) -> (UnitPoint, UnitPoint) {
+        let radians = angle * .pi / 180
+        let x = CGFloat(cos(radians) / 2), y = CGFloat(sin(radians) / 2)
+        return (UnitPoint(x: 0.5 - x, y: 0.5 - y), UnitPoint(x: 0.5 + x, y: 0.5 + y))
     }
 
     /// A paint as a `Canvas` shading.
@@ -703,17 +762,23 @@ struct BoothSkin: Identifiable, Equatable {
         .color(colour(paint, deck: deck, tint: own))
     }
 
-    /// A V2 fill as a `Canvas` shading: one colour, or a gradient from the top to the bottom of
-    /// `rect` (a `Canvas` has no unit points: the gradient is given in the drawing's own space).
+    /// A V2 fill as a `Canvas` shading: a colour, or a gradient along its angle (a `Canvas` has no
+    /// unit points: the gradient is given in the drawing's own space).
     func shading(_ fill: SkinFill, in rect: CGRect, deck: Int?, tint own: Color? = nil) -> GraphicsContext.Shading {
         switch fill {
         case .paint(let paint):
             return .color(colour(paint, deck: deck, tint: own))
-        case .gradient(let top, let bottom):
-            return .linearGradient(Gradient(colors: [colour(top, deck: deck, tint: own),
-                                                     colour(bottom, deck: deck, tint: own)]),
-                                   startPoint: CGPoint(x: rect.midX, y: rect.minY),
-                                   endPoint: CGPoint(x: rect.midX, y: rect.maxY))
+        case .gradient(_, _), .stops(_, _):
+            let stops = fill.gradientStops.map {
+                Gradient.Stop(color: colour($0.paint, deck: deck, tint: own), location: $0.position)
+            }
+            let radians = fill.angle * .pi / 180
+            let dx = CGFloat(cos(radians)), dy = CGFloat(sin(radians))
+            let centre = CGPoint(x: rect.midX, y: rect.midY)
+            let reach = max(abs(dx) * rect.width, abs(dy) * rect.height) / 2
+            return .linearGradient(Gradient(stops: stops),
+                                   startPoint: CGPoint(x: centre.x - dx * reach, y: centre.y - dy * reach),
+                                   endPoint: CGPoint(x: centre.x + dx * reach, y: centre.y + dy * reach))
         }
     }
 
@@ -875,6 +940,10 @@ extension BoothSkin {
             if let value = layout.platter { platterPlacement = value }
             if let value = layout.deckOrder { deckOrder = value }
             if let value = layout.lower { lowerPlacement = value }
+            if let value = layout.gap { gapScale = CGFloat(value) }
+            if let value = layout.waveHeight { waveScale = CGFloat(value) }
+            if let value = layout.platterScale { platterScale = CGFloat(value) }
+            if let value = layout.libraryFraction { libraryFraction = CGFloat(value) }
         }
         if let value = file.metadata { metadata = value.merged(over: metadata ?? SkinFile.Metadata()) }
         // Each file was normalised when it was read; the styles merge field by field, and the
@@ -889,6 +958,8 @@ extension BoothSkin {
 private struct BoothSkinKey: EnvironmentKey { static let defaultValue = BoothSkin.night }
 private struct BoothZoneKey: EnvironmentKey { static let defaultValue: BoothZone? = nil }
 private struct BoothZoneDeckKey: EnvironmentKey { static let defaultValue: Int? = nil }
+private struct BoothGapKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+private struct BoothPlatterScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 extension EnvironmentValues {
     var boothSkin: BoothSkin {
         get { self[BoothSkinKey.self] }
@@ -904,6 +975,16 @@ extension EnvironmentValues {
     var boothZoneDeck: Int? {
         get { self[BoothZoneDeckKey.self] }
         set { self[BoothZoneDeckKey.self] = newValue }
+    }
+    /// The gaps between the plates and the controls of a row, as the plan could afford them.
+    var boothGap: CGFloat {
+        get { self[BoothGapKey.self] }
+        set { self[BoothGapKey.self] = newValue }
+    }
+    /// The scale of the records, as the plan could afford it.
+    var boothPlatterScale: CGFloat {
+        get { self[BoothPlatterScaleKey.self] }
+        set { self[BoothPlatterScaleKey.self] = newValue }
     }
 }
 
@@ -2174,6 +2255,9 @@ struct Pad: View {
     var symbol: String?
     var tint: Color?
     var lit = false
+    /// A hot-cue pad that holds a mark. It is neither `normal` nor `active`; an `assigned` state
+    /// absent keeps today's drawing of an assigned pad (the lit one).
+    var assigned = false
     var role: PadRole = .default
     var width: CGFloat?
     var height: CGFloat = 30
@@ -2196,30 +2280,32 @@ struct Pad: View {
     private var legacyBody: some View {
         let colour = tint ?? skin.accent
         let c = skin.controlScale
+        // Version 1 draws an assigned pad as the lit one; an assigned state absent keeps that.
+        let litNow = lit || assigned
         let shape = RoundedRectangle(cornerRadius: skin.padCorner * k * c, style: .continuous)
         HStack(spacing: 5 * k * c) {
             if let symbol { Image(systemName: symbol).font(.system(size: (fontSize + 1) * k * c, weight: .bold)) }
             if !label.isEmpty { Text(label).font(.system(size: fontSize * k * c, weight: .bold, design: skin.design)).lineLimit(1).minimumScaleFactor(0.7) }
         }
-        .foregroundStyle(lit ? (skin.buttonStyle == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white)) : (hovered && enabled ? colour : skin.text))
+        .foregroundStyle(litNow ? (skin.buttonStyle == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white)) : (hovered && enabled ? colour : skin.text))
         .padding(.horizontal, 7 * k * c)
         .frame(width: width.map { $0 * k * c }, height: height * k * c)
         .frame(maxWidth: width == nil ? .infinity : nil)
         .background {
             switch skin.buttonStyle {
             case .raised:
-                shape.fill(lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace))
-                    .overlay { shape.strokeBorder(lit ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3), lineWidth: 1) }
-                    .shadow(color: lit ? colour.opacity(skin.glow * 0.8) : .clear, radius: 6)
+                shape.fill(litNow ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace))
+                    .overlay { shape.strokeBorder(litNow ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3), lineWidth: 1) }
+                    .shadow(color: litNow ? colour.opacity(skin.glow * 0.8) : .clear, radius: 6)
             case .flat:
-                shape.fill(lit ? AnyShapeStyle(colour) : AnyShapeStyle(skin.buttonFace))
-                    .overlay { shape.strokeBorder(colour.opacity(lit ? 0.9 : hovered && enabled ? 0.7 : 0.25), lineWidth: 1) }
+                shape.fill(litNow ? AnyShapeStyle(colour) : AnyShapeStyle(skin.buttonFace))
+                    .overlay { shape.strokeBorder(colour.opacity(litNow ? 0.9 : hovered && enabled ? 0.7 : 0.25), lineWidth: 1) }
             case .outlined:
                 shape.fill(Color.clear)
-                    .overlay { shape.strokeBorder(colour.opacity(lit ? 1 : hovered && enabled ? 0.9 : 0.55), lineWidth: lit ? 2 : 1) }
+                    .overlay { shape.strokeBorder(colour.opacity(litNow ? 1 : hovered && enabled ? 0.9 : 0.55), lineWidth: litNow ? 2 : 1) }
             case .glass:
-                shape.fill(AnyShapeStyle((lit ? colour : skin.buttonFace).opacity(lit ? 0.4 : 0.35)))
-                    .overlay { shape.strokeBorder(colour.opacity(lit ? 0.8 : hovered && enabled ? 0.6 : 0.2), lineWidth: 1) }
+                shape.fill(AnyShapeStyle((litNow ? colour : skin.buttonFace).opacity(litNow ? 0.4 : 0.35)))
+                    .overlay { shape.strokeBorder(colour.opacity(litNow ? 0.8 : hovered && enabled ? 0.6 : 0.2), lineWidth: 1) }
             case .bevel:
                 EmptyView()
             }
@@ -2250,13 +2336,21 @@ struct Pad: View {
         let colour = tint ?? skin.accent
         let c = skin.controlScale
         let look = skin.buttonLook(zone: zone, role: role)
-        // disabled > pressed > active > hover > normal; a state a file leaves out keeps today's drawing.
-        let visual = ButtonStateOrder.drawn(lit: lit, pressed: down, hovered: hovered, enabled: enabled)
-        let baseState = lit ? look.states.active : look.states.normal
+        // `assigned` belongs to the pads alone: on another role it is ignored and warned at load.
+        let isAssigned = assigned && role == .pad
+        // disabled > pressed > active > assigned > hover > normal; a state a file leaves out
+        // keeps today's drawing.
+        let visual = ButtonStateOrder.drawn(lit: lit, pressed: down, hovered: hovered,
+                                            enabled: enabled, assigned: isAssigned)
+        // An assigned pad with no `assigned` state keeps today's drawing: the lit one. That stays
+        // true while it is pressed or disabled, as it did today.
+        let litNow = lit || isAssigned
+        let baseState = litNow ? look.states.active : look.states.normal
         let state: StateStyle? = {
             switch visual {
             case .normal: return look.states.normal
             case .hover: return look.states.hover
+            case .assigned: return look.states.assigned
             case .active: return look.states.active
             case .pressed: return look.states.pressed
             case .disabled: return look.states.disabled
@@ -2269,7 +2363,7 @@ struct Pad: View {
         let stateOpacity: CGFloat = visual == .disabled
             ? CGFloat(state?.opacity?.value ?? 0.38)
             : CGFloat(state?.opacity?.value ?? baseState?.opacity?.value ?? 1)
-        let nativeText: Color = lit
+        let nativeText: Color = litNow
             ? (look.kind == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white))
             : (hovered && enabled ? colour : skin.text)
         let shape = SkinShape(kind: look.shape.skinKind, corner: look.corner * k * c, chamfer: look.chamfer * k * c)
@@ -2285,11 +2379,11 @@ struct Pad: View {
         .frame(width: width.map { $0 * k * c }, height: height * k * c)
         .frame(maxWidth: width == nil ? .infinity : nil)
         .background {
-            buttonFace(shape: shape, look: look, colour: colour, lit: lit,
+            buttonFace(shape: shape, look: look, colour: colour, lit: litNow,
                        filled: faceFill, border: stateBorder, glow: stateGlow)
         }
         .overlay {
-            if lit, look.indicator != .none {
+            if litNow, look.indicator != .none {
                 indicator(look.indicator, skin.colour(look.indicatorColor, deck: zoneDeck, tint: tint))
             }
         }

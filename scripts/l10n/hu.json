@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Újabb TuneMender-verzióhoz írták: egy része nem biztos, hogy megjelenik.",
   "by %@": "szerző: %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "A(z) „@native” nem használható itt: %@: egy V2-mezőt vagy -objektumot állít vissza.",
-  "Not drawn: TuneMender shows no focus ring.": "Nincs megrajzolva: a TuneMender nem jelenít meg fókuszgyűrűt."
+  "Not drawn: TuneMender shows no focus ring.": "Nincs megrajzolva: a TuneMender nem jelenít meg fókuszgyűrűt.",
+  "A gradient needs two to six stops in %@.": "Az színátmenethez kettő–hat színmegállóra van szükség itt: %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Nehezen olvasható: %@ ezen: %@ (kontraszt: %@, elvárt: 3).",
+  "Only the pads have this state.": "Ez az állapot csak a padeknek van.",
+  "The stops of %@ must not go backwards (%@ after %@).": "A(z) %@ színmegállói nem mehetnek visszafelé (%@ a(z) %@ után)."
  }
 }

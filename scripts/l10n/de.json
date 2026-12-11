@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Für eine neuere Version von TuneMender geschrieben: Einiges wird eventuell nicht gezeichnet.",
   "by %@": "von %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native“ kann in %@ nicht verwendet werden: Es setzt ein V2-Feld oder -Objekt zurück.",
-  "Not drawn: TuneMender shows no focus ring.": "Nicht dargestellt: TuneMender zeigt keinen Fokusring an."
+  "Not drawn: TuneMender shows no focus ring.": "Nicht dargestellt: TuneMender zeigt keinen Fokusring an.",
+  "A gradient needs two to six stops in %@.": "Ein Verlauf braucht zwei bis sechs Stopps in %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Schwer lesbar: %@ auf %@ (Kontrast %@, gefordert 3).",
+  "Only the pads have this state.": "Nur die Pads haben diesen Zustand.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Die Stopps von %@ dürfen nicht rückwärts laufen (%@ nach %@)."
  }
 }

@@ -1783,6 +1783,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Napsáno pro novější verzi TuneMender: část se nemusí vykreslit.",
   "by %@": "od %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native“ nelze použít v %@: resetuje pole nebo objekt V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Nevykresleno: TuneMender nezobrazuje fokusový rámeček."
+  "Not drawn: TuneMender shows no focus ring.": "Nevykresleno: TuneMender nezobrazuje fokusový rámeček.",
+  "A gradient needs two to six stops in %@.": "Přechod potřebuje v %@ dvě až šest barevných zarážek.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Špatně čitelné: %@ na %@ (kontrast %@, požadováno 3).",
+  "Only the pads have this state.": "Tento stav mají jen pady.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Zarážky v %@ nesmí jít zpět (%@ po %@)."
  }
 }

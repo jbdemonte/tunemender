@@ -1721,6 +1721,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Scritto per una versione più recente di TuneMender: una parte potrebbe non essere disegnata.",
   "by %@": "di %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» non può essere usato in %@: reimposta un campo o un oggetto V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Non disegnato: TuneMender non mostra l'anello di focus."
+  "Not drawn: TuneMender shows no focus ring.": "Non disegnato: TuneMender non mostra l'anello di focus.",
+  "A gradient needs two to six stops in %@.": "Un gradiente richiede da due a sei punti colore in %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Difficile da leggere: %@ su %@ (contrasto %@, richiesto 3).",
+  "Only the pads have this state.": "Solo i pad hanno questo stato.",
+  "The stops of %@ must not go backwards (%@ after %@).": "I punti colore di %@ non devono tornare indietro (%@ dopo %@)."
  }
 }

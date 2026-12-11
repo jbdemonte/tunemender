@@ -30,15 +30,17 @@ struct BoothView: View {
             let mixerPlacement: BoothMixerPlacement = layoutApplies ? skin.mixerPlacement : .centre
             let plan = BoothPlan(size: box.size, simple: booth.simple, share: booth.lowerShare,
                                  wanted: booth.libraryShown, forced: booth.libraryForced || booth.decks.allSatisfy { $0.track == nil },
-                                 controls: skin.controlScale, mixer: mixerPlacement, waves: wavesPlacement)
+                                 controls: skin.controlScale, mixer: mixerPlacement, waves: wavesPlacement,
+                                 gap: skin.gapScale, waveHeight: skin.waveScale,
+                                 platter: skin.platterScale, libraryFraction: skin.libraryFraction)
             let k = plan.drawn
             let controls = skin.controlScale
             let mixerWidth = (booth.simple ? min(400 * k, max(340 * k, plan.inner.width * 0.27)) : 476 * k) * controls
             let _ = (library.visible = plan.lower != nil)
-            VStack(spacing: 8) {
+            VStack(spacing: 8 * plan.gap) {
                 // The booth: drawn as large as its part of the window allows, and whole. In a window too small for
                 // buttons a hand can take, it is laid out at the smallest size that works and shrunk as one picture.
-                VStack(spacing: 8) {
+                VStack(spacing: 8 * plan.gap) {
                     top(skin, plan.top).environment(\.boothScale, plan.top)
                     if wavesPlacement == .top { wavePair(skin, plan) }
                     decksRow(skin, plan, mixerWidth: mixerWidth, oneDeck: oneDeck)
@@ -48,6 +50,8 @@ struct BoothView: View {
                     if plan.lower == nil { Spacer(minLength: 0) }
                 }
                 .environment(\.boothScale, k)
+                .environment(\.boothGap, plan.gap)
+                .environment(\.boothPlatterScale, plan.platter)
                 .frame(width: plan.inner.width, height: plan.inner.height, alignment: .top)
                 .scaleEffect(plan.shrink, anchor: .top)
                 .frame(width: box.size.width - 20, height: plan.booth, alignment: .top)
@@ -105,7 +109,7 @@ struct BoothView: View {
 
     /// The two large waveforms, one above the other, with the zoom in their corner.
     private func wavePair(_ skin: BoothSkin, _ plan: BoothPlan) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 4 * plan.gap) {
             ScrollingWave(deck: booth.decks[0], span: booth.span).frame(height: plan.wave)
                 .environment(\.boothZoneDeck, 0)
                 .overlay(alignment: .topLeading) { scratch(booth.decks[0], skin.deckA).environment(\.boothScale, plan.top) }
@@ -122,7 +126,7 @@ struct BoothView: View {
         let controls = skin.controlScale
         let k = plan.drawn
         let placement: BoothMixerPlacement = booth.simple ? .centre : skin.mixerPlacement
-        return HStack(alignment: .top, spacing: 8) {
+        return HStack(alignment: .top, spacing: 8 * plan.gap) {
             if let number = oneDeck {
                 SingleDeckArea(deck: booth.decks[number], other: booth.decks[1 - number])
                     .frame(maxWidth: .infinity)
@@ -381,29 +385,44 @@ struct BoothPlan {
     let most: CGFloat
     /// What is under the decks follows the width of the window, not the size of the booth.
     let lowerScale: CGFloat
+    /// The gaps between the plates and the controls, as the window could afford them.
+    let gap: CGFloat
+    /// The scale of the records, reduced by the plan when the deck cannot hold it.
+    let platter: CGFloat
 
     init(size: CGSize, simple: Bool, share: Double?, wanted: Bool, forced: Bool, controls: CGFloat = 1,
-         mixer: BoothMixerPlacement = .centre, waves: BoothWavesPlacement = .top) {
+         mixer: BoothMixerPlacement = .centre, waves: BoothWavesPlacement = .top,
+         gap wishGap: CGFloat = 1, waveHeight wishWave: CGFloat = 1,
+         platter wishPlatter: CGFloat = 1, libraryFraction fraction: CGFloat? = nil) {
         let controls = min(1.3, max(0.85, controls))
-        let deckUnits = BoothPlan.deckUnits(simple: simple) * controls
+        // A skin names a wish; the plan reduces it to what the window can hold. The records never
+        // grow beyond the height of a deck, whatever the wish.
+        let gap = min(1.6, max(0.6, wishGap))
+        let waveWish = min(1.6, max(0.7, wishWave))
+        let platter = min(1.15, max(0.7, wishPlatter))
+        let lowerFraction = min(0.6, max(0.2, fraction ?? 0.3))
+        // The rows inside a deck keep their own gaps too: they take about a sixth of its height.
+        let deckUnits = BoothPlan.deckUnits(simple: simple) * controls * (1 + (gap - 1) * 0.15)
         let waveUnits: CGFloat = waves == .hidden ? 0 : 144
         let bandUnits: CGFloat = mixer == .bottom ? 180 * controls : 0
         // The bar at the top, the deck and the line of the transition, with a waveform of 72 units for each deck.
         let units = 36 * controls + deckUnits + 50 * controls + waveUnits + bandUnits
-        let gaps: CGFloat = 8 * 3 + 4 + (mixer == .bottom ? 8 : 0)
+        let gaps: CGFloat = (8 * 3 + 4 + (mixer == .bottom ? 8 : 0)) * gap
         // Smaller controls do not make a deck narrower: its rows keep their words and their room.
         let widest = max(0.4, min(2, (size.width - 36) / (BoothPlan.wideUnits(simple: simple) * max(1, controls))))
         func fit(_ height: CGFloat) -> CGFloat { max(0.4, min(widest, (height - gaps) / units)) }
         // The two ends of the handle: the booth never larger than the width allows with waveforms of 170 units,
         // never smaller than what keeps its buttons easy to take; what is under it never less than a few lines.
         let around = 20 + 8 + BoothPlan.handle + 8
-        let tallest = gaps + widest * (units - waveUnits + (waves == .hidden ? 0 : 340))
+        let tallest = gaps + widest * (units - waveUnits + (waves == .hidden ? 0 : 340 * waveWish))
         let shortest = gaps + min(widest, 0.78) * units
         let least = max(150, size.height - around - tallest)
         let most = max(least, size.height - around - shortest)
-        // Left alone, the music takes three tenths of the height, or less where the booth would become too small for the hand.
+        // Left alone, the music takes the share of the height the skin asks for (three tenths by
+        // default), or less where the booth would become too small for the hand.
         let comfortable = size.height - around - (gaps + min(widest, BoothPlan.smallest) * units)
-        let asked = share.map { CGFloat($0) * size.height } ?? min(size.height * 0.3, max(least, comfortable))
+        let asked = share.map { CGFloat($0) * size.height }
+            ?? min(size.height * lowerFraction, max(least, comfortable))
         var lower: CGFloat? = wanted ? min(most, max(least, asked)) : nil
         // Where even a few lines of music leave the booth too small, the music folds away, unless it was asked for.
         if lower != nil, !forced, fit(size.height - around - least) < min(widest, 0.6) - 0.001 { lower = nil }
@@ -415,13 +434,16 @@ struct BoothPlan {
         inner = CGSize(width: (size.width - 20) / shrink, height: booth / shrink)
         deck = deckUnits * drawn
         mixerBand = bandUnits * drawn
-        // The waveforms take what the rest leaves.
+        // The waveforms take what the rest leaves; the wish is reduced to the room left, never more.
         let left = inner.height - gaps - 36 * top * controls - (deckUnits + 50 * controls + bandUnits) * drawn
-        wave = waves == .hidden ? 0 : max(24 * drawn, min(170 * drawn, left / 2))
+        let baseWave = min(170 * drawn, left / 2)
+        wave = waves == .hidden ? 0 : max(24 * drawn, min(baseWave * waveWish, left / 2))
         self.lower = lower
         self.least = least
         self.most = most
-        lowerScale = min(1.3, max(0.9, size.width / 1900))
+        self.lowerScale = min(1.3, max(0.9, size.width / 1900))
+        self.gap = gap
+        self.platter = platter
     }
 }
 
@@ -452,6 +474,8 @@ enum BoothTab: String, CaseIterable {
 struct DeckView: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothGap) private var gapScale
+    @Environment(\.boothPlatterScale) private var platterScale
     @EnvironmentObject private var booth: Booth
     @EnvironmentObject private var library: BoothLibrary
     @ObservedObject var deck: BoothDeck
@@ -499,9 +523,9 @@ struct DeckView: View {
             states(tint)
             if deck.track == nil { firstSteps(tint) } else if booth.simple {
                 // The simple deck: the whole track across, and the record in the middle.
-                HStack(spacing: 8 * k) {
+                HStack(spacing: 8 * k * gapScale) {
                     if !outer { tempo(tint) }
-                    VStack(spacing: 6 * k) {
+                    VStack(spacing: 6 * k * gapScale) {
                         // Twice as tall as before: the record below gives it the room it no longer needs.
                         overview.frame(height: 68 * k)
                         nextStep(tint)
@@ -515,20 +539,20 @@ struct DeckView: View {
                 // the places to come back to, the ends of a loop and the jumps; under them the row of the loop and
                 // its lengths, the row of the rolls and the key, then the transport.
                 // Nothing scrolls: every control is in sight, and the whole deck grows or shrinks with the booth.
-                HStack(spacing: 8 * k) {
+                HStack(spacing: 8 * k * gapScale) {
                     if !outer { tempo(tint) }
                     // The record is as large as the deck is tall; the buttons beside it take the width that is left.
                     switch skin.platterPlacement {
                     case .outer:
-                        platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                        platter.frame(minWidth: 120 * k * platterScale, maxWidth: 178 * k * platterScale, maxHeight: .infinity)
                         side(tint)
                     case .inner:
                         if outer {
-                            platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                            platter.frame(minWidth: 120 * k * platterScale, maxWidth: 178 * k * platterScale, maxHeight: .infinity)
                             side(tint)
                         } else {
                             side(tint)
-                            platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                            platter.frame(minWidth: 120 * k * platterScale, maxWidth: 178 * k * platterScale, maxHeight: .infinity)
                         }
                     case .hidden:
                         side(tint)
@@ -554,8 +578,8 @@ struct DeckView: View {
             } else {
                 // The whole track takes all the height the controls leave: alone, the deck is there to be read.
                 overview.frame(minHeight: 60 * k, maxHeight: .infinity)
-                HStack(alignment: .center, spacing: 10 * k) {
-                    if skin.platterPlacement == .outer { platter.frame(width: 172 * k) }
+                HStack(alignment: .center, spacing: 10 * k * gapScale) {
+                    if skin.platterPlacement == .outer { platter.frame(width: 172 * k * platterScale) }
                     side(tint, showsOverview: false)
                     VStack(spacing: 6 * k) {
                         loops(tint)
@@ -563,10 +587,10 @@ struct DeckView: View {
                         transport(tint)
                     }
                     .frame(minWidth: 520 * k, maxWidth: .infinity)
-                    if skin.platterPlacement == .inner { platter.frame(width: 172 * k) }
+                    if skin.platterPlacement == .inner { platter.frame(width: 172 * k * platterScale) }
                     tempo(tint)
                 }
-                .frame(height: 172 * k * skin.controlScale)
+                .frame(height: 172 * k * skin.controlScale * platterScale)
             }
         }
     }
@@ -580,11 +604,11 @@ struct DeckView: View {
         let record = skin.platterPlacement != .hidden
         let beside = record ? rows.filter { $0 != .loops && $0 != .transport } : rows
         let under = record ? rows.filter { $0 == .loops || $0 == .transport } : []
-        return VStack(spacing: 4 * k) {
-            HStack(alignment: .top, spacing: 8 * k) {
+        return VStack(spacing: 4 * k * gapScale) {
+            HStack(alignment: .top, spacing: 8 * k * gapScale) {
                 if !outer { tempo(tint) }
                 if skin.platterPlacement == .outer {
-                    platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                    platter.frame(minWidth: 120 * k * platterScale, maxWidth: 178 * k * platterScale, maxHeight: .infinity)
                 }
                 VStack(alignment: .leading, spacing: 4 * k) {
                     ForEach(beside, id: \.self) { row in orderedRow(row, tint, large: large) }
@@ -592,7 +616,7 @@ struct DeckView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 if skin.platterPlacement == .inner {
-                    platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                    platter.frame(minWidth: 120 * k * platterScale, maxWidth: 178 * k * platterScale, maxHeight: .infinity)
                 }
                 if outer { tempo(tint) }
             }
@@ -874,7 +898,7 @@ struct DeckView: View {
     /// Beside the platter: the whole track, the eight marks, the two ends of a loop made by hand, and the jumps.
     /// Shown alone, the deck gives the whole track the full width instead, above the record.
     private func side(_ tint: Color, showsOverview: Bool = true) -> some View {
-        VStack(spacing: 2 * k) {
+        VStack(spacing: 2 * k * gapScale) {
             if showsOverview {
                 // Twice as tall as before, in the room left above the marks: its lines run the whole height.
                 overview.frame(height: 52 * k)
@@ -885,7 +909,7 @@ struct DeckView: View {
                     ForEach(0..<4, id: \.self) { column in
                         let slot = row * 4 + column
                         Pad(label: deck.markNames[slot].isEmpty ? "\(slot + 1)" : deck.markNames[slot],
-                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
+                            tint: Platter.markColours[slot], assigned: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
                             .contextMenu {
                                 Button(L("Name this mark…")) { markName = deck.markNames[slot]; naming = slot }
                                 Button(L("Remove this mark")) { deck.removeMark(slot) }
@@ -952,7 +976,7 @@ struct DeckView: View {
                     ForEach(0..<4, id: \.self) { column in
                         let slot = row * 4 + column
                         Pad(label: deck.markNames[slot].isEmpty ? "\(slot + 1)" : deck.markNames[slot],
-                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
+                            tint: Platter.markColours[slot], assigned: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
                             .contextMenu {
                                 Button(L("Name this mark…")) { markName = deck.markNames[slot]; naming = slot }
                                 Button(L("Remove this mark")) { deck.removeMark(slot) }

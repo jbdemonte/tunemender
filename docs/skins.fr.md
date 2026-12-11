@@ -280,18 +280,21 @@ oublié se dessine comme d'habitude.
 
 #### `states`
 
-Chaque style de commande peut tenir un objet `states`. Ses six clés sont `normal`, `active`,
-`pressed`, `hover`, `disabled` et `focused` ; chacune tient `fill` (une peinture ou un dégradé de
-deux peintures de haut en bas), `text` (peinture), `border` (peinture), `glow` (0 à 1) et `opacity`
-(0 à 1). Elles s'héritent et fusionnent comme tout objet imbriqué : état par état, puis champ par
-champ. Chaque champ d'un état est facultatif : absent, il garde la valeur héritée, puis ce que le
-style dessine nativement pour cet état aujourd'hui (`opacity` vaut 1).
+Chaque style de commande peut tenir un objet `states`. Ses clés sont `normal`, `active`,
+`assigned`, `pressed`, `hover`, `disabled` et `focused` ; chacune tient `fill` (une peinture ou un
+dégradé), `text` (peinture), `border` (peinture), `glow` (0 à 1) et `opacity` (0 à 1). Elles
+s'héritent et fusionnent comme tout objet imbriqué : état par état, puis champ par champ. Chaque
+champ d'un état est facultatif : absent, il garde la valeur héritée, puis ce que le style dessine
+nativement pour cet état aujourd'hui (`opacity` vaut 1).
 
-**Cette version dessine `normal`, `active`, `pressed`, `hover` et `disabled`** : `normal` est le
-bouton éteint, `active` le bouton allumé, et les autres sont les états où le pointeur et un
-contrôle désactivé le mettent. Ils s'appliquent dans l'ordre **disabled, pressed, active, hover,
-normal** : un champ qu'un état ne nomme pas garde ce que le style dessine nativement pour cet état,
-et l'appui rétrécit toujours légèrement le bouton comme avant. `focused` est lu, vérifié et
+**Cette version dessine `normal`, `active`, `assigned`, `pressed`, `hover` et `disabled`** :
+`normal` est le bouton éteint, `active` le bouton allumé, `assigned` un pad de repère qui tient une
+marque, et les autres sont les états où le pointeur et un contrôle désactivé le mettent. Ils
+s'appliquent dans l'ordre **disabled, pressed, active, assigned, hover, normal** : un champ qu'un
+état ne nomme pas garde ce que le style dessine nativement pour cet état, et l'appui rétrécit
+toujours légèrement le bouton comme avant. `assigned` appartient au seul rôle `pad` : écrit sur un
+autre rôle, il est conservé mais donne l'avertissement **Seuls les pads ont cet état.** Un pad sans
+état `assigned` garde le dessin d'aujourd'hui d'un pad assigné, l'allumé. `focused` est lu, vérifié et
 conservé, mais il n'est jamais dessiné : **TuneMender n'affiche aucun anneau de focus**, et aucun
 bouton ne montre de contour quand il a le focus. La tuile dit **Pas dessiné : TuneMender n'affiche
 aucun anneau de focus.** Quand `states.active` rend la face allumée égale à la face éteinte, posez
@@ -506,16 +509,52 @@ graisses d'aujourd'hui.
                "label_weight": "semibold", "tracking": 0}
 ```
 
+#### Dégradés à arrêts
+
+Partout où un remplissage accepte une liste de deux couleurs, il accepte aussi un objet avec des
+`stops` et un `angle` facultatif :
+
+```json
+"fill": {"stops": [["#101827", 0], ["#344B66", 0.6], ["@deck", 1]], "angle": 90}
+```
+
+`stops` tient de 2 à 6 paires d'une peinture (une couleur ou un jeton) et d'une position de 0 à 1 ;
+les positions ne reculent pas. Le premier arrêt n'a pas besoin d'être à 0 ni le dernier à 1.
+L'`angle` va de 0 à 360 degrés : 0 dessine de gauche à droite, 90 de haut en bas. La liste de deux
+couleurs reste le cas de haut en bas. Surfaces, boutons, potentiomètres, faders, disques, courbes
+et écrans le dessinent tous de la même façon.
+
+#### `library`
+
+Les tables de la bibliothèque : la liste des morceaux de la cabine et les files d'attente à côté
+des platines. Elle se tient à la racine et dans `zones.library` ; la zone gagne, champ par champ.
+Les champs sont résolus une fois, quand l'habillage est chargé.
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `row_height` | 0,85 à 1,4 : échelle de la hauteur d'une ligne | 1 |
+| `row_fill` | peinture : la ligne normale | celle d'aujourd'hui |
+| `row_alternate` | peinture : une ligne sur deux | celle d'aujourd'hui |
+| `row_corner` | 0 à 10 pt | celui d'aujourd'hui |
+| `selection_fill` | peinture ou dégradé : les lignes choisies ou marquées | celui d'aujourd'hui |
+| `selection_text` | peinture : le texte de ces lignes | celui d'aujourd'hui |
+| `separator` | `none`, `line` | celui d'aujourd'hui (aucun) |
+| `separator_color` | peinture | `@dim` |
+| `header_fill` | peinture : l'en-tête de la table et d'une file | celui d'aujourd'hui |
+| `header_text` | peinture | celui d'aujourd'hui |
+| `text` | peinture : les titres | le `text` de l'habillage |
+| `secondary_text` | peinture : artiste, album et nombres | le `dim` de l'habillage |
+
 #### `zones`
 
-`zones.<zone>` peut tenir `surfaces`, `controls`, `waveform`, `displays` et `typography`, avec les
-mêmes formes que les objets globaux (rôles compris). Les zones sont `deck`, `deck_a`, `deck_b`,
-`mixer`, `waveform`, `library`, `toolbar` et `transition`. Une zone écrase les objets globaux champ
-par champ ; `deck_a` et `deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`,
-`surfaces.screen`, chaque famille de commandes, et les familles waveform, displays et typography :
-un habillage peut mettre les platines en métal brossé, la table en carbone, la bibliothèque à plat,
-les potentiomètres et disques de chaque platine différents, et la courbe et l'écran de chaque
-platine différents, depuis son seul fichier.
+`zones.<zone>` peut tenir `surfaces`, `controls`, `waveform`, `displays`, `typography` et
+`library`, avec les mêmes formes que les objets globaux (rôles compris). Les zones sont `deck`,
+`deck_a`, `deck_b`, `mixer`, `waveform`, `library`, `toolbar` et `transition`. Une zone écrase les
+objets globaux champ par champ ; `deck_a` et `deck_b` écrasent `deck`. Les zones agissent sur
+`surfaces.panel`, `surfaces.screen`, chaque famille de commandes, et les familles waveform, displays,
+typography et library : un habillage peut mettre les platines en métal brossé, la table en carbone,
+la bibliothèque à plat, les potentiomètres et disques de chaque platine différents, et la courbe et
+l'écran de chaque platine différents, depuis son seul fichier.
 
 ```json
 "zones": {
@@ -619,6 +658,22 @@ rangée absente, dessine la platine rangée par rangée, dans l'ordre donné.
 - `"collapsed"` : le bas est replié quand l'habillage arrive. Le bouton qui montre la musique, en
   haut de la cabine, le rouvre comme d'habitude.
 
+#### `layout.gap`, `layout.wave_height`, `layout.platter_scale`, `layout.library_fraction`
+
+Ces quatre mesures sont des souhaits. Le plan de la cabine regarde la fenêtre, réduit un souhait
+qui ne tiendrait pas, et ne coupe ni ne superpose jamais une commande.
+
+| Champ | Valeurs | Effet |
+|---|---|---|
+| `gap` | 0,6 à 1,6 | échelle des écarts entre les plaques et entre les commandes d'une rangée |
+| `wave_height` | 0,7 à 1,6 | échelle de la hauteur des courbes défilantes |
+| `platter_scale` | 0,7 à 1,15 | échelle des disques |
+| `library_fraction` | 0,2 à 0,6 | part de la hauteur de la fenêtre donnée au bas (la bibliothèque) |
+
+```json
+"layout": {"gap": 1.2, "wave_height": 1.3, "platter_scale": 1.1, "library_fraction": 0.35}
+```
+
 ### Ce qu'un habillage ne retire jamais
 
 Un habillage ne peut pas retirer ce qu'il faut pour jouer : lecture/pause et Cue de chaque platine,
@@ -633,7 +688,8 @@ ses courbes gardent la règle de la version 056.
 - Un fichier fait au plus **256 Ko**.
 - Le dossier contient au plus **200 habillages**. Les autres sont laissés de côté, et la page
   Aspect le dit.
-- Un dégradé est une liste de **deux** couleurs exactement.
+- Un dégradé est une liste de **deux** couleurs exactement, ou un objet de **2 à 6** arrêts et
+  d'un angle de 0 à 360 degrés.
 - `corner` va de 0 à 28, `button_corner` de 0 à 16, `glow` de 0 à 1, `control_scale` et
   `label_size` de 0,85 à 1,3.
 - Surfaces : `corner` de 0 à 28, `chamfer` de 0 à 12, `border_width` de 0 à 3,
@@ -651,7 +707,16 @@ ses courbes gardent la règle de la version 056.
   à 0,5, `playhead_width` de 1 à 4, `played_opacity` et `unplayed_opacity` de 0,15 à 1.
 - Écrans : `padding` de 2 à 12, `scanline_opacity` de 0 à 0,15.
 - Typographie : `numeric_scale` de 0,85 à 1,5, `label_scale` de 0,85 à 1,3, `tracking` de −0,5 à 2.
-- Un `fill`, comme tout dégradé, est une peinture ou exactement deux peintures (haut, puis bas).
+- Bibliothèque : `row_height` de 0,85 à 1,4, `row_corner` de 0 à 10.
+- Mesures de disposition : `gap` de 0,6 à 1,6, `wave_height` de 0,7 à 1,6, `platter_scale` de
+  0,7 à 1,15, `library_fraction` de 0,2 à 0,6.
+- Un `fill`, comme tout dégradé, est une peinture, exactement deux peintures (haut, puis bas), ou
+  un objet de 2 à 6 arrêts avec un angle.
+- Au chargement, deux couleurs résolues dont le contraste est sous 3:1 donnent un avertissement,
+  jamais une erreur : le texte de l'habillage sur son panneau, le texte d'écran sur son écran, le
+  texte d'un bouton sur son fond pour `normal` et `active` (fonds unis seulement), et le `text` de
+  la bibliothèque sur son `row_fill` quand les deux sont posés. Le message dit **Hard to read: text
+  on panel (contrast 1.4, 3 wanted).** avec les deux chemins JSON.
 - Les champs inconnus sont ignorés, et la tuile le dit — **Not understood, ignored** — avec leurs
   noms : un fichier écrit pour une version plus récente reste lisible par celle-ci.
 - Un champ écrit pour une version plus récente est conservé et nommé sur la tuile : **Pas encore

@@ -50,7 +50,7 @@
   },
   "surfaces": {
     "panel": {
-      "fill": ["#34383C", "#24272A"],
+      "fill": {"stops": [["#34383C", 0], ["#2B2F33", 0.55], ["#24272A", 1]], "angle": 90},
       "shape": "rectangle",
       "border_width": 1,
       "border_color": "#E4E4DF26",
@@ -241,5 +241,19 @@
     "numeric_scale": 1,
     "label_scale": 1,
     "tracking": 0
+  },
+  "library": {
+    "row_height": 1.05,
+    "row_fill": "#2E3236",
+    "row_alternate": "#292D30",
+    "row_corner": 2,
+    "selection_fill": "@accent",
+    "selection_text": "#17191B",
+    "separator": "line",
+    "separator_color": "#E4E4DF1F",
+    "header_fill": "#202326",
+    "header_text": "@accent",
+    "text": "@text",
+    "secondary_text": "@dim"
   }
 }

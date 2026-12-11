@@ -273,18 +273,21 @@ button keeps `default`, so a missed role draws as usual.
 
 #### `states`
 
-Every control style may hold a `states` object. Its six keys are `normal`, `active`, `pressed`,
-`hover`, `disabled` and `focused`; each holds `fill` (a paint or a gradient of two paints from top
-to bottom), `text` (paint), `border` (paint), `glow` (0 to 1) and `opacity` (0 to 1). They inherit
-and merge like any nested object: state by state, then field by field. Every field of a state is
-optional: absent, it keeps the value it inherits, and then what the style draws natively for that
-state today (`opacity` is 1).
+Every control style may hold a `states` object. Its keys are `normal`, `active`, `assigned`,
+`pressed`, `hover`, `disabled` and `focused`; each holds `fill` (a paint or a gradient), `text`
+(paint), `border` (paint), `glow` (0 to 1) and `opacity` (0 to 1). They inherit and merge like any
+nested object: state by state, then field by field. Every field of a state is optional: absent, it
+keeps the value it inherits, and then what the style draws natively for that state today
+(`opacity` is 1).
 
-**This version draws `normal`, `active`, `pressed`, `hover` and `disabled`**: `normal` is the unlit
-button, `active` the lit one, and the others are the states the pointer and a disabled control put
-it in. They apply in the order **disabled, pressed, active, hover, normal**: a field a state does not
-name keeps what the style draws natively for that state, and the press still shrinks the button
-slightly as it always did. `focused` is read, range-checked and kept, but it is never drawn:
+**This version draws `normal`, `active`, `assigned`, `pressed`, `hover` and `disabled`**: `normal`
+is the unlit button, `active` the lit one, `assigned` a hot-cue pad that holds a mark, and the
+others are the states the pointer and a disabled control put it in. They apply in the order
+**disabled, pressed, active, assigned, hover, normal**: a field a state does not name keeps what the
+style draws natively for that state, and the press still shrinks the button slightly as it always
+did. `assigned` belongs to the `pad` role alone: written on another role it is kept but gives the
+warning **Only the pads have this state.** A pad with no `assigned` state keeps today's drawing of
+an assigned pad, the lit one. `focused` is read, range-checked and kept, but it is never drawn:
 **TuneMender shows no focus ring**, and no button shows an outline when it has the focus. The tile
 says **Not drawn: TuneMender shows no focus ring.** When `states.active` makes the active face equal
 to the normal one, set an `indicator`: an active state must not rest on colour alone.
@@ -493,15 +496,52 @@ booth keep the skin's family and today's weights.
                "label_weight": "semibold", "tracking": 0}
 ```
 
+#### Gradients with stops
+
+Everywhere a fill accepts a list of two colours, it also accepts an object with `stops` and an
+optional `angle`:
+
+```json
+"fill": {"stops": [["#101827", 0], ["#344B66", 0.6], ["@deck", 1]], "angle": 90}
+```
+
+`stops` holds 2 to 6 pairs of a paint (a colour or a token) and a position from 0 to 1; the
+positions do not go backwards. The first stop need not be at 0 and the last need not be at 1. The
+`angle` goes from 0 to 360 degrees: 0 draws from left to right, 90 from top to bottom. The
+two-colour list stays the top-to-bottom case. Surfaces, buttons, knobs, faders, platters,
+waveforms and displays all draw it the same way.
+
+#### `library`
+
+The library tables: the track list of the booth and the queues beside the decks. It sits at the top
+level and in `zones.library`; the zone wins, field by field. The fields are resolved once when the
+skin is loaded.
+
+| Field | Values | Default |
+|---|---|---|
+| `row_height` | 0.85 to 1.4: scale of today's row height | 1 |
+| `row_fill` | paint: the normal row | today's |
+| `row_alternate` | paint: every other row | today's |
+| `row_corner` | 0 to 10 pt | today's |
+| `selection_fill` | paint or gradient: the chosen or marked rows | today's |
+| `selection_text` | paint: the text of those rows | today's |
+| `separator` | `none`, `line` | today's (none) |
+| `separator_color` | paint | `@dim` |
+| `header_fill` | paint: the header of the table and of a queue | today's |
+| `header_text` | paint | today's |
+| `text` | paint: titles | the skin's `text` |
+| `secondary_text` | paint: artist, album and numbers | the skin's `dim` |
+
 #### `zones`
 
-`zones.<zone>` may hold `surfaces`, `controls`, `waveform`, `displays` and `typography`, with the
-same shapes as the global objects (roles included). The zones are `deck`, `deck_a`, `deck_b`,
-`mixer`, `waveform`, `library`, `toolbar` and `transition`. A zone overrides the global objects
-field by field; `deck_a` and `deck_b` override `deck`. The zones apply to `surfaces.panel`,
-`surfaces.screen`, every family of controls, and the waveform, display and typography families: a
-skin can set the decks in brushed metal, the mixer in carbon, the library flat, each deck's knobs
-and platters different, and each deck's waveform and display different, from its file alone.
+`zones.<zone>` may hold `surfaces`, `controls`, `waveform`, `displays`, `typography` and
+`library`, with the same shapes as the global objects (roles included). The zones are `deck`,
+`deck_a`, `deck_b`, `mixer`, `waveform`, `library`, `toolbar` and `transition`. A zone overrides the
+global objects field by field; `deck_a` and `deck_b` override `deck`. The zones apply to
+`surfaces.panel`, `surfaces.screen`, every family of controls, and the waveform, display, typography
+and library families: a skin can set the decks in brushed metal, the mixer in carbon, the library
+flat, each deck's knobs and platters different, and each deck's waveform and display different,
+from its file alone.
 
 ```json
 "zones": {
@@ -603,6 +643,22 @@ missing row, draws the deck row by row, in the order given.
 - `"collapsed"`: the lower part is folded when the skin arrives. The button that shows the music,
   at the top of the booth, reopens it as usual.
 
+#### `layout.gap`, `layout.wave_height`, `layout.platter_scale`, `layout.library_fraction`
+
+These four measures are wishes. The plan of the booth looks at the window, reduces a wish that
+would not fit, and never clips or overlaps a control.
+
+| Field | Values | Effect |
+|---|---|---|
+| `gap` | 0.6 to 1.6 | scale of the gaps between the plates and between the controls of a row |
+| `wave_height` | 0.7 to 1.6 | scale of the height of the scrolling waveforms |
+| `platter_scale` | 0.7 to 1.15 | scale of the records |
+| `library_fraction` | 0.2 to 0.6 | share of the window's height given to the lower part (the library) |
+
+```json
+"layout": {"gap": 1.2, "wave_height": 1.3, "platter_scale": 1.1, "library_fraction": 0.35}
+```
+
 ### What a skin never changes
 
 A skin cannot take away what the booth needs to be played: Play/Pause and Cue of each deck, the
@@ -616,7 +672,8 @@ the rule of version 056.
 
 - A file is at most **256 KB**.
 - The folder holds at most **200 skins**. The others are left out, and the Look page says so.
-- A gradient is a list of exactly **two** colours.
+- A gradient is a list of exactly **two** colours, or an object with **2 to 6** stops and an angle
+  from 0 to 360 degrees.
 - `corner` goes from 0 to 28, `button_corner` from 0 to 16, `glow` from 0 to 1,
   `control_scale` and `label_size` from 0.85 to 1.3.
 - Surfaces: `corner` from 0 to 28, `chamfer` from 0 to 12, `border_width` from 0 to 3,
@@ -636,7 +693,16 @@ the rule of version 056.
 - Displays: `padding` from 2 to 12, `scanline_opacity` from 0 to 0.15.
 - Typography: `numeric_scale` from 0.85 to 1.5, `label_scale` from 0.85 to 1.3, `tracking` from
   −0.5 to 2.
-- A `fill`, like any gradient, is one paint or exactly two paints (top, then bottom).
+- Library: `row_height` from 0.85 to 1.4, `row_corner` from 0 to 10.
+- Layout measures: `gap` from 0.6 to 1.6, `wave_height` from 0.7 to 1.6, `platter_scale` from
+  0.7 to 1.15, `library_fraction` from 0.2 to 0.6.
+- A `fill`, like any gradient, is one paint, exactly two paints (top, then bottom), or an object of
+  2 to 6 stops with an angle.
+- At load, a pair of resolved colours under a contrast ratio of 3:1 gives a warning, never an
+  error: the text of the skin on its panel, the screen text on its screen, a button's text on its
+  fill for `normal` and `active` (flat fills only), and the library's `text` on its `row_fill` when
+  both are set. The message says **Hard to read: text on panel (contrast 1.4, 3 wanted).** with the
+  two JSON paths.
 - Unknown fields are ignored, and the tile says **Not understood, ignored** with their names: a
   file written for a later version of TuneMender stays readable by this one.
 - A field written for a later version is kept and named on the tile: **Not drawn yet by this

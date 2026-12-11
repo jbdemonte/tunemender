@@ -1783,6 +1783,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Написано для новішої версії TuneMender: частина може не відображатися.",
   "by %@": "автор: %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» не можна використовувати в %@: він скидає поле або об’єкт V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Не малюється: TuneMender не показує кільце фокуса."
+  "Not drawn: TuneMender shows no focus ring.": "Не малюється: TuneMender не показує кільце фокуса.",
+  "A gradient needs two to six stops in %@.": "Градієнту потрібно від двох до шести опорних точок у %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Важко читати: %@ на %@ (контраст %@, потрібно 3).",
+  "Only the pads have this state.": "Цей стан є лише в падів.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Точки %@ не повинні йти назад (%@ після %@)."
  }
 }

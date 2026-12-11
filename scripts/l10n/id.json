@@ -1690,6 +1690,10 @@
   "Written for a newer TuneMender: some of it may not be drawn.": "Ditulis untuk TuneMender versi lebih baru: sebagian mungkin tidak digambar.",
   "by %@": "oleh %@",
   "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” tidak dapat digunakan di %@: ini mereset bidang atau objek V2.",
-  "Not drawn: TuneMender shows no focus ring.": "Tidak digambar: TuneMender tidak menampilkan cincin fokus."
+  "Not drawn: TuneMender shows no focus ring.": "Tidak digambar: TuneMender tidak menampilkan cincin fokus.",
+  "A gradient needs two to six stops in %@.": "Gradien membutuhkan dua sampai enam titik warna di %@.",
+  "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Sulit dibaca: %@ di atas %@ (kontras %@, diharapkan 3).",
+  "Only the pads have this state.": "Hanya pad yang memiliki status ini.",
+  "The stops of %@ must not go backwards (%@ after %@).": "Titik warna di %@ tidak boleh mundur (%@ setelah %@)."
  }
 }
