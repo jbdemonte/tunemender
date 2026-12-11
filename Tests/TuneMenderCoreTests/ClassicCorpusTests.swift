@@ -148,6 +148,15 @@ final class ClassicCorpusTests: XCTestCase {
             let bitmap = ClassicMainWindow.compose(skin, state)
             let name = url.deletingPathExtension().lastPathComponent
             try Self.writePNG(bitmap, scale: 2, to: URL(fileURLWithPath: output).appendingPathComponent(name + ".png"))
+            var equaliser = ClassicEqualiserState()
+            equaliser.on = true
+            equaliser.preamp = 0.6
+            equaliser.bands = [0.9, 0.8, 0.65, 0.5, 0.4, 0.35, 0.5, 0.6, 0.75, 0.85]
+            try Self.writePNG(ClassicEqualiserWindow.compose(skin, equaliser), scale: 2,
+                              to: URL(fileURLWithPath: output).appendingPathComponent(name + "-eq.png"))
+            equaliser.shaded = true
+            try Self.writePNG(ClassicEqualiserWindow.compose(skin, equaliser), scale: 2,
+                              to: URL(fileURLWithPath: output).appendingPathComponent(name + "-eq-shade.png"))
             if placed == 0 { sheet = [UInt8](repeating: 255, count: 4 * width * columns * height * rows) }
             let originX = (placed % columns) * width, originY = (placed / columns) * height
             for y in 0..<height {
