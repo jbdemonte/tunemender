@@ -446,8 +446,8 @@ final class ClassicEqualiserWindowTests: XCTestCase {
 
         // With the line colours missing too (a sheet too short even for them), the curve falls
         // back to (0, 255, 0). 293 rows: EQ_GRAPH_LINE_COLORS (y 294) no longer fits.
-        let noColors = try BMP24.build(width: 275, height: 293,
-                                       rows: positionalRows(width: 275, height: 293, blue: 49))
+        let noColors = BMP24.build(width: 275, height: 293,
+                                   rows: positionalRows(width: 275, height: 293, blue: 49))
         let bareSkin = try positionalSkin(overrides: [(.eqmain, noColors)])
         let bare = ClassicEqualiserWindow.compose(bareSkin, eqState())
         XCTAssertEqual(try pixel(bare, 88, 26), [0, 255, 0, 255])

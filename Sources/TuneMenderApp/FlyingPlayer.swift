@@ -24,6 +24,16 @@ final class FlyingPlayerController {
     /// The size of the equaliser module, the same docked and free. Its height follows its content.
     static let equaliserSize = NSSize(width: 470, height: 312)
 
+    /// The size of the reader: the Classic window at its scale when a skin is in use, else the
+    /// native reader.
+    var readerSize: NSSize { Self.readerSize(for: visual) }
+
+    private static func readerSize(for visual: Visual) -> NSSize {
+        guard visual.loadedClassic != nil else { return NSSize(width: 470, height: 180) }
+        let scale = CGFloat(min(4, max(1, visual.classicScale)))
+        return NSSize(width: 275 * scale, height: 116 * scale)
+    }
+
     private enum Defaults {
         static let reader = "flyingPlayerFrame"
         static let queue = "flyingQueueFrame"
@@ -68,7 +78,8 @@ final class FlyingPlayerController {
     init(visual: Visual, model: AppModel) {
         self.visual = visual
         self.model = model
-        reader = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: 470, height: 180),
+        let size = FlyingPlayerController.readerSize(for: visual)
+        reader = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: size.width, height: size.height),
                              styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         queue = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: 470, height: 270),
@@ -81,8 +92,8 @@ final class FlyingPlayerController {
         configure(reader, identifier: "flying-reader", takesKeys: false)
         configure(queue, identifier: "flying-queue", takesKeys: true)
         configure(equaliser, identifier: "flying-equaliser", takesKeys: true)
-        reader.minSize = NSSize(width: 470, height: 180)
-        reader.maxSize = reader.minSize
+        reader.minSize = size
+        reader.maxSize = size
         equaliser.minSize = FlyingPlayerController.equaliserSize
         equaliser.maxSize = FlyingPlayerController.equaliserSize
         restoreFrames()
@@ -113,18 +124,6 @@ final class FlyingPlayerController {
     }
 
     private func installContent() {
-        let readerRoot = FlyingPlayerView(controller: self)
-            .environmentObject(model)
-            .environmentObject(player)
-            .environmentObject(player.playhead)
-            .environmentObject(visual)
-            .environmentObject(model.library)
-            .environmentObject(model.booth)
-            .environment(\.colorScheme, .dark)
-            .tint(Color.brand)
-            .buttonStyle(.pill)
-            // No ring around the button that has the keyboard, here as in the main window.
-            .focusEffectDisabled()
         let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
             .environmentObject(model)
             .environmentObject(player)
@@ -149,15 +148,53 @@ final class FlyingPlayerController {
             .buttonStyle(.pill)
             // No ring around the button that has the keyboard, here as in the main window.
             .focusEffectDisabled()
-        let readerHost = FlyingHostingView(rootView: readerRoot)
-        readerHost.autoresizingMask = [.width, .height]
-        reader.contentView = readerHost
+        reader.contentView = readerContent()
         let queueHost = FlyingHostingView(rootView: queueRoot)
         queueHost.autoresizingMask = [.width, .height]
         queue.contentView = queueHost
         let equaliserHost = FlyingHostingView(rootView: equaliserRoot)
         equaliserHost.autoresizingMask = [.width, .height]
         equaliser.contentView = equaliserHost
+    }
+
+    /// The reader's picture: the Classic window when a skin is read, the native reader otherwise.
+    private func readerContent() -> NSView {
+        if let skin = visual.loadedClassic {
+            let view = ClassicMainView(player: player, visual: visual, controller: self, skin: skin,
+                                       scale: visual.classicScale)
+            view.autoresizingMask = [.width, .height]
+            return view
+        }
+        let readerRoot = FlyingPlayerView(controller: self)
+            .environmentObject(model)
+            .environmentObject(player)
+            .environmentObject(player.playhead)
+            .environmentObject(visual)
+            .environmentObject(model.library)
+            .environmentObject(model.booth)
+            .environment(\.colorScheme, .dark)
+            .tint(Color.brand)
+            .buttonStyle(.pill)
+            // No ring around the button that has the keyboard, here as in the main window.
+            .focusEffectDisabled()
+        let host = FlyingHostingView(rootView: readerRoot)
+        host.autoresizingMask = [.width, .height]
+        return host
+    }
+
+    /// The skin chosen, or its scale, changed: the reader takes the other picture and the other
+    /// size, its top-left corner staying where it was; the modules go back where they dock.
+    func presentationChanged() {
+        let size = readerSize
+        let topLeft = NSPoint(x: reader.frame.minX, y: reader.frame.maxY)
+        reader.minSize = size
+        reader.maxSize = size
+        reader.contentView = readerContent()
+        reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
+                               width: size.width, height: size.height), display: true)
+        applyQueueState(resize: true)
+        applyEqualiserState()
+        keepGroupOnScreen()
     }
 
     func applyTopLevel() {
@@ -418,8 +455,8 @@ final class FlyingPlayerController {
     private func sizeLimits(for place: Visual.FlyingQueue) {
         switch place {
         case .below:
-            queue.minSize = NSSize(width: 470, height: 120)
-            queue.maxSize = NSSize(width: 470, height: 10000)
+            queue.minSize = NSSize(width: readerSize.width, height: 120)
+            queue.maxSize = NSSize(width: readerSize.width, height: 10000)
         case .right:
             queue.minSize = NSSize(width: 260, height: 180)
             queue.maxSize = NSSize(width: 10000, height: 10000)
@@ -435,7 +472,7 @@ final class FlyingPlayerController {
         var frame = queue.frame
         switch place {
         case .below:
-            frame.size.width = 470
+            frame.size.width = readerSize.width
             if resize { frame.size.height = max(120, frame.height) }
             let anchor = queueAnchorFrame
             frame.origin.x = anchor.minX
@@ -632,7 +669,7 @@ final class FlyingPlayerController {
 
     private func restoreFrames() {
         var readerFrame = Self.frame(forKey: Defaults.reader) ?? defaultReaderFrame()
-        readerFrame.size = NSSize(width: 470, height: 180)
+        readerFrame.size = readerSize
         reader.setFrame(readerFrame, display: false)
         var equaliserFrame = Self.frame(forKey: Defaults.equaliser) ?? defaultEqualiserFrame()
         equaliserFrame.size = Self.equaliserSize
@@ -656,7 +693,7 @@ final class FlyingPlayerController {
         let main = mainWindow
         let area = main?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let base = main?.frame ?? area
-        let size = NSSize(width: 470, height: 180)
+        let size = readerSize
         let x = min(max(base.midX - size.width / 2, area.minX + 24), area.maxX - size.width - 24)
         let y = min(max(base.minY + 48, area.minY + 24), area.maxY - size.height - 24)
         return NSRect(x: x, y: y, width: size.width, height: size.height)
@@ -670,7 +707,7 @@ final class FlyingPlayerController {
             return NSRect(x: reader.frame.minX + 40, y: reader.frame.minY - 310, width: 340, height: 270)
         case .below, .hidden:
             let anchor = queueAnchorFrame
-            return NSRect(x: anchor.minX, y: anchor.minY - 270, width: 470, height: 270)
+            return NSRect(x: anchor.minX, y: anchor.minY - 270, width: readerSize.width, height: 270)
         }
     }
 

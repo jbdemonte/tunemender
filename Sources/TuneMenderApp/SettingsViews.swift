@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 import TuneMenderCore
 
 /// The sections of the settings window.
@@ -645,5 +647,212 @@ struct SoundSettings: View {
             }
         }
     }
+}
+
+// MARK: - Classic skins
+
+/// A skin imported and read: what the report sheet shows.
+private struct ClassicSkinReported: Identifiable {
+    let id = UUID()
+    let name: String
+    let report: ClassicSkinReport
+}
+
+/// A line said in an alert.
+private struct ClassicSkinMessage: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
+/// What the import of a skin gave, in a form that may cross to the main actor.
+private struct ClassicSkinImported: Sendable {
+    let item: ClassicSkinStore.Item
+    let report: ClassicSkinReport
+}
+
+private enum ClassicSkinImport: Sendable {
+    case imported(ClassicSkinImported)
+    case refused(String)
+}
+
+/// Settings → Visualizations, under the scenes: which player the detached window shows, and the
+/// Classic skins imported. A skin that cannot be read is explained here, and never blocks the player.
+/// One section, placed inside the form of that pane: the sheets and alerts hang on it.
+struct ClassicSkinSettings: View {
+    @EnvironmentObject private var visual: Visual
+    @State private var items: [ClassicSkinStore.Item] = []
+    @State private var importing = false
+    @State private var message: ClassicSkinMessage?
+    @State private var reported: ClassicSkinReported?
+    @State private var removing: ClassicSkinStore.Item?
+
+    var body: some View {
+        Section {
+            nativeRow
+            ForEach(items, id: \.id) { item in
+                row(item)
+            }
+            if let problem = visual.classicProblem {
+                Text(problem)
+                    .font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            HStack {
+                Button { chooseAndImport() } label: {
+                    Label(L("Import a Classic skin…"), systemImage: "square.and.arrow.down")
+                }
+                .disabled(importing)
+                Spacer()
+            }
+            Picker(L("Size of the Classic player"), selection: $visual.classicScale) {
+                ForEach(ClassicScale.range, id: \.self) { value in
+                    Text(ClassicScale.title(value)).tag(value)
+                }
+            }
+        } header: {
+            Text(L("Classic player skins"))
+        } footer: {
+            note(L("Skins made for the classic players of the late 1990s (.wsz files) dress the detached player. TuneMender reads their pictures only: nothing in a skin is ever run."))
+        }
+        .onAppear { reload() }
+        .sheet(item: $reported) { shownReport in
+            ClassicSkinReportSheet(name: shownReport.name, report: shownReport.report) { reported = nil }
+        }
+        .confirmationDialog(removing.map { L("Remove the skin “%@”?", $0.name) } ?? "",
+                            isPresented: isSet($removing), titleVisibility: .visible) {
+            Button(L("Remove"), role: .destructive) { confirmRemoval() }
+            Button(L("Cancel"), role: .cancel) { removing = nil }
+        }
+        .alert(L("Classic player skins"), isPresented: isSet($message)) {
+            Button(L("OK")) { message = nil }
+        } message: {
+            Text(message?.text ?? "")
+        }
+    }
+
+    // MARK: Rows
+
+    private var nativeRow: some View {
+        HStack(spacing: 10) {
+            mark(visual.classicSkin.isEmpty)
+            Text(L("TuneMender player"))
+            Spacer(minLength: 8)
+            Button(L("Use")) { visual.classicSkin = "" }
+        }
+    }
+
+    private func row(_ item: ClassicSkinStore.Item) -> some View {
+        HStack(spacing: 10) {
+            mark(visual.classicSkin == item.id)
+            Text(item.name).lineLimit(1)
+            Spacer(minLength: 8)
+            Button(L("Use")) { visual.classicSkin = item.id }
+            Button(L("Report…")) { showReport(item) }
+            Button(L("Remove")) { removing = item }
+        }
+    }
+
+    private func mark(_ chosen: Bool) -> some View {
+        Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(chosen ? Color.brand : Color.secondary)
+            .accessibilityHidden(true)
+    }
+
+    /// Whether an optional state is set, as a binding the dialog and the alert take.
+    private func isSet<T>(_ value: Binding<T?>) -> Binding<Bool> {
+        Binding(get: { value.wrappedValue != nil },
+                set: { if !$0 { value.wrappedValue = nil } })
+    }
+
+    private func reload() {
+        items = visual.classicStore.items()
+    }
+
+    // MARK: Importing
+
+    private func chooseAndImport() {
+        let panel = NSOpenPanel()
+        var types: [UTType] = [.zip]
+        if let wsz = UTType(filenameExtension: "wsz") { types.append(wsz) }
+        panel.allowedContentTypes = types
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let store = visual.classicStore
+        importing = true
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) { () -> ClassicSkinImport in
+                do {
+                    let imported = try store.importSkin(from: url)
+                    return .imported(ClassicSkinImported(item: imported.item, report: imported.report))
+                } catch {
+                    return .refused(classicSkinImportMessage(error))
+                }
+            }.value
+            importing = false
+            switch outcome {
+            case .imported(let imported):
+                reload()
+                visual.classicSkin = imported.item.id
+                reported = ClassicSkinReported(name: imported.item.name, report: imported.report)
+            case .refused(let text):
+                message = ClassicSkinMessage(text: text)
+            }
+        }
+    }
+
+    /// The report of a skin of the list, read again through the same checks as an import.
+    private func showReport(_ item: ClassicSkinStore.Item) {
+        let store = visual.classicStore
+        let id = item.id
+        Task {
+            let skin = await Task.detached(priority: .userInitiated) { try? store.load(id) }.value
+            guard let skin else {
+                message = ClassicSkinMessage(text: L("This file could not be read as a Classic skin."))
+                return
+            }
+            reported = ClassicSkinReported(name: item.name, report: skin.report)
+        }
+    }
+
+    // MARK: Removing
+
+    private func confirmRemoval() {
+        guard let item = removing else { return }
+        removing = nil
+        do {
+            try visual.classicStore.remove(item.id)
+            if visual.classicSkin == item.id { visual.classicSkin = "" }
+            reload()
+        } catch {
+            message = ClassicSkinMessage(text: L("The skin could not be removed."))
+        }
+    }
+}
+
+/// Why a skin was not imported, in words that say what to do about it.
+private func classicSkinImportMessage(_ error: Error) -> String {
+    if let skin = error as? ClassicSkinError {
+        switch skin {
+        case .modern: return L("This is a Modern skin: TuneMender reads only Classic skins.")
+        case .notASkin: return L("This file holds no Classic skin.")
+        case .tooLarge: return L("This file is too large to be a Classic skin.")
+        }
+    }
+    if let archive = error as? ClassicArchiveError {
+        switch archive {
+        case .tooLarge, .entryTooLarge, .totalTooLarge, .tooManyEntries:
+            return L("This file is too large to be a Classic skin.")
+        default:
+            return L("This file could not be read as a Classic skin.")
+        }
+    }
+    if let store = error as? ClassicSkinStoreError, store == .tooLarge {
+        return L("This file is too large to be a Classic skin.")
+    }
+    return L("This file could not be read as a Classic skin.")
 }
 

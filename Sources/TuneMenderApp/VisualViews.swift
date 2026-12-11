@@ -565,6 +565,8 @@ struct VisualSettings: View {
             } header: { Text(L("Add your own")) } footer: {
                 note(L("A visualization is one text file ending in .tmviz, dropped in this folder: it shows up here at once, and again each time it is saved. It only draws: it cannot read your files nor reach the network."))
             }
+            // After the visualizations, in the same form: the skins of the detached player.
+            ClassicSkinSettings()
         }
         .onAppear { visual.watch(true) }
         .onDisappear { visual.watch(false) }

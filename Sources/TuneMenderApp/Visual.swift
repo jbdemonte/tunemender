@@ -360,6 +360,39 @@ final class Visual: ObservableObject {
     @Published var flyingOnTop: Bool {
         didSet { UserDefaults.standard.set(flyingOnTop, forKey: "flyingOnTop") }
     }
+    /// The Classic skin chosen for the reader: its identifier in the folder, empty for the player of
+    /// TuneMender.
+    @Published var classicSkin: String = "" {
+        didSet {
+            guard classicSkin != oldValue else { return }
+            UserDefaults.standard.set(classicSkin, forKey: "playerClassicSkin")
+            // The reader follows when the skin is read (or at once, back to the player of
+            // TuneMender): `loadedClassic` tells it.
+            loadClassicSkin()
+        }
+    }
+    /// The scale of that window: one skin pixel for one point at 1×, up to 4×.
+    @Published var classicScale: Int = 2 {
+        didSet {
+            let fitted = min(4, max(1, classicScale))
+            if fitted != classicScale { classicScale = fitted; return }
+            guard classicScale != oldValue else { return }
+            UserDefaults.standard.set(classicScale, forKey: "playerClassicScale")
+            // The native reader has one size: only a Classic window changes.
+            if loadedClassic != nil { flyingPlayer?.presentationChanged() }
+        }
+    }
+    /// The skin read and ready, or nil: the reader is the native one.
+    private(set) var loadedClassic: ClassicSkin? {
+        didSet {
+            // The reader is up: its picture and its size change with the skin.
+            if flyingPlayer != nil, loadedClassic != nil || oldValue != nil {
+                flyingPlayer?.presentationChanged()
+            }
+        }
+    }
+    /// Why the chosen skin could not be read, in words; nil when there is nothing to say.
+    @Published private(set) var classicProblem: String?
     /// What the column of the queue takes of the right of the window, so that nothing is laid over it.
     @Published var queueWidth: CGFloat = 0
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
@@ -387,6 +420,44 @@ final class Visual: ObservableObject {
     var screensWatch: NSObjectProtocol?
     /// The detached player, when it is up: it holds its three panels (see FlyingPlayer.swift).
     var flyingPlayer: FlyingPlayerController?
+
+    // MARK: The Classic skin
+
+    /// The Classic skins imported, in the support folder; the same folder on every launch.
+    var classicStore: ClassicSkinStore {
+        ClassicSkinStore(folder: LibraryIndex.supportDirectory.appendingPathComponent("ClassicSkins", isDirectory: true))
+    }
+
+    /// A number that discards the answer of a load for a choice that has been replaced since.
+    private var classicLoad = 0
+
+    /// Reads the chosen skin away from the main actor, then gives the reader its picture. A late
+    /// answer for an older choice is dropped; a skin that cannot be read leaves the native reader.
+    func loadClassicSkin() {
+        classicLoad += 1
+        let ticket = classicLoad
+        guard !classicSkin.isEmpty else {
+            loadedClassic = nil
+            classicProblem = nil
+            return
+        }
+        let store = classicStore
+        let id = classicSkin
+        Task { @MainActor [weak self] in
+            let read = await Task.detached(priority: .userInitiated) { () -> Result<ClassicSkin, Error> in
+                Result { try store.load(id) }
+            }.value
+            guard let self, ticket == self.classicLoad else { return }
+            switch read {
+            case .success(let skin):
+                self.loadedClassic = skin
+                self.classicProblem = nil
+            case .failure(let error):
+                self.loadedClassic = nil
+                self.classicProblem = L("This skin could not be read: %@", "\(error)")
+            }
+        }
+    }
 
     weak var player: Player?
     /// The mixing booth, when it is the one making the sound: the scenes then follow what the room hears.
@@ -442,6 +513,8 @@ final class Visual: ObservableObject {
         flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
         flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
+        classicSkin = defaults.string(forKey: "playerClassicSkin") ?? ""
+        classicScale = min(4, max(1, defaults.object(forKey: "playerClassicScale") as? Int ?? 2))
         Analyser.sweep()
         // The copies ffmpeg made for an older version: that folder is not used any more.
         let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -450,6 +523,8 @@ final class Visual: ObservableObject {
         // Before the first list is built: what the application supplies is in the folder.
         Self.installSupplied()
         reload()
+        // The skin of the last launch is read behind the window; the reader takes it when it is up.
+        loadClassicSkin()
     }
 
     /// Installs the supplied visualizations into the folder, once, before the first list is built.

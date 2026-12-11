@@ -144,6 +144,15 @@ enum DebugScript {
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
+            case "reader.snap":
+                // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
+                let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }
+                print("DO reader \(reader.map { "\($0.frame)" } ?? "none") content \(reader?.contentView.map { String(describing: type(of: $0)) } ?? "-")")
+                if let contents = reader?.contentView?.layer?.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
+                    let image = contents as! CGImage
+                    let rep = NSBitmapImageRep(cgImage: image)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: value))
+                }
             case "lyrics": print("DO lyrics " + (player.lyrics.map { "\($0.synced ? "synced" : "plain") \($0.lines.count) lines: " + $0.lines.prefix(3).map(\.text).joined(separator: " / ") } ?? "none"))
             case "hist.open": lists.open = Listening.historyID
             case "time.lists":
