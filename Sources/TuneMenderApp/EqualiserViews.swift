@@ -458,11 +458,14 @@ struct EqualiserPanel: View {
                            change: { index, gain in
                                var changed = player.heardEqualiser
                                changed.set(gain, band: index)
+                               // A hand on the curve wants to hear it: the equaliser turns itself on.
+                               changed.enabled = true
                                player.setHeardEqualiser(changed)
                            },
                            changePreamp: { gain in
                                var changed = player.heardEqualiser
                                changed.setPreamp(gain)
+                               changed.enabled = true
                                player.setHeardEqualiser(changed)
                            })
             // The setting belongs to the album being played, or is forgotten for it.
@@ -867,6 +870,8 @@ private struct EqualiserPresetsPopover: View {
     private func choose(_ gains: [Double]) {
         var changed = player.heardEqualiser
         changed.gains = gains
+        // A preset is chosen to be heard: the equaliser turns itself on.
+        changed.enabled = true
         player.setHeardEqualiser(changed)
     }
 
