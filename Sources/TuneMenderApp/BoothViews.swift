@@ -377,7 +377,8 @@ struct BoothPlan {
         // The bar at the top, the deck and the line of the transition, with a waveform of 72 units for each deck.
         let units = 36 * controls + deckUnits + 50 * controls + waveUnits + bandUnits
         let gaps: CGFloat = 8 * 3 + 4 + (mixer == .bottom ? 8 : 0)
-        let widest = max(0.4, min(2, (size.width - 36) / (BoothPlan.wideUnits(simple: simple) * controls)))
+        // Smaller controls do not make a deck narrower: its rows keep their words and their room.
+        let widest = max(0.4, min(2, (size.width - 36) / (BoothPlan.wideUnits(simple: simple) * max(1, controls))))
         func fit(_ height: CGFloat) -> CGFloat { max(0.4, min(widest, (height - gaps) / units)) }
         // The two ends of the handle: the booth never larger than the width allows with waveforms of 170 units,
         // never smaller than what keeps its buttons easy to take; what is under it never less than a few lines.
@@ -556,38 +557,45 @@ struct DeckView: View {
 
     /// A deck whose rows a skin orders itself: only the rows it names, transport always there.
     private func orderedBody(_ tint: Color, large: Bool) -> some View {
-        HStack(alignment: .top, spacing: 8 * k) {
-            if !outer { tempo(tint) }
-            if skin.platterPlacement == .outer {
-                platter.frame(minWidth: 120 * k, maxWidth: 190 * k, maxHeight: .infinity)
-            }
-            VStack(alignment: .leading, spacing: 4 * k) {
-                ForEach(skin.orderedDeckRows, id: \.self) { row in
-                    switch row {
-                    case .screen:
-                        VStack(alignment: .leading, spacing: 2 * k) {
-                            info(tint)
-                            states(tint, showsPhones: !large)
-                        }
-                    case .overview:
-                        overview.frame(height: 60 * k)
-                    case .marks:
-                        marksRow()
-                    case .loops:
-                        loops(tint)
-                    case .jumps:
-                        jumpsRow(tint)
-                    case .transport:
-                        transport(tint)
-                    }
+        let rows = skin.orderedDeckRows
+        // The rows of the loops and of the transport are as wide as the deck: beside a record they would push
+        // the deck out of the window. With a record they go under it, in their order; without one, every row
+        // follows the order of the skin exactly.
+        let record = skin.platterPlacement != .hidden
+        let beside = record ? rows.filter { $0 != .loops && $0 != .transport } : rows
+        let under = record ? rows.filter { $0 == .loops || $0 == .transport } : []
+        return VStack(spacing: 4 * k) {
+            HStack(alignment: .top, spacing: 8 * k) {
+                if !outer { tempo(tint) }
+                if skin.platterPlacement == .outer {
+                    platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
                 }
-                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 4 * k) {
+                    ForEach(beside, id: \.self) { row in orderedRow(row, tint, large: large) }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if skin.platterPlacement == .inner {
+                    platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                }
+                if outer { tempo(tint) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if skin.platterPlacement == .inner {
-                platter.frame(minWidth: 120 * k, maxWidth: 190 * k, maxHeight: .infinity)
+            ForEach(under, id: \.self) { row in orderedRow(row, tint, large: large) }
+        }
+    }
+
+    @ViewBuilder private func orderedRow(_ row: BoothDeckRow, _ tint: Color, large: Bool) -> some View {
+        switch row {
+        case .screen:
+            VStack(alignment: .leading, spacing: 2 * k) {
+                info(tint)
+                states(tint, showsPhones: !large)
             }
-            if outer { tempo(tint) }
+        case .overview: overview.frame(height: 60 * k)
+        case .marks: marksRow()
+        case .loops: loops(tint)
+        case .jumps: jumpsRow(tint)
+        case .transport: transport(tint)
         }
     }
 
