@@ -351,6 +351,8 @@ final class DeckCore {
     var speed = 0.0
     var playing = false
     var ended = false
+    /// Silent and still while a hand moves the track without scratch.
+    var held = false
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
@@ -403,7 +405,7 @@ final class DeckCore {
     func load(_ new: TrackSamples?) {
         samples = new
         position = 0; slipPosition = 0; slipping = false
-        speed = 0; playing = false; ended = false; scratching = false; nudge = 0; trim = 0; jumps += 1; braking = nil
+        speed = 0; playing = false; ended = false; scratching = false; held = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
     }
@@ -416,6 +418,13 @@ final class DeckCore {
         guard let samples else {
             for index in 0..<count { left[index] = 0; right[index] = 0 }
             speed = 0
+            return
+        }
+        // Held in silence while a hand moves the track without wanting to hear it: nothing sounds and nothing
+        // advances; playing takes up again where the hand leaves it.
+        if held {
+            for index in 0..<count { left[index] = 0; right[index] = 0 }
+            speed = 0; stretching = false
             return
         }
         let step = self.step
@@ -678,6 +687,9 @@ public final class MixEngine: @unchecked Sendable {
             decks[deck].scratchSpeed = speed
         }
     }
+
+    /// Holds a deck silent and still while its track is moved by hand without scratch, and lets it go.
+    public func hold(_ deck: Int, _ on: Bool) { lock.withLock { decks[deck].held = on; if on { decks[deck].jumps += 1; decks[deck].trim = 0 } } }
 
     /// Pushes or holds the record a little while it plays, to bring two beats together.
     public func nudge(_ deck: Int, by amount: Double) { lock.withLock { decks[deck].nudge = amount; if amount != 0 { decks[deck].jumps += 1; decks[deck].trim = 0 } } }

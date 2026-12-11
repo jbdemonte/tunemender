@@ -1030,7 +1030,8 @@ struct ScrollingWave: View {
                     guard deck.track != nil else { return }
                     // Without scratch the track follows the hand in silence: the place under the line when the hand came down, moved by as much as the picture.
                     if !deck.waveScratch {
-                        if lastX == nil { lastX = drag.startLocation.x; heldAt = deck.status.position }
+                        // The record is held still meanwhile: a track that plays would be heard in shreds at every move.
+                        if lastX == nil { lastX = drag.startLocation.x; heldAt = deck.status.position; deck.booth.engine.hold(deck.number, true) }
                         deck.seek(to: max(0, heldAt + Double(drag.startLocation.x - drag.location.x) / Double(max(1, box.size.width)) * span))
                         return
                     }
@@ -1050,7 +1051,7 @@ struct ScrollingWave: View {
                         deck.booth.engine.scratch(deck.number, touching: true, speed: 0)
                     }
                 }
-                .onEnded { _ in lastX = nil; release += 1; deck.booth.engine.scratch(deck.number, touching: false) })
+                .onEnded { _ in lastX = nil; release += 1; deck.booth.engine.scratch(deck.number, touching: false); deck.booth.engine.hold(deck.number, false) })
             // Before the catcher is laid over, as on the platter: set on the catcher itself, it made it take the
             // clicks, and the picture could not be dragged.
             .onHover { restingSince = $0 ? Date() : nil; if !$0 { scrolledAt = .distantPast } }
@@ -1059,7 +1060,15 @@ struct ScrollingWave: View {
                 ScrollCatcher(sideways: { delta in
                     guard deck.track != nil, lastX == nil else { return false }
                     if !deck.waveScratch {
+                        // Held still while the fingers move it, and let go a moment after they stop.
+                        deck.booth.engine.hold(deck.number, true)
                         deck.seek(to: max(0, deck.status.position - Double(delta) / Double(max(1, box.size.width)) * span))
+                        release += 1
+                        let mine = release
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            guard release == mine, lastX == nil else { return }
+                            deck.booth.engine.hold(deck.number, false)
+                        }
                         return true
                     }
                     let now = Date()
