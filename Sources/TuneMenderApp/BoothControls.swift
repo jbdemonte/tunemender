@@ -387,7 +387,7 @@ struct ScrollCatcher: NSViewRepresentable {
     func updateNSView(_ view: Catcher, context: Context) { view.moved = moved; view.sideways = sideways; view.ended = ended }
 }
 
-/// A knob turned by dragging up and down or sideways; a double click puts it back where it rests. A click alone
+/// A knob turned by going round it with the pointer; a double click puts it back where it rests. A click alone
 /// changes nothing, and a scroll only turns it once the pointer has rested on it.
 struct Knob: View {
     @Environment(\.boothSkin) private var skin
@@ -404,8 +404,11 @@ struct Knob: View {
     @State private var start: Float?
     @State private var hoveredSince: Date?
     @State private var scrolled = 0
-    /// The way the drag going on took at its start: sideways, or up and down.
-    @State private var sideways: Bool?
+    /// The centre of the knob drawn, in the space the hand is followed in.
+    @State private var centre = CGPoint.zero
+    /// Where the pointer was round the centre at its last move, and where the knob is before it catches at its rest.
+    @State private var lastAngle: Double?
+    @State private var turned: Float?
 
     private var fraction: Double { Double((value - range.lowerBound) / (range.upperBound - range.lowerBound)) }
     private var width: Float { range.upperBound - range.lowerBound }
@@ -441,6 +444,10 @@ struct Knob: View {
                 context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(skin.knobMark), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
             }
             .frame(width: side, height: side)
+            .background(GeometryReader { box in
+                let middle = CGPoint(x: box.frame(in: .named("knob")).midX, y: box.frame(in: .named("knob")).midY)
+                Color.clear.onAppear { centre = middle }.onChange(of: middle) { _, new in centre = new }
+            })
             .scaleEffect(hoveredSince != nil || start != nil ? 1.05 : 1)
             if !label.isEmpty {
                 let held = start != nil || scrolled > 0
@@ -450,24 +457,28 @@ struct Knob: View {
         // What is caught is larger than what is drawn.
         .frame(minWidth: max(44, side + 4), minHeight: 44)
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 2)
+        .coordinateSpace(name: "knob")
+        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("knob"))
             .onChanged { drag in
-                let from = start ?? value
-                start = from
-                // A drag of 150 points goes from one end to the other; with Shift, ten times finer.
-                let fine: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
-                // Up is more, or to the right is more: the way the hand first goes decides, and the other is then
-                // left alone, so that a hand that curves down while it turns to the right does not undo its own turn.
-                let across = drag.location.x - drag.startLocation.x, up = drag.startLocation.y - drag.location.y
-                if sideways == nil { sideways = abs(across) > abs(up) }
-                let moved = Float((sideways == true ? across : up) / 150 * fine) * width
-                var new = min(range.upperBound, max(range.lowerBound, from + moved))
-                // It catches a little at its rest, as a knob with a notch does.
-                if abs(new - rest) < width * 0.025, fine == 1 { new = rest }
-                value = new
+                if start == nil { start = value; turned = value }
                 HintCenter.shared.leave()
+                // The knob turns as the hand turns round it: by the angle the pointer goes round its centre, whichever
+                // way it is taken. Right at the centre there is no angle to speak of.
+                let across = Double(drag.location.x - centre.x), down = Double(drag.location.y - centre.y)
+                guard across * across + down * down > 25 else { lastAngle = nil; return }
+                let angle = atan2(down, across)
+                defer { lastAngle = angle }
+                guard let before = lastAngle else { return }
+                var gone = angle - before
+                if gone > .pi { gone -= 2 * .pi } else if gone < -.pi { gone += 2 * .pi }
+                // The whole way of the knob is three quarters of a turn; with Shift, ten times finer.
+                let fine: Double = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
+                let raw = min(range.upperBound, max(range.lowerBound, (turned ?? value) + Float(gone / (1.5 * .pi) * fine) * width))
+                turned = raw
+                // It catches a little at its rest, as a knob with a notch does.
+                value = abs(raw - rest) < width * 0.025 && fine == 1 ? rest : raw
             }
-            .onEnded { _ in start = nil; sideways = nil })
+            .onEnded { _ in start = nil; lastAngle = nil; turned = nil })
         .onTapGesture(count: 2) { value = rest }
         .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolled = 0 } }
         .overlay {
