@@ -1183,7 +1183,6 @@
   "Volume of the headphones": "Volume van de koptelefoon",
   "Volume of the room": "Volume van de zaal",
   "Walk through the music": "Blader door de muziek",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Wat je één keer instelt: de geluidsuitgangen, platen of cd-spelers, het bereik van het tempo, de automatische mix, de skin en de grootte.",
   "What the effect is on": "Waarop het effect werkt",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Wat de koptelefoon hoort: helemaal links alleen de decks die naar voorluisteren zijn gestuurd; helemaal rechts wat de zaal hoort; ertussen beide.",
   "Where to look": "Waar te kijken",
@@ -1476,7 +1475,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Tik het tempo op de maat: vier tikken zijn genoeg. De laatste acht worden gemiddeld, en het gevonden tempo wordt voor het nummer voorgesteld.",
   "Tempo and key of the track": "Tempo en toonsoort van het nummer",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "De lijst Prepared en de twee wachtrijen Hierna worden bij de volgende start teruggevonden. De muziek wordt daar alleen genoemd, nooit geschreven.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "De pijl haalt de laatste loop van het nummer terug. Een maat eronder stelt de lengte in.",
   "The grid a little earlier": "Het raster iets eerder",
   "The grid a little later": "Het raster iets later",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "De toonsoort van het nummer. Gevuld mixt hij met de toonsoort van het deck dat de zaal hoort; als omtrek niet. Klik op de kolomnaam om erop te sorteren.",
@@ -1559,6 +1557,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Componisten verschijnen naarmate de collectie opnieuw wordt gelezen. “Alles opnieuw lezen” haalt ze allemaal in één keer binnen.",
   "No composer is written in the files of this collection.": "In de bestanden van deze collectie staat geen componist.",
   "Read everything again": "Alles opnieuw lezen",
-  "Point at a setting to see what it does.": "Wijs een instelling aan om te zien wat die doet."
+  "Point at a setting to see what it does.": "Wijs een instelling aan om te zien wat die doet.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Een maat ernaast stelt de lengte in. De pijl haalt de laatste loop van het nummer terug.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Wat je één keer instelt: de geluidsuitgangen, platen of cd-spelers, het bereik van het tempo, de automatische mix en de skin.",
+  "Size of the booth": "Grootte van de booth",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Verplaatst de grens tussen de booth en wat eronder staat: de decks, de mixer en de golfvormen worden samen groter of kleiner.",
+  "Drag up or down. Double-click to come back to the usual size.": "Sleep omhoog of omlaag. Dubbelklik om terug te gaan naar de gebruikelijke grootte."
  }
 }

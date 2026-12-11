@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "ความดังของหูฟัง",
   "Volume of the room": "ความดังของห้อง",
   "Walk through the music": "เดินชมดนตรี",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "สิ่งที่ตั้งครั้งเดียว: เอาต์พุตเสียง แผ่นเสียงหรือเครื่องเล่นซีดี ช่วงของเทมโป มิกซ์อัตโนมัติ สกิน และขนาด",
   "What the effect is on": "เอฟเฟกต์ใช้กับอะไร",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "สิ่งที่หูฟังได้ยิน: สุดทางซ้ายคือเฉพาะเด็คที่ส่งไปฟังก่อน สุดทางขวาคือสิ่งที่ห้องได้ยิน ระหว่างสองจุดคือทั้งสอง",
   "Where to look": "ดูตรงไหน",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "เคาะเทมโปตามจังหวะ: เคาะสี่ครั้งก็พอ ระบบจะเฉลี่ยแปดครั้งหลัง แล้วเสนอเทมโปที่หาได้ให้เพลง",
   "Tempo and key of the track": "เทมโปและคีย์ของเพลง",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "รายการ Prepared และคิว “ถัดไป” ทั้งสองจะถูกพบอีกครั้งเมื่อเปิดครั้งถัดไป เพลงจะถูกเอ่ยชื่อที่นั่นเท่านั้น ไม่เคยถูกเขียน",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "ลูกศรนำลูปสุดท้ายของเพลงกลับมา ขนาดด้านล่างกำหนดความยาว",
   "The grid a little earlier": "กริดเร็วขึ้นเล็กน้อย",
   "The grid a little later": "กริดช้าลงเล็กน้อย",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "คีย์ของเพลง แบบทึบแสดงว่าเข้ากับคีย์ของเด็คที่ห้องได้ยิน แบบเส้นรอบนอกแสดงว่าไม่ คลิกชื่อคอลัมน์เพื่อเรียงตามคีย์",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "นักแต่งเพลงจะแสดงขึ้นเรื่อย ๆ เมื่ออ่านคอลเลกชันอีกครั้ง “อ่านทั้งหมดอีกครั้ง” จะนำมาทั้งหมดในครั้งเดียว",
   "No composer is written in the files of this collection.": "ไม่มีนักแต่งเพลงที่บันทึกไว้ในไฟล์ของคอลเลกชันนี้",
   "Read everything again": "อ่านทั้งหมดอีกครั้ง",
-  "Point at a setting to see what it does.": "ชี้ที่การตั้งค่าเพื่อดูว่ามันทำอะไร"
+  "Point at a setting to see what it does.": "ชี้ที่การตั้งค่าเพื่อดูว่ามันทำอะไร",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "ขนาดด้านข้างกำหนดความยาว ลูกศรนำลูปสุดท้ายของเพลงกลับมา",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "สิ่งที่ตั้งครั้งเดียว: เอาต์พุตเสียง แผ่นเสียงหรือเครื่องเล่นซีดี ช่วงของเทมโป มิกซ์อัตโนมัติ และสกิน",
+  "Size of the booth": "ขนาดของบูธ",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "เลื่อนเส้นแบ่งระหว่างบูธกับสิ่งที่อยู่ด้านล่าง: เด็ค มิกเซอร์ และรูปคลื่นจะใหญ่ขึ้นหรือเล็กลงพร้อมกัน",
+  "Drag up or down. Double-click to come back to the usual size.": "ลากขึ้นหรือลง ดับเบิลคลิกเพื่อกลับสู่ขนาดปกติ"
  }
 }

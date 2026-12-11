@@ -1183,7 +1183,6 @@
   "Volume of the headphones": "Ένταση ακουστικών",
   "Volume of the room": "Ένταση χώρου",
   "Walk through the music": "Περπατήστε στη μουσική",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Ό,τι ρυθμίζεται μία φορά: οι έξοδοι ήχου, οι δίσκοι ή τα CD player, η περιοχή του τέμπο, το αυτόματο μιξάζ, το skin και το μέγεθος.",
   "What the effect is on": "Σε τι αφορά το εφέ",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Τι ακούνε τα ακουστικά: τέρμα αριστερά, μόνο τα deck που στέλνονται σε προακρόαση· τέρμα δεξιά, ό,τι ακούει ο χώρος· ανάμεσα, και τα δύο.",
   "Where to look": "Πού να κοιτάξετε",
@@ -1476,7 +1475,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Χτύπα το τέμπο στον ρυθμό: τέσσερα χτυπήματα αρκούν. Τα τελευταία οκτώ υπολογίζονται κατά μέσο όρο, και το τέμπο που βρέθηκε προτείνεται για το κομμάτι.",
   "Tempo and key of the track": "Τέμπο και τονικότητα του κομματιού",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Η λίστα Prepared και οι δύο ουρές Επόμενο βρίσκονται ξανά στο επόμενο άνοιγμα. Η μουσική εκεί μόνο ονομάζεται, δεν γράφεται ποτέ.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Το βέλος φέρνει πίσω το τελευταίο loop του κομματιού. Ένα μέγεθος από κάτω ορίζει τη διάρκειά του.",
   "The grid a little earlier": "Το πλέγμα λίγο νωρίτερα",
   "The grid a little later": "Το πλέγμα λίγο αργότερα",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Η τονικότητα του κομματιού. Γεμάτη, ταιριάζει με την τονικότητα του deck που ακούει ο χώρος· με περίγραμμα, όχι. Κλικ στο όνομα της στήλης για ταξινόμηση κατά αυτή.",
@@ -1559,6 +1557,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Οι συνθέτες εμφανίζονται καθώς η συλλογή διαβάζεται ξανά. “Επανάγνωση όλων” τους φέρνει όλους μεμιάς.",
   "No composer is written in the files of this collection.": "Δεν αναγράφεται συνθέτης στα αρχεία αυτής της συλλογής.",
   "Read everything again": "Επανάγνωση όλων",
-  "Point at a setting to see what it does.": "Δείξτε μια ρύθμιση για να δείτε τι κάνει."
+  "Point at a setting to see what it does.": "Δείξτε μια ρύθμιση για να δείτε τι κάνει.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Ένα μέγεθος δίπλα ορίζει τη διάρκειά του. Το βέλος φέρνει πίσω το τελευταίο loop του κομματιού.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Ό,τι ρυθμίζεται μία φορά: οι έξοδοι ήχου, οι δίσκοι ή τα CD player, η περιοχή του τέμπο, το αυτόματο μιξάζ και το skin.",
+  "Size of the booth": "Μέγεθος της κονσόλας",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Μετακινεί το όριο ανάμεσα στην κονσόλα και ό,τι βρίσκεται από κάτω: τα deck, ο μίκτης και οι κυματομορφές μεγαλώνουν ή μικραίνουν μαζί.",
+  "Drag up or down. Double-click to come back to the usual size.": "Σύρετε πάνω ή κάτω. Διπλό κλικ για επιστροφή στο συνηθισμένο μέγεθος."
  }
 }

@@ -1183,7 +1183,6 @@
   "Volume of the headphones": "Volum for hodetelefonene",
   "Volume of the room": "Volum for rommet",
   "Walk through the music": "Gå gjennom musikken",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Det som stilles inn én gang: lydutgangene, plater eller CD-spillere, tempoets område, den automatiske miksen, skin og størrelsen.",
   "What the effect is on": "Hva effekten ligger på",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Hva hodetelefonene hører: helt til venstre bare dekkene som er sendt til forhøring; helt til høyre det rommet hører; mellom de to begge.",
   "Where to look": "Hvor man skal se",
@@ -1476,7 +1475,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Tapp tempoet i takt: fire trykk er nok. De siste åtte blir gjennomsnittet, og tempoet som blir funnet, foreslås for sporet.",
   "Tempo and key of the track": "Sporets tempo og toneart",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Listen Prepared og de to køene Neste finnes igjen ved neste oppstart. Musikken navngis bare der, aldri skrevet.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Pilen henter tilbake sporets siste loop. En størrelse under angir hvor lang den er.",
   "The grid a little earlier": "Rutenettet litt tidligere",
   "The grid a little later": "Rutenettet litt senere",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Sporets toneart. Fylt mikser den med tonearten til dekket som rommet hører; som omriss gjør den det ikke. Klikk på kolonnenavnet for å sortere etter den.",
@@ -1559,6 +1557,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Komponister vises etter hvert som samlingen leses på nytt. “Les alt på nytt” henter dem alle på én gang.",
   "No composer is written in the files of this collection.": "Det står ingen komponist i filene i denne samlingen.",
   "Read everything again": "Les alt på nytt",
-  "Point at a setting to see what it does.": "Pek på en innstilling for å se hva den gjør."
+  "Point at a setting to see what it does.": "Pek på en innstilling for å se hva den gjør.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "En størrelse ved siden av angir hvor lang den er. Pilen henter tilbake sporets siste loop.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Det som stilles inn én gang: lydutgangene, plater eller CD-spillere, tempoets område, den automatiske miksen og skin.",
+  "Size of the booth": "Kabinens størrelse",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Flytter grensen mellom kabinen og det som ligger under: dekkene, mikseren og bølgeformene vokser eller krymper sammen.",
+  "Drag up or down. Double-click to come back to the usual size.": "Dra opp eller ned. Dobbeltklikk for å gå tilbake til vanlig størrelse."
  }
 }

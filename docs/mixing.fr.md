@@ -256,8 +256,10 @@ Le bouton à curseurs, en haut à droite, range ce qu'on règle une fois :
   s'arrêter ; le bord d'une molette de CD pousse ou retient, son dessus scratche), la plage du
   tempo (±6 à ±50 %), le curseur de fondu en fondu ou en coupe, et Quantiser.
 - **Mix auto** : la durée d'un enchaînement, en temps.
-- **Aspect** : l'habillage, la taille (compacte, 100, 125 ou 150 %), l'écriture des tonalités
-  (Camelot, notes ou les deux), les bulles d'aide.
+- **Aspect** : l'habillage, l'écriture des tonalités (Camelot, notes ou les deux), les bulles
+  d'aide. La taille de la cabine n'est pas un réglage : faites glisser la poignée entre la cabine
+  et la musique en dessous, et les platines, la table de mixage et les formes d'onde grandissent ou
+  rétrécissent ensemble ; un double-clic dessus revient à la taille habituelle.
 - **Contrôleur** : les contrôleurs vus, « Utiliser ce contrôleur », « Apprendre… » et « Oublier
   toutes les liaisons ».
 

@@ -654,6 +654,52 @@ struct Pad: View {
     }
 }
 
+/// Buttons one after the other, each as wide as its words, going to the next line where the row is full:
+/// no label is ever cut short, in any language.
+struct BoothFlow: Layout {
+    var spacing: CGFloat = 4
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [(range: Range<Int>, height: CGFloat, width: CGFloat)] {
+        var rows: [(range: Range<Int>, height: CGFloat, width: CGFloat)] = []
+        var start = 0, x: CGFloat = 0, tall: CGFloat = 0
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            if index > start, x + spacing + size.width > width {
+                rows.append((start..<index, tall, x))
+                start = index; x = 0; tall = 0
+            }
+            x += (index > start ? spacing : 0) + size.width
+            tall = max(tall, size.height)
+        }
+        if start < subviews.count { rows.append((start..<subviews.count, tall, x)) }
+        return rows
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // Asked what it would like, it answers with its narrowest: one button to a row. It takes any width given.
+        let width = proposal.width ?? (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0)
+        let rows = rows(subviews, width: width)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: width.isFinite ? width : (rows.map(\.width).max() ?? 0), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        let rows = rows(subviews, width: bounds.width)
+        for (number, row) in rows.enumerated() {
+            // A full row is spread over the whole width: its buttons share what is left of it. The last keeps its own widths.
+            let more = number < rows.count - 1 ? max(0, bounds.width - row.width) / CGFloat(row.range.count) : 0
+            var x = bounds.minX
+            for index in row.range {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: size.width + more, height: row.height))
+                x += size.width + more + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+}
+
 /// A word in a small capsule: a state said in letters, not by a colour alone.
 struct Pill: View {
     @Environment(\.boothSkin) private var skin

@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "Âm lượng tai nghe",
   "Volume of the room": "Âm lượng của phòng",
   "Walk through the music": "Dạo qua kho nhạc",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Những gì đặt một lần: đầu ra âm thanh, đĩa than hoặc máy CD, phạm vi tempo, auto mix, giao diện và kích cỡ.",
   "What the effect is on": "Hiệu ứng áp dụng cho gì",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Những gì tai nghe nghe thấy: hết sang trái chỉ có các deck gửi vào nghe thử; hết sang phải là những gì phòng nghe; ở giữa là cả hai.",
   "Where to look": "Nhìn vào đâu",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Gõ tempo theo nhịp: bốn lần gõ là đủ. Tám lần gần nhất được lấy trung bình, và tempo tìm được sẽ được đề xuất cho bài.",
   "Tempo and key of the track": "Tempo và tông của bài",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Danh sách Prepared và hai hàng đợi “Kế tiếp” được tìm lại ở lần mở sau. Nhạc ở đó chỉ được đặt tên, không bao giờ bị ghi.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Mũi tên đưa loop gần nhất của bài trở lại. Kích thước bên dưới quyết định độ dài.",
   "The grid a little earlier": "Lưới sớm hơn một chút",
   "The grid a little later": "Lưới muộn hơn một chút",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Tông của bài. Đặc là hợp với tông của deck mà phòng nghe; chỉ viền là không. Nhấp vào tên cột để sắp xếp theo tông.",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Nhà soạn nhạc xuất hiện dần khi bộ sưu tập được đọc lại. “Đọc lại tất cả” sẽ lấy tất cả cùng lúc.",
   "No composer is written in the files of this collection.": "Không có nhà soạn nhạc nào được ghi trong các tệp của bộ sưu tập này.",
   "Read everything again": "Đọc lại tất cả",
-  "Point at a setting to see what it does.": "Trỏ vào một thiết lập để xem nó làm gì."
+  "Point at a setting to see what it does.": "Trỏ vào một thiết lập để xem nó làm gì.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Kích thước bên cạnh quyết định độ dài. Mũi tên đưa loop gần nhất của bài trở lại.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Những gì đặt một lần: đầu ra âm thanh, đĩa than hoặc máy CD, phạm vi tempo, auto mix và giao diện.",
+  "Size of the booth": "Kích cỡ bàn mix",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Di chuyển ranh giới giữa bàn mix và phần bên dưới: các deck, mixer và dạng sóng cùng lớn lên hoặc nhỏ lại.",
+  "Drag up or down. Double-click to come back to the usual size.": "Kéo lên hoặc xuống. Bấm đúp để trở về kích cỡ thường dùng."
  }
 }

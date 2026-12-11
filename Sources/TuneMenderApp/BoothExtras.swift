@@ -91,13 +91,6 @@ struct BoothSettings: View {
                 Picker(L("Skin"), selection: $booth.skinID) {
                     ForEach(BoothSkin.all) { skin in Text(skin.title).tag(skin.id) }
                 }
-                Picker(L("Size"), selection: $booth.scale) {
-                    Text(L("Compact")).tag(0.85)
-                    Text("100 %").tag(1.0)
-                    Text("125 %").tag(1.25)
-                    Text("150 %").tag(1.5)
-                }
-                .pickerStyle(.segmented)
                 Picker(L("Show keys as"), selection: $booth.keyStyle) {
                     ForEach(BoothKeyStyle.allCases, id: \.self) { style in Text(style.title).tag(style) }
                 }
@@ -135,13 +128,27 @@ struct BoothEffects: View {
     @EnvironmentObject var booth: Booth
 
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
-            HStack(spacing: 8) {
-                EffectUnit(unit: 0).frame(minWidth: 350 * k)
-                EffectUnit(unit: 1).frame(minWidth: 350 * k)
-                MicrophoneStrip().frame(width: 330 * k)
+        // The three plates share the width; where the window is narrow the microphone goes under the two effects.
+        // Only up and down is ever scrolled, and only in a window too low for them.
+        ScrollView(.vertical) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 8) {
+                    EffectUnit(unit: 0).frame(minWidth: 330 * k)
+                    EffectUnit(unit: 1).frame(minWidth: 330 * k)
+                    MicrophoneStrip().frame(minWidth: 330 * k, maxWidth: 420 * k)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        EffectUnit(unit: 0)
+                        EffectUnit(unit: 1)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    MicrophoneStrip(wide: true)
+                }
             }
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 
@@ -214,12 +221,15 @@ struct EffectUnit: View {
                 BoothLabel(text: L("on"))
                 HStack(spacing: 3 * k) {
                     ForEach(EffectSettings.Target.allCases, id: \.self) { item in
-                        Pad(label: EffectUnit.name(item), tint: tint(item), lit: settings.target == item, width: item == .master || item == .mic ? 72 : 32, height: 28, fontSize: 11) { booth.effects[unit].target = item }
+                        // As wide as its word: "Everything" is longer in some languages than in others.
+                        Pad(label: EffectUnit.name(item), tint: tint(item), lit: settings.target == item, height: 28, fontSize: 11) { booth.effects[unit].target = item }
+                            .frame(minWidth: 32 * k).fixedSize()
                     }
                 }
                 .hint(L("What the effect is on"), L("One deck, the microphone, or everything the room hears."))
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4 * k), count: 4), spacing: 4 * k) {
+            // Each effect by its whole name, on as many rows as it takes.
+            BoothFlow(spacing: 4 * k) {
                 ForEach(EffectKind.allCases, id: \.self) { kind in
                     Pad(label: kind.title, tint: skin.accent, lit: settings.kind == kind, height: 30, fontSize: 11) { booth.effects[unit].kind = kind }
                         .hint(kind.title, kind.hint)
@@ -238,7 +248,8 @@ struct EffectUnit: View {
                 Spacer(minLength: 0)
                 Knob(value: $booth.effects[unit].wet, rest: 0.5, label: L("Amount"), tint: skin.accent, side: 40, shows: BoothUnit.percent)
                     .hint(L("Amount"), L("How much of the effect is heard over the sound itself."), how: L("Drag up or down. Double-click for half."))
-                Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, width: 76, height: 44, fontSize: 14) { booth.effects[unit].on.toggle() }
+                Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, height: 44, fontSize: 14) { booth.effects[unit].on.toggle() }
+                    .frame(minWidth: 76 * k).fixedSize()
                     .hint(L("Effect on or off"), L("Turns the effect on. Turned off, an echo or a reverb rings out by itself."))
             }
             Spacer(minLength: 0)
@@ -355,45 +366,78 @@ struct MicrophoneStrip: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
     @EnvironmentObject var booth: Booth
+    /// Laid along one line, under the two effects, where the window is too narrow for three plates side by side.
+    var wide = false
 
     var body: some View {
-        VStack(spacing: 6 * k) {
-            HStack(spacing: 6 * k) {
-                Text(L("Microphone")).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent).fixedSize()
-                LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true).frame(height: 6)
-                Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, width: 34, height: 28) { booth.mix.micCue.toggle() }
-                    .hint(L("Microphone in the headphones"), L("Lets you hear the microphone in the headphones."))
-            }
-            if booth.micRefused {
-                VStack(spacing: 4) {
-                    Text(L("macOS does not let TuneMender listen to the microphone.")).font(.system(size: 12 * k, design: skin.design)).multilineTextAlignment(.center)
-                    Pad(label: L("Open the privacy settings"), tint: skin.accent, height: 28) { Booth.openMicrophoneSettings() }
+        Group {
+            if wide {
+                HStack(spacing: 14 * k) {
+                    VStack(alignment: .leading, spacing: 6 * k) { title; refusal }.frame(minWidth: 150 * k, maxWidth: .infinity)
+                    knobs.fixedSize()
+                    switches.fixedSize()
                 }
-                .foregroundStyle(skin.dim)
+            } else {
+                VStack(spacing: 6 * k) {
+                    title
+                    refusal
+                    knobs
+                    switches
+                    Spacer(minLength: 0)
+                }
             }
-            HStack(spacing: 2 * k) {
-                Knob(value: $booth.mix.micGain, range: 0...2, rest: 1, label: L("Level"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
-                    .hint(L("Level of the microphone"), L("How loud the voice goes to the room."))
-                Knob(value: $booth.mix.micLow, range: 0.1...3, rest: 1, label: L("Bass"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
-                    .hint(L("Bass of the voice"), L("More or less depth in the voice."))
-                Knob(value: $booth.mix.micHigh, range: 0.1...3, rest: 1, label: L("Treble"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
-                    .hint(L("Treble of the voice"), L("More or less clarity in the voice."))
-                Knob(value: $booth.mix.talkover, rest: 0, label: L("Talkover"), tint: skin.deckB, side: 36, shows: BoothUnit.percent)
-                    .hint(L("Talkover"), L("How much the music gives way when someone speaks"))
-                Knob(value: $booth.mix.talkRelease, range: 0.2...3, rest: 0.8, label: L("Return"), tint: skin.deckB, side: 36, shows: BoothUnit.seconds)
-                    .hint(L("Return of the music"), L("How long the music takes to come back, in seconds"))
-            }
-            HStack(spacing: 4 * k) {
-                Pad(label: booth.mix.micOn ? L("On") : L("Off"), symbol: booth.mix.micOn ? "mic.fill" : "mic.slash.fill", tint: .red, lit: booth.mix.micOn, height: 40, fontSize: 13) { booth.setMicrophone(!booth.mix.micOn) }
-                    .hint(L("Microphone on or off"), L("Opens the microphone. It is only listened to while it is on."))
-                Pad(label: L("Talk"), symbol: "hand.tap.fill", tint: .red, width: 100, height: 40, fontSize: 12, hold: { down in booth.talk(down) })
-                    .hint(L("Talk"), L("On for as long as it is held"))
-                Pad(label: L("Low cut"), tint: skin.accent, lit: booth.mix.micCut, width: 96, height: 40) { booth.mix.micCut.toggle() }
-                    .hint(L("Low cut"), L("Takes the rumble out from under the voice"))
-            }
-            Spacer(minLength: 0)
         }
         .modifier(BoothPlate(padding: 8 * k))
+    }
+
+    private var title: some View {
+        HStack(spacing: 6 * k) {
+            Text(L("Microphone")).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent).fixedSize()
+            LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true).frame(height: 6)
+            Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, width: 34, height: 28) { booth.mix.micCue.toggle() }
+                .hint(L("Microphone in the headphones"), L("Lets you hear the microphone in the headphones."))
+        }
+    }
+
+    @ViewBuilder private var refusal: some View {
+        if booth.micRefused {
+            VStack(spacing: 4) {
+                Text(L("macOS does not let TuneMender listen to the microphone.")).font(.system(size: 12 * k, design: skin.design)).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Pad(label: L("Open the privacy settings"), tint: skin.accent, height: 28) { Booth.openMicrophoneSettings() }
+            }
+            .foregroundStyle(skin.dim)
+        }
+    }
+
+    private var knobs: some View {
+        HStack(spacing: 2 * k) {
+            Knob(value: $booth.mix.micGain, range: 0...2, rest: 1, label: L("Level"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
+                .hint(L("Level of the microphone"), L("How loud the voice goes to the room."))
+            Knob(value: $booth.mix.micLow, range: 0.1...3, rest: 1, label: L("Bass"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
+                .hint(L("Bass of the voice"), L("More or less depth in the voice."))
+            Knob(value: $booth.mix.micHigh, range: 0.1...3, rest: 1, label: L("Treble"), tint: skin.accent, side: 36, shows: BoothUnit.decibels)
+                .hint(L("Treble of the voice"), L("More or less clarity in the voice."))
+            Knob(value: $booth.mix.talkover, rest: 0, label: L("Talkover"), tint: skin.deckB, side: 36, shows: BoothUnit.percent)
+                .hint(L("Talkover"), L("How much the music gives way when someone speaks"))
+            Knob(value: $booth.mix.talkRelease, range: 0.2...3, rest: 0.8, label: L("Return"), tint: skin.deckB, side: 36, shows: BoothUnit.seconds)
+                .hint(L("Return of the music"), L("How long the music takes to come back, in seconds"))
+        }
+    }
+
+    /// Each as wide as its words: none is squeezed where a language says it at greater length.
+    private var switches: some View {
+        HStack(spacing: 4 * k) {
+            Pad(label: booth.mix.micOn ? L("On") : L("Off"), symbol: booth.mix.micOn ? "mic.fill" : "mic.slash.fill", tint: .red, lit: booth.mix.micOn, height: 40, fontSize: 13) { booth.setMicrophone(!booth.mix.micOn) }
+                .frame(minWidth: 96 * k).fixedSize(horizontal: wide, vertical: false)
+                .hint(L("Microphone on or off"), L("Opens the microphone. It is only listened to while it is on."))
+            Pad(label: L("Talk"), symbol: "hand.tap.fill", tint: .red, height: 40, fontSize: 12, hold: { down in booth.talk(down) })
+                .frame(minWidth: 96 * k).fixedSize()
+                .hint(L("Talk"), L("On for as long as it is held"))
+            Pad(label: L("Low cut"), tint: skin.accent, lit: booth.mix.micCut, height: 40) { booth.mix.micCut.toggle() }
+                .frame(minWidth: 96 * k).fixedSize()
+                .hint(L("Low cut"), L("Takes the rumble out from under the voice"))
+        }
     }
 }
 
@@ -510,60 +554,168 @@ private struct ScreenTile: View {
     }
 }
 
-/// At the bottom of the window while the booth plays behind it: what is on each deck, and the way
-/// back. Same height, same material and same edges as the player: the two bars replace each other
-/// without the page moving.
+/// At the bottom of the window while the booth plays behind it: the player of the app, led by the booth.
+/// Same height, same material, same cover, same line of the track and same round play button as the
+/// player: the two bars replace each other without the page moving. It shows the deck the room hears,
+/// or both side by side while both sound, each in its colour.
 struct BoothBar: View {
     @EnvironmentObject var booth: Booth
 
     var body: some View {
         if booth.onAir, !booth.shown {
-            HStack(spacing: 14) {
-                SideIcon(name: "dial.medium.fill", active: true, tint: .brand)
-                ForEach(booth.decks, id: \.number) { deck in BoothBarDeck(deck: deck) }
-                Spacer(minLength: 8)
-                HStack(spacing: 3) {
-                    LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5)
+            // Looked at again twice a second: a deck that comes into the room during a transition takes its place here.
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                let decks = heard
+                let skin = BoothSkin.named(booth.skinID)
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(decks, id: \.number) { deck in
+                        BoothBarDeck(deck: deck, tint: skin.tint(deck.number), alone: decks.count == 1)
+                        if deck.number != decks.last?.number {
+                            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
+                        }
+                    }
+                    // Where the player has its own buttons: the way back to the booth, and the end of the music.
+                    VStack(alignment: .trailing, spacing: 10) {
+                        HStack(spacing: 4) {
+                            Button { booth.open() } label: { Label(L("Open the booth"), systemImage: "dial.medium.fill").lineLimit(1).fixedSize() }
+                                .buttonStyle(.pill(.primary))
+                                .disabled(AppModel.current?.isBusy == true)
+                            PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
+                        }
+                        LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5).padding(.trailing, 10)
+                    }
+                    .padding(.top, 4)
                 }
-                Button(L("Open the booth")) { booth.open() }.buttonStyle(.pill)
-                    .disabled(AppModel.current?.isBusy == true)
-                PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
+                .padding(.leading, 12).padding(.trailing, 12)
+                .frame(maxWidth: .infinity)
+                .frame(height: 164)
+                .background {
+                    // The colours of the cover, washed out, behind the controls: as under the player.
+                    Rectangle().fill(.regularMaterial)
+                        .overlay {
+                            if let cover = decks.first?.cover {
+                                Image(decorative: cover, scale: 1).resizable().aspectRatio(contentMode: .fill)
+                                    .blur(radius: 50).opacity(0.3).allowsHitTesting(false)
+                            }
+                        }
+                        .clipped()
+                }
+                .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+                .shadow(color: .black.opacity(0.3), radius: 14, y: -4)
             }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity)
-            .frame(height: 164)
-            .background { Rectangle().fill(.regularMaterial) }
-            .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
-            .shadow(color: .black.opacity(0.3), radius: 14, y: -4)
         }
+    }
+
+    /// The decks the room hears; failing that those that play, then those that hold a track.
+    private var heard: [BoothDeck] {
+        let inRoom = booth.decks.filter { booth.inRoom($0) }
+        if !inRoom.isEmpty { return inRoom }
+        let playing = booth.decks.filter(\.playing)
+        if !playing.isEmpty { return playing }
+        let loaded = booth.decks.filter { $0.track != nil }
+        return loaded.isEmpty ? Array(booth.decks.prefix(1)) : loaded
     }
 }
 
+/// One deck in the bar, drawn as the player draws its track: the cover, the title over the artist, the line
+/// of the track between its two times, and the round button under it.
 private struct BoothBarDeck: View {
+    @EnvironmentObject private var booth: Booth
     @ObservedObject var deck: BoothDeck
+    let tint: Color
+    /// Alone in the bar, it has the large cover of the player; beside the other deck, a smaller one.
+    let alone: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(deck.letter).font(.headline.weight(.heavy)).foregroundStyle(deck.playing ? Color.brand : .secondary).fixedSize()
-            VStack(alignment: .leading, spacing: 1) {
-                Text(deck.track == nil ? "—" : deck.title).font(.callout.weight(.semibold)).lineLimit(1)
-                Text(deck.track?.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        HStack(spacing: 14) {
+            Button { booth.open() } label: {
+                CoverThumbnail(image: deck.cover, side: alone ? 140 : 104)
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
             }
-            .frame(width: 170, alignment: .leading)
-            // Where the track is: a line that fills, and the time left to it.
-            if deck.track != nil {
+            .buttonStyle(.plain)
+            .disabled(AppModel.current?.isBusy == true)
+            .help(L("Open the booth"))
+            .accessibilityLabel(L("Open the booth"))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(deck.letter).font(.callout.weight(.heavy)).foregroundStyle(.black.opacity(0.85))
+                        .frame(width: 22, height: 22).background(tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(deck.track == nil ? "—" : deck.title).font(.title3.weight(.semibold)).lineLimit(1)
+                        Text(deck.track?.artist ?? "").font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     let status = deck.status
-                    let part = status.duration > 0 ? min(1, max(0, status.position / status.duration)) : 0
                     HStack(spacing: 8) {
-                        Capsule().fill(Color.primary.opacity(0.14)).frame(width: 90, height: 4)
-                            .overlay(alignment: .leading) { Capsule().fill(deck.playing ? Color.brand : Color.secondary).frame(width: 90 * part, height: 4) }
-                        Text("-" + Player.clock(max(0, status.duration - status.position))).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                            .lineLimit(1).fixedSize()
+                        clock(Player.clock(status.position))
+                        BoothBarLine(deck: deck, tint: tint)
+                        clock("-" + Player.clock(max(0, status.duration - status.position)))
                     }
                 }
+                Button { deck.toggle() } label: {
+                    ZStack {
+                        Circle().fill(tint.gradient).shadow(color: tint.opacity(0.5), radius: 8, y: 2)
+                        Image(systemName: deck.playing ? "pause.fill" : "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(.white)
+                            .offset(x: deck.playing ? 0 : 1.5)
+                    }
+                    .frame(width: 46, height: 46)
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(deck.track == nil)
+                .help(L("Play or pause"))
+                .accessibilityLabel(L("Play or pause"))
+                .frame(maxWidth: .infinity, alignment: .center)
             }
-            PlayerButton(icon: deck.playing ? "pause.fill" : "play.fill", size: 13, help: L("Play or pause")) { deck.toggle() }.disabled(deck.track == nil)
+            .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+    }
+
+    private func clock(_ text: String) -> some View {
+        Text(text).font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).fixedSize()
+    }
+}
+
+/// The shape of the track of a deck, drawn as the player draws its own: a bar every three points, what
+/// has been played in the colour of the deck. Clicked or dragged, it moves in the track.
+private struct BoothBarLine: View {
+    @ObservedObject var deck: BoothDeck
+    let tint: Color
+    @State private var hovered = false
+
+    var body: some View {
+        GeometryReader { box in
+            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                let status = deck.status
+                Canvas { context, size in
+                    let step: CGFloat = 3
+                    let count = max(1, Int(size.width / step))
+                    let done = status.duration > 0 ? status.position / status.duration : 0
+                    let slice = status.duration > 0 ? deck.wave?.overview(columns: count, total: Int(status.duration * WaveData.perSecond)) : nil
+                    var played = Path(), ahead = Path()
+                    for bar in 0..<count {
+                        // Until the track is read, the plain line of the player.
+                        let level = slice.map { CGFloat($0.loud[bar]) / 255 } ?? 0.02
+                        let tall = max(2, level * size.height)
+                        let x = CGFloat(bar) * step
+                        let rect = Path(roundedRect: CGRect(x: x, y: (size.height - tall) / 2, width: step - 1, height: tall), cornerRadius: 1)
+                        if Double(x / size.width) < done { played.addPath(rect) } else { ahead.addPath(rect) }
+                    }
+                    context.fill(played, with: .color(tint))
+                    context.fill(ahead, with: .color(Color.primary.opacity(hovered ? 0.32 : 0.22)))
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let duration = deck.status.duration
+                if duration > 0 { deck.seek(to: Double(min(1, max(0, drag.location.x / box.size.width))) * duration) }
+            })
+            .onHover { hovered = $0 }
+        }
+        .frame(height: 40)
     }
 }

@@ -1245,7 +1245,6 @@
   "Volume of the headphones": "Głośność słuchawek",
   "Volume of the room": "Głośność sali",
   "Walk through the music": "Przeglądaj muzykę",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "To, co ustawia się raz: wyjścia dźwięku, gramofony lub odtwarzacze CD, zakres tempa, automix, skin i rozmiar.",
   "What the effect is on": "Na czym jest efekt",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Co słyszą słuchawki: skrajnie w lewo tylko decki wysłane na podsłuch; skrajnie w prawo to, co słyszy sala; pomiędzy oba.",
   "Where to look": "Gdzie patrzeć",
@@ -1538,7 +1537,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Wystukaj tempo w rytm: cztery stuknięcia wystarczą. Ostatnie osiem jest uśrednianych, a znalezione tempo jest proponowane dla utworu.",
   "Tempo and key of the track": "Tempo i tonacja utworu",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Lista Prepared i dwie kolejki Następny są odnajdywane przy następnym uruchomieniu. Muzyka jest tam tylko nazywana, nigdy zapisywana.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Strzałka przywraca ostatni loop utworu. Rozmiar poniżej ustawia jego długość.",
   "The grid a little earlier": "Siatka trochę wcześniej",
   "The grid a little later": "Siatka trochę później",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Tonacja utworu. Wypełniona miksuje się z tonacją decka, który słyszy sala; obrysowana nie. Kliknij nazwę kolumny, aby sortować według niej.",
@@ -1621,6 +1619,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Kompozytorzy pojawiają się w miarę ponownego odczytywania kolekcji. “Odczytaj wszystko ponownie” dodaje ich wszystkich naraz.",
   "No composer is written in the files of this collection.": "W plikach tej kolekcji nie zapisano żadnego kompozytora.",
   "Read everything again": "Odczytaj wszystko ponownie",
-  "Point at a setting to see what it does.": "Wskaż ustawienie, aby zobaczyć, co robi."
+  "Point at a setting to see what it does.": "Wskaż ustawienie, aby zobaczyć, co robi.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Rozmiar obok ustawia jego długość. Strzałka przywraca ostatni loop utworu.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "To, co ustawia się raz: wyjścia dźwięku, gramofony lub odtwarzacze CD, zakres tempa, automix i skin.",
+  "Size of the booth": "Rozmiar kabiny",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Przesuwa granicę między kabiną a tym, co pod nią: decki, mikser i przebiegi rosną lub maleją razem.",
+  "Drag up or down. Double-click to come back to the usual size.": "Przeciągnij w górę lub w dół. Dwuklik przywraca zwykły rozmiar."
  }
 }

@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "헤드폰 볼륨",
   "Volume of the room": "룸 볼륨",
   "Walk through the music": "음악 둘러보기",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "한 번만 정하는 것들: 소리 출력, 레코드 또는 CD 플레이어, 템포 범위, 자동 믹스, 스킨, 크기.",
   "What the effect is on": "이펙트를 거는 대상",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "헤드폰에서 들리는 것: 맨 왼쪽이면 프리리스닝으로 보낸 덱만, 맨 오른쪽이면 룸에서 들리는 것, 그 사이는 둘 다.",
   "Where to look": "어디를 볼까요",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "박자에 맞춰 템포를 탭합니다. 네 번이면 충분합니다. 마지막 여덟 번을 평균 내어 찾은 템포를 곡에 제안합니다.",
   "Tempo and key of the track": "트랙의 템포와 키",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Prepared 목록과 두 개의 “다음 곡” 대기열은 다음 실행 시 다시 찾습니다. 음악은 거기서 이름만 붙을 뿐 기록되지 않습니다.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "화살표는 곡의 마지막 루프를 되돌립니다. 아래의 크기로 길이를 정합니다.",
   "The grid a little earlier": "그리드를 조금 앞으로",
   "The grid a little later": "그리드를 조금 뒤로",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "트랙의 키입니다. 채워져 있으면 룸에 들리는 덱의 키와 어울리고, 테두리만 있으면 그렇지 않습니다. 열 이름을 클릭하면 그 기준으로 정렬합니다.",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "작곡가는 컬렉션을 다시 읽으면서 표시됩니다. “모두 다시 읽기”를 누르면 한 번에 모두 불러옵니다.",
   "No composer is written in the files of this collection.": "이 컬렉션의 파일에는 작곡가 정보가 없습니다.",
   "Read everything again": "모두 다시 읽기",
-  "Point at a setting to see what it does.": "설정에 포인터를 올리면 무엇을 하는지 알려 줍니다."
+  "Point at a setting to see what it does.": "설정에 포인터를 올리면 무엇을 하는지 알려 줍니다.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "옆의 크기로 길이를 정합니다. 화살표는 곡의 마지막 루프를 되돌립니다.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "한 번만 정하는 것들: 소리 출력, 레코드 또는 CD 플레이어, 템포 범위, 자동 믹스, 스킨.",
+  "Size of the booth": "부스 크기",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "부스와 그 아래 영역의 경계를 옮깁니다. 덱, 믹서, 파형이 함께 커지거나 작아집니다.",
+  "Drag up or down. Double-click to come back to the usual size.": "위아래로 끄세요. 더블클릭하면 평소 크기로 돌아갑니다."
  }
 }

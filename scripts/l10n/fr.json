@@ -1183,7 +1183,6 @@
   "Volume of the headphones": "Volume du casque",
   "Volume of the room": "Volume de la salle",
   "Walk through the music": "Parcourir la musique",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Ce qu'on règle une fois : les sorties son, vinyles ou lecteurs CD, la plage du tempo, le mix automatique, l'habillage et la taille.",
   "What the effect is on": "Sur quoi porte l'effet",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Ce que le casque entend : tout à gauche, seulement les platines envoyées en préécoute ; tout à droite, ce que la salle entend ; entre les deux, les deux.",
   "Where to look": "Où chercher",
@@ -1476,7 +1475,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Tapez le tempo sur le rythme : quatre tapes suffisent. Les huit dernières sont moyennées, et le tempo trouvé est proposé pour le morceau.",
   "Tempo and key of the track": "Tempo et tonalité du morceau",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "La liste Prepared et les deux files À suivre sont retrouvées au prochain lancement. La musique y est seulement nommée, jamais écrite.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "La flèche ramène la dernière boucle du morceau. Une taille en dessous règle sa durée.",
   "The grid a little earlier": "La grille un peu plus tôt",
   "The grid a little later": "La grille un peu plus tard",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "La tonalité du morceau. Pleine, elle se marie avec celle de la platine que la salle entend ; en contour, non. Cliquez sur le nom de la colonne pour trier par elle.",
@@ -1559,6 +1557,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Les compositeurs apparaissent au fil des relectures de la collection. « Tout relire » les fait tous venir d’un coup.",
   "No composer is written in the files of this collection.": "Aucun compositeur n’est écrit dans les fichiers de cette collection.",
   "Read everything again": "Tout relire",
-  "Point at a setting to see what it does.": "Passez le pointeur sur un réglage pour savoir ce qu’il fait."
+  "Point at a setting to see what it does.": "Passez le pointeur sur un réglage pour savoir ce qu’il fait.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Une taille à côté règle sa durée. La flèche ramène la dernière boucle du morceau.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Ce qu'on règle une fois : les sorties son, vinyles ou lecteurs CD, la plage du tempo, le mix automatique et l'habillage.",
+  "Size of the booth": "Taille de la cabine",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Déplace la limite entre la cabine et ce qui est dessous : les platines, la table et les ondes grandissent ou rétrécissent ensemble.",
+  "Drag up or down. Double-click to come back to the usual size.": "Glissez vers le haut ou le bas. Double-clic pour revenir à la taille habituelle."
  }
 }

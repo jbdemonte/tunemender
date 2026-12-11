@@ -1214,7 +1214,6 @@
   "Volume of the headphones": "Volumul căștilor",
   "Volume of the room": "Volumul sălii",
   "Walk through the music": "Parcurge muzica",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Ce se setează o singură dată: ieșirile de sunet, picupuri sau CD playere, intervalul tempo-ului, mixul automat, skin-ul și dimensiunea.",
   "What the effect is on": "Pe ce este efectul",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Ce aud căștile: complet la stânga, doar deckurile trimise la preascultare; complet la dreapta, ce aude sala; între cele două, ambele.",
   "Where to look": "Unde să te uiți",
@@ -1507,7 +1506,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Bate tempo-ul pe ritm: patru bătăi sunt de ajuns. Ultimele opt se mediază, iar tempoul găsit este propus pentru piesă.",
   "Tempo and key of the track": "Tempoul și tonalitatea piesei",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Lista Prepared și cele două cozi Urmează sunt regăsite la următoarea pornire. Muzica este doar numită acolo, niciodată scrisă.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Săgeata aduce înapoi ultimul loop al piesei. O mărime dedesubt îi stabilește durata.",
   "The grid a little earlier": "Grila puțin mai devreme",
   "The grid a little later": "Grila puțin mai târziu",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Tonalitatea piesei. Plină, se mixează cu tonalitatea deckului pe care îl aude sala; conturată, nu. Clic pe numele coloanei pentru a sorta după ea.",
@@ -1590,6 +1588,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Compozitorii apar pe măsură ce colecția este recitită. “Recitește tot” îi aduce pe toți deodată.",
   "No composer is written in the files of this collection.": "Niciun compozitor nu este scris în fișierele acestei colecții.",
   "Read everything again": "Recitește tot",
-  "Point at a setting to see what it does.": "Treci cu cursorul peste un reglaj ca să vezi ce face."
+  "Point at a setting to see what it does.": "Treci cu cursorul peste un reglaj ca să vezi ce face.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "O mărime de alături îi stabilește durata. Săgeata aduce înapoi ultimul loop al piesei.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Ce se setează o singură dată: ieșirile de sunet, picupuri sau CD playere, intervalul tempo-ului, mixul automat și skin-ul.",
+  "Size of the booth": "Mărimea cabinei",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Mută linia dintre cabină și ce se află dedesubt: deck-urile, mixerul și formele de undă cresc sau se micșorează împreună.",
+  "Drag up or down. Double-click to come back to the usual size.": "Trage în sus sau în jos. Dublu clic pentru a reveni la mărimea obișnuită."
  }
 }

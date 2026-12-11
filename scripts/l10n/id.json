@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "Volume headphone",
   "Volume of the room": "Volume ruangan",
   "Walk through the music": "Jelajahi musik",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Yang diatur sekali: output suara, piringan hitam atau CD player, rentang tempo, mix otomatis, skin, dan ukuran.",
   "What the effect is on": "Efek dipasang pada",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Yang didengar headphone: paling kiri, hanya deck yang dikirim ke pre-listening; paling kanan, yang didengar ruangan; di antaranya, keduanya.",
   "Where to look": "Ke mana melihat",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Ketuk tempo mengikuti irama: empat ketukan cukup. Delapan ketukan terakhir dirata-ratakan, dan tempo yang ditemukan diusulkan untuk lagu.",
   "Tempo and key of the track": "Tempo dan nada lagu",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Daftar Prepared dan dua antrean Berikutnya ditemukan lagi saat peluncuran berikutnya. Musik di sana hanya dinamai, tidak pernah ditulis.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Panah mengembalikan loop terakhir lagu. Ukuran di bawahnya menentukan berapa lama.",
   "The grid a little earlier": "Grid sedikit lebih awal",
   "The grid a little later": "Grid sedikit lebih akhir",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Nada lagu. Terisi, cocok dengan nada deck yang didengar ruangan; bergaris luar, tidak. Klik nama kolom untuk mengurutkan menurutnya.",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Komposer muncul saat koleksi dibaca ulang. “Baca ulang semuanya” menampilkan semuanya sekaligus.",
   "No composer is written in the files of this collection.": "Tidak ada komposer yang tertulis di file koleksi ini.",
   "Read everything again": "Baca ulang semuanya",
-  "Point at a setting to see what it does.": "Arahkan penunjuk ke sebuah setelan untuk melihat fungsinya."
+  "Point at a setting to see what it does.": "Arahkan penunjuk ke sebuah setelan untuk melihat fungsinya.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Ukuran di sampingnya menentukan berapa lama. Panah mengembalikan loop terakhir lagu.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Yang diatur sekali: output suara, piringan hitam atau CD player, rentang tempo, mix otomatis, dan skin.",
+  "Size of the booth": "Ukuran booth",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Memindahkan batas antara booth dan yang ada di bawahnya: deck, mixer, dan gelombang membesar atau mengecil bersama.",
+  "Drag up or down. Double-click to come back to the usual size.": "Seret ke atas atau bawah. Klik dua kali untuk kembali ke ukuran biasa."
  }
 }

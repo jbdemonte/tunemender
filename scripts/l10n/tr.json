@@ -1183,7 +1183,6 @@
   "Volume of the headphones": "Kulaklık ses seviyesi",
   "Volume of the room": "Salon ses seviyesi",
   "Walk through the music": "Müzikte gez",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Bir kez ayarlananlar: ses çıkışları, plaklar ya da CD çalarlar, tempo aralığı, otomatik mix, tema ve boyut.",
   "What the effect is on": "Efektin uygulandığı yer",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Kulaklığın duyduğu: tamamen solda yalnızca ön dinlemeye gönderilen deck’ler; tamamen sağda salonun duyduğu; ikisinin arasında ikisi birden.",
   "Where to look": "Nereye bakmalı",
@@ -1476,7 +1475,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Tempoyu ritme uygun vur: dört vuruş yeter. Son sekizin ortalaması alınır ve bulunan tempo parça için önerilir.",
   "Tempo and key of the track": "Parçanın temposu ve tonu",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Prepared listesi ve iki Sıradaki kuyruğu bir sonraki açılışta yeniden bulunur. Müzik orada yalnızca adlandırılır, asla yazılmaz.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Ok, parçanın son loop'unu geri getirir. Alttaki boyut, süresini belirler.",
   "The grid a little earlier": "Izgara biraz daha erken",
   "The grid a little later": "Izgara biraz daha geç",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Parçanın tonu. Doluysa salonun duyduğu deck'in tonuyla uyumludur; çerçeveliyse değildir. Bu sütuna göre sıralamak için sütun adına tıkla.",
@@ -1559,6 +1557,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Besteciler koleksiyon yeniden okundukça ortaya çıkar. “Her şeyi yeniden oku” hepsini bir seferde getirir.",
   "No composer is written in the files of this collection.": "Bu koleksiyondaki dosyalarda besteci yazmıyor.",
   "Read everything again": "Her şeyi yeniden oku",
-  "Point at a setting to see what it does.": "Ne yaptığını görmek için bir ayarın üzerine gelin."
+  "Point at a setting to see what it does.": "Ne yaptığını görmek için bir ayarın üzerine gelin.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Yanındaki boyut, süresini belirler. Ok, parçanın son loop'unu geri getirir.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Bir kez ayarlananlar: ses çıkışları, plaklar ya da CD çalarlar, tempo aralığı, otomatik mix ve tema.",
+  "Size of the booth": "Kabinin boyutu",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Kabin ile altındakiler arasındaki çizgiyi taşır: deck'ler, mikser ve dalga biçimleri birlikte büyür ya da küçülür.",
+  "Drag up or down. Double-click to come back to the usual size.": "Yukarı ya da aşağı sürükle. Olağan boyuta dönmek için çift tıkla."
  }
 }

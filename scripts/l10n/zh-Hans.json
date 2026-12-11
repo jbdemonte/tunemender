@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "耳机音量",
   "Volume of the room": "现场音量",
   "Walk through the music": "浏览音乐",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "只需设置一次的内容：声音输出、唱片机或 CD 播放器、速度范围、自动混音、皮肤和尺寸。",
   "What the effect is on": "效果作用于什么",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "耳机听到的内容：推到最左，只听到送去预听的碟机；推到最右，听到现场的内容；居中则两者都听到。",
   "Where to look": "看哪里",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "跟着节拍敲击测速：敲四下就够。取最后八下的平均值，找到的速度会建议给曲目。",
   "Tempo and key of the track": "曲目的速度和调性",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Prepared 列表和两个“接下来”队列会在下次启动时重新找到。音乐在那里只被命名，绝不会写入。",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "箭头会恢复曲目上一个循环。下方的尺寸决定它的长短。",
   "The grid a little earlier": "网格稍微提前",
   "The grid a little later": "网格稍微延后",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "曲目的调性。实心表示与现场所听碟机的调性相配；空心则不相配。点击列名可按它排序。",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家会随着收藏的重新读取陆续出现。“重新读取全部”可一次性全部读取。",
   "No composer is written in the files of this collection.": "此收藏的文件中未写入作曲家。",
   "Read everything again": "重新读取全部",
-  "Point at a setting to see what it does.": "将指针移到某项设置上，即可查看它的作用。"
+  "Point at a setting to see what it does.": "将指针移到某项设置上，即可查看它的作用。",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "旁边的尺寸决定它的长短。箭头会恢复曲目上一个循环。",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "只需设置一次的内容：声音输出、唱片机或 CD 播放器、速度范围、自动混音和皮肤。",
+  "Size of the booth": "调音台的大小",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "移动调音台与下方内容之间的分界线：唱盘、混音器和波形一起变大或变小。",
+  "Drag up or down. Double-click to come back to the usual size.": "上下拖动。双击恢复常用大小。"
  }
 }

@@ -1386,13 +1386,11 @@ final class Booth: ObservableObject, LiveSound {
         didSet { keymap.save(to: .standard) }
     }
     @Published var hints = UserDefaults.standard.object(forKey: "boothHints") as? Bool ?? true { didSet { UserDefaults.standard.set(hints, forKey: "boothHints") } }
-    /// 0.85 is compact; 1, 1.25 and 1.5 the three sizes.
-    @Published var scale = (UserDefaults.standard.object(forKey: "boothScale") as? Double) ?? 1 { didSet { UserDefaults.standard.set(scale, forKey: "boothScale") } }
     /// Seconds of a track across the two waveforms at the top.
     @Published var span = (UserDefaults.standard.object(forKey: "boothSpan") as? Double) ?? 8 { didSet { UserDefaults.standard.set(span, forKey: "boothSpan") } }
     /// Counts the times the effects were asked to be shown.
     @Published var showEffects = 0
-    /// Asked for in a window too small for it at the size chosen: the music is shown and the booth drawn smaller.
+    /// Asked for in a window too small to hold it under a booth of a comfortable size: the music is shown and the booth drawn smaller.
     @Published var libraryForced = false
     func showLibrary() { libraryShown = true; libraryForced = true }
     @Published var libraryShown = UserDefaults.standard.object(forKey: "boothLibrary") as? Bool ?? true { didSet { UserDefaults.standard.set(libraryShown, forKey: "boothLibrary") } }
@@ -1406,8 +1404,11 @@ final class Booth: ObservableObject, LiveSound {
             if !keepLists { forgetLists() }
         }
     }
-    /// The height of what is under the decks.
-    @Published var lowerHeight = (UserDefaults.standard.object(forKey: "boothLower") as? Double) ?? 260 { didSet { UserDefaults.standard.set(lowerHeight, forKey: "boothLower") } }
+    /// The part of the height given to what is under the decks, as the handle between the two left it; the
+    /// booth is drawn as large as the rest allows. Nil until the handle is moved: the booth then chooses.
+    @Published var lowerShare = UserDefaults.standard.object(forKey: "boothLowerShare") as? Double {
+        didSet { if let lowerShare { UserDefaults.standard.set(lowerShare, forKey: "boothLowerShare") } else { UserDefaults.standard.removeObject(forKey: "boothLowerShare") } }
+    }
     @Published private(set) var onAir = false
     @Published private(set) var problem: String?
     /// Where the room and the headphones are heard; nil is the output of the system.

@@ -534,6 +534,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Composers appear as the collection is read again. “Read everything again” brings them all at once.",
   "No composer is written in the files of this collection.": "No composer is written in the files of this collection.",
   "Read everything again": "Read everything again",
-  "Point at a setting to see what it does.": "Point at a setting to see what it does."
+  "Point at a setting to see what it does.": "Point at a setting to see what it does.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "A size beside it sets how long it is. The arrow brings back the last loop of the track.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.",
+  "Size of the booth": "Size of the booth",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.",
+  "Drag up or down. Double-click to come back to the usual size.": "Drag up or down. Double-click to come back to the usual size."
  }
 }

@@ -1245,7 +1245,6 @@
   "Volume of the headphones": "Громкость наушников",
   "Volume of the room": "Громкость зала",
   "Walk through the music": "Прогулка по музыке",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "Что задаётся один раз: звуковые выходы, проигрыватели, диапазон темпа, автоматический микс, оформление и размер.",
   "What the effect is on": "На что действует эффект",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "Что слышат наушники: крайнее левое положение — только деки, отправленные на предпрослушивание; крайнее правое — то, что слышит зал; между ними — и то и другое.",
   "Where to look": "Куда смотреть",
@@ -1538,7 +1537,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "Отбивайте темп в ритм: четырёх ударов достаточно. Последние восемь усредняются, и найденный темп предлагается для трека.",
   "Tempo and key of the track": "Темп и тональность трека",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Список Prepared и две очереди «Далее» находятся снова при следующем запуске. Музыка там только называется, но никогда не пишется.",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "Стрелка возвращает последний loop трека. Размер ниже задаёт его длину.",
   "The grid a little earlier": "Сетка чуть раньше",
   "The grid a little later": "Сетка чуть позже",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "Тональность трека. Залитая, она совместима с тональностью деки, которую слышит зал; контурная — нет. Нажмите на название столбца, чтобы сортировать по ней.",
@@ -1621,6 +1619,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "Композиторы появляются по мере повторного чтения коллекции. “Прочитать всё заново” добавит их всех сразу.",
   "No composer is written in the files of this collection.": "В файлах этой коллекции не указан композитор.",
   "Read everything again": "Прочитать всё заново",
-  "Point at a setting to see what it does.": "Наведите указатель на настройку, чтобы узнать, что она делает."
+  "Point at a setting to see what it does.": "Наведите указатель на настройку, чтобы узнать, что она делает.",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "Размер рядом задаёт его длину. Стрелка возвращает последний loop трека.",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Что задаётся один раз: звуковые выходы, проигрыватели, диапазон темпа, автоматический микс и оформление.",
+  "Size of the booth": "Размер пульта",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Сдвигает границу между пультом и тем, что под ним: деки, микшер и волны увеличиваются или уменьшаются вместе.",
+  "Drag up or down. Double-click to come back to the usual size.": "Тяните вверх или вниз. Двойной щелчок возвращает обычный размер."
  }
 }

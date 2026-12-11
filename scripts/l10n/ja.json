@@ -1152,7 +1152,6 @@
   "Volume of the headphones": "ヘッドフォンの音量",
   "Volume of the room": "会場の音量",
   "Walk through the music": "音楽を見て回る",
-  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix, the skin and the size.": "一度設定すれば済むもの：音声出力、レコードかCDプレーヤー、テンポの範囲、自動ミックス、スキン、サイズ。",
   "What the effect is on": "エフェクトをかける対象",
   "What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both.": "ヘッドフォンに聞こえるもの：左いっぱいではプリリスニングに送ったデッキだけ、右いっぱいでは会場に聞こえるもの、その間では両方。",
   "Where to look": "見る場所",
@@ -1445,7 +1444,6 @@
   "Tap the tempo with the beat: four taps are enough. The last eight are averaged, and the tempo found is proposed for the track.": "ビートに合わせてテンポをタップします。4回で足ります。最後の8回の平均から、見つかったテンポを曲に提案します。",
   "Tempo and key of the track": "トラックのテンポとキー",
   "The Prepared list and the two Up next queues are found again at the next launch. The music is only named there, never written.": "Prepared リストと2つの「次」キューは、次回起動時にまた見つかります。音楽はそこで名前を付けられるだけで、書き込まれることはありません。",
-  "The arrow brings back the last loop of the track. A size below sets how long it is.": "矢印は曲の最後のループを戻します。下のサイズで長さを決めます。",
   "The grid a little earlier": "グリッドを少し前へ",
   "The grid a little later": "グリッドを少し後ろへ",
   "The key of the track. Full, it mixes with the key of the deck the room hears; outlined, it does not. Click the name of the column to sort by it.": "トラックのキー。塗りつぶしなら、会場に聞こえているデッキのキーと混ざります。輪郭だけなら混ざりません。列名をクリックすると、その列で並べ替えます。",
@@ -1528,6 +1526,11 @@
   "Composers appear as the collection is read again. “Read everything again” brings them all at once.": "作曲家はコレクションの再読み込みに合わせて表示されます。“すべてを再読み込み”で一度にすべて取得できます。",
   "No composer is written in the files of this collection.": "このコレクションのファイルには作曲家が書き込まれていません。",
   "Read everything again": "すべてを再読み込み",
-  "Point at a setting to see what it does.": "設定にポインタを合わせると、その働きが表示されます。"
+  "Point at a setting to see what it does.": "設定にポインタを合わせると、その働きが表示されます。",
+  "A size beside it sets how long it is. The arrow brings back the last loop of the track.": "横のサイズで長さを決めます。矢印は曲の最後のループを戻します。",
+  "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "一度設定すれば済むもの：音声出力、レコードかCDプレーヤー、テンポの範囲、自動ミックス、スキン。",
+  "Size of the booth": "ブースの大きさ",
+  "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "ブースとその下の部分の境目を動かします。デッキ、ミキサー、波形がまとめて大きく、または小さくなります。",
+  "Drag up or down. Double-click to come back to the usual size.": "上下にドラッグします。ダブルクリックでいつもの大きさに戻ります。"
  }
 }

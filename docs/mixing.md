@@ -247,8 +247,9 @@ The button with sliders, at the top right, holds what is set once:
   of a CD wheel pushes or holds back, its top scratches), the range of the tempo (±6 to ±50 %),
   the crossfader fading or cutting, Quantize, and keeping the lists between sessions.
 - **Auto mix**: the length of a transition, in beats.
-- **Look**: the skin, the size (compact, 100, 125 or 150 %), the way keys are written (Camelot,
-  notes or both), the hints.
+- **Look**: the skin, the way keys are written (Camelot, notes or both), the hints. The size of the
+  booth is not a setting: drag the handle between the booth and the music under it, and the decks,
+  the mixer and the waveforms grow or shrink together; a double-click on it comes back to the usual size.
 - **Controller**: the controllers seen, **Use this controller**, **Learn…** and **Forget every
   link**.
 

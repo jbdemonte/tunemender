@@ -716,9 +716,10 @@ struct ContentView: View {
                 let parts = wanted.split(separator: ":")
                 if parts.count > 1 { model.booth.skinID = String(parts[1]) }
                 let albums = model.library.albums.sorted { $0.title < $1.title }
-                // TUNEMENDER_BOOTH_MODE=advanced|simple, _SCALE=1.25, _WINDOW=1280x800, _EMPTY for bare decks, _FX for an effect and a filter set.
+                // TUNEMENDER_BOOTH_MODE=advanced|simple, _SHARE=0.3 for the part of the height under the decks, _LOWER=0 to hide it, _WINDOW=1280x800, _EMPTY for bare decks, _FX for an effect and a filter set.
                 if let mode = environment["TUNEMENDER_BOOTH_MODE"] { model.booth.simple = mode != "advanced" }
-                model.booth.scale = environment["TUNEMENDER_BOOTH_SCALE"].flatMap(Double.init) ?? 1
+                model.booth.lowerShare = environment["TUNEMENDER_BOOTH_SHARE"].flatMap(Double.init)
+                if let lower = environment["TUNEMENDER_BOOTH_LOWER"] { model.booth.libraryShown = lower != "0"; model.booth.libraryForced = false }
                 if let size = environment["TUNEMENDER_BOOTH_WINDOW"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2,
                    let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
                     window.setFrame(NSRect(x: 40, y: 60, width: size[0], height: size[1]), display: true)
@@ -777,7 +778,7 @@ struct ContentView: View {
                     var same = true
                     for simple in [true, false] {
                         for scale in [0.85, 1, 1.25, 1.5] {
-                            booth.simple = simple; booth.scale = scale; booth.libraryShown.toggle(); booth.listShown[0].toggle(); booth.hints.toggle(); booth.span = scale * 8
+                            booth.simple = simple; booth.lowerShare = scale / 3; booth.libraryShown.toggle(); booth.listShown[0].toggle(); booth.hints.toggle(); booth.span = scale * 8
                             try? await Task.sleep(nanoseconds: 150_000_000)
                             if sound() != before { same = false }
                         }
