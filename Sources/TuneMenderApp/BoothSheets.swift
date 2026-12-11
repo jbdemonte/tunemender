@@ -57,8 +57,16 @@ struct BoothSheetFrame<Trailing: View, Page: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var page: () -> Page
 
+    /// As large as the window of the booth lets it be, from the smallest that holds a page to a roomy one; what
+    /// it shows is drawn a little larger with it, and the rest of the room is left as air round the page.
+    @State private var room: CGSize = {
+        let window = (NSApp.mainWindow ?? NSApp.windows.filter(\.isVisible).max { $0.frame.width < $1.frame.width })?.contentLayoutRect.size ?? CGSize(width: 1000, height: 640)
+        return CGSize(width: min(1240, max(900, window.width - 120)), height: min(780, max(548, window.height - 110)))
+    }()
+    private var zoom: CGFloat { min(1.18, room.width / 900, room.height / 548) }
+
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(skin.accent)
                     .frame(width: 40, height: 40)
@@ -72,8 +80,8 @@ struct BoothSheetFrame<Trailing: View, Page: View>: View {
                 trailing()
                 Pad(label: L("Done"), tint: skin.accent, lit: true, width: 92, height: 34, fontSize: 13) { dismiss() }
             }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
                     ForEach(topics) { item in
                         BoothTopicRow(title: item.title, symbol: item.symbol, lit: topic == item.id) { topic = item.id }
                     }
@@ -90,11 +98,13 @@ struct BoothSheetFrame<Trailing: View, Page: View>: View {
                 .frame(width: 206)
                 page()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .modifier(BoothPlate(padding: 16))
+                    .modifier(BoothPlate(padding: 22))
             }
         }
-        .padding(14)
-        .frame(width: 900, height: 548)
+        .padding(20)
+        .frame(width: room.width / zoom, height: room.height / zoom)
+        .scaleEffect(zoom)
+        .frame(width: room.width, height: room.height)
         .background(LinearGradient(colors: skin.backdrop, startPoint: .top, endPoint: .bottom))
         // Escape closes the window, as it does everywhere else.
         .background { Button("") { dismiss() }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
