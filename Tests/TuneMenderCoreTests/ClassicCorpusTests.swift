@@ -114,6 +114,73 @@ final class ClassicCorpusTests: XCTestCase {
         XCTAssertEqual(failures, [])
     }
 
+    /// With CLASSIC_CORPUS_RENDER naming a folder: the main window of every skin, playing, written
+    /// there as a PNG at 2× for a look by eye. Never run otherwise.
+    func testRenderMainWindows() throws {
+        guard let output = ProcessInfo.processInfo.environment["CLASSIC_CORPUS_RENDER"], !output.isEmpty else {
+            throw XCTSkip("CLASSIC_CORPUS_RENDER is not set")
+        }
+        var state = ClassicMainState()
+        state.transport = .playing
+        state.elapsed = 83
+        state.duration = 245
+        state.volume = 0.7
+        state.balance = 0.2
+        state.kbps = 192
+        state.khz = 44
+        state.channels = 2
+        state.repeating = true
+        state.equaliserShown = true
+        state.ticker = "3. Artist Name - A Rather Long Song Title (Remastered 2009)"
+        state.tickerStep = 5
+        // Also contact sheets of 4 × 6 windows at 1×, for a quick look at many skins.
+        var sheet: [UInt8] = [], placed = 0, sheetNumber = 0
+        let columns = 4, rows = 6, width = 275, height = 116
+        func flush() throws {
+            guard placed > 0 else { return }
+            sheetNumber += 1
+            try Self.writePNG(ClassicBitmap(width: width * columns, height: height * rows, pixels: sheet), scale: 1,
+                              to: URL(fileURLWithPath: output).appendingPathComponent("sheet-\(sheetNumber).png"))
+            placed = 0
+        }
+        for url in try corpus() {
+            guard let skin = try? ClassicSkin.parse(ClassicArchive(data: Data(contentsOf: url))) else { continue }
+            let bitmap = ClassicMainWindow.compose(skin, state)
+            let name = url.deletingPathExtension().lastPathComponent
+            try Self.writePNG(bitmap, scale: 2, to: URL(fileURLWithPath: output).appendingPathComponent(name + ".png"))
+            if placed == 0 { sheet = [UInt8](repeating: 255, count: 4 * width * columns * height * rows) }
+            let originX = (placed % columns) * width, originY = (placed / columns) * height
+            for y in 0..<height {
+                let from = 4 * y * width, to = 4 * ((originY + y) * width * columns + originX)
+                sheet.replaceSubrange(to..<(to + 4 * width), with: bitmap.pixels[from..<(from + 4 * width)])
+            }
+            placed += 1
+            if placed == columns * rows { try flush() }
+        }
+        try flush()
+    }
+
+    private static func writePNG(_ bitmap: ClassicBitmap, scale: Int, to url: URL) throws {
+        var scaled = [UInt8](repeating: 0, count: 4 * bitmap.width * scale * bitmap.height * scale)
+        for y in 0..<bitmap.height * scale {
+            for x in 0..<bitmap.width * scale {
+                let from = 4 * ((y / scale) * bitmap.width + x / scale), to = 4 * (y * bitmap.width * scale + x)
+                for channel in 0..<4 { scaled[to + channel] = bitmap.pixels[from + channel] }
+            }
+        }
+        let width = bitmap.width * scale, height = bitmap.height * scale
+        guard let provider = CGDataProvider(data: Data(scaled) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: 4 * width, space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+              let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else {
+            throw XCTSkip("cannot write \(url.lastPathComponent)")
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationFinalize(destination)
+    }
+
     /// The system's decoding, drawn into premultiplied RGBA: where alpha is 255, the colours are
     /// the straight ones.
     private static func systemPixels(_ data: Data) -> (width: Int, height: Int, pixels: [UInt8])? {
