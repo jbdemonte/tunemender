@@ -1,0 +1,25 @@
+{
+  "name": "Low table",
+  "based_on": "night",
+  "backdrop": ["#10161C", "#070A0E"],
+  "plate": ["#1A232C", "#10161C"],
+  "deck_a": "#7ED0A0",
+  "deck_b": "#F0A860",
+  "accent": "#9AB8FF",
+  "wave_low": "#3E77E8",
+  "wave_mid": "#E8A54A",
+  "wave_high": "#E8F0FF",
+  "button_style": "outlined",
+  "button_corner": 6,
+  "knob_style": "flat",
+  "fader_style": "bar",
+  "control_scale": 1,
+  "label_size": 1,
+  "layout": {
+    "mixer": "bottom",
+    "waves": "bottom",
+    "platter": "hidden",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown"
+  }
+}

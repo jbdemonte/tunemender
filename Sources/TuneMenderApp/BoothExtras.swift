@@ -459,13 +459,14 @@ private struct ScreenTile: View {
 /// or both side by side while both sound, each in its colour.
 struct BoothBar: View {
     @EnvironmentObject var booth: Booth
+    @ObservedObject private var skins = BoothSkins.shared
 
     var body: some View {
         if booth.onAir, !booth.shown {
             // Looked at again twice a second: a deck that comes into the room during a transition takes its place here.
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                 let decks = heard
-                let skin = BoothSkin.named(booth.skinID)
+                let skin = skins.resolved(booth.skinID)
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(decks, id: \.number) { deck in
                         BoothBarDeck(deck: deck, tint: skin.tint(deck.number), alone: decks.count == 1)

@@ -3,11 +3,21 @@ import TuneMenderCore
 
 // MARK: - Skins
 
+typealias BoothButtonStyle = SkinFile.ButtonStyle
+typealias BoothKnobStyle = SkinFile.KnobStyle
+typealias BoothFaderStyle = SkinFile.FaderStyle
+typealias BoothPlatterStyle = SkinFile.PlatterStyle
+typealias BoothMixerPlacement = SkinFile.MixerPlacement
+typealias BoothWavesPlacement = SkinFile.WavesPlacement
+typealias BoothPlatterPlacement = SkinFile.PlatterPlacement
+typealias BoothDeckRow = SkinFile.DeckRow
+typealias BoothLowerPlacement = SkinFile.LowerPlacement
+
 /// How the booth is dressed: colours, materials and type. A skin is a list of values and nothing
 /// else: the controls stay where they are, only their look changes.
 struct BoothSkin: Identifiable, Equatable {
-    let id: String
-    let name: String
+    var id: String
+    var name: String
     /// Behind everything, from top to bottom.
     var backdrop: [Color]
     /// The plates the decks and the mixer are set in.
@@ -41,7 +51,39 @@ struct BoothSkin: Identifiable, Equatable {
     var screws = false
     var scheme: ColorScheme = .dark
 
+    // How the controls are drawn and where the blocks of the booth sit. Their values here are the
+    // drawing of the built-in skins, so that those six do not change by a pixel.
+    var buttonStyle: BoothButtonStyle = .raised
+    /// The corner of the buttons; nil keeps the corner that follows `corner`, as it always did.
+    var buttonCorner: CGFloat? = nil
+    var knobStyle: BoothKnobStyle = .dial
+    var faderStyle: BoothFaderStyle = .cap
+    var platterStyle: BoothPlatterStyle = .record
+    /// The size of the buttons, knobs and faders, from 0.85 to 1.3.
+    var controlScale: CGFloat = 1
+    /// The size of the labels under the controls, from 0.85 to 1.3.
+    var labelSize: CGFloat = 1
+    var mixerPlacement: BoothMixerPlacement = .centre
+    var wavesPlacement: BoothWavesPlacement = .top
+    var platterPlacement: BoothPlatterPlacement = .outer
+    /// The rows of a deck in their order; nil is today's order, with every row.
+    var deckOrder: [BoothDeckRow]? = nil
+    var lowerPlacement: BoothLowerPlacement = .shown
+
     func tint(_ deck: Int) -> Color { deck == 0 ? deckA : deckB }
+    /// The corner of a button: the one the file names, or the one that follows the corner of the skin.
+    var padCorner: CGFloat { buttonCorner ?? min(8, corner / 2 + 3) }
+    /// The rows of a deck, transport always there, last when the file left it out.
+    var orderedDeckRows: [BoothDeckRow] {
+        var rows = deckOrder ?? BoothDeckRow.allCases
+        if !rows.contains(.transport) { rows.append(.transport) }
+        return rows
+    }
+    /// Whether the file asks for another order, or hides a row: the deck is then drawn row by row.
+    var hasOwnDeckOrder: Bool {
+        guard let deckOrder else { return false }
+        return deckOrder != BoothDeckRow.allCases
+    }
     /// Its name, in the language of the app.
     var title: String {
         switch id {
@@ -50,7 +92,7 @@ struct BoothSkin: Identifiable, Equatable {
         case "neon": return L("Neon")
         case "sorbet": return L("Sorbet")
         case "terminal": return L("Terminal")
-        default: return L("Night club")
+        default: return id.hasPrefix("file:") ? name : L("Night club")
         }
     }
     /// The ground of a list set in a plate.
@@ -141,6 +183,78 @@ struct BoothSkin: Identifiable, Equatable {
         design: .monospaced, glow: 0.8)
 }
 
+extension SkinColor {
+    /// The colour as SwiftUI draws it.
+    var boothColor: Color { Color(red: red, green: green, blue: blue, opacity: alpha) }
+}
+
+extension SkinFile.FontDesign {
+    var design: Font.Design {
+        switch self {
+        case .standard: return .default
+        case .rounded: return .rounded
+        case .monospaced: return .monospaced
+        case .serif: return .serif
+        }
+    }
+}
+
+extension SkinFile.Scheme {
+    var colorScheme: ColorScheme { self == .dark ? .dark : .light }
+}
+
+extension BoothSkin {
+    /// The skin a file asks for: its base, with every field the file names changed and the others
+    /// left as the base draws them.
+    init(id: String, name: String, file: SkinFile, basedOn base: BoothSkin) {
+        self = base
+        self.id = id
+        self.name = name
+        if let value = file.backdrop, value.count == 2 { backdrop = value.map(\.boothColor) }
+        if let value = file.plate, value.count == 2 { plate = value.map(\.boothColor) }
+        if let value = file.edge { edge = value.boothColor }
+        if let value = file.corner { corner = CGFloat(value) }
+        if let value = file.text { text = value.boothColor }
+        if let value = file.dim { dim = value.boothColor }
+        if let value = file.deckA { deckA = value.boothColor }
+        if let value = file.deckB { deckB = value.boothColor }
+        if let value = file.accent { accent = value.boothColor }
+        if let value = file.knob, value.count == 2 { knob = value.map(\.boothColor) }
+        if let value = file.knobMark { knobMark = value.boothColor }
+        if let value = file.cap, value.count == 2 { cap = value.map(\.boothColor) }
+        if let value = file.slot { slot = value.boothColor }
+        if let value = file.buttonFace { buttonFace = value.boothColor }
+        if let value = file.screen { screen = value.boothColor }
+        if let value = file.screenText { screenText = value.boothColor }
+        if let value = file.disc, value.count == 2 { disc = value.map(\.boothColor) }
+        if let value = file.groove { groove = value.boothColor }
+        if let value = file.metal, value.count == 2 { metal = value.map(\.boothColor) }
+        if let value = file.waveLow { waveLow = value.boothColor }
+        if let value = file.waveMid { waveMid = value.boothColor }
+        if let value = file.waveHigh { waveHigh = value.boothColor }
+        if let value = file.font { design = value.design }
+        if let value = file.glow { glow = value }
+        if let value = file.screws { screws = value }
+        if let value = file.scheme { scheme = value.colorScheme }
+
+        if let value = file.buttonStyle { buttonStyle = value }
+        if let value = file.buttonCorner { buttonCorner = CGFloat(value) }
+        if let value = file.knobStyle { knobStyle = value }
+        if let value = file.faderStyle { faderStyle = value }
+        if let value = file.platterStyle { platterStyle = value }
+        if let value = file.controlScale { controlScale = CGFloat(value) }
+        if let value = file.labelSize { labelSize = CGFloat(value) }
+
+        if let layout = file.layout {
+            if let value = layout.mixer { mixerPlacement = value }
+            if let value = layout.waves { wavesPlacement = value }
+            if let value = layout.platter { platterPlacement = value }
+            if let value = layout.deckOrder { deckOrder = value }
+            if let value = layout.lower { lowerPlacement = value }
+        }
+    }
+}
+
 private struct BoothSkinKey: EnvironmentKey { static let defaultValue = BoothSkin.night }
 extension EnvironmentValues {
     var boothSkin: BoothSkin {
@@ -187,7 +301,7 @@ struct BoothLabel: View {
     var tint: Color?
 
     var body: some View {
-        Text(text).font(.system(size: 11 * k, weight: .semibold, design: skin.design))
+        Text(text).font(.system(size: 11 * k * skin.labelSize, weight: .semibold, design: skin.design))
             .foregroundStyle(tint ?? skin.dim).lineLimit(1).minimumScaleFactor(0.75)
     }
 }
@@ -415,7 +529,7 @@ struct Knob: View {
 
     var body: some View {
         let colour = tint ?? skin.accent
-        let side = self.side * k
+        let side = self.side * k * skin.controlScale
         VStack(spacing: 2) {
             Canvas { context, size in
                 let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2
@@ -423,7 +537,8 @@ struct Knob: View {
                 func arc(_ from: Double, _ to: Double) -> Path {
                     Path { $0.addArc(center: centre, radius: radius - 2, startAngle: angle(min(from, to)), endAngle: angle(max(from, to)), clockwise: false) }
                 }
-                context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                let lineWidth: CGFloat = skin.knobStyle == .ring ? 4 : 3.5
+                context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 let resting = Double((rest - range.lowerBound) / (range.upperBound - range.lowerBound))
                 // A notch where it rests.
                 let notch = angle(resting).radians
@@ -432,12 +547,23 @@ struct Knob: View {
                 if abs(fraction - resting) > 0.004 {
                     var lit = context
                     if skin.glow > 0.3 { lit.addFilter(.shadow(color: colour.opacity(skin.glow), radius: 3)) }
-                    lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 }
-                let inner = radius - 7
+                let inner: CGFloat = skin.knobStyle == .ring ? radius - 10 : radius - 7
                 let body = Path(ellipseIn: CGRect(x: centre.x - inner, y: centre.y - inner, width: inner * 2, height: inner * 2))
-                context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
-                context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
+                switch skin.knobStyle {
+                case .dial:
+                    context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
+                    context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
+                case .flat:
+                    // A plain disc and its mark, without a relief.
+                    context.fill(body, with: .color(skin.knob.first ?? skin.buttonFace))
+                    context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+                case .ring:
+                    // A plain centre, and the value as a ring around it.
+                    context.fill(body, with: .color(skin.knob.last ?? skin.buttonFace))
+                    context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+                }
                 let turn = angle(fraction).radians
                 let from = CGPoint(x: centre.x + cos(turn) * (inner * 0.35), y: centre.y + sin(turn) * (inner * 0.35))
                 let to = CGPoint(x: centre.x + cos(turn) * (inner - 2), y: centre.y + sin(turn) * (inner - 2))
@@ -529,22 +655,38 @@ struct Fader: View {
 
     var body: some View {
         GeometryReader { box in
-            let cap = CGSize(width: self.cap.width * k, height: self.cap.height * k)
+            let cap = CGSize(width: self.cap.width * k * skin.controlScale, height: self.cap.height * k * skin.controlScale)
+            let thick = 6 * skin.controlScale
             let long = horizontal ? box.size.width : box.size.height
             let capLong = cap.height
             let travel = max(1, long - capLong)
             let raw = CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
             let part = horizontal == flipped ? 1 - raw : raw
             let offset = part * travel
+            let filled = capLong / 2 + offset
+            let barStyle: AnyShapeStyle = {
+                if horizontal, let ends { return AnyShapeStyle(LinearGradient(colors: [ends.0, ends.1], startPoint: .leading, endPoint: .trailing)) }
+                return AnyShapeStyle(tint ?? skin.accent)
+            }()
             ZStack(alignment: .topLeading) {
                 // The slot, and its notches.
                 Group {
                     if horizontal {
                         if let ends {
                             HStack(spacing: 0) { Capsule().fill(ends.0.opacity(0.45)); Capsule().fill(ends.1.opacity(0.45)) }
-                                .frame(height: 6).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2)
-                        } else { Capsule().fill(skin.slot).frame(height: 6).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
-                    } else { Capsule().fill(skin.slot).frame(width: 6).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
+                                .frame(height: thick).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2)
+                        } else { Capsule().fill(skin.slot).frame(height: thick).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
+                    } else { Capsule().fill(skin.slot).frame(width: thick).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
+                }
+                // A bar that fills from the end the value grows from.
+                if skin.faderStyle == .bar {
+                    if horizontal {
+                        Capsule().fill(barStyle).frame(width: max(0, filled), height: thick)
+                            .position(x: capLong / 2 - 2 + max(0, filled) / 2, y: box.size.height / 2)
+                    } else {
+                        Capsule().fill(barStyle).frame(width: thick, height: max(0, filled))
+                            .position(x: box.size.width / 2, y: capLong / 2 - 2 + max(0, filled) / 2)
+                    }
                 }
                 if marks > 1 {
                     ForEach(0..<marks, id: \.self) { mark in
@@ -555,14 +697,27 @@ struct Fader: View {
                             .position(x: horizontal ? at : 4, y: horizontal ? 5 : at)
                     }
                 }
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top, endPoint: horizontal ? .trailing : .bottom))
-                    .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3).shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2) }
-                    .overlay { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
-                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                    .scaleEffect(grab.map { !$0.isNaN } == true ? 1.06 : 1)
-                    .frame(width: horizontal ? cap.height : cap.width, height: horizontal ? cap.width : cap.height)
-                    .position(x: horizontal ? capLong / 2 + offset : box.size.width / 2, y: horizontal ? box.size.height / 2 : capLong / 2 + offset)
+                if skin.faderStyle == .cap {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top, endPoint: horizontal ? .trailing : .bottom))
+                        .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3).shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2) }
+                        .overlay { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                        .scaleEffect(grab.map { !$0.isNaN } == true ? 1.06 : 1)
+                        .frame(width: horizontal ? cap.height : cap.width, height: horizontal ? cap.width : cap.height)
+                        .position(x: horizontal ? capLong / 2 + offset : box.size.width / 2, y: horizontal ? box.size.height / 2 : capLong / 2 + offset)
+                } else {
+                    // A bar needs only a small grip where the hand takes it.
+                    RoundedRectangle(cornerRadius: 2 * skin.controlScale, style: .continuous)
+                        .fill(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top, endPoint: horizontal ? .trailing : .bottom))
+                        .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3) }
+                        .overlay { RoundedRectangle(cornerRadius: 2 * skin.controlScale, style: .continuous).strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
+                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                        .scaleEffect(grab.map { !$0.isNaN } == true ? 1.06 : 1)
+                        .frame(width: horizontal ? 10 * skin.controlScale : cap.width * 0.8,
+                               height: horizontal ? cap.width * 0.8 : 10 * skin.controlScale)
+                        .position(x: horizontal ? capLong / 2 + offset : box.size.width / 2, y: horizontal ? box.size.height / 2 : capLong / 2 + offset)
+                }
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
@@ -636,19 +791,32 @@ struct Pad: View {
 
     var body: some View {
         let colour = tint ?? skin.accent
-        let shape = RoundedRectangle(cornerRadius: min(8, skin.corner / 2 + 3) * k, style: .continuous)
-        HStack(spacing: 5 * k) {
-            if let symbol { Image(systemName: symbol).font(.system(size: (fontSize + 1) * k, weight: .bold)) }
-            if !label.isEmpty { Text(label).font(.system(size: fontSize * k, weight: .bold, design: skin.design)).lineLimit(1).minimumScaleFactor(0.7) }
+        let c = skin.controlScale
+        let shape = RoundedRectangle(cornerRadius: skin.padCorner * k * c, style: .continuous)
+        HStack(spacing: 5 * k * c) {
+            if let symbol { Image(systemName: symbol).font(.system(size: (fontSize + 1) * k * c, weight: .bold)) }
+            if !label.isEmpty { Text(label).font(.system(size: fontSize * k * c, weight: .bold, design: skin.design)).lineLimit(1).minimumScaleFactor(0.7) }
         }
-        .foregroundStyle(lit ? (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white) : (hovered && enabled ? colour : skin.text))
-        .padding(.horizontal, 7 * k)
-        .frame(width: width.map { $0 * k }, height: height * k)
+        .foregroundStyle(lit ? (skin.buttonStyle == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white)) : (hovered && enabled ? colour : skin.text))
+        .padding(.horizontal, 7 * k * c)
+        .frame(width: width.map { $0 * k * c }, height: height * k * c)
         .frame(maxWidth: width == nil ? .infinity : nil)
         .background {
-            shape.fill(lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace))
-                .overlay { shape.strokeBorder(lit ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3), lineWidth: 1) }
-                .shadow(color: lit ? colour.opacity(skin.glow * 0.8) : .clear, radius: 6)
+            switch skin.buttonStyle {
+            case .raised:
+                shape.fill(lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace))
+                    .overlay { shape.strokeBorder(lit ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3), lineWidth: 1) }
+                    .shadow(color: lit ? colour.opacity(skin.glow * 0.8) : .clear, radius: 6)
+            case .flat:
+                shape.fill(lit ? AnyShapeStyle(colour) : AnyShapeStyle(skin.buttonFace))
+                    .overlay { shape.strokeBorder(colour.opacity(lit ? 0.9 : hovered && enabled ? 0.7 : 0.25), lineWidth: 1) }
+            case .outlined:
+                shape.fill(Color.clear)
+                    .overlay { shape.strokeBorder(colour.opacity(lit ? 1 : hovered && enabled ? 0.9 : 0.55), lineWidth: lit ? 2 : 1) }
+            case .glass:
+                shape.fill(AnyShapeStyle((lit ? colour : skin.buttonFace).opacity(lit ? 0.4 : 0.35)))
+                    .overlay { shape.strokeBorder(colour.opacity(lit ? 0.8 : hovered && enabled ? 0.6 : 0.2), lineWidth: 1) }
+            }
         }
         // Drawn small, it is still taken from 28 points: what is clicked is never smaller than that.
         .frame(minWidth: 28, minHeight: 28)
@@ -820,7 +988,13 @@ struct Platter: View {
                 let angle = status.position / Platter.turn * 2 * .pi
                 Canvas { context, size in
                     let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2 - 2
-                    if deck.vinyl { vinyl(&context, centre, radius, angle) } else { wheel(&context, centre, radius, angle, status) }
+                    if skin.platterStyle == .flat {
+                        flat(&context, centre, radius, angle)
+                    } else if deck.vinyl {
+                        vinyl(&context, centre, radius, angle)
+                    } else {
+                        wheel(&context, centre, radius, angle, status)
+                    }
                 }
             }
             .frame(width: side, height: side)
@@ -959,6 +1133,15 @@ struct Platter: View {
         label(&context, centre, record * 0.36, angle)
         context.fill(disc(centre, 3), with: .color(Color(white: 0.8)))
         context.stroke(disc(centre, record), with: .color(.black.opacity(0.6)), lineWidth: 1)
+    }
+
+    /// A plain disc, the cover in its middle and the mark that shows it turning.
+    private func flat(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat, _ angle: Double) {
+        context.fill(disc(centre, radius), with: .color(skin.metal.first ?? skin.buttonFace))
+        context.fill(disc(centre, radius - 4), with: .color(skin.disc.first ?? skin.buttonFace))
+        context.stroke(disc(centre, radius - 4), with: .color(skin.groove), lineWidth: 1)
+        label(&context, centre, radius * 0.42, angle)
+        context.stroke(disc(centre, radius), with: .color(.black.opacity(0.5)), lineWidth: 1)
     }
 
     private func wheel(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat, _ angle: Double, _ status: DeckStatus) {

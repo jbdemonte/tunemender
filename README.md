@@ -26,6 +26,7 @@ It works on the files you already have — on the Mac, an external drive or a NA
 
 - **A booth with two decks**, a mixer, effects, a microphone, and pre-listening in headphones on a second output.
 - **As simple or as complete as you want.** A simple mode to go from one track to the next on the beat, by hand or automatically; an advanced mode with marks, loops, key and tempo, scratch, the recording of the mix and its track list. A guide inside the booth explains every part of it, and a controller can drive it.
+- **Dress it your way**: a [skin](docs/skins.md) is a small text file that sets the colours, the style of the controls and how the booth is laid out.
 
 <p align="center"><img src="assets/screenshots/mixing.png" alt="The mixing booth in advanced mode: two decks, the mixer and the tracks up next" width="820"></p>
 

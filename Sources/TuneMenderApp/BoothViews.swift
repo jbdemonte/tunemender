@@ -6,6 +6,7 @@ import TuneMenderCore
 struct BoothView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var booth: Booth
+    @ObservedObject private var skins = BoothSkins.shared
     @StateObject private var library = BoothLibrary()
     @State private var tab = BoothTab(rawValue: ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_TAB"] ?? "") ?? .library
     @State private var keys: Any?
@@ -14,41 +15,36 @@ struct BoothView: View {
     @State private var sheet = BoothSheetKind.captured?.kind
     @State private var dragFrom: Double?
     @State private var overHandle = false
+    /// The skin whose lower part was already folded or left open, so that reopening it stays a choice.
+    @State private var placedSkin: String?
 
     var body: some View {
-        let skin = BoothSkin.named(booth.skinID)
+        let skin = skins.resolved(booth.skinID)
         GeometryReader { box in
-            let plan = BoothPlan(size: box.size, simple: booth.simple, share: booth.lowerShare,
-                                 wanted: booth.libraryShown, forced: booth.libraryForced || booth.decks.allSatisfy { $0.track == nil })
-            let k = plan.drawn
-            let mixerWidth = booth.simple ? min(400 * k, max(340 * k, plan.inner.width * 0.27)) : 476 * k
-            // Simple always shows the pair; advanced may show one deck across the booth.
+            // Simple always shows the pair; advanced may show one deck across the booth. The view of a
+            // single deck keeps its own rule for the mixer and the waveforms (spec 056).
             let oneDeck = booth.simple ? nil : booth.deckView.deckNumber
+            // Simple has its own page, and the view of one deck keeps the rule of spec 056.
+            let layoutApplies = !booth.simple && oneDeck == nil
+            let wavesPlacement: BoothWavesPlacement = layoutApplies ? skin.wavesPlacement : .top
+            let mixerPlacement: BoothMixerPlacement = layoutApplies ? skin.mixerPlacement : .centre
+            let plan = BoothPlan(size: box.size, simple: booth.simple, share: booth.lowerShare,
+                                 wanted: booth.libraryShown, forced: booth.libraryForced || booth.decks.allSatisfy { $0.track == nil },
+                                 controls: skin.controlScale, mixer: mixerPlacement, waves: wavesPlacement)
+            let k = plan.drawn
+            let controls = skin.controlScale
+            let mixerWidth = (booth.simple ? min(400 * k, max(340 * k, plan.inner.width * 0.27)) : 476 * k) * controls
             let _ = (library.visible = plan.lower != nil)
             VStack(spacing: 8) {
                 // The booth: drawn as large as its part of the window allows, and whole. In a window too small for
                 // buttons a hand can take, it is laid out at the smallest size that works and shrunk as one picture.
                 VStack(spacing: 8) {
                     top(skin, plan.top).environment(\.boothScale, plan.top)
-                    VStack(spacing: 4) {
-                        ScrollingWave(deck: booth.decks[0], span: booth.span).frame(height: plan.wave)
-                            .overlay(alignment: .topLeading) { scratch(booth.decks[0], skin.deckA).environment(\.boothScale, plan.top) }
-                        ScrollingWave(deck: booth.decks[1], span: booth.span).frame(height: plan.wave)
-                            .overlay(alignment: .topLeading) { scratch(booth.decks[1], skin.deckB).environment(\.boothScale, plan.top) }
-                    }
-                    .overlay(alignment: .topTrailing) { zoom(skin).environment(\.boothScale, plan.top) }
-                    HStack(alignment: .top, spacing: 8) {
-                        if let number = oneDeck {
-                            SingleDeckArea(deck: booth.decks[number], other: booth.decks[1 - number])
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k)
-                            MixerView().frame(width: mixerWidth)
-                            DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k)
-                        }
-                    }
-                    .frame(height: plan.deck)
-                    TransitionBar().frame(height: 50 * k)
+                    if wavesPlacement == .top { wavePair(skin, plan) }
+                    decksRow(skin, plan, mixerWidth: mixerWidth, oneDeck: oneDeck)
+                    if mixerPlacement == .bottom { MixerView(band: true).frame(height: plan.mixerBand) }
+                    if wavesPlacement == .bottom { wavePair(skin, plan) }
+                    TransitionBar().frame(height: 50 * k * controls)
                     if plan.lower == nil { Spacer(minLength: 0) }
                 }
                 .environment(\.boothScale, k)
@@ -90,11 +86,72 @@ struct BoothView: View {
         .onChange(of: booth.showEffects) { _, _ in tab = .effects; booth.showLibrary() }
         .onAppear {
             library.attach(model)
+            skins.watch()
+            applyLowerPlacement()
             booth.midi.start(booth: booth, library: library)
             keys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in handle(event) ? nil : event }
         }
-        .onDisappear { if let keys { NSEvent.removeMonitor(keys) }; keys = nil; release(); HintCenter.shared.leave() }
+        .onChange(of: booth.skinID) { _, _ in applyLowerPlacement() }
+        .onChange(of: booth.simple) { _, _ in applyLowerPlacement() }
+        .onDisappear {
+            skins.unwatch()
+            if let keys { NSEvent.removeMonitor(keys) }; keys = nil; release(); HintCenter.shared.leave()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in release() }
+    }
+
+    /// The two large waveforms, one above the other, with the zoom in their corner.
+    private func wavePair(_ skin: BoothSkin, _ plan: BoothPlan) -> some View {
+        VStack(spacing: 4) {
+            ScrollingWave(deck: booth.decks[0], span: booth.span).frame(height: plan.wave)
+                .overlay(alignment: .topLeading) { scratch(booth.decks[0], skin.deckA).environment(\.boothScale, plan.top) }
+            ScrollingWave(deck: booth.decks[1], span: booth.span).frame(height: plan.wave)
+                .overlay(alignment: .topLeading) { scratch(booth.decks[1], skin.deckB).environment(\.boothScale, plan.top) }
+        }
+        .overlay(alignment: .topTrailing) { zoom(skin).environment(\.boothScale, plan.top) }
+    }
+
+    /// The two decks and the mixer, where the skin puts the mixer: between them, under them, or beside them.
+    private func decksRow(_ skin: BoothSkin, _ plan: BoothPlan, mixerWidth: CGFloat, oneDeck: Int?) -> some View {
+        let controls = skin.controlScale
+        let k = plan.drawn
+        let placement: BoothMixerPlacement = booth.simple ? .centre : skin.mixerPlacement
+        return HStack(alignment: .top, spacing: 8) {
+            if let number = oneDeck {
+                SingleDeckArea(deck: booth.decks[number], other: booth.decks[1 - number])
+                    .frame(maxWidth: .infinity)
+            } else {
+                switch placement {
+                case .centre:
+                    DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k * controls)
+                    MixerView().frame(width: mixerWidth)
+                    DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k * controls)
+                case .bottom:
+                    DeckView(deck: booth.decks[0]).frame(maxWidth: .infinity)
+                    DeckView(deck: booth.decks[1]).frame(maxWidth: .infinity)
+                case .left:
+                    MixerView().frame(width: mixerWidth)
+                    DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k * controls)
+                    DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k * controls)
+                case .right:
+                    DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k * controls)
+                    DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k * controls)
+                    MixerView().frame(width: mixerWidth)
+                }
+            }
+        }
+        .frame(height: plan.deck)
+    }
+
+    /// A skin that asks for the lower part to be folded finds the booth that way when it arrives.
+    private func applyLowerPlacement() {
+        // Simple has its own page: a layout is not applied there.
+        guard !booth.simple else { return }
+        guard placedSkin != booth.skinID else { return }
+        placedSkin = booth.skinID
+        guard skins.resolved(booth.skinID).lowerPlacement == .collapsed else { return }
+        booth.libraryShown = false
+        booth.libraryForced = false
     }
 
     // MARK: The bar at the top
@@ -153,7 +210,7 @@ struct BoothView: View {
             Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: sheet == .settings, width: 36, height: 32) { sheet = .settings }
                 .hint(L("Settings of the booth"), L("What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin."))
         }
-        .frame(height: 36 * k)
+        .frame(height: 36 * k * skin.controlScale)
     }
 
     /// How many seconds the two waveforms show.
@@ -302,6 +359,8 @@ struct BoothPlan {
     let inner: CGSize
     let wave: CGFloat
     let deck: CGFloat
+    /// The height of the mixer when it lies under the two decks; zero when it does not.
+    let mixerBand: CGFloat
     /// The height of what is under the decks, nil when it is folded away; and how far the handle can take it.
     let lower: CGFloat?
     let least: CGFloat
@@ -309,17 +368,21 @@ struct BoothPlan {
     /// What is under the decks follows the width of the window, not the size of the booth.
     let lowerScale: CGFloat
 
-    init(size: CGSize, simple: Bool, share: Double?, wanted: Bool, forced: Bool) {
-        let deckUnits = BoothPlan.deckUnits(simple: simple)
+    init(size: CGSize, simple: Bool, share: Double?, wanted: Bool, forced: Bool, controls: CGFloat = 1,
+         mixer: BoothMixerPlacement = .centre, waves: BoothWavesPlacement = .top) {
+        let controls = min(1.3, max(0.85, controls))
+        let deckUnits = BoothPlan.deckUnits(simple: simple) * controls
+        let waveUnits: CGFloat = waves == .hidden ? 0 : 144
+        let bandUnits: CGFloat = mixer == .bottom ? 180 * controls : 0
         // The bar at the top, the deck and the line of the transition, with a waveform of 72 units for each deck.
-        let units = 36 + deckUnits + 50 + 144
-        let gaps: CGFloat = 8 * 3 + 4
-        let widest = max(0.4, min(2, (size.width - 36) / BoothPlan.wideUnits(simple: simple)))
+        let units = 36 * controls + deckUnits + 50 * controls + waveUnits + bandUnits
+        let gaps: CGFloat = 8 * 3 + 4 + (mixer == .bottom ? 8 : 0)
+        let widest = max(0.4, min(2, (size.width - 36) / (BoothPlan.wideUnits(simple: simple) * controls)))
         func fit(_ height: CGFloat) -> CGFloat { max(0.4, min(widest, (height - gaps) / units)) }
         // The two ends of the handle: the booth never larger than the width allows with waveforms of 170 units,
         // never smaller than what keeps its buttons easy to take; what is under it never less than a few lines.
         let around = 20 + 8 + BoothPlan.handle + 8
-        let tallest = gaps + widest * (units - 144 + 340)
+        let tallest = gaps + widest * (units - waveUnits + (waves == .hidden ? 0 : 340))
         let shortest = gaps + min(widest, 0.78) * units
         let least = max(150, size.height - around - tallest)
         let most = max(least, size.height - around - shortest)
@@ -336,8 +399,10 @@ struct BoothPlan {
         let shrink = scale / drawn
         inner = CGSize(width: (size.width - 20) / shrink, height: booth / shrink)
         deck = deckUnits * drawn
+        mixerBand = bandUnits * drawn
         // The waveforms take what the rest leaves.
-        wave = max(24 * drawn, min(170 * drawn, (inner.height - gaps - 36 * top - (deckUnits + 50) * drawn) / 2))
+        let left = inner.height - gaps - 36 * top * controls - (deckUnits + 50 * controls + bandUnits) * drawn
+        wave = waves == .hidden ? 0 : max(24 * drawn, min(170 * drawn, left / 2))
         self.lower = lower
         self.least = least
         self.most = most
@@ -388,7 +453,13 @@ struct DeckView: View {
     var body: some View {
         let tint = skin.tint(deck.number)
         Group {
-            if large { largeBody(tint) } else { pairBody(tint) }
+            if !booth.simple, skin.hasOwnDeckOrder {
+                orderedBody(tint, large: large)
+            } else if large {
+                largeBody(tint)
+            } else {
+                pairBody(tint)
+            }
         }
         .modifier(BoothPlate(padding: 5 * k))
         .overlay(alignment: .top) {
@@ -430,8 +501,21 @@ struct DeckView: View {
                 HStack(spacing: 8 * k) {
                     if !outer { tempo(tint) }
                     // The record is as large as the deck is tall; the buttons beside it take the width that is left.
-                    platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
-                    side(tint)
+                    switch skin.platterPlacement {
+                    case .outer:
+                        platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                        side(tint)
+                    case .inner:
+                        if outer {
+                            platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                            side(tint)
+                        } else {
+                            side(tint)
+                            platter.frame(minWidth: 120 * k, maxWidth: 178 * k, maxHeight: .infinity)
+                        }
+                    case .hidden:
+                        side(tint)
+                    }
                     if outer { tempo(tint) }
                 }
                 loops(tint)
@@ -454,7 +538,7 @@ struct DeckView: View {
                 // The whole track takes all the height the controls leave: alone, the deck is there to be read.
                 overview.frame(minHeight: 60 * k, maxHeight: .infinity)
                 HStack(alignment: .center, spacing: 10 * k) {
-                    platter.frame(width: 172 * k)
+                    if skin.platterPlacement == .outer { platter.frame(width: 172 * k) }
                     side(tint, showsOverview: false)
                     VStack(spacing: 6 * k) {
                         loops(tint)
@@ -462,10 +546,48 @@ struct DeckView: View {
                         transport(tint)
                     }
                     .frame(minWidth: 520 * k, maxWidth: .infinity)
+                    if skin.platterPlacement == .inner { platter.frame(width: 172 * k) }
                     tempo(tint)
                 }
-                .frame(height: 172 * k)
+                .frame(height: 172 * k * skin.controlScale)
             }
+        }
+    }
+
+    /// A deck whose rows a skin orders itself: only the rows it names, transport always there.
+    private func orderedBody(_ tint: Color, large: Bool) -> some View {
+        HStack(alignment: .top, spacing: 8 * k) {
+            if !outer { tempo(tint) }
+            if skin.platterPlacement == .outer {
+                platter.frame(minWidth: 120 * k, maxWidth: 190 * k, maxHeight: .infinity)
+            }
+            VStack(alignment: .leading, spacing: 4 * k) {
+                ForEach(skin.orderedDeckRows, id: \.self) { row in
+                    switch row {
+                    case .screen:
+                        VStack(alignment: .leading, spacing: 2 * k) {
+                            info(tint)
+                            states(tint, showsPhones: !large)
+                        }
+                    case .overview:
+                        overview.frame(height: 60 * k)
+                    case .marks:
+                        marksRow()
+                    case .loops:
+                        loops(tint)
+                    case .jumps:
+                        jumpsRow(tint)
+                    case .transport:
+                        transport(tint)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if skin.platterPlacement == .inner {
+                platter.frame(minWidth: 120 * k, maxWidth: 190 * k, maxHeight: .infinity)
+            }
+            if outer { tempo(tint) }
         }
     }
 
@@ -499,7 +621,7 @@ struct DeckView: View {
                     }
                 }
                 .padding(.horizontal, 8 * k)
-                .frame(height: 44 * k)
+                .frame(height: 44 * k * skin.controlScale)
                 .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(tint.opacity(0.12)))
                 .overlay(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).strokeBorder(tint.opacity(0.5), lineWidth: 1))
             }
@@ -623,7 +745,7 @@ struct DeckView: View {
                 if showsPhones { HeadphonePad(deck: deck, tint: tint) }
             }
         }
-        .frame(height: (booth.phonesOn ? 28 : 22) * k)
+        .frame(height: (booth.phonesOn ? 28 : 22) * k * skin.controlScale)
         .clipped()
     }
 
@@ -670,7 +792,7 @@ struct DeckView: View {
         VStack(spacing: 3 * k) {
             BoothLabel(text: L("Tempo"))
             Fader(value: Binding(get: { Float(deck.pitch) }, set: { deck.settling = nil; deck.pitch = Double($0); deck.synced = false }), range: -1...1, rest: 0, tint: tint, marks: 9, flipped: true, cap: CGSize(width: 40, height: 22))
-                .frame(width: 48 * k)
+                .frame(width: 48 * k * skin.controlScale)
             BoothLabel(text: "±\(Int((deck.range * 100).rounded())) %")
             if !booth.simple {
                 Pad(label: deck.tapBPM.map { String(format: "%.1f", $0) } ?? L("Tap"), tint: tint, lit: deck.tapBPM != nil, width: 48, height: 28, fontSize: 10) { deck.tap() }
@@ -756,7 +878,79 @@ struct DeckView: View {
                     .hint(L("Slip"), L("While a loop, a scratch, reverse or a brake holds the sound, the track goes on silently: let go, and it is found where it would have gone. Backwards with Slip is a censor."))
             }
         }
-        .frame(minWidth: 220 * k, maxWidth: .infinity)
+        .frame(minWidth: 220 * k * skin.controlScale, maxWidth: .infinity)
+    }
+
+    /// The eight marks alone, for a skin that orders the rows of a deck itself.
+    private func marksRow() -> some View {
+        VStack(spacing: 2 * k) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 4 * k) {
+                    ForEach(0..<4, id: \.self) { column in
+                        let slot = row * 4 + column
+                        Pad(label: deck.markNames[slot].isEmpty ? "\(slot + 1)" : deck.markNames[slot],
+                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, height: 34, fontSize: 14) { deck.mark(slot) }
+                            .contextMenu {
+                                Button(L("Name this mark…")) { markName = deck.markNames[slot]; naming = slot }
+                                Button(L("Remove this mark")) { deck.removeMark(slot) }
+                            }
+                            .hint(L("Mark %@", "\(slot + 1)"), L("Remembers a place in the track. The first press sets it where the track is; the next ones jump back to it at once."),
+                                  how: L("Right-click to name it or remove it."))
+                            .popover(isPresented: Binding(get: { naming == slot }, set: { if !$0 { naming = nil } }), arrowEdge: .bottom) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(L("Name this mark…")).font(.headline)
+                                    TextField("", text: $markName, prompt: Text(L("Name")))
+                                        .textFieldStyle(.roundedBorder)
+                                        .onSubmit { deck.nameMark(slot, markName); naming = nil }
+                                    HStack {
+                                        Spacer()
+                                        Button(L("Cancel")) { naming = nil }.buttonStyle(.plain)
+                                        Button(L("Done")) { deck.nameMark(slot, markName); naming = nil }.buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(12)
+                                .frame(width: 250)
+                                .focusEffectDisabled()
+                            }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The ends of a loop and the jumps alone, for a skin that orders the rows of a deck itself.
+    private func jumpsRow(_ tint: Color) -> some View {
+        VStack(spacing: 2 * k) {
+            HStack(spacing: 4 * k) {
+                Pad(label: L("In"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopIn() }
+                    .hint(L("In"), L("Sets the start of a loop where the track is, on the nearest beat when Quantize is on."))
+                Pad(label: L("Out"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopOut() }
+                    .hint(L("Out"), L("Sets the end of the loop where the track is and starts it. The loop runs from In to Out."))
+                Pad(label: L("Exit / Reloop"), tint: skin.accent, lit: deck.loop != nil, height: 34, fontSize: 11) { deck.exitOrReloop() }
+                    .hint(L("Exit / Reloop"), L("Lets the loop go where the track is, on the nearest beat when Quantize is on; pressed with no loop, it brings the last manual loop back."))
+            }
+            HStack(spacing: 4 * k) {
+                Pad(label: "◀", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: -deck.jumpBeats) }
+                    .hint(L("Jump back"), L("Goes back by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
+                Menu {
+                    ForEach([1.0, 2, 4, 8, 16, 32], id: \.self) { size in
+                        Button(L("%@ beats", "\(Int(size))")) { deck.jumpBeats = size }
+                    }
+                } label: {
+                    Text("\(Int(deck.jumpBeats))").font(.system(size: 12 * k, weight: .bold, design: skin.design))
+                        .frame(width: 36 * k, height: 34 * k)
+                        .background(skin.buttonFace, in: RoundedRectangle(cornerRadius: 6 * k, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 6 * k, style: .continuous).strokeBorder(tint.opacity(0.4)) }
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .focusEffectDisabled()
+                .hint(L("Beats of a jump"), L("How many beats ◀ and ▶ jump by: 1, 2, 4, 8, 16 or 32."))
+                Pad(label: "▶", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: deck.jumpBeats) }
+                    .hint(L("Jump forward"), L("Goes forward by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
+                Pad(label: L("Slip"), tint: tint, lit: deck.slip, height: 34, fontSize: 11) { deck.slip.toggle() }
+                    .hint(L("Slip"), L("While a loop, a scratch, reverse or a brake holds the sound, the track goes on silently: let go, and it is found where it would have gone. Backwards with Slip is a censor."))
+            }
+        }
     }
 
     /// Under the record, across the deck: the loop, and every length it can have, each under its own button.
@@ -776,7 +970,7 @@ struct DeckView: View {
                 .disabled(deck.suggestedLoop == nil)
                 .hint(L("Last loop"), L("Brings back the loop last set on this track, where it was. It is not played until you press Loop."))
         }
-        .frame(height: 34 * k)
+        .frame(height: 34 * k * skin.controlScale)
     }
 
     /// Under the loop: the loops held under the finger, and the key.
@@ -786,7 +980,7 @@ struct DeckView: View {
             play(tint, words: true)
             play(tint, words: false)
         }
-        .frame(height: 34 * k)
+        .frame(height: 34 * k * skin.controlScale)
     }
 
     private func play(_ tint: Color, words: Bool) -> some View {
@@ -864,7 +1058,7 @@ struct DeckView: View {
             }
         }
         .disabled(deck.track == nil)
-        .frame(height: 48 * k)
+        .frame(height: 48 * k * skin.controlScale)
     }
 }
 
@@ -876,29 +1070,43 @@ struct MixerView: View {
     @EnvironmentObject var booth: Booth
     /// The deck shown alone: only its channel, with the room and the crossfader.
     var only: BoothDeck? = nil
+    /// The mixer in a band under the two decks: its channels lie side by side.
+    var band = false
     @State private var crossing = false
     @State private var settling = 0
 
     var body: some View {
-        VStack(spacing: 6 * k) {
-            HStack(alignment: .top, spacing: 4 * k) {
-                if let only {
-                    MixerStrip(deck: only)
-                    centre
-                } else {
-                    MixerStrip(deck: booth.decks[0])
-                    centre
-                    MixerStrip(deck: booth.decks[1])
-                }
+        if band {
+            HStack(alignment: .center, spacing: 10 * k) {
+                BandChannel(deck: booth.decks[0])
+                centre
+                BandChannel(deck: booth.decks[1])
+                crossfader.frame(maxWidth: .infinity)
             }
             .frame(maxHeight: .infinity)
-            crossfader
-            if let only, booth.phonesOn {
-                HeadphonePad(deck: only, tint: skin.tint(only.number))
+            .modifier(BoothPlate(padding: 8 * k))
+        } else {
+            VStack(spacing: 6 * k) {
+                HStack(alignment: .top, spacing: 4 * k) {
+                    if let only {
+                        MixerStrip(deck: only)
+                        centre
+                    } else {
+                        MixerStrip(deck: booth.decks[0])
+                        centre
+                        MixerStrip(deck: booth.decks[1])
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                crossfader
+                if let only, booth.phonesOn {
+                    HeadphonePad(deck: only, tint: skin.tint(only.number))
+                }
             }
+            .modifier(BoothPlate(padding: 8 * k))
         }
-        .modifier(BoothPlate(padding: 8 * k))
     }
+
 
     private var centre: some View {
         VStack(spacing: 4 * k) {
@@ -924,7 +1132,7 @@ struct MixerView: View {
                     .hint(L("Quantize"), L("Marks, loops and beat jumps land on the nearest beat when the tempo of the track is known. One switch for the whole booth."))
             }
         }
-        .frame(width: 100 * k)
+        .frame(width: 100 * k * skin.controlScale)
     }
 
     private var crossfader: some View {
@@ -933,7 +1141,7 @@ struct MixerView: View {
                 Text("A").font(.system(size: 15 * k, weight: .black, design: skin.design)).foregroundStyle(skin.deckA)
                 Fader(value: Binding(get: { booth.mix.crossfader }, set: { booth.takeCrossfader($0); crossing = true; settle() }), rest: 0.5, horizontal: true, tint: skin.text, marks: 5,
                       cap: CGSize(width: 40, height: 34), ends: (skin.deckA, skin.deckB))
-                    .frame(height: 40 * k)
+                    .frame(height: 40 * k * skin.controlScale)
                 Text("B").font(.system(size: 15 * k, weight: .black, design: skin.design)).foregroundStyle(skin.deckB)
             }
             let b = Int((booth.mix.crossfader * 100).rounded())
@@ -998,11 +1206,11 @@ struct MixerStrip: View {
         VStack(spacing: 4 * k) {
             HStack(alignment: .top, spacing: 3 * k) {
                 LevelMeter(level: { deck.status.peak }).frame(width: 8 * k)
-                Fader(value: $deck.fader, rest: 1, tint: tint, marks: 6, cap: CGSize(width: 36, height: 22), holding: { held = $0 }).frame(width: 40 * k)
+                Fader(value: $deck.fader, rest: 1, tint: tint, marks: 6, cap: CGSize(width: 36, height: 22), holding: { held = $0 }).frame(width: 40 * k * skin.controlScale)
             }
             BoothLabel(text: held ? BoothUnit.decibels(deck.fader) : L("Volume %@", deck.letter), tint: held ? skin.text : tint)
         }
-        .frame(width: 60 * k)
+        .frame(width: 60 * k * skin.controlScale)
         .hint(L("Volume of deck %@", deck.letter), L("How loud this deck goes to the room: at the top it is at full, at the bottom it is silent. The lamps beside it show how loud the track itself is."),
               how: L("Take its cap and slide it. Double-click to put it back to full."))
     }
@@ -1013,6 +1221,7 @@ struct MixerStrip: View {
 /// The deck chosen alone, its mixer strip and its list beside it, and the other deck in a thin band.
 struct SingleDeckArea: View {
     @Environment(\.boothScale) private var k
+    @Environment(\.boothSkin) private var skin
     let deck: BoothDeck
     let other: BoothDeck
 
@@ -1027,11 +1236,11 @@ struct SingleDeckArea: View {
                     DeckList(deck: deck)
                         .frame(maxHeight: .infinity)
                 }
-                .frame(width: 300 * k)
+                .frame(width: 300 * k * skin.controlScale)
             }
             .frame(maxHeight: .infinity)
             OtherDeckBand(deck: other)
-                .frame(height: 34 * k)
+                .frame(height: 34 * k * skin.controlScale)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -1191,5 +1400,33 @@ private struct ScratchPad: View {
         Pad(label: L("Scratch"), tint: tint, lit: deck.waveScratch, height: 22, fontSize: 10) { deck.waveScratch.toggle() }
             .fixedSize()
             .opacity(deck.waveScratch ? 1 : 0.85)
+    }
+}
+
+/// One channel as the band lays it out: its three tone knobs over its volume.
+private struct BandChannel: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
+    @ObservedObject var deck: BoothDeck
+
+    var body: some View {
+        let tint = skin.tint(deck.number)
+        VStack(spacing: 2 * k) {
+            HStack(spacing: 2 * k) {
+                Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, side: 24, shows: BoothUnit.decibels)
+                // The band keeps the gain and the filter of the channel: a skin moves the mixer, it takes nothing away.
+                Knob(value: $deck.gain, range: 0...2, rest: 1, label: L("Gain"), tint: tint, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.filter, range: -1...1, rest: 0, label: L("Filter"), tint: skin.accent, side: 24, shows: BoothUnit.filter)
+                LevelMeter(level: { deck.status.peak }).frame(width: 8 * k, height: 44 * k)
+            }
+            HStack(spacing: 4 * k) {
+                BoothLabel(text: deck.letter, tint: tint)
+                Fader(value: $deck.fader, rest: 1, horizontal: true, tint: tint, cap: CGSize(width: 24, height: 18))
+                    .frame(height: 28 * k * skin.controlScale)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }

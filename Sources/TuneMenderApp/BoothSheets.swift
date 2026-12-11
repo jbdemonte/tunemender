@@ -1,4 +1,6 @@
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 import TuneMenderCore
 
 // MARK: - The three windows of the booth bar
@@ -942,6 +944,7 @@ struct BoothMenu: View {
 struct BoothSettings: View {
     @Environment(\.boothSkin) private var skin
     @EnvironmentObject var booth: Booth
+    @ObservedObject private var skins = BoothSkins.shared
     let midi: BoothMidi
     @State private var topic = BoothSheetKind.capturedTopic(.settings)
 
@@ -987,7 +990,10 @@ struct BoothSettings: View {
                 Spacer(minLength: 0)
             }
         }
-        .onAppear { booth.refreshDevices() }
+        .onAppear {
+            booth.refreshDevices()
+            skins.reload(force: true)
+        }
     }
 
     @ViewBuilder private var sound: some View {
@@ -1055,27 +1061,90 @@ struct BoothSettings: View {
     }
 
     @ViewBuilder private var look: some View {
-        BoothPageTitle(title: L("Look"), lead: L("What the booth looks like, and how much it explains."))
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("Skin")).font(.system(size: 13.5, weight: .bold, design: skin.design))
-            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                ForEach(0..<2, id: \.self) { row in
-                    GridRow {
-                        ForEach(BoothSkin.all[(row * 3)..<min(BoothSkin.all.count, row * 3 + 3)]) { item in
-                            SkinTile(skin: item, chosen: booth.skinID == item.id) { booth.skinID = item.id }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                BoothPageTitle(title: L("Look"), lead: L("What the booth looks like, and how much it explains."))
+                Text(L("Skin")).font(.system(size: 13.5, weight: .bold, design: skin.design))
+                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                    ForEach(0..<2, id: \.self) { row in
+                        GridRow {
+                            ForEach(BoothSkin.all[(row * 3)..<min(BoothSkin.all.count, row * 3 + 3)]) { item in
+                                SkinTile(skin: item, chosen: booth.skinID == item.id) { booth.skinID = item.id }
+                            }
                         }
                     }
                 }
+                HStack(spacing: 8) {
+                    Text(L("Your skins")).font(.system(size: 13.5, weight: .bold, design: skin.design))
+                    Spacer(minLength: 0)
+                    Text(counted(skins.items.count, "file", "files")).font(.system(size: 11, design: skin.design)).foregroundStyle(skin.dim)
+                }
+                .padding(.top, 6)
+                if skins.items.isEmpty {
+                    Text(L("No skin of your own yet. Duplicate one of the six, or import a .tmskin file."))
+                        .font(.system(size: 11.5, design: skin.design)).foregroundStyle(skin.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 6)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], spacing: 8) {
+                        ForEach(skins.items) { item in
+                            if let file = item.skin {
+                                SkinTile(skin: file, chosen: booth.skinID == item.id) { booth.skinID = item.id }
+                                    .contextMenu {
+                                        Button(L("Show in the Finder")) { skins.showInFinder(item) }
+                                        Button(L("Delete")) {
+                                            let chosen = booth.skinID == item.id
+                                            if skins.delete(item), chosen { booth.skinID = BoothSkin.night.id }
+                                        }
+                                    }
+                            } else {
+                                SkinErrorTile(item: item)
+                                    .contextMenu {
+                                        Button(L("Show in the Finder")) { skins.showInFinder(item) }
+                                        Button(L("Delete")) {
+                                            if skins.delete(item), booth.skinID == item.id { booth.skinID = BoothSkin.night.id }
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                HStack(spacing: 6) {
+                    Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, height: 30, fontSize: 11) {
+                        if let id = skins.duplicate(skins.resolved(booth.skinID)) { booth.skinID = id }
+                    }
+                    .fixedSize()
+                    Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, height: 30, fontSize: 11) { importSkin() }
+                        .fixedSize()
+                    Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, height: 30, fontSize: 11) { BoothSkins.openFolder() }
+                        .fixedSize()
+                }
+                if let notice = skins.notice {
+                    Text(notice).font(.system(size: 11, design: skin.design)).foregroundStyle(.orange).lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Rectangle().fill(skin.edge).frame(height: 1).padding(.vertical, 4)
+                BoothOption(title: L("Show keys as"), note: L("The musical key of a track: on the Camelot wheel (“8A”), in notes (“Am”), or both.")) {
+                    BoothChoice(options: BoothKeyStyle.allCases.map { (value: $0, title: $0.title) }, selection: $booth.keyStyle, minWidth: 76)
+                }
+                BoothOption(title: L("Explain each control under the pointer"), note: L("Turned off, the explanations still come while the Option key is held.")) {
+                    BoothSwitch(title: L("Explain each control under the pointer"), isOn: $booth.hints)
+                }
             }
+            .padding(.trailing, 4)
         }
-        .padding(.top, 10).padding(.bottom, 10)
-        .overlay(alignment: .bottom) { Rectangle().fill(skin.edge).frame(height: 1) }
-        BoothOption(title: L("Show keys as"), note: L("The musical key of a track: on the Camelot wheel (“8A”), in notes (“Am”), or both.")) {
-            BoothChoice(options: BoothKeyStyle.allCases.map { (value: $0, title: $0.title) }, selection: $booth.keyStyle, minWidth: 76)
-        }
-        BoothOption(title: L("Explain each control under the pointer"), note: L("Turned off, the explanations still come while the Option key is held.")) {
-            BoothSwitch(title: L("Explain each control under the pointer"), isOn: $booth.hints)
-        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// A .tmskin chosen in the Finder, put in the folder of the skins and shown.
+    private func importSkin() {
+        let panel = NSOpenPanel()
+        if let type = UTType(filenameExtension: SkinFile.fileExtension) { panel.allowedContentTypes = [type] }
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let id = skins.importFile(url) { booth.skinID = id }
     }
 
     @ViewBuilder private var controller: some View {
@@ -1101,6 +1170,33 @@ private struct DeckKind: View {
                 .accessibilityLabel(L("Deck %@", deck.letter))
             BoothChoice(options: [(value: true, title: L("Vinyl")), (value: false, title: L("CD"))], selection: $deck.vinyl, tint: skin.tint(deck.number), minWidth: 76)
         }
+    }
+}
+
+/// A skin of the folder that cannot be read: greyed, with what is wrong with it, and not chosen.
+private struct SkinErrorTile: View {
+    @Environment(\.boothSkin) private var current
+    let item: BoothSkins.Item
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.orange)
+                Text(item.name).font(.system(size: 12.5, weight: .bold, design: current.design)).foregroundStyle(current.text).lineLimit(1)
+            }
+            Text(item.error ?? L("This skin cannot be read.")).font(.system(size: 10.5, design: current.design))
+                .foregroundStyle(.orange).lineLimit(2).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(shape.fill(current.buttonFace))
+        .overlay(shape.strokeBorder(current.text.opacity(0.18), lineWidth: 1))
+        .opacity(0.6)
+        .help(item.error ?? "")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("Invalid skin %@", item.name))
     }
 }
 

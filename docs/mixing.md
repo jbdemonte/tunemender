@@ -294,5 +294,8 @@ The lights and displays of a controller are not driven: TuneMender only listens.
 
 ## Skins
 
-Six looks, in the settings of the booth: Night club, Brushed steel, Walnut & brass, Neon, Sorbet
-and Terminal.
+Six looks ship with the booth: Night club, Brushed steel, Walnut & brass, Neon, Sorbet and
+Terminal. In **Settings of the booth › Look** you can choose one, duplicate it, import a `.tmskin`
+file, or open the folder of skins. A skin is a small JSON file, and you can write your own: the
+colours, the style and size of the controls, and the layout of the booth. The guide
+[Writing a skin](skins.md) shows how, with two complete examples.

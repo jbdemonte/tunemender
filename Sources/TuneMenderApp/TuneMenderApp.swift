@@ -1224,6 +1224,14 @@ struct ContentView: View {
         }
     }
 
+    /// A skin dropped on the window goes into the folder of the skins, as Import would put it there.
+    private func takeSkins(_ urls: [URL]) -> Bool {
+        let mine = urls.filter { $0.pathExtension.lowercased() == SkinFile.fileExtension }
+        guard !mine.isEmpty else { return false }
+        for url in mine { BoothSkins.shared.importFile(url) }
+        return true
+    }
+
     /// Images go to the selected album as its cover; anything else is an import.
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         // Library albums are dropped on the card of the left column, nowhere else.
@@ -1238,6 +1246,7 @@ struct ContentView: View {
         // While a library is shown, what is dropped belongs to no album of the card.
         if library.active != nil {
             Drops.urls(from: providers) { urls in
+                if takeSkins(urls) { return }
                 if visual.offer(urls) { return }
                 var isDirectory: ObjCBool = false
                 let folders = urls.filter { FileManager.default.fileExists(atPath: $0.path, isDirectory: &isDirectory) && isDirectory.boolValue }
@@ -1256,6 +1265,7 @@ struct ContentView: View {
         }
         Drops.urls(from: providers) { urls in
             guard !urls.isEmpty else { return }
+            if takeSkins(urls) { return }
             if visual.offer(urls) { return }
             if model.source == nil {
                 // Nothing open yet: a dropped folder is the music to work on.
