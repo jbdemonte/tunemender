@@ -543,6 +543,11 @@
   "Put the starting point back at the beginning": "Put the starting point back at the beginning",
   "Back to the player: the music goes on there": "Back to the player: the music goes on there",
   "This setting is already called “%@”. Type another name to rename it.": "This setting is already called “%@”. Type another name to rename it.",
-  "This setting is the preset “%@”: it already has a name.": "This setting is the preset “%@”: it already has a name."
+  "This setting is the preset “%@”: it already has a name.": "This setting is the preset “%@”: it already has a name.",
+  "Stop the music in": "Stop the music in",
+  "The music stops in": "The music stops in",
+  "Until %@": "Until %@",
+  "Start the timer": "Start the timer",
+  "Change the timer": "Change the timer"
  }
 }

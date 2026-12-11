@@ -1339,7 +1339,6 @@
   "Protect from distortion": "왜곡 방지",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "이퀄라이저나 프리앰프가 지나치게 키우는 피크를 억제합니다.",
   "Sleep timer": "취침 타이머",
-  "Stop the music in %@ minutes": "%@분 후에 음악 정지",
   "At the end of this track": "이 트랙이 끝날 때",
   "Cancel the timer": "타이머 취소",
   "Stop after this track": "이 트랙 후에 정지",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "시작 지점을 맨 앞으로 되돌리기",
   "Back to the player: the music goes on there": "플레이어로 돌아가기: 음악은 거기서 계속됩니다",
   "This setting is already called “%@”. Type another name to rename it.": "이 설정은 이미 “%@”(이)라는 이름이 있습니다. 다른 이름을 입력하면 이름이 바뀝니다.",
-  "This setting is the preset “%@”: it already has a name.": "이 설정은 프리셋 “%@”입니다. 이미 이름이 있습니다."
+  "This setting is the preset “%@”: it already has a name.": "이 설정은 프리셋 “%@”입니다. 이미 이름이 있습니다.",
+  "Stop the music in": "음악을 멈출 때까지",
+  "The music stops in": "음악이 멈출 때까지",
+  "Until %@": "%@까지",
+  "Start the timer": "타이머 시작",
+  "Change the timer": "타이머 변경"
  }
 }

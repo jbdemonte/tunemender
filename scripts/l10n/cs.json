@@ -1432,7 +1432,6 @@
   "Protect from distortion": "Chránit před zkreslením",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Zadrží špičky, které by ekvalizér nebo předzesilovač vyhnaly příliš vysoko.",
   "Sleep timer": "Časovač vypnutí",
-  "Stop the music in %@ minutes": "Zastavit hudbu za %@ minut",
   "At the end of this track": "Na konci této skladby",
   "Cancel the timer": "Zrušit časovač",
   "Stop after this track": "Zastavit po této skladbě",
@@ -1627,6 +1626,11 @@
   "Put the starting point back at the beginning": "Vrátit výchozí bod na začátek",
   "Back to the player: the music goes on there": "Zpět do přehrávače: hudba tam pokračuje",
   "This setting is already called “%@”. Type another name to rename it.": "Toto nastavení se už jmenuje „%@“. Napiš jiný název a přejmenuješ ho.",
-  "This setting is the preset “%@”: it already has a name.": "Toto nastavení je předvolba „%@“: název už má."
+  "This setting is the preset “%@”: it already has a name.": "Toto nastavení je předvolba „%@“: název už má.",
+  "Stop the music in": "Zastavit hudbu za",
+  "The music stops in": "Hudba se zastaví za",
+  "Until %@": "Do %@",
+  "Start the timer": "Spustit časovač",
+  "Change the timer": "Změnit časovač"
  }
 }

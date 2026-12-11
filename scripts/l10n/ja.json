@@ -1339,7 +1339,6 @@
   "Protect from distortion": "歪みを防ぐ",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "イコライザやプリアンプで上がりすぎるピークを抑えます。",
   "Sleep timer": "スリープタイマー",
-  "Stop the music in %@ minutes": "%@ 分後に音楽を止める",
   "At the end of this track": "この曲の終わりに",
   "Cancel the timer": "タイマーを取り消す",
   "Stop after this track": "この曲のあとで止める",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "開始位置を先頭に戻す",
   "Back to the player: the music goes on there": "プレーヤーに戻る：音楽はそのまま続きます",
   "This setting is already called “%@”. Type another name to rename it.": "この設定にはすでに「%@」という名前があります。別の名前を入力すると名前が変わります。",
-  "This setting is the preset “%@”: it already has a name.": "この設定はプリセット「%@」です。すでに名前があります。"
+  "This setting is the preset “%@”: it already has a name.": "この設定はプリセット「%@」です。すでに名前があります。",
+  "Stop the music in": "音楽を止めるまで",
+  "The music stops in": "音楽が止まるまで",
+  "Until %@": "%@ まで",
+  "Start the timer": "タイマーを開始",
+  "Change the timer": "タイマーを変更"
  }
 }

@@ -1432,7 +1432,6 @@
   "Protect from distortion": "Chroń przed zniekształceniami",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Powstrzymuje szczyty, które korektor lub przedwzmacniacz podbiłyby za mocno.",
   "Sleep timer": "Wyłącznik czasowy",
-  "Stop the music in %@ minutes": "Zatrzymaj muzykę za %@ min",
   "At the end of this track": "Na końcu tego utworu",
   "Cancel the timer": "Anuluj wyłącznik",
   "Stop after this track": "Zatrzymaj po tym utworze",
@@ -1627,6 +1626,11 @@
   "Put the starting point back at the beginning": "Przywróć punkt startu na początek",
   "Back to the player: the music goes on there": "Wróć do odtwarzacza: muzyka gra tam dalej",
   "This setting is already called “%@”. Type another name to rename it.": "To ustawienie nazywa się już „%@”. Wpisz inną nazwę, aby je przemianować.",
-  "This setting is the preset “%@”: it already has a name.": "To ustawienie to preset „%@”: ma już nazwę."
+  "This setting is the preset “%@”: it already has a name.": "To ustawienie to preset „%@”: ma już nazwę.",
+  "Stop the music in": "Zatrzymaj muzykę za",
+  "The music stops in": "Muzyka zatrzyma się za",
+  "Until %@": "Do %@",
+  "Start the timer": "Uruchom minutnik",
+  "Change the timer": "Zmień minutnik"
  }
 }

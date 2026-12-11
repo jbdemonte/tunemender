@@ -1432,7 +1432,6 @@
   "Protect from distortion": "Захист від спотворень",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Стримує піки, які еквалайзер або передпідсилювач підняли б надто високо.",
   "Sleep timer": "Таймер сну",
-  "Stop the music in %@ minutes": "Зупинити музику через %@ хв",
   "At the end of this track": "У кінці цього треку",
   "Cancel the timer": "Скасувати таймер",
   "Stop after this track": "Зупинити після цього треку",
@@ -1627,6 +1626,11 @@
   "Put the starting point back at the beginning": "Повернути точку старту на початок",
   "Back to the player: the music goes on there": "Назад до плеєра: музика продовжиться там",
   "This setting is already called “%@”. Type another name to rename it.": "Це налаштування вже називається «%@». Введіть іншу назву, щоб перейменувати його.",
-  "This setting is the preset “%@”: it already has a name.": "Це налаштування — пресет «%@»: воно вже має назву."
+  "This setting is the preset “%@”: it already has a name.": "Це налаштування — пресет «%@»: воно вже має назву.",
+  "Stop the music in": "Зупинити музику через",
+  "The music stops in": "Музика зупиниться через",
+  "Until %@": "До %@",
+  "Start the timer": "Запустити таймер",
+  "Change the timer": "Змінити таймер"
  }
 }

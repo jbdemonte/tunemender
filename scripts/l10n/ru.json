@@ -1432,7 +1432,6 @@
   "Protect from distortion": "Защита от искажений",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Сдерживает пики, которые эквалайзер или предусилитель подняли бы слишком высоко.",
   "Sleep timer": "Таймер сна",
-  "Stop the music in %@ minutes": "Остановить музыку через %@ мин",
   "At the end of this track": "В конце этого трека",
   "Cancel the timer": "Отменить таймер",
   "Stop after this track": "Остановить после этого трека",
@@ -1627,6 +1626,11 @@
   "Put the starting point back at the beginning": "Вернуть точку старта в начало",
   "Back to the player: the music goes on there": "Назад к плееру: музыка продолжится там",
   "This setting is already called “%@”. Type another name to rename it.": "Эта настройка уже называется «%@». Введите другое имя, чтобы переименовать её.",
-  "This setting is the preset “%@”: it already has a name.": "Эта настройка — пресет «%@»: у неё уже есть имя."
+  "This setting is the preset “%@”: it already has a name.": "Эта настройка — пресет «%@»: у неё уже есть имя.",
+  "Stop the music in": "Остановить музыку через",
+  "The music stops in": "Музыка остановится через",
+  "Until %@": "До %@",
+  "Start the timer": "Запустить таймер",
+  "Change the timer": "Изменить таймер"
  }
 }

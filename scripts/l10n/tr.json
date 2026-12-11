@@ -1370,7 +1370,6 @@
   "Protect from distortion": "Bozulmadan koru",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Ekolayzırın ya da ön amfinin fazla yükselteceği tepeleri tutar.",
   "Sleep timer": "Uyku zamanlayıcısı",
-  "Stop the music in %@ minutes": "Müziği %@ dakika sonra durdur",
   "At the end of this track": "Bu parçanın sonunda",
   "Cancel the timer": "Zamanlayıcıyı iptal et",
   "Stop after this track": "Bu parçadan sonra dur",
@@ -1565,6 +1564,11 @@
   "Put the starting point back at the beginning": "Başlangıç noktasını en başa geri al",
   "Back to the player: the music goes on there": "Oynatıcıya dön: müzik orada devam eder",
   "This setting is already called “%@”. Type another name to rename it.": "Bu ayarın adı zaten “%@”. Yeniden adlandırmak için başka bir ad yaz.",
-  "This setting is the preset “%@”: it already has a name.": "Bu ayar “%@” ön ayarıdır: zaten bir adı var."
+  "This setting is the preset “%@”: it already has a name.": "Bu ayar “%@” ön ayarıdır: zaten bir adı var.",
+  "Stop the music in": "Müziği şu süre sonra durdur",
+  "The music stops in": "Müzik şu süre sonra duracak",
+  "Until %@": "%@ saatine kadar",
+  "Start the timer": "Zamanlayıcıyı başlat",
+  "Change the timer": "Zamanlayıcıyı değiştir"
  }
 }

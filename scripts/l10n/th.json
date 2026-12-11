@@ -1339,7 +1339,6 @@
   "Protect from distortion": "ป้องกันเสียงแตก",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "ยั้งยอดเสียงที่อีควอไลเซอร์หรือปรีแอมป์จะดันสูงเกินไป",
   "Sleep timer": "ตั้งเวลาปิด",
-  "Stop the music in %@ minutes": "หยุดเพลงในอีก %@ นาที",
   "At the end of this track": "เมื่อจบแทร็กนี้",
   "Cancel the timer": "ยกเลิกการตั้งเวลา",
   "Stop after this track": "หยุดหลังแทร็กนี้",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "ย้ายจุดเริ่มต้นกลับไปที่ต้นเพลง",
   "Back to the player: the music goes on there": "กลับไปที่เครื่องเล่น: เพลงจะเล่นต่อที่นั่น",
   "This setting is already called “%@”. Type another name to rename it.": "การตั้งค่านี้มีชื่อว่า “%@” อยู่แล้ว พิมพ์ชื่ออื่นเพื่อเปลี่ยนชื่อ",
-  "This setting is the preset “%@”: it already has a name.": "การตั้งค่านี้คือพรีเซ็ต “%@” ซึ่งมีชื่ออยู่แล้ว"
+  "This setting is the preset “%@”: it already has a name.": "การตั้งค่านี้คือพรีเซ็ต “%@” ซึ่งมีชื่ออยู่แล้ว",
+  "Stop the music in": "หยุดเพลงในอีก",
+  "The music stops in": "เพลงจะหยุดในอีก",
+  "Until %@": "จนถึง %@",
+  "Start the timer": "เริ่มตัวจับเวลา",
+  "Change the timer": "เปลี่ยนตัวจับเวลา"
  }
 }

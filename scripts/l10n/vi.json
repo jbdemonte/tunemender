@@ -1339,7 +1339,6 @@
   "Protect from distortion": "Chống méo tiếng",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Giữ lại các đỉnh mà bộ chỉnh âm hoặc tiền khuếch đại đẩy quá mức.",
   "Sleep timer": "Hẹn giờ ngủ",
-  "Stop the music in %@ minutes": "Dừng nhạc sau %@ phút",
   "At the end of this track": "Khi hết bài này",
   "Cancel the timer": "Hủy hẹn giờ",
   "Stop after this track": "Dừng sau bài này",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "Đưa điểm bắt đầu về đầu bài",
   "Back to the player: the music goes on there": "Về trình phát: nhạc tiếp tục ở đó",
   "This setting is already called “%@”. Type another name to rename it.": "Thiết lập này đã có tên “%@”. Gõ tên khác để đổi tên.",
-  "This setting is the preset “%@”: it already has a name.": "Thiết lập này là preset “%@”: nó đã có tên."
+  "This setting is the preset “%@”: it already has a name.": "Thiết lập này là preset “%@”: nó đã có tên.",
+  "Stop the music in": "Dừng nhạc sau",
+  "The music stops in": "Nhạc sẽ dừng sau",
+  "Until %@": "Đến %@",
+  "Start the timer": "Bắt đầu hẹn giờ",
+  "Change the timer": "Đổi hẹn giờ"
  }
 }

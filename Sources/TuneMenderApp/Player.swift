@@ -2341,6 +2341,14 @@ struct SleepButton: View {
                         .environmentObject(player)
                         .focusEffectDisabled()
                 }
+                #if DEBUG
+                // For screen captures while developing: TUNEMENDER_SHOW=sleep.menu opens the popover.
+                .onAppear {
+                    if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"]?.contains("sleep.menu") == true {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { shown = true }
+                    }
+                }
+                #endif
             if showsLabel {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     if let label = player.sleep?.label(at: context.date) {
@@ -2353,45 +2361,189 @@ struct SleepButton: View {
     }
 }
 
-/// What the moon of the player opens: a while from now, the end of this track, or nothing.
+/// What the moon of the player opens: one question, "stop the music in", a slider for the answer,
+/// the end of this track beside it, and what is left once a timer runs.
 struct SleepMenu: View {
     @EnvironmentObject private var player: Player
     @Binding var shown: Bool
+    /// The duration last started, offered again the next time.
+    @AppStorage("sleepMinutes") private var kept = 30
+    /// Where the listener has put the slider since the popover opened; nil while untouched.
+    @State private var picked: Int?
 
     private func choose(_ choice: SleepChoice?) {
         player.setSleep(choice)
         shown = false
     }
 
-    private func row(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).opacity(checked ? 1 : 0)
-                Text(title)
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 28)
-            .padding(.horizontal, 8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+    /// "45 min", "1 h", "1 h 30".
+    static func text(minutes: Int) -> String {
+        if minutes < 60 { return L("%@ min", "\(minutes)") }
+        return minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(String(format: "%02d", minutes % 60))"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
-                row(L("Stop the music in %@ minutes", "\(minutes)"),
-                    checked: player.sleep?.choice == .minutes(minutes)) { choose(.minutes(minutes)) }
+        // Once a second: what is left, and the hour the music stops at. Nothing else moves.
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            content(at: context.date)
+        }
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    @ViewBuilder private func content(at now: Date) -> some View {
+        let left = player.sleep?.remaining(at: now)
+        // A timer runs and the slider was not touched: the popover reads what is left.
+        let counting = picked == nil ? left : nil
+        let minutes = picked ?? min(max(kept, SleepSlider.step), SleepSlider.most)
+        let end = counting.map { now.addingTimeInterval($0) } ?? now.addingTimeInterval(Double(minutes) * 60)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(counting == nil ? L("Stop the music in") : L("The music stops in"))
+                    .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(counting.map { Self.left($0) } ?? Self.text(minutes: minutes))
+                        .font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(counting == nil ? Color.primary : Color.brand)
+                    Spacer(minLength: 0)
+                    Text(L("Until %@", end.formatted(date: .omitted, time: .shortened)))
+                        .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+            }
+            SleepSlider(minutes: counting.map { $0 / 60 } ?? Double(minutes)) { picked = $0 }
+            if counting == nil {
+                Button {
+                    kept = minutes
+                    choose(.minutes(minutes))
+                } label: {
+                    Text(left == nil ? L("Start the timer") : L("Change the timer")).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.pill(.primary))
             }
             Divider()
-            row(L("At the end of this track"), checked: player.stopsAfterTrack) { choose(.endOfTrack) }
-            if player.sleep != nil || player.stopsAfterTrack {
-                Divider()
-                row(L("Cancel the timer"), checked: false) { choose(nil) }
+            VStack(spacing: 6) {
+                SleepRow(title: L("At the end of this track"), icon: "forward.end", selected: player.stopsAfterTrack) {
+                    choose(.endOfTrack)
+                }
+                if player.sleep != nil || player.stopsAfterTrack {
+                    SleepRow(title: L("Cancel the timer"), icon: "xmark", selected: false) { choose(nil) }
+                }
             }
         }
-        .padding(6)
-        .frame(width: 260)
+    }
+
+    /// What is left of a running timer: "1 h 12", "29 min", "45 s", counted as the button counts it.
+    private static func left(_ seconds: TimeInterval) -> String {
+        let whole = Int(seconds.rounded(.down))
+        return whole >= 60 ? text(minutes: whole / 60) : "\(whole) s"
+    }
+}
+
+/// One wide row of the sleep popover, in teal when it is what runs.
+private struct SleepRow: View {
+    let title: String
+    let icon: String
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold)).frame(width: 18)
+                Text(title).font(.body.weight(selected ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+                if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? Color.brand : Color.primary.opacity(hovered ? 0.15 : 0.08),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { hovered = $0 }
+    }
+}
+
+/// The duration of the sleep timer, by hand: five minutes at a time, up to two hours. Dragging
+/// only chooses; the timer starts with the button under it.
+private struct SleepSlider: View {
+    static let step = 5
+    static let most = 120
+    /// The room kept at each end, so that the handle and the words of the scale stay inside.
+    private static let inset: CGFloat = 14
+    private static let marks = [30, 60, 90, 120]
+
+    /// Where the handle is: the duration chosen, or what is left of the timer that runs.
+    let minutes: Double
+    let change: (Int) -> Void
+    @State private var dragging = false
+    @State private var hovered = false
+
+    private static func snapped(_ x: CGFloat, width: CGFloat) -> Int {
+        let span = max(width - 2 * inset, 1)
+        let raw = Double((x - inset) / span) * Double(most)
+        let stepped = Int((raw / Double(step)).rounded()) * step
+        return min(max(stepped, step), most)
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let span = max(width - 2 * Self.inset, 1)
+            let x = Self.inset + span * CGFloat(min(max(minutes, 0), Double(Self.most)) / Double(Self.most))
+            let side: CGFloat = dragging ? 22 : 18
+            ZStack(alignment: .topLeading) {
+                Capsule().fill(Color.primary.opacity(hovered || dragging ? 0.16 : 0.11))
+                    .frame(width: span, height: 6)
+                    .position(x: width / 2, y: 14)
+                Capsule().fill(Color.brand)
+                    .frame(width: max(x - Self.inset, 0), height: 6)
+                    .position(x: (Self.inset + x) / 2, y: 14)
+                ForEach(Self.marks, id: \.self) { mark in
+                    let at = Self.inset + span * CGFloat(mark) / CGFloat(Self.most)
+                    Rectangle().fill(Color.primary.opacity(0.28))
+                        .frame(width: 1, height: 5)
+                        .position(x: at, y: 27)
+                    Text(SleepMenu.text(minutes: mark))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .lineLimit(1).fixedSize()
+                        .position(x: min(at, width - 12), y: 40)
+                }
+                Circle().fill(Color.brand)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.95), lineWidth: 2))
+                    .frame(width: side, height: side)
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    .position(x: x, y: 14)
+            }
+            .frame(width: width, height: 48, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        dragging = true
+                        change(Self.snapped(drag.location.x, width: width))
+                    }
+                    .onEnded { _ in dragging = false }
+            )
+        }
+        .frame(height: 48)
+        .onHover { hovered = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Stop the music in"))
+        .accessibilityValue(SleepMenu.text(minutes: Int(minutes.rounded())))
+        .accessibilityAdjustableAction { direction in
+            let now = Int((minutes / Double(Self.step)).rounded()) * Self.step
+            switch direction {
+            case .increment: change(min(now + Self.step, Self.most))
+            case .decrement: change(max(now - Self.step, Self.step))
+            @unknown default: break
+            }
+        }
     }
 }
 

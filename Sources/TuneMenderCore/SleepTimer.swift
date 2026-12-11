@@ -2,7 +2,7 @@ import Foundation
 
 /// Stops the music later: after a while, or at the end of what plays.
 public enum SleepChoice: Equatable, Sendable {
-    /// 15, 30, 45, 60, 90.
+    /// Any number of minutes; the popover offers 5 to 120, five at a time.
     case minutes(Int)
     case endOfTrack
     /// Nothing to do but say so: the queue stops by itself.

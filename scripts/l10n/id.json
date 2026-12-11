@@ -1339,7 +1339,6 @@
   "Protect from distortion": "Lindungi dari distorsi",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Menahan puncak yang akan didorong terlalu jauh oleh ekualiser atau preamp.",
   "Sleep timer": "Timer tidur",
-  "Stop the music in %@ minutes": "Hentikan musik dalam %@ menit",
   "At the end of this track": "Di akhir lagu ini",
   "Cancel the timer": "Batalkan timer",
   "Stop after this track": "Berhenti setelah lagu ini",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "Kembalikan titik awal ke permulaan",
   "Back to the player: the music goes on there": "Kembali ke pemutar: musik berlanjut di sana",
   "This setting is already called “%@”. Type another name to rename it.": "Setelan ini sudah bernama “%@”. Ketik nama lain untuk mengganti namanya.",
-  "This setting is the preset “%@”: it already has a name.": "Setelan ini adalah preset “%@”: sudah punya nama."
+  "This setting is the preset “%@”: it already has a name.": "Setelan ini adalah preset “%@”: sudah punya nama.",
+  "Stop the music in": "Hentikan musik dalam",
+  "The music stops in": "Musik berhenti dalam",
+  "Until %@": "Sampai %@",
+  "Start the timer": "Mulai timer",
+  "Change the timer": "Ubah timer"
  }
 }

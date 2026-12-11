@@ -984,6 +984,14 @@ struct FlyingPlayerView: View {
                     SleepMenu(shown: $sleepMenu)
                         .environmentObject(player)
                 }.focusEffectDisabled() }
+                #if DEBUG
+                // For screen captures while developing: TUNEMENDER_SHOW=sleep.menu opens the popover.
+                .onAppear {
+                    if ProcessInfo.processInfo.environment["TUNEMENDER_SHOW"]?.contains("sleep.menu") == true {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { sleepMenu = true }
+                    }
+                }
+                #endif
                 // The words of the track, in the same panel as in the bar and the large player.
                 FlyingTitleButton(icon: "quote.bubble",
                                   help: player.lyrics == nil ? L("No lyrics in this file") : L("Lyrics"),

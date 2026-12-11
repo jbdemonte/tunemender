@@ -1339,7 +1339,6 @@
   "Protect from distortion": "防止失真",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "压住均衡器或前级放大推得过高的峰值。",
   "Sleep timer": "睡眠定时",
-  "Stop the music in %@ minutes": "%@ 分钟后停止音乐",
   "At the end of this track": "在这首曲目结束时",
   "Cancel the timer": "取消定时",
   "Stop after this track": "播完这首后停止",
@@ -1534,6 +1533,11 @@
   "Put the starting point back at the beginning": "将起始点放回开头",
   "Back to the player: the music goes on there": "返回播放器：音乐在那里继续播放",
   "This setting is already called “%@”. Type another name to rename it.": "此设置已命名为“%@”。输入其他名称即可重命名。",
-  "This setting is the preset “%@”: it already has a name.": "此设置就是预设“%@”：它已有名称。"
+  "This setting is the preset “%@”: it already has a name.": "此设置就是预设“%@”：它已有名称。",
+  "Stop the music in": "在此时间后停止音乐",
+  "The music stops in": "音乐将在此时间后停止",
+  "Until %@": "直到 %@",
+  "Start the timer": "启动定时器",
+  "Change the timer": "更改定时器"
  }
 }

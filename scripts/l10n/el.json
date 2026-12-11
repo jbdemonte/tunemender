@@ -1370,7 +1370,6 @@
   "Protect from distortion": "Προστασία από παραμόρφωση",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Συγκρατεί τις κορυφές που ο ισοσταθμιστής ή ο προενισχυτής θα έσπρωχναν υπερβολικά.",
   "Sleep timer": "Χρονοδιακόπτης ύπνου",
-  "Stop the music in %@ minutes": "Διακοπή της μουσικής σε %@ λεπτά",
   "At the end of this track": "Στο τέλος αυτού του κομματιού",
   "Cancel the timer": "Ακύρωση του χρονοδιακόπτη",
   "Stop after this track": "Διακοπή μετά από αυτό το κομμάτι",
@@ -1565,6 +1564,11 @@
   "Put the starting point back at the beginning": "Επαναφορά του σημείου εκκίνησης στην αρχή",
   "Back to the player: the music goes on there": "Πίσω στο πρόγραμμα αναπαραγωγής: η μουσική συνεχίζει εκεί",
   "This setting is already called “%@”. Type another name to rename it.": "Αυτή η ρύθμιση λέγεται ήδη «%@». Γράψτε άλλο όνομα για να τη μετονομάσετε.",
-  "This setting is the preset “%@”: it already has a name.": "Αυτή η ρύθμιση είναι η προεπιλογή «%@»: έχει ήδη όνομα."
+  "This setting is the preset “%@”: it already has a name.": "Αυτή η ρύθμιση είναι η προεπιλογή «%@»: έχει ήδη όνομα.",
+  "Stop the music in": "Διακοπή της μουσικής σε",
+  "The music stops in": "Η μουσική σταματά σε",
+  "Until %@": "Έως τις %@",
+  "Start the timer": "Έναρξη χρονοδιακόπτη",
+  "Change the timer": "Αλλαγή χρονοδιακόπτη"
  }
 }

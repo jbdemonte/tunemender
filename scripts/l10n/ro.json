@@ -1401,7 +1401,6 @@
   "Protect from distortion": "Protejează de distorsiuni",
   "Holds back the peaks that the equaliser or the preamp would push too far.": "Reține vârfurile pe care egalizatorul sau preamplificatorul le-ar împinge prea departe.",
   "Sleep timer": "Temporizator de somn",
-  "Stop the music in %@ minutes": "Oprește muzica în %@ minute",
   "At the end of this track": "La sfârșitul acestei piese",
   "Cancel the timer": "Anulează temporizatorul",
   "Stop after this track": "Oprește după această piesă",
@@ -1596,6 +1595,11 @@
   "Put the starting point back at the beginning": "Pune punctul de pornire înapoi la început",
   "Back to the player: the music goes on there": "Înapoi la player: muzica continuă acolo",
   "This setting is already called “%@”. Type another name to rename it.": "Acest reglaj se numește deja „%@”. Scrie alt nume ca să îl redenumești.",
-  "This setting is the preset “%@”: it already has a name.": "Acest reglaj este presetarea „%@”: are deja un nume."
+  "This setting is the preset “%@”: it already has a name.": "Acest reglaj este presetarea „%@”: are deja un nume.",
+  "Stop the music in": "Oprește muzica în",
+  "The music stops in": "Muzica se oprește în",
+  "Until %@": "Până la %@",
+  "Start the timer": "Pornește temporizatorul",
+  "Change the timer": "Schimbă temporizatorul"
  }
 }
