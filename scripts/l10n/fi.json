@@ -978,7 +978,6 @@
   "Sound": "Ääni",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Käynnistä kappale ja avaa sitten paneeli näytölle: se näyttää kohtauksen eikä mitään muuta.",
-  "Stop both decks": "Pysäytä molemmat dekit",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Poistaa jyrinän äänen alta",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "Kopin koko",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Siirtää kopin ja sen alla olevan välistä rajaa: dekit, mikseri ja aaltomuodot kasvavat tai pienenevät yhdessä.",
   "Drag up or down. Double-click to come back to the usual size.": "Vedä ylös tai alas. Kaksoisnapsauta palataksesi tavalliseen kokoon.",
-  "Put the starting point back at the beginning": "Palauta aloituskohta alkuun"
+  "Put the starting point back at the beginning": "Palauta aloituskohta alkuun",
+  "Back to the player: the music goes on there": "Takaisin soittimeen: musiikki jatkuu siellä",
+  "This setting is already called “%@”. Type another name to rename it.": "Tämän asetuksen nimi on jo ”%@”. Kirjoita toinen nimi nimetäksesi sen uudelleen.",
+  "This setting is the preset “%@”: it already has a name.": "Tämä asetus on esiasetus ”%@”: sillä on jo nimi."
  }
 }

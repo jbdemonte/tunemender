@@ -947,7 +947,6 @@
   "Sound": "声音",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "先播放一首曲目，再在屏幕上打开面板：它只显示场景。",
-  "Stop both decks": "停止两台碟机",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "去除人声下方的低频隆隆声",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "调音台的大小",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "移动调音台与下方内容之间的分界线：唱盘、混音器和波形一起变大或变小。",
   "Drag up or down. Double-click to come back to the usual size.": "上下拖动。双击恢复常用大小。",
-  "Put the starting point back at the beginning": "将起始点放回开头"
+  "Put the starting point back at the beginning": "将起始点放回开头",
+  "Back to the player: the music goes on there": "返回播放器：音乐在那里继续播放",
+  "This setting is already called “%@”. Type another name to rename it.": "此设置已命名为“%@”。输入其他名称即可重命名。",
+  "This setting is the preset “%@”: it already has a name.": "此设置就是预设“%@”：它已有名称。"
  }
 }

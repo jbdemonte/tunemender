@@ -999,7 +999,7 @@ struct FlyingPlayerView: View {
                 }.focusEffectDisabled() }
                 .onChange(of: player.current?.id) { _, _ in if lyricsMenu { lyricsMenu = false } }
                 // The same menu as the button of the bar: the only way to it once the player floats.
-                FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization")) { sceneMenu = true }
+                FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization"), tint: sceneMenu ? .brand : .secondary) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
                     .disabled(model.isBusy || controller.isBlocked)
                     .popover(isPresented: $sceneMenu, arrowEdge: .bottom) { Group {
@@ -1007,12 +1007,13 @@ struct FlyingPlayerView: View {
                     }.focusEffectDisabled() }
                 FlyingTitleButton(icon: "slider.vertical.3",
                                   help: visual.flyingEqualiser == .hidden ? L("Show the equaliser") : L("Hide the equaliser"),
-                                  tint: player.heardEqualiser.enabled || !player.shaping.isNeutral ? .brand : .secondary) {
+                                  tint: visual.flyingEqualiser == .hidden ? .secondary : .brand) {
                     controller.toggleEqualiser()
                 }
                 .disabled(controller.isBlocked)
                 FlyingTitleButton(icon: "list.bullet",
-                                  help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue")) {
+                                  help: visual.flyingQueue == .hidden ? L("Expand the queue") : L("Collapse the queue"),
+                                  tint: visual.flyingQueue == .hidden ? .secondary : .brand) {
                     controller.toggleQueue()
                 }
                 .disabled(controller.isBlocked)
@@ -1373,16 +1374,20 @@ private struct FlyingTitleButton: View {
     var tint: Color = .secondary
     let action: () -> Void
     @Environment(\.isEnabled) private var enabled
+    @State private var over = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
+                // Under the pointer a grey button comes forward; a lit one keeps its colour.
+                .foregroundStyle(over && enabled && tint == .secondary ? Color.primary : tint.opacity(enabled ? 1 : 0.3))
                 .frame(width: side, height: 24)
+                .background { if over, enabled { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.12)) } }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { over = $0 }
         .help(help)
         .accessibilityLabel(help)
     }

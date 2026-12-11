@@ -580,7 +580,7 @@ struct BoothBar: View {
                             Button { booth.open() } label: { Label(L("Open the booth"), systemImage: "dial.medium.fill").lineLimit(1).fixedSize() }
                                 .buttonStyle(.pill(.primary))
                                 .disabled(AppModel.current?.isBusy == true)
-                            PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Stop both decks")) { booth.decks.forEach { $0.pause() } }
+                            PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Back to the player: the music goes on there")) { booth.backToPlayer() }
                         }
                         LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5).padding(.trailing, 10)
                     }

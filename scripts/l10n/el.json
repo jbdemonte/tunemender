@@ -978,7 +978,6 @@
   "Sound": "Ήχος",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Ξεκινήστε ένα κομμάτι και ανοίξτε ένα πλαίσιο σε μια οθόνη: δείχνει τη σκηνή και τίποτε άλλο.",
-  "Stop both decks": "Διακοπή και των δύο deck",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Αφαιρεί το μπουμ κάτω από τη φωνή",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "Μέγεθος της κονσόλας",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Μετακινεί το όριο ανάμεσα στην κονσόλα και ό,τι βρίσκεται από κάτω: τα deck, ο μίκτης και οι κυματομορφές μεγαλώνουν ή μικραίνουν μαζί.",
   "Drag up or down. Double-click to come back to the usual size.": "Σύρετε πάνω ή κάτω. Διπλό κλικ για επιστροφή στο συνηθισμένο μέγεθος.",
-  "Put the starting point back at the beginning": "Επαναφορά του σημείου εκκίνησης στην αρχή"
+  "Put the starting point back at the beginning": "Επαναφορά του σημείου εκκίνησης στην αρχή",
+  "Back to the player: the music goes on there": "Πίσω στο πρόγραμμα αναπαραγωγής: η μουσική συνεχίζει εκεί",
+  "This setting is already called “%@”. Type another name to rename it.": "Αυτή η ρύθμιση λέγεται ήδη «%@». Γράψτε άλλο όνομα για να τη μετονομάσετε.",
+  "This setting is the preset “%@”: it already has a name.": "Αυτή η ρύθμιση είναι η προεπιλογή «%@»: έχει ήδη όνομα."
  }
 }

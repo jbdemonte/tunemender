@@ -49,6 +49,16 @@ public struct EqualiserPresets: Codable, Equatable, Sendable {
         return saved
     }
 
+    /// Gives a saved curve another name. False when the name is empty or already that of another curve.
+    @discardableResult
+    public mutating func rename(_ id: UUID, to name: String) -> Bool {
+        guard let cleaned = Self.cleaned(name), let index = all.firstIndex(where: { $0.id == id }) else { return false }
+        guard !all.contains(where: { $0.id != id && Self.sameName($0.name, cleaned) }) else { return false }
+        all[index].name = cleaned
+        sort()
+        return true
+    }
+
     public mutating func delete(_ id: UUID) {
         all.removeAll { $0.id == id }
     }

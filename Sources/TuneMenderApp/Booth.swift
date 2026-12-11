@@ -1889,6 +1889,16 @@ final class Booth: ObservableObject, LiveSound {
         decks[0].load(at: 0)
     }
 
+    /// The booth is left for the player: what the room hears goes on there, and the decks stop when it starts.
+    func backToPlayer() {
+        let deck = live
+        guard let player = model?.player, let track = deck.track else { decks.forEach { $0.pause() }; return }
+        let playing = deck.playing
+        player.takeOver(track, playing: playing) { [weak deck] in deck?.status.position ?? 0 }
+        // A track the player cannot take, or a deck in pause: the decks are stopped here.
+        if !playing || player.current?.url.path != track.path { decks.forEach { $0.pause() } }
+    }
+
     var live: BoothDeck {
         // The same reading of the mixer as the transitions: the only deck that plays, or of two the one the room
         // hears most, by the curve of the crossfader and the way of each to the room.

@@ -947,7 +947,6 @@
   "Sound": "เสียง",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "เริ่มเล่นเพลง แล้วเปิดแผงบนหน้าจอ: แผงจะแสดงแค่ฉากเท่านั้น",
-  "Stop both decks": "หยุดทั้งสองเด็ค",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "ตัดเสียงอู้ใต้เสียงพูดออก",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "ขนาดของบูธ",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "เลื่อนเส้นแบ่งระหว่างบูธกับสิ่งที่อยู่ด้านล่าง: เด็ค มิกเซอร์ และรูปคลื่นจะใหญ่ขึ้นหรือเล็กลงพร้อมกัน",
   "Drag up or down. Double-click to come back to the usual size.": "ลากขึ้นหรือลง ดับเบิลคลิกเพื่อกลับสู่ขนาดปกติ",
-  "Put the starting point back at the beginning": "ย้ายจุดเริ่มต้นกลับไปที่ต้นเพลง"
+  "Put the starting point back at the beginning": "ย้ายจุดเริ่มต้นกลับไปที่ต้นเพลง",
+  "Back to the player: the music goes on there": "กลับไปที่เครื่องเล่น: เพลงจะเล่นต่อที่นั่น",
+  "This setting is already called “%@”. Type another name to rename it.": "การตั้งค่านี้มีชื่อว่า “%@” อยู่แล้ว พิมพ์ชื่ออื่นเพื่อเปลี่ยนชื่อ",
+  "This setting is the preset “%@”: it already has a name.": "การตั้งค่านี้คือพรีเซ็ต “%@” ซึ่งมีชื่ออยู่แล้ว"
  }
 }

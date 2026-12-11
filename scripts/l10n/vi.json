@@ -947,7 +947,6 @@
   "Sound": "Âm thanh",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Bắt đầu một bài, rồi mở một bảng trên màn hình: bảng chỉ hiển thị cảnh.",
-  "Stop both decks": "Dừng cả hai deck",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Lấy tempo của deck kia và bám theo nhịp của nó",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "Kích cỡ bàn mix",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Di chuyển ranh giới giữa bàn mix và phần bên dưới: các deck, mixer và dạng sóng cùng lớn lên hoặc nhỏ lại.",
   "Drag up or down. Double-click to come back to the usual size.": "Kéo lên hoặc xuống. Bấm đúp để trở về kích cỡ thường dùng.",
-  "Put the starting point back at the beginning": "Đưa điểm bắt đầu về đầu bài"
+  "Put the starting point back at the beginning": "Đưa điểm bắt đầu về đầu bài",
+  "Back to the player: the music goes on there": "Về trình phát: nhạc tiếp tục ở đó",
+  "This setting is already called “%@”. Type another name to rename it.": "Thiết lập này đã có tên “%@”. Gõ tên khác để đổi tên.",
+  "This setting is the preset “%@”: it already has a name.": "Thiết lập này là preset “%@”: nó đã có tên."
  }
 }

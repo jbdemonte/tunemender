@@ -978,7 +978,6 @@
   "Sound": "Lyd",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Start et nummer, og åbn derefter et panel på en skærm: det viser scenen og intet andet.",
-  "Stop both decks": "Stop begge dæk",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Fjerner rumlen under stemmen",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "Kabinens størrelse",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Flytter grænsen mellem kabinen og det, der ligger under: deckene, mixeren og bølgeformerne vokser eller skrumper sammen.",
   "Drag up or down. Double-click to come back to the usual size.": "Træk op eller ned. Dobbeltklik for at vende tilbage til den sædvanlige størrelse.",
-  "Put the starting point back at the beginning": "Sæt startpunktet tilbage til begyndelsen"
+  "Put the starting point back at the beginning": "Sæt startpunktet tilbage til begyndelsen",
+  "Back to the player: the music goes on there": "Tilbage til afspilleren: musikken fortsætter dér",
+  "This setting is already called “%@”. Type another name to rename it.": "Denne indstilling hedder allerede “%@”. Skriv et andet navn for at omdøbe den.",
+  "This setting is the preset “%@”: it already has a name.": "Denne indstilling er forindstillingen “%@”: den har allerede et navn."
  }
 }

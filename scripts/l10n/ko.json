@@ -947,7 +947,6 @@
   "Sound": "사운드",
   "Spin": "스핀",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "트랙을 재생한 다음 화면에 패널을 여세요. 장면만 표시됩니다.",
-  "Stop both decks": "두 덱 모두 정지",
   "Sweep": "스윕",
   "Sync": "싱크",
   "Takes the rumble out from under the voice": "목소리 아래의 웅웅거림을 없앱니다",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "부스 크기",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "부스와 그 아래 영역의 경계를 옮깁니다. 덱, 믹서, 파형이 함께 커지거나 작아집니다.",
   "Drag up or down. Double-click to come back to the usual size.": "위아래로 끄세요. 더블클릭하면 평소 크기로 돌아갑니다.",
-  "Put the starting point back at the beginning": "시작 지점을 맨 앞으로 되돌리기"
+  "Put the starting point back at the beginning": "시작 지점을 맨 앞으로 되돌리기",
+  "Back to the player: the music goes on there": "플레이어로 돌아가기: 음악은 거기서 계속됩니다",
+  "This setting is already called “%@”. Type another name to rename it.": "이 설정은 이미 “%@”(이)라는 이름이 있습니다. 다른 이름을 입력하면 이름이 바뀝니다.",
+  "This setting is the preset “%@”: it already has a name.": "이 설정은 프리셋 “%@”입니다. 이미 이름이 있습니다."
  }
 }

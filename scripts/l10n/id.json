@@ -947,7 +947,6 @@
   "Sound": "Suara",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Mulai satu lagu, lalu buka panel di layar: panel hanya menampilkan adegan.",
-  "Stop both decks": "Hentikan kedua deck",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Menghilangkan gemuruh di bawah suara",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "Ukuran booth",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Memindahkan batas antara booth dan yang ada di bawahnya: deck, mixer, dan gelombang membesar atau mengecil bersama.",
   "Drag up or down. Double-click to come back to the usual size.": "Seret ke atas atau bawah. Klik dua kali untuk kembali ke ukuran biasa.",
-  "Put the starting point back at the beginning": "Kembalikan titik awal ke permulaan"
+  "Put the starting point back at the beginning": "Kembalikan titik awal ke permulaan",
+  "Back to the player: the music goes on there": "Kembali ke pemutar: musik berlanjut di sana",
+  "This setting is already called “%@”. Type another name to rename it.": "Setelan ini sudah bernama “%@”. Ketik nama lain untuk mengganti namanya.",
+  "This setting is the preset “%@”: it already has a name.": "Setelan ini adalah preset “%@”: sudah punya nama."
  }
 }

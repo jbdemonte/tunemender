@@ -1040,7 +1040,6 @@
   "Sound": "Звук",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Запустіть трек, потім відкрийте панель на екрані: вона показує лише сцену.",
-  "Stop both decks": "Зупинити обидві деки",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Прибирає гуркіт з-під голосу",
@@ -1625,6 +1624,9 @@
   "Size of the booth": "Розмір пульта",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Зсуває межу між пультом і тим, що під ним: деки, мікшер і хвилі збільшуються або зменшуються разом.",
   "Drag up or down. Double-click to come back to the usual size.": "Тягніть угору або вниз. Подвійний клік повертає звичайний розмір.",
-  "Put the starting point back at the beginning": "Повернути точку старту на початок"
+  "Put the starting point back at the beginning": "Повернути точку старту на початок",
+  "Back to the player: the music goes on there": "Назад до плеєра: музика продовжиться там",
+  "This setting is already called “%@”. Type another name to rename it.": "Це налаштування вже називається «%@». Введіть іншу назву, щоб перейменувати його.",
+  "This setting is the preset “%@”: it already has a name.": "Це налаштування — пресет «%@»: воно вже має назву."
  }
 }

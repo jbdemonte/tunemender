@@ -1009,7 +1009,6 @@
   "Sound": "Sunet",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Pornește o piesă, apoi deschide un panou pe un ecran: arată scena și nimic altceva.",
-  "Stop both decks": "Oprește ambele deckuri",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Elimină bubuitul de sub voce",
@@ -1594,6 +1593,9 @@
   "Size of the booth": "Mărimea cabinei",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Mută linia dintre cabină și ce se află dedesubt: deck-urile, mixerul și formele de undă cresc sau se micșorează împreună.",
   "Drag up or down. Double-click to come back to the usual size.": "Trage în sus sau în jos. Dublu clic pentru a reveni la mărimea obișnuită.",
-  "Put the starting point back at the beginning": "Pune punctul de pornire înapoi la început"
+  "Put the starting point back at the beginning": "Pune punctul de pornire înapoi la început",
+  "Back to the player: the music goes on there": "Înapoi la player: muzica continuă acolo",
+  "This setting is already called “%@”. Type another name to rename it.": "Acest reglaj se numește deja „%@”. Scrie alt nume ca să îl redenumești.",
+  "This setting is the preset “%@”: it already has a name.": "Acest reglaj este presetarea „%@”: are deja un nume."
  }
 }

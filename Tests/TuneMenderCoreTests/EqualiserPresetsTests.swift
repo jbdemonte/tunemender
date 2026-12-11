@@ -24,6 +24,20 @@ final class EqualiserPresetsTests: XCTestCase {
         XCTAssertEqual(presets.all[0].gains, [3, 2, 1, 0, 0, 0, 0, 0, 0, 0])
     }
 
+    func testRenameKeepsTheCurveAndRefusesANameAlreadyTaken() {
+        var presets = EqualiserPresets()
+        let first = presets.save("Evening", gains: Array(repeating: 2, count: 10))!
+        _ = presets.save("Morning", gains: Array(repeating: -2, count: 10))
+        XCTAssertFalse(presets.rename(first.id, to: "MORNING"))
+        XCTAssertFalse(presets.rename(first.id, to: "   "))
+        XCTAssertTrue(presets.rename(first.id, to: " Night "))
+        XCTAssertEqual(presets.all.map(\.name), ["Morning", "Night"])
+        XCTAssertEqual(presets.saved(named: "night")?.gains, first.gains)
+        // Its own name in another spelling is a rename too.
+        XCTAssertTrue(presets.rename(first.id, to: "NIGHT"))
+        XCTAssertEqual(presets.saved(named: "night")?.name, "NIGHT")
+    }
+
     func testAnEmptyNameIsRefused() {
         var presets = EqualiserPresets()
         XCTAssertNil(presets.save("", gains: [1]))

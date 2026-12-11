@@ -758,6 +758,8 @@ struct EqualiserPresetButton: View {
         .popover(isPresented: $shown, arrowEdge: .bottom) {
             EqualiserPresetsPopover(player: player)
                 .environmentObject(visual)
+                // Over the modules of the detached player, whichever was shown last.
+                .background(WindowOnTop())
         }
         .onChange(of: enabled) { _, enabled in
             if !enabled { shown = false }
@@ -783,7 +785,22 @@ private struct EqualiserPresetsPopover: View {
     private var cleaned: String? { EqualiserPresets.cleaned(name) }
     private var existing: EqualiserPresets.Saved? { cleaned.flatMap { player.equaliserPresets.saved(named: $0) } }
     private var full: Bool { cleaned != nil && existing == nil && player.equaliserPresets.all.count >= EqualiserPresets.countLimit }
-    private var canSave: Bool { cleaned != nil && !full }
+    /// The curve being heard, when it is already one of the listener's own: saving it again renames it.
+    private var mine: EqualiserPresets.Saved? {
+        player.heardEqualiser.preset == nil ? player.equaliserPresets.matching(player.heardEqualiser.gains).first : nil
+    }
+    /// The name the curve being heard already has, its own or that of a preset of origin.
+    private var named: String? { player.heardEqualiser.preset?.title ?? mine?.name }
+    /// The saved curve the name typed would rename.
+    private var renamed: EqualiserPresets.Saved? { cleaned == nil ? nil : mine }
+    private var canSave: Bool {
+        guard cleaned != nil else { return false }
+        // A preset of origin keeps its name; one of the listener's takes any name no other has.
+        if player.heardEqualiser.preset != nil { return false }
+        if let mine { return existing == nil || existing?.id == mine.id }
+        return !full
+    }
+    @State private var deleting: UUID?
 
     var body: some View {
         let preset = player.heardEqualiser.preset
@@ -797,26 +814,17 @@ private struct EqualiserPresetsPopover: View {
             }
             if !saved.isEmpty {
                 Divider()
-                let rows = VStack(spacing: 6) {
+                let rows = LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     ForEach(saved) { item in
-                        HStack(spacing: 6) {
-                            PresetTile(title: item.name, selected: currentSaved?.id == item.id) { choose(item.gains) }
-                            Button { player.deleteEqualiserPreset(item.id) } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 32, height: 32)
-                                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .help(L("Delete “%@”", item.name))
-                            .accessibilityLabel(L("Delete “%@”", item.name))
-                        }
+                        SavedPresetTile(title: item.name, selected: currentSaved?.id == item.id, asking: deleting == item.id,
+                                        choose: { deleting = nil; choose(item.gains) },
+                                        ask: { deleting = item.id },
+                                        cancel: { deleting = nil },
+                                        delete: { deleting = nil; player.deleteEqualiserPreset(item.id) })
                     }
                 }
                 // A long list scrolls instead of leaving the screen.
-                if saved.count > 5 { ScrollView { rows }.frame(height: 184) } else { rows }
+                if saved.count > 10 { ScrollView { rows }.frame(height: 184) } else { rows }
             }
             Divider()
             HStack(spacing: 8) {
@@ -829,10 +837,17 @@ private struct EqualiserPresetsPopover: View {
                         }
                     }
                     .accessibilityLabel(L("Name of the preset"))
-                Button(existing == nil ? L("Save") : L("Replace")) { save() }
+                Button(renamed != nil ? L("Rename") : existing == nil ? L("Save") : L("Replace")) { save() }
                     .buttonStyle(.pill(.primary))
                     .fixedSize()
                     .disabled(!canSave)
+            }
+            if let named, cleaned != nil {
+                // One curve, one name: saved again under another, only the first would ever light up.
+                Text(preset == nil ? L("This setting is already called “%@”. Type another name to rename it.", named)
+                                                     : L("This setting is the preset “%@”: it already has a name.", named))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if full {
                 Text(L("There are already %@ presets. Delete one first.", "50"))
@@ -857,7 +872,9 @@ private struct EqualiserPresetsPopover: View {
 
     private func save() {
         guard canSave, let cleaned = self.cleaned else { return }
-        if player.saveEqualiserPreset(named: cleaned) { name = "" }
+        if let mine {
+            if player.renameEqualiserPreset(mine.id, to: cleaned) { name = "" }
+        } else if player.saveEqualiserPreset(named: cleaned) { name = "" }
     }
 }
 
@@ -885,4 +902,73 @@ private struct PresetTile: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .onHover { hovered = $0 }
     }
+}
+
+/// One of the listener's own presets: the same tile as the others, with a bin that shows under the
+/// pointer, and a question before the preset is gone.
+private struct SavedPresetTile: View {
+    let title: String
+    let selected: Bool
+    let asking: Bool
+    let choose: () -> Void
+    let ask: () -> Void
+    let cancel: () -> Void
+    let delete: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        if asking {
+            HStack(spacing: 4) {
+                Button(action: delete) {
+                    Label(L("Delete"), systemImage: "trash")
+                        .font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .foregroundStyle(.white)
+                        .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("Delete “%@”", title))
+                .accessibilityLabel(L("Delete “%@”", title))
+                Button(action: cancel) {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                        .frame(width: 32, height: 32)
+                        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("Cancel"))
+                .accessibilityLabel(L("Cancel"))
+            }
+        } else {
+            PresetTile(title: title, selected: selected, action: choose)
+                .overlay(alignment: .trailing) {
+                    if hovered {
+                        Button(action: ask) {
+                            Image(systemName: "trash").font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(selected ? Color.white : Color.secondary)
+                                .frame(width: 30, height: 32)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(L("Delete “%@”", title))
+                        .accessibilityLabel(L("Delete “%@”", title))
+                    }
+                }
+                .onHover { hovered = $0 }
+        }
+    }
+}
+
+/// Puts the window it is in over the floating modules: a popover of one module must not open under another.
+private struct WindowOnTop: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.level = .popUpMenu
+        }
+    }
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {}
 }

@@ -978,7 +978,6 @@
   "Sound": "Hang",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Indítson el egy számot, majd nyisson panelt egy képernyőn: csak a jelenetet mutatja.",
-  "Stop both decks": "Mindkét deck leállítása",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Kiveszi a dübörgést a hang alól",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "A pult mérete",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Áthelyezi a határt a pult és az alatta lévő rész között: a deckek, a keverő és a hullámformák együtt nőnek vagy csökkennek.",
   "Drag up or down. Double-click to come back to the usual size.": "Húzd fel vagy le. Dupla kattintás a szokásos mérethez.",
-  "Put the starting point back at the beginning": "Kezdőpont visszaállítása az elejére"
+  "Put the starting point back at the beginning": "Kezdőpont visszaállítása az elejére",
+  "Back to the player: the music goes on there": "Vissza a lejátszóhoz: a zene ott szól tovább",
+  "This setting is already called “%@”. Type another name to rename it.": "Ennek a beállításnak már „%@” a neve. Írj be másik nevet az átnevezéshez.",
+  "This setting is the preset “%@”: it already has a name.": "Ez a beállítás a(z) „%@” előbeállítás: már van neve."
  }
 }

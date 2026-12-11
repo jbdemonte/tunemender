@@ -312,6 +312,15 @@ final class Player: NSObject, ObservableObject {
         return true
     }
 
+    @discardableResult
+    func renameEqualiserPreset(_ id: UUID, to name: String) -> Bool {
+        var presets = equaliserPresets
+        guard presets.rename(id, to: name) else { return false }
+        equaliserPresets = presets
+        presets.save()
+        return true
+    }
+
     func deleteEqualiserPreset(_ id: UUID) {
         var presets = equaliserPresets
         presets.delete(id)
@@ -470,6 +479,8 @@ final class Player: NSObject, ObservableObject {
     private var request = 0
     /// Where a resumed track has to start, once it is ready; applied once, then forgotten.
     private var pendingSeek: Double?
+    /// Where a deck of the booth is, asked again at the moment the player takes its track over.
+    private var pendingPlace: (() -> Double)?
     /// True once this launch had a queue: a launch that never had one (its drive was not plugged in,
     /// nothing was played) leaves the session of the last one as it is when it quits.
     private(set) var sessionTouched = false
@@ -744,6 +755,18 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
+    /// The booth is left for the player: the track the room hears goes on here, from where the deck is.
+    /// The decks stop by themselves when the player starts; a deck in pause hands its place over in pause.
+    func takeOver(_ track: LibraryTrack, playing: Bool, place: @escaping () -> Double) {
+        guard let wanted = track.asTrack, Player.canPlay(wanted) else { return }
+        if !queue.contains(where: { $0.url == wanted.url }) {
+            insert([track], at: queue.isEmpty ? 0 : index + 1, playNext: true, startNow: false, workshop: true)
+        }
+        guard let target = queue.firstIndex(where: { $0.url == wanted.url }) else { return }
+        start(at: target, playing: playing, resumingAt: place(), resumes: false)
+        pendingPlace = place
+    }
+
     func playNow(_ list: [LibraryTrack]) {
         insert(list, at: queue.isEmpty ? 0 : index + 1, playNext: true, startNow: true, workshop: true)
     }
@@ -986,6 +1009,7 @@ final class Player: NSObject, ObservableObject {
         // The track being left keeps its place in a long file.
         if queue.indices.contains(index), current != nil { keepResumePlace() }
         resumeNotice = nil
+        pendingPlace = nil
         // Another track is another passage: the loop does not follow.
         clearLoop()
         silentStart = silent
@@ -1318,7 +1342,9 @@ final class Player: NSObject, ObservableObject {
         // The place kept from the last launch, once the track is ready: the same move as a scrub.
         if let seconds = pendingSeek {
             pendingSeek = nil
-            jump(to: seconds, clearsLoop: false)
+            // Taken over from the booth, the place is read now: the deck went on while the file was opened.
+            jump(to: pendingPlace?() ?? seconds, clearsLoop: false)
+            pendingPlace = nil
         }
         // The place this track was resumed from is said once the sound is there, with a way back.
         if let notice = resumeNotice, current?.trackKey == notice.key {

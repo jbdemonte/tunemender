@@ -978,7 +978,6 @@
   "Sound": "Ses",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Bir parça başlatın, sonra bir ekranda panel açın: yalnızca sahneyi gösterir.",
-  "Stop both decks": "İki deck'i de durdur",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Sesin altındaki gürlemeyi alır",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "Kabinin boyutu",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Kabin ile altındakiler arasındaki çizgiyi taşır: deck'ler, mikser ve dalga biçimleri birlikte büyür ya da küçülür.",
   "Drag up or down. Double-click to come back to the usual size.": "Yukarı ya da aşağı sürükle. Olağan boyuta dönmek için çift tıkla.",
-  "Put the starting point back at the beginning": "Başlangıç noktasını en başa geri al"
+  "Put the starting point back at the beginning": "Başlangıç noktasını en başa geri al",
+  "Back to the player: the music goes on there": "Oynatıcıya dön: müzik orada devam eder",
+  "This setting is already called “%@”. Type another name to rename it.": "Bu ayarın adı zaten “%@”. Yeniden adlandırmak için başka bir ad yaz.",
+  "This setting is the preset “%@”: it already has a name.": "Bu ayar “%@” ön ayarıdır: zaten bir adı var."
  }
 }

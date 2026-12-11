@@ -978,7 +978,6 @@
   "Sound": "Som",
   "Spin": "Spin",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "Inicie uma faixa e abra um painel em uma tela: ele mostra a cena e mais nada.",
-  "Stop both decks": "Parar os dois decks",
   "Sweep": "Sweep",
   "Sync": "Sync",
   "Takes the rumble out from under the voice": "Tira o ronco debaixo da voz",
@@ -1563,6 +1562,9 @@
   "Size of the booth": "Tamanho da cabine",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Move a linha entre a cabine e o que fica abaixo: os decks, o mixer e as ondas crescem ou diminuem juntos.",
   "Drag up or down. Double-click to come back to the usual size.": "Arraste para cima ou para baixo. Clique duas vezes para voltar ao tamanho habitual.",
-  "Put the starting point back at the beginning": "Colocar o ponto de início de volta no começo"
+  "Put the starting point back at the beginning": "Colocar o ponto de início de volta no começo",
+  "Back to the player: the music goes on there": "Voltar ao player: a música continua lá",
+  "This setting is already called “%@”. Type another name to rename it.": "Este ajuste já se chama “%@”. Digite outro nome para renomeá-lo.",
+  "This setting is the preset “%@”: it already has a name.": "Este ajuste é o preset “%@”: ele já tem nome."
  }
 }

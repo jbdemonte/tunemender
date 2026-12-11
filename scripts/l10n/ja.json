@@ -947,7 +947,6 @@
   "Sound": "サウンド",
   "Spin": "スピン",
   "Start a track, then open a panel on a screen: it shows the scene and nothing else.": "トラックを再生してから、画面にパネルを開いてください。シーンだけが表示されます。",
-  "Stop both decks": "両方のデッキを停止",
   "Sweep": "スイープ",
   "Sync": "シンク",
   "Takes the rumble out from under the voice": "声の下の低いゴロゴロ音を取り除きます",
@@ -1532,6 +1531,9 @@
   "Size of the booth": "ブースの大きさ",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "ブースとその下の部分の境目を動かします。デッキ、ミキサー、波形がまとめて大きく、または小さくなります。",
   "Drag up or down. Double-click to come back to the usual size.": "上下にドラッグします。ダブルクリックでいつもの大きさに戻ります。",
-  "Put the starting point back at the beginning": "開始位置を先頭に戻す"
+  "Put the starting point back at the beginning": "開始位置を先頭に戻す",
+  "Back to the player: the music goes on there": "プレーヤーに戻る：音楽はそのまま続きます",
+  "This setting is already called “%@”. Type another name to rename it.": "この設定にはすでに「%@」という名前があります。別の名前を入力すると名前が変わります。",
+  "This setting is the preset “%@”: it already has a name.": "この設定はプリセット「%@」です。すでに名前があります。"
  }
 }
