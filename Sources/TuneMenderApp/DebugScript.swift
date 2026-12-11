@@ -37,6 +37,54 @@ enum DebugScript {
             case "booth.loop":
                 // Both decks play round a loop, for as long as a measure lasts.
                 for deck in model.booth.decks where deck.track != nil { deck.seek(to: 2); deck.play(); if deck.loop == nil { deck.toggleLoop() } }
+            case "booth.seek":
+                // "booth.seek:0,2": a deck (0 is A) is put at a place, in seconds.
+                if numbers.count == 2, model.booth.decks.indices.contains(numbers[0]) { model.booth.decks[numbers[0]].seek(to: Double(numbers[1])) }
+            case "booth.hand":
+                // "booth.hand:0,-200": a hand on the track of a deck for half a second, at a speed in hundredths.
+                if numbers.count == 2, model.booth.decks.indices.contains(numbers[0]) {
+                    model.booth.engine.scratch(numbers[0], touching: true, speed: Double(numbers[1]) / 100)
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    model.booth.engine.scratch(numbers[0], touching: false)
+                }
+            case "booth.drag", "booth.swipe":
+                // "booth.drag:900,170,1300,170": the mouse pressed at a point of the largest window, counted from its
+                // top left, and dragged to another; "booth.swipe:900,170,400": two fingers sideways at a point.
+                // Events are put in the queue of the app: the pointer of the Mac does not move.
+                guard numbers.count >= 3, let window = NSApp.windows.filter(\.isVisible).max(by: { $0.frame.width < $1.frame.width }) else { break }
+                let height = window.contentView?.bounds.height ?? window.frame.height
+                func at(_ x: Int, _ y: Int) -> NSPoint { NSPoint(x: CGFloat(x), y: height - CGFloat(y)) }
+                func mouse(_ type: NSEvent.EventType, _ point: NSPoint) {
+                    if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1) {
+                        window.sendEvent(event)
+                    }
+                }
+                if name == "booth.drag", numbers.count == 4 {
+                    mouse(.leftMouseDown, at(numbers[0], numbers[1]))
+                    for step in 1...20 {
+                        try? await Task.sleep(nanoseconds: 25_000_000)
+                        mouse(.leftMouseDragged, at(numbers[0] + (numbers[2] - numbers[0]) * step / 20, numbers[1] + (numbers[3] - numbers[1]) * step / 20))
+                    }
+                    try? await Task.sleep(nanoseconds: 25_000_000)
+                    mouse(.leftMouseUp, at(numbers[2], numbers[3]))
+                } else if name == "booth.swipe" {
+                    let place = window.convertPoint(toScreen: at(numbers[0], numbers[1]))
+                    let top = NSScreen.screens.first?.frame.height ?? 0
+                    for _ in 0..<20 {
+                        if let made = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(numbers[2] / 20), wheel3: 0) {
+                            made.location = CGPoint(x: place.x, y: top - place.y)
+                            made.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                            if let event = NSEvent(cgEvent: made) { window.sendEvent(event) }
+                        }
+                        try? await Task.sleep(nanoseconds: 25_000_000)
+                    }
+                }
+            case "booth.cue":
+                // "booth.cue:0": Cue pressed and let go on a deck.
+                if let deck = numbers.first, model.booth.decks.indices.contains(deck) { model.booth.decks[deck].cueDown(); model.booth.decks[deck].cueUp() }
+            case "booth.play":
+                if let deck = numbers.first, model.booth.decks.indices.contains(deck) { model.booth.decks[deck].toggle() }
             case "booth.back": model.booth.backToPlayer()
             case "booth.hide": model.booth.shown = false
             case "booth.print":

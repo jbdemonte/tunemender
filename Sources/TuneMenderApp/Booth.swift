@@ -763,6 +763,8 @@ final class BoothDeck: ObservableObject {
     func play(atSpeed: Bool = false) {
         guard track != nil else { return }
         booth.wake()
+        // At the end of the track there is nothing left to play: it starts again from its starting point.
+        if atEnd, !reverse { booth.engine.seek(number, to: usableCue) }
         booth.engine.setPlaying(number, true, atSpeed: atSpeed)
         playing = true
         // Only what really started: a track whose first seconds are not read yet has not been played.
@@ -796,6 +798,12 @@ final class BoothDeck: ObservableObject {
     func cueDown() {
         guard track != nil else { return }
         let here = status.position
+        // A track that came to its end is brought back to its starting point: the end is never taken as one.
+        if !playing, atEnd {
+            if cue != usableCue { cue = usableCue; saveCue() }
+            booth.engine.seek(number, to: cue)
+            return
+        }
         if playing && !previewing {
             pause()
             booth.engine.seek(number, to: cue)
@@ -829,6 +837,11 @@ final class BoothDeck: ObservableObject {
     }
 
     func seek(to seconds: Double) { booth.engine.seek(number, to: seconds) }
+
+    /// The track stands at its end, where Play would stop at once.
+    private var atEnd: Bool { let now = status; return now.duration > 0 && now.position >= now.duration - 0.05 }
+    /// The starting point, or the beginning when it was left at the very end of the track.
+    private var usableCue: Double { let length = status.duration; return length > 0 && cue >= length - 0.05 ? 0 : cue }
 
     /// A tap on the tempo button: the run of taps proposes a tempo for the track.
     func tap() {
