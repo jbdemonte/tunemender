@@ -1654,6 +1654,20 @@
   "Your music": "Uw muziek",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "De mappen waarin uw muziek staat, op de Mac of op een netwerkvolume. Ze wordt alleen gelezen, nooit gewijzigd.",
   "A drive — optional": "Een schijf — optioneel",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Een SD-kaart, een USB-stick of een draagbare speler om albums mee te nemen: gekopieerd zoals ze zijn, of aangepast aan wat ze gaat afspelen."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Een SD-kaart, een USB-stick of een draagbare speler om albums mee te nemen: gekopieerd zoals ze zijn, of aangepast aan wat ze gaat afspelen.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B toont beide decks. A of B toont één deck over de hele booth en laat het andere in een smalle band doorspelen. Bereid B voor in de koptelefoon terwijl A speelt en ga dan terug naar A + B om te mixen.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A of B toont dat deck over de hele booth; het andere speelt door in een smalle band. A + B toont de twee decks zoals gewoonlijk.",
+  "Close the player": "De speler sluiten",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Deck %@ speelt door zolang het niet getoond wordt. Klik op de band om weer beide decks te zien.",
+  "No key is set until you give one.": "Er is geen toets ingesteld tot je er een kiest.",
+  "One deck at a time": "Eén deck tegelijk",
+  "One deck or both": "Eén deck of beide",
+  "Show both decks": "Beide decks tonen",
+  "Show deck A": "Deck A tonen",
+  "Show deck B": "Deck B tonen",
+  "The choice is kept from one launch to the next. Simple always shows both.": "De keuze blijft bewaard van de ene start tot de volgende. Eenvoudig toont altijd beide.",
+  "Which decks are shown": "Getoonde decks",
+  "plays in the room": "speelt in de zaal",
+  "stopped": "gestopt"
  }
 }

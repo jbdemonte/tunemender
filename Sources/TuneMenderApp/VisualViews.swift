@@ -110,7 +110,8 @@ struct NowPlayingView: View {
                     // The scene is the page itself; what is said of the track is written over it,
                     // as in full screen.
                     Color.black
-                    SceneView()
+                    // The choice of scenes covers it: nothing of the scene behind needs to be drawn.
+                    SceneView(paused: visual.picker)
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { visual.setStage(true) }
                     // Darker at the top and at the bottom, where the words are.
@@ -363,7 +364,8 @@ struct VisualStage: View {
     var body: some View {
         ZStack {
             Color.black
-            SceneView(guarded: true)
+            // Open over it, the choice of scenes holds the scene still: the grid takes the frame time.
+            SceneView(guarded: true, paused: visual.picker)
                 .contentShape(Rectangle())
                 // Two clicks leave the full screen, as two clicks on the scene of the large player enter it.
                 .onTapGesture(count: 2) { visual.setStage(false) }

@@ -1654,6 +1654,20 @@
   "Your music": "A sua música",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "As pastas onde está a sua música, no Mac ou num volume de rede. É apenas lida, nunca modificada.",
   "A drive — optional": "Uma unidade — opcional",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Um cartão SD, uma pen USB ou um leitor portátil para levar álbuns consigo: copiados tal como estão, ou preparados para o que os vai reproduzir."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Um cartão SD, uma pen USB ou um leitor portátil para levar álbuns consigo: copiados tal como estão, ou preparados para o que os vai reproduzir.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B mostra os dois decks. A ou B mostra um deck em toda a cabine e mantém o outro numa faixa fina, ainda a tocar. Prepare o B nos auscultadores enquanto o A toca e depois volte a A + B para misturar.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A ou B mostra esse deck em toda a cabine; o outro continua a tocar numa faixa fina. A + B mostra os dois decks como de costume.",
+  "Close the player": "Fechar o leitor",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "O deck %@ continua a tocar enquanto não é mostrado. Clique na faixa para ver novamente os dois decks.",
+  "No key is set until you give one.": "Nenhuma tecla está definida até escolher uma.",
+  "One deck at a time": "Um deck de cada vez",
+  "One deck or both": "Um deck ou os dois",
+  "Show both decks": "Mostrar os dois decks",
+  "Show deck A": "Mostrar o deck A",
+  "Show deck B": "Mostrar o deck B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "A escolha é mantida de um arranque para o seguinte. Simples mostra sempre os dois.",
+  "Which decks are shown": "Decks mostrados",
+  "plays in the room": "toca na sala",
+  "stopped": "parado"
  }
 }

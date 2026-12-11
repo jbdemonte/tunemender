@@ -14,6 +14,8 @@ public struct BoothKeymap: Equatable {
         case rollQuarterB, rollHalfB, rollOneB, rollTwoB
         case quantize
         case tapA, tapB
+        // Which deck or decks the booth shows. They have no key until one is chosen.
+        case viewA, viewBoth, viewB
         // The eight pads of the booth. They have no key until one is chosen.
         case pad1, pad2, pad3, pad4, pad5, pad6, pad7, pad8
     }

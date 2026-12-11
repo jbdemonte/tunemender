@@ -342,8 +342,8 @@ final class Visual: ObservableObject {
     @Published var solo = false {
         didSet { syncFlyingPlayer() }
     }
-    /// The player was made alone by its own button, not by a file at launch: the cross attaches it
-    /// again instead of quitting. Never remembered.
+    /// Whether the player was made alone by its own button rather than by a file at launch. The
+    /// cross puts the reader away in both cases. Never remembered.
     @Published var soloByChoice = false
     /// A sheet hangs from the main window: told by the detached player, which must not ask over it.
     @Published var mainHasSheet = false

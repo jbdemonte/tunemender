@@ -1623,6 +1623,20 @@
   "Your music": "您的音樂",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "您的音樂所在的檔案夾，位於 Mac 或網路卷宗上。僅會讀取，絕不會修改。",
   "A drive — optional": "儲存裝置 — 選填",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "用於隨身帶走專輯的 SD 卡、USB 隨身碟或可攜式播放器：原樣拷貝，或依播放裝置的需求準備好。"
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "用於隨身帶走專輯的 SD 卡、USB 隨身碟或可攜式播放器：原樣拷貝，或依播放裝置的需求準備好。",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B 顯示兩台碟機。A 或 B 在整個混音台上顯示一台碟機，另一台留在細條中繼續播放。A 播放時用耳機準備 B，然後回到 A + B 進行混音。",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A 或 B 在整個混音台上顯示該碟機；另一台在細條中繼續播放。A + B 照常顯示兩台碟機。",
+  "Close the player": "關閉播放器",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "碟機 %@ 未顯示時仍會繼續播放。點按細條即可再次看到兩台碟機。",
+  "No key is set until you give one.": "在你設定之前，沒有任何按鍵。",
+  "One deck at a time": "一次一台碟機",
+  "One deck or both": "一台碟機或兩台",
+  "Show both decks": "顯示兩台碟機",
+  "Show deck A": "顯示碟機 A",
+  "Show deck B": "顯示碟機 B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "此選擇會在下次啟動時保留。簡單模式一律顯示兩台。",
+  "Which decks are shown": "顯示的碟機",
+  "plays in the room": "在現場播放",
+  "stopped": "已停止"
  }
 }

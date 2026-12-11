@@ -203,7 +203,8 @@ struct BoothGuide: View {
                     Point(mark: 2, title: L("Cue: the starting point"), text: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there.")),
                     Point(mark: 3, title: L("The record"), text: L("Turns with the music. Hold it and move it to hear the track under your hand, as on a turntable.")),
                     Point(mark: 4, title: L("Tempo"), text: L("Makes the track play faster (down) or slower (up), to bring it to the tempo of the other deck.")),
-                    Point(mark: 5, title: L("Sync"), text: L("Takes the tempo of the other deck by itself, and keeps the beats of the two together."))
+                    Point(mark: 5, title: L("Sync"), text: L("Takes the tempo of the other deck by itself, and keeps the beats of the two together.")),
+                    Point(title: L("One deck at a time"), text: L("A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix."))
                  ]),
             Page(symbol: "waveform", short: L("Waveforms"), title: L("The two waveforms"),
                  lead: L("At the top of the booth, the two tracks slide by, one above the other."), sketch: .wave, points: [

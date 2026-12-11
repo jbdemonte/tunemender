@@ -1654,6 +1654,20 @@
   "Your music": "Votre musique",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Les dossiers où se trouve votre musique, sur le Mac ou sur un volume réseau. Elle est seulement lue, jamais modifiée.",
   "A drive — optional": "Un support — facultatif",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Une carte SD, une clé USB ou un baladeur pour emporter des albums : copiés tels quels, ou préparés pour ce qui les lira."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Une carte SD, une clé USB ou un baladeur pour emporter des albums : copiés tels quels, ou préparés pour ce qui les lira.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B affiche les deux platines. A ou B affiche une seule platine sur toute la cabine et garde l'autre dans une bande fine, toujours en lecture. Préparez B au casque pendant que A joue, puis revenez à A + B pour mixer.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A ou B affiche cette platine sur toute la cabine ; l'autre continue de jouer dans une bande fine. A + B affiche les deux platines comme d'habitude.",
+  "Close the player": "Fermer le lecteur",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "La platine %@ continue de jouer tant qu'elle n'est pas affichée. Cliquez sur la bande pour revoir les deux platines.",
+  "No key is set until you give one.": "Aucune touche n'est définie tant que vous n'en choisissez pas une.",
+  "One deck at a time": "Une platine à la fois",
+  "One deck or both": "Une platine ou les deux",
+  "Show both decks": "Afficher les deux platines",
+  "Show deck A": "Afficher la platine A",
+  "Show deck B": "Afficher la platine B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Ce choix est conservé d'un lancement à l'autre. Simple affiche toujours les deux.",
+  "Which decks are shown": "Platines affichées",
+  "plays in the room": "joue dans la salle",
+  "stopped": "à l'arrêt"
  }
 }

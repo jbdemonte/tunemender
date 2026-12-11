@@ -1623,6 +1623,20 @@
   "Your music": "あなたの音楽",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "音楽があるフォルダ（Macまたはネットワークボリューム上）。読み取りのみで、変更されることはありません。",
   "A drive — optional": "ドライブ — 任意",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "アルバムを持ち出すためのSDカード、USBメモリ、ポータブルプレーヤー。そのままコピーすることも、再生する機器に合わせて準備することもできます。"
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "アルバムを持ち出すためのSDカード、USBメモリ、ポータブルプレーヤー。そのままコピーすることも、再生する機器に合わせて準備することもできます。",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B は両方のデッキを表示します。A または B は、ブース全体に1つのデッキを表示し、もう1つは細い帯に残して再生を続けます。A が再生中にヘッドフォンで B を準備し、A + B に戻ってミックスしましょう。",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A または B は、そのデッキをブース全体に表示し、もう1つは細い帯で再生を続けます。A + B は通常どおり2つのデッキを表示します。",
+  "Close the player": "プレーヤーを閉じる",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "デッキ%@は、表示されていない間も再生を続けます。帯をクリックすると、両方のデッキがまた表示されます。",
+  "No key is set until you give one.": "キーを設定するまで、キーは割り当てられていません。",
+  "One deck at a time": "一度に1つのデッキ",
+  "One deck or both": "1つのデッキまたは両方",
+  "Show both decks": "両方のデッキを表示",
+  "Show deck A": "デッキAを表示",
+  "Show deck B": "デッキBを表示",
+  "The choice is kept from one launch to the next. Simple always shows both.": "この選択は次回の起動でも保持されます。シンプルでは常に両方が表示されます。",
+  "Which decks are shown": "表示するデッキ",
+  "plays in the room": "会場で再生中",
+  "stopped": "停止中"
  }
 }

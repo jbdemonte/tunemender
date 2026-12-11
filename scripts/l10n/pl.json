@@ -1716,6 +1716,20 @@
   "Your music": "Twoja muzyka",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Foldery, w których jest Twoja muzyka, na Macu lub na woluminie sieciowym. Jest tylko odczytywana, nigdy modyfikowana.",
   "A drive — optional": "Nośnik — opcjonalnie",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Karta SD, pamięć USB lub przenośny odtwarzacz, by zabrać albumy ze sobą: skopiowane bez zmian albo przygotowane pod to, co je odtworzy."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Karta SD, pamięć USB lub przenośny odtwarzacz, by zabrać albumy ze sobą: skopiowane bez zmian albo przygotowane pod to, co je odtworzy.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B pokazuje oba decki. A lub B pokazuje jeden deck na całej kabinie, a drugi zostawia w wąskim pasku, nadal grający. Przygotuj B w słuchawkach, gdy gra A, a potem wróć do A + B, aby miksować.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A lub B pokazuje ten deck na całej kabinie; drugi gra dalej w wąskim pasku. A + B pokazuje oba decki jak zwykle.",
+  "Close the player": "Zamknij odtwarzacz",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Deck %@ gra dalej, gdy nie jest pokazany. Kliknij pasek, aby znów zobaczyć oba decki.",
+  "No key is set until you give one.": "Żaden klawisz nie jest ustawiony, dopóki go nie wybierzesz.",
+  "One deck at a time": "Jeden deck naraz",
+  "One deck or both": "Jeden deck lub oba",
+  "Show both decks": "Pokaż oba decki",
+  "Show deck A": "Pokaż deck A",
+  "Show deck B": "Pokaż deck B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Wybór jest zapamiętywany między uruchomieniami. Prosty zawsze pokazuje oba.",
+  "Which decks are shown": "Pokazywane decki",
+  "plays in the room": "gra w sali",
+  "stopped": "zatrzymany"
  }
 }

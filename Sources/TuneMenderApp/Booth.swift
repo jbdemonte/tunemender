@@ -1320,6 +1320,30 @@ private func decodePad(_ url: URL, ffmpeg: URL?) async -> TrackSamples? {
     return result == nil ? nil : found
 }
 
+/// Which decks the booth shows: both, or one across the whole width while the other keeps playing.
+enum BoothDeckView: String, CaseIterable, Identifiable {
+    case a, both, b
+
+    var id: String { rawValue }
+
+    /// The deck shown alone, nil when the two are shown.
+    var deckNumber: Int? {
+        switch self {
+        case .a: return 0
+        case .both: return nil
+        case .b: return 1
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .a: return "A"
+        case .both: return "A + B"
+        case .b: return "B"
+        }
+    }
+}
+
 /// The mixing booth: two decks, the mixer between them, what the room and the headphones hear.
 @MainActor
 final class Booth: ObservableObject, LiveSound {
@@ -1398,6 +1422,10 @@ final class Booth: ObservableObject, LiveSound {
 
     // What the booth looks like, kept from one launch to the next.
     @Published var simple = UserDefaults.standard.object(forKey: "boothSimple") as? Bool ?? true { didSet { UserDefaults.standard.set(simple, forKey: "boothSimple") } }
+    /// One deck across the booth or both, kept from one launch to the next. Simple always shows both.
+    @Published var deckView = BoothDeckView(rawValue: UserDefaults.standard.string(forKey: "boothDeckView") ?? "") ?? .both {
+        didSet { UserDefaults.standard.set(deckView.rawValue, forKey: "boothDeckView") }
+    }
     @Published var keymap = BoothKeymap(defaults: .standard) {
         didSet { keymap.save(to: .standard) }
     }

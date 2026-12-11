@@ -1623,6 +1623,20 @@
   "Your music": "Nhạc của bạn",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Các thư mục chứa nhạc của bạn, trên máy Mac hoặc trên ổ mạng. Chỉ được đọc, không bao giờ bị sửa.",
   "A drive — optional": "Một ổ đĩa — không bắt buộc",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Thẻ SD, ổ USB hoặc máy nghe nhạc di động để mang album theo: sao chép nguyên trạng, hoặc chuẩn bị cho thiết bị sẽ phát chúng."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Thẻ SD, ổ USB hoặc máy nghe nhạc di động để mang album theo: sao chép nguyên trạng, hoặc chuẩn bị cho thiết bị sẽ phát chúng.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B hiển thị cả hai deck. A hoặc B hiển thị một deck trên toàn bàn mix và để deck còn lại trong một dải mỏng, vẫn đang phát. Chuẩn bị B trong tai nghe khi A đang phát, rồi quay lại A + B để mix.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A hoặc B hiển thị deck đó trên toàn bàn mix; deck còn lại tiếp tục phát trong một dải mỏng. A + B hiển thị hai deck như thường lệ.",
+  "Close the player": "Đóng trình phát",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Deck %@ vẫn tiếp tục phát khi không được hiển thị. Nhấp vào dải để xem lại cả hai deck.",
+  "No key is set until you give one.": "Chưa có phím nào được đặt cho đến khi bạn chọn một phím.",
+  "One deck at a time": "Mỗi lần một deck",
+  "One deck or both": "Một deck hoặc cả hai",
+  "Show both decks": "Hiển thị cả hai deck",
+  "Show deck A": "Hiển thị deck A",
+  "Show deck B": "Hiển thị deck B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Lựa chọn này được giữ từ lần mở này sang lần mở sau. Đơn giản luôn hiển thị cả hai.",
+  "Which decks are shown": "Các deck được hiển thị",
+  "plays in the room": "phát trong phòng",
+  "stopped": "đã dừng"
  }
 }

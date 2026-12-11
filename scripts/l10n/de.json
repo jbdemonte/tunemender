@@ -1654,6 +1654,20 @@
   "Your music": "Ihre Musik",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Die Ordner, in denen Ihre Musik liegt, auf dem Mac oder auf einem Netzwerkvolume. Sie wird nur gelesen, nie verändert.",
   "A drive — optional": "Ein Datenträger — optional",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Eine SD-Karte, ein USB-Stick oder ein tragbarer Player, um Alben mitzunehmen: unverändert kopiert oder für das Gerät aufbereitet, das sie abspielt."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Eine SD-Karte, ein USB-Stick oder ein tragbarer Player, um Alben mitzunehmen: unverändert kopiert oder für das Gerät aufbereitet, das sie abspielt.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B zeigt beide Decks. A oder B zeigt ein Deck über die ganze Kabine und lässt das andere in einem schmalen Streifen weiterspielen. Bereiten Sie B im Kopfhörer vor, während A spielt, und kehren Sie dann zu A + B zurück, um zu mischen.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A oder B zeigt dieses Deck über die ganze Kabine; das andere spielt in einem schmalen Streifen weiter. A + B zeigt die beiden Decks wie gewohnt.",
+  "Close the player": "Player schließen",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Deck %@ spielt weiter, solange es nicht angezeigt wird. Klicken Sie auf den Streifen, um wieder beide Decks zu sehen.",
+  "No key is set until you give one.": "Es ist keine Taste belegt, bis Sie eine festlegen.",
+  "One deck at a time": "Ein Deck nach dem anderen",
+  "One deck or both": "Ein Deck oder beide",
+  "Show both decks": "Beide Decks anzeigen",
+  "Show deck A": "Deck A anzeigen",
+  "Show deck B": "Deck B anzeigen",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Die Auswahl bleibt von einem Start zum nächsten erhalten. Einfach zeigt immer beide.",
+  "Which decks are shown": "Angezeigte Decks",
+  "plays in the room": "spielt im Raum",
+  "stopped": "gestoppt"
  }
 }

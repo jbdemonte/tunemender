@@ -109,6 +109,9 @@ final class BoothKeyboard: ObservableObject {
             case .quantize: booth.quantize.toggle()
             case .tapA: a.tap()
             case .tapB: b.tap()
+            case .viewA: booth.deckView = .a
+            case .viewBoth: booth.deckView = .both
+            case .viewB: booth.deckView = .b
             case .pad1: booth.padDown(0)
             case .pad2: booth.padDown(1)
             case .pad3: booth.padDown(2)
@@ -275,6 +278,9 @@ struct BoothKeys: View {
                     columns(Self.padActions.enumerated().map { (L("Pad %@", "\($0.offset + 1)"), $0.element) }, skin.accent)
                 case 3:
                     columns([(L("Mix now"), .mix), (L("Quantize"), .quantize)], skin.accent)
+                    BoothPageTitle(title: L("Which decks are shown"), lead: L("No key is set until you give one."))
+                        .padding(.top, 8)
+                    columns([(L("Show deck A"), .viewA), (L("Show both decks"), .viewBoth), (L("Show deck B"), .viewB)], skin.accent)
                     BoothPageTitle(title: L("Keys that stay as they are"), lead: L("These are the same on every keyboard and cannot be changed."))
                         .padding(.top, 8)
                     HStack(alignment: .top, spacing: 12) {

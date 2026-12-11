@@ -924,8 +924,8 @@ struct FlyingPlayerView: View {
     var body: some View {
         VStack(spacing: 0) {
             titleBar
-            // Alone, “Quit TuneMender” and “Open TuneMender” stay live during a blocking job:
-            // what they do is not the player's business.
+            // Alone, the cross and “Open TuneMender” stay live during a blocking job: what they
+            // do is not the player's business.
             Group {
                 if booth.onAir { onAir } else { trackBody }
             }
@@ -958,22 +958,13 @@ struct FlyingPlayerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 44)
             HStack(spacing: 2) {
-                if visual.solo {
-                    if visual.soloByChoice {
-                        // Made alone from the window: the cross attaches it again instead of quitting.
-                        FlyingTitleButton(icon: "xmark", help: L("Attach to the window")) {
-                            model.leaveSolo()
-                            visual.playerDetached = false
-                        }
-                    } else {
-                        // Alone at launch, the player has no window to go back to: it quits the application.
-                        // A blocking job does not stop it.
-                        FlyingTitleButton(icon: "xmark", help: L("Quit TuneMender")) { NSApp.terminate(nil) }
-                    }
-                } else {
-                    FlyingTitleButton(icon: "xmark", help: L("Attach to the window")) { visual.playerDetached = false }
-                        .disabled(controller.isBlocked)
+                // The cross never quits: it attaches the player while the window is there, and puts
+                // the reader away without showing anything when the window is hidden.
+                FlyingTitleButton(icon: "xmark",
+                                  help: visual.solo ? L("Close the player") : L("Attach to the window")) {
+                    if visual.solo { model.closePlayerAlone() } else { visual.playerDetached = false }
                 }
+                .disabled(controller.isBlocked && !visual.solo)
                 Spacer(minLength: 0)
                 // The sleep timer, lit while one runs; what is left of it is read in the window.
                 FlyingTitleButton(icon: "moon.zzz", help: L("Sleep timer"),
@@ -1025,20 +1016,19 @@ struct FlyingPlayerView: View {
                     controller.toggleQueue()
                 }
                 .disabled(controller.isBlocked)
-                if visual.solo {
-                    // The only way to the window; the music goes on, the reader folds into its bar.
-                    // A blocking job does not stop it.
-                    FlyingTitleButton(icon: "macwindow", help: L("Open TuneMender"), side: 36, tint: .brand) {
-                        model.leaveSolo()
-                    }
-                } else {
-                    FlyingTitleButton(icon: FlyingPlayerView.hideWindowIcon, help: L("Hide the window of TuneMender")) {
-                        model.enterSolo()
-                    }
-                    .disabled(!model.canEnterSolo || controller.isBlocked)
-                    FlyingTitleButton(icon: "arrow.down.to.line", help: L("Attach to the window")) { visual.playerDetached = false }
-                        .disabled(controller.isBlocked)
+                // The window button keeps its place and its size in both states: its icon and its
+                // help alone change. While the window is hidden it is the way back to it.
+                FlyingTitleButton(icon: visual.solo ? "macwindow" : FlyingPlayerView.hideWindowIcon,
+                                  help: visual.solo ? L("Open TuneMender") : L("Hide the window of TuneMender")) {
+                    if visual.solo { model.leaveSolo() } else { model.enterSolo() }
                 }
+                .disabled(!visual.solo && (!model.canEnterSolo || controller.isBlocked))
+                // Attaching is always there as well: with the window hidden, it brings it back first.
+                FlyingTitleButton(icon: "arrow.down.to.line", help: L("Attach to the window")) {
+                    if visual.solo { model.leaveSolo() }
+                    visual.playerDetached = false
+                }
+                .disabled(controller.isBlocked)
             }
             .padding(.horizontal, 6)
         }
@@ -1392,7 +1382,7 @@ struct FlyingEqualiserView: View {
 private struct FlyingTitleButton: View {
     let icon: String
     let help: String
-    /// The width of the button; “Open TuneMender” is wider than the others.
+    /// The width of the button; the same for every title bar button.
     var side: CGFloat = 28
     var tint: Color = .secondary
     let action: () -> Void

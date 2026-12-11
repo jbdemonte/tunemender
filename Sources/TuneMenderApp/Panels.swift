@@ -360,7 +360,7 @@ struct PanelContent: View {
         ZStack {
             Color.black
             // One scene gives way to the next through a fade when asked, at a cut otherwise.
-            SceneView(scene: panel?.shownScene, guarded: true, sharesClock: true)
+            SceneView(scene: panel?.shownScene, guarded: true, sharesClock: true, paused: picking)
                 .id(panel?.shownScene ?? visual.sceneID)
                 .transition(.opacity)
             // Sent to black from the booth: the screen shows nothing until it is brought back.

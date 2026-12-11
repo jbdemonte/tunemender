@@ -1654,6 +1654,20 @@
   "Your music": "A zenéje",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Azok a mappák, ahol a zenéje van, a Macen vagy hálózati köteten. Csak olvassa a program, soha nem módosítja.",
   "A drive — optional": "Meghajtó — nem kötelező",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-kártya, USB-meghajtó vagy hordozható lejátszó az albumok magával viteléhez: úgy másolva, ahogy vannak, vagy arra előkészítve, ami le fogja játszani őket."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-kártya, USB-meghajtó vagy hordozható lejátszó az albumok magával viteléhez: úgy másolva, ahogy vannak, vagy arra előkészítve, ami le fogja játszani őket.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "Az A + B mindkét decket mutatja. Az A vagy a B egy decket mutat a pult teljes szélességében, a másikat pedig egy vékony sávban tartja, ahol tovább szól. Készítse elő a B-t a fejhallgatóban, amíg az A szól, majd térjen vissza az A + B-hez a kevereshez.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "Az A vagy a B az adott decket mutatja a pult teljes szélességében; a másik egy vékony sávban szól tovább. Az A + B a két decket a szokott módon mutatja.",
+  "Close the player": "A lejátszó bezárása",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "A(z) %@ deck tovább szól, amíg nincs megjelenítve. Kattintson a sávra, hogy újra mindkét decket lássa.",
+  "No key is set until you give one.": "Amíg nem választ egyet, nincs beállított billentyű.",
+  "One deck at a time": "Egyszerre egy deck",
+  "One deck or both": "Egy deck vagy mindkettő",
+  "Show both decks": "Mindkét deck megjelenítése",
+  "Show deck A": "Az A deck megjelenítése",
+  "Show deck B": "A B deck megjelenítése",
+  "The choice is kept from one launch to the next. Simple always shows both.": "A választás egyik indításról a másikra megmarad. Az Egyszerű mindig mindkettőt mutatja.",
+  "Which decks are shown": "Megjelenített deckek",
+  "plays in the room": "a teremben szól",
+  "stopped": "leállítva"
  }
 }

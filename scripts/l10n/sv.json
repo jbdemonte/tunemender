@@ -1654,6 +1654,20 @@
   "Your music": "Din musik",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Mapparna där din musik finns, på Mac eller på en nätverksvolym. Den läses bara, aldrig ändras.",
   "A drive — optional": "Ett minne — valfritt",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Ett SD-kort, ett USB-minne eller en bärbar spelare för att ta med album: kopierade som de är, eller förberedda för det som ska spela upp dem."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Ett SD-kort, ett USB-minne eller en bärbar spelare för att ta med album: kopierade som de är, eller förberedda för det som ska spela upp dem.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B visar båda däcken. A eller B visar ett däck över hela båset och låter det andra ligga kvar i ett smalt band, där det fortsätter spela. Förbered B i hörlurarna medan A spelar och gå sedan tillbaka till A + B för att mixa.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A eller B visar det däcket över hela båset; det andra fortsätter spela i ett smalt band. A + B visar de två däcken som vanligt.",
+  "Close the player": "Stäng spelaren",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Däck %@ fortsätter spela medan det inte visas. Klicka på bandet för att se båda däcken igen.",
+  "No key is set until you give one.": "Ingen tangent är inställd förrän du väljer en.",
+  "One deck at a time": "Ett däck i taget",
+  "One deck or both": "Ett däck eller båda",
+  "Show both decks": "Visa båda däcken",
+  "Show deck A": "Visa däck A",
+  "Show deck B": "Visa däck B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Valet sparas från en start till nästa. Enkelt visar alltid båda.",
+  "Which decks are shown": "Visade däck",
+  "plays in the room": "spelar i rummet",
+  "stopped": "stoppat"
  }
 }

@@ -1654,6 +1654,20 @@
   "Your music": "Din musik",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Mapperne, hvor din musik ligger, på din Mac eller på et netværksvolumen. Den læses kun, aldrig ændres.",
   "A drive — optional": "Et drev — valgfrit",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Et SD-kort, et USB-drev eller en bærbar afspiller, så du kan tage album med dig: kopieret, som de er, eller klargjort til det, der skal afspille dem."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Et SD-kort, et USB-drev eller en bærbar afspiller, så du kan tage album med dig: kopieret, som de er, eller klargjort til det, der skal afspille dem.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B viser begge dæk. A eller B viser ét dæk over hele kabinen og lader det andet blive i et tyndt bånd, hvor det stadig spiller. Gør B klar i hovedtelefonerne, mens A spiller, og vend så tilbage til A + B for at mixe.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A eller B viser det dæk over hele kabinen; det andet spiller videre i et tyndt bånd. A + B viser de to dæk som sædvanligt.",
+  "Close the player": "Luk afspilleren",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Dæk %@ spiller videre, mens det ikke vises. Klik på båndet for at se begge dæk igen.",
+  "No key is set until you give one.": "Ingen tast er indstillet, før du vælger en.",
+  "One deck at a time": "Ét dæk ad gangen",
+  "One deck or both": "Ét dæk eller begge",
+  "Show both decks": "Vis begge dæk",
+  "Show deck A": "Vis dæk A",
+  "Show deck B": "Vis dæk B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Valget huskes fra den ene start til den næste. Enkel viser altid begge.",
+  "Which decks are shown": "Viste dæk",
+  "plays in the room": "spiller i rummet",
+  "stopped": "stoppet"
  }
 }

@@ -22,6 +22,8 @@ struct BoothView: View {
                                  wanted: booth.libraryShown, forced: booth.libraryForced || booth.decks.allSatisfy { $0.track == nil })
             let k = plan.drawn
             let mixerWidth = booth.simple ? min(400 * k, max(340 * k, plan.inner.width * 0.27)) : 476 * k
+            // Simple always shows the pair; advanced may show one deck across the booth.
+            let oneDeck = booth.simple ? nil : booth.deckView.deckNumber
             let _ = (library.visible = plan.lower != nil)
             VStack(spacing: 8) {
                 // The booth: drawn as large as its part of the window allows, and whole. In a window too small for
@@ -36,9 +38,14 @@ struct BoothView: View {
                     }
                     .overlay(alignment: .topTrailing) { zoom(skin).environment(\.boothScale, plan.top) }
                     HStack(alignment: .top, spacing: 8) {
-                        DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k)
-                        MixerView().frame(width: mixerWidth)
-                        DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k)
+                        if let number = oneDeck {
+                            SingleDeckArea(deck: booth.decks[number], other: booth.decks[1 - number])
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            DeckView(deck: booth.decks[0]).frame(maxWidth: 860 * k)
+                            MixerView().frame(width: mixerWidth)
+                            DeckView(deck: booth.decks[1]).frame(maxWidth: 860 * k)
+                        }
                     }
                     .frame(height: plan.deck)
                     TransitionBar().frame(height: 50 * k)
@@ -50,7 +57,7 @@ struct BoothView: View {
                 .frame(width: box.size.width - 20, height: plan.booth, alignment: .top)
                 if let lower = plan.lower {
                     separator(skin, plan: plan, height: box.size.height)
-                    bottom(skin).frame(maxWidth: .infinity).frame(height: lower)
+                    bottom(skin, single: oneDeck != nil).frame(maxWidth: .infinity).frame(height: lower)
                         .environment(\.boothScale, plan.lowerScale)
                 }
             }
@@ -61,6 +68,8 @@ struct BoothView: View {
             .environment(\.boothScale, k)
             .environment(\.boothNarrow, box.size.width / plan.lowerScale < 1260)
         }
+        // The booth goes up to the top of the window: its bar sits beside the buttons of the window.
+        .ignoresSafeArea(.container, edges: .top)
         .background(LinearGradient(colors: skin.backdrop, startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .environment(\.boothSkin, skin)
         .environment(\.colorScheme, skin.scheme)
@@ -92,6 +101,8 @@ struct BoothView: View {
 
     private func top(_ skin: BoothSkin, _ k: CGFloat) -> some View {
         HStack(spacing: 8) {
+            // The room of the buttons of the window, which sit over this bar.
+            Color.clear.frame(width: 118, height: 1)
             Pad(symbol: "chevron.left", tint: skin.text, width: 36, height: 32) { booth.shown = false }
                 .hint(L("Back to the music"), L("Leaves the booth. What plays goes on, and a bar at the bottom of the window brings you back."), key: "Esc")
             Text(L("Mixing")).font(.system(size: 20 * k, weight: .heavy, design: skin.design)).fixedSize()
@@ -102,6 +113,19 @@ struct BoothView: View {
             }
             .hint(L("Simple or advanced"), L("Simple shows what is needed to go from one track to the next. Advanced adds gain, filter, marks, loops, key lock and the headphones."),
                   how: L("Changing never touches the sound: what was set stays set."))
+            // Which decks fill the booth: both, or one across the whole width while the other plays on.
+            if !booth.simple {
+                HStack(spacing: 2) {
+                    ForEach(BoothDeckView.allCases) { choice in
+                        Pad(label: choice.title,
+                            tint: choice == .a ? skin.deckA : choice == .b ? skin.deckB : skin.accent,
+                            lit: booth.deckView == choice,
+                            width: choice == .both ? 68 : 40, height: 32) { booth.deckView = choice }
+                    }
+                }
+                .hint(L("One deck or both"), L("A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual."),
+                      how: L("The choice is kept from one launch to the next. Simple always shows both."))
+            }
             if let problem = booth.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: 11 * k)).foregroundStyle(.orange).lineLimit(1)
             }
@@ -177,9 +201,10 @@ struct BoothView: View {
                   how: L("Drag up or down. Double-click to come back to the usual size."))
     }
 
-    private func bottom(_ skin: BoothSkin) -> some View {
+    private func bottom(_ skin: BoothSkin, single: Bool) -> some View {
         HStack(spacing: 8) {
-            DeckList(deck: booth.decks[0])
+            // The list of the shown deck stands beside it in the booth: the lower part keeps its room.
+            if !single { DeckList(deck: booth.decks[0]) }
             VStack(spacing: 6) {
                 HStack(spacing: 4) {
                     ForEach(BoothTab.allCases, id: \.self) { item in
@@ -200,7 +225,7 @@ struct BoothView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            DeckList(deck: booth.decks[1])
+            if !single { DeckList(deck: booth.decks[1]) }
         }
     }
 
@@ -355,12 +380,33 @@ struct DeckView: View {
     /// The mark whose name is being typed, and what is typed.
     @State private var naming: Int?
     @State private var markName = ""
+    /// The deck chosen alone across the booth: the whole track takes the whole width and the record grows.
+    var large = false
 
     private var outer: Bool { deck.number == 1 }
 
     var body: some View {
         let tint = skin.tint(deck.number)
-        VStack(spacing: 6 * k) {
+        Group {
+            if large { largeBody(tint) } else { pairBody(tint) }
+        }
+        .modifier(BoothPlate(padding: 5 * k))
+        .overlay(alignment: .top) {
+            // The colour of the deck, along its top edge.
+            Capsule().fill(tint).frame(height: 3).padding(.horizontal, 20).shadow(color: tint.opacity(skin.glow), radius: 4)
+        }
+        .overlay { if targeted { RoundedRectangle(cornerRadius: skin.corner, style: .continuous).strokeBorder(tint, lineWidth: 3) } }
+        .onDrop(of: [.text], isTargeted: $targeted) { providers in
+            let forced = NSEvent.modifierFlags.contains(.option)
+            library.dropped(providers) { tracks in deck.put(tracks, option: forced) }
+            return true
+        }
+    }
+
+    /// The deck of the pair, as such decks are laid out.
+    private func pairBody(_ tint: Color) -> some View {
+        // The rows sit close: the room won this way goes to the whole-track curve, which needs it more.
+        VStack(spacing: 2 * k) {
             info(tint)
             states(tint)
             if deck.track == nil { firstSteps(tint) } else if booth.simple {
@@ -368,7 +414,8 @@ struct DeckView: View {
                 HStack(spacing: 8 * k) {
                     if !outer { tempo(tint) }
                     VStack(spacing: 6 * k) {
-                        overview.frame(height: 34 * k)
+                        // Twice as tall as before: the record below gives it the room it no longer needs.
+                        overview.frame(height: 68 * k)
                         nextStep(tint)
                         // The record gives its room to what is said above it: the deck keeps its height, and stays level with the other.
                         platter.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -392,16 +439,33 @@ struct DeckView: View {
             }
             transport(tint)
         }
-        .modifier(BoothPlate(padding: 8 * k))
-        .overlay(alignment: .top) {
-            // The colour of the deck, along its top edge.
-            Capsule().fill(tint).frame(height: 3).padding(.horizontal, 20).shadow(color: tint.opacity(skin.glow), radius: 4)
-        }
-        .overlay { if targeted { RoundedRectangle(cornerRadius: skin.corner, style: .continuous).strokeBorder(tint, lineWidth: 3) } }
-        .onDrop(of: [.text], isTargeted: $targeted) { providers in
-            let forced = NSEvent.modifierFlags.contains(.option)
-            library.dropped(providers) { tracks in deck.put(tracks, option: forced) }
-            return true
+    }
+
+    /// The deck chosen alone: the whole track across the deck, the record over the room it has,
+    /// and the marks, the loops, the rolls and the transport beside it.
+    private func largeBody(_ tint: Color) -> some View {
+        VStack(spacing: 2 * k) {
+            info(tint)
+            // The headphones are set in the strip of the mixer, beside the deck.
+            states(tint, showsPhones: false)
+            if deck.track == nil {
+                firstSteps(tint)
+            } else {
+                // The whole track takes all the height the controls leave: alone, the deck is there to be read.
+                overview.frame(minHeight: 60 * k, maxHeight: .infinity)
+                HStack(alignment: .center, spacing: 10 * k) {
+                    platter.frame(width: 172 * k)
+                    side(tint, showsOverview: false)
+                    VStack(spacing: 6 * k) {
+                        loops(tint)
+                        play(tint)
+                        transport(tint)
+                    }
+                    .frame(minWidth: 520 * k, maxWidth: .infinity)
+                    tempo(tint)
+                }
+                .frame(height: 172 * k)
+            }
         }
     }
 
@@ -522,7 +586,8 @@ struct DeckView: View {
     }
 
     /// Where the deck stands, in words, and whatever is set on it that is not at rest.
-    private func states(_ tint: Color) -> some View {
+    /// The pre-listening switch goes with the mixer strip when the deck is shown alone.
+    private func states(_ tint: Color, showsPhones: Bool = true) -> some View {
         let active = deck.active
         // The labels slide sideways when there are more than the deck is wide: they never push it wider than its place.
         return HStack(spacing: 4 * k) {
@@ -555,10 +620,7 @@ struct DeckView: View {
                     .fixedSize()
                     .accessibilityValue(deck.room ? L("On") : L("Off")).accessibilityAddTraits(deck.room ? .isSelected : [])
                     .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
-                Pad(label: L("Headphones"), symbol: deck.pfl ? "headphones.circle.fill" : "headphones", tint: tint, lit: deck.pfl, height: 28) { deck.pfl.toggle() }
-                    .fixedSize()
-                    .accessibilityValue(deck.pfl ? L("On") : L("Off")).accessibilityAddTraits(deck.pfl ? .isSelected : [])
-                    .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
+                if showsPhones { HeadphonePad(deck: deck, tint: tint) }
             }
         }
         .frame(height: (booth.phonesOn ? 28 : 22) * k)
@@ -625,9 +687,13 @@ struct DeckView: View {
     }
 
     /// Beside the platter: the whole track, the eight marks, the two ends of a loop made by hand, and the jumps.
-    private func side(_ tint: Color) -> some View {
-        VStack(spacing: 4 * k) {
-            overview.frame(height: 26 * k)
+    /// Shown alone, the deck gives the whole track the full width instead, above the record.
+    private func side(_ tint: Color, showsOverview: Bool = true) -> some View {
+        VStack(spacing: 2 * k) {
+            if showsOverview {
+                // Twice as tall as before, in the room left above the marks: its lines run the whole height.
+                overview.frame(height: 52 * k)
+            }
             // Two rows of four: eight places to come back to.
             ForEach(0..<2, id: \.self) { row in
                 HStack(spacing: 4 * k) {
@@ -808,18 +874,28 @@ struct MixerView: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
     @EnvironmentObject var booth: Booth
+    /// The deck shown alone: only its channel, with the room and the crossfader.
+    var only: BoothDeck? = nil
     @State private var crossing = false
     @State private var settling = 0
 
     var body: some View {
         VStack(spacing: 6 * k) {
             HStack(alignment: .top, spacing: 4 * k) {
-                MixerStrip(deck: booth.decks[0])
-                centre
-                MixerStrip(deck: booth.decks[1])
+                if let only {
+                    MixerStrip(deck: only)
+                    centre
+                } else {
+                    MixerStrip(deck: booth.decks[0])
+                    centre
+                    MixerStrip(deck: booth.decks[1])
+                }
             }
             .frame(maxHeight: .infinity)
             crossfader
+            if let only, booth.phonesOn {
+                HeadphonePad(deck: only, tint: skin.tint(only.number))
+            }
         }
         .modifier(BoothPlate(padding: 8 * k))
     }
@@ -929,6 +1005,101 @@ struct MixerStrip: View {
         .frame(width: 60 * k)
         .hint(L("Volume of deck %@", deck.letter), L("How loud this deck goes to the room: at the top it is at full, at the bottom it is silent. The lamps beside it show how loud the track itself is."),
               how: L("Take its cap and slide it. Double-click to put it back to full."))
+    }
+}
+
+// MARK: - One deck across the booth
+
+/// The deck chosen alone, its mixer strip and its list beside it, and the other deck in a thin band.
+struct SingleDeckArea: View {
+    @Environment(\.boothScale) private var k
+    let deck: BoothDeck
+    let other: BoothDeck
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 8 * k) {
+                DeckView(deck: deck, large: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 8 * k) {
+                    // Its table settings, the room and the crossfader: the same views as in the pair.
+                    MixerView(only: deck)
+                    DeckList(deck: deck)
+                        .frame(maxHeight: .infinity)
+                }
+                .frame(width: 300 * k)
+            }
+            .frame(maxHeight: .infinity)
+            OtherDeckBand(deck: other)
+                .frame(height: 34 * k)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The deck that is not shown: what it plays, where it stands, and a way to start or stop it.
+/// A click on the band brings the pair back.
+private struct OtherDeckBand: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothScale) private var k
+    @EnvironmentObject private var booth: Booth
+    @ObservedObject var deck: BoothDeck
+
+    var body: some View {
+        let tint = skin.tint(deck.number)
+        let shape = RoundedRectangle(cornerRadius: skin.corner, style: .continuous)
+        return TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let remaining = max(0, deck.status.duration - deck.status.position)
+            HStack(spacing: 8 * k) {
+                Text(deck.letter)
+                    .font(.system(size: 13 * k, weight: .black, design: skin.design))
+                    .foregroundStyle(skin.screen)
+                    .frame(width: 22 * k, height: 22 * k)
+                    .background(tint, in: RoundedRectangle(cornerRadius: 5 * k, style: .continuous))
+                Text(deck.track == nil ? L("Deck %@", deck.letter) : deck.title)
+                    .font(.system(size: 12 * k, weight: .bold, design: skin.design))
+                    .foregroundStyle(skin.text).lineLimit(1)
+                Text(state)
+                    .font(.system(size: 11 * k, design: skin.design))
+                    .foregroundStyle(skin.dim).lineLimit(1)
+                Spacer(minLength: 6)
+                Text(Player.clock(remaining))
+                    .font(.system(size: 11 * k, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(skin.dim)
+                // The room kept for the button drawn over the band.
+                Color.clear.frame(width: 40 * k, height: 1)
+            }
+            .padding(.horizontal, 10 * k)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(shape.fill(tint.opacity(0.10)))
+            .overlay(shape.strokeBorder(tint.opacity(0.45), lineWidth: 1))
+            .contentShape(shape)
+            .onTapGesture { booth.deckView = .both }
+            .overlay(alignment: .trailing) {
+                Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, width: 34, height: 22, fontSize: 10) { deck.toggle() }
+                    .disabled(deck.track == nil)
+                    .padding(.trailing, 8 * k)
+            }
+            .hint(L("Show both decks"), L("Deck %@ keeps playing while it is not shown. Click the band to see both decks again.", deck.letter))
+        }
+    }
+
+    private var state: String {
+        if booth.inRoom(deck) { return L("plays in the room") }
+        return deck.playing ? L("playing") : L("stopped")
+    }
+}
+
+/// The pre-listening switch of a deck, in its line of states or in the strip of the mixer.
+private struct HeadphonePad: View {
+    @ObservedObject var deck: BoothDeck
+    let tint: Color
+
+    var body: some View {
+        Pad(label: L("Headphones"), symbol: deck.pfl ? "headphones.circle.fill" : "headphones", tint: tint, lit: deck.pfl, height: 28) { deck.pfl.toggle() }
+            .fixedSize()
+            .accessibilityValue(deck.pfl ? L("On") : L("Off")).accessibilityAddTraits(deck.pfl ? .isSelected : [])
+            .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
     }
 }
 

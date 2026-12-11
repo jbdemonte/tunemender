@@ -1623,6 +1623,20 @@
   "Your music": "เพลงของคุณ",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "โฟลเดอร์ที่เก็บเพลงของคุณ บน Mac หรือบนวอลุ่มเครือข่าย ระบบจะอ่านเท่านั้น ไม่มีการแก้ไข",
   "A drive — optional": "ไดรฟ์ — ไม่บังคับ",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "การ์ด SD, USB แฟลชไดรฟ์ หรือเครื่องเล่นพกพา สำหรับพกอัลบั้มติดตัว: คัดลอกตามต้นฉบับ หรือเตรียมให้เหมาะกับอุปกรณ์ที่จะเล่น"
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "การ์ด SD, USB แฟลชไดรฟ์ หรือเครื่องเล่นพกพา สำหรับพกอัลบั้มติดตัว: คัดลอกตามต้นฉบับ หรือเตรียมให้เหมาะกับอุปกรณ์ที่จะเล่น",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B แสดงเด็คทั้งสอง A หรือ B แสดงเด็คเดียวเต็มบูธ และเก็บอีกเด็คไว้ในแถบบาง ๆ ที่ยังเล่นต่อ เตรียม B ในหูฟังขณะที่ A เล่น แล้วกลับมาที่ A + B เพื่อมิกซ์",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A หรือ B แสดงเด็คนั้นเต็มบูธ ส่วนอีกเด็คเล่นต่อในแถบบาง ๆ A + B แสดงสองเด็คตามปกติ",
+  "Close the player": "ปิดเครื่องเล่น",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "เด็ค %@ เล่นต่อไปขณะที่ไม่ได้แสดง คลิกที่แถบเพื่อดูทั้งสองเด็คอีกครั้ง",
+  "No key is set until you give one.": "ยังไม่มีปุ่มที่ตั้งไว้ จนกว่าคุณจะกำหนดเอง",
+  "One deck at a time": "ทีละเด็ค",
+  "One deck or both": "เด็คเดียวหรือทั้งสอง",
+  "Show both decks": "แสดงทั้งสองเด็ค",
+  "Show deck A": "แสดงเด็ค A",
+  "Show deck B": "แสดงเด็ค B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "ตัวเลือกนี้จะถูกจำไว้ในการเปิดครั้งถัดไป โหมดง่ายจะแสดงทั้งสองเสมอ",
+  "Which decks are shown": "เด็คที่แสดง",
+  "plays in the room": "เล่นในห้อง",
+  "stopped": "หยุดแล้ว"
  }
 }

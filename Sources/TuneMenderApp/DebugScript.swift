@@ -258,6 +258,14 @@ enum DebugScript {
                     }
                     if known { player.setShaping(changed) } else { print("DO unknown step \(step)") }
                 }
+            case "solo":
+                // "solo:on" hides the window behind the detached player, "solo:off" brings it back,
+                // "solo:close" is the cross of the player while the window is hidden, "solo:print" says what is seen.
+                if value == "on" { model.enterSolo() } else if value == "off" { model.leaveSolo() } else if value == "close" { model.closePlayerAlone() }
+                else {
+                    let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
+                    print("DO solo \(player.visual.solo) detached \(player.visual.playerDetached) reader \(player.visual.flyingPlayer != nil) main visible \(main?.isVisible ?? false) alpha \(main?.alphaValue ?? -1) playing \(player.isPlaying)")
+                }
             case "fly":
                 // "fly:on" detaches the player, "fly:off" brings it back into the window.
                 if value == "on" { player.visual.playerDetached = true }

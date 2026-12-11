@@ -10,10 +10,12 @@ final class BoothKeymapTests: XCTestCase {
     }
 
     private func checkInvariant(_ map: BoothKeymap, line: UInt = #line) {
-        let pads: Set<BoothKeymap.Action> = [.pad1, .pad2, .pad3, .pad4, .pad5, .pad6, .pad7, .pad8]
+        // The pads and the three ways of showing the decks: no key until one is chosen.
+        let keyless: Set<BoothKeymap.Action> = [.pad1, .pad2, .pad3, .pad4, .pad5, .pad6, .pad7, .pad8,
+                                                .viewA, .viewBoth, .viewB]
         for action in BoothKeymap.Action.allCases {
             guard let code = map.key(for: action) else {
-                XCTAssertTrue(pads.contains(action), "\(action) has no key", line: line)
+                XCTAssertTrue(keyless.contains(action), "\(action) has no key", line: line)
                 continue
             }
             XCTAssertTrue(BoothKeymap.isAssignable(code), line: line)

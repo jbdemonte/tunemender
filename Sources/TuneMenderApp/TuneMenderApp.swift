@@ -96,12 +96,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Clicking the Dock icon brings the window back, unless the player is alone.
+    /// Clicking the Dock icon brings the window back, alone or after the reader was put away.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         MainActor.assumeIsolated {
-            guard let model = AppModel.current, model.player.visual.solo else { return true }
-            model.leaveSolo()
-            return false
+            guard let model = AppModel.current else { return true }
+            // The cross of the reader may have left the window out of sight, or the player may be
+            // alone: the click brings the window back with the player attached. A window of
+            // another kind does not count.
+            let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
+            if model.player.visual.solo || !flag || main?.isVisible != true {
+                model.showMainWindow()
+                return false
+            }
+            return true
         }
     }
 
@@ -145,7 +152,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopAfter.state = player.stopsAfterTrack ? .on : .off
         stopAfter.isEnabled = ready
         menu.addItem(stopAfter)
+        // The way back to the window when the player floats alone, or when the reader was put away.
+        menu.addItem(.separator())
+        let open = NSMenuItem(title: L("Open TuneMender"), action: #selector(openMainWindow(_:)), keyEquivalent: "")
+        open.target = self
+        menu.addItem(open)
         return menu
+    }
+
+    /// The Open TuneMender line of the Dock menu: the window comes back, the player attached.
+    @objc private func openMainWindow(_ sender: Any?) {
+        MainActor.assumeIsolated { AppModel.current?.showMainWindow() }
     }
 
     /// Looked at again when a line is chosen: the menu may have stayed open while things changed.
@@ -181,9 +198,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Alone, the player is the application: closing every window does not quit it.
+    /// Alone, or put away while the window is hidden, the player is the application: closing
+    /// every window does not quit it.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        MainActor.assumeIsolated { !(AppModel.current?.player.visual.solo ?? false) }
+        MainActor.assumeIsolated {
+            guard let model = AppModel.current else { return true }
+            return !(model.player.visual.solo || model.keepsRunningWithoutWindow)
+        }
     }
 
     /// The flying player closes with the app, without changing the state it is remembered by.
@@ -266,6 +287,9 @@ struct TuneMenderApp: App {
                 .frame(minWidth: 1000, minHeight: 640)
                 .tint(Color.brand)
         }
+        // The page goes up to the top of the window: no bar over it. The traffic lights and the
+        // button that folds the sidebar stay where they are, over it.
+        .windowStyle(.hiddenTitleBar)
         // A file opened from the Finder goes to the delegate, and to the player: it is not a reason to
         // show this window, which the player alone keeps out of sight.
         .handlesExternalEvents(matching: [])
@@ -1089,8 +1113,6 @@ struct ContentView: View {
             // Going to an album or an artist leaves the page of a playlist.
             .onChange(of: library.openAlbum) { _, album in if album != nil { playlists.open = nil } }
             .onChange(of: library.openArtist) { _, artist in if artist != nil { playlists.open = nil } }
-            // The name of the page is its large title: the bar of the window does not say it again.
-            .navigationTitle("TuneMender")
     }
 
     /// The two columns, and below them the bar of the player or of the booth, across the whole window.

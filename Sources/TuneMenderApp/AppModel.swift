@@ -428,6 +428,13 @@ final class AppModel: ObservableObject {
                           actionTitle: actionTitle, action: action)
         toasts.append(toast)
         if toasts.count > 6 { toasts.removeFirst(toasts.count - 6) }
+        // Alone, the mini player is the only place the notices are read: a warning brings the
+        // window back so that it cannot be missed. With the reader put away, it brings the window
+        // back too, the player attached.
+        if kind == .warning {
+            if player.visual.solo { leaveSolo() }
+            else if keepsRunningWithoutWindow { showMainWindow() }
+        }
         let seconds = min(max(toastSeconds, 1), 60) * factor
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
@@ -793,9 +800,48 @@ final class AppModel: ObservableObject {
         visual.solo = true
     }
 
+    /// The reader was put away with the window still hidden: closing the last window is not a
+    /// reason to quit, and the Dock brings the window back with the player attached.
+    private(set) var keepsRunningWithoutWindow = false
+
+    /// The cross of the reader while the window is out of sight: the player goes away and the
+    /// window stays hidden. The music goes on, and the Dock brings the window back with the
+    /// player attached to it.
+    func closePlayerAlone() {
+        guard player.visual.solo else { return }
+        keepsRunningWithoutWindow = true
+        player.visual.soloByChoice = false
+        // Detached first: while the player is still alone, the reader stays up. Leaving solo
+        // then puts the reader away.
+        player.visual.playerDetached = false
+        player.visual.solo = false
+        launch = .normal
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+            window.alphaValue = 1
+            window.ignoresMouseEvents = false
+        }
+        player.visual.flyingPlayer?.watchMainWindow()
+    }
+
+    /// Brings the main window back with the player attached, from the Dock or its menu.
+    func showMainWindow() {
+        keepsRunningWithoutWindow = false
+        // The player is no longer a module of its own: the window shows it in its bar.
+        player.visual.playerDetached = false
+        if player.visual.solo { leaveSolo(); return }
+        launch = .normal
+        guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) else { return }
+        window.alphaValue = 1
+        window.ignoresMouseEvents = false
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+    }
+
     /// Leaves the player alone for the window, once. The player stays where it is; the music does not stop.
     func leaveSolo() {
         guard launch == .solo || player.visual.solo else { return }
+        keepsRunningWithoutWindow = false
         player.visual.soloByChoice = false
         player.visual.solo = false
         launch = .normal

@@ -1716,6 +1716,20 @@
   "Your music": "Ваша музика",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Теки, де лежить ваша музика, на Mac або на мережевому томі. Її лише читають, ніколи не змінюють.",
   "A drive — optional": "Накопичувач — необов’язково",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-картка, USB-флешка або портативний плеєр, щоб узяти альбоми із собою: скопійовані як є або підготовлені для того, що їх відтворюватиме."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "SD-картка, USB-флешка або портативний плеєр, щоб узяти альбоми із собою: скопійовані як є або підготовлені для того, що їх відтворюватиме.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B показує обидві деки. A або B показує одну деку на весь пульт, а другу залишає в тонкій смузі, де вона продовжує грати. Підготуйте B у навушниках, поки грає A, а потім поверніться до A + B, щоб мікшувати.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A або B показує цю деку на весь пульт; друга продовжує грати в тонкій смузі. A + B показує обидві деки як зазвичай.",
+  "Close the player": "Закрити плеєр",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "Дека %@ продовжує грати, поки не відображається. Натисніть на смугу, щоб знову побачити обидві деки.",
+  "No key is set until you give one.": "Клавішу не призначено, доки ви її не оберете.",
+  "One deck at a time": "По одній деці",
+  "One deck or both": "Одна дека або обидві",
+  "Show both decks": "Показати обидві деки",
+  "Show deck A": "Показати деку A",
+  "Show deck B": "Показати деку B",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Вибір зберігається між запусками. Режим «Просто» завжди показує обидві.",
+  "Which decks are shown": "Показані деки",
+  "plays in the room": "грає в залі",
+  "stopped": "зупинена"
  }
 }

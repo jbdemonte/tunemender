@@ -1654,6 +1654,20 @@
   "Your music": "Müziğiniz",
   "The folders where your music is, on the Mac or on a network volume. It is only read, never modified.": "Müziğinizin bulunduğu klasörler; Mac’te veya bir ağ biriminde. Yalnızca okunur, asla değiştirilmez.",
   "A drive — optional": "Bir sürücü — isteğe bağlı",
-  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Albümleri yanınıza almak için bir SD kart, bir USB bellek veya taşınabilir çalar: olduğu gibi kopyalanır ya da onları çalacak cihaza göre hazırlanır."
+  "An SD card, a USB stick or a portable player to take albums with you: copied as they are, or prepared for what will play them.": "Albümleri yanınıza almak için bir SD kart, bir USB bellek veya taşınabilir çalar: olduğu gibi kopyalanır ya da onları çalacak cihaza göre hazırlanır.",
+  "A + B shows both decks. A or B shows one deck across the booth and keeps the other one in a thin band, still playing. Line B up in the headphones while A plays, then come back to A + B to mix.": "A + B iki deck'i de gösterir. A veya B bir deck'i kabinin tamamında gösterir, diğerini ince bir şeritte, çalmaya devam ederken tutar. A çalarken B'yi kulaklıkta hazırlayın, sonra karıştırmak için A + B'ye dönün.",
+  "A or B shows that deck across the booth; the other keeps playing in a thin band. A + B shows the two decks as usual.": "A veya B o deck'i kabinin tamamında gösterir; diğeri ince bir şeritte çalmaya devam eder. A + B iki deck'i her zamanki gibi gösterir.",
+  "Close the player": "Oynatıcıyı kapat",
+  "Deck %@ keeps playing while it is not shown. Click the band to see both decks again.": "%@ deck'i gösterilmediği sürece çalmaya devam eder. İki deck'i yeniden görmek için şeride tıklayın.",
+  "No key is set until you give one.": "Siz bir tane seçene kadar hiçbir tuş atanmaz.",
+  "One deck at a time": "Aynı anda bir deck",
+  "One deck or both": "Bir deck ya da ikisi",
+  "Show both decks": "İki deck'i de göster",
+  "Show deck A": "A deck'ini göster",
+  "Show deck B": "B deck'ini göster",
+  "The choice is kept from one launch to the next. Simple always shows both.": "Seçim bir açılıştan diğerine korunur. Basit her zaman ikisini de gösterir.",
+  "Which decks are shown": "Gösterilen deck'ler",
+  "plays in the room": "salonda çalıyor",
+  "stopped": "durdu"
  }
 }
