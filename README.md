@@ -13,7 +13,7 @@ It works on the files you already have — on the Mac, an external drive or a NA
 
 > Status: early; expect rough edges.
 
-<p align="center"><img src="assets/screenshots/drive.png" alt="The albums of a drive, two of them to fix, and the player" width="820"></p>
+<p align="center"><img src="assets/screenshots/player.png" alt="The collection, the queue and the player" width="820"></p>
 
 ## What it does
 
@@ -27,10 +27,14 @@ It works on the files you already have — on the Mac, an external drive or a NA
 - **A booth with two decks**, a mixer, effects, a microphone, and pre-listening in headphones on a second output.
 - **As simple or as complete as you want.** A simple mode to go from one track to the next on the beat, by hand or automatically; an advanced mode with marks, loops, key and tempo, scratch, the recording of the mix and its track list. A guide inside the booth explains every part of it, and a controller can drive it.
 
+<p align="center"><img src="assets/screenshots/mixing.png" alt="The mixing booth in advanced mode: two decks, the mixer and the tracks up next" width="820"></p>
+
 ### Watch
 
 - **Visualizations that move with the sound**, in the player, in full screen or on other screens, led from the booth while you mix.
 - **Write your own**: a visualization is one small text file.
+
+<p align="center"><img src="assets/screenshots/visualization.png" alt="A visualization moving with the sound" width="820"></p>
 
 ### Take it anywhere
 
@@ -39,9 +43,11 @@ It works on the files you already have — on the Mac, an external drive or a NA
 - **Checks a drive** album by album and reports what its player will get wrong — a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play — then fixes it in one click. What is missing is looked up online through MusicBrainz and the Cover Art Archive.
 - **Stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it. Cleaning up only touches folders that hold music, and keeps playlists, lyrics and cue sheets.
 
+<p align="center"><img src="assets/screenshots/drive.png" alt="A drive opened for the first time: what will play it is asked once" width="820"></p>
+
 <p align="center">
-  <img src="assets/screenshots/welcome.png" alt="The welcome screen: the drive, the player, the collection" width="405">
-  <img src="assets/screenshots/player-settings.png" alt="The settings of a player profile" width="405">
+  <img src="assets/screenshots/welcome.png" alt="The welcome screen: your music, then a drive" width="405">
+  <img src="assets/screenshots/player-settings.png" alt="The settings of a profile" width="405">
 </p>
 
 ## Principles
