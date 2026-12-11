@@ -188,12 +188,12 @@ struct BoothKeys: View {
                 }
             }
             Spacer(minLength: 2)
-            Pad(symbol: "arrow.counterclockwise", tint: skin.text, width: 32, height: 30, fontSize: 11) { keyboard.reset(action, booth) }
+            Pad(symbol: "arrow.counterclockwise", tint: skin.text, role: .navigation, width: 32, height: 30, fontSize: 11) { keyboard.reset(action, booth) }
                 .help(L("Restore default key"))
                 .accessibilityLabel(L("Restore default key") + " · " + title)
                 .opacity(changed ? 1 : 0)
                 .disabled(!changed)
-            Pad(label: listening ? "…" : name, tint: tint, lit: listening, height: 30, fontSize: 12.5) { keyboard.listen(for: action, booth) }
+            Pad(label: listening ? "…" : name, tint: tint, lit: listening, role: .toggle, height: 30, fontSize: 12.5) { keyboard.listen(for: action, booth) }
                 .frame(minWidth: 62).fixedSize()
                 .accessibilityLabel(title + " · " + name)
                 .accessibilityValue(listening ? L("Press a key…") : name)
@@ -266,7 +266,7 @@ struct BoothKeys: View {
                         topics: Self.topics, topic: Binding(get: { topic }, set: { keyboard.endEditing(booth); topic = $0 }),
                         footnote: L("The letters shown are those of your keyboard."),
                         trailing: {
-            Pad(label: L("Restore all defaults"), symbol: "arrow.counterclockwise", tint: skin.text, height: 34, fontSize: 12.5) { keyboard.resetAll(booth) }
+            Pad(label: L("Restore all defaults"), symbol: "arrow.counterclockwise", tint: skin.text, role: .navigation, height: 34, fontSize: 12.5) { keyboard.resetAll(booth) }
                 .fixedSize()
                 .disabled(booth.keymap == .factory)
         }) {

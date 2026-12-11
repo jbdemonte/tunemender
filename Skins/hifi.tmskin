@@ -1,0 +1,162 @@
+{
+  "name": "Hi-Fi 1985",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Black brushed front, amber lamps, rectangular bevel buttons with a stripe indicator.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["hi-fi", "amber", "brushed"]
+  },
+  "backdrop": ["#17191B", "#0B0C0D"],
+  "plate": ["#34383C", "#24272A"],
+  "edge": "#E4E4DF24",
+  "corner": 6,
+  "text": "#E4E4DF",
+  "dim": "#A8ABAD",
+  "deck_a": "#FFB347",
+  "deck_b": "#E4E4DF",
+  "accent": "#FFB347",
+  "knob": ["#3F4347", "#1B1D1F"],
+  "knob_mark": "#FFB347",
+  "cap": ["#E4E4DF", "#8A8D8F"],
+  "slot": "#00000066",
+  "button_face": "#2A2D30",
+  "screen": "#101113",
+  "screen_text": "#FFB347",
+  "disc": ["#2B2E31", "#0E0F10"],
+  "groove": "#E4E4DF1F",
+  "metal": ["#D8D9D5", "#6C6F72"],
+  "wave_low": "#FFB347",
+  "wave_mid": "#E4E4DF",
+  "wave_high": "#FFFFFF",
+  "font": "monospaced",
+  "glow": 0.35,
+  "screws": true,
+  "scheme": "dark",
+  "button_style": "bevel",
+  "button_corner": 2,
+  "knob_style": "dial",
+  "fader_style": "cap",
+  "platter_style": "record",
+  "control_scale": 1,
+  "label_size": 1,
+  "layout": {
+    "mixer": "centre",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown"
+  },
+  "surfaces": {
+    "panel": {
+      "fill": ["#34383C", "#24272A"],
+      "shape": "rectangle",
+      "border_width": 1,
+      "border_color": "#E4E4DF26",
+      "inner_border_width": 1,
+      "inner_border_color": "#00000059",
+      "relief": 0.45,
+      "shadow": "soft",
+      "texture": "brushed",
+      "texture_opacity": 0.1,
+      "texture_scale": 1,
+      "texture_color": "@text"
+    },
+    "screen": {
+      "fill": ["#101113", "#08090A"],
+      "shape": "rectangle",
+      "border_width": 1,
+      "border_color": "#FFB34740",
+      "shadow": "none",
+      "texture": "scanlines",
+      "texture_opacity": 0.05,
+      "texture_scale": 1,
+      "texture_color": "@screen_text"
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "bevel",
+      "shape": "rectangle",
+      "chamfer": 0,
+      "corner": 2,
+      "border_width": 1,
+      "indicator": "stripe",
+      "indicator_color": "@accent",
+      "icon_scale": 1,
+      "states": {
+        "active": {
+          "fill": "@accent",
+          "text": "#17191B",
+          "border": "@accent",
+          "glow": 0.35
+        }
+      }
+    },
+    "roles": {
+      "play": {
+        "shape": "circle",
+        "indicator": "dot"
+      },
+      "cue": {
+        "shape": "rectangle",
+        "corner": 0,
+        "indicator": "corner"
+      },
+      "pad": {
+        "shape": "rectangle",
+        "indicator": "stripe",
+        "states": {
+          "active": {
+            "glow": 0.2
+          }
+        }
+      },
+      "toggle": {
+        "shape": "rectangle",
+        "indicator": "dot"
+      },
+      "navigation": {
+        "style": "flat",
+        "shape": "rectangle",
+        "indicator": "none"
+      }
+    }
+  },
+  "zones": {
+    "deck": {
+      "surfaces": {
+        "panel": {
+          "texture": "brushed",
+          "texture_opacity": 0.14,
+          "border_color": "#E4E4DF33"
+        }
+      }
+    },
+    "mixer": {
+      "surfaces": {
+        "panel": {
+          "texture": "grain",
+          "texture_opacity": 0.16,
+          "texture_color": "@dim",
+          "texture_angle": 20,
+          "border_color": "@accent",
+          "inner_border_width": 2,
+          "inner_border_color": "#00000066"
+        }
+      }
+    },
+    "library": {
+      "surfaces": {
+        "panel": {
+          "shape": "rectangle",
+          "relief": 0,
+          "inner_border_width": 0,
+          "shadow": "none",
+          "texture": "none"
+        }
+      }
+    }
+  }
+}

@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "Không thể cài đặt tệp có sẵn “%@”: %@",
   "The supplied file “%@” cannot be read.": "Không thể đọc tệp có sẵn “%@”.",
   "These skins are based on one another: %@.": "Các giao diện bàn này dựa vào nhau: %@.",
-  "This name is reserved by the application.": "Tên này được ứng dụng giữ lại."
+  "This name is reserved by the application.": "Tên này được ứng dụng giữ lại.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Phiên bản này chưa vẽ: %@",
+  "Not understood, ignored: %@": "Không hiểu, đã bỏ qua: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Ngoài phạm vi: %@ trong schema_version (1 đến 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Ngoài phạm vi: %@ thẻ trong metadata.tags (tối đa 12).",
+  "Show what is wrong…": "Hiển thị điều gì sai…",
+  "The colour token “%@” cannot be used in %@.": "Token màu “%@” không thể dùng trong %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Quá dài: %@ trong %@ (tối đa %@ ký tự).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Quá dài: %@ trong metadata.tags[%@] (tối đa 32 ký tự).",
+  "Unknown colour token “%@” in %@.": "Token màu “%@” không xác định trong %@.",
+  "What is wrong with “%@”": "Điều gì sai với “%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Viết cho phiên bản TuneMender mới hơn: một phần có thể không được vẽ.",
+  "by %@": "bởi %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” không thể dùng trong %@: nó đặt lại một trường hoặc đối tượng V2."
  }
 }

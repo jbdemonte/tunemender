@@ -1705,6 +1705,21 @@
   "The supplied file “%@” cannot be installed: %@": "Mukana tulevaa tiedostoa ”%@” ei voi asentaa: %@",
   "The supplied file “%@” cannot be read.": "Mukana tulevaa tiedostoa ”%@” ei voi lukea.",
   "These skins are based on one another: %@.": "Nämä skinit perustuvat toisiinsa: %@.",
-  "This name is reserved by the application.": "Sovellus on varannut tämän nimen."
+  "This name is reserved by the application.": "Sovellus on varannut tämän nimen.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Tämä versio ei vielä piirrä tätä: %@",
+  "Not understood, ignored: %@": "Ei ymmärretty, ohitettu: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Alueen ulkopuolella: %@ kohdassa schema_version (1–2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Alueen ulkopuolella: %@ tunnistetta kohdassa metadata.tags (enintään 12).",
+  "Show what is wrong…": "Näytä, mikä on vialla…",
+  "The colour token “%@” cannot be used in %@.": "Väritunnusta ”%@” ei voi käyttää kohdassa %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Liian pitkä: %@ kohdassa %@ (enintään %@ merkkiä).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Liian pitkä: %@ kohdassa metadata.tags[%@] (enintään 32 merkkiä).",
+  "Unknown colour token “%@” in %@.": "Tuntematon väritunnus ”%@” kohdassa %@.",
+  "What is wrong with “%@”": "Mikä on vialla kohteessa ”%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Kirjoitettu TuneMenderin uudemmalle versiolle: osaa ei ehkä piirretä.",
+  "by %@": "tekijä: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "Tunnusta ”@native” ei voi käyttää kohdassa %@: se nollaa V2-kentän tai -objektin."
  }
 }

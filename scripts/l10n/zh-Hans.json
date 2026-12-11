@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "无法安装自带文件“%@”：%@",
   "The supplied file “%@” cannot be read.": "无法读取自带文件“%@”。",
   "These skins are based on one another: %@.": "这些皮肤互相依赖：%@。",
-  "This name is reserved by the application.": "此名称已被应用程序保留。"
+  "This name is reserved by the application.": "此名称已被应用程序保留。",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "此版本尚未绘制：%@",
+  "Not understood, ignored: %@": "无法理解，已忽略：%@",
+  "Out of range: %@ in schema_version (1 to 2).": "超出范围：%@（在 schema_version 中，范围 1 至 2）。",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "超出范围：%@ 个标签（在 metadata.tags 中，最多 12 个）。",
+  "Show what is wrong…": "显示问题所在…",
+  "The colour token “%@” cannot be used in %@.": "颜色令牌“%@”不能在 %@ 中使用。",
+  "Too long: %@ in %@ (at most %@ characters).": "太长：%@（在 %@ 中，最多 %@ 个字符）。",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "太长：%@（在 metadata.tags[%@] 中，最多 32 个字符）。",
+  "Unknown colour token “%@” in %@.": "未知的颜色令牌“%@”（在 %@ 中）。",
+  "What is wrong with “%@”": "“%@”有什么问题",
+  "Written for a newer TuneMender: some of it may not be drawn.": "为更新版本的 TuneMender 编写：部分内容可能不会绘制。",
+  "by %@": "作者：%@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native”不能在 %@ 中使用：它会重置 V2 字段或对象。"
  }
 }

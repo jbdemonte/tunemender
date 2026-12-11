@@ -1767,6 +1767,21 @@
   "The supplied file “%@” cannot be installed: %@": "Dodaný soubor „%@“ nelze nainstalovat: %@",
   "The supplied file “%@” cannot be read.": "Dodaný soubor „%@“ nelze přečíst.",
   "These skins are based on one another: %@.": "Tyto motivy vycházejí jeden z druhého: %@.",
-  "This name is reserved by the application.": "Tento název je vyhrazen aplikací."
+  "This name is reserved by the application.": "Tento název je vyhrazen aplikací.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Tato verze to zatím nekreslí: %@",
+  "Not understood, ignored: %@": "Nerozuměno, ignorováno: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Mimo rozsah: %@ v schema_version (1 až 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Mimo rozsah: %@ štítků v metadata.tags (nejvýše 12).",
+  "Show what is wrong…": "Ukázat, co je špatně…",
+  "The colour token “%@” cannot be used in %@.": "Barevný token „%@“ nelze použít v %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Příliš dlouhé: %@ v %@ (nejvýše %@ znaků).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Příliš dlouhé: %@ v metadata.tags[%@] (nejvýše 32 znaků).",
+  "Unknown colour token “%@” in %@.": "Neznámý barevný token „%@“ v %@.",
+  "What is wrong with “%@”": "Co je špatně v „%@“",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Napsáno pro novější verzi TuneMender: část se nemusí vykreslit.",
+  "by %@": "od %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native“ nelze použít v %@: resetuje pole nebo objekt V2."
  }
 }

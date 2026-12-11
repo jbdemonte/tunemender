@@ -10,11 +10,11 @@ struct RecordButton: View {
     var body: some View {
         if let recording = booth.recording {
             TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                Pad(label: Player.clock(context.date.timeIntervalSince(recording.since)), symbol: "stop.fill", tint: .red, lit: true, width: 96, height: 32) { booth.toggleRecording() }
+                Pad(label: Player.clock(context.date.timeIntervalSince(recording.since)), symbol: "stop.fill", tint: .red, lit: true, role: .record, width: 96, height: 32) { booth.toggleRecording() }
                     .hint(L("Stop recording"), L("Ends the recording of the mix: %@", recording.url.lastPathComponent))
             }
         } else {
-            Pad(label: L("Rec"), symbol: "record.circle", tint: .red, width: 76, height: 32) { booth.toggleRecording() }
+            Pad(label: L("Rec"), symbol: "record.circle", tint: .red, role: .record, width: 76, height: 32) { booth.toggleRecording() }
                 .hint(L("Record the mix"), L("Records what the room hears, microphone included, in a file you choose (M4A or WAV)"))
         }
     }
@@ -121,7 +121,7 @@ struct EffectUnit: View {
                 HStack(spacing: 3 * k) {
                     ForEach(EffectSettings.Target.allCases, id: \.self) { item in
                         // As wide as its word: "Everything" is longer in some languages than in others.
-                        Pad(label: EffectUnit.name(item), tint: tint(item), lit: settings.target == item, height: 28, fontSize: 11) { booth.effects[unit].target = item }
+                        Pad(label: EffectUnit.name(item), tint: tint(item), lit: settings.target == item, role: .toggle, height: 28, fontSize: 11) { booth.effects[unit].target = item }
                             .frame(minWidth: 32 * k).fixedSize()
                     }
                 }
@@ -130,7 +130,7 @@ struct EffectUnit: View {
             // Each effect by its whole name, on as many rows as it takes.
             BoothFlow(spacing: 4 * k) {
                 ForEach(EffectKind.allCases, id: \.self) { kind in
-                    Pad(label: kind.title, tint: skin.accent, lit: settings.kind == kind, height: 30, fontSize: 11) { booth.effects[unit].kind = kind }
+                    Pad(label: kind.title, tint: skin.accent, lit: settings.kind == kind, role: .toggle, height: 30, fontSize: 11) { booth.effects[unit].kind = kind }
                         .hint(kind.title, kind.hint)
                 }
             }
@@ -138,7 +138,7 @@ struct EffectUnit: View {
                 VStack(spacing: 3 * k) {
                     HStack(spacing: 3 * k) {
                         ForEach([0.25, 0.5, 1, 2, 4], id: \.self) { beats in
-                            Pad(label: beats >= 1 ? "\(Int(beats))" : (beats == 0.5 ? "½" : "¼"), tint: skin.accent, lit: settings.beats == beats, width: 32, height: 30) { booth.effects[unit].beats = beats }
+                            Pad(label: beats >= 1 ? "\(Int(beats))" : (beats == 0.5 ? "½" : "¼"), tint: skin.accent, lit: settings.beats == beats, role: .toggle, width: 32, height: 30) { booth.effects[unit].beats = beats }
                         }
                     }
                     BoothLabel(text: L("Beats"))
@@ -147,7 +147,7 @@ struct EffectUnit: View {
                 Spacer(minLength: 0)
                 Knob(value: $booth.effects[unit].wet, rest: 0.5, label: L("Amount"), tint: skin.accent, side: 40, shows: BoothUnit.percent)
                     .hint(L("Amount"), L("How much of the effect is heard over the sound itself."), how: L("Turn it round with the pointer. Double-click for half."))
-                Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, height: 44, fontSize: 14) { booth.effects[unit].on.toggle() }
+                Pad(label: settings.on ? L("On") : L("Off"), tint: skin.accent, lit: settings.on, role: .toggle, height: 44, fontSize: 14) { booth.effects[unit].on.toggle() }
                     .frame(minWidth: 76 * k).fixedSize()
                     .hint(L("Effect on or off"), L("Turns the effect on. Turned off, an echo or a reverb rings out by itself."))
             }
@@ -209,7 +209,7 @@ private struct BoothPadTile: View {
         let name = pad.name.isEmpty ? L("Pad %@", "\(index + 1)") : pad.name
         VStack(spacing: 4 * k) {
             Pad(label: name, symbol: pad.file == nil ? "plus" : nil, tint: pad.file == nil ? skin.dim : skin.accent,
-                lit: booth.padSounding(index), height: 78, fontSize: 13,
+                lit: booth.padSounding(index), role: .pad, height: 78, fontSize: 13,
                 hold: { down in if down { booth.padDown(index) } else { booth.padUp(index) } })
                 .hint(name, pad.file == nil ? L("Drop a sound here, from the Finder or the music table.")
                                            : L("Plays the sound. Right-click to name it, change its mode or level, or empty it."))
@@ -293,7 +293,7 @@ struct MicrophoneStrip: View {
         HStack(spacing: 6 * k) {
             Text(L("Microphone")).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent).fixedSize()
             LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true).frame(height: 6)
-            Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, width: 34, height: 28) { booth.mix.micCue.toggle() }
+            Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, role: .toggle, width: 34, height: 28) { booth.mix.micCue.toggle() }
                 .hint(L("Microphone in the headphones"), L("Lets you hear the microphone in the headphones."))
         }
     }
@@ -303,7 +303,7 @@ struct MicrophoneStrip: View {
             VStack(spacing: 4) {
                 Text(L("macOS does not let TuneMender listen to the microphone.")).font(.system(size: 12 * k, design: skin.design)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Pad(label: L("Open the privacy settings"), tint: skin.accent, height: 28) { Booth.openMicrophoneSettings() }
+                Pad(label: L("Open the privacy settings"), tint: skin.accent, role: .navigation, height: 28) { Booth.openMicrophoneSettings() }
             }
             .foregroundStyle(skin.dim)
         }
@@ -327,13 +327,13 @@ struct MicrophoneStrip: View {
     /// Each as wide as its words: none is squeezed where a language says it at greater length.
     private var switches: some View {
         HStack(spacing: 4 * k) {
-            Pad(label: booth.mix.micOn ? L("On") : L("Off"), symbol: booth.mix.micOn ? "mic.fill" : "mic.slash.fill", tint: .red, lit: booth.mix.micOn, height: 40, fontSize: 13) { booth.setMicrophone(!booth.mix.micOn) }
+            Pad(label: booth.mix.micOn ? L("On") : L("Off"), symbol: booth.mix.micOn ? "mic.fill" : "mic.slash.fill", tint: .red, lit: booth.mix.micOn, role: .toggle, height: 40, fontSize: 13) { booth.setMicrophone(!booth.mix.micOn) }
                 .frame(minWidth: 96 * k).fixedSize(horizontal: wide, vertical: false)
                 .hint(L("Microphone on or off"), L("Opens the microphone. It is only listened to while it is on."))
             Pad(label: L("Talk"), symbol: "hand.tap.fill", tint: .red, height: 40, fontSize: 12, hold: { down in booth.talk(down) })
                 .frame(minWidth: 96 * k).fixedSize()
                 .hint(L("Talk"), L("On for as long as it is held"))
-            Pad(label: L("Low cut"), tint: skin.accent, lit: booth.mix.micCut, height: 40) { booth.mix.micCut.toggle() }
+            Pad(label: L("Low cut"), tint: skin.accent, lit: booth.mix.micCut, role: .toggle, height: 40) { booth.mix.micCut.toggle() }
                 .frame(minWidth: 96 * k).fixedSize()
                 .hint(L("Low cut"), L("Takes the rumble out from under the voice"))
         }
@@ -355,16 +355,16 @@ struct BoothScreens: View {
                 ForEach(visual.screenNames, id: \.id) { screen in
                     HStack(spacing: 4) {
                         Text(screen.name).font(.system(size: 12, weight: .medium, design: skin.design)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        Pad(symbol: "macwindow.badge.plus", tint: skin.accent, width: 30, height: 28) { visual.newPanel(onScreen: screen.id, full: false) }
+                        Pad(symbol: "macwindow.badge.plus", tint: skin.accent, role: .navigation, width: 30, height: 28) { visual.newPanel(onScreen: screen.id, full: false) }
                             .help(L("Opens a panel on this screen"))
-                        Pad(symbol: "arrow.up.left.and.arrow.down.right", tint: skin.accent, width: 30, height: 28) { visual.newPanel(onScreen: screen.id, full: true) }
+                        Pad(symbol: "arrow.up.left.and.arrow.down.right", tint: skin.accent, role: .navigation, width: 30, height: 28) { visual.newPanel(onScreen: screen.id, full: true) }
                             .help(L("Opens a panel that fills this screen"))
                     }
                 }
                 Spacer(minLength: 0)
-                Pad(label: L("Fade between visualizations"), tint: skin.accent, lit: visual.fades, height: 28) { visual.fades.toggle() }
+                Pad(label: L("Fade between visualizations"), tint: skin.accent, lit: visual.fades, role: .toggle, height: 28) { visual.fades.toggle() }
                     .help(L("A screen goes from one visualization to the next through a fade rather than at a cut"))
-                Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: !visual.panels.isEmpty && visual.panels.allSatisfy { visual.dark.contains($0.id) }, height: 28) {
+                Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: !visual.panels.isEmpty && visual.panels.allSatisfy { visual.dark.contains($0.id) }, role: .toggle, height: 28) {
                     let all = Set(visual.panels.map(\.id))
                     visual.dark = visual.dark.isSuperset(of: all) ? [] : all
                 }
@@ -413,8 +413,8 @@ private struct ScreenTile: View {
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.edge) }
             HStack(spacing: 4) {
-                Pad(symbol: "chevron.left", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous visualization"))
-                Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, height: 28, fontSize: 11) { choosing = true }
+                Pad(symbol: "chevron.left", tint: skin.accent, role: .navigation, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous visualization"))
+                Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, role: .navigation, height: 28, fontSize: 11) { choosing = true }
                     .help(L("Choose the visualization"))
                     .popover(isPresented: $choosing, arrowEdge: .top) { Group {
                         VStack(spacing: 6) {
@@ -433,19 +433,19 @@ private struct ScreenTile: View {
                         }
                         .padding(10).frame(width: 260, height: 320)
                     }.focusEffectDisabled() }
-                Pad(symbol: "chevron.right", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, 1) }.help(L("Next visualization"))
+                Pad(symbol: "chevron.right", tint: skin.accent, role: .navigation, width: 30, height: 28) { visual.stepPanel(panel.id, 1) }.help(L("Next visualization"))
             }
             HStack(spacing: 4) {
-                Pad(symbol: panel.mode == .own ? "shuffle" : panel.mode == .follow ? "link" : "pin.fill", tint: skin.accent, lit: panel.mode == .own, width: 32, height: 28) {
+                Pad(symbol: panel.mode == .own ? "shuffle" : panel.mode == .follow ? "link" : "pin.fill", tint: skin.accent, lit: panel.mode == .own, role: .toggle, width: 32, height: 28) {
                     visual.setMode(panel.id, panel.mode == .own ? .fixed : .own)
                 }
                 .help(panel.mode == .own ? L("Changes visualization by itself") : L("Keeps its visualization: click to let it change by itself"))
-                Pad(symbol: "moon.fill", tint: skin.text, lit: dark, width: 32, height: 28) { if dark { visual.dark.remove(panel.id) } else { visual.dark.insert(panel.id) } }
+                Pad(symbol: "moon.fill", tint: skin.text, lit: dark, role: .toggle, width: 32, height: 28) { if dark { visual.dark.remove(panel.id) } else { visual.dark.insert(panel.id) } }
                     .help(L("Sends this screen to black, and brings it back"))
-                Pad(symbol: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", tint: skin.accent, lit: panel.full, width: 32, height: 28) { visual.setFull(panel.id, !panel.full) }
+                Pad(symbol: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", tint: skin.accent, lit: panel.full, role: .toggle, width: 32, height: 28) { visual.setFull(panel.id, !panel.full) }
                     .help(panel.full ? L("Leave full screen") : L("Full screen"))
                 Text(screen).font(.system(size: 13, design: skin.design)).foregroundStyle(skin.dim).lineLimit(1).frame(maxWidth: .infinity)
-                Pad(symbol: "xmark", tint: skin.text, width: 30, height: 28) { visual.dark.remove(panel.id); visual.closePanel(panel.id) }.help(L("Close"))
+                Pad(symbol: "xmark", tint: skin.text, role: .navigation, width: 30, height: 28) { visual.dark.remove(panel.id); visual.closePanel(panel.id) }.help(L("Close"))
             }
         }
         .frame(width: 250)

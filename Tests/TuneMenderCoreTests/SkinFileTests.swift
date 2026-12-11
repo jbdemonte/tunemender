@@ -357,10 +357,12 @@ final class SkinFileTests: XCTestCase {
     func testTheSkinsSuppliedAsFilesHoldTheFrozenValues() throws {
         let found = SkinFile.load(in: Self.shippedFolder)
         XCTAssertEqual(found.failures, [])
-        XCTAssertEqual(found.skins.map(\.id), ["neon", "sorbet", "terminal"])
+        XCTAssertEqual(found.skins.map(\.id), ["grand-prix", "hifi", "neon", "sorbet", "terminal"])
         for skin in found.skins {
             XCTAssertNil(skin.basedOn, skin.id)
-            assertSame(skin, try XCTUnwrap(Self.frozen[skin.id], skin.id))
+            XCTAssertTrue(skin.warnings.isEmpty, skin.id)
+            // The three skins of version 1 keep, field for field, the values frozen above.
+            if let frozen = Self.frozen[skin.id] { assertSame(skin, frozen) }
         }
     }
 
@@ -510,6 +512,626 @@ final class SkinFileTests: XCTestCase {
         let found = SkinFile.load(in: folder)
         XCTAssertTrue(found.skins.isEmpty)
         XCTAssertEqual(found.failures.map(\.url.lastPathComponent), ["neon.tmskin"])
+    }
+
+    // MARK: Foundation
+
+    func testSchemaVersion() throws {
+        XCTAssertEqual(try parse(##"{"name": "Mine"}"##).schemaVersion, 1)
+        let second = try parse(##"{"name": "Mine", "schema_version": 2}"##)
+        XCTAssertEqual(second.schemaVersion, 2)
+        XCTAssertTrue(second.warnings.isEmpty)
+        let newer = try parse(##"{"name": "Mine", "schema_version": 3}"##)
+        XCTAssertEqual(newer.schemaVersion, 3)
+        XCTAssertEqual(newer.warnings, [L("Written for a newer TuneMender: some of it may not be drawn.")])
+        let wrong = message(##"{"name": "Mine", "schema_version": "2"}"##)
+        XCTAssertTrue(wrong?.contains("schema_version") == true, wrong ?? "")
+    }
+
+    func testNullOnAKnownFieldIsAnError() {
+        let top = message(##"{"name": "Mine", "corner": null}"##)
+        XCTAssertTrue(top?.contains("corner") == true, top ?? "")
+        let nested = message(##"{"name": "Mine", "surfaces": {"panel": {"texture": null}}}"##)
+        XCTAssertTrue(nested?.contains("surfaces.panel.texture") == true, nested ?? "")
+    }
+
+    func testUnknownFieldsAreWarningsNotErrors() throws {
+        let skin = try parse(##"{"name": "Mine", "sparkle": true, "layout": {"mixer": "left", "tilt": 12}}"##)
+        XCTAssertEqual(skin.warnings, [L("Not understood, ignored: %@", "layout.tilt, sparkle")])
+        let controls = try parse(##"{"name": "Mine", "controls": {"button": {"glow": 2}, "knobs": {}}}"##)
+        XCTAssertEqual(controls.warnings, [L("Not understood, ignored: %@", "controls.button.glow, controls.knobs")])
+    }
+
+    func testNestedObjectsMergeAlongBasedOnAndArraysReplace() throws {
+        let parent = try parse(##"""
+        {"name": "Base", "surfaces": {"panel": {"shape": "rectangle", "texture": "carbon", "texture_opacity": 0.2}},
+         "controls": {"button": {"style": "flat", "corner": 2},
+                      "roles": {"play": {"indicator": "dot"}}}}
+        """##, "base")
+        let child = try parse(##"""
+        {"name": "Mine", "based_on": "base", "backdrop": ["#FFFFFF", "#000000"],
+         "surfaces": {"panel": {"texture": "grid"}},
+         "controls": {"button": {"corner": 9},
+                      "roles": {"play": {"shape": "circle"}}}}
+        """##, "mine")
+        let merged = child.merged(over: parent)
+        let panel = merged.styles.surfaceStyle(.panel)
+        XCTAssertEqual(panel.shape?.value, .rectangle)
+        XCTAssertEqual(panel.texture?.value, .grid)
+        XCTAssertEqual(panel.textureOpacity?.value, 0.2)
+        let button = merged.styles.controlStyle(.button, role: .default)
+        XCTAssertEqual(button.style?.value, .flat)
+        XCTAssertEqual(button.corner?.value, 9)
+        let play = merged.styles.controlStyle(.button, role: .play)
+        XCTAssertEqual(play.indicator?.value, .dot)
+        XCTAssertEqual(play.shape?.value, .circle)
+        XCTAssertEqual(merged.backdrop?.map(\.hex), ["#FFFFFF", "#000000"])
+    }
+
+    func testTheChildWinsWhateverFormItUsed() throws {
+        let parent = try parse(##"{"name": "Base", "controls": {"button": {"style": "flat", "corner": 2}}}"##, "base")
+        let child = try parse(##"{"name": "Mine", "based_on": "base", "button_style": "glass", "button_corner": 11}"##, "mine")
+        let button = child.merged(over: parent).styles.controlStyle(.button, role: .default)
+        XCTAssertEqual(button.style?.value, .glass)
+        XCTAssertEqual(button.corner?.value, 11)
+        // Within one file the object wins over the version 1 fields.
+        let both = try parse(##"""
+        {"name": "Mine", "button_style": "glass", "button_corner": 11,
+         "controls": {"button": {"style": "outlined", "corner": 4}}}
+        """##)
+        let inside = both.styles.controlStyle(.button, role: .default)
+        XCTAssertEqual(inside.style?.value, .outlined)
+        XCTAssertEqual(inside.corner?.value, 4)
+    }
+
+    /// A child written in V1 form overrides a parent written in V2 form, and conversely.
+    func testV1ChildOverV2ParentAndV2ChildOverV1Parent() throws {
+        let v2Parent = try parse(##"""
+        {"name": "P", "surfaces": {"panel": {"corner": 9}},
+         "controls": {"button": {"style": "flat", "corner": 5}}}
+        """##, "p")
+        let v1Child = try parse(##"""
+        {"name": "C", "based_on": "p", "button_style": "glass", "button_corner": 11, "corner": 17}
+        """##, "c")
+        let upward = v1Child.merged(over: v2Parent).styles
+        XCTAssertEqual(upward.controlStyle(.button, role: .default).style?.value, .glass)
+        XCTAssertEqual(upward.controlStyle(.button, role: .default).corner?.value, 11)
+        XCTAssertEqual(upward.surfaceStyle(.panel).corner?.value, 17)
+
+        let v1Parent = try parse(##"""
+        {"name": "P", "button_style": "flat", "button_corner": 5, "corner": 9}
+        """##, "p")
+        let v2Child = try parse(##"""
+        {"name": "C", "based_on": "p",
+         "surfaces": {"panel": {"corner": 17}},
+         "controls": {"button": {"style": "glass", "corner": 11}}}
+        """##, "c")
+        let downward = v2Child.merged(over: v1Parent).styles
+        XCTAssertEqual(downward.controlStyle(.button, role: .default).style?.value, .glass)
+        XCTAssertEqual(downward.controlStyle(.button, role: .default).corner?.value, 11)
+        XCTAssertEqual(downward.surfaceStyle(.panel).corner?.value, 17)
+    }
+
+    // MARK: @native
+
+    func testNativeOnAFieldRemovesTheInheritedValue() throws {
+        let parent = try parse(##"{"name": "P", "surfaces": {"panel": {"texture": "carbon", "border_width": 2}}}"##, "p")
+        let plain = try parse(##"{"name": "P", "surfaces": {"panel": {"border_width": 2}}}"##, "p")
+        let child = try parse(##"{"name": "C", "based_on": "p", "surfaces": {"panel": {"texture": "@native"}}}"##, "c")
+        let withNative = child.merged(over: parent).styles.surfaceStyle(.panel)
+        let withoutOverride = child.merged(over: plain).styles.surfaceStyle(.panel)
+        XCTAssertEqual(withNative, withoutOverride)
+        XCTAssertNil(withNative.texture)
+        XCTAssertEqual(withNative.borderWidth?.value, 2)
+    }
+
+    func testNativeOnAStateRemovesIt() throws {
+        let parent = try parse(##"""
+        {"name": "P", "controls": {"button": {"states": {
+          "normal": {"fill": "#000000"}, "active": {"fill": "#FF0000"},
+          "pressed": {"opacity": 0.5}}}}}
+        """##, "p")
+        let child = try parse(##"{"name": "C", "based_on": "p", "controls": {"button": {"states": {"active": "@native"}}}}"##, "c")
+        let states = try XCTUnwrap(child.merged(over: parent).styles.controlStyle(.button).states?.value)
+        XCTAssertNil(states.active)
+        XCTAssertNotNil(states.normal)
+        XCTAssertNotNil(states.pressed)
+    }
+
+    func testNativeOnARoleRemovesIt() throws {
+        let parent = try parse(##"""
+        {"name": "P", "controls": {"button": {"style": "flat"},
+         "roles": {"play": {"corner": 9}, "cue": {"corner": 5}}}}
+        """##, "p")
+        let child = try parse(##"{"name": "C", "based_on": "p", "controls": {"roles": {"play": "@native"}}}"##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertNil(styles.controlStyle(.button, role: .play).corner)
+        XCTAssertEqual(styles.controlStyle(.button, role: .cue).corner?.value, 5)
+        XCTAssertEqual(styles.controlStyle(.button, role: .default).style?.value, .flat)
+    }
+
+    func testNativeOnAZoneRemovesIt() throws {
+        let parent = try parse(##"""
+        {"name": "P", "zones": {"deck": {"surfaces": {"panel": {"texture": "carbon", "border_width": 2}}}}}
+        """##, "p")
+        let child = try parse(##"{"name": "C", "based_on": "p", "zones": {"deck": "@native"}}"##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertTrue(styles.zones?.value?.isEmpty ?? true)
+        XCTAssertTrue(styles.surfaceStyle(.panel, zone: .deck).isEmpty)
+    }
+
+    func testNativeOnAWholeFamilyRemovesIt() throws {
+        let parent = try parse(##"""
+        {"name": "P", "controls": {"button": {"style": "flat"},
+         "roles": {"play": {"corner": 4}}}}
+        """##, "p")
+        let child = try parse(##"{"name": "C", "based_on": "p", "controls": {"button": "@native"}}"##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertTrue(styles.controlStyle(.button, role: .default).isEmpty)
+        XCTAssertEqual(styles.controlStyle(.button, role: .play).corner?.value, 4)
+    }
+
+    func testNativeIsRefusedInV1Fields() {
+        for text in [##"{"name": "Mine", "deck_a": "@native"}"##,
+                     ##"{"name": "Mine", "corner": "@native"}"##,
+                     ##"{"name": "Mine", "button_style": "@native"}"##,
+                     ##"{"name": "Mine", "button_corner": "@native"}"##] {
+            let error = message(text)
+            XCTAssertNotNil(error, text)
+            XCTAssertTrue(error?.contains("@native") == true || error?.contains("corner") == true || error?.contains("button") == true,
+                          error ?? "")
+        }
+    }
+
+    // MARK: Priorities of the cascade
+
+    func testFamilyBeforeRole() throws {
+        let skin = try parse(##"{"name": "M", "controls": {"button": {"corner": 2}, "roles": {"play": {"corner": 9}}}}"##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .default).corner?.value, 2)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .play).corner?.value, 9)
+    }
+
+    func testRoleBeforeZoneFamily() throws {
+        let skin = try parse(##"""
+        {"name": "M", "controls": {"roles": {"play": {"corner": 9}}},
+         "zones": {"deck": {"controls": {"button": {"corner": 4}}}}}
+        """##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .play, zone: .deck).corner?.value, 4)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .cue, zone: .deck).corner?.value, 4)
+    }
+
+    func testZoneFamilyBeforeZoneRole() throws {
+        let skin = try parse(##"""
+        {"name": "M", "zones": {"deck": {"controls": {
+          "button": {"corner": 4}, "roles": {"play": {"corner": 11}}}}}}
+        """##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .play, zone: .deck).corner?.value, 11)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .cue, zone: .deck).corner?.value, 4)
+    }
+
+    func testDeckBeforeDeckA() throws {
+        let skin = try parse(##"""
+        {"name": "M", "zones": {
+          "deck": {"controls": {"button": {"corner": 4}}},
+          "deck_a": {"controls": {"button": {"corner": 6}}}}}
+        """##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .default, zone: .deck_a).corner?.value, 6)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .default, zone: .deck_b).corner?.value, 4)
+    }
+
+    func testAPlayOverrideDoesNotChangeCue() throws {
+        let skin = try parse(##"{"name": "M", "controls": {"roles": {"play": {"corner": 9}}}}"##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .play).corner?.value, 9)
+        XCTAssertNil(skin.styles.controlStyle(.button, role: .cue).corner)
+    }
+
+    func testADeckAOverrideDoesNotChangeDeckB() throws {
+        let skin = try parse(##"""
+        {"name": "M", "zones": {"deck_a": {"controls": {"button": {"corner": 6}}}}}
+        """##)
+        XCTAssertEqual(skin.styles.controlStyle(.button, role: .default, zone: .deck_a).corner?.value, 6)
+        XCTAssertNil(skin.styles.controlStyle(.button, role: .default, zone: .deck_b).corner)
+    }
+
+    func testStatesMergeStateByStateThenFieldByField() throws {
+        let skin = try parse(##"""
+        {"name": "M",
+         "controls": {"button": {"states": {
+           "active": {"fill": "#FF0000", "glow": 0.5},
+           "pressed": {"opacity": 0.4}}}},
+         "zones": {"deck": {"controls": {"button": {"states": {
+           "active": {"glow": 0.2}}}}}}}
+        """##)
+        let states = try XCTUnwrap(skin.styles.controlStyle(.button, zone: .deck).states?.value)
+        XCTAssertEqual(try XCTUnwrap(states.active?.fill?.value), SkinFill.paint(.colour(SkinColor(hex: "#FF0000")!)))
+        XCTAssertEqual(states.active?.glow?.value, 0.2)
+        XCTAssertEqual(states.pressed?.opacity?.value, 0.4)
+    }
+
+    // MARK: Tokens in context
+
+    func testNativePaletteTokensInContext() {
+        let a = SkinColor.rgb(0.1, 0.2, 0.3)
+        let b = SkinColor.rgb(0.4, 0.5, 0.6)
+        let accent = SkinColor.rgb(0.7, 0.8, 0.9)
+        let shades = SkinColor.grey(0.5)
+        let base = SkinPalette(deckA: a, deckB: b, accent: accent, text: shades, dim: shades,
+                               screenText: shades, deck: a)
+        XCTAssertEqual(base.colour(.token("@deck")), a)
+        XCTAssertEqual(base.colour(.token("@deck_a")), a)
+        XCTAssertEqual(base.colour(.token("@deck_b")), b)
+        let deckB = SkinPalette(deckA: a, deckB: b, accent: accent, text: shades, dim: shades,
+                                screenText: shades, deck: b)
+        XCTAssertEqual(deckB.colour(.token("@deck")), b)
+        let mixer = SkinPalette(deckA: a, deckB: b, accent: accent, text: shades, dim: shades,
+                                screenText: shades)
+        XCTAssertEqual(mixer.colour(.token("@deck")), accent)
+        let tinted = SkinPalette(deckA: a, deckB: b, accent: accent, text: shades, dim: shades,
+                                 screenText: shades, deck: a, tint: b)
+        XCTAssertEqual(tinted.colour(.token("@deck")), b)
+    }
+
+    // MARK: Texture cache
+
+    func testTextureCacheRendersOneTilePerKeyAndByteSize() {
+        let cache = TextureTileCache<String, Int>()
+        var made = 0
+        func tile() -> Int? {
+            return cache.value(for: "a") {
+                made += 1
+                return (made, 10)
+            }
+        }
+        XCTAssertEqual(tile(), 1)
+        XCTAssertEqual(tile(), 1)
+        XCTAssertEqual(made, 1)
+        XCTAssertEqual(cache.count, 1)
+        XCTAssertEqual(cache.byteCount, 10)
+    }
+
+    func testTextureCacheEvictsTheOldestTile() {
+        let cache = TextureTileCache<String, Int>()
+        for index in 0..<33 { cache.insert(index, bytes: 1, for: "k\(index)") }
+        XCTAssertEqual(cache.count, 32)
+        XCTAssertNil(cache.value(for: "k0"))
+        XCTAssertEqual(cache.value(for: "k32"), 32)
+    }
+
+    func testTextureCacheKeepsTheRecentlyUsedTile() {
+        let cache = TextureTileCache<String, Int>()
+        for index in 0..<32 { cache.insert(index, bytes: 1, for: "k\(index)") }
+        _ = cache.value(for: "k0")            // k0 is now the most recently used
+        cache.insert(32, bytes: 1, for: "k32") // 33 tiles: the least recent (k1) goes
+        XCTAssertNotNil(cache.value(for: "k0"))
+        XCTAssertNil(cache.value(for: "k1"))
+    }
+
+    func testTextureCacheHoldsSixteenMebibytesAtBackingScaleTwo() {
+        let cache = TextureTileCache<Int, Int>()
+        // A 512×512 pt tile at backing scale 2: 4096 bytes per row over 1024 rows = 4 MiB.
+        let tileBytes = (512 * 2 * 4) * (512 * 2)
+        for index in 0..<5 { cache.insert(index, bytes: tileBytes, for: index) }
+        XCTAssertLessThanOrEqual(cache.byteCount, 16 << 20)
+        XCTAssertEqual(cache.count, 4)
+        XCTAssertEqual(cache.byteCount, 16 << 20)
+    }
+
+    // MARK: Every field has a visible effect
+
+    func testEveryFieldOfSectionSixHasAVisibleEffect() throws {
+        let surfaces: [(String, String)] = [
+            ("fill", "[\"#FF0000\", \"#00FF00\"]"), ("corner", "7"), ("shape", "\"rectangle\""),
+            ("chamfer", "9"), ("border_width", "2"), ("border_color", "\"@accent\""),
+            ("inner_border_width", "2"), ("inner_border_color", "\"@text\""), ("relief", "0.5"),
+            ("shadow", "\"hard\""), ("texture", "\"grain\""), ("texture_opacity", "0.2"),
+            ("texture_scale", "2"), ("texture_color", "\"@dim\""), ("texture_angle", "45"),
+        ]
+        for (field, value) in surfaces {
+            let skin = try parse("{\"name\": \"Mine\", \"surfaces\": {\"panel\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.surfaceStyle(.panel), SurfaceStyle(), field)
+        }
+        let buttons: [(String, String)] = [
+            ("style", "\"flat\""), ("shape", "\"rectangle\""), ("chamfer", "9"), ("corner", "7"),
+            ("border_width", "2"), ("indicator", "\"dot\""), ("indicator_color", "\"@accent\""),
+            ("icon_scale", "1.2"),
+        ]
+        for (field, value) in buttons {
+            let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"button\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.controlStyle(.button), ControlStyle(), field)
+        }
+        let states: [(String, String)] = [
+            ("fill", "[\"#FF0000\", \"#00FF00\"]"), ("text", "\"@text\""),
+            ("border", "\"@accent\""), ("glow", "0.5"), ("opacity", "0.5"),
+        ]
+        for (field, value) in states {
+            for name in ["normal", "active"] {
+                let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"button\": {\"states\": {\"\(name)\": {\"\(field)\": \(value)}}}}}")
+                XCTAssertNotEqual(skin.styles.controlStyle(.button), ControlStyle(), "\(name).\(field)")
+            }
+        }
+    }
+
+    func testTheResolutionCascade() throws {
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "surfaces": {"panel": {"texture": "carbon"}},
+         "controls": {"button": {"style": "raised", "corner": 3},
+                      "roles": {"play": {"style": "glass", "indicator": "dot"}}},
+         "zones": {"deck": {"surfaces": {"panel": {"shape": "rectangle"}},
+                            "controls": {"button": {"shape": "rectangle"},
+                                         "roles": {"play": {"indicator": "stripe"}}}},
+                   "deck_a": {"surfaces": {"panel": {"border_width": 2}},
+                              "controls": {"button": {"shape": "capsule"},
+                                           "roles": {"play": {"corner": 12}}}}}}
+        """##)
+        let global = skin.styles.controlStyle(.button, role: .play)
+        XCTAssertEqual(global.style?.value, .glass)
+        XCTAssertEqual(global.indicator?.value, .dot)
+        XCTAssertEqual(global.corner?.value, 3)
+        XCTAssertNil(global.shape)
+        let deck = skin.styles.controlStyle(.button, role: .play, zone: .deck)
+        XCTAssertEqual(deck.shape?.value, .rectangle)
+        XCTAssertEqual(deck.indicator?.value, .stripe)
+        let deckA = skin.styles.controlStyle(.button, role: .play, zone: .deck_a)
+        XCTAssertEqual(deckA.shape?.value, .capsule)
+        XCTAssertEqual(deckA.indicator?.value, .stripe)
+        XCTAssertEqual(deckA.corner?.value, 12)
+        XCTAssertEqual(deckA.style?.value, .glass)
+        let deckB = skin.styles.controlStyle(.button, role: .play, zone: .deck_b)
+        XCTAssertEqual(deckB.shape?.value, .rectangle)
+        XCTAssertEqual(deckB.indicator?.value, .stripe)
+        XCTAssertEqual(deckB.corner?.value, 3)
+        XCTAssertEqual(skin.styles.surfaceStyle(.panel, zone: .deck).shape?.value, .rectangle)
+        XCTAssertEqual(skin.styles.surfaceStyle(.panel, zone: .deck_a).shape?.value, .rectangle)
+        XCTAssertEqual(skin.styles.surfaceStyle(.panel, zone: .deck_a).borderWidth?.value, 2)
+        XCTAssertNil(skin.styles.surfaceStyle(.panel, zone: .deck_b).borderWidth)
+        XCTAssertNil(skin.styles.surfaceStyle(.panel, zone: .mixer).shape)
+    }
+
+    func testEverySurfaceField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "surfaces": {
+           "panel": {"fill": ["#FF0000", "@accent"], "corner": 12, "shape": "chamfered",
+                     "chamfer": 12, "border_width": 0, "border_color": "@accent",
+                     "inner_border_width": 2, "inner_border_color": "#112233",
+                     "relief": 1, "shadow": "hard", "texture": "carbon",
+                     "texture_opacity": 0.25, "texture_scale": 0.5,
+                     "texture_color": "@screen_text", "texture_angle": 45},
+           "screen": {"shape": "rectangle", "shadow": "none", "texture": "scanlines"}}}
+        """##)
+        let panel = try XCTUnwrap(skin.styles.surfaces?.value?[.panel]?.value)
+        XCTAssertEqual(try XCTUnwrap(panel.fill?.value),
+                       SkinFill.gradient(.colour(SkinColor(hex: "#FF0000")!), .token("@accent")))
+        XCTAssertEqual(panel.corner?.value, 12)
+        XCTAssertEqual(panel.shape?.value, .chamfered)
+        XCTAssertEqual(panel.chamfer?.value, 12)
+        XCTAssertEqual(panel.borderWidth?.value, 0)
+        XCTAssertEqual(panel.borderColor?.value, SkinPaint.token("@accent"))
+        XCTAssertEqual(panel.innerBorderWidth?.value, 2)
+        XCTAssertEqual(panel.innerBorderColor?.value, SkinPaint.colour(SkinColor(hex: "#112233")!))
+        XCTAssertEqual(panel.relief?.value, 1)
+        XCTAssertEqual(panel.shadow?.value, .hard)
+        XCTAssertEqual(panel.texture?.value, .carbon)
+        XCTAssertEqual(panel.textureOpacity?.value, 0.25)
+        XCTAssertEqual(panel.textureScale?.value, 0.5)
+        XCTAssertEqual(panel.textureColor?.value, SkinPaint.token("@screen_text"))
+        XCTAssertEqual(panel.textureAngle?.value, 45)
+        let screen = try XCTUnwrap(skin.styles.surfaces?.value?[.screen]?.value)
+        XCTAssertEqual(screen.shape?.value, .rectangle)
+        XCTAssertEqual(screen.shadow?.value, SurfaceShadow.none)
+        XCTAssertEqual(screen.texture?.value, .scanlines)
+    }
+
+    func testSurfaceFieldsOutOfRangeOrUnknownNameTheirPath() {
+        let cases: [(String, String)] = [
+            (##"{"name": "Mine", "surfaces": {"panel": {"chamfer": 13}}}"##, "surfaces.panel.chamfer"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"border_width": 4}}}"##, "surfaces.panel.border_width"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"inner_border_width": 3}}}"##, "surfaces.panel.inner_border_width"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"relief": 2}}}"##, "surfaces.panel.relief"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_opacity": 0.3}}}"##, "surfaces.panel.texture_opacity"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_scale": 4}}}"##, "surfaces.panel.texture_scale"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"shape": "hexagon"}}}"##, "surfaces.panel.shape"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"shadow": "glow"}}}"##, "surfaces.panel.shadow"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture": "dots"}}}"##, "surfaces.panel.texture"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"chamfer": "twelve"}}}"##, "surfaces.panel.chamfer"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"shape": 3}}}"##, "surfaces.panel.shape"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"border_color": 4}}}"##, "surfaces.panel.border_color"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"relief": "much"}}}"##, "surfaces.panel.relief"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"shadow": 2}}}"##, "surfaces.panel.shadow"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"border_width": "wide"}}}"##, "surfaces.panel.border_width"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"inner_border_width": "two"}}}"##, "surfaces.panel.inner_border_width"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"inner_border_color": 5}}}"##, "surfaces.panel.inner_border_color"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture": 2}}}"##, "surfaces.panel.texture"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_opacity": "much"}}}"##, "surfaces.panel.texture_opacity"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_scale": true}}}"##, "surfaces.panel.texture_scale"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"corner": 29}}}"##, "surfaces.panel.corner"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"corner": "many"}}}"##, "surfaces.panel.corner"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"fill": ["#FF0000"]}}}"##, "surfaces.panel.fill"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"fill": ["#FF0000", "#00FF00", "#0000FF"]}}}"##, "surfaces.panel.fill"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"fill": 3}}}"##, "surfaces.panel.fill"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_color": "@brand"}}}"##, "surfaces.panel.texture_color"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_angle": 360}}}"##, "surfaces.panel.texture_angle"),
+            (##"{"name": "Mine", "surfaces": {"panel": {"texture_angle": "tilted"}}}"##, "surfaces.panel.texture_angle"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testEveryButtonField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "controls": {"button": {"style": "bevel", "shape": "circle", "chamfer": 12,
+                                  "corner": 16, "border_width": 3, "indicator": "corner",
+                                  "indicator_color": "@deck", "icon_scale": 1.25,
+                                  "states": {
+                                    "normal": {"fill": ["#000000", "#111111"], "text": "@dim",
+                                                "border": "@text", "glow": 0, "opacity": 0.9},
+                                    "active": {"fill": "#FF0000", "text": "@text",
+                                                "border": "@accent", "glow": 1, "opacity": 0.5}}}}}
+        """##)
+        let button = try XCTUnwrap(skin.styles.controls?.value?.families[.button]?.value)
+        XCTAssertEqual(button.style?.value, .bevel)
+        XCTAssertEqual(button.shape?.value, .circle)
+        XCTAssertEqual(button.chamfer?.value, 12)
+        XCTAssertEqual(button.corner?.value, 16)
+        XCTAssertEqual(button.borderWidth?.value, 3)
+        XCTAssertEqual(button.indicator?.value, .corner)
+        XCTAssertEqual(button.indicatorColor?.value, SkinPaint.token("@deck"))
+        XCTAssertEqual(button.iconScale?.value, 1.25)
+        let states = try XCTUnwrap(button.states?.value)
+        XCTAssertEqual(try XCTUnwrap(states.normal?.fill?.value),
+                       SkinFill.gradient(.colour(SkinColor(hex: "#000000")!),
+                                         .colour(SkinColor(hex: "#111111")!)))
+        XCTAssertEqual(states.normal?.text?.value, SkinPaint.token("@dim"))
+        XCTAssertEqual(states.normal?.border?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(states.normal?.glow?.value, 0)
+        XCTAssertEqual(states.normal?.opacity?.value, 0.9)
+        XCTAssertEqual(try XCTUnwrap(states.active?.fill?.value), SkinFill.paint(.colour(SkinColor(hex: "#FF0000")!)))
+        XCTAssertEqual(states.active?.text?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(states.active?.border?.value, SkinPaint.token("@accent"))
+        XCTAssertEqual(states.active?.glow?.value, 1)
+        XCTAssertEqual(states.active?.opacity?.value, 0.5)
+    }
+
+    func testButtonFieldsOutOfRangeOrUnknownNameTheirPath() {
+        let cases: [(String, String)] = [
+            (##"{"name": "Mine", "controls": {"button": {"chamfer": 13}}}"##, "controls.button.chamfer"),
+            (##"{"name": "Mine", "controls": {"button": {"corner": 17}}}"##, "controls.button.corner"),
+            (##"{"name": "Mine", "controls": {"button": {"border_width": 4}}}"##, "controls.button.border_width"),
+            (##"{"name": "Mine", "controls": {"button": {"icon_scale": 0.5}}}"##, "controls.button.icon_scale"),
+            (##"{"name": "Mine", "controls": {"button": {"shape": "star"}}}"##, "controls.button.shape"),
+            (##"{"name": "Mine", "controls": {"button": {"indicator": "ring"}}}"##, "controls.button.indicator"),
+            (##"{"name": "Mine", "controls": {"button": {"icon_scale": "big"}}}"##, "controls.button.icon_scale"),
+            (##"{"name": "Mine", "controls": {"roles": {"play": {"states": {"active": {"glow": 2}}}}}}"##, "controls.roles.play.states.active.glow"),
+            (##"{"name": "Mine", "controls": {"roles": {"play": {"states": {"active": {"opacity": -1}}}}}}"##, "controls.roles.play.states.active.opacity"),
+            (##"{"name": "Mine", "controls": {"button": {"style": 3}}}"##, "controls.button.style"),
+            (##"{"name": "Mine", "controls": {"button": {"indicator": 3}}}"##, "controls.button.indicator"),
+            (##"{"name": "Mine", "controls": {"button": {"states": "on"}}}"##, "controls.button.states"),
+            (##"{"name": "Mine", "controls": {"button": {"states": {"active": {"fill": 3}}}}}"##, "controls.button.states.active.fill"),
+            (##"{"name": "Mine", "controls": {"button": {"indicator_color": true}}}"##, "controls.button.indicator_color"),
+            (##"{"name": "Mine", "controls": {"button": {"shape": true}}}"##, "controls.button.shape"),
+            (##"{"name": "Mine", "controls": {"button": {"chamfer": "six"}}}"##, "controls.button.chamfer"),
+            (##"{"name": "Mine", "controls": {"button": {"corner": "ten"}}}"##, "controls.button.corner"),
+            (##"{"name": "Mine", "controls": {"button": {"border_width": "wide"}}}"##, "controls.button.border_width"),
+            (##"{"name": "Mine", "controls": {"button": {"states": {"active": {"text": 3}}}}}"##, "controls.button.states.active.text"),
+            (##"{"name": "Mine", "controls": {"button": {"states": {"active": {"border": 3}}}}}"##, "controls.button.states.active.border"),
+            (##"{"name": "Mine", "controls": {"button": {"states": {"active": {"glow": "hot"}}}}}"##, "controls.button.states.active.glow"),
+            (##"{"name": "Mine", "controls": {"button": {"states": {"active": {"opacity": "half"}}}}}"##, "controls.button.states.active.opacity"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testNormalAndActiveAreDrawnTheFourOthersAreKept() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"button": {"states": {
+          "normal": {"fill": "#000000"},
+          "active": {"fill": "#FF0000"},
+          "pressed": {"opacity": 0.5},
+          "hover": {},
+          "disabled": {"glow": 0},
+          "focused": {"border": "@accent"}}}}}
+        """##)
+        let states = try XCTUnwrap(skin.styles.controls?.value?.families[.button]?.value?.states?.value)
+        XCTAssertEqual(try XCTUnwrap(states.normal?.fill?.value), SkinFill.paint(.colour(SkinColor(hex: "#000000")!)))
+        XCTAssertEqual(try XCTUnwrap(states.active?.fill?.value), SkinFill.paint(.colour(SkinColor(hex: "#FF0000")!)))
+        XCTAssertNotNil(states.pressed)
+        XCTAssertNotNil(states.hover)
+        XCTAssertNotNil(states.disabled)
+        XCTAssertNotNil(states.focused)
+        XCTAssertEqual(skin.warnings, [L("Not drawn yet by this version: %@",
+                                        "pressed, hover, disabled, focused")])
+    }
+
+    func testTokensAreAcceptedInNewFieldsAndRefusedInV1Fields() throws {
+        let skin = try parse(##"""
+        {"name": "Mine",
+         "surfaces": {"panel": {"border_color": "@deck", "inner_border_color": "@deck_b"}},
+         "controls": {"button": {"indicator_color": "@screen_text"}}}
+        """##)
+        XCTAssertEqual(skin.styles.surfaces?.value?[.panel]?.value?.borderColor?.value,
+                       SkinPaint.token("@deck"))
+        XCTAssertEqual(skin.styles.surfaces?.value?[.panel]?.value?.innerBorderColor?.value,
+                       SkinPaint.token("@deck_b"))
+        XCTAssertEqual(skin.styles.controls?.value?.families[.button]?.value?.indicatorColor?.value,
+                       SkinPaint.token("@screen_text"))
+        let v1 = message(##"{"name": "Mine", "deck_a": "@accent"}"##)
+        XCTAssertTrue(v1?.contains("deck_a") == true, v1 ?? "")
+        XCTAssertTrue(v1?.contains("@accent") == true, v1 ?? "")
+        let unknown = message(##"{"name": "Mine", "surfaces": {"panel": {"border_color": "@brand"}}}"##)
+        XCTAssertTrue(unknown?.contains("border_color") == true, unknown ?? "")
+        let zones = message(##"{"name": "Mine", "zones": []}"##)
+        XCTAssertTrue(zones?.contains("zones") == true, zones ?? "")
+    }
+
+    func testMetadata() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "metadata": {"author": "Me", "description": "A booth",
+         "version": "1", "license": "CC0", "tags": ["calm", "dark"]}}
+        """##)
+        XCTAssertEqual(skin.metadata?.author, "Me")
+        XCTAssertEqual(skin.metadata?.description, "A booth")
+        XCTAssertEqual(skin.metadata?.version, "1")
+        XCTAssertEqual(skin.metadata?.license, "CC0")
+        XCTAssertEqual(skin.metadata?.tags, ["calm", "dark"])
+
+        let author = message("{\"name\": \"Mine\", \"metadata\": {\"author\": \"\(String(repeating: "a", count: 129))\"}}")
+        XCTAssertTrue(author?.contains("metadata.author") == true, author ?? "")
+        let tags = (0..<13).map { "\"t\($0)\"" }.joined(separator: ",")
+        let tooMany = message("{\"name\": \"Mine\", \"metadata\": {\"tags\": [\(tags)]}}")
+        XCTAssertTrue(tooMany?.contains("metadata.tags") == true, tooMany ?? "")
+        let longTag = message("{\"name\": \"Mine\", \"metadata\": {\"tags\": [\"\(String(repeating: "a", count: 33))\"]}}")
+        XCTAssertTrue(longTag?.contains("metadata.tags") == true, longTag ?? "")
+        let wrongAuthor = message("{\"name\": \"Mine\", \"metadata\": {\"author\": 3}}")
+        XCTAssertTrue(wrongAuthor?.contains("metadata.author") == true, wrongAuthor ?? "")
+        for field in ["description", "version", "license"] {
+            let wrong = message("{\"name\": \"Mine\", \"metadata\": {\"\(field)\": 3}}")
+            XCTAssertTrue(wrong?.contains("metadata.\(field)") == true, "\(field): \(wrong ?? "")")
+        }
+        let wrongTags = message("{\"name\": \"Mine\", \"metadata\": {\"tags\": \"calm\"}}")
+        XCTAssertTrue(wrongTags?.contains("metadata.tags") == true, wrongTags ?? "")
+        XCTAssertNil(try parse(##"{"name": "Mine", "metadata": {"tips": "no"}}"##).metadata)
+    }
+
+    func testADuplicateWritesTheNewObjects() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "schema_version": 2, "metadata": {"author": "Me"},
+         "surfaces": {"panel": {"texture": "grid"}},
+         "controls": {"roles": {"play": {"shape": "circle"}}},
+         "zones": {"mixer": {"controls": {"button": {"corner": 3}}}},
+         "button_style": "flat", "button_corner": 5}
+        """##)
+        let data = try skin.encoded()
+        let text = String(decoding: data, as: UTF8.self)
+        for key in ["schema_version", "metadata", "surfaces", "controls", "zones", "texture", "roles"] {
+            XCTAssertTrue(text.contains("\"\(key)\""), key)
+        }
+        let reread = try SkinFile.parse(data, url: URL(fileURLWithPath: "/tmp/Mine copy.tmskin"))
+        XCTAssertEqual(reread.styles, skin.styles)
+        XCTAssertEqual(reread.metadata, skin.metadata)
+        XCTAssertEqual(reread.schemaVersion, 2)
+    }
+
+    func testTheFilesOfTheRepositoryLoadWithoutErrorOrWarning() throws {
+        let found = SkinFile.load(in: Self.shippedFolder)
+        XCTAssertEqual(found.failures, [])
+        XCTAssertEqual(found.skins.count, 5)
+        for skin in found.skins { XCTAssertTrue(skin.warnings.isEmpty, skin.id) }
+        let examples = Self.root.appendingPathComponent("docs/examples")
+        let files = try FileManager.default.contentsOfDirectory(at: examples, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == SkinFile.fileExtension }
+        XCTAssertFalse(files.isEmpty)
+        for url in files {
+            let skin = try SkinFile.parse(Data(contentsOf: url), url: url)
+            XCTAssertTrue(skin.warnings.isEmpty, url.lastPathComponent)
+        }
     }
 
     @discardableResult

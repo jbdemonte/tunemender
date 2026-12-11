@@ -1767,6 +1767,21 @@
   "The supplied file “%@” cannot be installed: %@": "Nie można zainstalować dołączonego pliku „%@”: %@",
   "The supplied file “%@” cannot be read.": "Nie można odczytać dołączonego pliku „%@”.",
   "These skins are based on one another: %@.": "Te skiny opierają się na sobie nawzajem: %@.",
-  "This name is reserved by the application.": "Ta nazwa jest zarezerwowana przez aplikację."
+  "This name is reserved by the application.": "Ta nazwa jest zarezerwowana przez aplikację.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Jeszcze nierysowane przez tę wersję: %@",
+  "Not understood, ignored: %@": "Niezrozumiałe, pominięte: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Poza zakresem: %@ w schema_version (od 1 do 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Poza zakresem: %@ tagów w metadata.tags (najwyżej 12).",
+  "Show what is wrong…": "Pokaż, co jest nie tak…",
+  "The colour token “%@” cannot be used in %@.": "Token koloru „%@” nie może być użyty w %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Zbyt długie: %@ w %@ (najwyżej %@ znaków).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Zbyt długie: %@ w metadata.tags[%@] (najwyżej 32 znaki).",
+  "Unknown colour token “%@” in %@.": "Nieznany token koloru „%@” w %@.",
+  "What is wrong with “%@”": "Co jest nie tak z „%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Napisany dla nowszej wersji TuneMender: część może nie zostać narysowana.",
+  "by %@": "autor: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native” nie może być użyte w %@: resetuje pole lub obiekt V2."
  }
 }

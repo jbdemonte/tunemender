@@ -1,0 +1,174 @@
+{
+  "name": "Grand Prix",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Racing dashboard: chamfered panels, carbon decks, a grid mixer and glowing pads.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["racing", "carbon", "neon"]
+  },
+  "backdrop": ["#101827", "#080C14"],
+  "plate": ["#26364D", "#182437"],
+  "edge": "#00C8FF40",
+  "corner": 4,
+  "text": "#EAF6FF",
+  "dim": "#7F95AD",
+  "deck_a": "#00C8FF",
+  "deck_b": "#FF7020",
+  "accent": "#00C8FF",
+  "knob": ["#344B66", "#101827"],
+  "knob_mark": "#00C8FF",
+  "cap": ["#E6F6FF", "#4A6B8A"],
+  "slot": "#00C8FF26",
+  "button_face": "#1B2A3E",
+  "screen": "#070D16",
+  "screen_text": "#00C8FF",
+  "disc": ["#1C2C42", "#0A111C"],
+  "groove": "#00C8FF1F",
+  "metal": ["#6F8FAE", "#20344C"],
+  "wave_low": "#00C8FF",
+  "wave_mid": "#FF7020",
+  "wave_high": "#EAF6FF",
+  "font": "rounded",
+  "glow": 0.6,
+  "screws": false,
+  "scheme": "dark",
+  "button_style": "raised",
+  "button_corner": 4,
+  "knob_style": "dial",
+  "fader_style": "cap",
+  "platter_style": "record",
+  "control_scale": 1,
+  "label_size": 1,
+  "layout": {
+    "mixer": "centre",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown"
+  },
+  "surfaces": {
+    "panel": {
+      "fill": ["#26364D", "#182437"],
+      "shape": "chamfered",
+      "chamfer": 10,
+      "border_width": 1,
+      "border_color": "#00C8FF33",
+      "shadow": "hard",
+      "texture": "none",
+      "texture_opacity": 0.08,
+      "texture_scale": 1
+    },
+    "screen": {
+      "fill": ["#070D16", "#0B1420"],
+      "shape": "chamfered",
+      "chamfer": 6,
+      "border_width": 1,
+      "border_color": "#00C8FF40",
+      "shadow": "none",
+      "texture": "none",
+      "texture_opacity": 0.08,
+      "texture_scale": 1,
+      "texture_color": "@screen_text"
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "raised",
+      "shape": "chamfered",
+      "chamfer": 6,
+      "corner": 4,
+      "border_width": 1,
+      "indicator": "corner",
+      "indicator_color": "@deck",
+      "icon_scale": 1,
+      "states": {
+        "active": {
+          "fill": "@deck",
+          "text": "#071018",
+          "border": "@deck",
+          "glow": 0.7
+        }
+      }
+    },
+    "roles": {
+      "play": {
+        "shape": "chamfered",
+        "chamfer": 8,
+        "indicator": "corner"
+      },
+      "cue": {
+        "shape": "chamfered",
+        "chamfer": 6
+      },
+      "pad": {
+        "shape": "chamfered",
+        "chamfer": 4,
+        "indicator": "dot",
+        "states": {
+          "active": {
+            "fill": ["#00C8FF", "#FF7020"],
+            "text": "#071018",
+            "glow": 0.95
+          }
+        }
+      },
+      "toggle": {
+        "shape": "capsule",
+        "indicator": "dot"
+      }
+    }
+  },
+  "zones": {
+    "deck": {
+      "surfaces": {
+        "panel": {
+          "texture": "carbon",
+          "texture_opacity": 0.18,
+          "texture_scale": 1.5,
+          "texture_color": "@text",
+          "texture_angle": 30,
+          "border_color": "#00C8FF40"
+        }
+      }
+    },
+    "mixer": {
+      "surfaces": {
+        "panel": {
+          "texture": "grid",
+          "texture_opacity": 0.12,
+          "texture_scale": 1,
+          "texture_color": "@accent",
+          "texture_angle": 15,
+          "border_color": "#FF702033"
+        }
+      }
+    },
+    "library": {
+      "surfaces": {
+        "panel": {
+          "shape": "rectangle",
+          "relief": 0,
+          "inner_border_width": 0,
+          "shadow": "none",
+          "texture": "none"
+        }
+      }
+    },
+    "deck_a": {
+      "surfaces": {
+        "panel": {
+          "border_color": "#00C8FF59"
+        }
+      }
+    },
+    "deck_b": {
+      "surfaces": {
+        "panel": {
+          "border_color": "#FF702059"
+        }
+      }
+    }
+  }
+}

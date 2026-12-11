@@ -1705,6 +1705,21 @@
   "The supplied file “%@” cannot be installed: %@": "Birlikte gelen “%@” dosyası yüklenemiyor: %@",
   "The supplied file “%@” cannot be read.": "Birlikte gelen “%@” dosyası okunamıyor.",
   "These skins are based on one another: %@.": "Bu temalar birbirine dayanıyor: %@.",
-  "This name is reserved by the application.": "Bu ad uygulama tarafından ayrılmıştır."
+  "This name is reserved by the application.": "Bu ad uygulama tarafından ayrılmıştır.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Bu sürüm tarafından henüz çizilmiyor: %@",
+  "Not understood, ignored: %@": "Anlaşılamadı, yok sayıldı: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Aralık dışı: %@ (schema_version içinde; 1 ile 2 arası).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Aralık dışı: %@ etiket (metadata.tags içinde; en fazla 12).",
+  "Show what is wrong…": "Nelerin yanlış olduğunu göster…",
+  "The colour token “%@” cannot be used in %@.": "“%@” renk belirteci %@ içinde kullanılamaz.",
+  "Too long: %@ in %@ (at most %@ characters).": "Çok uzun: %@ (%@ içinde; en fazla %@ karakter).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Çok uzun: %@ (metadata.tags[%@] içinde; en fazla 32 karakter).",
+  "Unknown colour token “%@” in %@.": "Bilinmeyen renk belirteci “%@” (%@ içinde).",
+  "What is wrong with “%@”": "“%@” ile ilgili sorunlar",
+  "Written for a newer TuneMender: some of it may not be drawn.": "TuneMender'ın daha yeni bir sürümü için yazılmış: bir kısmı çizilmeyebilir.",
+  "by %@": "yazan: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” %@ içinde kullanılamaz: bir V2 alanını veya nesnesini sıfırlar."
  }
 }

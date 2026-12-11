@@ -1736,6 +1736,21 @@
   "The supplied file “%@” cannot be installed: %@": "Fișierul furnizat „%@” nu poate fi instalat: %@",
   "The supplied file “%@” cannot be read.": "Fișierul furnizat „%@” nu poate fi citit.",
   "These skins are based on one another: %@.": "Aceste skin-uri se bazează unele pe altele: %@.",
-  "This name is reserved by the application.": "Acest nume este rezervat de aplicație."
+  "This name is reserved by the application.": "Acest nume este rezervat de aplicație.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Încă nedesenat de această versiune: %@",
+  "Not understood, ignored: %@": "Neînțeles, ignorat: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "În afara intervalului: %@ în schema_version (de la 1 la 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "În afara intervalului: %@ etichete în metadata.tags (cel mult 12).",
+  "Show what is wrong…": "Arată ce nu e în regulă…",
+  "The colour token “%@” cannot be used in %@.": "Tokenul de culoare „%@” nu poate fi folosit în %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Prea lung: %@ în %@ (cel mult %@ caractere).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Prea lung: %@ în metadata.tags[%@] (cel mult 32 de caractere).",
+  "Unknown colour token “%@” in %@.": "Token de culoare necunoscut „%@” în %@.",
+  "What is wrong with “%@”": "Ce nu e în regulă la „%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Scris pentru o versiune mai nouă de TuneMender: o parte ar putea să nu fie desenată.",
+  "by %@": "de %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "„@native” nu poate fi folosit în %@: resetează un câmp sau un obiect V2."
  }
 }

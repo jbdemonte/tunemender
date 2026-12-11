@@ -1,11 +1,11 @@
 # Écrire un habillage pour la cabine de mixage
 
-Un habillage que vous écrivez est un petit fichier texte. TuneMender en livre six — Night club, Acier brossé, Noyer
-et laiton, Néon, Sorbet et Terminal. Les trois premiers sont dessinés dans le code et ne peuvent
-être changés. Les trois autres sont des fichiers dans [`Skins`](../Skins/) à la racine du dépôt,
+Un habillage que vous écrivez est un petit fichier texte. TuneMender en livre huit — Boîte de nuit, Acier brossé, Noyer
+et laiton, Hi-Fi 1985, Grand Prix, Néon, Sorbet et Terminal. Les trois premiers sont dessinés dans le code et ne peuvent
+être changés. Les cinq autres sont des fichiers dans [`Skins`](../Skins/) à la racine du dépôt,
 installés dans votre dossier au premier lancement de l'application : complets, lisibles, et le
 meilleur point de départ pour les vôtres. Tout ce que contient ce dossier est ce que la page
-Apparence propose ; il n'y a pas d'autre endroit à regarder.
+Aspect propose ; il n'y a pas d'autre endroit à regarder.
 
 Un habillage change l'apparence de la cabine. Il ne change jamais ce qu'elle fait : le son, les
 gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habillages.
@@ -14,14 +14,14 @@ gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habilla
 
 - **Ce que c'est.** Un fichier texte dont le nom finit par `.tmskin`, contenant du JSON : quelques
   valeurs, aucun code. Tous les champs sont facultatifs sauf `name`. Un champ absent garde la
-  valeur de l'habillage nommé par `based_on` (Night club, Acier brossé, Noyer et laiton, ou tout
-  fichier lisible de votre dossier ; Night club par défaut). Trois lignes suffisent pour changer
+  valeur de l'habillage nommé par `based_on` (Boîte de nuit, Acier brossé, Noyer et laiton, ou tout
+  fichier lisible de votre dossier ; Boîte de nuit par défaut). Trois lignes suffisent pour changer
   deux couleurs.
 - **Où il va.** Dans le dossier des habillages. Ouvrez-le par
-  **Réglages de la cabine › Apparence › Ouvrir le dossier des habillages**. C'est
+  **Réglages de la cabine › Aspect › Ouvrir le dossier des habillages**. C'est
   `~/Library/Application Support/TuneMender/Skins`.
 - **Comment il apparaît.** Dès que son fichier est dans le dossier, l'habillage apparaît dans la
-  liste de **Réglages de la cabine › Apparence**. Choisissez-le : la cabine change aussitôt.
+  liste de **Réglages de la cabine › Aspect**. Choisissez-le : la cabine change aussitôt.
   Enregistrez le fichier de nouveau, et la cabine change encore : gardez la cabine d'un côté et
   votre éditeur de l'autre.
 - **Ce qu'il peut faire.** Choisir les couleurs et la typographie, dessiner les boutons, les
@@ -36,12 +36,12 @@ gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habilla
 
 N'importe quel éditeur de texte fera l'affaire : TextEdit (en texte brut : **Format › Convertir
 au format texte**), BBEdit, Visual Studio Code… Le JSON est strict : une virgule manquante ou un
-guillemet de la mauvaise sorte rend le fichier illisible, et la page Apparence le montre alors
+guillemet de la mauvaise sorte rend le fichier illisible, et la page Aspect le montre alors
 grisé avec la raison.
 
 ## Votre premier habillage
 
-1. Ouvrez **Réglages de la cabine › Apparence** et cliquez sur **Ouvrir le dossier des
+1. Ouvrez **Réglages de la cabine › Aspect** et cliquez sur **Ouvrir le dossier des
    habillages**.
 2. Dans ce dossier, créez un fichier nommé `mon.tmskin` et collez-y ceci :
 
@@ -54,15 +54,15 @@ grisé avec la raison.
 }
 ```
 
-3. Enregistrez. Dans **Apparence**, la liste montre maintenant **Le mien**. Choisissez-le : la
-   platine A est orange, la platine B bleue, et tout le reste ressemble encore à Night club.
+3. Enregistrez. Dans **Aspect**, la liste montre maintenant **Le mien**. Choisissez-le : la
+   platine A est orange, la platine B bleue, et tout le reste ressemble encore à Boîte de nuit.
 4. Remplacez `"#FF7A18"` par `"#B8FF3C"` et enregistrez de nouveau. La cabine suit à la relecture
    du dossier — en deux secondes environ — sans rien rouvrir.
 
 Ce que vous avez écrit :
 
-- `name` est le nom montré dans la page Apparence. Il est obligatoire.
-- `based_on` nomme l'habillage dont viennent tous les champs absents. Ici Night club fournit les
+- `name` est le nom montré dans la page Aspect. Il est obligatoire.
+- `based_on` nomme l'habillage dont viennent tous les champs absents. Ici Boîte de nuit fournit les
   autres couleurs, les arrondis, la typographie, le halo et la disposition.
 - `deck_a` et `deck_b` sont les couleurs des deux platines : la teinte du disque, les lampes de son
   volume, son bouton de lecture, sa pochette, l'en-tête de sa liste, le contour de sa courbe.
@@ -175,6 +175,148 @@ Les trois dessins, côte à côte :
   ▯             ░
 ```
 
+### Version 2 : surfaces, rôles, états, zones
+
+Les objets ci-dessous sont lus quoi que dise `schema_version` ; le nombre dit seulement quelle
+version a écrit le fichier.
+
+| Champ | Valeur | Effet |
+|---|---|---|
+| `schema_version` | entier, absent = 1 | `1` et `2` sont lus. Un nombre plus grand charge avec un avertissement : la tuile dit que le fichier a été écrit pour un TuneMender plus récent. |
+| `metadata` | objet | Du texte sur le fichier : `author` (128 caractères), `description` (512), `version` (32), `license` (64), `tags` (12 étiquettes de 32 caractères). La description et l'auteur forment l'infobulle de la tuile. |
+
+Les objets imbriqués (ceux ci-dessous, et `layout`) fusionnent champ par champ le long de
+`based_on` : le parent d'abord, l'enfant par-dessus. Les tableaux comme `backdrop`, `deck_order`
+et un dégradé remplacent ceux du parent en entier. `null` sur un champ connu est une erreur. Un
+champ que cette version ne connaît pas est ignoré, et la tuile porte une petite marque :
+**Afficher ce qui ne va pas…** liste ce qui a été ignoré et ce qui n'est pas encore dessiné.
+
+Les formes version 1 et version 2 d'une même propriété sont la même propriété : `button_style` est
+`controls.button.style`, `button_corner` est `controls.button.corner`, et `corner` est
+`surfaces.panel.corner`. Chaque fichier est d'abord normalisé (ses champs version 1 deviennent ces
+propriétés version 2, la forme version 2 gagnant dans le fichier), puis les fichiers fusionnent. Un
+enfant écrit en version 1 écrase donc un parent écrit en version 2, et réciproquement.
+
+**`"@native"`** peut s'écrire à la place de la valeur de tout champ version 2, et à la place de tout
+objet version 2 (un rôle de surface, `controls.button`, un rôle, un état, `states`, `surfaces`,
+`controls`, `zones`, une zone). Il veut dire « rien n'est dit ici » : ce que `based_on` disait de ce
+champ ou de cet objet est retiré, et la cascade continue comme s'il n'avait jamais été écrit — la
+valeur vient alors d'un niveau moins précis, et finalement de ce que dessine la version 1. Ce n'est
+ni « la valeur du parent », ni zéro. `"@native"` est refusé dans un champ version 1 (un champ
+version 1 se remet en écrivant sa valeur). Un habillage dupliqué ne contient jamais `"@native"` :
+Dupliquer écrit le résultat fusionné.
+
+#### Jetons de couleur
+
+Les nouveaux champs de couleur (`fill`, `border_color`, `inner_border_color`, `texture_color`,
+`indicator_color` et les couleurs des `states`) acceptent un jeton en plus d'une couleur :
+
+| Jeton | Couleur |
+|---|---|
+| `@deck_a` / `@deck_b` | La couleur de la platine A ou B. |
+| `@deck` | La couleur de la platine dont dépend la commande ou la surface (`zones.deck_a`/`deck_b`, ou la teinte propre de la commande quand elle en a une) ; l'accent ailleurs. |
+| `@accent` / `@text` / `@dim` / `@screen_text` | Le champ du même nom. |
+
+Les jetons sont résolus en dernier, dans le contexte. Ils sont refusés dans les champs de couleur de
+la version 1 (`deck_a`, `edge`, `backdrop`…) : ceux-là ne prennent qu'une couleur.
+
+#### `surfaces`
+
+Rôles : `panel` (les plaques des platines, de la table, des panneaux et des pages) et `screen`
+(l'écran d'une platine derrière son titre et son temps, et les creux des courbes). Les fenêtres de
+la cabine, Aspect comprise, sont sans zone : elles prennent toujours les styles globaux.
+
+| Champ | Valeurs | Défaut (ce qui était dessiné avant) |
+|---|---|---|
+| `fill` | une peinture, ou un dégradé de deux peintures de haut en bas | `plate` (panel) / `screen` (screen) |
+| `corner` | 0 à 28 pt | le `corner` de la version 1 (panel) / l'arrondi d'aujourd'hui (screen) |
+| `shape` | `rounded`, `rectangle`, `chamfered` | `rounded` |
+| `chamfer` | 0 à 12 pt, pour `chamfered` : quatre coins coupés de `min(chamfer, w/4, h/4)` | 6 |
+| `border_width` | 0 à 3 pt | 1 (panel) / celui d'aujourd'hui (screen) |
+| `border_color` | peinture | `edge` |
+| `inner_border_width` | 0 à 2 pt, dessiné à l'intérieur du bord | 0 |
+| `inner_border_color` | peinture | `edge` |
+| `relief` | 0 à 1 : un bord clair en haut et sombre en bas, à l'intérieur de la forme | 0 |
+| `shadow` | `none`, `soft`, `hard` | celui d'aujourd'hui (panel : soft ; screen : none) |
+| `texture` | `none`, `grain`, `brushed`, `carbon`, `grid`, `scanlines` | `none` |
+| `texture_opacity` | 0 à 0,25 | 0,08 |
+| `texture_scale` | 0,5 à 3 | 1 |
+| `texture_color` | peinture | blanc sur un thème sombre, noir sur un thème clair |
+| `texture_angle` | 0 à 359 degrés, rotation du motif | 0 |
+
+La texture est une petite tuile (128×128 pt au plus) dessinée une fois par l'application à
+l'échelle de l'écran, répétée derrière le contenu et découpée à la forme ; elle ne se clique jamais.
+Le cache tient au plus 32 tuiles et 16 Mio de données de pixels (octets par ligne × hauteur, donc
+une tuile Retina compte quatre fois), en retirant d'abord la moins récemment utilisée ; il est vidé
+quand l'habillage choisi change. Les quatre vis (`screws`) restent sur toute forme.
+
+#### `controls`
+
+`controls.button` dessine tous les boutons de la cabine, et est le parent de chaque rôle.
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `raised`, `flat`, `outlined`, `glass`, `bevel` | le `button_style` de la version 1 |
+| `shape` | `rounded`, `rectangle`, `capsule`, `chamfered`, `circle` | `rounded` |
+| `chamfer` | 0 à 12 pt, pour `chamfered` | 4 |
+| `corner` | 0 à 16 pt | le `button_corner` de la version 1 |
+| `border_width` | 0 à 3 pt | 1 |
+| `indicator` | `none`, `dot`, `stripe`, `corner` — montré seulement quand le bouton est allumé | `none` |
+| `indicator_color` | couleur ou jeton | `@deck` |
+| `icon_scale` | 0,85 à 1,25 | 1 |
+
+`circle` dessine un cercle du plus petit côté du bouton, centré dans son cadre ; le cadre et ce qui
+se clique ne changent pas. Une forme décorative ne change jamais la taille d'une commande. `bevel`
+est une face au bord clair en haut à gauche et sombre en bas à droite ; pendant l'appui le bouton
+garde l'effet d'aujourd'hui (le léger rétrécissement), et le biseau n'est pas retourné.
+
+`controls.roles.<role>` est un objet avec les mêmes champs, qui écrase `controls.button` champ par
+champ. Les rôles sont `default`, `play`, `cue`, `sync`, `pad`, `loop`, `transport`, `record`,
+`toggle` et `navigation`. La cabine les pose là où c'est évident : Play/Pause, Cue et Sync ; les
+repères et les pads de l'onglet Pads ; les boutons de boucle et leurs tailles ; In, Out et Exit ;
+le frein, le retour arrière, les sauts et les poussées ; Rec ; les interrupteurs qui restent
+allumés ; le retour, les onglets et les panneaux. Tout autre bouton garde `default`, donc un rôle
+oublié se dessine comme d'habitude.
+
+#### `states`
+
+Chaque style de commande peut tenir un objet `states`. Ses six clés sont `normal`, `active`,
+`pressed`, `hover`, `disabled` et `focused` ; chacune tient `fill` (une peinture ou un dégradé de
+deux peintures de haut en bas), `text` (peinture), `border` (peinture), `glow` (0 à 1) et `opacity`
+(0 à 1). Elles s'héritent et fusionnent comme tout objet imbriqué : état par état, puis champ par
+champ. Chaque champ d'un état est facultatif : absent, il garde la valeur héritée, puis ce que le
+style dessine nativement pour cet état aujourd'hui (`opacity` vaut 1).
+
+**Cette version dessine `normal` et `active`** : `normal` est le bouton éteint, `active` le bouton
+allumé. `pressed`, `hover`, `disabled` et `focused` sont lus, vérifiés et conservés pour les
+versions suivantes, et la tuile dit **Pas encore dessiné par cette version** ; leur dessin natif ne change
+pas. Quand `states.active` rend la face allumée égale à la face éteinte, posez un `indicator` : un
+état allumé ne doit pas reposer sur la seule couleur.
+
+```json
+"controls": {
+  "button": {"style": "bevel", "shape": "rectangle", "corner": 2,
+             "indicator": "stripe", "indicator_color": "@accent"},
+  "roles": {"play": {"shape": "circle", "indicator": "dot"}}
+}
+```
+
+#### `zones`
+
+`zones.<zone>` peut tenir `surfaces` et `controls`, avec les mêmes formes que les objets globaux
+(rôles compris). Les zones sont `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
+`toolbar` et `transition`. Une zone écrase les objets globaux champ par champ ; `deck_a` et
+`deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`, `surfaces.screen` et sur les
+boutons : un habillage peut mettre les platines en métal brossé, la table en carbone et la
+bibliothèque à plat, depuis son seul fichier.
+
+```json
+"zones": {
+  "deck":  {"surfaces": {"panel": {"texture": "brushed", "texture_opacity": 0.14}}},
+  "mixer": {"surfaces": {"panel": {"texture": "carbon", "border_color": "@accent"}}}
+}
+```
+
 ### Disposition
 
 Un habillage peut ranger autrement les blocs de la cabine. Il n'y a pas de coordonnées : chaque
@@ -283,12 +425,20 @@ ses courbes gardent la règle de la version 056.
 
 - Un fichier fait au plus **256 Ko**.
 - Le dossier contient au plus **200 habillages**. Les autres sont laissés de côté, et la page
-  Apparence le dit.
+  Aspect le dit.
 - Un dégradé est une liste de **deux** couleurs exactement.
 - `corner` va de 0 à 28, `button_corner` de 0 à 16, `glow` de 0 à 1, `control_scale` et
   `label_size` de 0,85 à 1,3.
-- Les champs inconnus sont ignorés : un fichier écrit pour une version plus récente reste lisible
-  par celle-ci.
+- Surfaces : `corner` de 0 à 28, `chamfer` de 0 à 12, `border_width` de 0 à 3,
+  `inner_border_width` de 0 à 2, `relief` de 0 à 1, `texture_opacity` de 0 à 0,25,
+  `texture_scale` de 0,5 à 3, `texture_angle` de 0 à 359.
+- Boutons : `chamfer` de 0 à 12, `corner` de 0 à 16, `border_width` de 0 à 3, `icon_scale` de
+  0,85 à 1,25 ; le `glow` et l'`opacity` d'un état de 0 à 1.
+- Un `fill`, comme tout dégradé, est une peinture ou exactement deux peintures (haut, puis bas).
+- Les champs inconnus sont ignorés, et la tuile le dit — **Not understood, ignored** — avec leurs
+  noms : un fichier écrit pour une version plus récente reste lisible par celle-ci.
+- Un champ écrit pour une version plus récente, comme les états que celle-ci ne dessine pas, est
+  conservé et nommé sur la tuile : **Pas encore dessiné par cette version**.
 
 ## Quand un habillage ne marche pas
 
@@ -316,38 +466,42 @@ Une fois le fichier enregistré, la liste et la cabine se mettent à jour d'elle
   fichiers ne peuvent pas porter le même nom dans un dossier ; changer le champ `name` change ce
   qui est montré, pas l'identité.
 - Un fichier nommé `night.tmskin`, `steel.tmskin` ou `studio.tmskin` est montré avec l'erreur
-  **This name is reserved by the application.** Ces trois-là sont dessinés dans le code et ne
+  **Ce nom est réservé par l’application.** Ces trois-là sont dessinés dans le code et ne
   peuvent pas être remplacés.
 - Un habillage peut être fondé sur un autre fichier du dossier, tant que la chaîne aboutit à un
   habillage dessiné dans le code : une base absente, un fichier fondé sur lui-même ou un cycle
   entre fichiers ne peuvent pas être lus, et l'erreur nomme les fichiers.
-- Si le fichier choisi disparaît, la cabine revient à Night club sans message bloquant. Remettez le
+- Si le fichier choisi disparaît, la cabine revient à Boîte de nuit sans message bloquant. Remettez le
   fichier et choisissez-le de nouveau quand vous le voulez.
 - **Dupliquer cet habillage…** écrit un `<nom> copie.tmskin` complet et le choisit.
 - **Importer…** copie un `.tmskin` dans le dossier. Un fichier du même nom est remplacé après
   confirmation. Un `.tmskin` déposé sur la fenêtre de TuneMender est importé de la même façon.
 - Le menu d'un habillage du dossier offre **Afficher dans le Finder**, **Dupliquer** et
   **Supprimer** (son fichier va à la corbeille, après confirmation). Si c'était l'habillage choisi,
-  la cabine revient à Night club. Les fichiers fournis sont des fichiers comme les autres : ils
+  la cabine revient à Boîte de nuit. Les fichiers fournis sont des fichiers comme les autres : ils
   peuvent être changés, dupliqués et supprimés.
-- **Restore the supplied skins** remet les fichiers fournis dans le dossier. Si des fichiers du
-  dossier diffèrent de ceux fournis, une confirmation d'abord : **Replace** réécrit tous les
-  fichiers fournis ; **Keep mine** ne restaure que les manquants.
+- **Rétablir les habillages fournis** remet les fichiers fournis dans le dossier. Si des fichiers du
+  dossier diffèrent de ceux fournis, une confirmation d'abord : **Remplacer** réécrit tous les
+  fichiers fournis ; **Garder les miens** ne restaure que les manquants.
 
 ## Exemples à lire
 
-Les trois habillages fournis sous forme de fichiers sont dans [`Skins`](../Skins/) à la racine du
-dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) et
-[`terminal.tmskin`](../Skins/terminal.tmskin). Chacun est complet — tous les champs sont écrits —
-et ils sont installés dans votre dossier : c'est le meilleur point de départ, dupliquez-en un et
-modifiez la copie.
+Les cinq habillages fournis sous forme de fichiers sont dans [`Skins`](../Skins/) à la racine du
+dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin),
+[`terminal.tmskin`](../Skins/terminal.tmskin), [`hifi.tmskin`](../Skins/hifi.tmskin) et
+[`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Chacun est complet — tous les champs sont
+écrits — et ils sont installés dans votre dossier : c'est le meilleur point de départ,
+dupliquez-en un et modifiez la copie. Les deux derniers utilisent les objets de la version 2 :
+`hifi` est rectangulaire, brossé et biseauté, avec un Play rond et un Cue carré ; `grand-prix` est
+chanfreiné, carbone et quadrillé, avec des pads lumineux et une peinture de bord différente pour
+chaque platine par `zones.deck_a` et `zones.deck_b`.
 
 Deux habillages complets sont dans [`docs/examples`](examples) :
 
 - [`daylight.tmskin`](examples/daylight.tmskin) : une cabine claire, des boutons plats, un
   potentiomètre en anneau et un curseur en barre, fondée sur Sorbet.
 - [`low-table.tmskin`](examples/low-table.tmskin) : la table en bande sous les deux platines, pas
-  de disque, les courbes sous les platines, fondée sur Night club.
+  de disque, les courbes sous les platines, fondée sur Boîte de nuit.
 
 Copiez l'un ou l'autre dans votre dossier des habillages et choisissez-le. Le guide anglais est
 [skins.md](skins.md).

@@ -1705,6 +1705,21 @@
   "The supplied file “%@” cannot be installed: %@": "A(z) „%@” mellékelt fájl nem telepíthető: %@",
   "The supplied file “%@” cannot be read.": "A(z) „%@” mellékelt fájl nem olvasható.",
   "These skins are based on one another: %@.": "Ezek a skinek egymásra épülnek: %@.",
-  "This name is reserved by the application.": "Ezt a nevet az alkalmazás fenntartja."
+  "This name is reserved by the application.": "Ezt a nevet az alkalmazás fenntartja.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Ez a verzió még nem rajzolja ki: %@",
+  "Not understood, ignored: %@": "Nem értelmezhető, figyelmen kívül hagyva: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Tartományon kívül: %@ itt: schema_version (1 és 2 között).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Tartományon kívül: %@ címke itt: metadata.tags (legfeljebb 12).",
+  "Show what is wrong…": "Mutasd, mi a hiba…",
+  "The colour token “%@” cannot be used in %@.": "A(z) „%@” színtoken nem használható itt: %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Túl hosszú: %@ itt: %@ (legfeljebb %@ karakter).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Túl hosszú: %@ itt: metadata.tags[%@] (legfeljebb 32 karakter).",
+  "Unknown colour token “%@” in %@.": "Ismeretlen színtoken: „%@” itt: %@.",
+  "What is wrong with “%@”": "Mi a hiba itt: „%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Újabb TuneMender-verzióhoz írták: egy része nem biztos, hogy megjelenik.",
+  "by %@": "szerző: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "A(z) „@native” nem használható itt: %@: egy V2-mezőt vagy -objektumot állít vissza."
  }
 }

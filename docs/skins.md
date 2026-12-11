@@ -1,8 +1,8 @@
 # Writing a skin for the mixing booth
 
-A skin you write is one small text file. TuneMender ships with six of them — Night club, Brushed steel,
-Walnut & brass, Neon, Sorbet and Terminal. The first three are drawn in code and cannot be
-changed. The other three are files in [`Skins`](../Skins/) at the root of the repository,
+A skin you write is one small text file. TuneMender ships with eight of them — Night club, Brushed steel,
+Walnut & brass, Hi-Fi 1985, Grand Prix, Neon, Sorbet and Terminal. The first three are drawn in code and cannot be
+changed. The other five are files in [`Skins`](../Skins/) at the root of the repository,
 installed into your folder the first time the application runs: complete, readable, and the best
 starting point for your own. Everything in that folder is what the Look page offers; there is no
 other place to look.
@@ -169,6 +169,147 @@ The three drawings, side by side:
   ▯             ░
 ```
 
+### Version 2: surfaces, roles, states, zones
+
+The objects below are read whatever `schema_version` says; the number tells which version wrote
+the file, and nothing else.
+
+| Field | Value | Effect |
+|---|---|---|
+| `schema_version` | integer, absent = 1 | `1` and `2` are read. A larger number loads with a warning: the tile says the file was written for a newer TuneMender. |
+| `metadata` | object | Plain text about the file: `author` (128 characters), `description` (512), `version` (32), `license` (64), `tags` (12 tags of 32 characters). The description and the author are the tile's tooltip. |
+
+Nested objects (the ones below, and `layout`) merge field by field along `based_on`: the parent
+first, the child over it. Arrays such as `backdrop`, `deck_order` and a gradient replace the
+parent's whole. `null` on a known field is an error. A field this version does not know is ignored,
+and the tile carries a small mark: **Show what is wrong…** lists what was ignored, and what is not
+drawn yet.
+
+The version 1 and version 2 forms of one property are the same property: `button_style` is
+`controls.button.style`, `button_corner` is `controls.button.corner`, and `corner` is
+`surfaces.panel.corner`. Each file is first normalised (its version 1 fields become those version 2
+properties, the version 2 form winning within the file), then the files are merged. A child written
+in version 1 form therefore overrides a parent written in version 2 form, and conversely.
+
+**`"@native"`** may be written in place of the value of any version 2 field, and in place of any
+version 2 object (a surface role, `controls.button`, a role, a state, `states`, `surfaces`,
+`controls`, `zones`, a zone). It means “nothing is said here”: what `based_on` said about that field
+or object is removed, and the cascade goes on as if it had never been written — the value then comes
+from a less specific level, and in the end from what version 1 draws. It does not mean “the value of
+the parent”, and it is not zero. `"@native"` is refused in a version 1 field (a version 1 field is
+reset by writing its value). A duplicated skin never contains `"@native"`: Duplicate writes the
+merged result.
+
+#### Colour tokens
+
+The new colour fields (`fill`, `border_color`, `inner_border_color`, `texture_color`,
+`indicator_color`, and the colours of `states`) accept a token as well as a colour:
+
+| Token | Colour |
+|---|---|
+| `@deck_a` / `@deck_b` | The colour of deck A or B. |
+| `@deck` | The colour of the deck the control or surface belongs to (`zones.deck_a`/`deck_b`, or the control's own tint when it has one); the accent elsewhere. |
+| `@accent` / `@text` / `@dim` / `@screen_text` | The field of the same name. |
+
+Tokens are resolved last, in context. They are refused in the version 1 colour fields (`deck_a`,
+`edge`, `backdrop`…): those take a colour only.
+
+#### `surfaces`
+
+Roles: `panel` (the plates of the decks, the mixer, the panes and the pages) and `screen` (the
+display of a deck behind its title and time, and the wells of the waveforms). The Look and other
+windows of the booth are zone-less: they always take the global styles.
+
+| Field | Values | Default (what was drawn before) |
+|---|---|---|
+| `fill` | paint, or a gradient of two paints from top to bottom | `plate` (panel) / `screen` (screen) |
+| `corner` | 0 to 28 pt | version 1 `corner` (panel) / today's radius (screen) |
+| `shape` | `rounded`, `rectangle`, `chamfered` | `rounded` |
+| `chamfer` | 0 to 12 pt, for `chamfered`: four corners cut by `min(chamfer, w/4, h/4)` | 6 |
+| `border_width` | 0 to 3 pt | 1 (panel) / today's (screen) |
+| `border_color` | paint | `edge` |
+| `inner_border_width` | 0 to 2 pt, drawn inside the border | 0 |
+| `inner_border_color` | paint | `edge` |
+| `relief` | 0 to 1: a light top edge and a dark bottom edge inside the shape | 0 |
+| `shadow` | `none`, `soft`, `hard` | today's (panel: soft; screen: none) |
+| `texture` | `none`, `grain`, `brushed`, `carbon`, `grid`, `scanlines` | `none` |
+| `texture_opacity` | 0 to 0.25 | 0.08 |
+| `texture_scale` | 0.5 to 3 | 1 |
+| `texture_color` | paint | white on a dark scheme, black on a light one |
+| `texture_angle` | 0 to 359 degrees, rotation of the pattern | 0 |
+
+The texture is a small tile (at most 128×128 pt) drawn once by the application at the backing
+scale, repeated behind the content and clipped to the shape; it is never clicked. The cache holds at
+most 32 tiles and 16 MiB of pixel data (bytes per row × height, so a Retina tile counts four times),
+evicting the least recently used first; it is emptied when the chosen skin changes. Screws
+(`screws`) stay on any shape.
+
+#### `controls`
+
+`controls.button` draws every button of the booth, and is the parent of every role.
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `raised`, `flat`, `outlined`, `glass`, `bevel` | the version 1 `button_style` |
+| `shape` | `rounded`, `rectangle`, `capsule`, `chamfered`, `circle` | `rounded` |
+| `chamfer` | 0 to 12 pt, for `chamfered` | 4 |
+| `corner` | 0 to 16 pt | the version 1 `button_corner` |
+| `border_width` | 0 to 3 pt | 1 |
+| `indicator` | `none`, `dot`, `stripe`, `corner` — shown only when the button is lit | `none` |
+| `indicator_color` | colour or token | `@deck` |
+| `icon_scale` | 0.85 to 1.25 | 1 |
+
+`circle` draws a circle of the button's smaller side, centred in its frame; frame and click area do
+not change. A decorative shape never changes the size of a control. `bevel` is a face with a light
+top-left and a dark bottom-right edge; while pressed the button keeps today's press effect (the
+slight shrink), and the bevel is not redrawn inverted.
+
+`controls.roles.<role>` is an object with the same fields, overriding `controls.button` field by
+field. The roles are `default`, `play`, `cue`, `sync`, `pad`, `loop`, `transport`, `record`,
+`toggle` and `navigation`. The booth sets them where it is obvious: Play/Pause, Cue and Sync; the
+hot cues and the pads of the Pads tab; the loop buttons and their sizes; In, Out and Exit; the
+brake, spin, jumps and nudges; Rec; the switches that stay lit; the back, tabs and panes. Any other
+button keeps `default`, so a missed role draws as usual.
+
+#### `states`
+
+Every control style may hold a `states` object. Its six keys are `normal`, `active`, `pressed`,
+`hover`, `disabled` and `focused`; each holds `fill` (a paint or a gradient of two paints from top
+to bottom), `text` (paint), `border` (paint), `glow` (0 to 1) and `opacity` (0 to 1). They inherit
+and merge like any nested object: state by state, then field by field. Every field of a state is
+optional: absent, it keeps the value it inherits, and then what the style draws natively for that
+state today (`opacity` is 1).
+
+**This version draws `normal` and `active`**: `normal` is the unlit button, `active` the lit one.
+`pressed`, `hover`, `disabled` and `focused` are read, range-checked and kept for later versions,
+and the tile says **Not drawn yet by this version**; their native drawing is unchanged. When
+`states.active` makes the active face equal to the normal one, set an `indicator`: an active state
+must not rest on colour alone.
+
+```json
+"controls": {
+  "button": {"style": "bevel", "shape": "rectangle", "corner": 2,
+             "indicator": "stripe", "indicator_color": "@accent"},
+  "roles": {"play": {"shape": "circle", "indicator": "dot"}}
+}
+```
+
+#### `zones`
+
+`zones.<zone>` may hold `surfaces` and `controls`, with the same shapes as the global objects
+(roles included). The zones are `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
+`toolbar` and `transition`. A zone overrides the global objects field by field; `deck_a` and
+`deck_b` override `deck`. The zones apply to `surfaces.panel`, `surfaces.screen` and to buttons: a
+skin can set the decks in brushed metal, the mixer in carbon and the library flat, from its file
+alone.
+
+```json
+"zones": {
+  "deck":  {"surfaces": {"panel": {"texture": "brushed", "texture_opacity": 0.14}}},
+  "mixer": {"surfaces": {"panel": {"texture": "carbon", "border_color": "@accent"}}}
+}
+```
+
 ### Layout
 
 A skin may arrange the blocks of the booth. There are no coordinates: each block is named, and
@@ -278,8 +419,16 @@ the rule of version 056.
 - A gradient is a list of exactly **two** colours.
 - `corner` goes from 0 to 28, `button_corner` from 0 to 16, `glow` from 0 to 1,
   `control_scale` and `label_size` from 0.85 to 1.3.
-- Unknown fields are ignored, so a file written for a later version of TuneMender stays readable
-  by this one.
+- Surfaces: `corner` from 0 to 28, `chamfer` from 0 to 12, `border_width` from 0 to 3,
+  `inner_border_width` from 0 to 2, `relief` from 0 to 1, `texture_opacity` from 0 to 0.25,
+  `texture_scale` from 0.5 to 3, `texture_angle` from 0 to 359.
+- Buttons: `chamfer` from 0 to 12, `corner` from 0 to 16, `border_width` from 0 to 3,
+  `icon_scale` from 0.85 to 1.25; a state's `glow` and `opacity` from 0 to 1.
+- A `fill`, like any gradient, is one paint or exactly two paints (top, then bottom).
+- Unknown fields are ignored, and the tile says **Not understood, ignored** with their names: a
+  file written for a later version of TuneMender stays readable by this one.
+- A field written for a later version, such as the states this one does not draw, is kept and
+  named on the tile: **Not drawn yet by this version**.
 
 ## When a skin does not work
 
@@ -326,11 +475,14 @@ Once the file is saved, the list and the booth update by themselves.
 
 ## Examples to read
 
-The three skins supplied as files are in [`Skins`](../Skins/) at the root of the repository:
-[`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) and
-[`terminal.tmskin`](../Skins/terminal.tmskin). Each is complete — every field is written — and
+The five skins supplied as files are in [`Skins`](../Skins/) at the root of the repository:
+[`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin),
+[`terminal.tmskin`](../Skins/terminal.tmskin), [`hifi.tmskin`](../Skins/hifi.tmskin) and
+[`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Each is complete — every field is written — and
 they are installed into your folder, so they are the best starting point: duplicate one and
-change the copy.
+change the copy. The last two use the version 2 objects: `hifi` is rectangular, brushed and
+bevelled, with a round Play and a square Cue; `grand-prix` is chamfered, carbon and gridded, with
+glowing pads and a different border paint for each deck through `zones.deck_a` and `zones.deck_b`.
 
 Two complete skins are in [`docs/examples`](examples):
 

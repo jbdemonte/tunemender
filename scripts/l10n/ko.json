@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "기본 제공 파일 “%@”을(를) 설치할 수 없습니다: %@",
   "The supplied file “%@” cannot be read.": "기본 제공 파일 “%@”을(를) 읽을 수 없습니다.",
   "These skins are based on one another: %@.": "이 스킨들은 서로를 기반으로 합니다: %@.",
-  "This name is reserved by the application.": "이 이름은 앱에서 예약되어 있습니다."
+  "This name is reserved by the application.": "이 이름은 앱에서 예약되어 있습니다.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "이 버전에서는 아직 그려지지 않음: %@",
+  "Not understood, ignored: %@": "이해할 수 없어 무시됨: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "범위를 벗어남: %@ (schema_version, 1~2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "범위를 벗어남: 태그 %@개 (metadata.tags, 최대 12개).",
+  "Show what is wrong…": "문제점 보기…",
+  "The colour token “%@” cannot be used in %@.": "색상 토큰 “%@”은(는) %@에서 사용할 수 없습니다.",
+  "Too long: %@ in %@ (at most %@ characters).": "너무 김: %@ (%@, 최대 %@자).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "너무 김: %@ (metadata.tags[%@], 최대 32자).",
+  "Unknown colour token “%@” in %@.": "알 수 없는 색상 토큰 “%@” (%@).",
+  "What is wrong with “%@”": "“%@”의 문제점",
+  "Written for a newer TuneMender: some of it may not be drawn.": "더 최신 TuneMender용으로 작성됨: 일부가 그려지지 않을 수 있습니다.",
+  "by %@": "제작: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native”은(는) %@에서 사용할 수 없습니다: V2 필드 또는 객체를 초기화합니다."
  }
 }

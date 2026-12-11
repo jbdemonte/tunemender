@@ -688,16 +688,16 @@ struct BoothControllerSettings: View {
                         }
                         Spacer(minLength: 4)
                         Text(L("Use this controller")).font(.system(size: 12.5, design: skin.design)).foregroundStyle(skin.dim)
-                        Pad(label: midi.isEnabled(device.name) ? L("On") : L("Off"), tint: skin.accent, lit: midi.isEnabled(device.name), width: 72, height: 32, fontSize: 13) {
+                        Pad(label: midi.isEnabled(device.name) ? L("On") : L("Off"), tint: skin.accent, lit: midi.isEnabled(device.name), role: .toggle, width: 72, height: 32, fontSize: 13) {
                             midi.setEnabled(!midi.isEnabled(device.name), for: device.name)
                         }
                         .accessibilityLabel(L("Use this controller"))
                         .accessibilityValue(midi.isEnabled(device.name) ? L("On") : L("Off"))
                     }
                     HStack(spacing: 6) {
-                        Pad(label: L("Learn…"), symbol: "link", tint: skin.accent, height: 32, fontSize: 12.5) { learning = device }
+                        Pad(label: L("Learn…"), symbol: "link", tint: skin.accent, role: .navigation, height: 32, fontSize: 12.5) { learning = device }
                             .fixedSize().disabled(!device.connected)
-                        Pad(label: L("Forget every link"), tint: skin.text, height: 32, fontSize: 12.5) { midi.forget(device.name) }
+                        Pad(label: L("Forget every link"), tint: skin.text, role: .navigation, height: 32, fontSize: 12.5) { midi.forget(device.name) }
                             .fixedSize().disabled(!midi.hasLinks(for: device.name))
                         Spacer(minLength: 0)
                     }

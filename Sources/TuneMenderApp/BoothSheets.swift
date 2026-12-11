@@ -80,7 +80,7 @@ struct BoothSheetFrame<Trailing: View, Page: View>: View {
                 }
                 Spacer(minLength: 8)
                 trailing()
-                Pad(label: L("Done"), tint: skin.accent, lit: true, width: 92, height: 34, fontSize: 13) { dismiss() }
+                Pad(label: L("Done"), tint: skin.accent, lit: true, role: .navigation, width: 92, height: 34, fontSize: 13) { dismiss() }
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -870,7 +870,7 @@ struct BoothSwitch: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Pad(label: isOn ? L("On") : L("Off"), tint: skin.accent, lit: isOn, width: 72, height: 32, fontSize: 13) { isOn.toggle() }
+        Pad(label: isOn ? L("On") : L("Off"), tint: skin.accent, lit: isOn, role: .toggle, width: 72, height: 32, fontSize: 13) { isOn.toggle() }
             .accessibilityLabel(title)
             .accessibilityValue(isOn ? L("On") : L("Off"))
     }
@@ -887,7 +887,7 @@ struct BoothChoice<Value: Hashable>: View {
     var body: some View {
         HStack(spacing: 3) {
             ForEach(options, id: \.value) { option in
-                Pad(label: option.title, tint: tint ?? skin.accent, lit: selection == option.value, height: 32, fontSize: 12.5) { selection = option.value }
+                Pad(label: option.title, tint: tint ?? skin.accent, lit: selection == option.value, role: .toggle, height: 32, fontSize: 12.5) { selection = option.value }
                     .frame(minWidth: minWidth).fixedSize()
                     .accessibilityAddTraits(selection == option.value ? .isSelected : [])
             }
@@ -926,7 +926,7 @@ struct BoothMenu: View {
         .popover(isPresented: $shown, arrowEdge: .bottom) {
             VStack(spacing: 4) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                    Pad(label: option.name, tint: skin.accent, lit: option.id == selection, height: 32, fontSize: 12.5) { selection = option.id; shown = false }
+                    Pad(label: option.name, tint: skin.accent, lit: option.id == selection, role: .toggle, height: 32, fontSize: 12.5) { selection = option.id; shown = false }
                 }
             }
             .padding(10)
@@ -947,6 +947,8 @@ struct BoothSettings: View {
     @ObservedObject private var skins = BoothSkins.shared
     let midi: BoothMidi
     @State private var topic = BoothSheetKind.capturedTopic(.settings)
+    /// A skin with warnings, shown when the user asks what is wrong with it.
+    @State private var warned: (name: String, messages: [String])?
 
     private static var topics: [BoothTopic] {
         [
@@ -993,6 +995,12 @@ struct BoothSettings: View {
         .onAppear {
             booth.refreshDevices()
             skins.reload(force: true)
+        }
+        .alert(L("What is wrong with “%@”", warned?.name ?? ""),
+               isPresented: Binding(get: { warned != nil }, set: { if !$0 { warned = nil } })) {
+            Button(L("OK"), role: .cancel) {}
+        } message: {
+            Text((warned?.messages ?? []).joined(separator: "\n\n"))
         }
     }
 
@@ -1073,11 +1081,14 @@ struct BoothSettings: View {
                     }
                     ForEach(skins.items) { item in
                         if let file = item.skin {
-                            SkinTile(skin: file, chosen: chosen == item.id) { booth.skinID = item.id }
+                            SkinTile(skin: file, chosen: chosen == item.id, warnings: item.warnings) { booth.skinID = item.id }
                                 .contextMenu {
                                     Button(L("Show in the Finder")) { skins.showInFinder(item) }
                                     Button(L("Duplicate")) {
                                         if let id = skins.duplicate(file) { booth.skinID = id }
+                                    }
+                                    if !item.warnings.isEmpty {
+                                        Button(L("Show what is wrong…")) { warned = (item.name, item.warnings) }
                                     }
                                     Button(L("Delete")) {
                                         if skins.delete(item), chosen == item.id { booth.skinID = BoothSkin.night.id }
@@ -1126,18 +1137,18 @@ struct BoothSettings: View {
     @ViewBuilder private func skinButton(_ index: Int) -> some View {
         switch index {
         case 0:
-            Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, height: 30, fontSize: 11) {
+            Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, role: .navigation, height: 30, fontSize: 11) {
                 if let id = skins.duplicate(skins.resolved(booth.skinID)) { booth.skinID = id }
             }
             .fixedSize()
         case 1:
-            Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, height: 30, fontSize: 11) { importSkin() }
+            Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, role: .navigation, height: 30, fontSize: 11) { importSkin() }
                 .fixedSize()
         case 2:
-            Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, height: 30, fontSize: 11) { BoothSkins.openFolder() }
+            Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, role: .navigation, height: 30, fontSize: 11) { BoothSkins.openFolder() }
                 .fixedSize()
         default:
-            Pad(label: L("Restore the supplied skins"), symbol: "arrow.counterclockwise", tint: skin.accent, height: 30, fontSize: 11) { restoreSkins() }
+            Pad(label: L("Restore the supplied skins"), symbol: "arrow.counterclockwise", tint: skin.accent, role: .navigation, height: 30, fontSize: 11) { restoreSkins() }
                 .fixedSize()
         }
     }
@@ -1231,8 +1242,17 @@ private struct SkinTile: View {
     @Environment(\.boothSkin) private var current
     let skin: BoothSkin
     let chosen: Bool
+    var warnings: [String] = []
     let action: () -> Void
     @State private var hovered = false
+
+    /// The description and the author of the file, when it says who wrote it and what it is.
+    private var tooltip: String {
+        var parts: [String] = []
+        if let author = skin.metadata?.author, !author.isEmpty { parts.append(L("by %@", author)) }
+        if let description = skin.metadata?.description, !description.isEmpty { parts.append(description) }
+        return parts.joined(separator: "\n")
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -1256,6 +1276,16 @@ private struct SkinTile: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .help(tooltip)
+        .overlay(alignment: .topTrailing) {
+            if !warnings.isEmpty {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.orange)
+                    .padding(5)
+                    .help(warnings.joined(separator: "\n"))
+            }
+        }
         .onHover { hovered = $0 }
         .accessibilityLabel(skin.title)
         .accessibilityAddTraits(chosen ? .isSelected : [])

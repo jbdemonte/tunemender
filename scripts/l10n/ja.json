@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "付属ファイル「%@」をインストールできません: %@",
   "The supplied file “%@” cannot be read.": "付属ファイル「%@」を読み込めません。",
   "These skins are based on one another: %@.": "これらのスキンは互いに依存しています: %@。",
-  "This name is reserved by the application.": "この名前はアプリケーションによって予約されています。"
+  "This name is reserved by the application.": "この名前はアプリケーションによって予約されています。",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "このバージョンではまだ描画されません：%@",
+  "Not understood, ignored: %@": "解釈できず、無視しました：%@",
+  "Out of range: %@ in schema_version (1 to 2).": "範囲外：%@（schema_version内、1～2）。",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "範囲外：%@個のタグ（metadata.tags内、最大12個）。",
+  "Show what is wrong…": "問題点を表示…",
+  "The colour token “%@” cannot be used in %@.": "色トークン「%@」は%@では使用できません。",
+  "Too long: %@ in %@ (at most %@ characters).": "長すぎます：%@（%@内、最大%@文字）。",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "長すぎます：%@（metadata.tags[%@]内、最大32文字）。",
+  "Unknown colour token “%@” in %@.": "未知の色トークン「%@」（%@内）。",
+  "What is wrong with “%@”": "「%@」の問題点",
+  "Written for a newer TuneMender: some of it may not be drawn.": "より新しいTuneMender向けに書かれています。一部は描画されない可能性があります。",
+  "by %@": "作者：%@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "「@native」は%@では使用できません。V2のフィールドまたはオブジェクトをリセットします。"
  }
 }

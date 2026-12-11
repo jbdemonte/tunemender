@@ -340,14 +340,14 @@ struct BoothLibraryView: View {
     private var sources: some View {
         ScrollView {
             VStack(spacing: 3 * k) {
-                Pad(label: L("Prepared"), symbol: "tray.full", tint: skin.accent, lit: library.prepared, height: 30, fontSize: 12) { library.prepared.toggle() }
+                Pad(label: L("Prepared"), symbol: "tray.full", tint: skin.accent, lit: library.prepared, role: .navigation, height: 30, fontSize: 12) { library.prepared.toggle() }
                     .hint(L("Prepared"), L("The tracks made ready before the evening, in the order you want them. Drop tracks here to add them; the list is kept for the next launch."))
                     .onDrop(of: [.text], isTargeted: nil) { providers in
                         library.dropped(providers) { tracks in library.addPrepared(tracks) }
                         return true
                     }
                 ForEach(BrowserCatalog.Source.allCases, id: \.self) { source in
-                    Pad(label: source.title, symbol: source.symbol, tint: skin.accent, lit: !library.prepared && library.source == source, height: 30, fontSize: 12) {
+                    Pad(label: source.title, symbol: source.symbol, tint: skin.accent, lit: !library.prepared && library.source == source, role: .navigation, height: 30, fontSize: 12) {
                         library.prepared = false
                         library.source = source
                     }
@@ -795,7 +795,7 @@ struct DeckList: View {
 
     private func folded(_ tint: Color) -> some View {
         VStack(spacing: 6 * k) {
-            Pad(symbol: deck.number == 0 ? "chevron.right" : "chevron.left", tint: tint, width: 30, height: 30) { booth.listShown[deck.number] = true }
+            Pad(symbol: deck.number == 0 ? "chevron.right" : "chevron.left", tint: tint, role: .navigation, width: 30, height: 30) { booth.listShown[deck.number] = true }
             Text(deck.letter).font(.system(size: 14 * k, weight: .black, design: skin.design)).foregroundStyle(tint)
             Text("\(max(0, deck.list.count - (deck.index.map { $0 + 1 } ?? 0)))").font(.system(size: 12 * k, weight: .bold, design: .monospaced)).foregroundStyle(skin.dim)
             Spacer(minLength: 0)
@@ -809,7 +809,7 @@ struct DeckList: View {
             HStack(spacing: 4 * k) {
                 Text(L("Up next on %@", deck.letter)).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(tint).lineLimit(1)
                 Spacer(minLength: 0)
-                Pad(symbol: "arrow.right.to.line", tint: tint, lit: deck.continues, width: 30, height: 28) { deck.continues.toggle() }
+                Pad(symbol: "arrow.right.to.line", tint: tint, lit: deck.continues, role: .toggle, width: 30, height: 28) { deck.continues.toggle() }
                     .hint(L("Carry on"), deck.continues ? L("Lit: at the end of a track, the next one of this list starts by itself on this deck.") : L("Off: at the end of a track, this deck stops."))
                 Menu {
                     ForEach(model.playlists.all) { list in
@@ -821,7 +821,7 @@ struct DeckList: View {
                 } label: { Image(systemName: "text.badge.plus").font(.system(size: 13 * k, weight: .bold)).frame(width: 30 * k, height: 28 * k).contentShape(Rectangle()) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .hint(L("Add a playlist"), L("Adds a whole playlist to this list, or empties the list."))
-                Pad(symbol: deck.number == 0 ? "chevron.left" : "chevron.right", tint: skin.text, width: 30, height: 28) { booth.listShown[deck.number] = false }
+                Pad(symbol: deck.number == 0 ? "chevron.left" : "chevron.right", tint: skin.text, role: .navigation, width: 30, height: 28) { booth.listShown[deck.number] = false }
                     .hint(L("Fold the list"), L("Folds this list away to leave its room to the music."))
             }
             ScrollView {

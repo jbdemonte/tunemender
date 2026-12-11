@@ -1705,6 +1705,21 @@
   "The supplied file “%@” cannot be installed: %@": "Den medfølgende fil “%@” kan ikke installeres: %@",
   "The supplied file “%@” cannot be read.": "Den medfølgende fil “%@” kan ikke læses.",
   "These skins are based on one another: %@.": "Disse skins er baseret på hinanden: %@.",
-  "This name is reserved by the application.": "Dette navn er reserveret af appen."
+  "This name is reserved by the application.": "Dette navn er reserveret af appen.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Endnu ikke tegnet af denne version: %@",
+  "Not understood, ignored: %@": "Ikke forstået, ignoreret: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Uden for intervallet: %@ i schema_version (1 til 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Uden for intervallet: %@ tags i metadata.tags (højst 12).",
+  "Show what is wrong…": "Vis, hvad der er galt…",
+  "The colour token “%@” cannot be used in %@.": "Farvetokenet “%@” kan ikke bruges i %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "For langt: %@ i %@ (højst %@ tegn).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "For langt: %@ i metadata.tags[%@] (højst 32 tegn).",
+  "Unknown colour token “%@” in %@.": "Ukendt farvetoken “%@” i %@.",
+  "What is wrong with “%@”": "Hvad er der galt med “%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Skrevet til en nyere version af TuneMender: noget bliver måske ikke tegnet.",
+  "by %@": "af %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” kan ikke bruges i %@: det nulstiller et V2-felt eller -objekt."
  }
 }

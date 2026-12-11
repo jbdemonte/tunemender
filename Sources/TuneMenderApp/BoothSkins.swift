@@ -18,6 +18,8 @@ final class BoothSkins: ObservableObject {
         let url: URL
         let skin: BoothSkin?
         let error: String?
+        /// What the file says that this version cannot draw or does not understand.
+        var warnings: [String] = []
     }
 
     @Published private(set) var items: [Item] = []
@@ -69,6 +71,9 @@ final class BoothSkins: ObservableObject {
         let mark = Self.mark(of: Self.folder)
         guard force || mark != signature || items.isEmpty else { return }
         signature = mark
+        // The patterns of a texture are rendered once: a skin that arrives changes the materials,
+        // never the tiles of a surface.
+        BoothTextureCache.shared.clear()
 
         let found = SkinFile.load(in: Self.folder)
         let urls = Self.fileURLs(in: Self.folder)
@@ -93,7 +98,8 @@ final class BoothSkins: ObservableObject {
         var items: [Item] = []
         for skin in found.skins {
             let url = urls[skin.id] ?? Self.folder.appendingPathComponent(skin.id + "." + SkinFile.fileExtension)
-            items.append(Item(id: skin.id, name: skin.name, url: url, skin: make(skin), error: nil))
+            items.append(Item(id: skin.id, name: skin.name, url: url, skin: make(skin), error: nil,
+                              warnings: skin.warnings))
         }
         for failure in found.failures {
             let stem = failure.url.deletingPathExtension().lastPathComponent
@@ -268,6 +274,10 @@ extension BoothSkin {
     /// Every value of this skin, as a file holds them. What Duplicate writes.
     func file(named name: String? = nil, id: String = "") -> SkinFile {
         var file = SkinFile(id: id, name: name ?? self.name)
+        // A duplicate is a complete file, written for this version, with everything it draws.
+        file.schemaVersion = 2
+        file.metadata = metadata
+        file.styles = styles
         file.backdrop = backdrop.map(\.skinColor)
         file.plate = plate.map(\.skinColor)
         file.edge = edge.skinColor

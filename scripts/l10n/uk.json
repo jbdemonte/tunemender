@@ -1767,6 +1767,21 @@
   "The supplied file “%@” cannot be installed: %@": "Не вдалося встановити вбудований файл «%@»: %@",
   "The supplied file “%@” cannot be read.": "Не вдалося прочитати вбудований файл «%@».",
   "These skins are based on one another: %@.": "Ці оформлення засновані одне на одному: %@.",
-  "This name is reserved by the application.": "Цю назву зарезервовано програмою."
+  "This name is reserved by the application.": "Цю назву зарезервовано програмою.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Ця версія ще не малює: %@",
+  "Not understood, ignored: %@": "Не зрозуміло, пропущено: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Поза діапазоном: %@ у schema_version (від 1 до 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Поза діапазоном: %@ тегів у metadata.tags (не більше 12).",
+  "Show what is wrong…": "Показати, що не так…",
+  "The colour token “%@” cannot be used in %@.": "Кольоровий токен «%@» не можна використовувати в %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Занадто довго: %@ у %@ (не більше %@ символів).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Занадто довго: %@ у metadata.tags[%@] (не більше 32 символів).",
+  "Unknown colour token “%@” in %@.": "Невідомий кольоровий токен «%@» у %@.",
+  "What is wrong with “%@”": "Що не так із «%@»",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Написано для новішої версії TuneMender: частина може не відображатися.",
+  "by %@": "автор: %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "«@native» не можна використовувати в %@: він скидає поле або об’єкт V2."
  }
 }

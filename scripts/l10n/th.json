@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "ไม่สามารถติดตั้งไฟล์ที่มีมาให้ “%@” ได้: %@",
   "The supplied file “%@” cannot be read.": "ไม่สามารถอ่านไฟล์ที่มีมาให้ “%@” ได้",
   "These skins are based on one another: %@.": "สกินเหล่านี้อ้างอิงกันเอง: %@",
-  "This name is reserved by the application.": "ชื่อนี้ถูกสงวนไว้โดยแอป"
+  "This name is reserved by the application.": "ชื่อนี้ถูกสงวนไว้โดยแอป",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "เวอร์ชันนี้ยังไม่วาด: %@",
+  "Not understood, ignored: %@": "ไม่เข้าใจ จึงข้ามไป: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "เกินช่วง: %@ ใน schema_version (1 ถึง 2)",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "เกินช่วง: %@ แท็กใน metadata.tags (สูงสุด 12)",
+  "Show what is wrong…": "แสดงสิ่งที่ผิดปกติ…",
+  "The colour token “%@” cannot be used in %@.": "ใช้โทเค็นสี “%@” ใน %@ ไม่ได้",
+  "Too long: %@ in %@ (at most %@ characters).": "ยาวเกินไป: %@ ใน %@ (สูงสุด %@ อักขระ)",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "ยาวเกินไป: %@ ใน metadata.tags[%@] (สูงสุด 32 อักขระ)",
+  "Unknown colour token “%@” in %@.": "ไม่รู้จักโทเค็นสี “%@” ใน %@",
+  "What is wrong with “%@”": "สิ่งที่ผิดปกติใน “%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "เขียนขึ้นสำหรับ TuneMender เวอร์ชันใหม่กว่า: บางส่วนอาจไม่ถูกวาด",
+  "by %@": "โดย %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "ใช้ “@native” ใน %@ ไม่ได้: เพราะจะรีเซ็ตฟิลด์หรืออ็อบเจกต์ V2"
  }
 }

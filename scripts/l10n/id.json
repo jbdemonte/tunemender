@@ -1674,6 +1674,21 @@
   "The supplied file “%@” cannot be installed: %@": "File bawaan “%@” tidak dapat dipasang: %@",
   "The supplied file “%@” cannot be read.": "File bawaan “%@” tidak dapat dibaca.",
   "These skins are based on one another: %@.": "Skin-skin ini saling berdasar satu sama lain: %@.",
-  "This name is reserved by the application.": "Nama ini dicadangkan oleh aplikasi."
+  "This name is reserved by the application.": "Nama ini dicadangkan oleh aplikasi.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Belum digambar oleh versi ini: %@",
+  "Not understood, ignored: %@": "Tidak dipahami, diabaikan: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Di luar rentang: %@ di schema_version (1 sampai 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Di luar rentang: %@ tag di metadata.tags (maksimal 12).",
+  "Show what is wrong…": "Tampilkan apa yang salah…",
+  "The colour token “%@” cannot be used in %@.": "Token warna “%@” tidak dapat digunakan di %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Terlalu panjang: %@ di %@ (maksimal %@ karakter).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Terlalu panjang: %@ di metadata.tags[%@] (maksimal 32 karakter).",
+  "Unknown colour token “%@” in %@.": "Token warna “%@” tidak dikenal di %@.",
+  "What is wrong with “%@”": "Apa yang salah dengan “%@”",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Ditulis untuk TuneMender versi lebih baru: sebagian mungkin tidak digambar.",
+  "by %@": "oleh %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "“@native” tidak dapat digunakan di %@: ini mereset bidang atau objek V2."
  }
 }

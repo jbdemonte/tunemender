@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import TuneMenderCore
 
 // MARK: - Skins
@@ -12,6 +13,58 @@ typealias BoothWavesPlacement = SkinFile.WavesPlacement
 typealias BoothPlatterPlacement = SkinFile.PlatterPlacement
 typealias BoothDeckRow = SkinFile.DeckRow
 typealias BoothLowerPlacement = SkinFile.LowerPlacement
+typealias BoothRole = PadRole
+typealias BoothControlShape = ButtonShape
+typealias BoothIndicator = ButtonIndicator
+typealias BoothSurfaceShape = SurfaceShape
+typealias BoothSurfaceShadow = SurfaceShadow
+typealias BoothSurfaceTexture = SurfaceTexture
+
+/// A colour of a surface or a control once resolved: the edge of the skin, nothing, or one of the
+/// colours a skin may write. The token `@deck` is resolved with the deck of the control.
+enum BoothPaint: Equatable {
+    case edge
+    case none
+    case paint(SkinPaint)
+}
+
+/// A button style ready to draw: every field has its value, computed when the skin is loaded.
+struct BoothButtonLook: Equatable {
+    var kind: BoothButtonStyle = .raised
+    var shape: BoothControlShape = .rounded
+    var chamfer: CGFloat = 4
+    var corner: CGFloat = 8
+    var borderWidth: CGFloat = 1
+    var indicator: BoothIndicator = .none
+    var indicatorColor: SkinPaint = .token("@deck")
+    var iconScale: CGFloat = 1
+    var states = ControlStates()
+}
+
+/// A surface style ready to draw, computed when the skin is loaded.
+struct BoothSurfaceLook: Equatable {
+    var fill: SkinFill?
+    /// The corner the surface asks for; nil keeps the V1 corner (panel) or today's radius (screen).
+    var corner: CGFloat?
+    var shape: BoothSurfaceShape = .rounded
+    var chamfer: CGFloat = 6
+    var borderWidth: CGFloat = 1
+    /// Whether the file named a border width; screen legacy borders differ per site.
+    var borderWidthSet = false
+    var borderColor: BoothPaint = .edge
+    var innerBorderWidth: CGFloat = 0
+    var innerBorderColor: BoothPaint = .edge
+    var relief: CGFloat = 0
+    var shadow: BoothSurfaceShadow = .soft
+    var texture: BoothSurfaceTexture = .none
+    var textureOpacity: CGFloat = 0.08
+    var textureScale: CGFloat = 1
+    var textureColor: SkinPaint?
+    var textureAngle: CGFloat = 0
+    /// Whether the file says anything about this surface. A screen left alone keeps the drawing
+    /// of the version before this one, to the pixel.
+    var customized = false
+}
 
 /// How the booth is dressed: colours, materials and type. A skin is a list of values and nothing
 /// else: the controls stay where they are, only their look changes.
@@ -70,6 +123,131 @@ struct BoothSkin: Identifiable, Equatable {
     var deckOrder: [BoothDeckRow]? = nil
     var lowerPlacement: BoothLowerPlacement = .shown
 
+    /// What the file says about itself, shown as the tile’s tooltip.
+    var metadata: SkinFile.Metadata? = nil
+    /// What the file says about surfaces, controls and zones, merged along `based_on` at load.
+    var styles = SkinStyles()
+    /// Whether the file chain writes any V2 object or field. When it writes none, every component
+    /// keeps the drawing of version 1 verbatim.
+    var usesV2 = false
+    /// Resolved once, when the skin arrives: drawing only looks a zone and a role up.
+    var buttonLooks: [PadRole: BoothButtonLook] = [:]
+    var zoneButtonLooks: [BoothZone: [PadRole: BoothButtonLook]] = [:]
+    var surfaceLooks: [SurfaceRole: BoothSurfaceLook] = [:]
+    var zoneSurfaceLooks: [BoothZone: [SurfaceRole: BoothSurfaceLook]] = [:]
+
+    func buttonLook(zone: BoothZone?, role: PadRole) -> BoothButtonLook {
+        if let zone, let look = zoneButtonLooks[zone]?[role] { return look }
+        return buttonLooks[role] ?? BoothButtonLook()
+    }
+
+    func surfaceLook(_ role: SurfaceRole, zone: BoothZone?) -> BoothSurfaceLook {
+        if let zone, let look = zoneSurfaceLooks[zone]?[role] { return look }
+        return surfaceLooks[role] ?? BoothSurfaceLook()
+    }
+
+    /// The cascade of Core, applied for every zone and every role once, at load.
+    mutating func resolveLooks() {
+        func button(_ style: ControlStyle) -> BoothButtonLook {
+            BoothButtonLook(kind: style.style?.value ?? buttonStyle,
+                            shape: style.shape?.value ?? .rounded,
+                            chamfer: CGFloat(style.chamfer?.value ?? 4),
+                            corner: CGFloat(style.corner?.value ?? Double(padCorner)),
+                            borderWidth: CGFloat(style.borderWidth?.value ?? 1),
+                            indicator: style.indicator?.value ?? .none,
+                            indicatorColor: style.indicatorColor?.value ?? .token("@deck"),
+                            iconScale: CGFloat(style.iconScale?.value ?? 1),
+                            states: style.states?.value ?? ControlStates())
+        }
+        func surface(_ role: SurfaceRole, _ style: SurfaceStyle) -> BoothSurfaceLook {
+            BoothSurfaceLook(fill: style.fill?.value,
+                             corner: style.corner?.value.map { CGFloat($0) },
+                             shape: style.shape?.value ?? .rounded,
+                             chamfer: CGFloat(style.chamfer?.value ?? 6),
+                             borderWidth: CGFloat(style.borderWidth?.value ?? 1),
+                             borderWidthSet: style.borderWidth != nil,
+                             borderColor: style.borderColor?.value.map { BoothPaint.paint($0) } ?? .edge,
+                             innerBorderWidth: CGFloat(style.innerBorderWidth?.value ?? 0),
+                             innerBorderColor: style.innerBorderColor?.value.map { BoothPaint.paint($0) } ?? .edge,
+                             relief: CGFloat(style.relief?.value ?? 0),
+                             shadow: style.shadow?.value ?? (role == .panel ? .soft : .none),
+                             texture: style.texture?.value ?? .none,
+                             textureOpacity: CGFloat(style.textureOpacity?.value ?? 0.08),
+                             textureScale: CGFloat(style.textureScale?.value ?? 1),
+                             textureColor: style.textureColor?.value,
+                             textureAngle: CGFloat(style.textureAngle?.value ?? 0),
+                             customized: !style.isEmpty)
+        }
+        var buttons: [PadRole: BoothButtonLook] = [:]
+        for role in PadRole.allCases {
+            buttons[role] = button(styles.controlStyle(.button, role: role))
+        }
+        buttonLooks = buttons
+        var globalSurfaces: [SurfaceRole: BoothSurfaceLook] = [:]
+        for role in SurfaceRole.allCases {
+            globalSurfaces[role] = surface(role, styles.surfaceStyle(role))
+        }
+        surfaceLooks = globalSurfaces
+        var zoneButtons: [BoothZone: [PadRole: BoothButtonLook]] = [:]
+        var zoneSurfaces: [BoothZone: [SurfaceRole: BoothSurfaceLook]] = [:]
+        for zone in BoothZone.allCases {
+            var roles: [PadRole: BoothButtonLook] = [:]
+            for role in PadRole.allCases {
+                roles[role] = button(styles.controlStyle(.button, role: role, zone: zone))
+            }
+            zoneButtons[zone] = roles
+            var surfaces: [SurfaceRole: BoothSurfaceLook] = [:]
+            for role in SurfaceRole.allCases {
+                surfaces[role] = surface(role, styles.surfaceStyle(role, zone: zone))
+            }
+            zoneSurfaces[zone] = surfaces
+        }
+        zoneButtonLooks = zoneButtons
+        zoneSurfaceLooks = zoneSurfaces
+    }
+
+    /// The colour a resolved paint stands for. `deck` is the deck of the control or surface;
+    /// `tint` is the control's own tint when it has one. `@deck` prefers the tint, then the deck,
+    /// then the accent.
+    func colour(_ paint: SkinPaint, deck: Int?, tint own: Color? = nil) -> Color {
+        switch paint {
+        case .colour(let colour): return colour.boothColor
+        case .token(let token):
+            switch token {
+            case "@deck": return own ?? deck.map { tint($0) } ?? accent
+            case "@deck_a": return deckA
+            case "@deck_b": return deckB
+            case "@accent": return accent
+            case "@text": return text
+            case "@dim": return dim
+            case "@screen_text": return screenText
+            case "@edge": return edge
+            default: return accent
+            }
+        }
+    }
+
+    /// The colour of a resolved surface paint, nil when the surface draws no border.
+    func colour(_ paint: BoothPaint, deck: Int?) -> Color? {
+        switch paint {
+        case .edge: return edge
+        case .none: return nil
+        case .paint(let paint): return colour(paint, deck: deck)
+        }
+    }
+
+    /// A V2 fill as the style SwiftUI draws: a colour, or a gradient from top to bottom.
+    func style(_ fill: SkinFill, deck: Int?, tint own: Color? = nil) -> AnyShapeStyle {
+        switch fill {
+        case .paint(let paint):
+            return AnyShapeStyle(colour(paint, deck: deck, tint: own))
+        case .gradient(let top, let bottom):
+            return AnyShapeStyle(LinearGradient(colors: [colour(top, deck: deck, tint: own),
+                                                         colour(bottom, deck: deck, tint: own)],
+                                                startPoint: .top, endPoint: .bottom))
+        }
+    }
+
     func tint(_ deck: Int) -> Color { deck == 0 ? deckA : deckB }
     /// The corner of a button: the one the file names, or the one that follows the corner of the skin.
     var padCorner: CGFloat { buttonCorner ?? min(8, corner / 2 + 3) }
@@ -94,6 +272,8 @@ struct BoothSkin: Identifiable, Equatable {
         case "Neon": return L("Neon")
         case "Sorbet": return L("Sorbet")
         case "Terminal": return L("Terminal")
+        case "Hi-Fi 1985": return L("Hi-Fi 1985")
+        case "Grand Prix": return L("Grand Prix")
         default: return name
         }
     }
@@ -106,7 +286,8 @@ struct BoothSkin: Identifiable, Equatable {
     static func named(_ id: String) -> BoothSkin { all.first { $0.id == id } ?? night }
 
     /// Dark graphite, cold lights: the booth of a club at night.
-    static let night = BoothSkin(
+    static let night: BoothSkin = {
+        var skin = BoothSkin(
         id: "night", name: "Night club",
         backdrop: [Color(red: 0.05, green: 0.06, blue: 0.09), Color(red: 0.02, green: 0.02, blue: 0.04)],
         plate: [Color(red: 0.13, green: 0.14, blue: 0.18), Color(red: 0.08, green: 0.09, blue: 0.12)],
@@ -116,9 +297,13 @@ struct BoothSkin: Identifiable, Equatable {
         slot: Color.black.opacity(0.6), buttonFace: Color(white: 0.17), screen: Color(red: 0.03, green: 0.04, blue: 0.06), screenText: Color(white: 0.95),
         disc: [Color(white: 0.09), Color(white: 0.02)], groove: Color.white.opacity(0.07), metal: [Color(white: 0.55), Color(white: 0.20)],
         waveLow: Color(red: 0.20, green: 0.45, blue: 1.0), waveMid: Color(red: 1.0, green: 0.62, blue: 0.20), waveHigh: Color(white: 0.96), glow: 0.7)
+        skin.resolveLooks()
+        return skin
+    }()
 
     /// Brushed metal in daylight, black knobs, orange lamps.
-    static let steel = BoothSkin(
+    static let steel: BoothSkin = {
+        var skin = BoothSkin(
         id: "steel", name: "Brushed steel",
         backdrop: [Color(white: 0.78), Color(white: 0.62)],
         plate: [Color(white: 0.90), Color(white: 0.78)],
@@ -129,9 +314,13 @@ struct BoothSkin: Identifiable, Equatable {
         disc: [Color(white: 0.10), Color(white: 0.03)], groove: Color.white.opacity(0.08), metal: [Color(white: 0.96), Color(white: 0.55)],
         waveLow: Color(red: 0.85, green: 0.30, blue: 0.05), waveMid: Color(red: 0.98, green: 0.60, blue: 0.15), waveHigh: Color(red: 1.0, green: 0.90, blue: 0.70),
         glow: 0.25, screws: true, scheme: .light)
+        skin.resolveLooks()
+        return skin
+    }()
 
     /// Walnut, brass and amber lamps: a studio of the seventies.
-    static let studio = BoothSkin(
+    static let studio: BoothSkin = {
+        var skin = BoothSkin(
         id: "studio", name: "Walnut & brass",
         backdrop: [Color(red: 0.20, green: 0.11, blue: 0.06), Color(red: 0.10, green: 0.05, blue: 0.03)],
         plate: [Color(red: 0.36, green: 0.21, blue: 0.11), Color(red: 0.24, green: 0.13, blue: 0.07)],
@@ -143,6 +332,9 @@ struct BoothSkin: Identifiable, Equatable {
         disc: [Color(white: 0.08), Color(white: 0.02)], groove: Color(red: 1.0, green: 0.9, blue: 0.7).opacity(0.07), metal: [Color(red: 0.90, green: 0.78, blue: 0.48), Color(red: 0.45, green: 0.34, blue: 0.14)],
         waveLow: Color(red: 0.85, green: 0.35, blue: 0.12), waveMid: Color(red: 1.0, green: 0.72, blue: 0.25), waveHigh: Color(red: 1.0, green: 0.95, blue: 0.80),
         design: .serif, glow: 0.45, screws: true)
+        skin.resolveLooks()
+        return skin
+    }()
 
 }
 
@@ -215,44 +407,423 @@ extension BoothSkin {
             if let value = layout.deckOrder { deckOrder = value }
             if let value = layout.lower { lowerPlacement = value }
         }
+        if let value = file.metadata { metadata = value.merged(over: metadata ?? SkinFile.Metadata()) }
+        // Each file was normalised when it was read; the styles merge field by field, and the
+        // cascade of Core is applied once for every zone and every role.
+        styles = file.styles.merged(over: base.styles)
+        usesV2 = base.usesV2 || file.hasV2Styles
+        resolveLooks()
     }
 }
 
 private struct BoothSkinKey: EnvironmentKey { static let defaultValue = BoothSkin.night }
+private struct BoothZoneKey: EnvironmentKey { static let defaultValue: BoothZone? = nil }
+private struct BoothZoneDeckKey: EnvironmentKey { static let defaultValue: Int? = nil }
 extension EnvironmentValues {
     var boothSkin: BoothSkin {
         get { self[BoothSkinKey.self] }
         set { self[BoothSkinKey.self] = newValue }
+    }
+    /// The zone of the booth a control is in. Set once on the container of each zone; nil in the
+    /// windows of the booth, which are dressed by the global styles alone.
+    var boothZone: BoothZone? {
+        get { self[BoothZoneKey.self] }
+        set { self[BoothZoneKey.self] = newValue }
+    }
+    /// The deck of the zone, where it applies: 0 for A, 1 for B.
+    var boothZoneDeck: Int? {
+        get { self[BoothZoneDeckKey.self] }
+        set { self[BoothZoneDeckKey.self] = newValue }
+    }
+}
+
+// MARK: - Shapes and textures
+
+/// The one shape of a surface or a button: a continuous rounded rectangle, a rectangle, four cut
+/// corners, a capsule, or the circle of a button. A decorative shape never changes what is clicked.
+struct SkinShape: InsettableShape {
+    enum Kind { case rounded, rectangle, chamfered, capsule, circle }
+    var kind: Kind
+    var corner: CGFloat = 0
+    var chamfer: CGFloat = 0
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let box = rect.insetBy(dx: inset, dy: inset)
+        guard box.width > 0, box.height > 0 else { return Path() }
+        switch kind {
+        case .rounded:
+            return Path(roundedRect: box, cornerRadius: max(0, corner - inset), style: .continuous)
+        case .rectangle:
+            return Path(box)
+        case .capsule:
+            return Path(roundedRect: box, cornerRadius: min(box.width, box.height) / 2, style: .continuous)
+        case .circle:
+            let side = max(0, min(rect.width, rect.height) - inset * 2)
+            return Path(ellipseIn: CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2,
+                                          width: side, height: side))
+        case .chamfered:
+            let cut = min(max(0, chamfer - inset), box.width / 4, box.height / 4)
+            var path = Path()
+            path.move(to: CGPoint(x: box.minX + cut, y: box.minY))
+            path.addLine(to: CGPoint(x: box.maxX - cut, y: box.minY))
+            path.addLine(to: CGPoint(x: box.maxX, y: box.minY + cut))
+            path.addLine(to: CGPoint(x: box.maxX, y: box.maxY - cut))
+            path.addLine(to: CGPoint(x: box.maxX - cut, y: box.maxY))
+            path.addLine(to: CGPoint(x: box.minX + cut, y: box.maxY))
+            path.addLine(to: CGPoint(x: box.minX, y: box.maxY - cut))
+            path.addLine(to: CGPoint(x: box.minX, y: box.minY + cut))
+            path.closeSubpath()
+            return path
+        }
+    }
+
+    func inset(by amount: CGFloat) -> SkinShape {
+        var copy = self
+        copy.inset += amount
+        return copy
+    }
+}
+
+extension SurfaceShape {
+    var skinKind: SkinShape.Kind {
+        switch self {
+        case .rounded: return .rounded
+        case .rectangle: return .rectangle
+        case .chamfered: return .chamfered
+        }
+    }
+}
+
+extension ButtonShape {
+    var skinKind: SkinShape.Kind {
+        switch self {
+        case .rounded: return .rounded
+        case .rectangle: return .rectangle
+        case .capsule: return .capsule
+        case .chamfered: return .chamfered
+        case .circle: return .circle
+        }
+    }
+}
+
+/// The small tiles of a texture, rendered once per kind, scale, angle, colour and backing scale,
+/// kept in the bounded cache of Core (32 tiles, 16 MiB of pixel data, least recently used first)
+/// and emptied when the chosen skin changes.
+@MainActor
+final class BoothTextureCache {
+    static let shared = BoothTextureCache()
+
+    private struct Key: Hashable {
+        let texture: String
+        let scale: Double
+        let angle: Double
+        let colour: Color
+        let backing: Double
+    }
+
+    private let tiles = TextureTileCache<Key, CGImage>()
+
+    /// The two figures a test may read: tiles held, and bytes of pixel data.
+    var count: Int { tiles.count }
+    var byteCount: Int { tiles.byteCount }
+
+    func image(_ texture: SurfaceTexture, scale: CGFloat, angle: CGFloat, colour: Color,
+               backing: CGFloat) -> CGImage? {
+        guard texture != .none else { return nil }
+        let key = Key(texture: texture.rawValue, scale: Double(scale), angle: Double(angle),
+                      colour: colour, backing: Double(backing))
+        return tiles.value(for: key) {
+            guard let tile = Self.render(texture, scale: scale, angle: angle, colour: colour,
+                                         backing: max(1, backing)) else { return nil }
+            return (tile, tile.bytesPerRow * tile.height)
+        }
+    }
+
+    func clear() { tiles.removeAll() }
+
+    /// A fixed seed, so that a texture is the same on every launch.
+    private struct Seeded {
+        var state: UInt64
+        mutating func next() -> Double {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            z ^= z >> 31
+            return Double(z >> 11) / Double(1 << 53)
+        }
+    }
+
+    private static func render(_ texture: SurfaceTexture, scale: CGFloat, angle: CGFloat,
+                               colour: Color, backing: CGFloat) -> CGImage? {
+        let scale = min(3, max(0.5, scale))
+        let points: CGSize
+        switch texture {
+        case .none: return nil
+        case .grain: points = CGSize(width: 64, height: 64)
+        case .brushed: points = CGSize(width: 128, height: 64)
+        case .carbon: points = CGSize(width: min(128, 8 * scale), height: min(128, 8 * scale))
+        case .grid: points = CGSize(width: min(128, 8 * scale), height: min(128, 8 * scale))
+        case .scanlines: points = CGSize(width: 16, height: min(128, 3 * scale))
+        }
+        let width = max(1, Int((points.width * backing).rounded()))
+        let height = max(1, Int((points.height * backing).rounded()))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.scaleBy(x: backing, y: backing)
+        context.setShouldAntialias(false)
+        let rgb = NSColor(colour).usingColorSpace(.sRGB) ?? .white
+        let red = rgb.redComponent, green = rgb.greenComponent, blue = rgb.blueComponent
+        func fill(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ alpha: Double) {
+            context.setFillColor(CGColor(srgbRed: red, green: green, blue: blue, alpha: alpha))
+            context.fill(CGRect(x: x, y: y, width: w, height: h))
+        }
+        // Rotated inside the tile; patterns are drawn beyond the edges so no corner is left bare.
+        let radians = Double(angle) * .pi / 180
+        context.translateBy(x: points.width / 2, y: points.height / 2)
+        context.rotate(by: radians)
+        context.translateBy(x: -points.width / 2, y: -points.height / 2)
+        let cover = max(points.width, points.height)
+        var random = Seeded(state: 0x5EED_1985)
+        switch texture {
+        case .none:
+            break
+        case .grain:
+            for y in stride(from: -cover, to: points.height + cover, by: 1) {
+                for x in stride(from: -cover, to: points.width + cover, by: 1) {
+                    fill(x, y, 1, 1, 0.04 + random.next() * 0.36)
+                }
+            }
+        case .brushed:
+            let thick = max(1, scale)
+            for y in stride(from: -cover, to: points.height + cover, by: thick) {
+                fill(-cover, y, points.width + cover * 2, thick, 0.03 + random.next() * 0.22)
+            }
+            for _ in 0..<24 {
+                fill(-cover, (random.next() * (points.height + cover * 2) - cover).rounded(),
+                     points.width + cover * 2, 1, 0.18 + random.next() * 0.22)
+            }
+        case .carbon:
+            let side = points.width
+            for offset in stride(from: -side, to: side * 2, by: max(2, scale * 2)) {
+                context.setStrokeColor(CGColor(srgbRed: red, green: green, blue: blue, alpha: 0.20))
+                context.setLineWidth(max(1, scale))
+                context.move(to: CGPoint(x: offset, y: -cover))
+                context.addLine(to: CGPoint(x: offset + side + cover, y: side + cover))
+                context.strokePath()
+                context.move(to: CGPoint(x: offset + side + cover, y: -cover))
+                context.addLine(to: CGPoint(x: offset, y: side + cover))
+                context.strokePath()
+            }
+        case .grid:
+            let step = max(1, 8 * scale)
+            for x in stride(from: -cover, to: points.width + cover, by: step) {
+                fill(x, -cover, max(1, scale), points.height + cover * 2, 0.5)
+            }
+            for y in stride(from: -cover, to: points.height + cover, by: step) {
+                fill(-cover, y, points.width + cover * 2, max(1, scale), 0.5)
+            }
+        case .scanlines:
+            let step = max(1, 3 * scale)
+            for y in stride(from: -cover, to: points.height + cover, by: step) {
+                fill(-cover, y, points.width + cover * 2, max(1, scale), 0.5)
+            }
+        }
+        return context.makeImage()
+    }
+}
+
+/// A texture of a surface, repeated from one small tile, behind the content and clipped to the shape.
+struct BoothTexture: View {
+    @Environment(\.displayScale) private var displayScale
+    let texture: SurfaceTexture
+    let scale: CGFloat
+    let angle: CGFloat
+    let colour: Color
+    let opacity: CGFloat
+
+    var body: some View {
+        if let image = BoothTextureCache.shared.image(texture, scale: scale, angle: angle,
+                                                     colour: colour, backing: displayScale) {
+            Image(decorative: image, scale: displayScale)
+                .resizable(resizingMode: .tile)
+                .opacity(opacity)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+/// The fill, border, inner border, relief and texture of a surface: the one drawing of a plate and
+/// of a screen, whatever its shape.
+struct BoothSurfaceBackground: View {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothZoneDeck) private var deck
+    let shape: SkinShape
+    let look: BoothSurfaceLook
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        let textureColour = look.textureColor.map { skin.colour($0, deck: deck) }
+            ?? (skin.scheme == .dark ? Color.white : Color.black)
+        ZStack {
+            shape.fill(fill)
+            if look.texture != .none {
+                BoothTexture(texture: look.texture, scale: look.textureScale, angle: look.textureAngle,
+                             colour: textureColour, opacity: look.textureOpacity)
+                    .clipShape(shape)
+            }
+            if look.innerBorderWidth > 0, let colour = skin.colour(look.innerBorderColor, deck: deck) {
+                shape.inset(by: look.borderWidth).strokeBorder(colour, lineWidth: look.innerBorderWidth)
+            }
+            if look.relief > 0 {
+                shape.inset(by: max(1, look.borderWidth))
+                    .stroke(LinearGradient(colors: [.white.opacity(Double(look.relief) * 0.22), .clear,
+                                                    .black.opacity(Double(look.relief) * 0.32)],
+                                           startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+            if look.borderWidth > 0, let colour = skin.colour(look.borderColor, deck: deck) {
+                shape.strokeBorder(colour, lineWidth: look.borderWidth)
+            }
+        }
+    }
+}
+
+/// The four screws of a plate, kept on any shape.
+private struct BoothScrews: View {
+    @Environment(\.boothSkin) private var skin
+
+    var body: some View {
+        GeometryReader { box in
+            ForEach(0..<4, id: \.self) { corner in
+                Circle().fill(LinearGradient(colors: skin.metal, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay { Rectangle().fill(.black.opacity(0.5)).frame(width: 5, height: 1).rotationEffect(.degrees(Double(corner) * 37 + 20)) }
+                    .frame(width: 7, height: 7)
+                    .position(x: corner % 2 == 0 ? 8 : box.size.width - 8, y: corner < 2 ? 8 : box.size.height - 8)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// The screen of a deck: the new surface when the skin says anything about it, the drawing of
+/// version 059 exactly when it does not.
+struct BoothScreenSurface: ViewModifier {
+    @Environment(\.boothSkin) private var skin
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var deck
+    /// The corner the screen had before this lot, kept when the skin leaves the screen alone.
+    var radius: CGFloat
+    var border = true
+    /// Whether the content is clipped to the screen, as each screen was drawn before this lot.
+    var clip = true
+
+    func body(content: Content) -> some View {
+        let look = skin.surfaceLook(.screen, zone: zone)
+        if skin.usesV2, look.customized {
+            let shape = SkinShape(kind: look.shape.skinKind, corner: look.corner ?? radius,
+                                  chamfer: look.chamfer)
+            let fill = look.fill.map { skin.style($0, deck: deck) } ?? AnyShapeStyle(skin.screen)
+            // Today's screen border is 1 on the deck display and the scrolling well, none on the
+            // overview; a screen that names no width keeps its own.
+            let screenLook: BoothSurfaceLook = {
+                var copy = look
+                copy.borderWidth = look.borderWidthSet ? look.borderWidth : (border ? 1 : 0)
+                return copy
+            }()
+            content
+                .background { BoothSurfaceBackground(shape: shape, look: screenLook, fill: fill) }
+                .clipShape(shape)
+                .overlay {
+                    if screenLook.borderWidth > 0 {
+                        shape.strokeBorder(skin.colour(look.borderColor, deck: deck) ?? skin.edge, lineWidth: screenLook.borderWidth)
+                    }
+                }
+        } else if clip {
+            // Version 1 verbatim: the scrolling waveform well.
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            content
+                .background(skin.screen)
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(skin.edge, lineWidth: 1) }
+        } else if border {
+            // Version 1 verbatim: the deck display behind title and time.
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            content
+                .background(skin.screen, in: shape)
+                .overlay { shape.strokeBorder(skin.edge) }
+        } else {
+            // Version 1 verbatim: the overview well, which has no border.
+            content.background(skin.screen, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
+    }
+}
+
+private extension View {
+    /// `clipShape`, only when the screen had it before this lot.
+    @ViewBuilder
+    func clipShape<S: Shape>(_ shape: S, when clip: Bool) -> some View {
+        if clip { self.clipShape(shape) } else { self }
+    }
+}
+
+extension View {
+    /// Draws the screen surface of the skin around this view.
+    func boothScreen(radius: CGFloat, border: Bool = true, clip: Bool = true) -> some View {
+        modifier(BoothScreenSurface(radius: radius, border: border, clip: clip))
     }
 }
 
 /// A plate of the booth: what a deck or the mixer is set in.
 struct BoothPlate: ViewModifier {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var deck
     var padding: CGFloat = 10
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: skin.corner, style: .continuous)
-        content
-            .padding(padding)
-            .background {
-                shape.fill(LinearGradient(colors: skin.plate, startPoint: .top, endPoint: .bottom))
-                    .overlay { shape.strokeBorder(skin.edge, lineWidth: 1) }
-                    .overlay {
-                        if skin.screws {
-                            GeometryReader { box in
-                                ForEach(0..<4, id: \.self) { corner in
-                                    Circle().fill(LinearGradient(colors: skin.metal, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                        .overlay { Rectangle().fill(.black.opacity(0.5)).frame(width: 5, height: 1).rotationEffect(.degrees(Double(corner) * 37 + 20)) }
-                                        .frame(width: 7, height: 7)
-                                        .position(x: corner % 2 == 0 ? 8 : box.size.width - 8, y: corner < 2 ? 8 : box.size.height - 8)
+        if !skin.usesV2 {
+            // Version 1 verbatim: a skin that writes no V2 field draws exactly as before.
+            let shape = RoundedRectangle(cornerRadius: skin.corner, style: .continuous)
+            content
+                .padding(padding)
+                .background {
+                    shape.fill(LinearGradient(colors: skin.plate, startPoint: .top, endPoint: .bottom))
+                        .overlay { shape.strokeBorder(skin.edge, lineWidth: 1) }
+                        .overlay {
+                            if skin.screws {
+                                GeometryReader { box in
+                                    ForEach(0..<4, id: \.self) { corner in
+                                        Circle().fill(LinearGradient(colors: skin.metal, startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .overlay { Rectangle().fill(.black.opacity(0.5)).frame(width: 5, height: 1).rotationEffect(.degrees(Double(corner) * 37 + 20)) }
+                                            .frame(width: 7, height: 7)
+                                            .position(x: corner % 2 == 0 ? 8 : box.size.width - 8, y: corner < 2 ? 8 : box.size.height - 8)
+                                    }
                                 }
+                                .allowsHitTesting(false)
                             }
-                            .allowsHitTesting(false)
                         }
+                        .shadow(color: .black.opacity(skin.scheme == .dark ? 0.5 : 0.18), radius: 8, y: 4)
+                }
+        } else {
+            let look = skin.surfaceLook(.panel, zone: zone)
+            let shape = SkinShape(kind: look.shape.skinKind, corner: look.corner ?? skin.corner,
+                                  chamfer: look.chamfer)
+            let fill = look.fill.map { skin.style($0, deck: deck) }
+                ?? AnyShapeStyle(LinearGradient(colors: skin.plate, startPoint: .top, endPoint: .bottom))
+            let shadowColour: Color = look.shadow == .none ? .clear
+                : .black.opacity(skin.scheme == .dark ? (look.shadow == .hard ? 0.7 : 0.5) : 0.18)
+            content
+                .padding(padding)
+                .background {
+                    ZStack {
+                        BoothSurfaceBackground(shape: shape, look: look, fill: fill)
+                        if skin.screws { BoothScrews() }
                     }
-                    .shadow(color: .black.opacity(skin.scheme == .dark ? 0.5 : 0.18), radius: 8, y: 4)
-            }
+                    .shadow(color: shadowColour, radius: look.shadow == .soft ? 8 : 0, y: look.shadow == .hard ? 3 : 4)
+                }
+        }
     }
 }
 
@@ -735,14 +1306,18 @@ struct Fader: View {
 // MARK: - Buttons
 
 /// A lit button of the booth. `hold` is told when it goes down and when it comes up, for those that
-/// act for as long as they are held.
+/// act for as long as they are held. Its role chooses which overrides of the skin draw it.
 struct Pad: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var zoneDeck
+    @Environment(\.isEnabled) private var enabled
     var label = ""
     var symbol: String?
     var tint: Color?
     var lit = false
+    var role: PadRole = .default
     var width: CGFloat?
     var height: CGFloat = 30
     var fontSize: CGFloat = 12
@@ -750,9 +1325,18 @@ struct Pad: View {
     var hold: ((Bool) -> Void)?
     @State private var down = false
     @State private var hovered = false
-    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
+        if !skin.usesV2, skin.buttonStyle != .bevel {
+            legacyBody
+        } else {
+            modernBody
+        }
+    }
+
+    /// The drawing of version 1, verbatim, for a skin that writes no V2 field.
+    @ViewBuilder
+    private var legacyBody: some View {
         let colour = tint ?? skin.accent
         let c = skin.controlScale
         let shape = RoundedRectangle(cornerRadius: skin.padCorner * k * c, style: .continuous)
@@ -779,6 +1363,8 @@ struct Pad: View {
             case .glass:
                 shape.fill(AnyShapeStyle((lit ? colour : skin.buttonFace).opacity(lit ? 0.4 : 0.35)))
                     .overlay { shape.strokeBorder(colour.opacity(lit ? 0.8 : hovered && enabled ? 0.6 : 0.2), lineWidth: 1) }
+            case .bevel:
+                EmptyView()
             }
         }
         // Drawn small, it is still taken from 28 points: what is clicked is never smaller than that.
@@ -799,6 +1385,143 @@ struct Pad: View {
                 if hold == nil, abs(drag.translation.width) < 30, abs(drag.translation.height) < 30 { action() }
             })
         .animation(.easeOut(duration: 0.08), value: down)
+    }
+
+    /// The V2 drawing: roles, states, shapes and fills.
+    @ViewBuilder
+    private var modernBody: some View {
+        let colour = tint ?? skin.accent
+        let c = skin.controlScale
+        let look = skin.buttonLook(zone: zone, role: role)
+        let state = lit ? look.states.active : look.states.normal
+        let faceFill = state?.fill?.value.map { skin.style($0, deck: zoneDeck, tint: tint) }
+        let stateText = state?.text?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
+        let stateBorder = state?.border?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
+        let stateGlow = state?.glow?.value.map { CGFloat($0) }
+        let stateOpacity = CGFloat(state?.opacity?.value ?? 1)
+        let nativeText: Color = lit
+            ? (look.kind == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white))
+            : (hovered && enabled ? colour : skin.text)
+        let shape = SkinShape(kind: look.shape.skinKind, corner: look.corner * k * c, chamfer: look.chamfer * k * c)
+        HStack(spacing: 5 * k * c) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: (fontSize + 1) * k * c * look.iconScale, weight: .bold))
+            }
+            if !label.isEmpty { Text(label).font(.system(size: fontSize * k * c, weight: .bold, design: skin.design)).lineLimit(1).minimumScaleFactor(0.7) }
+        }
+        .foregroundStyle(stateText ?? nativeText)
+        .padding(.horizontal, 7 * k * c)
+        .frame(width: width.map { $0 * k * c }, height: height * k * c)
+        .frame(maxWidth: width == nil ? .infinity : nil)
+        .background {
+            buttonFace(shape: shape, look: look, colour: colour, lit: lit,
+                       filled: faceFill, border: stateBorder, glow: stateGlow)
+        }
+        .overlay {
+            if lit, look.indicator != .none {
+                indicator(look.indicator, skin.colour(look.indicatorColor, deck: zoneDeck, tint: tint))
+            }
+        }
+        // Drawn small, it is still taken from 28 points: what is clicked is never smaller than that.
+        .frame(minWidth: 28, minHeight: 28)
+        // The shape is a drawing: it never shrinks what is clicked.
+        .contentShape(Rectangle())
+        .scaleEffect(down ? 0.96 : 1)
+        .opacity(enabled ? stateOpacity : 0.38)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if let hold { hold(true); hold(false) } else { action() } }
+        .onHover { hovered = $0 }
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in if !down { down = true; hold?(true); HintCenter.shared.leave() } }
+            .onEnded { drag in
+                down = false
+                hold?(false)
+                if hold == nil, abs(drag.translation.width) < 30, abs(drag.translation.height) < 30 { action() }
+            })
+        .animation(.easeOut(duration: 0.08), value: down)
+    }
+
+    /// The face of a button. `normal` draws the unlit button, `active` the lit one; a field a
+    /// state does not name keeps what the style draws natively today.
+    @ViewBuilder
+    private func buttonFace(shape: SkinShape, look: BoothButtonLook, colour: Color, lit: Bool,
+                            filled: AnyShapeStyle?, border: Color?, glow: CGFloat?) -> some View {
+        let line = look.borderWidth
+        // Raised and bevel glow natively when lit; the other styles only glow when a state says so.
+        let nativeGlow = lit ? CGFloat(skin.glow) : 0
+        let stateGlow = glow ?? nativeGlow
+        let explicitGlow = glow ?? 0
+        switch look.kind {
+        case .raised:
+            shape.fill(filled ?? (lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace)))
+                .overlay {
+                    if line > 0 {
+                        shape.strokeBorder(border ?? (lit ? colour : colour.opacity(hovered && enabled ? 0.9 : 0.3)), lineWidth: line)
+                    }
+                }
+                .shadow(color: stateGlow > 0 ? colour.opacity(stateGlow * 0.8) : .clear, radius: 6)
+        case .flat:
+            shape.fill(filled ?? AnyShapeStyle(lit ? colour : skin.buttonFace))
+                .overlay {
+                    if line > 0 {
+                        shape.strokeBorder(border ?? colour.opacity(lit ? 0.9 : hovered && enabled ? 0.7 : 0.25), lineWidth: line)
+                    }
+                }
+                .shadow(color: explicitGlow > 0 ? colour.opacity(explicitGlow * 0.8) : .clear, radius: 6)
+        case .outlined:
+            shape.fill(filled ?? AnyShapeStyle(Color.clear))
+                .overlay {
+                    if line > 0 {
+                        shape.strokeBorder(border ?? colour.opacity(lit ? 1 : hovered && enabled ? 0.9 : 0.55),
+                                           lineWidth: lit ? line + 1 : line)
+                    }
+                }
+                .shadow(color: explicitGlow > 0 ? colour.opacity(explicitGlow * 0.8) : .clear, radius: 6)
+        case .glass:
+            shape.fill(filled ?? AnyShapeStyle((lit ? colour : skin.buttonFace).opacity(lit ? 0.4 : 0.35)))
+                .overlay {
+                    if line > 0 {
+                        shape.strokeBorder(border ?? colour.opacity(lit ? 0.8 : hovered && enabled ? 0.6 : 0.2), lineWidth: line)
+                    }
+                }
+                .shadow(color: explicitGlow > 0 ? colour.opacity(explicitGlow * 0.8) : .clear, radius: 6)
+        case .bevel:
+            shape.fill(filled ?? (lit ? AnyShapeStyle(colour.gradient) : AnyShapeStyle(skin.buttonFace)))
+                .overlay {
+                    if line > 0 {
+                        // A fixed light top-left and dark bottom-right edge; the press effect is the
+                        // slight shrink of today, not an inverted bevel.
+                        shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .clear, .black.opacity(0.55)],
+                                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: line)
+                    }
+                }
+                .overlay { if lit, let border { shape.strokeBorder(border, lineWidth: line) } }
+                .shadow(color: stateGlow > 0 ? colour.opacity(stateGlow * 0.8) : .clear, radius: 6)
+        }
+    }
+
+    /// The mark of a lit button: a dot, a stripe or a corner, drawn from the resolved colour.
+    @ViewBuilder
+    private func indicator(_ indicator: BoothIndicator, _ colour: Color) -> some View {
+        GeometryReader { box in
+            switch indicator {
+            case .none:
+                EmptyView()
+            case .dot:
+                Circle().fill(colour).frame(width: 5, height: 5)
+                    .position(x: box.size.width - 6, y: 6)
+            case .stripe:
+                RoundedRectangle(cornerRadius: 1).fill(colour)
+                    .frame(width: 3, height: max(0, box.size.height - 8))
+                    .position(x: 5, y: box.size.height / 2)
+            case .corner:
+                RoundedRectangle(cornerRadius: 1).fill(colour).frame(width: 7, height: 7)
+                    .position(x: box.size.width - 5, y: 5)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -1240,9 +1963,7 @@ struct ScrollingWave: View {
                 }) { _ in false }
             }
         }
-        .background(skin.screen)
-        .clipShape(RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous).strokeBorder(skin.edge, lineWidth: 1) }
+        .boothScreen(radius: min(8, skin.corner))
     }
 
     private func draw(_ context: inout GraphicsContext, _ size: CGSize, _ status: DeckStatus) {
@@ -1401,6 +2122,6 @@ struct OverviewWave: View {
             }.onEnded { _ in dragging = false; deck.booth.engine.hold(deck.number, false) })
         }
         .onDisappear { if dragging { dragging = false; deck.booth.engine.hold(deck.number, false) } }
-        .background(skin.screen, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .boothScreen(radius: 4, border: false, clip: false)
     }
 }

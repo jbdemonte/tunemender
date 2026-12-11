@@ -91,7 +91,10 @@ struct BoothView: View {
             booth.midi.start(booth: booth, library: library)
             keys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in handle(event) ? nil : event }
         }
-        .onChange(of: booth.skinID) { _, _ in applyLowerPlacement() }
+        .onChange(of: booth.skinID) { _, _ in
+            BoothTextureCache.shared.clear()
+            applyLowerPlacement()
+        }
         .onChange(of: booth.simple) { _, _ in applyLowerPlacement() }
         .onDisappear {
             skins.unwatch()
@@ -104,11 +107,14 @@ struct BoothView: View {
     private func wavePair(_ skin: BoothSkin, _ plan: BoothPlan) -> some View {
         VStack(spacing: 4) {
             ScrollingWave(deck: booth.decks[0], span: booth.span).frame(height: plan.wave)
+                .environment(\.boothZoneDeck, 0)
                 .overlay(alignment: .topLeading) { scratch(booth.decks[0], skin.deckA).environment(\.boothScale, plan.top) }
             ScrollingWave(deck: booth.decks[1], span: booth.span).frame(height: plan.wave)
+                .environment(\.boothZoneDeck, 1)
                 .overlay(alignment: .topLeading) { scratch(booth.decks[1], skin.deckB).environment(\.boothScale, plan.top) }
         }
         .overlay(alignment: .topTrailing) { zoom(skin).environment(\.boothScale, plan.top) }
+        .environment(\.boothZone, BoothZone.waveform)
     }
 
     /// The two decks and the mixer, where the skin puts the mixer: between them, under them, or beside them.
@@ -160,13 +166,13 @@ struct BoothView: View {
         HStack(spacing: 8) {
             // The room of the buttons of the window, which sit over this bar.
             Color.clear.frame(width: 118, height: 1)
-            Pad(symbol: "chevron.left", tint: skin.text, width: 36, height: 32) { booth.shown = false }
+            Pad(symbol: "chevron.left", tint: skin.text, role: .navigation, width: 36, height: 32) { booth.shown = false }
                 .hint(L("Back to the music"), L("Leaves the booth. What plays goes on, and a bar at the bottom of the window brings you back."), key: "Esc")
             Text(L("Mixing")).font(.system(size: 20 * k, weight: .heavy, design: skin.design)).fixedSize()
             // How much of the booth is shown: the sound is the same in both.
             HStack(spacing: 2) {
-                Pad(label: L("Simple"), tint: skin.accent, lit: booth.simple, width: 76, height: 32) { booth.simple = true }
-                Pad(label: L("Advanced"), tint: skin.accent, lit: !booth.simple, width: 84, height: 32) { booth.simple = false }
+                Pad(label: L("Simple"), tint: skin.accent, lit: booth.simple, role: .toggle, width: 76, height: 32) { booth.simple = true }
+                Pad(label: L("Advanced"), tint: skin.accent, lit: !booth.simple, role: .toggle, width: 84, height: 32) { booth.simple = false }
             }
             .hint(L("Simple or advanced"), L("Simple shows what is needed to go from one track to the next. Advanced adds gain, filter, marks, loops, key lock and the headphones."),
                   how: L("Changing never touches the sound: what was set stays set."))
@@ -177,6 +183,7 @@ struct BoothView: View {
                         Pad(label: choice.title,
                             tint: choice == .a ? skin.deckA : choice == .b ? skin.deckB : skin.accent,
                             lit: booth.deckView == choice,
+                            role: .toggle,
                             width: choice == .both ? 68 : 40, height: 32) { booth.deckView = choice }
                     }
                 }
@@ -199,25 +206,26 @@ struct BoothView: View {
             }
             Spacer(minLength: 4)
             RecordButton()
-            Pad(symbol: "questionmark", tint: skin.text, lit: sheet == .guide, width: 36, height: 32) { sheet = .guide }
+            Pad(symbol: "questionmark", tint: skin.text, lit: sheet == .guide, role: .navigation, width: 36, height: 32) { sheet = .guide }
                 .hint(L("Guide"), L("The booth explained from the start: putting music on the decks, going from one track to the next, the headphones."))
-            Pad(symbol: "keyboard", tint: skin.text, lit: sheet == .keys, width: 36, height: 32) { sheet = .keys }
+            Pad(symbol: "keyboard", tint: skin.text, lit: sheet == .keys, role: .navigation, width: 36, height: 32) { sheet = .keys }
                 .hint(L("Keys"), L("The keys of the booth, with the letters of your keyboard."))
-            Pad(symbol: library.visible ? "rectangle.bottomthird.inset.filled" : "rectangle", tint: skin.text, lit: !library.visible, width: 36, height: 32) {
+            Pad(symbol: library.visible ? "rectangle.bottomthird.inset.filled" : "rectangle", tint: skin.text, lit: !library.visible, role: .navigation, width: 36, height: 32) {
                 if library.visible { booth.libraryShown = false; booth.libraryForced = false } else { booth.showLibrary() }
             }
                 .hint(L("Music and lists"), L("Hides what is under the decks to mix with larger waveforms, and brings it back."))
-            Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: sheet == .settings, width: 36, height: 32) { sheet = .settings }
+            Pad(symbol: "slider.horizontal.3", tint: skin.text, lit: sheet == .settings, role: .navigation, width: 36, height: 32) { sheet = .settings }
                 .hint(L("Settings of the booth"), L("What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin."))
         }
         .frame(height: 36 * k * skin.controlScale)
+        .environment(\.boothZone, BoothZone.toolbar)
     }
 
     /// How many seconds the two waveforms show.
     private func zoom(_ skin: BoothSkin) -> some View {
         HStack(spacing: 2) {
-            Pad(symbol: "minus.magnifyingglass", tint: skin.text, width: 28, height: 24, fontSize: 10) { booth.span = min(16, booth.span * 1.5) }
-            Pad(symbol: "plus.magnifyingglass", tint: skin.text, width: 28, height: 24, fontSize: 10) { booth.span = max(4, booth.span / 1.5) }
+            Pad(symbol: "minus.magnifyingglass", tint: skin.text, role: .navigation, width: 28, height: 24, fontSize: 10) { booth.span = min(16, booth.span * 1.5) }
+            Pad(symbol: "plus.magnifyingglass", tint: skin.text, role: .navigation, width: 28, height: 24, fontSize: 10) { booth.span = max(4, booth.span / 1.5) }
         }
         .opacity(0.85)
         .padding(4)
@@ -267,7 +275,7 @@ struct BoothView: View {
                     ForEach(BoothTab.allCases, id: \.self) { item in
                         // The pads are an Advanced tab; the booth in Simple keeps its three.
                         if item != .pads || !booth.simple {
-                            Pad(label: item.title, symbol: item.symbol, tint: skin.accent, lit: tab == item, width: item == .effects ? 170 : 130, height: 28) { tab = item }
+                            Pad(label: item.title, symbol: item.symbol, tint: skin.accent, lit: tab == item, role: .navigation, width: item == .effects ? 170 : 130, height: 28) { tab = item }
                         }
                     }
                     Spacer(minLength: 0)
@@ -284,6 +292,7 @@ struct BoothView: View {
             }
             if !single { DeckList(deck: booth.decks[1]) }
         }
+        .environment(\.boothZone, BoothZone.library)
     }
 
     // MARK: Keys
@@ -473,6 +482,8 @@ struct DeckView: View {
             library.dropped(providers) { tracks in deck.put(tracks, option: forced) }
             return true
         }
+        .environment(\.boothZone, deck.number == 0 ? BoothZone.deck_a : BoothZone.deck_b)
+        .environment(\.boothZoneDeck, deck.number)
     }
 
     /// The deck of the pair, as such decks are laid out.
@@ -621,11 +632,11 @@ struct DeckView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if waiting == .ready || waiting == .reading || waiting == .queued {
-                        Pad(label: L("Mix to %@", deck.letter), symbol: "bolt.fill", tint: tint, lit: true, width: 140, height: 34, fontSize: 12.5) { booth.mixNow() }
+                        Pad(label: L("Mix to %@", deck.letter), symbol: "bolt.fill", tint: tint, lit: true, role: .transport, width: 140, height: 34, fontSize: 12.5) { booth.mixNow() }
                             .hint(L("Mix to %@", deck.letter), L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
                                   how: L("Take the crossfader at any moment to finish by hand."), key: BoothKeys.name(.mix, in: booth.keymap))
                     } else if waiting == .preparing {
-                        Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, width: 110, height: 34) { booth.cancelTransition() }
+                        Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, role: .transport, width: 110, height: 34) { booth.cancelTransition() }
                     }
                 }
                 .padding(.horizontal, 8 * k)
@@ -711,8 +722,7 @@ struct DeckView: View {
         .foregroundStyle(skin.screenText)
         .padding(.horizontal, 8 * k).padding(.vertical, 5 * k)
         .frame(height: 64 * k)
-        .background(skin.screen, in: RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: min(8, skin.corner), style: .continuous).strokeBorder(skin.edge) }
+        .boothScreen(radius: min(8, skin.corner), clip: false)
     }
 
     /// Where the deck stands, in words, and whatever is set on it that is not at rest.
@@ -746,7 +756,7 @@ struct DeckView: View {
             }
             // Where the sound of the deck goes, when there are headphones: two switches under its title, by name.
             if booth.phonesOn {
-                Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, height: 28) { deck.room.toggle() }
+                Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, role: .toggle, height: 28) { deck.room.toggle() }
                     .fixedSize()
                     .accessibilityValue(deck.room ? L("On") : L("Off")).accessibilityAddTraits(deck.room ? .isSelected : [])
                     .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
@@ -830,7 +840,7 @@ struct DeckView: View {
                     ForEach(0..<4, id: \.self) { column in
                         let slot = row * 4 + column
                         Pad(label: deck.markNames[slot].isEmpty ? "\(slot + 1)" : deck.markNames[slot],
-                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, height: 34, fontSize: 14) { deck.mark(slot) }
+                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
                             .contextMenu {
                                 Button(L("Name this mark…")) { markName = deck.markNames[slot]; naming = slot }
                                 Button(L("Remove this mark")) { deck.removeMark(slot) }
@@ -857,15 +867,15 @@ struct DeckView: View {
                 }
             }
             HStack(spacing: 4 * k) {
-                Pad(label: L("In"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopIn() }
+                Pad(label: L("In"), tint: tint, role: .loop, width: 58, height: 34, fontSize: 12) { deck.loopIn() }
                     .hint(L("In"), L("Sets the start of a loop where the track is, on the nearest beat when Quantize is on."))
-                Pad(label: L("Out"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopOut() }
+                Pad(label: L("Out"), tint: tint, role: .loop, width: 58, height: 34, fontSize: 12) { deck.loopOut() }
                     .hint(L("Out"), L("Sets the end of the loop where the track is and starts it. The loop runs from In to Out."))
-                Pad(label: L("Exit / Reloop"), tint: skin.accent, lit: deck.loop != nil, height: 34, fontSize: 11) { deck.exitOrReloop() }
+                Pad(label: L("Exit / Reloop"), tint: skin.accent, lit: deck.loop != nil, role: .loop, height: 34, fontSize: 11) { deck.exitOrReloop() }
                     .hint(L("Exit / Reloop"), L("Lets the loop go where the track is, on the nearest beat when Quantize is on; pressed with no loop, it brings the last manual loop back."))
             }
             HStack(spacing: 4 * k) {
-                Pad(label: "◀", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: -deck.jumpBeats) }
+                Pad(label: "◀", tint: tint, role: .transport, width: 36, height: 34, fontSize: 14) { deck.jump(by: -deck.jumpBeats) }
                     .hint(L("Jump back"), L("Goes back by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
                 Menu {
                     ForEach([1.0, 2, 4, 8, 16, 32], id: \.self) { size in
@@ -880,9 +890,9 @@ struct DeckView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .focusEffectDisabled()
                 .hint(L("Beats of a jump"), L("How many beats ◀ and ▶ jump by: 1, 2, 4, 8, 16 or 32."))
-                Pad(label: "▶", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: deck.jumpBeats) }
+                Pad(label: "▶", tint: tint, role: .transport, width: 36, height: 34, fontSize: 14) { deck.jump(by: deck.jumpBeats) }
                     .hint(L("Jump forward"), L("Goes forward by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
-                Pad(label: L("Slip"), tint: tint, lit: deck.slip, height: 34, fontSize: 11) { deck.slip.toggle() }
+                Pad(label: L("Slip"), tint: tint, lit: deck.slip, role: .toggle, height: 34, fontSize: 11) { deck.slip.toggle() }
                     .hint(L("Slip"), L("While a loop, a scratch, reverse or a brake holds the sound, the track goes on silently: let go, and it is found where it would have gone. Backwards with Slip is a censor."))
             }
         }
@@ -897,7 +907,7 @@ struct DeckView: View {
                     ForEach(0..<4, id: \.self) { column in
                         let slot = row * 4 + column
                         Pad(label: deck.markNames[slot].isEmpty ? "\(slot + 1)" : deck.markNames[slot],
-                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, height: 34, fontSize: 14) { deck.mark(slot) }
+                            tint: Platter.markColours[slot], lit: deck.marks[slot] != nil, role: .pad, height: 34, fontSize: 14) { deck.mark(slot) }
                             .contextMenu {
                                 Button(L("Name this mark…")) { markName = deck.markNames[slot]; naming = slot }
                                 Button(L("Remove this mark")) { deck.removeMark(slot) }
@@ -930,15 +940,15 @@ struct DeckView: View {
     private func jumpsRow(_ tint: Color) -> some View {
         VStack(spacing: 2 * k) {
             HStack(spacing: 4 * k) {
-                Pad(label: L("In"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopIn() }
+                Pad(label: L("In"), tint: tint, role: .loop, width: 58, height: 34, fontSize: 12) { deck.loopIn() }
                     .hint(L("In"), L("Sets the start of a loop where the track is, on the nearest beat when Quantize is on."))
-                Pad(label: L("Out"), tint: tint, width: 58, height: 34, fontSize: 12) { deck.loopOut() }
+                Pad(label: L("Out"), tint: tint, role: .loop, width: 58, height: 34, fontSize: 12) { deck.loopOut() }
                     .hint(L("Out"), L("Sets the end of the loop where the track is and starts it. The loop runs from In to Out."))
-                Pad(label: L("Exit / Reloop"), tint: skin.accent, lit: deck.loop != nil, height: 34, fontSize: 11) { deck.exitOrReloop() }
+                Pad(label: L("Exit / Reloop"), tint: skin.accent, lit: deck.loop != nil, role: .loop, height: 34, fontSize: 11) { deck.exitOrReloop() }
                     .hint(L("Exit / Reloop"), L("Lets the loop go where the track is, on the nearest beat when Quantize is on; pressed with no loop, it brings the last manual loop back."))
             }
             HStack(spacing: 4 * k) {
-                Pad(label: "◀", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: -deck.jumpBeats) }
+                Pad(label: "◀", tint: tint, role: .transport, width: 36, height: 34, fontSize: 14) { deck.jump(by: -deck.jumpBeats) }
                     .hint(L("Jump back"), L("Goes back by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
                 Menu {
                     ForEach([1.0, 2, 4, 8, 16, 32], id: \.self) { size in
@@ -953,9 +963,9 @@ struct DeckView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .focusEffectDisabled()
                 .hint(L("Beats of a jump"), L("How many beats ◀ and ▶ jump by: 1, 2, 4, 8, 16 or 32."))
-                Pad(label: "▶", tint: tint, width: 36, height: 34, fontSize: 14) { deck.jump(by: deck.jumpBeats) }
+                Pad(label: "▶", tint: tint, role: .transport, width: 36, height: 34, fontSize: 14) { deck.jump(by: deck.jumpBeats) }
                     .hint(L("Jump forward"), L("Goes forward by the number of beats beside it, landing on the grid. Inside a loop, it moves the loop."))
-                Pad(label: L("Slip"), tint: tint, lit: deck.slip, height: 34, fontSize: 11) { deck.slip.toggle() }
+                Pad(label: L("Slip"), tint: tint, lit: deck.slip, role: .toggle, height: 34, fontSize: 11) { deck.slip.toggle() }
                     .hint(L("Slip"), L("While a loop, a scratch, reverse or a brake holds the sound, the track goes on silently: let go, and it is found where it would have gone. Backwards with Slip is a censor."))
             }
         }
@@ -964,17 +974,17 @@ struct DeckView: View {
     /// Under the record, across the deck: the loop, and every length it can have, each under its own button.
     private func loops(_ tint: Color) -> some View {
         HStack(spacing: 3 * k) {
-            Pad(label: L("Loop") + " " + beats(deck.loopBeats), symbol: "repeat", tint: skin.accent, lit: deck.loop != nil, width: 124, height: 34) { deck.toggleLoop() }
+            Pad(label: L("Loop") + " " + beats(deck.loopBeats), symbol: "repeat", tint: skin.accent, lit: deck.loop != nil, role: .loop, width: 124, height: 34) { deck.toggleLoop() }
                 .hint(L("Loop"), L("Plays the next beats round and round, to make a passage last. Press again to let the track go on."),
                       how: L("A size beside it sets how long it is. The arrow brings back the last loop of the track."), key: BoothKeys.name(deck.number == 0 ? .loopA : .loopB, in: booth.keymap))
             // The length of the automatic loop, one pad per size; the one in use is lit.
             HStack(spacing: 3 * k) {
                 ForEach([0.125, 0.25, 0.5, 1.0, 2, 4, 8, 16, 32], id: \.self) { size in
-                    Pad(label: beats(size), tint: skin.accent, lit: abs(deck.loopBeats - size) < 0.001, height: 34, fontSize: 11) { deck.setLoopBeats(size) }
+                    Pad(label: beats(size), tint: skin.accent, lit: abs(deck.loopBeats - size) < 0.001, role: .loop, height: 34, fontSize: 11) { deck.setLoopBeats(size) }
                 }
             }
             .hint(L("Length of the loop"), L("How many beats the automatic loop lasts, from one eighth to thirty-two. The one lit is the loop that plays."))
-            Pad(symbol: "arrow.uturn.backward", tint: skin.accent, width: 36, height: 34) { deck.restoreLoop() }
+            Pad(symbol: "arrow.uturn.backward", tint: skin.accent, role: .loop, width: 36, height: 34) { deck.restoreLoop() }
                 .disabled(deck.suggestedLoop == nil)
                 .hint(L("Last loop"), L("Brings back the loop last set on this track, where it was. It is not played until you press Loop."))
         }
@@ -997,7 +1007,7 @@ struct DeckView: View {
                 BoothLabel(text: L("Roll")).frame(width: 30 * k)
                 ForEach([0.25, 0.5, 1.0, 2], id: \.self) { size in
                     let label = size >= 1 ? "\(Int(size))" : (size == 0.5 ? "½" : "¼")
-                    Pad(label: label, tint: tint, width: 36, height: 34, fontSize: 12, hold: { down in
+                    Pad(label: label, tint: tint, role: .loop, width: 36, height: 34, fontSize: 12, hold: { down in
                         if down { deck.startRoll(size) } else { deck.endRoll() }
                     })
                 }
@@ -1006,10 +1016,10 @@ struct DeckView: View {
             Spacer(minLength: 4 * k)
             Group {
                 if words {
-                    Pad(label: L("Key lock"), symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, height: 34, fontSize: 11) { deck.keylock.toggle() }
+                    Pad(label: L("Key lock"), symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, role: .toggle, height: 34, fontSize: 11) { deck.keylock.toggle() }
                         .frame(minWidth: 110 * k).fixedSize()
                 } else {
-                    Pad(symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, width: 36, height: 34) { deck.keylock.toggle() }
+                    Pad(symbol: deck.keylock ? "lock.fill" : "lock.open", tint: tint, lit: deck.keylock, role: .toggle, width: 36, height: 34) { deck.keylock.toggle() }
                 }
             }
             .accessibilityLabel(L("Key lock"))
@@ -1035,13 +1045,13 @@ struct DeckView: View {
             let sync = deck.syncState
             HStack(spacing: 6 * k) {
                 if booth.simple { Spacer(minLength: 0) }
-                Pad(label: L("Cue"), tint: skin.accent, lit: abs(deck.status.position - deck.cue) < 0.02 && deck.track != nil, width: booth.simple ? 64 : 60, height: 48, fontSize: 14, hold: { down in if down { deck.cueDown() } else { deck.cueUp() } })
+                Pad(label: L("Cue"), tint: skin.accent, lit: abs(deck.status.position - deck.cue) < 0.02 && deck.track != nil, role: .cue, width: booth.simple ? 64 : 60, height: 48, fontSize: 14, hold: { down in if down { deck.cueDown() } else { deck.cueUp() } })
                     .contextMenu { Button(L("Put the starting point back at the beginning")) { deck.cue = 0; deck.saveCue() }.disabled(deck.track == nil || deck.cue == 0) }
                     .hint(L("Cue: the starting point"), L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
                           how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(deck.number == 0 ? .cueA : .cueB, in: booth.keymap))
-                Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, lit: deck.playing, width: 72, height: 48, fontSize: 19) { deck.toggle() }
+                Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, lit: deck.playing, role: .play, width: 72, height: 48, fontSize: 19) { deck.toggle() }
                     .hint(L("Play or pause"), L("Starts the track of this deck, or stops it where it is."), key: BoothKeys.name(deck.number == 0 ? .playA : .playB, in: booth.keymap))
-                Pad(label: sync == .locked ? L("In step") : sync == .lost ? L("Realign") : sync == .tempo ? L("Same tempo") : L("Sync"), symbol: sync == .locked ? "checkmark" : sync == .lost ? "arrow.triangle.2.circlepath" : nil, tint: tint, lit: deck.synced, width: booth.simple ? 104 : 100, height: 48, fontSize: 13) {
+                Pad(label: sync == .locked ? L("In step") : sync == .lost ? L("Realign") : sync == .tempo ? L("Same tempo") : L("Sync"), symbol: sync == .locked ? "checkmark" : sync == .lost ? "arrow.triangle.2.circlepath" : nil, tint: tint, lit: deck.synced, role: .sync, width: booth.simple ? 104 : 100, height: 48, fontSize: 13) {
                     deck.syncPressed()
                 }
                 .opacity(sync == .unavailable ? 0.45 : 1)
@@ -1051,16 +1061,16 @@ struct DeckView: View {
                 Spacer(minLength: 0)
                 if !booth.simple {
                     // The ways to end a track, beside what starts it.
-                    Pad(symbol: "backward.fill", tint: tint, lit: deck.reverse, width: 38, height: 48) { deck.reverse.toggle() }
+                    Pad(symbol: "backward.fill", tint: tint, lit: deck.reverse, role: .transport, width: 38, height: 48) { deck.reverse.toggle() }
                         .hint(L("Backwards"), L("Plays the track backwards for as long as it is lit."))
-                    Pad(label: L("Brake"), tint: tint, width: 58, height: 48, fontSize: 11) { deck.brake() }
+                    Pad(label: L("Brake"), tint: tint, role: .transport, width: 58, height: 48, fontSize: 11) { deck.brake() }
                         .hint(L("Brake"), L("A way to end a track: it slows down to a stop, as a record does when its motor is cut."))
-                    Pad(label: L("Spin"), tint: tint, width: 58, height: 48, fontSize: 11) { deck.spinBack() }
+                    Pad(label: L("Spin"), tint: tint, role: .transport, width: 58, height: 48, fontSize: 11) { deck.spinBack() }
                         .hint(L("Spin back"), L("A way to end a track: the record is thrown backwards and stops."))
                     Spacer(minLength: 0)
-                    Pad(symbol: "minus", tint: tint, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? -0.06 : 0) })
+                    Pad(symbol: "minus", tint: tint, role: .transport, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? -0.06 : 0) })
                         .hint(L("Hold back"), L("Slows the track a little for as long as you press, to let the other deck catch up. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .slowA : .slowB, in: booth.keymap))
-                    Pad(symbol: "plus", tint: tint, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? 0.06 : 0) })
+                    Pad(symbol: "plus", tint: tint, role: .transport, width: 40, height: 48, hold: { down in deck.booth.engine.nudge(deck.number, by: down ? 0.06 : 0) })
                         .hint(L("Push"), L("Speeds the track up a little for as long as you press, to catch up with the other deck. The tempo itself is not changed."), key: BoothKeys.name(deck.number == 0 ? .fastA : .fastB, in: booth.keymap))
                 }
             }
@@ -1093,6 +1103,7 @@ struct MixerView: View {
             }
             .frame(maxHeight: .infinity)
             .modifier(BoothPlate(padding: 8 * k))
+            .environment(\.boothZone, BoothZone.mixer)
         } else {
             VStack(spacing: 6 * k) {
                 HStack(alignment: .top, spacing: 4 * k) {
@@ -1112,6 +1123,7 @@ struct MixerView: View {
                 }
             }
             .modifier(BoothPlate(padding: 8 * k))
+            .environment(\.boothZone, BoothZone.mixer)
         }
     }
 
@@ -1136,7 +1148,7 @@ struct MixerView: View {
                         .hint(L("Volume of the headphones"), L("How loud the headphones are. It changes nothing in the room."))
                 }
                 .opacity(booth.phonesOn ? 1 : 0.4)
-                Pad(label: L("Quantize"), tint: skin.accent, lit: booth.quantize, height: 28, fontSize: 11) { booth.quantize.toggle() }
+                Pad(label: L("Quantize"), tint: skin.accent, lit: booth.quantize, role: .toggle, height: 28, fontSize: 11) { booth.quantize.toggle() }
                     .hint(L("Quantize"), L("Marks, loops and beat jumps land on the nearest beat when the tempo of the track is known. One switch for the whole booth."))
             }
         }
@@ -1293,7 +1305,7 @@ private struct OtherDeckBand: View {
             .contentShape(shape)
             .onTapGesture { booth.deckView = .both }
             .overlay(alignment: .trailing) {
-                Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, width: 34, height: 22, fontSize: 10) { deck.toggle() }
+                Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, role: .play, width: 34, height: 22, fontSize: 10) { deck.toggle() }
                     .disabled(deck.track == nil)
                     .padding(.trailing, 8 * k)
             }
@@ -1313,7 +1325,7 @@ private struct HeadphonePad: View {
     let tint: Color
 
     var body: some View {
-        Pad(label: L("Headphones"), symbol: deck.pfl ? "headphones.circle.fill" : "headphones", tint: tint, lit: deck.pfl, height: 28) { deck.pfl.toggle() }
+        Pad(label: L("Headphones"), symbol: deck.pfl ? "headphones.circle.fill" : "headphones", tint: tint, lit: deck.pfl, role: .toggle, height: 28) { deck.pfl.toggle() }
             .fixedSize()
             .accessibilityValue(deck.pfl ? L("On") : L("Off")).accessibilityAddTraits(deck.pfl ? .isSelected : [])
             .hint(L("Pre-listening"), L("Sends this deck to your headphones, whatever its volume: to hear a track before the room does."))
@@ -1345,28 +1357,26 @@ struct TransitionBar: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if running || booth.automatic || booth.urgent != nil {
-                    Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, width: 110, height: 36) { booth.cancelTransition() }
+                    Pad(label: L("Cancel"), symbol: "xmark", tint: skin.text, role: .transport, width: 110, height: 36) { booth.cancelTransition() }
                         .hint(L("Cancel"), running ? L("Comes back to the deck that was leaving, in a one-second fade. If that deck has reached its end, the transition goes on to its own end.")
                                                     : L("Drops the transition asked for: the track plays on, nothing else happens."))
                 }
                 // It says where it goes as soon as that is known, as the button on the deck that waits does.
-                Pad(label: booth.incoming.map { L("Mix to %@", $0.letter) } ?? L("Mix now"), symbol: "bolt.fill", tint: skin.accent, width: 164, height: 36, fontSize: 13) { booth.mixNow() }
+                Pad(label: booth.incoming.map { L("Mix to %@", $0.letter) } ?? L("Mix now"), symbol: "bolt.fill", tint: skin.accent, role: .transport, width: 164, height: 36, fontSize: 13) { booth.mixNow() }
                     .disabled(obstacle != nil || running)
                     .hint(L("Mix now"), obstacle ?? L("Brings the other deck in right now and fades from one to the other by itself. When the two tempos are close it comes in on the beat; otherwise the two simply cross."),
                           how: obstacle == nil ? L("Take the crossfader at any moment to finish by hand.") : "", key: BoothKeys.name(.mix, in: booth.keymap))
-                Pad(label: L("At the end of the track"), symbol: "clock", tint: skin.accent, lit: booth.once, width: 190, height: 36) { booth.arm() }
+                Pad(label: L("At the end of the track"), symbol: "clock", tint: skin.accent, lit: booth.once, role: .transport, width: 190, height: 36) { booth.arm() }
                     .disabled(running || booth.auto || !booth.once && booth.outgoing == nil)
                     .hint(L("At the end of the track"), booth.outgoing == nil && !booth.once ? L("Start a track first.") : L("Asks for one transition: the track plays almost to its end, then the other deck comes in by itself."), how: L("Press again to take the request back."))
-                Pad(label: L("Auto mix"), symbol: "infinity", tint: skin.accent, lit: booth.auto, width: 130, height: 36) { booth.auto.toggle() }
+                Pad(label: L("Auto mix"), symbol: "infinity", tint: skin.accent, lit: booth.auto, role: .toggle, width: 130, height: 36) { booth.auto.toggle() }
                     .hint(L("Continuous auto mix"), L("The booth plays by itself: at the end of each track it goes to the other deck, then loads the next track of the lists."), how: L("You keep the hand: every control still works while it is on."))
             }
             .padding(.horizontal, 12 * k)
             .frame(maxHeight: .infinity)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: skin.corner, style: .continuous)
-                shape.fill(LinearGradient(colors: skin.plate, startPoint: .top, endPoint: .bottom)).overlay { shape.strokeBorder(running ? skin.accent : skin.edge, lineWidth: running ? 2 : 1) }
-            }
+            .modifier(TransitionPlate(running: running))
         }
+        .environment(\.boothZone, BoothZone.transition)
     }
 
     private var headline: String {
@@ -1399,13 +1409,42 @@ struct TransitionBar: View {
     }
 }
 
+/// The plate of the transition bar. A skin that says nothing about surfaces keeps the drawing it
+/// had before this lot; one that says anything takes the new panel, shadow and all.
+private struct TransitionPlate: ViewModifier {
+    @Environment(\.boothSkin) private var skin
+    let running: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let look = skin.surfaceLook(.panel, zone: .transition)
+        if skin.usesV2, look.customized {
+            content
+                .modifier(BoothPlate(padding: 0))
+                .overlay {
+                    if running {
+                        SkinShape(kind: look.shape.skinKind, corner: look.corner ?? skin.corner,
+                                  chamfer: look.chamfer)
+                            .strokeBorder(skin.accent, lineWidth: 2)
+                    }
+                }
+        } else {
+            content.background {
+                let shape = RoundedRectangle(cornerRadius: skin.corner, style: .continuous)
+                shape.fill(LinearGradient(colors: skin.plate, startPoint: .top, endPoint: .bottom))
+                    .overlay { shape.strokeBorder(running ? skin.accent : skin.edge, lineWidth: running ? 2 : 1) }
+            }
+        }
+    }
+}
+
 /// The small lit button of a large waveform, for its own deck.
 private struct ScratchPad: View {
     @ObservedObject var deck: BoothDeck
     let tint: Color
 
     var body: some View {
-        Pad(label: L("Scratch"), tint: tint, lit: deck.waveScratch, height: 22, fontSize: 10) { deck.waveScratch.toggle() }
+        Pad(label: L("Scratch"), tint: tint, lit: deck.waveScratch, role: .toggle, height: 22, fontSize: 10) { deck.waveScratch.toggle() }
             .fixedSize()
             .opacity(deck.waveScratch ? 1 : 0.85)
     }

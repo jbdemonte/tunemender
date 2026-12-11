@@ -1705,6 +1705,21 @@
   "The supplied file “%@” cannot be installed: %@": "Δεν είναι δυνατή η εγκατάσταση του παρεχόμενου αρχείου «%@»: %@",
   "The supplied file “%@” cannot be read.": "Δεν είναι δυνατή η ανάγνωση του παρεχόμενου αρχείου «%@».",
   "These skins are based on one another: %@.": "Αυτά τα skin βασίζονται το ένα στο άλλο: %@.",
-  "This name is reserved by the application.": "Αυτό το όνομα είναι δεσμευμένο από την εφαρμογή."
+  "This name is reserved by the application.": "Αυτό το όνομα είναι δεσμευμένο από την εφαρμογή.",
+  "Grand Prix": "Grand Prix",
+  "Hi-Fi 1985": "Hi-Fi 1985",
+  "Not drawn yet by this version: %@": "Δεν σχεδιάζεται ακόμη από αυτή την έκδοση: %@",
+  "Not understood, ignored: %@": "Δεν έγινε κατανοητό, αγνοήθηκε: %@",
+  "Out of range: %@ in schema_version (1 to 2).": "Εκτός ορίων: %@ στο schema_version (από 1 έως 2).",
+  "Out of range: %@ tags in metadata.tags (at most 12).": "Εκτός ορίων: %@ ετικέτες στο metadata.tags (έως 12).",
+  "Show what is wrong…": "Εμφάνιση του προβλήματος…",
+  "The colour token “%@” cannot be used in %@.": "Το διακριτικό χρώματος «%@» δεν μπορεί να χρησιμοποιηθεί στο %@.",
+  "Too long: %@ in %@ (at most %@ characters).": "Πολύ μεγάλο: %@ στο %@ (έως %@ χαρακτήρες).",
+  "Too long: %@ in metadata.tags[%@] (at most 32 characters).": "Πολύ μεγάλο: %@ στο metadata.tags[%@] (έως 32 χαρακτήρες).",
+  "Unknown colour token “%@” in %@.": "Άγνωστο διακριτικό χρώματος «%@» στο %@.",
+  "What is wrong with “%@”": "Τι δεν πάει καλά με το «%@»",
+  "Written for a newer TuneMender: some of it may not be drawn.": "Γράφτηκε για νεότερη έκδοση του TuneMender: ορισμένα μέρη ίσως δεν σχεδιαστούν.",
+  "by %@": "από %@",
+  "“@native” cannot be used in %@: it resets a V2 field or object.": "Το «@native» δεν μπορεί να χρησιμοποιηθεί στο %@: επαναφέρει ένα πεδίο ή αντικείμενο V2."
  }
 }
