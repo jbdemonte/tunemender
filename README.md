@@ -5,11 +5,11 @@
   </picture>
 </p>
 
-<p align="center"><strong>Fix your music. Enjoy the ride.</strong></p>
+<p align="center"><strong>Play it. Mix it. Watch it. Take it anywhere.</strong></p>
 
-TuneMender is a macOS app that gets your own music ready for a car stereo that plays from an SD card or a USB stick.
+TuneMender is a macOS app for your own music: it plays your collection, mixes it on two decks, shows it moving on screen, and sends it to whatever will play it away from the Mac.
 
-Car stereos are picky. They drop covers that are too large or oddly encoded, sort tracks by file name, refuse some formats, and trip over the hidden files macOS leaves behind. TuneMender finds what your car will get wrong and fixes it.
+It works on the files you already have — on the Mac, an external drive or a NAS — and never changes them.
 
 > Status: early; expect rough edges.
 
@@ -17,13 +17,26 @@ Car stereos are picky. They drop covers that are too large or oddly encoded, sor
 
 ## What it does
 
-- **Checks the drive** — an SD card, a USB stick, or any folder. Album by album, it reports what the car will display badly: a missing cover, one that is too large or differs from track to track, missing tags, formats the car does not play.
-- **Fixes in one click.** Covers are normalized and embedded, tags completed, files converted to MP3, junk files removed, space freed.
-- **Manages a music collection** spread over several places — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes. Browse by album, artist or genre, search everything, and listen with the built-in player.
-- **Sends albums from the collection to the drive**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
-- **A profile per player** — a car stereo, a portable player: the formats it reads (anything else is converted to MP3), the largest cover, the MP3 quality, ID3v2.3 tags. Ready-made profiles are offered, and each drive gets back the one it was last prepared with.
-- **Plays it.** Albums, artists, genres, your own playlists and a queue you change as it plays, shuffled or repeated, with visualizations that move with the sound.
-- **Mixes it.** A booth with two decks to scratch, a mixer, effects, a microphone, pre-listening in headphones on a second output, an automatic mix on the beat, the recording of the mix, and the visualizations on the other screens led from there — in six skins.
+### Play
+
+- **A collection spread over several places** — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes.
+- **Browse and listen.** Albums, artists, genres, years, composers, your own playlists and a queue you change as it plays, shuffled or repeated, with an equaliser, a sleep timer, favorites, history and lyrics.
+
+### Mix
+
+- **A booth with two decks**, a mixer, effects, a microphone, and pre-listening in headphones on a second output.
+- **As simple or as complete as you want.** A simple mode to go from one track to the next on the beat, by hand or automatically; an advanced mode with marks, loops, key and tempo, scratch, the recording of the mix and its track list. A guide inside the booth explains every part of it, and a controller can drive it.
+
+### Watch
+
+- **Visualizations that move with the sound**, in the player, in full screen or on other screens, led from the booth while you mix.
+- **Write your own**: a visualization is one small text file.
+
+### Take it anywhere
+
+- **Send albums to an SD card, a USB stick or a portable player.** As a plain copy, or prepared for what will play it.
+- **A profile per drive**, when the player is picky — a car stereo, an old portable player: formats it does not read are converted to MP3, covers are resized and embedded, tags completed, folders and files renamed (`01 - Title.mp3`), junk files removed. Each of these can be turned off, and each drive keeps its own choice.
+- **Checks a drive** album by album and reports what its player will get wrong — a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play — then fixes it in one click. What is missing is looked up online through MusicBrainz and the Cover Art Archive.
 - **Stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it. Cleaning up only touches folders that hold music, and keeps playlists, lyrics and cue sheets.
 
 <p align="center">
