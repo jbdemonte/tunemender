@@ -2401,13 +2401,14 @@ struct LoopButton: View {
 /// "FLAC · 1 697 kb/s · 96 kHz": the format, the bitrate and the sample rate of a track, followed
 /// by its speed when it does not play as recorded.
 enum TrackFacts {
-    static func text(_ track: Track, rate: Int, speed: Double = 1) -> String {
+    /// `short` leaves the bit rate out where the sampling rate is known: what fits on a label over the cover.
+    static func text(_ track: Track, rate: Int, speed: Double = 1, short: Bool = false) -> String {
         if let retro = track.retro {
             let facts = retro.facts(extension: track.url.pathExtension)
             return speed == 1 ? facts : facts + " · " + ShapingText.speed(speed)
         }
         var parts = [track.url.pathExtension.uppercased()]
-        if track.bitrate > 0 { parts.append("\(track.bitrate.formatted(.number)) kb/s") }
+        if track.bitrate > 0, !(short && rate > 0) { parts.append("\(track.bitrate.formatted(.number)) kb/s") }
         if rate > 0 {
             parts.append("\((Double(rate) / 1000).formatted(.number.precision(.fractionLength(0...1)))) kHz")
         }

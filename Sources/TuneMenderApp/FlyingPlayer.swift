@@ -1056,16 +1056,10 @@ struct FlyingPlayerView: View {
                         .lineLimit(1).truncationMode(.tail)
                         .help([warning.title, warning.message].filter { !$0.isEmpty }.joined(separator: "\n"))
                 } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                        Spacer(minLength: 8)
-                        if let track = player.current {
-                            Text(TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed))
-                                .font(.system(size: 10).monospacedDigit())
-                                .foregroundStyle(.tertiary)
-                                .lineLimit(1).fixedSize()
-                        }
-                    }
+                    // The artist and the album have the whole line: the format is read on the cover.
+                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .help(subtitle)
                 }
                 OutlineScrubber(outline: visual.outline ?? Visual.flat, height: 34)
                     .help(L("← and →: 5 seconds back or forward"))
@@ -1095,6 +1089,23 @@ struct FlyingPlayerView: View {
         }
         .frame(width: 150, height: 150)
         .clipped()
+        .overlay(alignment: .bottomLeading) {
+            // The format of the file, in a word; the bit rate with it under the pointer.
+            if let track = player.current {
+                let short = TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed, short: true)
+                if !short.isEmpty {
+                    Text(short)
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .padding(6)
+                        .frame(maxWidth: 150, alignment: .leading)
+                        .help(TrackFacts.text(track, rate: player.playingRate, speed: player.shaping.speed))
+                }
+            }
+        }
         .frame(width: 150, height: 152)
     }
 
