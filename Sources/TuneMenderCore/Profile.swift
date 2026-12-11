@@ -23,6 +23,18 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
     public var normalizeAllCovers = false
     /// The player merges the albums that bear the same title: they are pointed out, and told apart by "Fix".
     public var distinctTitles = true
+    /// Convert what the player does not read (`reads`) to MP3, and point it out.
+    public var convertsFormats = true
+    /// Keep covers within `coverMaxSide` and `coverMaxKilobytes`, and point out those that exceed them.
+    public var resizesCovers = true
+    /// Put the album's cover into every file, and point out an absent or differing one.
+    public var embedsCovers = true
+    /// Complete and make tags consistent, in ID3v2.3 when asked, and tell albums of the same title apart.
+    public var completesTags = true
+    /// Rename folders and files ("01 - Title.mp3") on the drive.
+    public var renamesFiles = true
+    /// Point out unwanted files, and offer to clean them up.
+    public var removesJunk = true
 
     public init(name: String) { self.name = name }
 
@@ -47,12 +59,22 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
         mp3ThresholdKbps = try values.decodeIfPresent(Int.self, forKey: .mp3ThresholdKbps) ?? 256
         normalizeAllCovers = try values.decodeIfPresent(Bool.self, forKey: .normalizeAllCovers) ?? false
         distinctTitles = try values.decodeIfPresent(Bool.self, forKey: .distinctTitles) ?? true
+        convertsFormats = try values.decodeIfPresent(Bool.self, forKey: .convertsFormats) ?? true
+        resizesCovers = try values.decodeIfPresent(Bool.self, forKey: .resizesCovers) ?? true
+        embedsCovers = try values.decodeIfPresent(Bool.self, forKey: .embedsCovers) ?? true
+        completesTags = try values.decodeIfPresent(Bool.self, forKey: .completesTags) ?? true
+        renamesFiles = try values.decodeIfPresent(Bool.self, forKey: .renamesFiles) ?? true
+        removesJunk = try values.decodeIfPresent(Bool.self, forKey: .removesJunk) ?? true
     }
 
     private enum OldKeys: String, CodingKey { case convertLossless, convertM4A }
 
     /// MP3 is read by everything. Console music and the other read-only formats are converted.
-    public func reads(_ kind: AudioKind) -> Bool { kind != .retro && kind != .other && (kind == .mp3 || reads.contains(kind)) }
+    /// A profile that does not convert formats reads everything that can be read.
+    public func reads(_ kind: AudioKind) -> Bool {
+        guard kind != .retro && kind != .other else { return false }
+        return !convertsFormats || kind == .mp3 || reads.contains(kind)
+    }
 
     /// Ready-made profiles offered when one is created.
     public enum Preset: String, CaseIterable, Identifiable, Sendable {
@@ -93,6 +115,24 @@ public struct Profile: Codable, Identifiable, Equatable, Sendable {
 
     /// Limits measured on the test car: covers up to 800 px are displayed. Everything but MP3 is converted.
     public static let standard = Profile(name: L("Standard"))
+
+    /// The profile of a drive that is copied as it is. Not one of the profiles the user can change.
+    public static let plainCopyID = UUID(uuidString: "00000054-0000-4000-8000-000000000054")!
+    public static let plainCopy: Profile = {
+        var profile = Profile(name: L("Plain copy"))
+        profile.id = plainCopyID
+        profile.reads = Set(AudioKind.driveFormats)
+        profile.convertsFormats = false
+        profile.resizesCovers = false
+        profile.embedsCovers = false
+        profile.completesTags = false
+        profile.renamesFiles = false
+        profile.removesJunk = false
+        profile.shrinkMP3 = false
+        return profile
+    }()
+
+    public var isPlainCopy: Bool { id == Profile.plainCopyID }
 
     /// Keeps the values inside what the rest of the code can work with.
     public var sanitized: Profile {

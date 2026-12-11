@@ -32,7 +32,8 @@ public enum SameTitle {
 
     /// The albums with the check put on those that share their title, and taken off the others.
     public static func marked(_ albums: [Album]) -> [Album] {
-        let named = Profile.current.distinctTitles ? proposals(for: albums) : [:]
+        let profile = Profile.current
+        let named = profile.distinctTitles && profile.completesTags ? proposals(for: albums) : [:]
         return albums.map { album in
             var copy = album
             copy.diagnostics.removeAll { $0.code == .sameTitle }

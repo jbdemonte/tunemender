@@ -97,6 +97,180 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(refused.unconvertible, [flac])
     }
 
+    func testAnOlderProfileTurnsEveryStepOn() throws {
+        let old = Data(#"{"id":"11111111-2222-3333-4444-555555555555","name":"Ancien","coverMaxSide":600,"convertLossless":true}"#.utf8)
+        let profile = try JSONDecoder().decode(Profile.self, from: old)
+        XCTAssertTrue(profile.convertsFormats)
+        XCTAssertTrue(profile.resizesCovers)
+        XCTAssertTrue(profile.embedsCovers)
+        XCTAssertTrue(profile.completesTags)
+        XCTAssertTrue(profile.renamesFiles)
+        XCTAssertTrue(profile.removesJunk)
+        XCTAssertFalse(profile.shrinkMP3)
+    }
+
+    func testPlainCopyIsFixedAndNotEditable() {
+        let plain = Profile.plainCopy
+        XCTAssertTrue(plain.isPlainCopy)
+        XCTAssertEqual(plain.name, "Plain copy")
+        XCTAssertEqual(plain.reads, Set(AudioKind.driveFormats))
+        XCTAssertFalse(plain.convertsFormats)
+        XCTAssertFalse(plain.resizesCovers)
+        XCTAssertFalse(plain.embedsCovers)
+        XCTAssertFalse(plain.completesTags)
+        XCTAssertFalse(plain.renamesFiles)
+        XCTAssertFalse(plain.removesJunk)
+        XCTAssertFalse(plain.shrinkMP3)
+    }
+
+    /// A switch turned off takes its diagnostic away.
+    func testAProfileThatDoesNotConvertFormatsPointsNothingOut() throws {
+        let folder = scratch.folder("Formats")
+        embed(TestImage.canonical(), in: scratch.add("v23.mp3", to: folder))
+        embed(TestImage.canonical(), in: scratch.add("cd.flac", to: folder))
+        Profile.current = .standard
+        XCTAssertTrue(Scanner.scanAlbum(folder)!.has(.needsConversion))
+
+        var profile = Profile(name: "Sans conversion")
+        profile.convertsFormats = false
+        Profile.current = profile
+        let album = Scanner.scanAlbum(folder)!
+        XCTAssertFalse(album.has(.needsConversion))
+        XCTAssertTrue(try Fixer.plan(for: album).tracksToConvert.isEmpty)
+    }
+
+    func testAProfileThatDoesNotResizeCoversPointsNothingOut() {
+        let folder = scratch.folder("Covers")
+        embed(TestImage.jpeg(953, 953), in: scratch.add("v23.mp3", to: folder))
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scanAlbum(folder)!.has(.coverTooLarge))
+
+        var profile = Profile.readingLossless
+        profile.resizesCovers = false
+        Profile.current = profile
+        let album = Scanner.scanAlbum(folder)!
+        XCTAssertFalse(album.has(.coverTooLarge))
+        XCTAssertFalse(album.has(.coverTooHeavy))
+        XCTAssertFalse(album.has(.coverNotCanonical))
+    }
+
+    func testAProfileThatDoesNotEmbedCoversPointsNothingOut() {
+        let missing = scratch.folder("Sans pochette")
+        scratch.add("v23.mp3", to: missing)
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scanAlbum(missing)!.has(.coverMissing))
+
+        var profile = Profile.readingLossless
+        profile.embedsCovers = false
+        Profile.current = profile
+        XCTAssertFalse(Scanner.scanAlbum(missing)!.has(.coverMissing))
+
+        let mixed = scratch.folder("Pochettes différentes")
+        embed(TestImage.canonical(seed: 1), in: scratch.add("v23.mp3", to: mixed, as: "01.mp3"))
+        embed(TestImage.canonical(seed: 2), in: scratch.add("v24.mp3", to: mixed, as: "02.mp3"))
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scanAlbum(mixed)!.has(.coverInconsistent))
+        Profile.current = profile
+        XCTAssertFalse(Scanner.scanAlbum(mixed)!.has(.coverInconsistent))
+    }
+
+    func testAProfileThatDoesNotCompleteTagsPointsNothingOut() {
+        let folder = scratch.folder("Tags")
+        for name in ["01.mp3", "02.mp3"] {
+            let url = scratch.add(name == "01.mp3" ? "v23.mp3" : "v24.mp3", to: folder, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TITLE": "", "ARTIST": "", "ALBUM": name == "01.mp3" ? "" : "Album"], in: url)
+        }
+        Profile.current = .readingLossless
+        let before = Scanner.scanAlbum(folder)!
+        XCTAssertTrue(before.has(.missingTags))
+        XCTAssertTrue(before.has(.albumTagInconsistent))
+
+        var profile = Profile.readingLossless
+        profile.completesTags = false
+        Profile.current = profile
+        let after = Scanner.scanAlbum(folder)!
+        XCTAssertFalse(after.has(.missingTags))
+        XCTAssertFalse(after.has(.albumTagInconsistent))
+    }
+
+    func testAProfileThatDoesNotCompleteTagsDoesNotPointOutSameTitles() {
+        let root = scratch.folder("SameTitle")
+        for (name, artist) in [("A", "Artiste"), ("B", "Autre")] {
+            let folder = scratch.folder("SameTitle/" + name)
+            let url = scratch.add("v23.mp3", to: folder)
+            embed(TestImage.canonical(), in: url)
+            setTags(["ALBUM": "Album", "ARTIST": artist, "ALBUMARTIST": artist], in: url)
+        }
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scan(root).albums.contains { $0.has(.sameTitle) })
+
+        var profile = Profile.readingLossless
+        profile.completesTags = false
+        Profile.current = profile
+        XCTAssertFalse(Scanner.scan(root).albums.contains { $0.has(.sameTitle) })
+    }
+
+    func testAProfileThatDoesNotRenameFilesKeepsTheNumbering() throws {
+        let folder = scratch.folder("Numbers")
+        let first = scratch.add("v23.mp3", to: folder, as: "01.mp3")
+        let second = scratch.add("v24.mp3", to: folder, as: "02.mp3")
+        for (url, number) in [(first, "1"), (second, "2")] {
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": number], in: url)
+        }
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scanAlbum(folder)!.has(.numbering))
+
+        var profile = Profile.readingLossless
+        profile.renamesFiles = false
+        Profile.current = profile
+        let album = Scanner.scanAlbum(folder)!
+        XCTAssertFalse(album.has(.numbering))
+        XCTAssertTrue(try Fixer.plan(for: album).renumbering.isEmpty)
+    }
+
+    func testAProfileThatDoesNotRemoveJunkPointsNothingOut() {
+        let folder = scratch.folder("Junk")
+        embed(TestImage.canonical(), in: scratch.add("v23.mp3", to: folder))
+        try! Data("x".utf8).write(to: folder.appendingPathComponent("notes.wav"))
+        Profile.current = .readingLossless
+        XCTAssertTrue(Scanner.scanAlbum(folder)!.has(.unsupportedFiles))
+
+        var profile = Profile.readingLossless
+        profile.removesJunk = false
+        Profile.current = profile
+        XCTAssertFalse(Scanner.scanAlbum(folder)!.has(.unsupportedFiles))
+    }
+
+    func testPlainCopySendsFilesAsTheyAre() {
+        Profile.current = .plainCopy
+        let folder = "/collection/Mon Album"
+        let tracks = [
+            LibraryTrack(path: folder + "/01 - Un.flac", size: 1234, title: "Un", artist: "Artiste",
+                         album: "Mon Album", albumArtist: "Artiste", trackNumber: "1"),
+            LibraryTrack(path: folder + "/02.flac", size: 5678, title: "Deux", artist: "Artiste",
+                         album: "Mon Album", albumArtist: "Artiste", trackNumber: "2"),
+        ]
+        let album = LibraryGrouper.albums(from: tracks)[0]
+        let card = scratch.folder("Card")
+        let plan = LibrarySender.plan([album], root: card, converterAvailable: true, freeBytes: 1_000_000).plan
+        XCTAssertEqual(plan.items.map(\.destinationName), ["01 - Un.flac", "02.flac"])
+        XCTAssertEqual(plan.items.map(\.destinationFolder.lastPathComponent), ["Mon Album", "Mon Album"])
+        XCTAssertFalse(plan.items.contains(where: \.needsConversion))
+        XCTAssertTrue(plan.items.allSatisfy { $0.fill.isEmpty && $0.set.isEmpty })
+        XCTAssertEqual(plan.totalBytes, Int64(1234 + 5678))
+    }
+
+    func testPlainCopyPointsNothingOut() {
+        let folder = scratch.folder("Plain")
+        scratch.add("v23.mp3", to: folder)
+        try! Data("x".utf8).write(to: folder.appendingPathComponent("notes.wav"))
+        Profile.current = .plainCopy
+        let album = Scanner.scanAlbum(folder)!
+        XCTAssertEqual(album.diagnostics, [])
+    }
+
     func testAnOlderProfileStillLoadsAndConvertsM4A() throws {
         let old = Data(#"{"id":"11111111-2222-3333-4444-555555555555","name":"Ancien","coverMaxSide":600,"coverMaxKilobytes":0,"convertLossless":true,"shrinkMP3":false,"mp3ThresholdKbps":250}"#.utf8)
         let profile = try JSONDecoder().decode(Profile.self, from: old)

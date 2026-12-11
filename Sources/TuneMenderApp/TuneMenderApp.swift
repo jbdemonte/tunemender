@@ -1354,6 +1354,7 @@ enum ActiveSheet: Identifiable {
     case tagSearch(Album)
     case compress
     case scenes(UUID)
+    case profileQuestion(ProfileQuestion)
 
     var id: String {
         switch self {
@@ -1365,6 +1366,7 @@ enum ActiveSheet: Identifiable {
         case .tagSearch(let album): return "tags-\(album.folder.path)"
         case .compress: return "compress"
         case .scenes(let id): return "scenes-\(id)"
+        case .profileQuestion(let question): return "profile-\(question.id)"
         }
     }
 }
@@ -1384,6 +1386,7 @@ struct SheetsModifier: ViewModifier {
         if let id = model.editedCollection { return .places(id) }
         if let album = model.tagSearchAlbum { return .tagSearch(album) }
         if model.showCompress { return .compress }
+        if let question = model.profileQuestion { return .profileQuestion(question) }
         if let dropped = visual.incoming { return .scenes(dropped.id) }
         return nil
     }
@@ -1397,6 +1400,7 @@ struct SheetsModifier: ViewModifier {
         else if model.editedCollection != nil { model.editedCollection = nil }
         else if model.tagSearchAlbum != nil { model.tagSearchAlbum = nil }
         else if model.showCompress { model.showCompress = false }
+        else if model.profileQuestion != nil { model.profileQuestion = nil }
         else { visual.dropIncoming() }
     }
 
@@ -1422,6 +1426,8 @@ struct SheetsModifier: ViewModifier {
                     case .tagSearch(let album): TagSearchView(album: album)
                     case .compress: CompressView()
                     case .scenes: SceneImportView()
+                    case .profileQuestion(let question):
+                        ProfileQuestionView(question: question) { model.profileQuestion = nil }
                     }
                 }
                 .buttonStyle(.pill)
@@ -1451,12 +1457,11 @@ struct SpaceGauge: View {
     }
 }
 
-/// Shown while nothing is open. Three steps say what the application works with: the drive it changes,
-/// the player that will read it, and the collection it only reads.
+/// Shown while nothing is open. Two steps say what the application works with: the drive it changes,
+/// and the collection it only reads.
 struct WelcomeView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var library: LibraryStore
-    @Environment(\.openSettings) private var openSettings
 
     private func step<Content: View>(_ number: Int, _ title: String, _ text: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 14) {
@@ -1517,28 +1522,7 @@ struct WelcomeView: View {
                         }
                         Button { model.chooseFolder() } label: { Label(L("Open Folder…"), systemImage: "folder") }
                     }
-                    step(2, L("The player"), L("What will read the drive. It decides which formats are converted to MP3 and how large covers may be.")) {
-                        HStack(spacing: 8) {
-                            PopMenu(items: model.profiles.map { profile in
-                                PopItem(title: profile.name, icon: "hifispeaker.fill", checked: profile.id == model.activeProfileID) { model.activeProfileID = profile.id }
-                            } + Profile.Preset.allCases.enumerated().map { index, preset in
-                                PopItem(title: L("New: %1$@ — %2$@", preset.title, preset.summary), icon: "plus", dividerBefore: index == 0) {
-                                    model.addProfile(preset: preset)
-                                    model.activeProfileID = model.profiles.last!.id
-                                }
-                            }) { Label(model.activeProfile.name, systemImage: "hifispeaker.fill") }
-                            .fixedSize()
-                            Button(L("Player settings…")) {
-                                UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
-                                openSettings()
-                            }
-                        }
-                        if model.missesConverter {
-                            Label(L("ffmpeg not found: nothing can be converted to MP3.") + " " + Converter.installHint, systemImage: "exclamationmark.triangle.fill")
-                                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    step(3, L("The collection — optional"), L("Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.")) {
+                    step(2, L("The collection — optional"), L("Your music on the Mac or on a network volume, to send albums from. It is only read, never modified.")) {
                         Button { library.chooseNew() } label: { Label(L("Add music…"), systemImage: "music.note.house") }
                     }
                 }
@@ -1563,6 +1547,8 @@ struct SidebarView: View {
     @State private var cardTargeted = false
     /// The drive of the left column albums are being dragged over.
     @State private var dropVolume: URL?
+    /// The drive whose profile popover is open.
+    @State private var profileMenu: URL?
 
     private func isOpen(_ url: URL) -> Bool { model.openVolume?.url == url }
 
@@ -1574,6 +1560,12 @@ struct SidebarView: View {
         if isOpen(volume.url), !model.musicFolderOfOpenDrive.isEmpty { return volume.kind.label + " · " + model.musicFolderOfOpenDrive }
         return (volume.format.isEmpty ? volume.kind.label : volume.kind.label + " · " + volume.format) + (volume.isUsualForCars ? "" : " ⚠︎")
     }
+
+    /// The profile a media is prepared with, after what its tile already said about it.
+    private func profileLine(_ url: URL) -> String { model.profile(for: url).name }
+    @State private var profileHover: URL?
+    /// The profile is said by the button under the name: the line keeps what the drive is doing.
+    private func mediaLine(_ detail: String, _ url: URL) -> String { detail }
 
     /// Library albums dropped on the card are sent to it.
     private func receive(_ providers: [NSItemProvider]) -> Bool {
@@ -1699,16 +1691,52 @@ struct SidebarView: View {
                         Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    // Room for the eject button laid over the tile.
-                    if eject != nil { Color.clear.frame(width: 26, height: 1) }
+                    // Room for the eject button when there is one, laid over the tile.
+                    if eject != nil { Color.clear.frame(width: 28, height: 1) }
                 }
+                // Room for the button of the profile, laid over the tile where this line is.
+                Color.clear.frame(height: 26).frame(maxWidth: .infinity)
+                    .anchorPreference(key: ProfileSlot.self, value: .bounds) { $0 }
                 SpaceGauge(url: url, compact: true)
             }
             .modifier(SideTile(active: active, tint: .brand))
         }
         .buttonStyle(.plain)
+        .overlayPreferenceValue(ProfileSlot.self) { slot in
+            GeometryReader { box in
+                if let slot {
+                    let place = box[slot]
+                    Button { profileMenu = url } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "gearshape.fill").font(.caption)
+                            Text(profileLine(url)).font(.caption.weight(.medium)).lineLimit(1)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 9)
+                        .frame(width: place.width, height: place.height)
+                        .background(Color.primary.opacity(profileHover == url ? 0.14 : 0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { profileHover = $0 ? url : (profileHover == url ? nil : profileHover) }
+                    .help(L("How music is prepared for this drive"))
+                    .popover(isPresented: Binding(get: { profileMenu == url }, set: { if !$0 { profileMenu = nil } }), arrowEdge: .bottom) {
+                        DriveProfileChooser(url: url, title: L("For this drive"),
+                                            subtitle: L("Choose what will play it, or copy the music as it is.")) {
+                            profileMenu = nil
+                        }
+                        .focusEffectDisabled()
+                    }
+                    .position(x: place.midX, y: place.midY)
+                }
+            }
+        }
         .overlay(alignment: .topTrailing) {
-            if let eject { RoundIconButton(icon: "eject.fill", help: L("Eject “%@”", "\(name)"), action: eject).padding(.top, 17).padding(.trailing, 12) }
+            if let eject {
+                RoundIconButton(icon: "eject.fill", help: L("Eject “%@”", "\(name)"), action: eject)
+                    .padding(.top, 16).padding(.trailing, 10)
+            }
         }
     }
 
@@ -1803,8 +1831,8 @@ struct SidebarView: View {
                         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 ForEach(model.volumes) { volume in
-                    sourceCard(name: volume.name, detail: dropVolume == volume.url ? L("Drop to send")
-                                   : detail(volume),
+                    sourceCard(name: volume.name, detail: mediaLine(dropVolume == volume.url ? L("Drop to send")
+                                   : detail(volume), volume.url),
                                icon: volume.kind.icon,
                                url: volume.url, active: isOpen(volume.url) && library.activeID == nil && playlists.open == nil,
                                eject: { model.eject(volume.url) }) {
@@ -1826,7 +1854,10 @@ struct SidebarView: View {
                     })) { providers in receive(providers, on: volume.url) }
                 }
                 if let source = model.source, !model.sourceIsVolume {
-                    sourceCard(name: source.lastPathComponent, detail: transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)") : (cardTargeted ? L("Drop to send") : L("Folder")), icon: "folder.fill",
+                    sourceCard(name: source.lastPathComponent,
+                               detail: mediaLine(transfer.isActive ? L("Sending… %1$@ of %2$@", "\(meter.filesDone)", "\(meter.filesTotal)")
+                                                 : (cardTargeted ? L("Drop to send") : L("Folder")), source),
+                               icon: "folder.fill",
                                url: source, active: library.activeID == nil) {
                         if library.activeID == nil { model.selection = nil }
                         model.player.visual.expanded = false
@@ -1869,43 +1900,6 @@ struct SidebarView: View {
             }
             .padding(12)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                title(L("Profile"))
-                PopMenu(items: model.profiles.map { profile in
-                    PopItem(title: profile.name, icon: "hifispeaker", checked: profile.id == model.activeProfileID) {
-                        // The profile decides how the albums of the queue are converted.
-                        if model.transfer.isActive { model.message = model.driveLockedMessage } else { model.activeProfileID = profile.id }
-                    }
-                } + [PopItem(title: L("Player settings…"), icon: "gearshape", dividerBefore: true) {
-                    UserDefaults.standard.set(SettingsPane.car.rawValue, forKey: SettingsPane.key)
-                    openSettings()
-                }]) {
-                    HStack(spacing: 10) {
-                        SideIcon(name: "hifispeaker.fill", active: false, tint: .brand)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(model.activeProfile.name).font(.headline).lineLimit(1)
-                            Text(profileSummary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
-                    }
-                    .modifier(SideTile(active: false, tint: .brand))
-                }
-                .buttonStyle(.plain)
-                .help(L("The player's profile: the formats it reads and the size of covers. It is remembered for each drive."))
-            }
-            .padding(12)
-            .background(.bar)
-        }
-    }
-
-    /// The profile in a few words: what it does to covers and to formats.
-    private var profileSummary: String {
-        let profile = model.activeProfile
-        let read = AudioKind.driveFormats.filter { profile.reads($0) }
-        let formats = read.count == 1 ? L("everything to MP3") : read.count == AudioKind.driveFormats.count ? L("formats kept") : read.map { $0.rawValue.uppercased() }.joined(separator: " + ")
-        return "\(profile.coverMaxSide) px · \(formats)"
     }
 }
 
@@ -1955,13 +1949,15 @@ struct SideIcon: View {
 struct RoundIconButton: View {
     let icon: String
     let help: String
+    /// A large enough target for the pointer: 28 points at least on the tiles.
+    var side: CGFloat = 26
     let action: () -> Void
     @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(hovered ? Color.primary : .secondary)
-                .frame(width: 26, height: 26)
+            Image(systemName: icon).font(.system(size: side > 26 ? 12 : 11, weight: .bold)).foregroundStyle(hovered ? Color.primary : .secondary)
+                .frame(width: side, height: side)
                 .background(Color.primary.opacity(hovered ? 0.16 : 0.08), in: Circle())
                 .contentShape(Circle())
         }
@@ -1992,6 +1988,7 @@ struct CoverThumbnail: View {
 struct LibraryView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var player: Player
+    @State private var profileShown = false
 
     /// What is done less often to the whole drive, behind one button.
     private var moreItems: [PopItem] {
@@ -1999,7 +1996,9 @@ struct LibraryView: View {
         if !model.albums.isEmpty {
             items.append(PopItem(title: L("Free up space"), icon: "arrow.down.right.and.arrow.up.left") { model.showCompress = true })
         }
-        items.append(PopItem(title: L("Clean up"), icon: "sparkles") { model.clean() })
+        if model.activeProfile.removesJunk {
+            items.append(PopItem(title: L("Clean up"), icon: "sparkles") { model.clean() })
+        }
         if model.sourceIsVolume {
             items.append(PopItem(title: L("Eject"), icon: "eject", dividerBefore: true) { model.eject() })
         }
@@ -2018,7 +2017,7 @@ struct LibraryView: View {
                         .font(.title3).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                 }
                 Spacer(minLength: 12)
-                if model.toFixCount > 0 {
+                if !model.activeProfile.isPlainCopy, model.toFixCount > 0 {
                     Button { model.fixAll() } label: { Label(L("Fix all"), systemImage: "wand.and.stars") }
                         .buttonStyle(.pill(.primary))
                 }
@@ -2027,7 +2026,7 @@ struct LibraryView: View {
                     .help(L("Add music folders or files to the drive (or drop them on the window)"))
                 PopMenu(items: moreItems) { Label(L("More"), systemImage: "ellipsis").labelStyle(.iconOnly).frame(height: 18) }
                     .buttonStyle(.pill)
-                    .help(L("Free up space") + ", " + L("Clean up") + (model.sourceIsVolume ? ", " + L("Eject") : ""))
+                    .help(L("Free up space") + (model.activeProfile.removesJunk ? ", " + L("Clean up") : "") + (model.sourceIsVolume ? ", " + L("Eject") : ""))
             }
             HStack(alignment: .center, spacing: 26) {
                 FilterTab(title: L("All"), count: model.albums.count, selected: model.showAll) { model.showAll = true }
@@ -2048,6 +2047,21 @@ struct LibraryView: View {
                 .padding(.bottom, 8)
             }
             .overlay(alignment: .bottom) { Divider() }
+            if model.activeProfile.isPlainCopy, let source = model.source {
+                HStack(spacing: 10) {
+                    Text(L("Plain copy: the music is copied as it is."))
+                        .font(.callout).foregroundStyle(.secondary)
+                    Button(L("Choose a profile…")) { profileShown = true }
+                        .buttonStyle(.pill)
+                        .popover(isPresented: $profileShown, arrowEdge: .bottom) {
+                            DriveProfileChooser(url: source, title: L("For this drive"),
+                                                subtitle: L("Choose what will play it, or copy the music as it is.")) {
+                                profileShown = false
+                            }
+                            .focusEffectDisabled()
+                        }
+                }
+            }
         }
         .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 14)
     }
@@ -2192,7 +2206,7 @@ struct AlbumTile: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .overlay(alignment: .topLeading) {
-                    if album.severity >= .warning {
+                    if !model.activeProfile.isPlainCopy, album.severity >= .warning {
                         Image(systemName: "exclamationmark.triangle.fill").font(.caption)
                             .foregroundStyle(.white).padding(5)
                             .background(album.severity.color, in: Circle()).padding(7)
@@ -2266,7 +2280,9 @@ struct AlbumRow: View {
             }
             .font(.callout).monospacedDigit().foregroundStyle(.secondary)
             Group {
-                if album.severity >= .warning {
+                if model.activeProfile.isPlainCopy {
+                    Color.clear
+                } else if album.severity >= .warning {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(album.severity.color)
                         .help(album.diagnostics.map(\.message).joined(separator: "\n"))
                 } else {
@@ -2706,4 +2722,10 @@ struct TrackRow: View {
         .onHover { hovered = $0 }
         .help(row.url.lastPathComponent)
     }
+}
+
+/// Where the button of a drive's profile goes in its tile.
+private struct ProfileSlot: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = nextValue() ?? value }
 }

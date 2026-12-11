@@ -959,6 +959,18 @@ public enum LibrarySender {
         return FATName.sanitize(name)
     }
 
+    /// The name of the album's folder in the collection, kept as it is by a profile that does not rename.
+    static func albumFolderName(for album: LibraryAlbum) -> String {
+        FATName.sanitize((album.root as NSString).lastPathComponent)
+    }
+
+    /// The folders between the album's own folder and a track, kept as they are: "Disc 2", for one.
+    static func folders(of track: LibraryTrack, under albumRoot: String) -> [String] {
+        let base = albumRoot.hasSuffix("/") ? albumRoot : albumRoot + "/"
+        guard track.folder.hasPrefix(base) else { return [] }
+        return track.folder.dropFirst(base.count).split(separator: "/").map { FATName.sanitize(String($0)) }
+    }
+
     /// What stands between the number and the title in the names of the files sent: "01 - Titre.mp3".
     public static let defaultSeparator = " - "
     /// The choices offered in the settings, with an example each.
@@ -989,7 +1001,8 @@ public enum LibrarySender {
             if existing.contains(album.matchKey) { skipped.append(album); continue }
             let known = completions[album.matchKey]
             let year = album.year.count == 4 ? album.year : (known?.year ?? "")
-            let wanted = folderName(for: album, year: year)
+            // A profile that does not rename keeps the album's own folder name and the folders inside it.
+            let wanted = profile.renamesFiles ? folderName(for: album, year: year) : albumFolderName(for: album)
             var folderName = wanted
             var edition = 2
             while !folders.insert(folderName.lowercased()).inserted, edition < 1000 {
@@ -997,13 +1010,14 @@ public enum LibrarySender {
                 edition += 1
             }
             let folder = root.appendingPathComponent(folderName, isDirectory: true)
-            if album.ownCoverHash.isEmpty, let data = picture(known?.pictureHash ?? "") { plan.covers[folder.path] = data }
+            if profile.embedsCovers, album.ownCoverHash.isEmpty, let data = picture(known?.pictureHash ?? "") { plan.covers[folder.path] = data }
             let positions = SendCompletion.positions(album)
             let various = album.isCompilation || album.artist == LibraryGrouper.variousArtists
             let multi = album.discs.count > 1
             // The same width for every file of the album: "007" sorts with "100".
             let wide = positions.values.contains { $0.number >= 100 }
             var taken: Set<String> = []
+            func takenKey(_ folder: URL, _ name: String) -> String { folder.standardizedFileURL.path.lowercased() + "/" + name.lowercased() }
             for track in album.tracks {
                 guard let kind = track.kind else { plan.ignoredCount += 1; continue }
                 if kind == .retro && !RetroMusic.canDecode(track.url.pathExtension, ffmpeg: ffmpeg) {
@@ -1011,7 +1025,8 @@ public enum LibrarySender {
                     continue
                 }
                 // A track of a CUE sheet is a passage of a file: it always becomes an MP3 of its own.
-                var needsConversion = track.cue != nil || !profile.reads(kind)
+                // A profile that does not convert formats converts nothing, whatever the format.
+                var needsConversion = profile.convertsFormats && (track.cue != nil || !profile.reads(kind))
                 if needsConversion && !converterAvailable { plan.unconvertible.append(track.url); continue }
                 if converterAvailable, kind == .mp3, profile.shrinks(track.bitrate) { needsConversion = true }
 
@@ -1021,21 +1036,37 @@ public enum LibrarySender {
                 if title.isEmpty { title = TitleGuess.title(fileName: track.fileName, artist: track.artist.isEmpty ? album.artist : track.artist) }
                 if title.isEmpty { title = (track.fileName as NSString).deletingPathExtension }
 
-                // "02" sorts before "11": two digits at least, three for a disc of a hundred tracks.
-                let width = wide ? 3 : 2
-                let number = String(format: "%0\(width)d", position.number)
-                let separator = kind == .retro ? " " : separator
-                let ext = needsConversion ? "mp3" : (track.fileName as NSString).pathExtension
-                var name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title).\(ext)")
-                // Two files with the same number and title are both sent: the second says so in its name.
-                // The mark goes after a title cut short enough to keep it: a long name is cut at its end.
-                var copy = 2
-                while taken.contains(name.lowercased()), copy < 1000 {
-                    name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title.prefix(150)) (\(copy)).\(ext)")
-                    copy += 1
+                // A profile that does not rename keeps the file's name and its folder in the collection.
+                var trackFolder = folder
+                var name: String
+                if profile.renamesFiles {
+                    // "02" sorts before "11": two digits at least, three for a disc of a hundred tracks.
+                    let width = wide ? 3 : 2
+                    let number = String(format: "%0\(width)d", position.number)
+                    let separator = kind == .retro ? " " : separator
+                    let ext = needsConversion ? "mp3" : (track.fileName as NSString).pathExtension
+                    name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title).\(ext)")
+                    // Two files with the same number and title are both sent: the second says so in its name.
+                    // The mark goes after a title cut short enough to keep it: a long name is cut at its end.
+                    var copy = 2
+                    while taken.contains(takenKey(trackFolder, name)), copy < 1000 {
+                        name = FATName.sanitize("\(multi ? "\(position.disc)-" : "")\(number)\(separator)\(title.prefix(150)) (\(copy)).\(ext)")
+                        copy += 1
+                    }
+                    taken.insert(takenKey(trackFolder, name))
+                } else {
+                    for part in LibrarySender.folders(of: track, under: album.root) {
+                        trackFolder = trackFolder.appendingPathComponent(part, isDirectory: true)
+                    }
+                    // A file that is converted becomes an MP3: its extension has to say so.
+                    name = FATName.sanitize(needsConversion ? (track.fileName as NSString).deletingPathExtension + ".mp3" : track.fileName)
+                    guard taken.insert(takenKey(trackFolder, name)).inserted else {
+                        // The tracks of one long file cut by a cue sheet are that one file: it is sent once.
+                        if track.cue == nil { plan.conflicts.append(track.url) }
+                        continue
+                    }
                 }
-                taken.insert(name.lowercased())
-                let destination = folder.appendingPathComponent(name)
+                let destination = trackFolder.appendingPathComponent(name)
                 if FileManager.default.fileExists(atPath: destination.path) {
                     plan.conflicts.append(track.url)
                     continue
@@ -1046,23 +1077,26 @@ public enum LibrarySender {
                 } else {
                     plan.totalBytes += track.retro?.estimatedMP3Bytes ?? track.size
                 }
-                var item = ImportPlan.Item(source: track.url, destinationFolder: folder, destinationName: name,
+                var item = ImportPlan.Item(source: track.url, destinationFolder: trackFolder, destinationName: name,
                                            needsConversion: needsConversion, originFolder: URL(fileURLWithPath: track.folder, isDirectory: true))
                 item.retro = track.retro
                 item.cue = track.cue
-                item.fill["TITLE"] = title
-                item.fill["TRACKNUMBER"] = String(position.number)
-                if multi { item.fill["DISCNUMBER"] = String(position.disc) }
-                // One disc: a disc number left on a few files must not split the album on the player.
-                else if album.strayDiscs { item.set["DISCNUMBER"] = "" }
-                if !album.artist.isEmpty, !various { item.fill["ARTIST"] = album.artist }
-                if !album.genre.isEmpty, album.genre != Genres.none { item.fill["GENRE"] = album.genre }
-                if !album.title.isEmpty { item.set["ALBUM"] = album.title }
-                // The flag players use to keep a compilation as one album.
-                if various { item.fill["ALBUMARTIST"] = "Various Artists"; item.set["COMPILATION"] = "1" }
-                else if !album.artist.isEmpty { item.set["ALBUMARTIST"] = album.artist }
-                // A full date that starts with the right year is left as it is.
-                if year.count == 4, !track.year.hasPrefix(year) { item.set["DATE"] = year }
+                // A profile that does not complete tags sends them as they are.
+                if profile.completesTags {
+                    item.fill["TITLE"] = title
+                    item.fill["TRACKNUMBER"] = String(position.number)
+                    if multi { item.fill["DISCNUMBER"] = String(position.disc) }
+                    // One disc: a disc number left on a few files must not split the album on the player.
+                    else if album.strayDiscs { item.set["DISCNUMBER"] = "" }
+                    if !album.artist.isEmpty, !various { item.fill["ARTIST"] = album.artist }
+                    if !album.genre.isEmpty, album.genre != Genres.none { item.fill["GENRE"] = album.genre }
+                    if !album.title.isEmpty { item.set["ALBUM"] = album.title }
+                    // The flag players use to keep a compilation as one album.
+                    if various { item.fill["ALBUMARTIST"] = "Various Artists"; item.set["COMPILATION"] = "1" }
+                    else if !album.artist.isEmpty { item.set["ALBUMARTIST"] = album.artist }
+                    // A full date that starts with the right year is left as it is.
+                    if year.count == 4, !track.year.hasPrefix(year) { item.set["DATE"] = year }
+                }
                 plan.items.append(item)
             }
         }

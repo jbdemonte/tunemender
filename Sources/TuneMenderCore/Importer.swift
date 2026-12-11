@@ -70,7 +70,7 @@ public enum Importer {
             let kind = AudioKind.from(extension: ext)
             let profile = Profile.current
             // What the player does not read is converted; without ffmpeg it is refused, and said.
-            var needsConversion = kind.map { !profile.reads($0) } ?? false
+            var needsConversion = profile.convertsFormats && (kind.map { !profile.reads($0) } ?? false)
             if needsConversion && !converterAvailable { plan.unconvertible.append(source); return }
             // The profile may also ask for lighter MP3; without ffmpeg they are copied as they are.
             if converterAvailable, kind == .mp3, profile.shrinkMP3,
@@ -155,7 +155,16 @@ public enum Importer {
                 if let image = Fixer.folderImage(in: folder, anyPNG: anyPNG), let data = try? Data(contentsOf: image) { source = data; break }
             }
         }
-        return source.flatMap { try? CoverNormalizer.normalize($0) }
+        guard let source else { return nil }
+        // A profile that does not resize covers takes the picture as it is.
+        if Profile.current.resizesCovers { return try? CoverNormalizer.normalize(source) }
+        return source
+    }
+
+    /// The cover as the profile wants it embedded: resized when it asks for it.
+    static func preparedCover(_ data: Data) -> Data {
+        guard Profile.current.resizesCovers else { return data }
+        return (try? CoverNormalizer.normalize(data)) ?? data
     }
 
     /// Runs the import. Every file is prepared in a temporary folder on the Mac; only the result reaches the card.
@@ -180,7 +189,10 @@ public enum Importer {
         var done = 0
         for folder in groups.keys.sorted(by: { $0.path < $1.path }) {
             let items = groups[folder]!
-            let cover = cover(for: items) ?? plan.covers[folder.path].flatMap { try? CoverNormalizer.normalize($0) }
+            // A profile that does not embed covers sends the files as they are.
+            let cover: Data? = Profile.current.embedsCovers
+                ? (cover(for: items) ?? plan.covers[folder.path].map(preparedCover))
+                : nil
             for item in items {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }

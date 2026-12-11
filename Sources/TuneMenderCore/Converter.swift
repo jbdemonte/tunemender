@@ -143,9 +143,12 @@ public struct Converter: Sendable {
             guard let value = original?.property(key) else { continue }
             if converted.property(key) != value { converted.setProperty(key, value) }
         }
-        var picture = cover
-        if picture == nil, let own = original?.pictures().first?.data {
-            picture = try? CoverNormalizer.normalize(own)
+        // A profile that does not embed covers converts the sound alone; one that does not resize
+        // leaves the picture as it is.
+        var picture = Profile.current.embedsCovers ? cover : nil
+        if picture == nil, Profile.current.embedsCovers, let own = original?.pictures().first?.data {
+            picture = own
+            if Profile.current.resizesCovers { picture = try? CoverNormalizer.normalize(own) }
         }
         if let picture {
             let info = ImageInspector.inspect(picture)

@@ -39,6 +39,12 @@ final class CancelFlag: @unchecked Sendable {
     var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
 }
 
+/// The media whose first opening asks which profile it should get.
+struct ProfileQuestion: Identifiable {
+    let id = UUID()
+    let folder: URL
+}
+
 struct VolumeInfo: Identifiable, Hashable {
     var id: URL { url }
     let url: URL
@@ -275,7 +281,7 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var launch: Launch = .undecided
     @Published var volumes: [VolumeInfo] = []
-    @Published var source: URL?
+    @Published var source: URL? { didSet { if source == nil { activeProfileID = Profile.plainCopy.id } } }
     @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
     /// Changes with the albums of the drive: what is worked out from them is kept until then.
     private(set) var albumsStamp = 0
@@ -469,11 +475,55 @@ final class AppModel: ObservableObject {
     // MARK: Profiles
 
     @Published var profiles: [Profile] = [.standard] { didSet { profilesChanged() } }
-    @Published var activeProfileID = Profile.standard.id { didSet { profilesChanged(); rememberProfileOfDrive() } }
+    /// The profile of the open media; `Profile.plainCopy` when none is open or when it has none.
+    @Published var activeProfileID = Profile.plainCopy.id { didSet { profilesChanged() } }
+    /// The media whose first opening asks which profile it should get.
+    @Published var profileQuestion: ProfileQuestion?
+    /// Changes when a drive's profile is chosen: what is drawn for it follows.
+    @Published private(set) var driveProfileRevision = 0
     private var loadingProfiles = false
     private var afterFirstScan: (() -> Void)?
 
-    var activeProfile: Profile { profiles.first { $0.id == activeProfileID } ?? profiles.first ?? .standard }
+    var activeProfile: Profile {
+        guard source != nil else { return .plainCopy }
+        return profiles.first { $0.id == activeProfileID } ?? .plainCopy
+    }
+
+    /// The profile chosen for a drive or folder; nil when it was never chosen.
+    func chosenProfile(for url: URL) -> Profile? {
+        rememberedProfile(AppModel.remembered("driveProfiles")[profileKey(for: url)])
+    }
+
+    func profile(for url: URL) -> Profile { chosenProfile(for: url) ?? .plainCopy }
+
+    private func rememberedProfile(_ text: String?) -> Profile? {
+        guard let text, let id = UUID(uuidString: text) else { return nil }
+        if id == Profile.plainCopyID { return .plainCopy }
+        return profiles.first { $0.id == id }
+    }
+
+    /// What tells a drive or folder from another for its profile: its volume, else its path.
+    func profileKey(for url: URL) -> String {
+        let path = url.standardizedFileURL.path
+        if let volume = volumes.first(where: {
+            let base = $0.url.standardizedFileURL.path
+            return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+        }) {
+            return AppModel.driveKey(volume.url)
+        }
+        return path
+    }
+
+    /// Remembers the profile of a drive or folder, and gives it to the media when it is the open one.
+    /// Refused while albums are being sent there: the copy at hand follows the profile it started with.
+    @discardableResult
+    func chooseProfile(_ profile: Profile, for url: URL) -> Bool {
+        guard !transfer.engages(url) else { message = driveLockedMessage; return false }
+        AppModel.remember(profile.id.uuidString, for: profileKey(for: url), in: "driveProfiles")
+        driveProfileRevision &+= 1
+        if let source, profileKey(for: source) == profileKey(for: url) { activeProfileID = profile.id }
+        return true
+    }
 
     private func loadProfiles() {
         loadingProfiles = true
@@ -483,18 +533,16 @@ final class AppModel: ObservableObject {
            let saved = try? JSONDecoder().decode([Profile].self, from: data), !saved.isEmpty {
             profiles = saved
         }
-        if let text = defaults.string(forKey: "activeProfile"), let id = UUID(uuidString: text), profiles.contains(where: { $0.id == id }) {
-            activeProfileID = id
-        } else {
-            activeProfileID = profiles[0].id
-        }
+        // The profile belongs to the media: with nothing open, the application works on plain copies.
+        activeProfileID = Profile.plainCopy.id
     }
 
-    /// Saves the profiles, puts the active one in force and judges the albums again with its limits.
+    /// Saves the profiles, puts the profile of the open media in force and judges its albums again.
     private func profilesChanged() {
         guard !loadingProfiles else { return }
         if let data = try? JSONEncoder().encode(profiles) { UserDefaults.standard.set(data, forKey: "profiles") }
-        UserDefaults.standard.set(activeProfileID.uuidString, forKey: "activeProfile")
+        // A changed profile changes what the drives get: the list of destinations is made again.
+        driveProfileRevision &+= 1
         guard Profile.current != activeProfile.sanitized else { return }
         Profile.current = activeProfile
         albums = SameTitle.marked(albums.map { album in
@@ -543,7 +591,7 @@ final class AppModel: ObservableObject {
     /// Where albums can be sent: the open drive or folder first, then the other drives plugged in. Never a
     /// place of the collection. A disk that was never given a music folder is left out until it is opened once.
     var destinations: [TransferDestination] {
-        let key = ([source?.path ?? "", activeProfileID.uuidString, "\(profiles.count)", "\(library.sources.count)"] + volumes.map(\.url.path)).joined(separator: "\u{1}")
+        let key = ([source?.path ?? "", activeProfileID.uuidString, "\(driveProfileRevision)", "\(profiles.count)", "\(library.sources.count)"] + volumes.map(\.url.path)).joined(separator: "\u{1}")
         if key == destinationsKey { return destinationsMemo }
         var list: [TransferDestination] = []
         if let source {
@@ -560,7 +608,8 @@ final class AppModel: ObservableObject {
             }
             if folder == nil, volume.kind != .external { folder = volume.url }
             guard let folder else { continue }
-            let profile = AppModel.remembered("driveProfiles")[drive].flatMap { UUID(uuidString: $0) }.flatMap { id in profiles.first { $0.id == id } } ?? activeProfile
+            // A drive that was never given a profile is copied as it is, until one is chosen for it.
+            let profile = rememberedProfile(AppModel.remembered("driveProfiles")[drive]) ?? .plainCopy
             list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon))
         }
         destinationsKey = key
@@ -578,12 +627,6 @@ final class AppModel: ObservableObject {
     var musicFolderOfOpenDrive: String {
         guard let volume = openVolume, let source else { return "" }
         return String(source.standardizedFileURL.path.dropFirst(volume.url.standardizedFileURL.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    }
-
-    /// The profile chosen while a drive is open is the one that drive gets back next time.
-    private func rememberProfileOfDrive() {
-        guard !loadingProfiles, let volume = openVolume else { return }
-        AppModel.remember(activeProfileID.uuidString, for: AppModel.driveKey(volume.url), in: "driveProfiles")
     }
 
     /// Opens a drive on its music folder: the one remembered, the whole drive for a card or a stick,
@@ -953,10 +996,14 @@ final class AppModel: ObservableObject {
         library.activeID = nil
         source = url
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
-        // A drive gets back the profile it was last prepared with.
-        if let volume = openVolume, let text = AppModel.remembered("driveProfiles")[AppModel.driveKey(volume.url)],
-           let id = UUID(uuidString: text), profiles.contains(where: { $0.id == id }) {
-            activeProfileID = id
+        // A drive gets back the profile it was last given. The first time it is opened, it is asked once;
+        // until it is answered, the drive is copied as it is.
+        profileQuestion = nil
+        if let known = chosenProfile(for: url) {
+            activeProfileID = known.id
+        } else {
+            activeProfileID = Profile.plainCopy.id
+            profileQuestion = ProfileQuestion(folder: url)
         }
         rescan()
     }
@@ -1432,7 +1479,7 @@ final class AppModel: ObservableObject {
     // MARK: Cleaning and ejecting
 
     func clean() {
-        guard let source else { return }
+        guard let source, activeProfile.removesJunk else { return }
         // A cover.jpg is still needed where tracks lack their embedded cover.
         let keepImages = Set(albums.filter { $0.has(.coverMissing) || $0.has(.coverPartial) }.map(\.folder))
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
@@ -1485,6 +1532,8 @@ final class AppModel: ObservableObject {
         // What macOS leaves behind (._*, .DS_Store) is offered to go first: some car players try to play those files.
         // Only in the music folder of the drive that is shown, and only once it is said and agreed to.
         guard isOpen, let source else { unmount(url); return }
+        // A profile that removes nothing leaves the drive as it is when it is ejected.
+        guard activeProfile.removesJunk else { unmount(url); return }
         // The music folder must really be on that drive: one replaced by a link would lead elsewhere.
         let inside = source.resolvingSymlinksInPath().standardizedFileURL.path, root = url.resolvingSymlinksInPath().standardizedFileURL.path
         guard !Scanner.isLink(source), inside == root || inside.hasPrefix(root.hasSuffix("/") ? root : root + "/") else { unmount(url); return }

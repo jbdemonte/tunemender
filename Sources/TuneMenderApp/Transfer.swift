@@ -197,8 +197,9 @@ extension AppModel {
             if wasActive { self.toast(L("Added to the queue"), fresh.count == 1 ? fresh[0].title : counted(fresh.count, "album", "albums"), kind: .info) }
             self.runTransfer()
         }
-        // Nothing is looked for online for a copy between drives.
-        let incomplete = completeOnline && origin == nil ? fresh.filter { !library.onlineNeeds($0).isEmpty } : []
+        // Nothing is looked for online for a copy between drives, nor for a profile that writes neither tags nor covers.
+        let writesOnline = place.profile.completesTags || place.profile.embedsCovers
+        let incomplete = completeOnline && origin == nil && writesOnline ? fresh.filter { !library.onlineNeeds($0).isEmpty } : []
         if incomplete.isEmpty || UserDefaults.standard.bool(forKey: "completeOnlineAccepted") { start(); return }
         confirmation = Confirmation(
             title: L("Complete online before sending"),
@@ -308,8 +309,12 @@ extension AppModel {
                 let fromCollection = route.origin == nil
                 var album = fromCollection ? (self.library.album(asked.id) ?? asked) : asked
                 queue.show(album)
-                // What the album lacks is looked for online first; it goes into the copy only.
-                if fromCollection, self.completeOnline, misses < 2 {
+                // What the destination holds: known for the open drive, read once for another.
+                let isOpen = self.source?.standardizedFileURL.path == root.standardizedFileURL.path
+                // What the album lacks is looked for online first; it goes into the copy only, for a profile
+                // that writes tags or covers.
+                let sendProfile = isOpen ? self.activeProfile : place.profile
+                if fromCollection, self.completeOnline, sendProfile.completesTags || sendProfile.embedsCovers, misses < 2 {
                     let needs = self.library.onlineNeeds(album)
                     if !needs.isEmpty {
                         queue.stage = L("Searching online…")
@@ -330,8 +335,6 @@ extension AppModel {
                     }
                 }
                 if flag.isCancelled { break }
-                // What the destination holds: known for the open drive, read once for another.
-                let isOpen = self.source?.standardizedFileURL.path == root.standardizedFileURL.path
                 var there: Held
                 if isOpen { there = AppModel.held(self.albums) } else if let known = held[place.id] { there = known } else {
                     queue.stage = L("Reading “%@”…", "\(place.label)")
@@ -383,10 +386,19 @@ extension AppModel {
                     queue.adjust(expected: plan.items.count, planned: 0)
                     continue
                 }
-                let summary = SendCompletion.summary(album, known: known)
-                if !summary.gains.isEmpty { gains.append("\(album.title) — " + L("Completed: ") + summary.gains.joined(separator: ", ")) }
-                if !summary.lacks.isEmpty { gains.append("\(album.title) — " + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
-                folders[place.id, default: []].formUnion(plan.items.map { $0.destinationFolder.lastPathComponent.lowercased() })
+                // A plain copy writes neither tags nor covers: there is nothing completed to report.
+                if sendProfile.completesTags || sendProfile.embedsCovers {
+                    let summary = SendCompletion.summary(album, known: known)
+                    if !summary.gains.isEmpty { gains.append("\(album.title) — " + L("Completed: ") + summary.gains.joined(separator: ", ")) }
+                    if !summary.lacks.isEmpty { gains.append("\(album.title) — " + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
+                }
+                // The album's folder, which may sit above the disc folders a plain copy keeps.
+                let folderBase = root.standardizedFileURL.path.hasSuffix("/") ? root.standardizedFileURL.path : root.standardizedFileURL.path + "/"
+                folders[place.id, default: []].formUnion(plan.items.map { item in
+                    let path = item.destinationFolder.standardizedFileURL.path
+                    let relative = path.hasPrefix(folderBase) ? String(path.dropFirst(folderBase.count)) : item.destinationFolder.lastPathComponent
+                    return (relative.split(separator: "/").first.map(String.init) ?? relative).lowercased()
+                })
 
                 // The importer goes folder by folder: the card follows the same order.
                 let ordered = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value)
@@ -396,7 +408,8 @@ extension AppModel {
                     Task { @MainActor in
                         queue.step(done: base + done)
                         guard let item else { return }
-                        queue.stage = item.needsConversion ? L("Tags and cover added") : L("Copy, tags and cover")
+                        queue.stage = item.needsConversion ? L("Tags and cover added")
+                            : (sendProfile.completesTags || sendProfile.embedsCovers ? L("Copy, tags and cover") : L("Copy"))
                         queue.conversion = item.needsConversion ? AppModel.conversionLabel(item.source) : ""
                         queue.detail = item.destinationName
                     }

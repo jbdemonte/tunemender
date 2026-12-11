@@ -88,20 +88,29 @@ public enum Fixer {
 
     /// `name`: the album name to write, for an album that shares its title with another.
     public static func plan(for album: Album, chosen: Data? = nil, name: String? = nil) throws -> CoverPlan {
-        let target = try coverSource(for: album, chosen: chosen).map(CoverNormalizer.normalize)
-        let targetHash = target.map(ImageInspector.sha256)
         let profile = Profile.current
+        var target: Data?
+        // A profile that does not embed covers leaves them alone; one that does not resize them takes them as they are.
+        if profile.embedsCovers, let source = coverSource(for: album, chosen: chosen) {
+            target = source
+            if profile.resizesCovers { target = try CoverNormalizer.normalize(source) }
+        }
+        let targetHash = target.map(ImageInspector.sha256)
         let toWrite = target == nil ? [] : album.tracks.filter { track in
             track.cue == nil && track.kind.isWritable && profile.reads(track.kind)
                 && !(track.pictures.count == 1 && track.pictures[0].hash == targetHash && track.pictures[0].isFrontCover)
         }
         var plan = CoverPlan(album: album, target: target, tracksToWrite: toWrite,
-                             tracksToConvert: album.tracks.filter { $0.cue == nil && $0.kind != .retro && !profile.reads($0.kind) })
-        plan.renumbering = Numbering.fixes(for: album).filter {
-            $0.track.cue == nil && $0.track.kind != .retro && $0.track.kind != .other
-                && ($0.track.kind.isWritable || !profile.reads($0.track.kind))
+                             tracksToConvert: profile.convertsFormats
+                                ? album.tracks.filter { $0.cue == nil && $0.kind != .retro && !profile.reads($0.kind) }
+                                : [])
+        if profile.renamesFiles {
+            plan.renumbering = Numbering.fixes(for: album).filter {
+                $0.track.cue == nil && $0.track.kind != .retro && $0.track.kind != .other
+                    && ($0.track.kind.isWritable || !profile.reads($0.track.kind))
+            }
         }
-        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+        if profile.completesTags, let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             plan.albumName = name
             plan.tracksToName = album.tracks.filter {
                 $0.cue == nil && $0.kind != .retro && $0.kind != .other && $0.album != name
@@ -252,7 +261,7 @@ public enum Fixer {
         guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
         // Going down to ID3v2.3 drops the frames that version lacks: only the usual tags are then compared.
-        let downgraded = Profile.current.id3v23 && file.id3v2Version > 3
+        let downgraded = Profile.current.completesTags && Profile.current.id3v23 && file.id3v2Version > 3
         let length = file.lengthMilliseconds, rate = file.sampleRate
         let oldPictures = file.pictures()
         for (raw, ref) in zip(oldPictures, track.pictures) where ImageInspector.sha256(raw.data) == ref.hash {

@@ -71,7 +71,7 @@ public enum TagEditor {
         guard let file = TagFile(url: track.url, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
         // Going down to ID3v2.3 drops the frames that version lacks: only the usual tags are then compared.
-        let downgraded = Profile.current.id3v23 && file.id3v2Version > 3
+        let downgraded = Profile.current.completesTags && Profile.current.id3v23 && file.id3v2Version > 3
         let pictureHashes = file.pictures().map { ImageInspector.sha256($0.data) }
         let length = file.lengthMilliseconds
         try backup.record(file: track.url, action: "tags", oldTags: before, oldPictureHashes: pictureHashes)

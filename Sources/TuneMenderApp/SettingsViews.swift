@@ -9,6 +9,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     /// The key under which the section shown is remembered; set it before opening the window to land on one.
     static let key = "settingsPane"
+    /// The profile the Player pane edits; set it before opening the window to land on one.
+    static let profileKey = "settingsProfile"
 
     var title: String {
         switch self {
@@ -155,12 +157,22 @@ func note(_ text: String) -> some View {
         .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8)
 }
 
-/// The profile in use and its settings. Choosing a profile here is choosing the one used everywhere.
+/// The profiles and what they do. Choosing one here edits it: each drive has its own, chosen from its tile.
 struct CarSettings: View {
     @EnvironmentObject var model: AppModel
     @State private var confirmRemoval = false
+    @AppStorage(SettingsPane.profileKey) private var settingsProfile = ""
 
-    private var index: Int { model.profiles.firstIndex { $0.id == model.activeProfileID } ?? 0 }
+    /// The profile this pane changes: the one asked for, else the open media's, else the first.
+    private var selectedID: UUID {
+        if let id = UUID(uuidString: settingsProfile), model.profiles.contains(where: { $0.id == id }) { return id }
+        if model.profiles.contains(where: { $0.id == model.activeProfileID }) { return model.activeProfileID }
+        return model.profiles.first?.id ?? Profile.plainCopy.id
+    }
+    private var index: Int { model.profiles.firstIndex { $0.id == selectedID } ?? 0 }
+    private var selection: Binding<UUID> {
+        Binding(get: { selectedID }, set: { settingsProfile = $0.uuidString })
+    }
 
     /// The usual values, plus the current one when it is not among them.
     private func choices(_ usual: [Int], with current: Int) -> [Int] { Array(Set(usual + [current])).sorted() }
@@ -171,11 +183,19 @@ struct CarSettings: View {
                 set: { on in if on { model.profiles[index].reads.insert(kind) } else { model.profiles[index].reads.remove(kind) } })
     }
 
+    /// A switch and the line that says what it does.
+    private func explained(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     var body: some View {
         let profile = $model.profiles[index]
         Form {
             Section {
-                Picker(L("Profile in use"), selection: $model.activeProfileID) {
+                Picker(L("Profile to edit"), selection: selection) {
                     ForEach(model.profiles) { Text($0.name).tag($0.id) }
                 }
                 TextField(L("Name"), text: profile.name)
@@ -183,13 +203,19 @@ struct CarSettings: View {
                     PopMenu(items: Profile.Preset.allCases.map { preset in
                         PopItem(title: L("%1$@ — %2$@", preset.title, preset.summary), icon: "hifispeaker.fill") {
                             model.addProfile(preset: preset)
-                            model.activeProfileID = model.profiles.last!.id
+                            settingsProfile = model.profiles.last!.id.uuidString
                         }
-                    } + [PopItem(title: L("Custom"), icon: "slider.horizontal.3", dividerBefore: true) { model.addProfile(); model.activeProfileID = model.profiles.last!.id }]) {
+                    } + [PopItem(title: L("Custom"), icon: "slider.horizontal.3", dividerBefore: true) {
+                        model.addProfile()
+                        settingsProfile = model.profiles.last!.id.uuidString
+                    }]) {
                         Label(L("New"), systemImage: "plus")
                     }
                     .fixedSize()
-                    Button { model.addProfile(copying: model.profiles[index]); model.activeProfileID = model.profiles.last!.id } label: {
+                    Button {
+                        model.addProfile(copying: model.profiles[index])
+                        settingsProfile = model.profiles.last!.id.uuidString
+                    } label: {
                         Label(L("Duplicate"), systemImage: "plus.square.on.square")
                     }
                     Spacer()
@@ -198,62 +224,96 @@ struct CarSettings: View {
                         .disabled(model.profiles.count < 2)
                 }
             } header: { Text(L("Profile")) } footer: {
-                note(L("A profile describes one player: a car stereo, a portable player. The one chosen here applies to the whole application, and each drive gets back the profile it was last prepared with."))
+                note(L("Choose the profile to change here. Each drive keeps its own, chosen with the gear on its tile."))
             }
             Section {
-                Toggle("MP3", isOn: .constant(true)).disabled(true)
-                ForEach([AudioKind.flac, .m4a, .ogg], id: \.self) { kind in Toggle(kind.label, isOn: reads(kind)) }
-            } header: { Text(L("Formats the player reads")) } footer: {
-                note(L("What the player does not read is converted to MP3 on its way to the drive, and pointed out when it is already there. If you do not know, keep MP3 alone: it plays everywhere."))
-            }
-            Section {
-                Picker(L("Maximum size"), selection: profile.coverMaxSide) {
-                    ForEach(choices([500, 600, 800, 1000, 1200, 1500], with: profile.wrappedValue.coverMaxSide), id: \.self) {
-                        Text(L("%1$@ × %2$@ px", "\($0)", "\($0)")).tag($0)
+                Toggle(isOn: profile.convertsFormats) {
+                    explained(L("Convert the formats the player does not read"),
+                              L("Unread formats become MP3 on the way to the drive, and are pointed out there."))
+                }
+                Group {
+                    Toggle("MP3", isOn: .constant(true)).disabled(true)
+                    ForEach([AudioKind.flac, .m4a, .ogg], id: \.self) { kind in Toggle(kind.label, isOn: reads(kind)) }
+                    Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
+                        ForEach(Compressor.Quality.allCases, id: \.self) { Text($0.label + " · " + L("%@ kbit/s", "\($0.kbps)")).tag($0) }
                     }
                 }
-                Toggle(L("Also normalize covers that are already displayed"), isOn: profile.normalizeAllCovers)
-            } header: { Text(L("Covers")) } footer: {
-                note(L("“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format."))
-            }
-            Section {
-                Toggle(L("Tell apart the albums of the same title"), isOn: profile.distinctTitles)
-            } header: { Text(L("Albums")) } footer: {
-                note(L("Some cars play two albums of the same title as one, tracks mixed. With this on, such albums are pointed out on the drive and “Fix” gives each a name of its own, such as “Greatest Hits (Queen)”. Your collection is not changed."))
-            }
-            Section {
-                Picker(L("Quality of the MP3s produced"), selection: profile.audioQuality) {
-                    ForEach(Compressor.Quality.allCases, id: \.self) { Text($0.label + " · " + L("%@ kbit/s", "\($0.kbps)")).tag($0) }
-                }
-                Toggle(L("Write the tags of MP3s in ID3v2.3"), isOn: profile.id3v23)
-            } header: { Text(L("Conversion to MP3")) } footer: {
-                note(L("ID3v2.3 is the version of tags the most players read: turn it on if titles or covers do not show on yours."))
-            }
-            // A section like the others: folded away under a disclosure triangle, its rows were cramped.
-            Section {
-                Picker(L("Maximum weight of a cover"), selection: profile.coverMaxKilobytes) {
-                    ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
-                        Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
-                    }
-                }
+                .disabled(!profile.wrappedValue.convertsFormats)
                 // Only from a bitrate above the one produced: at or below it, encoding again gains nothing.
                 let above = [128, 192, 256, 320].filter { $0 > profile.wrappedValue.audioQuality.kbps }
-                Toggle(L("Re-encode large MP3s"), isOn: profile.shrinkMP3).disabled(above.isEmpty)
-                if profile.wrappedValue.shrinkMP3, !above.isEmpty {
+                Toggle(isOn: profile.shrinkMP3) {
+                    explained(L("Re-encode large MP3s"),
+                              L("MP3s above the bitrate chosen are made lighter, which can cost a little sound quality."))
+                }
+                .disabled(above.isEmpty)
+                if !above.isEmpty {
                     Picker(L("From"), selection: profile.mp3ThresholdKbps) {
                         ForEach(choices(above, with: profile.wrappedValue.mp3ThresholdKbps), id: \.self) {
                             Text(L("%@ kbit/s", "\($0)")).tag($0)
                         }
                     }
+                    .disabled(!profile.wrappedValue.shrinkMP3)
                 }
-            } header: { Text(L("Advanced options")) } footer: {
-                note(L("Off by default. It makes MP3s above the bitrate chosen about 40 % lighter by compressing them a second time, which can cost a little sound quality. Worth it on a small drive only."))
+            } header: { Text(L("Formats")) } footer: {
+                note(L("The formats ticked here are the ones the player reads; the others become MP3. If you do not know, keep MP3 alone: it plays everywhere."))
+            }
+            Section {
+                Toggle(isOn: profile.resizesCovers) {
+                    explained(L("Limit the size and weight of covers"),
+                              L("Covers above the limits are pointed out, then made smaller when fixed or sent."))
+                }
+                Toggle(isOn: profile.embedsCovers) {
+                    explained(L("Put the cover inside every file"),
+                              L("The album's cover goes into each track; a missing or differing cover is pointed out."))
+                }
+                Group {
+                    Picker(L("Maximum size"), selection: profile.coverMaxSide) {
+                        ForEach(choices([500, 600, 800, 1000, 1200, 1500], with: profile.wrappedValue.coverMaxSide), id: \.self) {
+                            Text(L("%1$@ × %2$@ px", "\($0)", "\($0)")).tag($0)
+                        }
+                    }
+                    Picker(L("Maximum weight of a cover"), selection: profile.coverMaxKilobytes) {
+                        ForEach(choices([0, 100, 200, 300, 500, 1000], with: profile.wrappedValue.coverMaxKilobytes), id: \.self) {
+                            Text($0 == 0 ? L("No limit") : L("%@ KB", "\($0)")).tag($0)
+                        }
+                    }
+                    Toggle(L("Also normalize covers that are already displayed"), isOn: profile.normalizeAllCovers)
+                }
+                .disabled(!profile.wrappedValue.resizesCovers)
+            } header: { Text(L("Covers")) } footer: {
+                note(L("“Fix” shrinks covers that are larger or heavier. With normalization, “Fix all” also rewrites those already displayed, in the safest format."))
+            }
+            Section {
+                Toggle(isOn: profile.completesTags) {
+                    explained(L("Complete and standardize the tags"),
+                              L("Missing titles and artists are filled in, album names made consistent, and tags written when sent."))
+                }
+                Toggle(isOn: profile.renamesFiles) {
+                    explained(L("Rename folders and files"),
+                              L("Albums are sent in folders named after them, their files numbered “01 - Title.mp3”."))
+                }
+                Toggle(isOn: profile.removesJunk) {
+                    explained(L("Remove unwanted files"),
+                              L("Hidden macOS files and files that are not music are pointed out, and can be deleted from the drive."))
+                }
+                Group {
+                    Toggle(L("Write the tags of MP3s in ID3v2.3"), isOn: profile.id3v23)
+                    Toggle(L("Tell apart the albums of the same title"), isOn: profile.distinctTitles)
+                }
+                .disabled(!profile.wrappedValue.completesTags)
+            } header: { Text(L("Tags and files")) } footer: {
+                note(L("ID3v2.3 is the version of tags the most players read: turn it on if titles or covers do not show on yours."))
+                note(L("Some cars play two albums of the same title as one, tracks mixed. With “Tell apart” on, such albums are pointed out on the drive and “Fix” gives each a name of its own, such as “Greatest Hits (Queen)”. Your collection is not changed."))
             }
         }
         .confirmationDialog(L("Delete the profile “%@”?", "\(model.profiles[index].name)"), isPresented: $confirmRemoval) {
-            Button(L("Delete"), role: .destructive) { model.removeProfile(model.activeProfileID) }
+            Button(L("Delete"), role: .destructive) {
+                let removed = selectedID
+                model.removeProfile(removed)
+                settingsProfile = (model.profiles.first?.id ?? Profile.plainCopy.id).uuidString
+            }
             Button(L("Cancel"), role: .cancel) {}
-        } message: { Text(L("Another profile becomes the one in use.")) }
+        } message: { Text(L("The profile leaves the list. A drive that used it is copied as it is, until another is chosen.")) }
     }
 }
 
