@@ -146,14 +146,45 @@ public enum PadRole: String, CaseIterable, Sendable {
     case play, cue, sync, pad, loop, transport, record, toggle, navigation
 }
 
+/// What a knob is for. A role name is read by its own family only.
+public enum KnobRole: String, CaseIterable, Sendable {
+    case `default`
+    case gain, eq_high, eq_mid, eq_low, filter, master, cue_mix, cue_level
+}
+
+/// What a fader is for.
+public enum FaderRole: String, CaseIterable, Sendable {
+    case `default`
+    case tempo, channel, cross
+}
+
+/// What a level meter is for.
+public enum MeterRole: String, CaseIterable, Sendable {
+    case `default`
+    case channel, master
+}
+
+/// Every role name a file may write under `controls.roles`. A name no family knows is a warning.
+public enum ControlRoleNames {
+    public static let known: Set<String> = {
+        var names = Set(PadRole.allCases.map(\.rawValue))
+        names.formUnion(KnobRole.allCases.map(\.rawValue))
+        names.formUnion(FaderRole.allCases.map(\.rawValue))
+        names.formUnion(MeterRole.allCases.map(\.rawValue))
+        return names
+    }()
+
+    public static func isKnown(_ name: String) -> Bool { known.contains(name) }
+}
+
 /// The parts of the booth a skin may dress differently. `deck_a` and `deck_b` override `deck`.
 public enum BoothZone: String, CaseIterable, Sendable {
     case deck, deck_a, deck_b, mixer, waveform, library, toolbar, transition
 }
 
-/// The families of controls a skin may style. Later lots add knob, fader, platter and the rest.
+/// The families of controls a skin may style.
 public enum ControlFamily: String, CaseIterable, Sendable {
-    case button
+    case button, knob, fader, platter, meter
 }
 
 public enum SurfaceRole: String, CaseIterable, Sendable { case panel, screen }
@@ -162,6 +193,28 @@ public enum SurfaceShadow: String, CaseIterable, Sendable { case none, soft, har
 public enum SurfaceTexture: String, CaseIterable, Sendable { case none, grain, brushed, carbon, grid, scanlines }
 public enum ButtonShape: String, CaseIterable, Sendable { case rounded, rectangle, capsule, chamfered, circle }
 public enum ButtonIndicator: String, CaseIterable, Sendable { case none, dot, stripe, corner }
+public enum KnobIndicator: String, CaseIterable, Sendable { case line, dot, arc }
+public enum FaderCapShape: String, CaseIterable, Sendable { case rounded, rectangle, chamfered }
+public enum FaderCapMark: String, CaseIterable, Sendable { case none, line, double }
+public enum PlatterMarker: String, CaseIterable, Sendable { case line, dot, triangle }
+public enum PlatterCenter: String, CaseIterable, Sendable { case artwork, label, plain }
+public enum MeterStyle: String, CaseIterable, Sendable { case led, segmented, continuous, analog }
+
+/// The state a button shows, chosen by priority: disabled, then pressed, then active, then hover.
+public enum ButtonDrawnState: String, CaseIterable, Sendable {
+    case normal, hover, active, pressed, disabled
+}
+
+public enum ButtonStateOrder {
+    /// The one place the priority of a button's states is decided: disabled > pressed > active > hover > normal.
+    public static func drawn(lit: Bool, pressed: Bool, hovered: Bool, enabled: Bool) -> ButtonDrawnState {
+        if !enabled { return .disabled }
+        if pressed { return .pressed }
+        if lit { return .active }
+        if hovered { return .hover }
+        return .normal
+    }
+}
 
 private func mergeV2<T: Equatable & Sendable>(_ child: SkinValue<T>?, _ parent: T?) -> T? {
     guard let child else { return parent }
@@ -301,9 +354,7 @@ public struct ControlStates: Equatable, Sendable {
 
     public var undrawnKeys: [String] {
         var names: [String] = []
-        if pressed != nil, pressed?.isReset != true { names.append("pressed") }
-        if hover != nil, hover?.isReset != true { names.append("hover") }
-        if disabled != nil, disabled?.isReset != true { names.append("disabled") }
+        // Pressed, hover and disabled are drawn by this version; only focused waits for a later one.
         if focused != nil, focused?.isReset != true { names.append("focused") }
         return names
     }
@@ -373,8 +424,10 @@ public struct SurfaceStyle: Equatable, Sendable {
     }
 }
 
-/// A control style, as a file writes it.
+/// A control style, as a file writes it. The style of a family reads the fields of that family;
+/// a role object is shared by every family, and each family reads the fields it knows.
 public struct ControlStyle: Equatable, Sendable {
+    // Buttons.
     public var style: SkinValue<SkinFile.ButtonStyle>?
     public var shape: SkinValue<ButtonShape>?
     public var chamfer: SkinValue<Double>?
@@ -384,15 +437,100 @@ public struct ControlStyle: Equatable, Sendable {
     public var indicatorColor: SkinValue<SkinPaint>?
     public var iconScale: SkinValue<Double>?
     public var states: SkinValue<ControlStates>?
+    // Knobs.
+    public var knobStyle: SkinValue<SkinFile.KnobStyle>?
+    public var ticks: SkinValue<Double>?
+    public var tickLength: SkinValue<Double>?
+    public var tickColor: SkinValue<SkinPaint>?
+    public var knobIndicator: SkinValue<KnobIndicator>?
+    public var markColor: SkinValue<SkinPaint>?
+    public var markWidth: SkinValue<Double>?
+    public var bodyFill: SkinValue<SkinFill>?
+    public var arcWidth: SkinValue<Double>?
+    public var centerMark: SkinValue<Bool>?
+    // Faders. `trackColor`, `valueColor` and `centerMark` are shared with knobs: a family reads
+    // only the fields of its own JSON object, and a role carries both readings.
+    public var faderStyle: SkinValue<SkinFile.FaderStyle>?
+    public var capShape: SkinValue<FaderCapShape>?
+    public var capFill: SkinValue<SkinFill>?
+    public var capMark: SkinValue<FaderCapMark>?
+    public var trackWidth: SkinValue<Double>?
+    public var faderSegments: SkinValue<Double>?
+    public var segmentGap: SkinValue<Double>?
+    // Platters.
+    public var platterStyle: SkinValue<SkinFile.PlatterStyle>?
+    public var rimWidth: SkinValue<Double>?
+    public var rimFill: SkinValue<SkinFill>?
+    public var rimTicks: SkinValue<Double>?
+    public var discFill: SkinValue<SkinFill>?
+    public var grooveColor: SkinValue<SkinPaint>?
+    public var grooveCount: SkinValue<Double>?
+    public var marker: SkinValue<PlatterMarker>?
+    public var markerColor: SkinValue<SkinPaint>?
+    public var markerSize: SkinValue<Double>?
+    public var center: SkinValue<PlatterCenter>?
+    public var centerFraction: SkinValue<Double>?
+    // Meters.
+    public var meterStyle: SkinValue<MeterStyle>?
+    public var meterSegments: SkinValue<Double>?
+    public var lowColor: SkinValue<SkinPaint>?
+    public var midColor: SkinValue<SkinPaint>?
+    public var highColor: SkinValue<SkinPaint>?
+    public var offColor: SkinValue<SkinPaint>?
+    public var peakHold: SkinValue<Bool>?
+    public var peakColor: SkinValue<SkinPaint>?
+    public var needleColor: SkinValue<SkinPaint>?
+    public var needleWidth: SkinValue<Double>?
+    // Shared by knobs and faders.
+    public var trackColor: SkinValue<SkinPaint>?
+    public var valueColor: SkinValue<SkinPaint>?
 
     public init(style: SkinValue<SkinFile.ButtonStyle>? = nil, shape: SkinValue<ButtonShape>? = nil,
                 chamfer: SkinValue<Double>? = nil, corner: SkinValue<Double>? = nil,
                 borderWidth: SkinValue<Double>? = nil, indicator: SkinValue<ButtonIndicator>? = nil,
                 indicatorColor: SkinValue<SkinPaint>? = nil, iconScale: SkinValue<Double>? = nil,
-                states: SkinValue<ControlStates>? = nil) {
+                states: SkinValue<ControlStates>? = nil,
+                knobStyle: SkinValue<SkinFile.KnobStyle>? = nil, ticks: SkinValue<Double>? = nil,
+                tickLength: SkinValue<Double>? = nil, tickColor: SkinValue<SkinPaint>? = nil,
+                knobIndicator: SkinValue<KnobIndicator>? = nil, markColor: SkinValue<SkinPaint>? = nil,
+                markWidth: SkinValue<Double>? = nil, bodyFill: SkinValue<SkinFill>? = nil,
+                trackColor: SkinValue<SkinPaint>? = nil, valueColor: SkinValue<SkinPaint>? = nil,
+                arcWidth: SkinValue<Double>? = nil, centerMark: SkinValue<Bool>? = nil,
+                faderStyle: SkinValue<SkinFile.FaderStyle>? = nil,
+                capShape: SkinValue<FaderCapShape>? = nil, capFill: SkinValue<SkinFill>? = nil,
+                capMark: SkinValue<FaderCapMark>? = nil, trackWidth: SkinValue<Double>? = nil,
+                faderSegments: SkinValue<Double>? = nil, segmentGap: SkinValue<Double>? = nil,
+                platterStyle: SkinValue<SkinFile.PlatterStyle>? = nil,
+                rimWidth: SkinValue<Double>? = nil, rimFill: SkinValue<SkinFill>? = nil,
+                rimTicks: SkinValue<Double>? = nil, discFill: SkinValue<SkinFill>? = nil,
+                grooveColor: SkinValue<SkinPaint>? = nil, grooveCount: SkinValue<Double>? = nil,
+                marker: SkinValue<PlatterMarker>? = nil, markerColor: SkinValue<SkinPaint>? = nil,
+                markerSize: SkinValue<Double>? = nil, center: SkinValue<PlatterCenter>? = nil,
+                centerFraction: SkinValue<Double>? = nil,
+                meterStyle: SkinValue<MeterStyle>? = nil, meterSegments: SkinValue<Double>? = nil,
+                lowColor: SkinValue<SkinPaint>? = nil, midColor: SkinValue<SkinPaint>? = nil,
+                highColor: SkinValue<SkinPaint>? = nil, offColor: SkinValue<SkinPaint>? = nil,
+                peakHold: SkinValue<Bool>? = nil, peakColor: SkinValue<SkinPaint>? = nil,
+                needleColor: SkinValue<SkinPaint>? = nil, needleWidth: SkinValue<Double>? = nil) {
         self.style = style; self.shape = shape; self.chamfer = chamfer; self.corner = corner
         self.borderWidth = borderWidth; self.indicator = indicator
         self.indicatorColor = indicatorColor; self.iconScale = iconScale; self.states = states
+        self.knobStyle = knobStyle; self.ticks = ticks; self.tickLength = tickLength
+        self.tickColor = tickColor; self.knobIndicator = knobIndicator
+        self.markColor = markColor; self.markWidth = markWidth; self.bodyFill = bodyFill
+        self.trackColor = trackColor; self.valueColor = valueColor; self.arcWidth = arcWidth
+        self.centerMark = centerMark
+        self.faderStyle = faderStyle; self.capShape = capShape; self.capFill = capFill
+        self.capMark = capMark; self.trackWidth = trackWidth
+        self.faderSegments = faderSegments; self.segmentGap = segmentGap
+        self.platterStyle = platterStyle; self.rimWidth = rimWidth; self.rimFill = rimFill
+        self.rimTicks = rimTicks; self.discFill = discFill; self.grooveColor = grooveColor
+        self.grooveCount = grooveCount; self.marker = marker; self.markerColor = markerColor
+        self.markerSize = markerSize; self.center = center; self.centerFraction = centerFraction
+        self.meterStyle = meterStyle; self.meterSegments = meterSegments
+        self.lowColor = lowColor; self.midColor = midColor; self.highColor = highColor
+        self.offColor = offColor; self.peakHold = peakHold; self.peakColor = peakColor
+        self.needleColor = needleColor; self.needleWidth = needleWidth
     }
 
     public func merged(over other: ControlStyle) -> ControlStyle {
@@ -404,22 +542,75 @@ public struct ControlStyle: Equatable, Sendable {
                      indicator: boxed(mergeV2(indicator, other.indicator?.value)),
                      indicatorColor: boxed(mergeV2(indicatorColor, other.indicatorColor?.value)),
                      iconScale: boxed(mergeV2(iconScale, other.iconScale?.value)),
-                     states: mergeStates(states, boxed(other.states?.value)))
+                     states: mergeStates(states, boxed(other.states?.value)),
+                     knobStyle: boxed(mergeV2(knobStyle, other.knobStyle?.value)),
+                     ticks: boxed(mergeV2(ticks, other.ticks?.value)),
+                     tickLength: boxed(mergeV2(tickLength, other.tickLength?.value)),
+                     tickColor: boxed(mergeV2(tickColor, other.tickColor?.value)),
+                     knobIndicator: boxed(mergeV2(knobIndicator, other.knobIndicator?.value)),
+                     markColor: boxed(mergeV2(markColor, other.markColor?.value)),
+                     markWidth: boxed(mergeV2(markWidth, other.markWidth?.value)),
+                     bodyFill: boxed(mergeV2(bodyFill, other.bodyFill?.value)),
+                     trackColor: boxed(mergeV2(trackColor, other.trackColor?.value)),
+                     valueColor: boxed(mergeV2(valueColor, other.valueColor?.value)),
+                     arcWidth: boxed(mergeV2(arcWidth, other.arcWidth?.value)),
+                     centerMark: boxed(mergeV2(centerMark, other.centerMark?.value)),
+                     faderStyle: boxed(mergeV2(faderStyle, other.faderStyle?.value)),
+                     capShape: boxed(mergeV2(capShape, other.capShape?.value)),
+                     capFill: boxed(mergeV2(capFill, other.capFill?.value)),
+                     capMark: boxed(mergeV2(capMark, other.capMark?.value)),
+                     trackWidth: boxed(mergeV2(trackWidth, other.trackWidth?.value)),
+                     faderSegments: boxed(mergeV2(faderSegments, other.faderSegments?.value)),
+                     segmentGap: boxed(mergeV2(segmentGap, other.segmentGap?.value)),
+                     platterStyle: boxed(mergeV2(platterStyle, other.platterStyle?.value)),
+                     rimWidth: boxed(mergeV2(rimWidth, other.rimWidth?.value)),
+                     rimFill: boxed(mergeV2(rimFill, other.rimFill?.value)),
+                     rimTicks: boxed(mergeV2(rimTicks, other.rimTicks?.value)),
+                     discFill: boxed(mergeV2(discFill, other.discFill?.value)),
+                     grooveColor: boxed(mergeV2(grooveColor, other.grooveColor?.value)),
+                     grooveCount: boxed(mergeV2(grooveCount, other.grooveCount?.value)),
+                     marker: boxed(mergeV2(marker, other.marker?.value)),
+                     markerColor: boxed(mergeV2(markerColor, other.markerColor?.value)),
+                     markerSize: boxed(mergeV2(markerSize, other.markerSize?.value)),
+                     center: boxed(mergeV2(center, other.center?.value)),
+                     centerFraction: boxed(mergeV2(centerFraction, other.centerFraction?.value)),
+                     meterStyle: boxed(mergeV2(meterStyle, other.meterStyle?.value)),
+                     meterSegments: boxed(mergeV2(meterSegments, other.meterSegments?.value)),
+                     lowColor: boxed(mergeV2(lowColor, other.lowColor?.value)),
+                     midColor: boxed(mergeV2(midColor, other.midColor?.value)),
+                     highColor: boxed(mergeV2(highColor, other.highColor?.value)),
+                     offColor: boxed(mergeV2(offColor, other.offColor?.value)),
+                     peakHold: boxed(mergeV2(peakHold, other.peakHold?.value)),
+                     peakColor: boxed(mergeV2(peakColor, other.peakColor?.value)),
+                     needleColor: boxed(mergeV2(needleColor, other.needleColor?.value)),
+                     needleWidth: boxed(mergeV2(needleWidth, other.needleWidth?.value)))
     }
 
     public var isEmpty: Bool {
         style == nil && shape == nil && chamfer == nil && corner == nil && borderWidth == nil
             && indicator == nil && indicatorColor == nil && iconScale == nil && states == nil
+            && knobStyle == nil && ticks == nil && tickLength == nil && tickColor == nil
+            && knobIndicator == nil && markColor == nil && markWidth == nil && bodyFill == nil
+            && trackColor == nil && valueColor == nil && arcWidth == nil && centerMark == nil
+            && faderStyle == nil && capShape == nil && capFill == nil && capMark == nil
+            && trackWidth == nil && faderSegments == nil && segmentGap == nil
+            && platterStyle == nil && rimWidth == nil && rimFill == nil && rimTicks == nil
+            && discFill == nil && grooveColor == nil && grooveCount == nil && marker == nil
+            && markerColor == nil && markerSize == nil && center == nil && centerFraction == nil
+            && meterStyle == nil && meterSegments == nil && lowColor == nil && midColor == nil
+            && highColor == nil && offColor == nil && peakHold == nil && peakColor == nil
+            && needleColor == nil && needleWidth == nil
     }
 }
 
-/// The `controls` object of a file or zone: one slot per family, one per role.
+/// The `controls` object of a file or zone: one slot per family, one per role. Roles are keyed by
+/// their name, since a role is read only by the family it belongs to.
 public struct ControlsStyle: Equatable, Sendable {
     public var families: [ControlFamily: SkinValue<ControlStyle>]
-    public var roles: [PadRole: SkinValue<ControlStyle>]
+    public var roles: [String: SkinValue<ControlStyle>]
 
     public init(families: [ControlFamily: SkinValue<ControlStyle>] = [:],
-                roles: [PadRole: SkinValue<ControlStyle>] = [:]) {
+                roles: [String: SkinValue<ControlStyle>] = [:]) {
         self.families = families; self.roles = roles
     }
 
@@ -486,7 +677,10 @@ public struct SkinStyles: Equatable, Sendable {
         return style
     }
 
-    public func controlStyle(_ family: ControlFamily, role: PadRole = .default, zone: BoothZone? = nil) -> ControlStyle {
+    /// The one cascade of every family: global family → global role → zone family → zone role,
+    /// with `deck` before `deck_a`/`deck_b`.
+    public func controlStyle(_ family: ControlFamily, role: String = "default",
+                             zone: BoothZone? = nil) -> ControlStyle {
         var style = cleaned(controls?.value?.families[family]?.value ?? ControlStyle())
         if let override = controls?.value?.roles[role]?.value {
             style = cleaned(override).merged(over: style)
@@ -501,6 +695,28 @@ public struct SkinStyles: Equatable, Sendable {
             }
         }
         return style
+    }
+
+    /// A button's style, with its typed role.
+    public func controlStyle(_ family: ControlFamily, role: PadRole,
+                             zone: BoothZone? = nil) -> ControlStyle {
+        controlStyle(family, role: role.rawValue, zone: zone)
+    }
+
+    public func knobStyle(_ role: KnobRole = .default, zone: BoothZone? = nil) -> ControlStyle {
+        controlStyle(.knob, role: role.rawValue, zone: zone)
+    }
+
+    public func faderStyle(_ role: FaderRole = .default, zone: BoothZone? = nil) -> ControlStyle {
+        controlStyle(.fader, role: role.rawValue, zone: zone)
+    }
+
+    public func meterStyle(_ role: MeterRole = .default, zone: BoothZone? = nil) -> ControlStyle {
+        controlStyle(.meter, role: role.rawValue, zone: zone)
+    }
+
+    public func platterStyle(zone: BoothZone? = nil) -> ControlStyle {
+        controlStyle(.platter, zone: zone)
     }
 
     public func merged(over other: SkinStyles) -> SkinStyles {
@@ -574,9 +790,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     public enum FontDesign: String, CaseIterable, Sendable { case standard = "default", rounded, monospaced, serif }
     public enum Scheme: String, CaseIterable, Sendable { case dark, light }
     public enum ButtonStyle: String, CaseIterable, Sendable { case raised, flat, outlined, glass, bevel }
-    public enum KnobStyle: String, CaseIterable, Sendable { case dial, flat, ring }
-    public enum FaderStyle: String, CaseIterable, Sendable { case cap, bar }
-    public enum PlatterStyle: String, CaseIterable, Sendable { case record, flat }
+    public enum KnobStyle: String, CaseIterable, Sendable { case dial, flat, ring, vintage, segmented, pointer }
+    public enum FaderStyle: String, CaseIterable, Sendable { case cap, bar, segmented }
+    public enum PlatterStyle: String, CaseIterable, Sendable { case record, flat, jog, mechanical, segmented }
     public enum MixerPlacement: String, CaseIterable, Sendable { case centre, bottom, left, right }
     public enum WavesPlacement: String, CaseIterable, Sendable { case top, bottom, hidden }
     public enum PlatterPlacement: String, CaseIterable, Sendable { case outer, inner, hidden }
@@ -922,26 +1138,49 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         return result
     }
 
+    /// Writes one V1 value into its family's slot, unless the file already says it in V2.
+    private mutating func normalise(_ family: ControlFamily, changed: Bool,
+                                    _ fill: (inout ControlStyle) -> Void) {
+        guard changed, styles.controls?.isNative != true else { return }
+        var controls = styles.controls?.value ?? ControlsStyle()
+        if let existing = controls.families[family] {
+            guard !existing.isNative else { return }
+            var style = existing.value ?? ControlStyle()
+            fill(&style)
+            controls.families[family] = .set(style)
+        } else {
+            var style = ControlStyle()
+            fill(&style)
+            controls.families[family] = .set(style)
+        }
+        styles.controls = .set(controls)
+    }
+
     /// V1 fields become their V2 properties before any merge; the V2 form wins within one file.
     private mutating func normalizeV1() {
         if buttonStyle != nil || buttonCorner != nil {
-            var controls = styles.controls?.value ?? ControlsStyle()
-            if styles.controls?.isNative != true {
-                if let existing = controls.families[.button] {
-                    if !existing.isNative {
-                        var style = existing.value ?? ControlStyle()
-                        if style.style == nil, let value = buttonStyle { style.style = .set(value) }
-                        if style.corner == nil, let value = buttonCorner { style.corner = .set(value) }
-                        controls.families[.button] = .set(style)
-                        styles.controls = .set(controls)
-                    }
-                } else {
-                    var style = ControlStyle()
-                    if let value = buttonStyle { style.style = .set(value) }
-                    if let value = buttonCorner { style.corner = .set(value) }
-                    controls.families[.button] = .set(style)
-                    styles.controls = .set(controls)
-                }
+            let kind = buttonStyle, corner = buttonCorner
+            normalise(.button, changed: true) { style in
+                if style.style == nil, let value = kind { style.style = .set(value) }
+                if style.corner == nil, let value = corner { style.corner = .set(value) }
+            }
+        }
+        if knobStyle != nil {
+            let kind = knobStyle
+            normalise(.knob, changed: true) { style in
+                if style.knobStyle == nil, let value = kind { style.knobStyle = .set(value) }
+            }
+        }
+        if faderStyle != nil {
+            let kind = faderStyle
+            normalise(.fader, changed: true) { style in
+                if style.faderStyle == nil, let value = kind { style.faderStyle = .set(value) }
+            }
+        }
+        if platterStyle != nil {
+            let kind = platterStyle
+            normalise(.platter, changed: true) { style in
+                if style.platterStyle == nil, let value = kind { style.platterStyle = .set(value) }
             }
         }
         if let corner, styles.surfaces?.isNative != true {
@@ -1028,7 +1267,9 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         styles.surfaces = try Self.surfacesSet(raw.surfaces, "surfaces", url)
         styles.controls = try Self.controlsSet(raw.controls, "controls", url, undrawn: &undrawn)
         styles.zones = try Self.zonesSet(raw.zones, "zones", url, undrawn: &undrawn)
-        let names = ["pressed", "hover", "disabled", "focused"].filter { undrawn.contains($0) }
+        // Pressed, hover and disabled are drawn for buttons now. `focused` waits for a later lot,
+        // and a `states` object on a knob, fader, platter or meter is kept but not drawn.
+        let names = ["focused", "states"].filter { undrawn.contains($0) }
         if !names.isEmpty {
             warnings.append(L("Not drawn yet by this version: %@", names.joined(separator: ", ")))
         }
@@ -1064,21 +1305,44 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             return .native
         case .object(let raw):
             var families: [ControlFamily: SkinValue<ControlStyle>] = [:]
-            if let button = raw.button { families[.button] = try controlSlot(button, field + ".button", url, undrawn: &undrawn) }
-            var roles: [PadRole: SkinValue<ControlStyle>] = [:]
+            func family(_ slot: RawSlot<RawControlStyle>?, _ family: ControlFamily) throws {
+                guard let slot else { return }
+                families[family] = try controlSlot(slot, field + "." + family.rawValue, family,
+                                                   url, undrawn: &undrawn)
+            }
+            try family(raw.button, .button)
+            try family(raw.knob, .knob)
+            try family(raw.fader, .fader)
+            try family(raw.platter, .platter)
+            try family(raw.meter, .meter)
+            var roles: [String: SkinValue<ControlStyle>] = [:]
             for key in (raw.roles ?? [:]).keys.sorted() {
-                guard let role = PadRole(rawValue: key) else { continue }
-                roles[role] = try controlSlot(raw.roles![key]!, field + ".roles." + key, url, undrawn: &undrawn)
+                // A name no family knows is a warning; `inspect` names its path.
+                guard ControlRoleNames.isKnown(key) else { continue }
+                roles[key] = try controlSlot(raw.roles![key]!, field + ".roles." + key,
+                                             buttonRole: PadRole(rawValue: key) != nil,
+                                             url, undrawn: &undrawn)
             }
             return .set(ControlsStyle(families: families, roles: roles))
         }
     }
 
-    private static func controlSlot(_ slot: RawSlot<RawControlStyle>, _ field: String, _ url: URL,
+    private static func controlSlot(_ slot: RawSlot<RawControlStyle>, _ field: String,
+                                    _ family: ControlFamily, _ url: URL,
                                     undrawn: inout Set<String>) throws -> SkinValue<ControlStyle> {
         switch slot {
         case .native: return .native
-        case .object(let raw): return .set(try control(raw, field, url, undrawn: &undrawn))
+        case .object(let raw): return .set(try control(raw, field, family, url, undrawn: &undrawn))
+        }
+    }
+
+    private static func controlSlot(_ slot: RawSlot<RawControlStyle>, _ field: String,
+                                    buttonRole: Bool, _ url: URL,
+                                    undrawn: inout Set<String>) throws -> SkinValue<ControlStyle> {
+        switch slot {
+        case .native: return .native
+        case .object(let raw):
+            return .set(try roleControl(raw, field, buttonRole: buttonRole, url, undrawn: &undrawn))
         }
     }
 
@@ -1127,18 +1391,176 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             textureAngle: try numberField(raw.texture_angle, field + ".texture_angle", 0...359, url))
     }
 
-    private static func control(_ raw: RawControlStyle, _ field: String, _ url: URL,
-                                undrawn: inout Set<String>) throws -> ControlStyle {
-        ControlStyle(
-            style: try choiceField(raw.style, field + ".style", ButtonStyle.self, url),
-            shape: try choiceField(raw.shape, field + ".shape", ButtonShape.self, url),
-            chamfer: try numberField(raw.chamfer, field + ".chamfer", 0...12, url),
-            corner: try numberField(raw.corner, field + ".corner", 0...16, url),
-            borderWidth: try numberField(raw.border_width, field + ".border_width", 0...3, url),
-            indicator: try choiceField(raw.indicator, field + ".indicator", ButtonIndicator.self, url),
-            indicatorColor: try paintField(raw.indicator_color, field + ".indicator_color", url),
-            iconScale: try numberField(raw.icon_scale, field + ".icon_scale", 0.85...1.25, url),
-            states: try statesField(raw.states, field + ".states", url, undrawn: &undrawn))
+    /// One family object: only the fields of that family are read, and each is checked against the
+    /// range of that family. `controls.knob.ticks` and `controls.fader.ticks` are not the same field.
+    private static func control(_ raw: RawControlStyle, _ field: String, _ family: ControlFamily,
+                                _ url: URL, undrawn: inout Set<String>) throws -> ControlStyle {
+        var style = ControlStyle()
+        switch family {
+        case .button:
+            style.style = try choiceField(raw.style, field + ".style", ButtonStyle.self, url)
+            style.shape = try choiceField(raw.shape, field + ".shape", ButtonShape.self, url)
+            style.chamfer = try numberField(raw.chamfer, field + ".chamfer", 0...12, url)
+            style.corner = try numberField(raw.corner, field + ".corner", 0...16, url)
+            style.borderWidth = try numberField(raw.border_width, field + ".border_width", 0...3, url)
+            style.indicator = try choiceField(raw.indicator, field + ".indicator", ButtonIndicator.self, url)
+            style.indicatorColor = try paintField(raw.indicator_color, field + ".indicator_color", url)
+            style.iconScale = try numberField(raw.icon_scale, field + ".icon_scale", 0.85...1.25, url)
+            style.states = try statesField(raw.states, field + ".states", url, undrawn: &undrawn)
+        case .knob:
+            style.knobStyle = try choiceField(raw.style, field + ".style", KnobStyle.self, url)
+            style.ticks = try numberField(raw.ticks, field + ".ticks", 0...24, url)
+            style.tickLength = try numberField(raw.tick_length, field + ".tick_length", 1...6, url)
+            style.tickColor = try paintField(raw.tick_color, field + ".tick_color", url)
+            style.knobIndicator = try choiceField(raw.indicator, field + ".indicator", KnobIndicator.self, url)
+            style.markColor = try paintField(raw.mark_color, field + ".mark_color", url)
+            style.markWidth = try numberField(raw.mark_width, field + ".mark_width", 1...4, url)
+            style.bodyFill = try fillField(raw.body_fill, field + ".body_fill", url)
+            style.trackColor = try paintField(raw.track_color, field + ".track_color", url)
+            style.valueColor = try paintField(raw.value_color, field + ".value_color", url)
+            style.arcWidth = try numberField(raw.arc_width, field + ".arc_width", 1...6, url)
+            style.centerMark = try boolField(raw.center_mark, field + ".center_mark", url)
+            if raw.states != nil, !isNative(raw.states) { undrawn.insert("states") }
+        case .fader:
+            style.faderStyle = try choiceField(raw.style, field + ".style", FaderStyle.self, url)
+            style.capShape = try choiceField(raw.cap_shape, field + ".cap_shape", FaderCapShape.self, url)
+            style.capFill = try fillField(raw.cap_fill, field + ".cap_fill", url)
+            style.capMark = try choiceField(raw.cap_mark, field + ".cap_mark", FaderCapMark.self, url)
+            style.trackWidth = try numberField(raw.track_width, field + ".track_width", 2...12, url)
+            style.trackColor = try paintField(raw.track_color, field + ".track_color", url)
+            style.valueColor = try paintField(raw.value_color, field + ".value_color", url)
+            style.faderSegments = try numberField(raw.segments, field + ".segments", 4...40, url)
+            style.segmentGap = try numberField(raw.segment_gap, field + ".segment_gap", 0...3, url)
+            style.centerMark = try boolField(raw.center_mark, field + ".center_mark", url)
+            if raw.states != nil, !isNative(raw.states) { undrawn.insert("states") }
+        case .platter:
+            style.platterStyle = try choiceField(raw.style, field + ".style", PlatterStyle.self, url)
+            style.rimWidth = try numberField(raw.rim_width, field + ".rim_width", 2...18, url)
+            style.rimFill = try fillField(raw.rim_fill, field + ".rim_fill", url)
+            style.rimTicks = try numberField(raw.rim_ticks, field + ".rim_ticks", 0...72, url)
+            style.discFill = try fillField(raw.disc_fill, field + ".disc_fill", url)
+            style.grooveColor = try paintField(raw.groove_color, field + ".groove_color", url)
+            style.grooveCount = try numberField(raw.groove_count, field + ".groove_count", 0...32, url)
+            style.marker = try choiceField(raw.marker, field + ".marker", PlatterMarker.self, url)
+            style.markerColor = try paintField(raw.marker_color, field + ".marker_color", url)
+            style.markerSize = try numberField(raw.marker_size, field + ".marker_size", 2...10, url)
+            style.center = try choiceField(raw.center, field + ".center", PlatterCenter.self, url)
+            style.centerFraction = try numberField(raw.center_fraction, field + ".center_fraction", 0.20...0.65, url)
+            if raw.states != nil, !isNative(raw.states) { undrawn.insert("states") }
+        case .meter:
+            style.meterStyle = try choiceField(raw.style, field + ".style", MeterStyle.self, url)
+            style.meterSegments = try numberField(raw.segments, field + ".segments", 8...48, url)
+            style.segmentGap = try numberField(raw.segment_gap, field + ".segment_gap", 0...3, url)
+            style.lowColor = try paintField(raw.low_color, field + ".low_color", url)
+            style.midColor = try paintField(raw.mid_color, field + ".mid_color", url)
+            style.highColor = try paintField(raw.high_color, field + ".high_color", url)
+            style.offColor = try paintField(raw.off_color, field + ".off_color", url)
+            style.peakHold = try boolField(raw.peak_hold, field + ".peak_hold", url)
+            style.peakColor = try paintField(raw.peak_color, field + ".peak_color", url)
+            style.needleColor = try paintField(raw.needle_color, field + ".needle_color", url)
+            style.needleWidth = try numberField(raw.needle_width, field + ".needle_width", 1...3, url)
+            if raw.states != nil, !isNative(raw.states) { undrawn.insert("states") }
+        }
+        return style
+    }
+
+    /// A role object: every family's fields are accepted, each value is checked, and each family
+    /// reads only what it knows. A field valid in no family names its path.
+    private static func roleControl(_ raw: RawControlStyle, _ field: String, buttonRole: Bool,
+                                    _ url: URL, undrawn: inout Set<String>) throws -> ControlStyle {
+        var style = ControlStyle()
+        if let rawStyle = raw.style {
+            switch rawStyle {
+            case .native:
+                style.style = .native; style.knobStyle = .native; style.faderStyle = .native
+                style.platterStyle = .native; style.meterStyle = .native
+            case .set(let text):
+                var matched = false
+                if let value = ButtonStyle(rawValue: text) { style.style = .set(value); matched = true }
+                if let value = KnobStyle(rawValue: text) { style.knobStyle = .set(value); matched = true }
+                if let value = FaderStyle(rawValue: text) { style.faderStyle = .set(value); matched = true }
+                if let value = PlatterStyle(rawValue: text) { style.platterStyle = .set(value); matched = true }
+                if let value = MeterStyle(rawValue: text) { style.meterStyle = .set(value); matched = true }
+                guard matched else {
+                    throw Failure(url: url, message: L("Unknown value “%@” in %@.", text, field + ".style"))
+                }
+            }
+        }
+        if let rawIndicator = raw.indicator {
+            switch rawIndicator {
+            case .native:
+                style.indicator = .native; style.knobIndicator = .native
+            case .set(let text):
+                var matched = false
+                if let value = ButtonIndicator(rawValue: text) { style.indicator = .set(value); matched = true }
+                if let value = KnobIndicator(rawValue: text) { style.knobIndicator = .set(value); matched = true }
+                guard matched else {
+                    throw Failure(url: url, message: L("Unknown value “%@” in %@.", text, field + ".indicator"))
+                }
+            }
+        }
+        style.shape = try choiceField(raw.shape, field + ".shape", ButtonShape.self, url)
+        style.chamfer = try numberField(raw.chamfer, field + ".chamfer", 0...12, url)
+        style.corner = try numberField(raw.corner, field + ".corner", 0...16, url)
+        style.borderWidth = try numberField(raw.border_width, field + ".border_width", 0...3, url)
+        style.indicatorColor = try paintField(raw.indicator_color, field + ".indicator_color", url)
+        style.iconScale = try numberField(raw.icon_scale, field + ".icon_scale", 0.85...1.25, url)
+        style.states = try statesField(raw.states, field + ".states", url, undrawn: &undrawn)
+        if !buttonRole, raw.states != nil, !isNative(raw.states) { undrawn.insert("states") }
+        style.ticks = try numberField(raw.ticks, field + ".ticks", 0...24, url)
+        style.tickLength = try numberField(raw.tick_length, field + ".tick_length", 1...6, url)
+        style.tickColor = try paintField(raw.tick_color, field + ".tick_color", url)
+        style.markColor = try paintField(raw.mark_color, field + ".mark_color", url)
+        style.markWidth = try numberField(raw.mark_width, field + ".mark_width", 1...4, url)
+        style.bodyFill = try fillField(raw.body_fill, field + ".body_fill", url)
+        style.trackColor = try paintField(raw.track_color, field + ".track_color", url)
+        style.valueColor = try paintField(raw.value_color, field + ".value_color", url)
+        style.arcWidth = try numberField(raw.arc_width, field + ".arc_width", 1...6, url)
+        style.centerMark = try boolField(raw.center_mark, field + ".center_mark", url)
+        style.capShape = try choiceField(raw.cap_shape, field + ".cap_shape", FaderCapShape.self, url)
+        style.capFill = try fillField(raw.cap_fill, field + ".cap_fill", url)
+        style.capMark = try choiceField(raw.cap_mark, field + ".cap_mark", FaderCapMark.self, url)
+        style.trackWidth = try numberField(raw.track_width, field + ".track_width", 2...12, url)
+        style.segmentGap = try numberField(raw.segment_gap, field + ".segment_gap", 0...3, url)
+        if let rawSegments = raw.segments {
+            switch rawSegments {
+            case .native:
+                style.faderSegments = .native; style.meterSegments = .native
+            case .set(let value):
+                guard value.isFinite, (4...48).contains(value) else {
+                    throw Failure(url: url, message: L("Out of range: %@ in %@ (%@ to %@).",
+                                                       shown(value), field + ".segments", "4", "48"))
+                }
+                if (4...40).contains(value) { style.faderSegments = .set(value) }
+                if (8...48).contains(value) { style.meterSegments = .set(value) }
+            }
+        }
+        style.rimWidth = try numberField(raw.rim_width, field + ".rim_width", 2...18, url)
+        style.rimFill = try fillField(raw.rim_fill, field + ".rim_fill", url)
+        style.rimTicks = try numberField(raw.rim_ticks, field + ".rim_ticks", 0...72, url)
+        style.discFill = try fillField(raw.disc_fill, field + ".disc_fill", url)
+        style.grooveColor = try paintField(raw.groove_color, field + ".groove_color", url)
+        style.grooveCount = try numberField(raw.groove_count, field + ".groove_count", 0...32, url)
+        style.marker = try choiceField(raw.marker, field + ".marker", PlatterMarker.self, url)
+        style.markerColor = try paintField(raw.marker_color, field + ".marker_color", url)
+        style.markerSize = try numberField(raw.marker_size, field + ".marker_size", 2...10, url)
+        style.center = try choiceField(raw.center, field + ".center", PlatterCenter.self, url)
+        style.centerFraction = try numberField(raw.center_fraction, field + ".center_fraction", 0.20...0.65, url)
+        style.lowColor = try paintField(raw.low_color, field + ".low_color", url)
+        style.midColor = try paintField(raw.mid_color, field + ".mid_color", url)
+        style.highColor = try paintField(raw.high_color, field + ".high_color", url)
+        style.offColor = try paintField(raw.off_color, field + ".off_color", url)
+        style.peakHold = try boolField(raw.peak_hold, field + ".peak_hold", url)
+        style.peakColor = try paintField(raw.peak_color, field + ".peak_color", url)
+        style.needleColor = try paintField(raw.needle_color, field + ".needle_color", url)
+        style.needleWidth = try numberField(raw.needle_width, field + ".needle_width", 1...3, url)
+        return style
+    }
+
+    private static func isNative<T: Codable>(_ slot: RawSlot<T>?) -> Bool {
+        guard let slot else { return false }
+        if case .native = slot { return true }
+        return false
     }
 
     private static func statesField(_ slot: RawSlot<RawStates>?, _ field: String, _ url: URL,
@@ -1214,6 +1636,15 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                                                    shown(value), field, shown(range.lowerBound), shown(range.upperBound)))
             }
             return .set(value)
+        }
+    }
+
+    private static func boolField(_ raw: RawField<Bool>?, _ field: String, _ url: URL)
+        throws -> SkinValue<Bool>? {
+        guard let raw else { return nil }
+        switch raw {
+        case .native: return .native
+        case .set(let value): return .set(value)
         }
     }
 
@@ -1387,16 +1818,67 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "fill": .scalar, "text": .scalar, "border": .scalar, "glow": .scalar, "opacity": .scalar,
     ])
 
-    private static let controlNode = Node.object([
+    private static let statesNode = Node.object([
+        "normal": stateNode, "active": stateNode, "pressed": stateNode,
+        "hover": stateNode, "disabled": stateNode, "focused": stateNode,
+    ])
+
+    private static let buttonControlNode = Node.object([
         "style": .scalar, "shape": .scalar, "chamfer": .scalar, "corner": .scalar,
         "border_width": .scalar, "indicator": .scalar, "indicator_color": .scalar,
-        "icon_scale": .scalar,
-        "states": .object(["normal": stateNode, "active": stateNode, "pressed": stateNode,
-                           "hover": stateNode, "disabled": stateNode, "focused": stateNode]),
+        "icon_scale": .scalar, "states": statesNode,
+    ])
+
+    private static let knobControlNode = Node.object([
+        "style": .scalar, "ticks": .scalar, "tick_length": .scalar, "tick_color": .scalar,
+        "indicator": .scalar, "mark_color": .scalar, "mark_width": .scalar, "body_fill": .scalar,
+        "track_color": .scalar, "value_color": .scalar, "arc_width": .scalar,
+        "center_mark": .scalar, "states": statesNode,
+    ])
+
+    private static let faderControlNode = Node.object([
+        "style": .scalar, "cap_shape": .scalar, "cap_fill": .scalar, "cap_mark": .scalar,
+        "track_width": .scalar, "track_color": .scalar, "value_color": .scalar,
+        "segments": .scalar, "segment_gap": .scalar, "center_mark": .scalar, "states": statesNode,
+    ])
+
+    private static let platterControlNode = Node.object([
+        "style": .scalar, "rim_width": .scalar, "rim_fill": .scalar, "rim_ticks": .scalar,
+        "disc_fill": .scalar, "groove_color": .scalar, "groove_count": .scalar,
+        "marker": .scalar, "marker_color": .scalar, "marker_size": .scalar,
+        "center": .scalar, "center_fraction": .scalar, "states": statesNode,
+    ])
+
+    private static let meterControlNode = Node.object([
+        "style": .scalar, "segments": .scalar, "segment_gap": .scalar,
+        "low_color": .scalar, "mid_color": .scalar, "high_color": .scalar,
+        "off_color": .scalar, "peak_hold": .scalar, "peak_color": .scalar,
+        "needle_color": .scalar, "needle_width": .scalar, "states": statesNode,
+    ])
+
+    /// A role object may hold the fields of any family; each family reads only the ones it knows.
+    private static let roleControlNode = Node.object([
+        "style": .scalar, "shape": .scalar, "chamfer": .scalar, "corner": .scalar,
+        "border_width": .scalar, "indicator": .scalar, "indicator_color": .scalar,
+        "icon_scale": .scalar, "states": statesNode,
+        "ticks": .scalar, "tick_length": .scalar, "tick_color": .scalar, "mark_color": .scalar,
+        "mark_width": .scalar, "body_fill": .scalar, "track_color": .scalar,
+        "value_color": .scalar, "arc_width": .scalar, "center_mark": .scalar,
+        "cap_shape": .scalar, "cap_fill": .scalar, "cap_mark": .scalar, "track_width": .scalar,
+        "segments": .scalar, "segment_gap": .scalar,
+        "rim_width": .scalar, "rim_fill": .scalar, "rim_ticks": .scalar, "disc_fill": .scalar,
+        "groove_color": .scalar, "groove_count": .scalar, "marker": .scalar,
+        "marker_color": .scalar, "marker_size": .scalar, "center": .scalar,
+        "center_fraction": .scalar,
+        "low_color": .scalar, "mid_color": .scalar, "high_color": .scalar, "off_color": .scalar,
+        "peak_hold": .scalar, "peak_color": .scalar, "needle_color": .scalar, "needle_width": .scalar,
     ])
 
     private static let surfacesNode = Node.object(["panel": surfaceNode, "screen": surfaceNode])
-    private static let controlsNode = Node.object(["button": controlNode, "roles": .roles])
+    private static let controlsNode = Node.object([
+        "button": buttonControlNode, "knob": knobControlNode, "fader": faderControlNode,
+        "platter": platterControlNode, "meter": meterControlNode, "roles": .roles,
+    ])
 
     private static let schema: [String: Node] = [
         "name": .scalar, "based_on": .scalar, "schema_version": .scalar,
@@ -1474,11 +1956,11 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 let field = path + "." + key
                 let item = object[key]!
                 if item is NSNull { inspection.nulls.append(field); continue }
-                guard PadRole(rawValue: key) != nil else {
+                guard ControlRoleNames.isKnown(key) else {
                     inspection.unknown.append(field)
                     continue
                 }
-                walk(item, path: field, node: controlNode, into: &inspection)
+                walk(item, path: field, node: roleControlNode, into: &inspection)
             }
         }
     }
@@ -1621,6 +2103,14 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         switch value {
         case .native: return .native
         case .set(let number): return .set(number)
+        }
+    }
+
+    private static func rawBool(_ value: SkinValue<Bool>?) -> RawField<Bool>? {
+        guard let value else { return nil }
+        switch value {
+        case .native: return .native
+        case .set(let flag): return .set(flag)
         }
     }
 
@@ -1887,16 +2377,28 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
 
     private struct RawControls: Codable {
         var button: RawSlot<RawControlStyle>?
+        var knob: RawSlot<RawControlStyle>?
+        var fader: RawSlot<RawControlStyle>?
+        var platter: RawSlot<RawControlStyle>?
+        var meter: RawSlot<RawControlStyle>?
         var roles: [String: RawSlot<RawControlStyle>]?
 
-        init(button: RawSlot<RawControlStyle>? = nil, roles: [String: RawSlot<RawControlStyle>]? = nil) {
-            self.button = button; self.roles = roles
+        init(button: RawSlot<RawControlStyle>? = nil, knob: RawSlot<RawControlStyle>? = nil,
+             fader: RawSlot<RawControlStyle>? = nil, platter: RawSlot<RawControlStyle>? = nil,
+             meter: RawSlot<RawControlStyle>? = nil,
+             roles: [String: RawSlot<RawControlStyle>]? = nil) {
+            self.button = button; self.knob = knob; self.fader = fader
+            self.platter = platter; self.meter = meter; self.roles = roles
         }
 
         init(_ controls: ControlsStyle) {
             self.init(button: controls.families[.button].map { SkinFile.rawControlSlot($0) },
+                      knob: controls.families[.knob].map { SkinFile.rawControlSlot($0) },
+                      fader: controls.families[.fader].map { SkinFile.rawControlSlot($0) },
+                      platter: controls.families[.platter].map { SkinFile.rawControlSlot($0) },
+                      meter: controls.families[.meter].map { SkinFile.rawControlSlot($0) },
                       roles: controls.roles.isEmpty ? nil : Dictionary(uniqueKeysWithValues: controls.roles.map {
-                          ($0.key.rawValue, SkinFile.rawControlSlot($0.value))
+                          ($0.key, SkinFile.rawControlSlot($0.value))
                       }))
         }
     }
@@ -1911,17 +2413,90 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         var indicator_color: RawField<String>?
         var icon_scale: RawField<Double>?
         var states: RawSlot<RawStates>?
+        var ticks: RawField<Double>?
+        var tick_length: RawField<Double>?
+        var tick_color: RawField<String>?
+        var mark_color: RawField<String>?
+        var mark_width: RawField<Double>?
+        var body_fill: RawField<RawFill>?
+        var track_color: RawField<String>?
+        var value_color: RawField<String>?
+        var arc_width: RawField<Double>?
+        var center_mark: RawField<Bool>?
+        var cap_shape: RawField<String>?
+        var cap_fill: RawField<RawFill>?
+        var cap_mark: RawField<String>?
+        var track_width: RawField<Double>?
+        var segments: RawField<Double>?
+        var segment_gap: RawField<Double>?
+        var rim_width: RawField<Double>?
+        var rim_fill: RawField<RawFill>?
+        var rim_ticks: RawField<Double>?
+        var disc_fill: RawField<RawFill>?
+        var groove_color: RawField<String>?
+        var groove_count: RawField<Double>?
+        var marker: RawField<String>?
+        var marker_color: RawField<String>?
+        var marker_size: RawField<Double>?
+        var center: RawField<String>?
+        var center_fraction: RawField<Double>?
+        var low_color: RawField<String>?
+        var mid_color: RawField<String>?
+        var high_color: RawField<String>?
+        var off_color: RawField<String>?
+        var peak_hold: RawField<Bool>?
+        var peak_color: RawField<String>?
+        var needle_color: RawField<String>?
+        var needle_width: RawField<Double>?
 
         init(_ style: ControlStyle) {
-            self.style = SkinFile.rawChoice(style.style)
+            // A role may match several families with one word; any of its readings writes it back.
+            self.style = SkinFile.rawChoice(style.style) ?? SkinFile.rawChoice(style.knobStyle)
+                ?? SkinFile.rawChoice(style.faderStyle) ?? SkinFile.rawChoice(style.platterStyle)
+                ?? SkinFile.rawChoice(style.meterStyle)
             shape = SkinFile.rawChoice(style.shape)
             chamfer = SkinFile.rawNumber(style.chamfer)
             corner = SkinFile.rawNumber(style.corner)
             border_width = SkinFile.rawNumber(style.borderWidth)
-            indicator = SkinFile.rawChoice(style.indicator)
+            indicator = SkinFile.rawChoice(style.indicator) ?? SkinFile.rawChoice(style.knobIndicator)
             indicator_color = SkinFile.rawPaint(style.indicatorColor)
             icon_scale = SkinFile.rawNumber(style.iconScale)
             states = SkinFile.rawStates(style.states)
+            ticks = SkinFile.rawNumber(style.ticks)
+            tick_length = SkinFile.rawNumber(style.tickLength)
+            tick_color = SkinFile.rawPaint(style.tickColor)
+            mark_color = SkinFile.rawPaint(style.markColor)
+            mark_width = SkinFile.rawNumber(style.markWidth)
+            body_fill = SkinFile.rawFill(style.bodyFill)
+            track_color = SkinFile.rawPaint(style.trackColor)
+            value_color = SkinFile.rawPaint(style.valueColor)
+            arc_width = SkinFile.rawNumber(style.arcWidth)
+            center_mark = SkinFile.rawBool(style.centerMark)
+            cap_shape = SkinFile.rawChoice(style.capShape)
+            cap_fill = SkinFile.rawFill(style.capFill)
+            cap_mark = SkinFile.rawChoice(style.capMark)
+            track_width = SkinFile.rawNumber(style.trackWidth)
+            segments = SkinFile.rawNumber(style.meterSegments) ?? SkinFile.rawNumber(style.faderSegments)
+            segment_gap = SkinFile.rawNumber(style.segmentGap)
+            rim_width = SkinFile.rawNumber(style.rimWidth)
+            rim_fill = SkinFile.rawFill(style.rimFill)
+            rim_ticks = SkinFile.rawNumber(style.rimTicks)
+            disc_fill = SkinFile.rawFill(style.discFill)
+            groove_color = SkinFile.rawPaint(style.grooveColor)
+            groove_count = SkinFile.rawNumber(style.grooveCount)
+            marker = SkinFile.rawChoice(style.marker)
+            marker_color = SkinFile.rawPaint(style.markerColor)
+            marker_size = SkinFile.rawNumber(style.markerSize)
+            center = SkinFile.rawChoice(style.center)
+            center_fraction = SkinFile.rawNumber(style.centerFraction)
+            low_color = SkinFile.rawPaint(style.lowColor)
+            mid_color = SkinFile.rawPaint(style.midColor)
+            high_color = SkinFile.rawPaint(style.highColor)
+            off_color = SkinFile.rawPaint(style.offColor)
+            peak_hold = SkinFile.rawBool(style.peakHold)
+            peak_color = SkinFile.rawPaint(style.peakColor)
+            needle_color = SkinFile.rawPaint(style.needleColor)
+            needle_width = SkinFile.rawNumber(style.needleWidth)
         }
     }
 

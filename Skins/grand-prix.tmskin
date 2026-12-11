@@ -89,8 +89,71 @@
           "text": "#071018",
           "border": "@deck",
           "glow": 0.7
+        },
+        "pressed": {
+          "fill": "#007F9F",
+          "text": "#EAF6FF",
+          "border": "@accent",
+          "glow": 0.35
+        },
+        "hover": {
+          "border": "@accent",
+          "glow": 0.3
         }
       }
+    },
+    "knob": {
+      "style": "segmented",
+      "ticks": 12,
+      "tick_length": 3,
+      "tick_color": "@dim",
+      "indicator": "arc",
+      "mark_color": "@deck",
+      "mark_width": 2,
+      "body_fill": ["#344B66", "#101827"],
+      "track_color": "#00C8FF26",
+      "value_color": "@deck",
+      "arc_width": 4,
+      "center_mark": false
+    },
+    "fader": {
+      "style": "segmented",
+      "cap_shape": "chamfered",
+      "cap_fill": ["#E6F6FF", "#4A6B8A"],
+      "cap_mark": "double",
+      "track_width": 8,
+      "track_color": "#00C8FF26",
+      "value_color": "@deck",
+      "segments": 24,
+      "segment_gap": 1,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "jog",
+      "rim_width": 12,
+      "rim_fill": ["#6F8FAE", "#20344C"],
+      "rim_ticks": 48,
+      "disc_fill": ["#1C2C42", "#0A111C"],
+      "groove_color": "#00C8FF1F",
+      "groove_count": 0,
+      "marker": "triangle",
+      "marker_color": "#FF7020",
+      "marker_size": 5,
+      "center": "artwork",
+      "center_fraction": 0.34
+    },
+    "meter": {
+      "style": "segmented",
+      "segments": 24,
+      "segment_gap": 1,
+      "low_color": "#00C8FF",
+      "mid_color": "#FF7020",
+      "high_color": "#FF3B3B",
+      "off_color": "#00C8FF26",
+      "peak_hold": true,
+      "peak_color": "#EAF6FF",
+      "needle_color": "@text",
+      "needle_width": 2
     },
     "roles": {
       "play": {

@@ -292,7 +292,7 @@ struct MicrophoneStrip: View {
     private var title: some View {
         HStack(spacing: 6 * k) {
             Text(L("Microphone")).font(.system(size: 13 * k, weight: .heavy, design: skin.design)).foregroundStyle(skin.accent).fixedSize()
-            LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true).frame(height: 6)
+            LevelMeter(level: { booth.engine.meters.mic }, lamps: 10, horizontal: true, role: .channel).frame(height: 6)
             Pad(symbol: "headphones", tint: skin.text, lit: booth.mix.micCue, role: .toggle, width: 34, height: 28) { booth.mix.micCue.toggle() }
                 .hint(L("Microphone in the headphones"), L("Lets you hear the microphone in the headphones."))
         }
@@ -482,7 +482,7 @@ struct BoothBar: View {
                                 .disabled(AppModel.current?.isBusy == true)
                             PlayerButton(icon: "xmark", size: 12, tint: .secondary, help: L("Back to the player: the music goes on there")) { booth.backToPlayer() }
                         }
-                        LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true).frame(width: 120, height: 5).padding(.trailing, 10)
+                        LevelMeter(level: { booth.engine.meters.left }, lamps: 14, horizontal: true, role: .master).frame(width: 120, height: 5).padding(.trailing, 10)
                     }
                     .padding(.top, 4)
                 }

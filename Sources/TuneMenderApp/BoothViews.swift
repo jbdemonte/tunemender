@@ -809,7 +809,7 @@ struct DeckView: View {
     private func tempo(_ tint: Color) -> some View {
         VStack(spacing: 3 * k) {
             BoothLabel(text: L("Tempo"))
-            Fader(value: Binding(get: { Float(deck.pitch) }, set: { deck.settling = nil; deck.pitch = Double($0); deck.synced = false }), range: -1...1, rest: 0, tint: tint, marks: 9, flipped: true, cap: CGSize(width: 40, height: 22))
+            Fader(value: Binding(get: { Float(deck.pitch) }, set: { deck.settling = nil; deck.pitch = Double($0); deck.synced = false }), range: -1...1, rest: 0, tint: tint, role: .tempo, marks: 9, flipped: true, cap: CGSize(width: 40, height: 22))
                 .frame(width: 48 * k * skin.controlScale)
             BoothLabel(text: "±\(Int((deck.range * 100).rounded())) %")
             if !booth.simple {
@@ -1132,19 +1132,19 @@ struct MixerView: View {
         VStack(spacing: 4 * k) {
             BoothLabel(text: L("Room"))
             HStack(alignment: .top, spacing: 3 * k) {
-                LevelMeter(level: { booth.engine.meters.left }, clipping: { booth.engine.meters.limiting }).frame(width: 8 * k)
-                LevelMeter(level: { booth.engine.meters.right }, scale: true, clipping: { booth.engine.meters.limiting }).frame(width: 30 * k)
+                LevelMeter(level: { booth.engine.meters.left }, role: .master, clipping: { booth.engine.meters.limiting }).frame(width: 8 * k)
+                LevelMeter(level: { booth.engine.meters.right }, scale: true, role: .master, clipping: { booth.engine.meters.limiting }).frame(width: 30 * k)
             }
             .frame(maxHeight: .infinity)
             .hint(L("Level of the room"), L("How loud the mix goes out, left and right, in decibels. The red lamp at the top lights when it is too loud and the booth has to hold it back."),
                   how: L("Too often red? Turn the volume of the room down, or the gain of a deck."))
-            Knob(value: $booth.mix.master, range: 0...1.5, rest: 1, label: L("Volume"), tint: skin.accent, side: 40, shows: BoothUnit.decibels)
+            Knob(value: $booth.mix.master, range: 0...1.5, rest: 1, label: L("Volume"), tint: skin.accent, role: .master, side: 40, shows: BoothUnit.decibels)
                 .hint(L("Volume of the room"), L("How loud everything goes out to the loudspeakers."), how: L("Turn it round with the pointer. Double-click to come back to normal."))
             if !booth.simple {
                 HStack(spacing: 6 * k) {
-                    Knob(value: $booth.mix.cueMix, rest: 0, label: L("Cue/Mix"), tint: skin.accent, side: 30, shows: { $0 < 0.02 ? L("pre-listening") : $0 > 0.98 ? L("room") : BoothUnit.percent($0) })
+                    Knob(value: $booth.mix.cueMix, rest: 0, label: L("Cue/Mix"), tint: skin.accent, role: .cue_mix, side: 30, shows: { $0 < 0.02 ? L("pre-listening") : $0 > 0.98 ? L("room") : BoothUnit.percent($0) })
                         .hint(L("In the headphones"), L("What the headphones hear: fully left, only the decks sent to pre-listening; fully right, what the room hears; between the two, both."))
-                    Knob(value: $booth.mix.cueVolume, range: 0...1.5, rest: 1, label: L("Level"), tint: skin.accent, side: 30, shows: BoothUnit.decibels)
+                    Knob(value: $booth.mix.cueVolume, range: 0...1.5, rest: 1, label: L("Level"), tint: skin.accent, role: .cue_level, side: 30, shows: BoothUnit.decibels)
                         .hint(L("Volume of the headphones"), L("How loud the headphones are. It changes nothing in the room."))
                 }
                 .opacity(booth.phonesOn ? 1 : 0.4)
@@ -1159,7 +1159,7 @@ struct MixerView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8 * k) {
                 Text("A").font(.system(size: 15 * k, weight: .black, design: skin.design)).foregroundStyle(skin.deckA)
-                Fader(value: Binding(get: { booth.mix.crossfader }, set: { booth.takeCrossfader($0); crossing = true; settle() }), rest: 0.5, horizontal: true, tint: skin.text, marks: 5,
+                Fader(value: Binding(get: { booth.mix.crossfader }, set: { booth.takeCrossfader($0); crossing = true; settle() }), rest: 0.5, horizontal: true, tint: skin.text, role: .cross, marks: 5,
                       cap: CGSize(width: 40, height: 34), ends: (skin.deckA, skin.deckB))
                     .frame(height: 40 * k * skin.controlScale)
                 Text("B").font(.system(size: 15 * k, weight: .black, design: skin.design)).foregroundStyle(skin.deckB)
@@ -1193,11 +1193,11 @@ struct MixerStrip: View {
             if deck.number == 1 { fader(tint) }
             if !booth.simple, deck.number == 0 { extras(tint) }
             VStack(spacing: 2 * k) {
-                Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, shows: BoothUnit.decibels)
+                Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, role: .eq_high, shows: BoothUnit.decibels)
                     .hint(L("Treble"), L("The cymbals and the brightness of this deck: more to the right, less to the left, none at all fully left."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
-                Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, shows: BoothUnit.decibels)
+                Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, role: .eq_mid, shows: BoothUnit.decibels)
                     .hint(L("Mids"), L("The voices and most instruments of this deck: more to the right, less to the left, none at all fully left."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
-                Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, shows: BoothUnit.decibels)
+                Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, role: .eq_low, shows: BoothUnit.decibels)
                     .hint(L("Bass"), L("The kick drum and the bass of this deck. Two tracks with their bass at full sound muddy together: turn one down while the other comes in."), how: L("Turn it round with the pointer. Double-click to come back to neutral."))
             }
             .frame(maxWidth: .infinity)
@@ -1208,7 +1208,7 @@ struct MixerStrip: View {
 
     private func extras(_ tint: Color) -> some View {
         VStack(spacing: 2 * k) {
-            Knob(value: $deck.gain, range: 0...2, rest: 1, label: L("Gain"), tint: tint, shows: BoothUnit.decibels)
+            Knob(value: $deck.gain, range: 0...2, rest: 1, label: L("Gain"), tint: tint, role: .gain, shows: BoothUnit.decibels)
                 .hint(L("Gain"), L("Evens out a track recorded louder or quieter than the other, before its volume fader. The booth also balances each track by itself; this knob is yours: at the middle it adds nothing."),
                       how: L("Set it so that the lamps of the two decks rise about as high."))
             if booth.evenLevel, let balance = deck.balanceDB {
@@ -1216,7 +1216,7 @@ struct MixerStrip: View {
                 BoothLabel(text: L("auto %@", String(format: "%+.0f dB", balance)), tint: tint)
                     .fixedSize()
             }
-            Knob(value: $deck.filter, range: -1...1, rest: 0, label: L("Filter"), tint: skin.accent, shows: BoothUnit.filter)
+            Knob(value: $deck.filter, range: -1...1, rest: 0, label: L("Filter"), tint: skin.accent, role: .filter, shows: BoothUnit.filter)
                 .hint(L("Filter"), L("One knob to thin the sound out: to the left the highs go and the sound gets muffled, to the right the lows go and it gets thin. In the middle, nothing."), how: L("Sweep it slowly to bring a track in or take it out."))
         }
         .frame(maxWidth: .infinity)
@@ -1225,8 +1225,8 @@ struct MixerStrip: View {
     private func fader(_ tint: Color) -> some View {
         VStack(spacing: 4 * k) {
             HStack(alignment: .top, spacing: 3 * k) {
-                LevelMeter(level: { deck.status.peak }).frame(width: 8 * k)
-                Fader(value: $deck.fader, rest: 1, tint: tint, marks: 6, cap: CGSize(width: 36, height: 22), holding: { held = $0 }).frame(width: 40 * k * skin.controlScale)
+                LevelMeter(level: { deck.status.peak }, role: .channel).frame(width: 8 * k)
+                Fader(value: $deck.fader, rest: 1, tint: tint, role: .channel, marks: 6, cap: CGSize(width: 36, height: 22), holding: { held = $0 }).frame(width: 40 * k * skin.controlScale)
             }
             BoothLabel(text: held ? BoothUnit.decibels(deck.fader) : L("Volume %@", deck.letter), tint: held ? skin.text : tint)
         }
@@ -1460,17 +1460,17 @@ private struct BandChannel: View {
         let tint = skin.tint(deck.number)
         VStack(spacing: 2 * k) {
             HStack(spacing: 2 * k) {
-                Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, side: 24, shows: BoothUnit.decibels)
-                Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, side: 24, shows: BoothUnit.decibels)
-                Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.high, range: 0...2, rest: 1, label: L("Treble"), tint: tint, role: .eq_high, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.mid, range: 0...2, rest: 1, label: L("Mids"), tint: tint, role: .eq_mid, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.low, range: 0...2, rest: 1, label: L("Bass"), tint: tint, role: .eq_low, side: 24, shows: BoothUnit.decibels)
                 // The band keeps the gain and the filter of the channel: a skin moves the mixer, it takes nothing away.
-                Knob(value: $deck.gain, range: 0...2, rest: 1, label: L("Gain"), tint: tint, side: 24, shows: BoothUnit.decibels)
-                Knob(value: $deck.filter, range: -1...1, rest: 0, label: L("Filter"), tint: skin.accent, side: 24, shows: BoothUnit.filter)
-                LevelMeter(level: { deck.status.peak }).frame(width: 8 * k, height: 44 * k)
+                Knob(value: $deck.gain, range: 0...2, rest: 1, label: L("Gain"), tint: tint, role: .gain, side: 24, shows: BoothUnit.decibels)
+                Knob(value: $deck.filter, range: -1...1, rest: 0, label: L("Filter"), tint: skin.accent, role: .filter, side: 24, shows: BoothUnit.filter)
+                LevelMeter(level: { deck.status.peak }, role: .channel).frame(width: 8 * k, height: 44 * k)
             }
             HStack(spacing: 4 * k) {
                 BoothLabel(text: deck.letter, tint: tint)
-                Fader(value: $deck.fader, rest: 1, horizontal: true, tint: tint, cap: CGSize(width: 24, height: 18))
+                Fader(value: $deck.fader, rest: 1, horizontal: true, tint: tint, role: .channel, cap: CGSize(width: 24, height: 18))
                     .frame(height: 28 * k * skin.controlScale)
             }
         }

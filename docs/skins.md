@@ -22,9 +22,9 @@ the keys and the MIDI controller are the same under every skin.
 - **How it shows up.** As soon as its file is in the folder, the skin appears in the list of
   **Settings of the booth › Look**. Choose it; the booth changes at once. Save the file again
   and the booth changes again: keep the booth on one side and your editor on the other.
-- **What it can do.** Choose colours and type, draw the buttons, knobs, faders and platters in
-  another style, make the controls a little larger or smaller, and move the blocks of the booth:
-  the mixer, the two large waveforms, the platters, the rows of a deck, the lower part.
+- **What it can do.** Choose colours and type, draw the buttons, knobs, faders, platters and level
+  meters in another style, make the controls a little larger or smaller, and move the blocks of the
+  booth: the mixer, the two large waveforms, the platters, the rows of a deck, the lower part.
 - **What it cannot do.** Anything else. A skin holds values and runs nothing. It cannot read or
   write a file, reach the network, draw a picture or carry a font. It has no way to your music or
   your files.
@@ -143,9 +143,9 @@ the booth and in the guide's drawings: a button is a button everywhere.
 |---|---|---|
 | `button_style` | `"raised"` (default), `"flat"`, `"outlined"`, `"glass"` | `raised` is the drawing of the skins supplied with the application: a face, a gradient when lit, a shadow. `flat` is a plain fill with no relief. `outlined` keeps the ground transparent and draws the border in the button's colour. `glass` is a translucent flat fill. |
 | `button_corner` | number, 0 to 16 | The rounding of the buttons, in the units of the booth. Absent, it follows `corner` as the built-in skins do. |
-| `knob_style` | `"dial"` (default), `"flat"`, `"ring"` | `dial` is the gradient knob of the built-in skins. `flat` is a plain disc with its mark. `ring` puts the value as a ring around a plain centre. |
-| `fader_style` | `"cap"` (default), `"bar"` | `cap` is a cap on a slot. `bar` is a full bar that fills from the end the value grows from. |
-| `platter_style` | `"record"` (default), `"flat"` | `record` is the record (or the CD wheel) of the built-in skins. `flat` is a plain disc, the cover in the middle and the mark that shows it turning. |
+| `knob_style` | `"dial"` (default), `"flat"`, `"ring"`, `"vintage"`, `"segmented"`, `"pointer"` | `dial` is the gradient knob of the built-in skins. `flat` is a plain disc with its mark. `ring` puts the value as a ring around a plain centre. The three last are version 2 drawings; `controls.knob` below gives their fields. |
+| `fader_style` | `"cap"` (default), `"bar"`, `"segmented"` | `cap` is a cap on a slot. `bar` is a full bar that fills from the end the value grows from. `segmented` lights segments in proportion to the position. |
+| `platter_style` | `"record"` (default), `"flat"`, `"jog"`, `"mechanical"`, `"segmented"` | `record` is the record (or the CD wheel) of the built-in skins. `flat` is a plain disc, the cover in the middle and the mark that shows it turning. `jog` is a crown with graduations round a plain disc; `mechanical` a double-bevel crown with four screws; `segmented` a crown cut into sectors. |
 | `control_scale` | number, 0.85 to 1.3 | The size of the buttons, knobs and faders. At 0.85 they are a little smaller; at 1.3 a little larger. The booth still folds its lower part when everything no longer fits the window: nothing overlaps or leaves the window. |
 | `label_size` | number, 0.85 to 1.3 | The size of the small labels under the controls. |
 
@@ -280,11 +280,13 @@ and merge like any nested object: state by state, then field by field. Every fie
 optional: absent, it keeps the value it inherits, and then what the style draws natively for that
 state today (`opacity` is 1).
 
-**This version draws `normal` and `active`**: `normal` is the unlit button, `active` the lit one.
-`pressed`, `hover`, `disabled` and `focused` are read, range-checked and kept for later versions,
-and the tile says **Not drawn yet by this version**; their native drawing is unchanged. When
-`states.active` makes the active face equal to the normal one, set an `indicator`: an active state
-must not rest on colour alone.
+**This version draws `normal`, `active`, `pressed`, `hover` and `disabled`**: `normal` is the unlit
+button, `active` the lit one, and the others are the states the pointer and a disabled control put
+it in. They apply in the order **disabled, pressed, active, hover, normal**: a field a state does not
+name keeps what the style draws natively for that state, and the press still shrinks the button
+slightly as it always did. `focused` is read, range-checked and kept for a later version, and the
+tile says **Not drawn yet by this version**. When `states.active` makes the active face equal to the
+normal one, set an `indicator`: an active state must not rest on colour alone.
 
 ```json
 "controls": {
@@ -294,14 +296,124 @@ must not rest on colour alone.
 }
 ```
 
+#### `controls.knob`, `controls.fader`, `controls.platter`, `controls.meter`
+
+These four families are dressed like buttons, and follow the same cascade: the family object, then
+`controls.roles.<role>`, then the family and the roles of the zone. A role name is read only by its
+own family: `gain` dresses knobs, `tempo` faders, `master` meters, and none of them dresses a
+button. A role name no family knows is ignored, and the tile says **Not understood, ignored**.
+
+| Family | Roles |
+|---|---|
+| `knob` | `default`, `gain`, `eq_high`, `eq_mid`, `eq_low`, `filter`, `master`, `cue_mix`, `cue_level` |
+| `fader` | `default`, `tempo`, `channel`, `cross` |
+| `meter` | `default`, `channel`, `master` |
+| `platter` | no role: `zones.deck_a` and `zones.deck_b` tell the two decks apart |
+
+These families take no `states` in this version: a `states` object on one of them is kept, and the
+tile says **Not drawn yet by this version**. A skin that says nothing about a family keeps the
+drawing of version 1 to the pixel.
+
+**`controls.knob`**
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `dial`, `flat`, `ring`, `vintage`, `segmented`, `pointer` | the version 1 `knob_style` |
+| `ticks` | 0 to 24: marks round the knob | 0 (a `segmented` knob uses 12 when 0) |
+| `tick_length` | 1 to 6 pt | 3 |
+| `tick_color` | paint | `@dim` |
+| `indicator` | `line`, `dot`, `arc` | today's mark |
+| `mark_color` | paint | the version 1 `knob_mark` |
+| `mark_width` | 1 to 4 pt | today's |
+| `body_fill` | paint, or a gradient of two paints from top to bottom | the version 1 `knob` |
+| `track_color` | paint: the unlit part of the arc | today's |
+| `value_color` | paint: the lit part of the arc | the knob's tint (`@deck`) |
+| `arc_width` | 1 to 6 pt | today's (4 for a ring, 3.5 otherwise) |
+| `center_mark` | `true` or `false`: a notch at the rest position | `false` |
+
+`vintage` is a disc with a bevel and outer ticks, with a line mark. `pointer` is a long radial mark
+over a plain body. `segmented` cuts the arc into `ticks` sectors, lit from the rest position to the
+value (so from the centre for a knob whose rest is its middle, from the minimum otherwise). `ring`
+keeps the continuous arc of version 1. The angle law is today's: three quarters of a turn, from
+135° to 405°.
+
+**`controls.fader`**
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `cap`, `bar`, `segmented` | the version 1 `fader_style` |
+| `cap_shape` | `rounded`, `rectangle`, `chamfered` | `rounded` |
+| `cap_fill` | paint, or a gradient of two paints | the version 1 `cap` |
+| `cap_mark` | `none`, `line`, `double` | today's |
+| `track_width` | 2 to 12 pt | today's |
+| `track_color` | paint | the version 1 `slot` |
+| `value_color` | paint | today's |
+| `segments` | 4 to 40, for `segmented` | 16 |
+| `segment_gap` | 0 to 3 pt | 1 |
+| `center_mark` | `true` or `false` | today's |
+
+The size of the cap that is grabbed does not change. `segmented` lights the segments in proportion
+to the position, and the last one may be partial. A horizontal fader with two ends (the crossfader)
+keeps a visible position mark in `bar` and `segmented`.
+
+**`controls.platter`**
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `record`, `flat`, `jog`, `mechanical`, `segmented` | the version 1 `platter_style` |
+| `rim_width` | 2 to 18 pt | today's |
+| `rim_fill` | paint, or a gradient of two paints | the version 1 `metal` |
+| `rim_ticks` | 0 to 72 | today's |
+| `disc_fill` | paint, or a gradient of two paints | the version 1 `disc` |
+| `groove_color` | paint | the version 1 `groove` |
+| `groove_count` | 0 to 32 | today's |
+| `marker` | `line`, `dot`, `triangle` | today's |
+| `marker_color` | paint | today's |
+| `marker_size` | 2 to 10 pt | today's |
+| `center` | `artwork`, `label`, `plain` | today's |
+| `center_fraction` | 0.20 to 0.65 | today's |
+
+`jog` is a crown with graduations round a plain disc; `mechanical` a double-bevel crown with four
+decorative screws; `segmented` a crown cut into `rim_ticks` sectors (24 when 0). Rotation, the mark
+of the position, the gestures and the places that are clicked are those of version 1.
+
+**`controls.meter`**
+
+| Field | Values | Default |
+|---|---|---|
+| `style` | `led`, `segmented`, `continuous`, `analog` | `led` (today's lamps) |
+| `segments` | 8 to 48 | the meter's own lamp count |
+| `segment_gap` | 0 to 3 pt | today's |
+| `low_color`, `mid_color`, `high_color` | paint | today's green, amber and red |
+| `off_color` | paint | today's |
+| `peak_hold` | `true` or `false`: the held peak the meter already computes | `true` |
+| `peak_color` | paint | today's |
+| `needle_color` | paint, for `analog` | `@text` |
+| `needle_width` | 1 to 3 pt, for `analog` | 1.5 |
+
+The decibel law, the thresholds and the clipping lamp are today's. `continuous` is one bar coloured
+by the three zones. `analog` draws a static dial (arc, a few marks, a red zone) and a needle that
+follows the same value. An analog meter needs a frame to turn in: when its frame is narrower than
+24 pt, or flatter than 2:1 (height less than half the width), it falls back to `continuous` and
+says so to no one. The red zone keeps a non-colour cue: the clipping lamp stays.
+
+```json
+"controls": {
+  "knob": {"style": "vintage", "ticks": 16, "mark_color": "@accent"},
+  "fader": {"style": "segmented", "segments": 24, "value_color": "@deck"},
+  "meter": {"style": "segmented", "low_color": "#FFB347"},
+  "roles": {"master": {"style": "analog"}}
+}
+```
+
 #### `zones`
 
 `zones.<zone>` may hold `surfaces` and `controls`, with the same shapes as the global objects
 (roles included). The zones are `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
 `toolbar` and `transition`. A zone overrides the global objects field by field; `deck_a` and
-`deck_b` override `deck`. The zones apply to `surfaces.panel`, `surfaces.screen` and to buttons: a
-skin can set the decks in brushed metal, the mixer in carbon and the library flat, from its file
-alone.
+`deck_b` override `deck`. The zones apply to `surfaces.panel`, `surfaces.screen` and to every
+family of controls: a skin can set the decks in brushed metal, the mixer in carbon, the library
+flat and each deck's knobs and platters different, from its file alone.
 
 ```json
 "zones": {
@@ -424,11 +536,18 @@ the rule of version 056.
   `texture_scale` from 0.5 to 3, `texture_angle` from 0 to 359.
 - Buttons: `chamfer` from 0 to 12, `corner` from 0 to 16, `border_width` from 0 to 3,
   `icon_scale` from 0.85 to 1.25; a state's `glow` and `opacity` from 0 to 1.
+- Knobs: `ticks` from 0 to 24, `tick_length` from 1 to 6, `mark_width` from 1 to 4,
+  `arc_width` from 1 to 6.
+- Faders: `track_width` from 2 to 12, `segments` from 4 to 40, `segment_gap` from 0 to 3.
+- Platters: `rim_width` from 2 to 18, `rim_ticks` from 0 to 72, `groove_count` from 0 to 32,
+  `marker_size` from 2 to 10, `center_fraction` from 0.20 to 0.65.
+- Meters: `segments` from 8 to 48, `segment_gap` from 0 to 3, `needle_width` from 1 to 3.
 - A `fill`, like any gradient, is one paint or exactly two paints (top, then bottom).
 - Unknown fields are ignored, and the tile says **Not understood, ignored** with their names: a
   file written for a later version of TuneMender stays readable by this one.
-- A field written for a later version, such as the states this one does not draw, is kept and
-  named on the tile: **Not drawn yet by this version**.
+- A field written for a later version is kept and named on the tile: **Not drawn yet by this
+  version**. This is the case of the `focused` state of a button, and of a `states` object on a
+  knob, a fader, a platter or a meter.
 
 ## When a skin does not work
 
@@ -481,8 +600,10 @@ The five skins supplied as files are in [`Skins`](../Skins/) at the root of the 
 [`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Each is complete — every field is written — and
 they are installed into your folder, so they are the best starting point: duplicate one and
 change the copy. The last two use the version 2 objects: `hifi` is rectangular, brushed and
-bevelled, with a round Play and a square Cue; `grand-prix` is chamfered, carbon and gridded, with
-glowing pads and a different border paint for each deck through `zones.deck_a` and `zones.deck_b`.
+bevelled, with a round Play, a square Cue, vintage knobs, rectangular fader caps, a record with a
+wide brushed rim and an analog master meter; `grand-prix` is chamfered, carbon and gridded, with
+segmented knobs and faders, jog platters, glowing pads, pressed and hover states, and a different
+border paint for each deck through `zones.deck_a` and `zones.deck_b`.
 
 Two complete skins are in [`docs/examples`](examples):
 

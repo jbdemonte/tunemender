@@ -25,9 +25,9 @@ gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habilla
   Enregistrez le fichier de nouveau, et la cabine change encore : gardez la cabine d'un côté et
   votre éditeur de l'autre.
 - **Ce qu'il peut faire.** Choisir les couleurs et la typographie, dessiner les boutons, les
-  potentiomètres, les curseurs et les platines autrement, agrandir ou réduire un peu les commandes,
-  et ranger les blocs de la cabine : la table, les deux grandes courbes, les disques, les rangées
-  d'une platine, le bas.
+  potentiomètres, les curseurs, les platines et les vumètres autrement, agrandir ou réduire un peu
+  les commandes, et ranger les blocs de la cabine : la table, les deux grandes courbes, les disques,
+  les rangées d'une platine, le bas.
 - **Ce qu'il ne peut pas faire.** Rien d'autre. Un habillage contient des valeurs et n'exécute
   rien. Il ne peut ni lire ni écrire un fichier, ni joindre le réseau, ni dessiner une image, ni
   transporter une police. Il n'a aucun accès à votre musique ni à vos fichiers.
@@ -149,9 +149,9 @@ partout dans la cabine et dans les dessins du guide : un bouton est un bouton pa
 |---|---|---|
 | `button_style` | `"raised"` (défaut), `"flat"`, `"outlined"`, `"glass"` | `raised` est le dessin des habillages fournis avec l'application : une face, un dégradé allumé, une ombre. `flat` est un aplat sans relief. `outlined` garde le fond transparent et dessine le trait de la couleur du bouton. `glass` est un aplat translucide. |
 | `button_corner` | nombre, 0 à 16 | L'arrondi des boutons, dans les unités de la cabine. Absent, il suit `corner` comme le font les habillages intégrés. |
-| `knob_style` | `"dial"` (défaut), `"flat"`, `"ring"` | `dial` est le potentiomètre en dégradé des habillages intégrés. `flat` est un disque uni avec son trait. `ring` met la valeur en anneau autour d'un centre uni. |
-| `fader_style` | `"cap"` (défaut), `"bar"` | `cap` est une tête sur une rainure. `bar` est une barre pleine qui se remplit depuis le bout où la valeur grandit. |
-| `platter_style` | `"record"` (défaut), `"flat"` | `record` est le disque (ou la roue CD) des habillages intégrés. `flat` est un disque uni, la pochette au centre et le trait qui montre qu'il tourne. |
+| `knob_style` | `"dial"` (défaut), `"flat"`, `"ring"`, `"vintage"`, `"segmented"`, `"pointer"` | `dial` est le potentiomètre en dégradé des habillages intégrés. `flat` est un disque uni avec son trait. `ring` met la valeur en anneau autour d'un centre uni. Les trois derniers sont des dessins de la version 2 ; `controls.knob` ci-dessous en donne les champs. |
+| `fader_style` | `"cap"` (défaut), `"bar"`, `"segmented"` | `cap` est une tête sur une rainure. `bar` est une barre pleine qui se remplit depuis le bout où la valeur grandit. `segmented` allume des segments proportionnellement à la position. |
+| `platter_style` | `"record"` (défaut), `"flat"`, `"jog"`, `"mechanical"`, `"segmented"` | `record` est le disque (ou la roue CD) des habillages intégrés. `flat` est un disque uni, la pochette au centre et le trait qui montre qu'il tourne. `jog` est une couronne graduée autour d'un disque uni ; `mechanical` une couronne à double biseau avec quatre vis ; `segmented` une couronne coupée en secteurs. |
 | `control_scale` | nombre, 0,85 à 1,3 | La taille des boutons, des potentiomètres et des curseurs. À 0,85 ils sont un peu plus petits ; à 1,3 un peu plus grands. La cabine replie toujours son bas quand tout ne tient plus dans la fenêtre : rien ne se chevauche ni ne sort de la fenêtre. |
 | `label_size` | nombre, 0,85 à 1,3 | La taille des petits libellés sous les commandes. |
 
@@ -287,11 +287,14 @@ deux peintures de haut en bas), `text` (peinture), `border` (peinture), `glow` (
 champ. Chaque champ d'un état est facultatif : absent, il garde la valeur héritée, puis ce que le
 style dessine nativement pour cet état aujourd'hui (`opacity` vaut 1).
 
-**Cette version dessine `normal` et `active`** : `normal` est le bouton éteint, `active` le bouton
-allumé. `pressed`, `hover`, `disabled` et `focused` sont lus, vérifiés et conservés pour les
-versions suivantes, et la tuile dit **Pas encore dessiné par cette version** ; leur dessin natif ne change
-pas. Quand `states.active` rend la face allumée égale à la face éteinte, posez un `indicator` : un
-état allumé ne doit pas reposer sur la seule couleur.
+**Cette version dessine `normal`, `active`, `pressed`, `hover` et `disabled`** : `normal` est le
+bouton éteint, `active` le bouton allumé, et les autres sont les états où le pointeur et un
+contrôle désactivé le mettent. Ils s'appliquent dans l'ordre **disabled, pressed, active, hover,
+normal** : un champ qu'un état ne nomme pas garde ce que le style dessine nativement pour cet état,
+et l'appui rétrécit toujours légèrement le bouton comme avant. `focused` est lu, vérifié et
+conservé pour une version ultérieure, et la tuile dit **Pas encore dessiné par cette version**.
+Quand `states.active` rend la face allumée égale à la face éteinte, posez un `indicator` : un état
+allumé ne doit pas reposer sur la seule couleur.
 
 ```json
 "controls": {
@@ -301,14 +304,128 @@ pas. Quand `states.active` rend la face allumée égale à la face éteinte, pos
 }
 ```
 
+#### `controls.knob`, `controls.fader`, `controls.platter`, `controls.meter`
+
+Ces quatre familles s'habillent comme les boutons et suivent la même cascade : l'objet de la
+famille, puis `controls.roles.<role>`, puis la famille et les rôles de la zone. Un nom de rôle n'est
+lu que par sa propre famille : `gain` habille les potentiomètres, `tempo` les curseurs, `master`
+les vumètres, et aucun d'eux n'habille un bouton. Un nom de rôle qu'aucune famille ne connaît est
+ignoré, et la tuile dit **Not understood, ignored**.
+
+| Famille | Rôles |
+|---|---|
+| `knob` | `default`, `gain`, `eq_high`, `eq_mid`, `eq_low`, `filter`, `master`, `cue_mix`, `cue_level` |
+| `fader` | `default`, `tempo`, `channel`, `cross` |
+| `meter` | `default`, `channel`, `master` |
+| `platter` | aucun rôle : `zones.deck_a` et `zones.deck_b` distinguent les deux platines |
+
+Ces familles ne prennent pas de `states` dans cette version : un objet `states` sur l'une d'elles
+est conservé, et la tuile dit **Pas encore dessiné par cette version**. Un habillage qui ne dit rien
+d'une famille garde le dessin de la version 1 au pixel près.
+
+**`controls.knob`**
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `dial`, `flat`, `ring`, `vintage`, `segmented`, `pointer` | le `knob_style` de la version 1 |
+| `ticks` | 0 à 24 : des repères autour du potentiomètre | 0 (un potentiomètre `segmented` en utilise 12) |
+| `tick_length` | 1 à 6 pt | 3 |
+| `tick_color` | peinture | `@dim` |
+| `indicator` | `line`, `dot`, `arc` | le trait d'aujourd'hui |
+| `mark_color` | peinture | le `knob_mark` de la version 1 |
+| `mark_width` | 1 à 4 pt | celui d'aujourd'hui |
+| `body_fill` | peinture, ou dégradé de deux peintures de haut en bas | le `knob` de la version 1 |
+| `track_color` | peinture : la partie éteinte de l'arc | celle d'aujourd'hui |
+| `value_color` | peinture : la partie allumée de l'arc | la teinte du potentiomètre (`@deck`) |
+| `arc_width` | 1 à 6 pt | celle d'aujourd'hui (4 pour un anneau, 3,5 sinon) |
+| `center_mark` | `true` ou `false` : une encoche à la position de repos | `false` |
+
+`vintage` est un disque à biseau avec des repères extérieurs et un trait. `pointer` est un long
+trait radial sur un corps uni. `segmented` coupe l'arc en `ticks` secteurs, allumés du repos à la
+valeur (donc depuis le centre pour un potentiomètre dont le repos est au milieu, depuis le minimum
+sinon). `ring` garde l'arc continu de la version 1. La loi des angles est celle d'aujourd'hui :
+trois quarts de tour, de 135° à 405°.
+
+**`controls.fader`**
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `cap`, `bar`, `segmented` | le `fader_style` de la version 1 |
+| `cap_shape` | `rounded`, `rectangle`, `chamfered` | `rounded` |
+| `cap_fill` | peinture, ou dégradé de deux peintures | le `cap` de la version 1 |
+| `cap_mark` | `none`, `line`, `double` | celui d'aujourd'hui |
+| `track_width` | 2 à 12 pt | celle d'aujourd'hui |
+| `track_color` | peinture | le `slot` de la version 1 |
+| `value_color` | peinture | celle d'aujourd'hui |
+| `segments` | 4 à 40, pour `segmented` | 16 |
+| `segment_gap` | 0 à 3 pt | 1 |
+| `center_mark` | `true` ou `false` | celui d'aujourd'hui |
+
+La taille de la tête qu'on attrape ne change pas. `segmented` allume les segments
+proportionnellement à la position, et le dernier peut être partiel. Un curseur couché à deux bouts
+(le crossfader) garde un repère de position visible en `bar` et `segmented`.
+
+**`controls.platter`**
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `record`, `flat`, `jog`, `mechanical`, `segmented` | le `platter_style` de la version 1 |
+| `rim_width` | 2 à 18 pt | celle d'aujourd'hui |
+| `rim_fill` | peinture, ou dégradé de deux peintures | le `metal` de la version 1 |
+| `rim_ticks` | 0 à 72 | ceux d'aujourd'hui |
+| `disc_fill` | peinture, ou dégradé de deux peintures | le `disc` de la version 1 |
+| `groove_color` | peinture | le `groove` de la version 1 |
+| `groove_count` | 0 à 32 | celui d'aujourd'hui |
+| `marker` | `line`, `dot`, `triangle` | celui d'aujourd'hui |
+| `marker_color` | peinture | celle d'aujourd'hui |
+| `marker_size` | 2 à 10 pt | celle d'aujourd'hui |
+| `center` | `artwork`, `label`, `plain` | celui d'aujourd'hui |
+| `center_fraction` | 0,20 à 0,65 | celle d'aujourd'hui |
+
+`jog` est une couronne graduée autour d'un disque uni ; `mechanical` une couronne à double biseau
+avec quatre vis décoratives ; `segmented` une couronne coupée en `rim_ticks` secteurs (24 quand
+vaut 0). La rotation, le repère de position, les gestes et les zones cliquables sont ceux de la
+version 1.
+
+**`controls.meter`**
+
+| Champ | Valeurs | Défaut |
+|---|---|---|
+| `style` | `led`, `segmented`, `continuous`, `analog` | `led` (les lampes d'aujourd'hui) |
+| `segments` | 8 à 48 | le nombre de lampes du vumètre |
+| `segment_gap` | 0 à 3 pt | celui d'aujourd'hui |
+| `low_color`, `mid_color`, `high_color` | peinture | vert, ambre et rouge d'aujourd'hui |
+| `off_color` | peinture | celle d'aujourd'hui |
+| `peak_hold` | `true` ou `false` : la crête tenue que le vumètre calcule déjà | `true` |
+| `peak_color` | peinture | celle d'aujourd'hui |
+| `needle_color` | peinture, pour `analog` | `@text` |
+| `needle_width` | 1 à 3 pt, pour `analog` | 1,5 |
+
+La loi des décibels, les seuils et la lampe d'écrêtage sont ceux d'aujourd'hui. `continuous` est
+une barre unique colorée par les trois zones. `analog` dessine un cadran fixe (arc, quelques
+repères, zone rouge) et une aiguille qui suit la même valeur. Un vumètre analogique a besoin d'un
+cadre où tourner : quand son cadre fait moins de 24 pt de large, ou qu'il est plus plat que 2:1
+(hauteur inférieure à la moitié de la largeur), il retombe sur `continuous`, sans le dire. La zone
+rouge garde un repère qui n'est pas une couleur : la lampe d'écrêtage reste.
+
+```json
+"controls": {
+  "knob": {"style": "vintage", "ticks": 16, "mark_color": "@accent"},
+  "fader": {"style": "segmented", "segments": 24, "value_color": "@deck"},
+  "meter": {"style": "segmented", "low_color": "#FFB347"},
+  "roles": {"master": {"style": "analog"}}
+}
+```
+
 #### `zones`
 
 `zones.<zone>` peut tenir `surfaces` et `controls`, avec les mêmes formes que les objets globaux
 (rôles compris). Les zones sont `deck`, `deck_a`, `deck_b`, `mixer`, `waveform`, `library`,
 `toolbar` et `transition`. Une zone écrase les objets globaux champ par champ ; `deck_a` et
-`deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`, `surfaces.screen` et sur les
-boutons : un habillage peut mettre les platines en métal brossé, la table en carbone et la
-bibliothèque à plat, depuis son seul fichier.
+`deck_b` écrasent `deck`. Les zones agissent sur `surfaces.panel`, `surfaces.screen` et sur chaque
+famille de commandes : un habillage peut mettre les platines en métal brossé, la table en carbone,
+la bibliothèque à plat et les potentiomètres et disques de chaque platine différents, depuis son
+seul fichier.
 
 ```json
 "zones": {
@@ -434,11 +551,18 @@ ses courbes gardent la règle de la version 056.
   `texture_scale` de 0,5 à 3, `texture_angle` de 0 à 359.
 - Boutons : `chamfer` de 0 à 12, `corner` de 0 à 16, `border_width` de 0 à 3, `icon_scale` de
   0,85 à 1,25 ; le `glow` et l'`opacity` d'un état de 0 à 1.
+- Potentiomètres : `ticks` de 0 à 24, `tick_length` de 1 à 6, `mark_width` de 1 à 4,
+  `arc_width` de 1 à 6.
+- Curseurs : `track_width` de 2 à 12, `segments` de 4 à 40, `segment_gap` de 0 à 3.
+- Disques : `rim_width` de 2 à 18, `rim_ticks` de 0 à 72, `groove_count` de 0 à 32,
+  `marker_size` de 2 à 10, `center_fraction` de 0,20 à 0,65.
+- Vumètres : `segments` de 8 à 48, `segment_gap` de 0 à 3, `needle_width` de 1 à 3.
 - Un `fill`, comme tout dégradé, est une peinture ou exactement deux peintures (haut, puis bas).
 - Les champs inconnus sont ignorés, et la tuile le dit — **Not understood, ignored** — avec leurs
   noms : un fichier écrit pour une version plus récente reste lisible par celle-ci.
-- Un champ écrit pour une version plus récente, comme les états que celle-ci ne dessine pas, est
-  conservé et nommé sur la tuile : **Pas encore dessiné par cette version**.
+- Un champ écrit pour une version plus récente est conservé et nommé sur la tuile : **Pas encore
+  dessiné par cette version**. C'est le cas de l'état `focused` d'un bouton, et d'un objet `states`
+  sur un potentiomètre, un curseur, un disque ou un vumètre.
 
 ## Quand un habillage ne marche pas
 
@@ -492,9 +616,11 @@ dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorb
 [`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Chacun est complet — tous les champs sont
 écrits — et ils sont installés dans votre dossier : c'est le meilleur point de départ,
 dupliquez-en un et modifiez la copie. Les deux derniers utilisent les objets de la version 2 :
-`hifi` est rectangulaire, brossé et biseauté, avec un Play rond et un Cue carré ; `grand-prix` est
-chanfreiné, carbone et quadrillé, avec des pads lumineux et une peinture de bord différente pour
-chaque platine par `zones.deck_a` et `zones.deck_b`.
+`hifi` est rectangulaire, brossé et biseauté, avec un Play rond, un Cue carré, des potentiomètres
+vintage, des têtes de curseur rectangulaires, un disque à large bord brossé et un vumètre maître
+analogique ; `grand-prix` est chanfreiné, carbone et quadrillé, avec des potentiomètres et des
+curseurs segmentés, des disques jog, des pads lumineux, des états pressed et hover, et une
+peinture de bord différente pour chaque platine par `zones.deck_a` et `zones.deck_b`.
 
 Deux habillages complets sont dans [`docs/examples`](examples) :
 

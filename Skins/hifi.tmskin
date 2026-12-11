@@ -94,7 +94,65 @@
         }
       }
     },
+    "knob": {
+      "style": "vintage",
+      "ticks": 16,
+      "tick_length": 3,
+      "tick_color": "@dim",
+      "indicator": "line",
+      "mark_color": "@accent",
+      "mark_width": 2.5,
+      "body_fill": ["#3F4347", "#1B1D1F"],
+      "track_color": "#00000066",
+      "value_color": "@accent",
+      "arc_width": 3.5,
+      "center_mark": true
+    },
+    "fader": {
+      "style": "cap",
+      "cap_shape": "rectangle",
+      "cap_fill": ["#E4E4DF", "#8A8D8F"],
+      "cap_mark": "line",
+      "track_width": 6,
+      "track_color": "#00000066",
+      "value_color": "@accent",
+      "segments": 16,
+      "segment_gap": 1,
+      "center_mark": false
+    },
+    "platter": {
+      "style": "record",
+      "rim_width": 12,
+      "rim_fill": ["#D8D9D5", "#6C6F72"],
+      "rim_ticks": 48,
+      "disc_fill": ["#2B2E31", "#0E0F10"],
+      "groove_color": "#E4E4DF1F",
+      "groove_count": 24,
+      "marker": "line",
+      "marker_color": "#FFB347",
+      "marker_size": 3,
+      "center": "artwork",
+      "center_fraction": 0.36
+    },
+    "meter": {
+      "style": "segmented",
+      "segments": 14,
+      "segment_gap": 2,
+      "low_color": "#FFB347",
+      "mid_color": "#FFD58A",
+      "high_color": "#FF5B3A",
+      "off_color": "#00000066",
+      "peak_hold": true,
+      "peak_color": "#E4E4DF",
+      "needle_color": "@text",
+      "needle_width": 1.5
+    },
     "roles": {
+      "master": {
+        "style": "analog",
+        "needle_color": "@accent",
+        "needle_width": 2
+      },
       "play": {
         "shape": "circle",
         "indicator": "dot"

@@ -19,6 +19,12 @@ typealias BoothIndicator = ButtonIndicator
 typealias BoothSurfaceShape = SurfaceShape
 typealias BoothSurfaceShadow = SurfaceShadow
 typealias BoothSurfaceTexture = SurfaceTexture
+typealias BoothMeterStyle = MeterStyle
+typealias BoothKnobIndicator = KnobIndicator
+typealias BoothFaderCapShape = FaderCapShape
+typealias BoothFaderCapMark = FaderCapMark
+typealias BoothPlatterMarker = PlatterMarker
+typealias BoothPlatterCenter = PlatterCenter
 
 /// A colour of a surface or a control once resolved: the edge of the skin, nothing, or one of the
 /// colours a skin may write. The token `@deck` is resolved with the deck of the control.
@@ -39,6 +45,117 @@ struct BoothButtonLook: Equatable {
     var indicatorColor: SkinPaint = .token("@deck")
     var iconScale: CGFloat = 1
     var states = ControlStates()
+}
+
+/// A knob style ready to draw, computed when the skin is loaded. `customized` is false when the
+/// skin says nothing of this lot about knobs: the drawing of version 1 is then kept verbatim.
+struct BoothKnobLook: Equatable {
+    var kind: BoothKnobStyle = .dial
+    var ticks = 0
+    var tickLength: CGFloat = 3
+    var tickColor: SkinPaint = .token("@dim")
+    /// nil keeps today's mark.
+    var indicator: BoothKnobIndicator?
+    var markColor: SkinPaint?
+    /// nil keeps today's width.
+    var markWidth: CGFloat?
+    var bodyFill: SkinFill?
+    var trackColor: SkinPaint?
+    var valueColor: SkinPaint?
+    /// nil keeps today's width (4 for a ring, 3.5 otherwise).
+    var arcWidth: CGFloat?
+    var centerMark = false
+    var customized = false
+}
+
+/// A fader style ready to draw.
+struct BoothFaderLook: Equatable {
+    var kind: BoothFaderStyle = .cap
+    var capShape: BoothFaderCapShape = .rounded
+    var capFill: SkinFill?
+    /// nil keeps today's mark.
+    var capMark: BoothFaderCapMark?
+    var trackWidth: CGFloat?
+    var trackColor: SkinPaint?
+    var valueColor: SkinPaint?
+    var segments = 16
+    var segmentGap: CGFloat = 1
+    var centerMark = false
+    var customized = false
+}
+
+/// A platter style ready to draw.
+struct BoothPlatterLook: Equatable {
+    var kind: BoothPlatterStyle = .record
+    var rimWidth: CGFloat?
+    var rimFill: SkinFill?
+    /// nil keeps today's count for the kind.
+    var rimTicks: Int?
+    var discFill: SkinFill?
+    var grooveColor: SkinPaint?
+    var grooveCount: Int?
+    /// nil keeps today's marker.
+    var marker: BoothPlatterMarker?
+    var markerColor: SkinPaint?
+    var markerSize: CGFloat?
+    /// nil keeps today's centre.
+    var center: BoothPlatterCenter?
+    var centerFraction: CGFloat?
+    var customized = false
+}
+
+/// A level meter style ready to draw.
+struct BoothMeterLook: Equatable {
+    var kind: BoothMeterStyle = .led
+    var segments: Int?
+    var segmentGap: CGFloat?
+    var lowColor: SkinPaint?
+    var midColor: SkinPaint?
+    var highColor: SkinPaint?
+    var offColor: SkinPaint?
+    var peakHold = true
+    var peakColor: SkinPaint?
+    var needleColor: SkinPaint?
+    var needleWidth: CGFloat = 1.5
+    var customized = false
+}
+
+extension ControlStyle {
+    /// Whether a knob needs the new drawing: a family field is set, or the kind is one version 1
+    /// never drew. A style that only names `dial`, `flat` or `ring` keeps the drawing of version 1.
+    var needsKnobDrawing: Bool {
+        let otherFields = ticks != nil || tickLength != nil || tickColor != nil
+            || knobIndicator != nil || markColor != nil || markWidth != nil || bodyFill != nil
+            || trackColor != nil || valueColor != nil || arcWidth != nil || centerMark != nil
+        switch knobStyle?.value {
+        case .vintage?, .segmented?, .pointer?: return true
+        default: return otherFields
+        }
+    }
+
+    var needsFaderDrawing: Bool {
+        let otherFields = capShape != nil || capFill != nil || capMark != nil
+            || trackWidth != nil || trackColor != nil || valueColor != nil
+            || faderSegments != nil || segmentGap != nil || centerMark != nil
+        return otherFields || faderStyle?.value == .segmented
+    }
+
+    var needsPlatterDrawing: Bool {
+        let otherFields = rimWidth != nil || rimFill != nil || rimTicks != nil
+            || discFill != nil || grooveColor != nil || grooveCount != nil || marker != nil
+            || markerColor != nil || markerSize != nil || center != nil || centerFraction != nil
+        if otherFields { return true }
+        switch platterStyle?.value {
+        case .jog?, .mechanical?, .segmented?: return true
+        default: return false
+        }
+    }
+
+    var needsMeterDrawing: Bool {
+        meterStyle != nil || meterSegments != nil || segmentGap != nil || lowColor != nil
+            || midColor != nil || highColor != nil || offColor != nil || peakHold != nil
+            || peakColor != nil || needleColor != nil || needleWidth != nil
+    }
 }
 
 /// A surface style ready to draw, computed when the skin is loaded.
@@ -135,6 +252,14 @@ struct BoothSkin: Identifiable, Equatable {
     var zoneButtonLooks: [BoothZone: [PadRole: BoothButtonLook]] = [:]
     var surfaceLooks: [SurfaceRole: BoothSurfaceLook] = [:]
     var zoneSurfaceLooks: [BoothZone: [SurfaceRole: BoothSurfaceLook]] = [:]
+    var knobLooks: [KnobRole: BoothKnobLook] = [:]
+    var zoneKnobLooks: [BoothZone: [KnobRole: BoothKnobLook]] = [:]
+    var faderLooks: [FaderRole: BoothFaderLook] = [:]
+    var zoneFaderLooks: [BoothZone: [FaderRole: BoothFaderLook]] = [:]
+    var meterLooks: [MeterRole: BoothMeterLook] = [:]
+    var zoneMeterLooks: [BoothZone: [MeterRole: BoothMeterLook]] = [:]
+    var platterLooks: BoothPlatterLook = BoothPlatterLook()
+    var zonePlatterLooks: [BoothZone: BoothPlatterLook] = [:]
 
     func buttonLook(zone: BoothZone?, role: PadRole) -> BoothButtonLook {
         if let zone, let look = zoneButtonLooks[zone]?[role] { return look }
@@ -144,6 +269,26 @@ struct BoothSkin: Identifiable, Equatable {
     func surfaceLook(_ role: SurfaceRole, zone: BoothZone?) -> BoothSurfaceLook {
         if let zone, let look = zoneSurfaceLooks[zone]?[role] { return look }
         return surfaceLooks[role] ?? BoothSurfaceLook()
+    }
+
+    func knobLook(zone: BoothZone?, role: KnobRole) -> BoothKnobLook {
+        if let zone, let look = zoneKnobLooks[zone]?[role] { return look }
+        return knobLooks[role] ?? BoothKnobLook()
+    }
+
+    func faderLook(zone: BoothZone?, role: FaderRole) -> BoothFaderLook {
+        if let zone, let look = zoneFaderLooks[zone]?[role] { return look }
+        return faderLooks[role] ?? BoothFaderLook()
+    }
+
+    func meterLook(zone: BoothZone?, role: MeterRole) -> BoothMeterLook {
+        if let zone, let look = zoneMeterLooks[zone]?[role] { return look }
+        return meterLooks[role] ?? BoothMeterLook()
+    }
+
+    func platterLook(zone: BoothZone?) -> BoothPlatterLook {
+        if let zone, let look = zonePlatterLooks[zone] { return look }
+        return platterLooks
     }
 
     /// The cascade of Core, applied for every zone and every role once, at load.
@@ -178,6 +323,71 @@ struct BoothSkin: Identifiable, Equatable {
                              textureAngle: CGFloat(style.textureAngle?.value ?? 0),
                              customized: !style.isEmpty)
         }
+        func knob(_ style: ControlStyle) -> BoothKnobLook {
+            var look = BoothKnobLook()
+            look.kind = style.knobStyle?.value ?? knobStyle
+            look.ticks = Int((style.ticks?.value ?? 0).rounded())
+            look.tickLength = CGFloat(style.tickLength?.value ?? 3)
+            look.tickColor = style.tickColor?.value ?? .token("@dim")
+            look.indicator = style.knobIndicator?.value
+            look.markColor = style.markColor?.value
+            look.markWidth = style.markWidth?.value.map { CGFloat($0) }
+            look.bodyFill = style.bodyFill?.value
+            look.trackColor = style.trackColor?.value
+            look.valueColor = style.valueColor?.value
+            look.arcWidth = style.arcWidth?.value.map { CGFloat($0) }
+            look.centerMark = style.centerMark?.value ?? false
+            look.customized = style.needsKnobDrawing
+            return look
+        }
+        func fader(_ style: ControlStyle) -> BoothFaderLook {
+            var look = BoothFaderLook()
+            look.kind = style.faderStyle?.value ?? faderStyle
+            look.capShape = style.capShape?.value ?? .rounded
+            look.capFill = style.capFill?.value
+            look.capMark = style.capMark?.value
+            look.trackWidth = style.trackWidth?.value.map { CGFloat($0) }
+            look.trackColor = style.trackColor?.value
+            look.valueColor = style.valueColor?.value
+            look.segments = Int((style.faderSegments?.value ?? 16).rounded())
+            look.segmentGap = CGFloat(style.segmentGap?.value ?? 1)
+            look.centerMark = style.centerMark?.value ?? false
+            look.customized = style.needsFaderDrawing
+            return look
+        }
+        func platter(_ style: ControlStyle) -> BoothPlatterLook {
+            var look = BoothPlatterLook()
+            look.kind = style.platterStyle?.value ?? platterStyle
+            look.rimWidth = style.rimWidth?.value.map { CGFloat($0) }
+            look.rimFill = style.rimFill?.value
+            look.rimTicks = style.rimTicks?.value.map { Int($0.rounded()) }
+            look.discFill = style.discFill?.value
+            look.grooveColor = style.grooveColor?.value
+            look.grooveCount = style.grooveCount?.value.map { Int($0.rounded()) }
+            look.marker = style.marker?.value
+            look.markerColor = style.markerColor?.value
+            look.markerSize = style.markerSize?.value.map { CGFloat($0) }
+            look.center = style.center?.value
+            look.centerFraction = style.centerFraction?.value.map { CGFloat($0) }
+            look.customized = style.needsPlatterDrawing
+            return look
+        }
+        func meter(_ style: ControlStyle) -> BoothMeterLook {
+            var look = BoothMeterLook()
+            look.kind = style.meterStyle?.value ?? .led
+            look.segments = style.meterSegments?.value.map { Int($0.rounded()) }
+            look.segmentGap = style.segmentGap?.value.map { CGFloat($0) }
+            look.lowColor = style.lowColor?.value
+            look.midColor = style.midColor?.value
+            look.highColor = style.highColor?.value
+            look.offColor = style.offColor?.value
+            look.peakHold = style.peakHold?.value ?? true
+            look.peakColor = style.peakColor?.value
+            look.needleColor = style.needleColor?.value
+            look.needleWidth = CGFloat(style.needleWidth?.value ?? 1.5)
+            look.customized = style.needsMeterDrawing
+            return look
+        }
         var buttons: [PadRole: BoothButtonLook] = [:]
         for role in PadRole.allCases {
             buttons[role] = button(styles.controlStyle(.button, role: role))
@@ -188,8 +398,22 @@ struct BoothSkin: Identifiable, Equatable {
             globalSurfaces[role] = surface(role, styles.surfaceStyle(role))
         }
         surfaceLooks = globalSurfaces
+        var knobs: [KnobRole: BoothKnobLook] = [:]
+        for role in KnobRole.allCases { knobs[role] = knob(styles.knobStyle(role)) }
+        knobLooks = knobs
+        var faders: [FaderRole: BoothFaderLook] = [:]
+        for role in FaderRole.allCases { faders[role] = fader(styles.faderStyle(role)) }
+        faderLooks = faders
+        var meters: [MeterRole: BoothMeterLook] = [:]
+        for role in MeterRole.allCases { meters[role] = meter(styles.meterStyle(role)) }
+        meterLooks = meters
+        platterLooks = platter(styles.platterStyle())
         var zoneButtons: [BoothZone: [PadRole: BoothButtonLook]] = [:]
         var zoneSurfaces: [BoothZone: [SurfaceRole: BoothSurfaceLook]] = [:]
+        var zoneKnobs: [BoothZone: [KnobRole: BoothKnobLook]] = [:]
+        var zoneFaders: [BoothZone: [FaderRole: BoothFaderLook]] = [:]
+        var zoneMeters: [BoothZone: [MeterRole: BoothMeterLook]] = [:]
+        var zonePlatters: [BoothZone: BoothPlatterLook] = [:]
         for zone in BoothZone.allCases {
             var roles: [PadRole: BoothButtonLook] = [:]
             for role in PadRole.allCases {
@@ -201,9 +425,29 @@ struct BoothSkin: Identifiable, Equatable {
                 surfaces[role] = surface(role, styles.surfaceStyle(role, zone: zone))
             }
             zoneSurfaces[zone] = surfaces
+            var zoneKnobRoles: [KnobRole: BoothKnobLook] = [:]
+            for role in KnobRole.allCases {
+                zoneKnobRoles[role] = knob(styles.knobStyle(role, zone: zone))
+            }
+            zoneKnobs[zone] = zoneKnobRoles
+            var zoneFaderRoles: [FaderRole: BoothFaderLook] = [:]
+            for role in FaderRole.allCases {
+                zoneFaderRoles[role] = fader(styles.faderStyle(role, zone: zone))
+            }
+            zoneFaders[zone] = zoneFaderRoles
+            var zoneMeterRoles: [MeterRole: BoothMeterLook] = [:]
+            for role in MeterRole.allCases {
+                zoneMeterRoles[role] = meter(styles.meterStyle(role, zone: zone))
+            }
+            zoneMeters[zone] = zoneMeterRoles
+            zonePlatters[zone] = platter(styles.platterStyle(zone: zone))
         }
         zoneButtonLooks = zoneButtons
         zoneSurfaceLooks = zoneSurfaces
+        zoneKnobLooks = zoneKnobs
+        zoneFaderLooks = zoneFaders
+        zoneMeterLooks = zoneMeters
+        zonePlatterLooks = zonePlatters
     }
 
     /// The colour a resolved paint stands for. `deck` is the deck of the control or surface;
@@ -245,6 +489,25 @@ struct BoothSkin: Identifiable, Equatable {
             return AnyShapeStyle(LinearGradient(colors: [colour(top, deck: deck, tint: own),
                                                          colour(bottom, deck: deck, tint: own)],
                                                 startPoint: .top, endPoint: .bottom))
+        }
+    }
+
+    /// A paint as a `Canvas` shading.
+    func shading(_ paint: SkinPaint, deck: Int?, tint own: Color? = nil) -> GraphicsContext.Shading {
+        .color(colour(paint, deck: deck, tint: own))
+    }
+
+    /// A V2 fill as a `Canvas` shading: one colour, or a gradient from the top to the bottom of
+    /// `rect` (a `Canvas` has no unit points: the gradient is given in the drawing's own space).
+    func shading(_ fill: SkinFill, in rect: CGRect, deck: Int?, tint own: Color? = nil) -> GraphicsContext.Shading {
+        switch fill {
+        case .paint(let paint):
+            return .color(colour(paint, deck: deck, tint: own))
+        case .gradient(let top, let bottom):
+            return .linearGradient(Gradient(colors: [colour(top, deck: deck, tint: own),
+                                                     colour(bottom, deck: deck, tint: own)]),
+                                   startPoint: CGPoint(x: rect.midX, y: rect.minY),
+                                   endPoint: CGPoint(x: rect.midX, y: rect.maxY))
         }
     }
 
@@ -503,6 +766,16 @@ extension ButtonShape {
         case .capsule: return .capsule
         case .chamfered: return .chamfered
         case .circle: return .circle
+        }
+    }
+}
+
+extension FaderCapShape {
+    var skinKind: SkinShape.Kind {
+        switch self {
+        case .rounded: return .rounded
+        case .rectangle: return .rectangle
+        case .chamfered: return .chamfered
         }
     }
 }
@@ -1040,12 +1313,15 @@ struct ScrollCatcher: NSViewRepresentable {
 struct Knob: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var zoneDeck
     @Binding var value: Float
     var range: ClosedRange<Float> = 0...1
     /// Where it rests: a double click comes back to it, and the lit arc starts from it.
     var rest: Float = 0
     var label = ""
     var tint: Color?
+    var role: KnobRole = .default
     var side: CGFloat = 40
     /// The value in words, shown in place of the label while a hand is on the knob.
     var shows: ((Float) -> String)?
@@ -1064,44 +1340,14 @@ struct Knob: View {
     var body: some View {
         let colour = tint ?? skin.accent
         let side = self.side * k * skin.controlScale
+        let look = skin.knobLook(zone: zone, role: role)
         VStack(spacing: 2) {
             Canvas { context, size in
-                let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2
-                func angle(_ part: Double) -> Angle { .degrees(135 + 270 * part) }
-                func arc(_ from: Double, _ to: Double) -> Path {
-                    Path { $0.addArc(center: centre, radius: radius - 2, startAngle: angle(min(from, to)), endAngle: angle(max(from, to)), clockwise: false) }
+                if look.customized {
+                    modernKnob(&context, size: size, look: look)
+                } else {
+                    legacyKnob(&context, size: size, look: look, colour: colour)
                 }
-                let lineWidth: CGFloat = skin.knobStyle == .ring ? 4 : 3.5
-                context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                let resting = Double((rest - range.lowerBound) / (range.upperBound - range.lowerBound))
-                // A notch where it rests.
-                let notch = angle(resting).radians
-                context.stroke(Path { $0.move(to: CGPoint(x: centre.x + cos(notch) * (radius - 4.5), y: centre.y + sin(notch) * (radius - 4.5))); $0.addLine(to: CGPoint(x: centre.x + cos(notch) * (radius + 0.5), y: centre.y + sin(notch) * (radius + 0.5))) },
-                               with: .color(skin.dim), lineWidth: 1.5)
-                if abs(fraction - resting) > 0.004 {
-                    var lit = context
-                    if skin.glow > 0.3 { lit.addFilter(.shadow(color: colour.opacity(skin.glow), radius: 3)) }
-                    lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                }
-                let inner: CGFloat = skin.knobStyle == .ring ? radius - 10 : radius - 7
-                let body = Path(ellipseIn: CGRect(x: centre.x - inner, y: centre.y - inner, width: inner * 2, height: inner * 2))
-                switch skin.knobStyle {
-                case .dial:
-                    context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
-                    context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
-                case .flat:
-                    // A plain disc and its mark, without a relief.
-                    context.fill(body, with: .color(skin.knob.first ?? skin.buttonFace))
-                    context.stroke(body, with: .color(skin.edge), lineWidth: 1)
-                case .ring:
-                    // A plain centre, and the value as a ring around it.
-                    context.fill(body, with: .color(skin.knob.last ?? skin.buttonFace))
-                    context.stroke(body, with: .color(skin.edge), lineWidth: 1)
-                }
-                let turn = angle(fraction).radians
-                let from = CGPoint(x: centre.x + cos(turn) * (inner * 0.35), y: centre.y + sin(turn) * (inner * 0.35))
-                let to = CGPoint(x: centre.x + cos(turn) * (inner - 2), y: centre.y + sin(turn) * (inner - 2))
-                context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(skin.knobMark), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
             }
             .frame(width: side, height: side)
             .background(GeometryReader { box in
@@ -1156,6 +1402,161 @@ struct Knob: View {
         }
         .animation(.easeOut(duration: 0.1), value: hoveredSince != nil)
     }
+
+    /// The drawing of version 1, verbatim, for a skin that says nothing of this lot about knobs.
+    private func legacyKnob(_ context: inout GraphicsContext, size: CGSize,
+                            look: BoothKnobLook, colour: Color) {
+        let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2
+        func angle(_ part: Double) -> Angle { .degrees(135 + 270 * part) }
+        func arc(_ from: Double, _ to: Double) -> Path {
+            Path { $0.addArc(center: centre, radius: radius - 2, startAngle: angle(min(from, to)), endAngle: angle(max(from, to)), clockwise: false) }
+        }
+        let lineWidth: CGFloat = look.kind == .ring ? 4 : 3.5
+        context.stroke(arc(0, 1), with: .color(skin.slot), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        let resting = Double((rest - range.lowerBound) / (range.upperBound - range.lowerBound))
+        // A notch where it rests.
+        let notch = angle(resting).radians
+        context.stroke(Path { $0.move(to: CGPoint(x: centre.x + cos(notch) * (radius - 4.5), y: centre.y + sin(notch) * (radius - 4.5))); $0.addLine(to: CGPoint(x: centre.x + cos(notch) * (radius + 0.5), y: centre.y + sin(notch) * (radius + 0.5))) },
+                       with: .color(skin.dim), lineWidth: 1.5)
+        if abs(fraction - resting) > 0.004 {
+            var lit = context
+            if skin.glow > 0.3 { lit.addFilter(.shadow(color: colour.opacity(skin.glow), radius: 3)) }
+            lit.stroke(arc(resting, fraction), with: .color(colour), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        }
+        let inner: CGFloat = look.kind == .ring ? radius - 10 : radius - 7
+        let body = Path(ellipseIn: CGRect(x: centre.x - inner, y: centre.y - inner, width: inner * 2, height: inner * 2))
+        switch look.kind {
+        case .dial:
+            context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
+            context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
+        case .flat:
+            // A plain disc and its mark, without a relief.
+            context.fill(body, with: .color(skin.knob.first ?? skin.buttonFace))
+            context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+        case .ring:
+            // A plain centre, and the value as a ring around it.
+            context.fill(body, with: .color(skin.knob.last ?? skin.buttonFace))
+            context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+        case .vintage, .segmented, .pointer:
+            // Never reached: these kinds ask for the new drawing.
+            break
+        }
+        let turn = angle(fraction).radians
+        let from = CGPoint(x: centre.x + cos(turn) * (inner * 0.35), y: centre.y + sin(turn) * (inner * 0.35))
+        let to = CGPoint(x: centre.x + cos(turn) * (inner - 2), y: centre.y + sin(turn) * (inner - 2))
+        context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(skin.knobMark), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+    }
+
+    /// The drawing of the new fields: ticks, indicator, body and arc colours, and the three new
+    /// kinds. All the measures and the angle law are those of version 1.
+    private func modernKnob(_ context: inout GraphicsContext, size: CGSize,
+                            look: BoothKnobLook) {
+        let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2
+        func angle(_ part: Double) -> Angle { .degrees(135 + 270 * part) }
+        func arc(_ from: Double, _ to: Double) -> Path {
+            Path { $0.addArc(center: centre, radius: radius - 2, startAngle: angle(min(from, to)),
+                             endAngle: angle(max(from, to)), clockwise: false) }
+        }
+        let resting = Double((rest - range.lowerBound) / (range.upperBound - range.lowerBound))
+        let valueColour = look.valueColor.map { skin.colour($0, deck: zoneDeck, tint: tint) }
+            ?? skin.colour(.token("@deck"), deck: zoneDeck, tint: tint)
+        let trackColour = look.trackColor.map { skin.colour($0, deck: zoneDeck, tint: tint) } ?? skin.slot
+        let markColour = look.markColor.map { skin.colour($0, deck: zoneDeck, tint: tint) } ?? skin.knobMark
+        let tickColour = skin.colour(look.tickColor, deck: zoneDeck, tint: tint)
+        let lineWidth = look.arcWidth ?? (look.kind == .ring ? 4 : 3.5)
+        let ticks = max(0, look.ticks)
+        let sectors = max(1, ticks == 0 ? 12 : ticks)
+        if look.kind == .segmented {
+            // The arc cut into sectors, lit from the rest position to the value.
+            let step = 270.0 / Double(sectors)
+            let gap = min(1.5, step * 0.18)
+            let low = min(resting, fraction), high = max(resting, fraction)
+            for index in 0..<sectors {
+                let from = Double(index) * step / 270, to = Double(index + 1) * step / 270
+                let middle = (from + to) / 2
+                let lit = middle >= low && middle <= high
+                let path = Path { $0.addArc(center: centre, radius: radius - 2,
+                                            startAngle: .degrees(135 + 270 * from + gap),
+                                            endAngle: .degrees(135 + 270 * to - gap), clockwise: false) }
+                context.stroke(path, with: .color(lit ? valueColour : trackColour),
+                               style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+            }
+        } else {
+            context.stroke(arc(0, 1), with: .color(trackColour), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            if abs(fraction - resting) > 0.004 {
+                var lit = context
+                if skin.glow > 0.3 { lit.addFilter(.shadow(color: valueColour.opacity(skin.glow), radius: 3)) }
+                lit.stroke(arc(resting, fraction), with: .color(valueColour),
+                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            }
+        }
+        if look.centerMark {
+            let notch = angle(resting).radians
+            context.stroke(Path { $0.move(to: CGPoint(x: centre.x + cos(notch) * (radius - 4.5), y: centre.y + sin(notch) * (radius - 4.5))); $0.addLine(to: CGPoint(x: centre.x + cos(notch) * (radius + 0.5), y: centre.y + sin(notch) * (radius + 0.5))) },
+                           with: .color(tickColour), lineWidth: 1.5)
+        }
+        // The marks round the knob, from the minimum to the maximum.
+        if ticks > 0, look.kind != .segmented {
+            for index in 0..<ticks {
+                let part = ticks == 1 ? 0 : Double(index) / Double(ticks - 1)
+                let turn = angle(part).radians
+                let outer = radius, inner = radius - look.tickLength
+                context.stroke(Path { $0.move(to: CGPoint(x: centre.x + cos(turn) * inner, y: centre.y + sin(turn) * inner)); $0.addLine(to: CGPoint(x: centre.x + cos(turn) * outer, y: centre.y + sin(turn) * outer)) },
+                               with: .color(tickColour), lineWidth: 1)
+            }
+        }
+        let inner: CGFloat = look.kind == .ring ? radius - 10 : radius - 7
+        let body = Path(ellipseIn: CGRect(x: centre.x - inner, y: centre.y - inner, width: inner * 2, height: inner * 2))
+        if let fill = look.bodyFill {
+            context.fill(body, with: skin.shading(fill, in: body.boundingRect, deck: zoneDeck, tint: tint))
+            context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
+        } else {
+            switch look.kind {
+            case .dial, .vintage, .segmented:
+                context.fill(body, with: .linearGradient(Gradient(colors: skin.knob), startPoint: CGPoint(x: centre.x, y: centre.y - radius), endPoint: CGPoint(x: centre.x, y: centre.y + radius)))
+                context.stroke(body, with: .color(.black.opacity(0.35)), lineWidth: 0.8)
+            case .flat:
+                context.fill(body, with: .color(skin.knob.first ?? skin.buttonFace))
+                context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+            case .ring:
+                context.fill(body, with: .color(skin.knob.last ?? skin.buttonFace))
+                context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+            case .pointer:
+                context.fill(body, with: .color(skin.knob.first ?? skin.buttonFace))
+                context.stroke(body, with: .color(skin.edge), lineWidth: 1)
+            }
+        }
+        if look.kind == .vintage {
+            // A disc with a bevel: light at the top left, dark at the bottom right.
+            context.stroke(body, with: .linearGradient(Gradient(colors: [.white.opacity(0.5), .clear, .black.opacity(0.55)]),
+                                                       startPoint: CGPoint(x: centre.x - radius, y: centre.y - radius),
+                                                       endPoint: CGPoint(x: centre.x + radius, y: centre.y + radius)),
+                           lineWidth: 1.2)
+        }
+        let turn = angle(fraction).radians
+        let markWidth = look.markWidth ?? 2.6
+        let indicator = look.indicator ?? .line
+        switch indicator {
+        case .line:
+            // `pointer` is a long radial mark; the other kinds keep today's short line.
+            let pointing = look.kind == .pointer && look.indicator == nil
+            let start: CGFloat = pointing ? 0.08 : 0.35
+            let end: CGFloat = pointing ? 1 : inner - 2
+            let from = CGPoint(x: centre.x + cos(turn) * (inner * start), y: centre.y + sin(turn) * (inner * start))
+            let to = CGPoint(x: centre.x + cos(turn) * end, y: centre.y + sin(turn) * end)
+            context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(markColour),
+                           style: StrokeStyle(lineWidth: pointing ? max(markWidth, 2) : markWidth, lineCap: .round))
+        case .dot:
+            let dot = max(1.5, markWidth)
+            let at = CGPoint(x: centre.x + cos(turn) * (inner - 2), y: centre.y + sin(turn) * (inner - 2))
+            context.fill(Path(ellipseIn: CGRect(x: at.x - dot, y: at.y - dot, width: dot * 2, height: dot * 2)),
+                         with: .color(markColour))
+        case .arc:
+            let path = Path { $0.addArc(center: centre, radius: inner - 2, startAngle: .radians(turn - 0.16),
+                                        endAngle: .radians(turn + 0.16), clockwise: false) }
+            context.stroke(path, with: .color(markColour), style: StrokeStyle(lineWidth: markWidth, lineCap: .round))
+        }
+    }
 }
 
 // MARK: - Faders
@@ -1165,11 +1566,14 @@ struct Knob: View {
 struct Fader: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var zoneDeck
     @Binding var value: Float
     var range: ClosedRange<Float> = 0...1
     var rest: Float?
     var horizontal = false
     var tint: Color?
+    var role: FaderRole = .default
     /// Notches drawn beside the slot.
     var marks = 0
     /// The value grows downwards, as the tempo of a deck does.
@@ -1190,7 +1594,8 @@ struct Fader: View {
     var body: some View {
         GeometryReader { box in
             let cap = CGSize(width: self.cap.width * k * skin.controlScale, height: self.cap.height * k * skin.controlScale)
-            let thick = 6 * skin.controlScale
+            let look = skin.faderLook(zone: zone, role: role)
+            let thick = look.trackWidth.map { CGFloat($0) * k * skin.controlScale } ?? 6 * skin.controlScale
             let long = horizontal ? box.size.width : box.size.height
             let capLong = cap.height
             let travel = max(1, long - capLong)
@@ -1198,29 +1603,59 @@ struct Fader: View {
             let part = horizontal == flipped ? 1 - raw : raw
             let offset = part * travel
             let filled = capLong / 2 + offset
+            let slotColour = look.trackColor.map { skin.colour($0, deck: zoneDeck, tint: tint) } ?? skin.slot
+            let valueColour = look.valueColor.map { skin.colour($0, deck: zoneDeck, tint: tint) } ?? (tint ?? skin.accent)
             let barStyle: AnyShapeStyle = {
                 if horizontal, let ends { return AnyShapeStyle(LinearGradient(colors: [ends.0, ends.1], startPoint: .leading, endPoint: .trailing)) }
                 return AnyShapeStyle(tint ?? skin.accent)
             }()
+            let customBarStyle: AnyShapeStyle = look.valueColor == nil ? barStyle : AnyShapeStyle(valueColour)
+            let capFill: AnyShapeStyle = look.capFill.map { skin.style($0, deck: zoneDeck, tint: tint) }
+                ?? AnyShapeStyle(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top,
+                                                endPoint: horizontal ? .trailing : .bottom))
             ZStack(alignment: .topLeading) {
                 // The slot, and its notches.
                 Group {
                     if horizontal {
-                        if let ends {
+                        if let ends, look.trackColor == nil {
                             HStack(spacing: 0) { Capsule().fill(ends.0.opacity(0.45)); Capsule().fill(ends.1.opacity(0.45)) }
                                 .frame(height: thick).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2)
-                        } else { Capsule().fill(skin.slot).frame(height: thick).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
-                    } else { Capsule().fill(skin.slot).frame(width: thick).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
+                        } else { Capsule().fill(slotColour).frame(height: thick).frame(maxHeight: .infinity).padding(.horizontal, capLong / 2 - 2) }
+                    } else { Capsule().fill(slotColour).frame(width: thick).frame(maxWidth: .infinity).padding(.vertical, capLong / 2 - 2) }
                 }
                 // A bar that fills from the end the value grows from.
-                if skin.faderStyle == .bar {
+                if look.kind == .bar {
                     if horizontal {
-                        Capsule().fill(barStyle).frame(width: max(0, filled), height: thick)
+                        Capsule().fill(look.customized ? customBarStyle : barStyle).frame(width: max(0, filled), height: thick)
                             .position(x: capLong / 2 - 2 + max(0, filled) / 2, y: box.size.height / 2)
                     } else {
-                        Capsule().fill(barStyle).frame(width: thick, height: max(0, filled))
+                        Capsule().fill(look.customized ? customBarStyle : barStyle).frame(width: thick, height: max(0, filled))
                             .position(x: box.size.width / 2, y: capLong / 2 - 2 + max(0, filled) / 2)
                     }
+                    // A fader with two ends keeps a visible position mark.
+                    if horizontal, ends != nil {
+                        Rectangle().fill(skin.text.opacity(0.9)).frame(width: 2, height: thick + 4)
+                            .position(x: capLong / 2 - 2 + offset, y: box.size.height / 2)
+                    }
+                }
+                if look.kind == .segmented {
+                    Canvas { context, size in
+                        segmentedTrack(&context, size: size, horizontal: horizontal, long: long, capLong: capLong,
+                                       thick: thick, part: part, segments: look.segments,
+                                       gap: look.segmentGap * k * skin.controlScale,
+                                       track: slotColour, value: valueColour)
+                    }
+                    .allowsHitTesting(false)
+                    if horizontal, ends != nil {
+                        Rectangle().fill(skin.text.opacity(0.9)).frame(width: 2, height: thick + 4)
+                            .position(x: capLong / 2 - 2 + offset, y: box.size.height / 2)
+                    }
+                }
+                if look.centerMark {
+                    Rectangle().fill(skin.dim.opacity(0.8))
+                        .frame(width: horizontal ? 1 : thick + 8, height: horizontal ? thick + 8 : 1)
+                        .position(x: horizontal ? capLong / 2 - 2 + travel / 2 : box.size.width / 2,
+                                  y: horizontal ? box.size.height / 2 : capLong / 2 - 2 + travel / 2)
                 }
                 if marks > 1 {
                     ForEach(0..<marks, id: \.self) { mark in
@@ -1231,7 +1666,23 @@ struct Fader: View {
                             .position(x: horizontal ? at : 4, y: horizontal ? 5 : at)
                     }
                 }
-                if skin.faderStyle == .cap {
+                if look.customized {
+                    Group {
+                        if look.kind == .cap {
+                            customCap(look: look, fill: capFill, horizontal: horizontal)
+                                .frame(width: horizontal ? cap.height : cap.width,
+                                       height: horizontal ? cap.width : cap.height)
+                        } else {
+                            // A bar or a segmented track needs only a small grip where the hand takes it.
+                            customCap(look: look, fill: capFill, horizontal: horizontal)
+                                .frame(width: horizontal ? 10 * skin.controlScale : cap.width * 0.8,
+                                       height: horizontal ? cap.width * 0.8 : 10 * skin.controlScale)
+                        }
+                    }
+                    .scaleEffect(grab.map { !$0.isNaN } == true ? 1.06 : 1)
+                    .position(x: horizontal ? capLong / 2 + offset : box.size.width / 2,
+                              y: horizontal ? box.size.height / 2 : capLong / 2 + offset)
+                } else if look.kind == .cap {
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .fill(LinearGradient(colors: skin.cap, startPoint: horizontal ? .leading : .top, endPoint: horizontal ? .trailing : .bottom))
                         .overlay { Rectangle().fill(tint ?? skin.accent).frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3).shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2) }
@@ -1299,6 +1750,63 @@ struct Fader: View {
                 // A fader lying down follows two fingers going sideways, the way its cap goes.
                 ScrollCatcher(sideways: horizontal ? { slide($0, flipped ? -1 : 1) } : nil) { slide($0, flipped ? -1 : 1) }
             }
+        }
+    }
+
+    /// The cap of the new drawing: its shape and fill, and a mark that may be a line or two.
+    @ViewBuilder
+    private func customCap(look: BoothFaderLook, fill: AnyShapeStyle, horizontal: Bool) -> some View {
+        let shape = SkinShape(kind: look.capShape.skinKind, corner: 4, chamfer: 4)
+        shape.fill(fill)
+            .overlay {
+                switch look.capMark ?? .line {
+                case .none:
+                    EmptyView()
+                case .line:
+                    Rectangle().fill(tint ?? skin.accent)
+                        .frame(width: horizontal ? 3 : nil, height: horizontal ? nil : 3)
+                        .shadow(color: (tint ?? skin.accent).opacity(skin.glow), radius: 2)
+                case .double:
+                    if horizontal {
+                        HStack(spacing: 3) {
+                            Rectangle().fill(tint ?? skin.accent).frame(width: 2)
+                            Rectangle().fill(tint ?? skin.accent).frame(width: 2)
+                        }
+                    } else {
+                        VStack(spacing: 3) {
+                            Rectangle().fill(tint ?? skin.accent).frame(height: 2)
+                            Rectangle().fill(tint ?? skin.accent).frame(height: 2)
+                        }
+                    }
+                }
+            }
+            .overlay { shape.strokeBorder(.black.opacity(0.4), lineWidth: 0.6) }
+            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+    }
+
+    /// The segments of a segmented fader, lit from the end the value grows from. The last one may
+    /// be partial; every segment is drawn in the one `Canvas`, never as a view.
+    private func segmentedTrack(_ context: inout GraphicsContext, size: CGSize, horizontal: Bool,
+                                long: CGFloat, capLong: CGFloat, thick: CGFloat, part: CGFloat,
+                                segments: Int, gap: CGFloat, track: Color, value: Color) {
+        let count = max(1, segments)
+        let start = capLong / 2 - 2
+        let span = max(1, long - (capLong - 4))
+        let spacing = gap * CGFloat(count - 1) < span ? gap : 0
+        let each = max(0.5, (span - spacing * CGFloat(count - 1)) / CGFloat(count))
+        let lit = max(0, min(span, part * (long - capLong)))
+        for index in 0..<count {
+            let at = start + CGFloat(index) * (each + spacing)
+            let off = horizontal
+                ? CGRect(x: at, y: (size.height - thick) / 2, width: each, height: thick)
+                : CGRect(x: (size.width - thick) / 2, y: at, width: thick, height: each)
+            context.fill(Path(roundedRect: off, cornerRadius: 1), with: .color(track))
+            let amount = max(0, min(each, lit - (at - start)))
+            guard amount > 0 else { continue }
+            let on = horizontal
+                ? CGRect(x: at, y: off.minY, width: amount, height: thick)
+                : CGRect(x: off.minX, y: at, width: thick, height: amount)
+            context.fill(Path(roundedRect: on, cornerRadius: 1), with: .color(value))
         }
     }
 }
@@ -1393,12 +1901,25 @@ struct Pad: View {
         let colour = tint ?? skin.accent
         let c = skin.controlScale
         let look = skin.buttonLook(zone: zone, role: role)
-        let state = lit ? look.states.active : look.states.normal
-        let faceFill = state?.fill?.value.map { skin.style($0, deck: zoneDeck, tint: tint) }
-        let stateText = state?.text?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
-        let stateBorder = state?.border?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
-        let stateGlow = state?.glow?.value.map { CGFloat($0) }
-        let stateOpacity = CGFloat(state?.opacity?.value ?? 1)
+        // disabled > pressed > active > hover > normal; a state a file leaves out keeps today's drawing.
+        let visual = ButtonStateOrder.drawn(lit: lit, pressed: down, hovered: hovered, enabled: enabled)
+        let baseState = lit ? look.states.active : look.states.normal
+        let state: StateStyle? = {
+            switch visual {
+            case .normal: return look.states.normal
+            case .hover: return look.states.hover
+            case .active: return look.states.active
+            case .pressed: return look.states.pressed
+            case .disabled: return look.states.disabled
+            }
+        }()
+        let faceFill = (state?.fill ?? baseState?.fill)?.value.map { skin.style($0, deck: zoneDeck, tint: tint) }
+        let stateText = (state?.text ?? baseState?.text)?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
+        let stateBorder = (state?.border ?? baseState?.border)?.value.map { skin.colour($0, deck: zoneDeck, tint: tint) }
+        let stateGlow = (state?.glow ?? baseState?.glow)?.value.map { CGFloat($0) }
+        let stateOpacity: CGFloat = visual == .disabled
+            ? CGFloat(state?.opacity?.value ?? 0.38)
+            : CGFloat(state?.opacity?.value ?? baseState?.opacity?.value ?? 1)
         let nativeText: Color = lit
             ? (look.kind == .outlined ? colour : (skin.scheme == .dark || skin.glow > 0.5 ? Color.black.opacity(0.88) : .white))
             : (hovered && enabled ? colour : skin.text)
@@ -1428,7 +1949,7 @@ struct Pad: View {
         // The shape is a drawing: it never shrinks what is clicked.
         .contentShape(Rectangle())
         .scaleEffect(down ? 0.96 : 1)
-        .opacity(enabled ? stateOpacity : 0.38)
+        .opacity(stateOpacity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { if let hold { hold(true); hold(false) } else { action() } }
@@ -1601,11 +2122,14 @@ struct Pill: View {
 struct LevelMeter: View {
     @Environment(\.boothSkin) private var skin
     @Environment(\.boothScale) private var k
+    @Environment(\.boothZone) private var zone
+    @Environment(\.boothZoneDeck) private var zoneDeck
     /// Read thirty times a second.
     let level: () -> Float
     var lamps = 14
     var horizontal = false
     var scale = false
+    var role: MeterRole = .default
     var clipping: (() -> Bool)?
     @State private var held = Held()
 
@@ -1614,11 +2138,15 @@ struct LevelMeter: View {
     }
 
     var body: some View {
+        // The style is ready in the skin: it is looked up once here, never per frame.
+        let look = skin.meterLook(zone: zone, role: role)
         TimelineView(.animation(minimumInterval: 1 / 30)) { context in
             let value = level()
             let decibels = value > 0.0001 ? 20 * log10(value) : -100
-            // The top lamp is 0 dB.
-            let lit = min(lamps, max(0, Int(((decibels + Float(lamps - 1) * 3) / 3).rounded(.down)) + 1))
+            // The top lamp is 0 dB. A skin that sets `segments` changes the number of lamps, and
+            // therefore the same law; a skin that says nothing keeps the component's own count.
+            let count = max(1, look.segments ?? lamps)
+            let lit = min(count, max(0, Int(((decibels + Float(count - 1) * 3) / 3).rounded(.down)) + 1))
             let now = context.date
             let _ = { () -> Void in
                 if lit >= held.peak || now.timeIntervalSince(held.peakAt) > 1.5 { held.peak = lit; held.peakAt = now }
@@ -1626,27 +2154,210 @@ struct LevelMeter: View {
             }()
             let clipped = now.timeIntervalSince(held.clipAt) < 2
             Canvas { canvas, size in
-                let gap: CGFloat = 2
-                let long = horizontal ? size.width : size.height
-                let head: CGFloat = clipping != nil ? 7 : 0
-                let each = (long - head - gap * CGFloat(lamps - 1)) / CGFloat(lamps)
-                let thick = horizontal ? size.height : (scale ? min(size.width, 8 * k) : size.width)
-                for lamp in 0..<lamps {
-                    let colour: Color = lamp >= lamps - 1 ? .red : lamp >= lamps - 4 ? .yellow : .green
-                    let on = lamp < lit || (lamp == held.peak - 1 && held.peak > 0)
-                    let at = CGFloat(lamp) * (each + gap)
-                    let rect = horizontal ? CGRect(x: at, y: 0, width: each, height: thick) : CGRect(x: 0, y: size.height - at - each, width: thick, height: each)
-                    canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(on ? colour : skin.slot))
-                    if scale, !horizontal, [lamps - 1, lamps - 3, lamps - 5, lamps - 11].contains(lamp) {
-                        let text = Text(lamp == lamps - 1 ? "0" : "\(-(lamps - 1 - lamp) * 3)").font(.system(size: 8.5 * k, weight: .medium, design: .monospaced)).foregroundColor(skin.dim)
-                        canvas.draw(text, at: CGPoint(x: thick + 10 * k, y: rect.midY))
+                if look.customized {
+                    modernMeter(&canvas, size: size, look: look, lit: lit,
+                                peak: held.peak, clipped: clipped)
+                } else {
+                    let gap: CGFloat = 2
+                    let long = horizontal ? size.width : size.height
+                    let head: CGFloat = clipping != nil ? 7 : 0
+                    let each = (long - head - gap * CGFloat(lamps - 1)) / CGFloat(lamps)
+                    let thick = horizontal ? size.height : (scale ? min(size.width, 8 * k) : size.width)
+                    for lamp in 0..<lamps {
+                        let colour: Color = lamp >= lamps - 1 ? .red : lamp >= lamps - 4 ? .yellow : .green
+                        let on = lamp < lit || (lamp == held.peak - 1 && held.peak > 0)
+                        let at = CGFloat(lamp) * (each + gap)
+                        let rect = horizontal ? CGRect(x: at, y: 0, width: each, height: thick) : CGRect(x: 0, y: size.height - at - each, width: thick, height: each)
+                        canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(on ? colour : skin.slot))
+                        if scale, !horizontal, [lamps - 1, lamps - 3, lamps - 5, lamps - 11].contains(lamp) {
+                            let text = Text(lamp == lamps - 1 ? "0" : "\(-(lamps - 1 - lamp) * 3)").font(.system(size: 8.5 * k, weight: .medium, design: .monospaced)).foregroundColor(skin.dim)
+                            canvas.draw(text, at: CGPoint(x: thick + 10 * k, y: rect.midY))
+                        }
+                    }
+                    if head > 0 {
+                        let rect = horizontal ? CGRect(x: size.width - 5, y: 0, width: 5, height: thick) : CGRect(x: 0, y: 0, width: thick, height: 5)
+                        canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(clipped ? .red : skin.slot))
                     }
                 }
-                if head > 0 {
-                    let rect = horizontal ? CGRect(x: size.width - 5, y: 0, width: 5, height: thick) : CGRect(x: 0, y: 0, width: thick, height: 5)
-                    canvas.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(clipped ? .red : skin.slot))
-                }
             }
+        }
+    }
+
+    // MARK: The new drawing
+
+    private func lowColour(_ look: BoothMeterLook) -> Color {
+        look.lowColor.map { skin.colour($0, deck: zoneDeck) } ?? .green
+    }
+
+    private func midColour(_ look: BoothMeterLook) -> Color {
+        look.midColor.map { skin.colour($0, deck: zoneDeck) } ?? .yellow
+    }
+
+    private func highColour(_ look: BoothMeterLook) -> Color {
+        look.highColor.map { skin.colour($0, deck: zoneDeck) } ?? .red
+    }
+
+    private func offColour(_ look: BoothMeterLook) -> Color {
+        look.offColor.map { skin.colour($0, deck: zoneDeck) } ?? skin.slot
+    }
+
+    private func lampColour(_ lamp: Int, _ count: Int, _ look: BoothMeterLook) -> Color {
+        lamp >= count - 1 ? highColour(look) : lamp >= count - 4 ? midColour(look) : lowColour(look)
+    }
+
+    private func modernMeter(_ context: inout GraphicsContext, size: CGSize, look: BoothMeterLook,
+                             lit: Int, peak: Int, clipped: Bool) {
+        switch look.kind {
+        case .led, .segmented:
+            drawLamps(&context, size: size, look: look, lit: lit, peak: peak, clipped: clipped)
+        case .continuous:
+            drawContinuous(&context, size: size, look: look, lit: lit, peak: peak, clipped: clipped)
+        case .analog:
+            // A dial needs a frame to turn in: too narrow or too flat, it becomes a bar.
+            if size.width < 24 || size.height < size.width * 0.5 {
+                drawContinuous(&context, size: size, look: look, lit: lit, peak: peak, clipped: clipped)
+            } else {
+                drawAnalog(&context, size: size, look: look, lit: lit, peak: peak, clipped: clipped)
+            }
+        }
+    }
+
+    private func drawLamps(_ context: inout GraphicsContext, size: CGSize, look: BoothMeterLook,
+                           lit: Int, peak: Int, clipped: Bool) {
+        let count = max(1, look.segments ?? lamps)
+        let gap = look.segmentGap ?? 2
+        let long = horizontal ? size.width : size.height
+        let head: CGFloat = clipping != nil ? 7 : 0
+        let each = (long - head - gap * CGFloat(count - 1)) / CGFloat(count)
+        let thick = horizontal ? size.height : (scale ? min(size.width, 8 * k) : size.width)
+        let off = offColour(look)
+        for lamp in 0..<count {
+            let colour = lampColour(lamp, count, look)
+            let byPeak = look.peakHold && lamp == peak - 1 && peak > 0 && lamp >= lit
+            let drawColour = byPeak ? (look.peakColor.map { skin.colour($0, deck: zoneDeck) } ?? colour) : colour
+            let on = lamp < lit || (look.peakHold && lamp == peak - 1 && peak > 0)
+            let at = CGFloat(lamp) * (each + gap)
+            let rect = horizontal ? CGRect(x: at, y: 0, width: each, height: thick) : CGRect(x: 0, y: size.height - at - each, width: thick, height: each)
+            // The lamps of `led` are rounded; those of `segmented` are cut square.
+            if look.kind == .led {
+                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(on ? drawColour : off))
+            } else {
+                context.fill(Path(rect), with: .color(on ? drawColour : off))
+            }
+            if scale, !horizontal, [count - 1, count - 3, count - 5, count - 11].contains(lamp) {
+                let text = Text(lamp == count - 1 ? "0" : "\(-(count - 1 - lamp) * 3)").font(.system(size: 8.5 * k, weight: .medium, design: .monospaced)).foregroundColor(skin.dim)
+                context.draw(text, at: CGPoint(x: thick + 10 * k, y: rect.midY))
+            }
+        }
+        if head > 0 {
+            let rect = horizontal ? CGRect(x: size.width - 5, y: 0, width: 5, height: thick) : CGRect(x: 0, y: 0, width: thick, height: 5)
+            context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(clipped ? highColour(look) : off))
+        }
+    }
+
+    private func drawContinuous(_ context: inout GraphicsContext, size: CGSize, look: BoothMeterLook,
+                                lit: Int, peak: Int, clipped: Bool) {
+        let long = horizontal ? size.width : size.height
+        let head: CGFloat = clipping != nil ? 7 : 0
+        let span = max(1, long - head)
+        let thick = horizontal ? size.height : (scale ? min(size.width, 8 * k) : size.width)
+        let total = max(1, look.segments ?? lamps)
+        let off = offColour(look)
+        let fraction = min(1, max(0, CGFloat(lit) / CGFloat(total)))
+        // The bar: the three colour zones, from the bottom (or the left) up to the value.
+        let lowEnd = CGFloat(max(0, total - 4)) / CGFloat(total)
+        let midEnd = CGFloat(max(0, total - 1)) / CGFloat(total)
+        let bands: [(from: CGFloat, to: CGFloat, colour: Color)] = [
+            (from: 0, to: lowEnd, colour: lowColour(look)),
+            (from: lowEnd, to: midEnd, colour: midColour(look)),
+            (from: midEnd, to: 1, colour: highColour(look)),
+        ]
+        for band in bands {
+            let from = band.from * span, to = min(span, band.to * span)
+            guard to > from else { continue }
+            let litTo = min(to, span * fraction)
+            guard litTo > from else { continue }
+            let rect = horizontal
+                ? CGRect(x: from, y: 0, width: litTo - from, height: thick)
+                : CGRect(x: 0, y: size.height - litTo, width: thick, height: litTo - from)
+            context.fill(Path(rect), with: .color(band.colour))
+        }
+        // The part not yet reached stays off.
+        if fraction < 1 {
+            let from = span * fraction
+            let height = max(0, size.height - from - head)
+            let rect = horizontal
+                ? CGRect(x: from, y: 0, width: max(0, span - from), height: thick)
+                : CGRect(x: 0, y: head, width: thick, height: height)
+            context.fill(Path(rect), with: .color(off))
+        }
+        if look.peakHold, peak > 0 {
+            drawPeakLine(&context, peak: peak, total: total, span: span, size: size, thick: thick,
+                         colour: look.peakColor.map { skin.colour($0, deck: zoneDeck) } ?? highColour(look))
+        }
+        if head > 0 {
+            let rect = horizontal ? CGRect(x: size.width - 5, y: 0, width: 5, height: thick)
+                : CGRect(x: 0, y: 0, width: thick, height: 5)
+            context.fill(Path(roundedRect: rect, cornerRadius: 1),
+                         with: .color(clipped ? highColour(look) : off))
+        }
+    }
+
+    /// The held peak as a line across the bar.
+    private func drawPeakLine(_ context: inout GraphicsContext, peak: Int, total: Int, span: CGFloat,
+                              size: CGSize, thick: CGFloat, colour: Color) {
+        let part = CGFloat(peak) / CGFloat(max(1, total))
+        let value = part * span
+        let rect = horizontal
+            ? CGRect(x: value, y: 0, width: 2, height: thick)
+            : CGRect(x: 0, y: size.height - value - 2, width: thick, height: 2)
+        context.fill(Path(rect), with: .color(colour))
+    }
+
+    private func drawAnalog(_ context: inout GraphicsContext, size: CGSize, look: BoothMeterLook,
+                            lit: Int, peak: Int, clipped: Bool) {
+        let centre = CGPoint(x: size.width / 2, y: size.height * 0.76)
+        let radius = min(size.width * 0.44, size.height * 0.60)
+        let off = offColour(look)
+        func angle(_ part: Double) -> Angle { .degrees(135 + 270 * part) }
+        func arc(_ from: Double, _ to: Double, _ r: CGFloat) -> Path {
+            Path { $0.addArc(center: centre, radius: r, startAngle: angle(min(from, to)),
+                             endAngle: angle(max(from, to)), clockwise: false) }
+        }
+        // The dial: its arc, a few marks, and the red zone.
+        context.stroke(arc(0, 1, radius), with: .color(off), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        context.stroke(arc(0.80, 1, radius), with: .color(highColour(look)),
+                       style: StrokeStyle(lineWidth: 3, lineCap: .butt))
+        for index in 0...4 {
+            let part = Double(index) / 4
+            let turn = angle(part).radians
+            let from = CGPoint(x: centre.x + cos(turn) * (radius - 5), y: centre.y + sin(turn) * (radius - 5))
+            let to = CGPoint(x: centre.x + cos(turn) * (radius + 1), y: centre.y + sin(turn) * (radius + 1))
+            context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(off), lineWidth: 1)
+        }
+        let total = max(1, look.segments ?? lamps)
+        let fraction = min(1, max(0, CGFloat(lit) / CGFloat(total)))
+        let needle = angle(Double(fraction)).radians
+        let needleColour = look.needleColor.map { skin.colour($0, deck: zoneDeck) }
+            ?? skin.colour(.token("@text"), deck: zoneDeck)
+        let from = CGPoint(x: centre.x + cos(needle) * (radius * 0.10), y: centre.y + sin(needle) * (radius * 0.10))
+        let to = CGPoint(x: centre.x + cos(needle) * (radius - 4), y: centre.y + sin(needle) * (radius - 4))
+        context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(needleColour),
+                       style: StrokeStyle(lineWidth: look.needleWidth, lineCap: .round))
+        context.fill(Path(ellipseIn: CGRect(x: centre.x - 3, y: centre.y - 3, width: 6, height: 6)),
+                     with: .color(needleColour))
+        if look.peakHold, peak > 0 {
+            let part = Double(peak) / Double(total)
+            let mark = angle(part).radians
+            let at = CGPoint(x: centre.x + cos(mark) * (radius + 2), y: centre.y + sin(mark) * (radius + 2))
+            context.fill(Path(ellipseIn: CGRect(x: at.x - 2, y: at.y - 2, width: 4, height: 4)),
+                         with: .color(look.peakColor.map { skin.colour($0, deck: zoneDeck) } ?? needleColour))
+        }
+        // A needle alone cannot say the mix clips: the clipping lamp stays.
+        if clipping != nil {
+            let rect = CGRect(x: size.width - 7, y: 2, width: 5, height: 5)
+            context.fill(Path(roundedRect: rect, cornerRadius: 1),
+                         with: .color(clipped ? highColour(look) : off))
         }
     }
 }
@@ -1657,6 +2368,7 @@ struct LevelMeter: View {
 /// dragged round, it scratches; on a CD wheel, its rim only pushes or holds the track.
 struct Platter: View {
     @Environment(\.boothSkin) private var skin
+    @Environment(\.boothZone) private var zone
     @ObservedObject var deck: BoothDeck
     @State private var lastAngle: Double?
     @State private var lastTime = Date()
@@ -1667,6 +2379,7 @@ struct Platter: View {
     static let turn = 60.0 / (100.0 / 3)
 
     var body: some View {
+        let look = skin.platterLook(zone: zone)
         GeometryReader { box in
             let side = min(box.size.width, box.size.height)
             TimelineView(.animation(minimumInterval: 1 / 60, paused: false)) { _ in
@@ -1674,7 +2387,9 @@ struct Platter: View {
                 let angle = status.position / Platter.turn * 2 * .pi
                 Canvas { context, size in
                     let centre = CGPoint(x: size.width / 2, y: size.height / 2), radius = min(size.width, size.height) / 2 - 2
-                    if skin.platterStyle == .flat {
+                    if look.customized {
+                        modernPlatter(&context, centre, radius, angle, status, look)
+                    } else if look.kind == .flat {
                         flat(&context, centre, radius, angle)
                     } else if deck.vinyl {
                         vinyl(&context, centre, radius, angle)
@@ -1865,6 +2580,302 @@ struct Platter: View {
             context.stroke(done, with: .color(tint.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
         label(&context, centre, screen * 0.66, angle)
+    }
+
+    // MARK: The new drawing
+
+    private func modernPlatter(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                               _ angle: Double, _ status: DeckStatus, _ look: BoothPlatterLook) {
+        switch look.kind {
+        case .record:
+            if deck.vinyl { modernRecord(&context, centre, radius, angle, look) }
+            else { modernWheel(&context, centre, radius, angle, status, look) }
+        case .flat:
+            modernFlat(&context, centre, radius, angle, look)
+        case .jog:
+            modernJog(&context, centre, radius, angle, look)
+        case .mechanical:
+            modernMechanical(&context, centre, radius, angle, look)
+        case .segmented:
+            modernSegmented(&context, centre, radius, angle, look)
+        }
+    }
+
+    private func fillShading(_ fill: SkinFill?, _ centre: CGPoint, _ radius: CGFloat,
+                             _ fallback: GraphicsContext.Shading) -> GraphicsContext.Shading {
+        guard let fill else { return fallback }
+        let rect = CGRect(x: centre.x - radius, y: centre.y - radius,
+                          width: radius * 2, height: radius * 2)
+        return skin.shading(fill, in: rect, deck: deck.number)
+    }
+
+    private func firstColour(_ fill: SkinFill?, _ fallback: Color) -> Color {
+        guard let fill, let paint = fill.paints.first else { return fallback }
+        return skin.colour(paint, deck: deck.number)
+    }
+
+    private func rimTicks(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                          _ count: Int, _ angle: Double, _ colour: Color, _ inner: CGFloat) {
+        guard count > 0 else { return }
+        for tick in 0..<count {
+            let turn = Double(tick) / Double(count) * 2 * .pi + angle
+            let from = CGPoint(x: centre.x + cos(turn) * (radius - 1), y: centre.y + sin(turn) * (radius - 1))
+            let to = CGPoint(x: centre.x + cos(turn) * (radius - inner), y: centre.y + sin(turn) * (radius - inner))
+            context.stroke(Path { $0.move(to: from); $0.addLine(to: to) }, with: .color(colour), lineWidth: 1)
+        }
+    }
+
+    /// The centre of the record: the cover, a label or nothing, and the mark that shows it turning.
+    private func modernCentre(_ context: inout GraphicsContext, _ centre: CGPoint, discRadius: CGFloat,
+                              _ angle: Double, _ look: BoothPlatterLook, defaultFraction: CGFloat) {
+        let mode = look.center ?? .artwork
+        let fraction = look.centerFraction.map { CGFloat($0) } ?? defaultFraction
+        let radius = discRadius * fraction
+        guard radius > 1 else { return }
+        var turning = context
+        turning.translateBy(x: centre.x, y: centre.y)
+        turning.rotate(by: .radians(angle))
+        if mode != .plain {
+            let round = Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2))
+            if mode == .artwork, let cover = deck.cover {
+                var clipped = turning
+                clipped.clip(to: round)
+                clipped.draw(Image(decorative: cover, scale: 1),
+                             in: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2))
+            } else {
+                let tint = skin.tint(deck.number)
+                turning.fill(round, with: .linearGradient(Gradient(colors: [tint, tint.opacity(0.55)]),
+                                                          startPoint: CGPoint(x: -radius, y: -radius),
+                                                          endPoint: CGPoint(x: radius, y: radius)))
+                turning.draw(Text(deck.letter).font(.system(size: radius * 0.9, weight: .black, design: skin.design)).foregroundColor(.black.opacity(0.35)),
+                             at: CGPoint(x: 0, y: -radius * 0.42))
+            }
+            turning.stroke(round, with: .color(.black.opacity(0.5)), lineWidth: 1)
+        }
+        // A plain centre still needs the mark that shows the platter turning.
+        marker(&turning, mode == .plain ? discRadius * 0.6 : radius, look)
+    }
+
+    private func marker(_ context: inout GraphicsContext, _ radius: CGFloat, _ look: BoothPlatterLook) {
+        let kind = look.marker ?? .line
+        let colour = look.markerColor.map { skin.colour($0, deck: deck.number) } ?? .white.opacity(0.92)
+        let size = max(1, look.markerSize ?? 3)
+        switch kind {
+        case .line:
+            context.fill(Path(roundedRect: CGRect(x: -size / 2, y: -radius, width: size, height: radius * 0.42),
+                              cornerRadius: size / 2), with: .color(colour))
+        case .dot:
+            context.fill(Path(ellipseIn: CGRect(x: -size, y: -radius, width: size * 2, height: size * 2)),
+                         with: .color(colour))
+        case .triangle:
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: -radius - size))
+            path.addLine(to: CGPoint(x: -size, y: -radius + size))
+            path.addLine(to: CGPoint(x: size, y: -radius + size))
+            path.closeSubpath()
+            context.fill(path, with: .color(colour))
+        }
+    }
+
+    private func modernGrooves(_ context: inout GraphicsContext, _ centre: CGPoint, _ record: CGFloat,
+                               _ angle: Double, _ look: BoothPlatterLook) {
+        if let count = look.grooveCount, count == 0 { return }
+        let colour = look.grooveColor.map { skin.colour($0, deck: deck.number) } ?? skin.groove
+        var grooves = context
+        grooves.translateBy(x: centre.x, y: centre.y)
+        grooves.rotate(by: .radians(angle))
+        let start = record * 0.40, end = record - 2
+        guard end > start else { return }
+        if let count = look.grooveCount {
+            let total = max(0, count)
+            for index in 0..<total {
+                let ring = start + (end - start) * CGFloat(index) / CGFloat(max(1, total))
+                grooves.stroke(Path(ellipseIn: CGRect(x: -ring, y: -ring * 0.995, width: ring * 2, height: ring * 1.99)),
+                               with: .color(colour), lineWidth: 0.6)
+            }
+        } else {
+            var ring = start, count = 0
+            while ring < end {
+                let gap = count % 9 == 8
+                grooves.stroke(Path(ellipseIn: CGRect(x: -ring, y: -ring * 0.995, width: ring * 2, height: ring * 1.99)),
+                               with: .color(gap ? .black.opacity(0.5) : colour), lineWidth: gap ? 1.4 : 0.6)
+                ring += gap ? 3 : 2
+                count += 1
+            }
+        }
+    }
+
+    private func modernRecord(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                              _ angle: Double, _ look: BoothPlatterLook) {
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? 7
+        context.fill(disc(centre, radius), with: fillShading(look.rimFill, centre, radius,
+            .linearGradient(Gradient(colors: skin.metal),
+                            startPoint: CGPoint(x: centre.x - radius, y: centre.y - radius),
+                            endPoint: CGPoint(x: centre.x + radius, y: centre.y + radius))))
+        let tickCount = look.rimTicks ?? 60
+        if tickCount > 0 {
+            var dots = context
+            dots.translateBy(x: centre.x, y: centre.y)
+            dots.rotate(by: .radians(angle))
+            for dot in 0..<tickCount {
+                let turn = Double(dot) / Double(tickCount) * 2 * .pi
+                dots.fill(Path(ellipseIn: CGRect(x: cos(turn) * (radius - 3.5) - 1,
+                                                 y: sin(turn) * (radius - 3.5) - 1, width: 2, height: 2)),
+                          with: .color(.black.opacity(0.45)))
+            }
+        }
+        let record = max(2, radius - rimWidth)
+        context.fill(disc(centre, record), with: fillShading(look.discFill, centre, record,
+            .radialGradient(Gradient(colors: skin.disc), center: centre,
+                            startRadius: record * 0.3, endRadius: record)))
+        modernGrooves(&context, centre, record, angle, look)
+        // The light of the room on the record: it does not turn.
+        for (start, width) in [(-0.55, 0.42), (2.59, 0.42)] {
+            let wedge = Path { path in
+                path.move(to: centre)
+                path.addArc(center: centre, radius: record, startAngle: .radians(start),
+                            endAngle: .radians(start + width), clockwise: false)
+                path.closeSubpath()
+            }
+            context.fill(wedge, with: .conicGradient(Gradient(colors: [.clear, .white.opacity(0.13), .clear]),
+                                                     center: centre, angle: .radians(start), options: []))
+        }
+        modernCentre(&context, centre, discRadius: record, angle, look, defaultFraction: 0.36)
+        context.fill(disc(centre, 3), with: .color(Color(white: 0.8)))
+        context.stroke(disc(centre, record), with: .color(.black.opacity(0.6)), lineWidth: 1)
+    }
+
+    private func modernWheel(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                             _ angle: Double, _ status: DeckStatus, _ look: BoothPlatterLook) {
+        let tint = skin.tint(deck.number)
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? radius * 0.20
+        context.fill(disc(centre, radius), with: fillShading(look.rimFill, centre, radius,
+            .conicGradient(Gradient(colors: [skin.metal[0], skin.metal[1], skin.metal[0], skin.metal[1], skin.metal[0]]),
+                           center: centre)))
+        rimTicks(&context, centre, radius, look.rimTicks ?? 72, angle, .black.opacity(0.32), 8)
+        let top = max(2, radius - rimWidth)
+        context.fill(disc(centre, top), with: fillShading(look.discFill, centre, top,
+            .radialGradient(Gradient(colors: skin.disc), center: centre, startRadius: 0, endRadius: top)))
+        context.stroke(disc(centre, top), with: .color(.black.opacity(0.6)), lineWidth: 1)
+        // A ring of lamps: one bright spot goes round with the track.
+        let lamps = 48, ringRadius = top * 0.86
+        let head = (angle / (2 * .pi)).truncatingRemainder(dividingBy: 1)
+        for lamp in 0..<lamps {
+            let part = Double(lamp) / Double(lamps)
+            var behind = (head < 0 ? head + 1 : head) - part
+            if behind < 0 { behind += 1 }
+            let bright = max(0.10, 1 - behind * 6)
+            let turn = part * 2 * .pi - .pi / 2
+            let spot = Path(ellipseIn: CGRect(x: centre.x + cos(turn) * ringRadius - 1.8,
+                                              y: centre.y + sin(turn) * ringRadius - 1.8, width: 3.6, height: 3.6))
+            var lit = context
+            if bright > 0.5, skin.glow > 0.3 { lit.addFilter(.shadow(color: tint.opacity(skin.glow), radius: 3)) }
+            lit.fill(spot, with: .color(tint.opacity(bright)))
+        }
+        let screen = top * 0.62
+        context.fill(disc(centre, screen), with: .color(skin.screen))
+        if status.duration > 0 {
+            let done = Path { $0.addArc(center: centre, radius: screen - 4, startAngle: .degrees(-90),
+                                        endAngle: .degrees(-90 + 360 * status.position / status.duration),
+                                        clockwise: false) }
+            context.stroke(done, with: .color(tint.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        modernCentre(&context, centre, discRadius: screen, angle, look, defaultFraction: 0.66)
+    }
+
+    private func modernFlat(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                            _ angle: Double, _ look: BoothPlatterLook) {
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? 4
+        context.fill(disc(centre, radius), with: fillShading(look.rimFill, centre, radius,
+            .color(skin.metal.first ?? skin.buttonFace)))
+        if let ticks = look.rimTicks, ticks > 0 {
+            rimTicks(&context, centre, radius, ticks, angle, .black.opacity(0.4), 6)
+        }
+        let inner = max(2, radius - rimWidth)
+        context.fill(disc(centre, inner), with: fillShading(look.discFill, centre, inner,
+            .color(skin.disc.first ?? skin.buttonFace)))
+        context.stroke(disc(centre, inner),
+                       with: .color(look.grooveColor.map { skin.colour($0, deck: deck.number) } ?? skin.groove),
+                       lineWidth: 1)
+        modernCentre(&context, centre, discRadius: inner, angle, look, defaultFraction: 0.42)
+        context.stroke(disc(centre, radius), with: .color(.black.opacity(0.5)), lineWidth: 1)
+    }
+
+    private func modernJog(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                           _ angle: Double, _ look: BoothPlatterLook) {
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? 9
+        context.fill(disc(centre, radius), with: fillShading(look.rimFill, centre, radius,
+            .radialGradient(Gradient(colors: skin.metal), center: centre,
+                            startRadius: radius * 0.6, endRadius: radius)))
+        rimTicks(&context, centre, radius, look.rimTicks ?? 48, angle, .black.opacity(0.4), 7)
+        let inner = max(2, radius - rimWidth)
+        context.fill(disc(centre, inner), with: fillShading(look.discFill, centre, inner,
+            .color(skin.disc.first ?? skin.buttonFace)))
+        if look.grooveCount != nil { modernGrooves(&context, centre, inner, angle, look) }
+        context.stroke(disc(centre, inner), with: .color(.black.opacity(0.5)), lineWidth: 1)
+        modernCentre(&context, centre, discRadius: inner, angle, look, defaultFraction: 0.34)
+        context.stroke(disc(centre, radius), with: .color(.black.opacity(0.5)), lineWidth: 1)
+    }
+
+    private func modernMechanical(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                                  _ angle: Double, _ look: BoothPlatterLook) {
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? 10
+        context.fill(disc(centre, radius), with: fillShading(look.rimFill, centre, radius,
+            .linearGradient(Gradient(colors: skin.metal),
+                            startPoint: CGPoint(x: centre.x - radius, y: centre.y - radius),
+                            endPoint: CGPoint(x: centre.x + radius, y: centre.y + radius))))
+        // A double bevel: light outside, dark inside.
+        context.stroke(disc(centre, radius - 1), with: .linearGradient(
+            Gradient(colors: [.white.opacity(0.5), .clear, .black.opacity(0.5)]),
+            startPoint: CGPoint(x: centre.x - radius, y: centre.y - radius),
+            endPoint: CGPoint(x: centre.x + radius, y: centre.y + radius)), lineWidth: 2)
+        context.stroke(disc(centre, max(2, radius - rimWidth + 1)), with: .linearGradient(
+            Gradient(colors: [.black.opacity(0.5), .clear, .white.opacity(0.4)]),
+            startPoint: CGPoint(x: centre.x - radius, y: centre.y - radius),
+            endPoint: CGPoint(x: centre.x + radius, y: centre.y + radius)), lineWidth: 2)
+        // Four decorative screws.
+        for index in 0..<4 {
+            let turn = Double.pi / 4 + Double(index) * Double.pi / 2
+            let at = CGPoint(x: centre.x + cos(turn) * (radius - rimWidth / 2),
+                             y: centre.y + sin(turn) * (radius - rimWidth / 2))
+            context.fill(Path(ellipseIn: CGRect(x: at.x - 3.5, y: at.y - 3.5, width: 7, height: 7)),
+                         with: .linearGradient(Gradient(colors: skin.metal), startPoint: CGPoint(x: at.x - 3, y: at.y - 3),
+                                               endPoint: CGPoint(x: at.x + 3, y: at.y + 3)))
+            context.stroke(Path { $0.move(to: CGPoint(x: at.x - 3, y: at.y)); $0.addLine(to: CGPoint(x: at.x + 3, y: at.y)) },
+                           with: .color(.black.opacity(0.5)), lineWidth: 1)
+        }
+        let inner = max(2, radius - rimWidth)
+        context.fill(disc(centre, inner), with: fillShading(look.discFill, centre, inner,
+            .radialGradient(Gradient(colors: skin.disc), center: centre, startRadius: 0, endRadius: inner)))
+        if look.grooveCount != nil { modernGrooves(&context, centre, inner, angle, look) }
+        modernCentre(&context, centre, discRadius: inner, angle, look, defaultFraction: 0.36)
+        context.stroke(disc(centre, radius), with: .color(.black.opacity(0.5)), lineWidth: 1)
+    }
+
+    private func modernSegmented(_ context: inout GraphicsContext, _ centre: CGPoint, _ radius: CGFloat,
+                                 _ angle: Double, _ look: BoothPlatterLook) {
+        let rimWidth = look.rimWidth.map { CGFloat($0) } ?? 9
+        let sectors = max(1, (look.rimTicks ?? 0) == 0 ? 24 : (look.rimTicks ?? 24))
+        let rim = firstColour(look.rimFill, skin.metal.first ?? skin.buttonFace)
+        let inner = max(2, radius - rimWidth)
+        for index in 0..<sectors {
+            let from = Double(index) / Double(sectors) * 2 * .pi + angle - .pi / 2
+            let to = Double(index + 1) / Double(sectors) * 2 * .pi + angle - .pi / 2
+            let gap = min(0.05, (to - from) * 0.15)
+            var path = Path()
+            path.addArc(center: centre, radius: radius, startAngle: .radians(from + gap),
+                        endAngle: .radians(to - gap), clockwise: false)
+            path.addLine(to: CGPoint(x: centre.x + cos(to - gap) * inner, y: centre.y + sin(to - gap) * inner))
+            path.addArc(center: centre, radius: inner, startAngle: .radians(to - gap),
+                        endAngle: .radians(from + gap), clockwise: true)
+            path.closeSubpath()
+            context.fill(path, with: .color(index % 2 == 0 ? rim : rim.opacity(0.55)))
+        }
+        context.fill(disc(centre, inner), with: fillShading(look.discFill, centre, inner,
+            .color(skin.disc.first ?? skin.buttonFace)))
+        if look.grooveCount != nil { modernGrooves(&context, centre, inner, angle, look) }
+        modernCentre(&context, centre, discRadius: inner, angle, look, defaultFraction: 0.36)
+        context.stroke(disc(centre, radius), with: .color(.black.opacity(0.5)), lineWidth: 1)
     }
 }
 

@@ -1029,7 +1029,298 @@ final class SkinFileTests: XCTestCase {
         }
     }
 
-    func testNormalAndActiveAreDrawnTheFourOthersAreKept() throws {
+    // MARK: The families of lot 2
+
+    func testEveryKnobField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"knob": {
+          "style": "segmented", "ticks": 12, "tick_length": 4, "tick_color": "@dim",
+          "indicator": "arc", "mark_color": "@text", "mark_width": 2.5,
+          "body_fill": ["#112233", "#445566"], "track_color": "@accent",
+          "value_color": "@deck", "arc_width": 5, "center_mark": true}}}
+        """##)
+        let knob = skin.styles.knobStyle()
+        XCTAssertEqual(knob.knobStyle?.value, .segmented)
+        XCTAssertEqual(knob.ticks?.value, 12)
+        XCTAssertEqual(knob.tickLength?.value, 4)
+        XCTAssertEqual(knob.tickColor?.value, SkinPaint.token("@dim"))
+        XCTAssertEqual(knob.knobIndicator?.value, .arc)
+        XCTAssertEqual(knob.markColor?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(knob.markWidth?.value, 2.5)
+        XCTAssertEqual(try XCTUnwrap(knob.bodyFill?.value),
+                       SkinFill.gradient(.colour(SkinColor(hex: "#112233")!),
+                                         .colour(SkinColor(hex: "#445566")!)))
+        XCTAssertEqual(knob.trackColor?.value, SkinPaint.token("@accent"))
+        XCTAssertEqual(knob.valueColor?.value, SkinPaint.token("@deck"))
+        XCTAssertEqual(knob.arcWidth?.value, 5)
+        XCTAssertEqual(knob.centerMark?.value, true)
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testEveryFaderField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"fader": {
+          "style": "segmented", "cap_shape": "chamfered",
+          "cap_fill": ["#112233", "#445566"], "cap_mark": "double",
+          "track_width": 9, "track_color": "@dim", "value_color": "@accent",
+          "segments": 24, "segment_gap": 2, "center_mark": true}}}
+        """##)
+        let fader = skin.styles.faderStyle()
+        XCTAssertEqual(fader.faderStyle?.value, .segmented)
+        XCTAssertEqual(fader.capShape?.value, .chamfered)
+        XCTAssertEqual(try XCTUnwrap(fader.capFill?.value),
+                       SkinFill.gradient(.colour(SkinColor(hex: "#112233")!),
+                                         .colour(SkinColor(hex: "#445566")!)))
+        XCTAssertEqual(fader.capMark?.value, FaderCapMark.double)
+        XCTAssertEqual(fader.trackWidth?.value, 9)
+        XCTAssertEqual(fader.trackColor?.value, SkinPaint.token("@dim"))
+        XCTAssertEqual(fader.valueColor?.value, SkinPaint.token("@accent"))
+        XCTAssertEqual(fader.faderSegments?.value, 24)
+        XCTAssertEqual(fader.segmentGap?.value, 2)
+        XCTAssertEqual(fader.centerMark?.value, true)
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testEveryPlatterField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"platter": {
+          "style": "mechanical", "rim_width": 12, "rim_fill": "@accent",
+          "rim_ticks": 48, "disc_fill": ["#112233", "#445566"],
+          "groove_color": "@dim", "groove_count": 20, "marker": "triangle",
+          "marker_color": "@text", "marker_size": 6, "center": "label",
+          "center_fraction": 0.5}}}
+        """##)
+        let platter = skin.styles.platterStyle()
+        XCTAssertEqual(platter.platterStyle?.value, .mechanical)
+        XCTAssertEqual(platter.rimWidth?.value, 12)
+        XCTAssertEqual(platter.rimFill?.value, SkinFill.paint(.token("@accent")))
+        XCTAssertEqual(platter.rimTicks?.value, 48)
+        XCTAssertEqual(try XCTUnwrap(platter.discFill?.value),
+                       SkinFill.gradient(.colour(SkinColor(hex: "#112233")!),
+                                         .colour(SkinColor(hex: "#445566")!)))
+        XCTAssertEqual(platter.grooveColor?.value, SkinPaint.token("@dim"))
+        XCTAssertEqual(platter.grooveCount?.value, 20)
+        XCTAssertEqual(platter.marker?.value, .triangle)
+        XCTAssertEqual(platter.markerColor?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(platter.markerSize?.value, 6)
+        XCTAssertEqual(platter.center?.value, .label)
+        XCTAssertEqual(platter.centerFraction?.value, 0.5)
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testEveryMeterField() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"meter": {
+          "style": "analog", "segments": 24, "segment_gap": 3,
+          "low_color": "@accent", "mid_color": "@text", "high_color": "@deck_b",
+          "off_color": "@dim", "peak_hold": false, "peak_color": "@screen_text",
+          "needle_color": "@text", "needle_width": 2.5}}}
+        """##)
+        let meter = skin.styles.meterStyle()
+        XCTAssertEqual(meter.meterStyle?.value, MeterStyle.analog)
+        XCTAssertEqual(meter.meterSegments?.value, 24)
+        XCTAssertEqual(meter.segmentGap?.value, 3)
+        XCTAssertEqual(meter.lowColor?.value, SkinPaint.token("@accent"))
+        XCTAssertEqual(meter.midColor?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(meter.highColor?.value, SkinPaint.token("@deck_b"))
+        XCTAssertEqual(meter.offColor?.value, SkinPaint.token("@dim"))
+        XCTAssertEqual(meter.peakHold?.value, false)
+        XCTAssertEqual(meter.peakColor?.value, SkinPaint.token("@screen_text"))
+        XCTAssertEqual(meter.needleColor?.value, SkinPaint.token("@text"))
+        XCTAssertEqual(meter.needleWidth?.value, 2.5)
+        XCTAssertTrue(skin.warnings.isEmpty)
+    }
+
+    func testTheFourNewFamiliesNameTheirFieldWhenOutOfRangeOrOfTheWrongKind() {
+        let cases: [(String, String)] = [
+            (##"{"name": "M", "controls": {"knob": {"ticks": 25}}}"##, "controls.knob.ticks"),
+            (##"{"name": "M", "controls": {"knob": {"tick_length": 7}}}"##, "controls.knob.tick_length"),
+            (##"{"name": "M", "controls": {"knob": {"mark_width": 5}}}"##, "controls.knob.mark_width"),
+            (##"{"name": "M", "controls": {"knob": {"arc_width": 7}}}"##, "controls.knob.arc_width"),
+            (##"{"name": "M", "controls": {"knob": {"indicator": "stripe"}}}"##, "controls.knob.indicator"),
+            (##"{"name": "M", "controls": {"knob": {"style": "glass"}}}"##, "controls.knob.style"),
+            (##"{"name": "M", "controls": {"knob": {"center_mark": "yes"}}}"##, "controls.knob.center_mark"),
+            (##"{"name": "M", "controls": {"knob": {"tick_color": 3}}}"##, "controls.knob.tick_color"),
+            (##"{"name": "M", "controls": {"knob": {"body_fill": ["#000000"]}}}"##, "controls.knob.body_fill"),
+            (##"{"name": "M", "controls": {"knob": {"ticks": "many"}}}"##, "controls.knob.ticks"),
+            (##"{"name": "M", "controls": {"fader": {"track_width": 13}}}"##, "controls.fader.track_width"),
+            (##"{"name": "M", "controls": {"fader": {"segments": 41}}}"##, "controls.fader.segments"),
+            (##"{"name": "M", "controls": {"fader": {"segments": 3}}}"##, "controls.fader.segments"),
+            (##"{"name": "M", "controls": {"fader": {"segment_gap": 4}}}"##, "controls.fader.segment_gap"),
+            (##"{"name": "M", "controls": {"fader": {"cap_shape": "circle"}}}"##, "controls.fader.cap_shape"),
+            (##"{"name": "M", "controls": {"fader": {"cap_mark": "dot"}}}"##, "controls.fader.cap_mark"),
+            (##"{"name": "M", "controls": {"fader": {"cap_fill": 3}}}"##, "controls.fader.cap_fill"),
+            (##"{"name": "M", "controls": {"fader": {"value_color": "@brand"}}}"##, "controls.fader.value_color"),
+            (##"{"name": "M", "controls": {"fader": {"style": "record"}}}"##, "controls.fader.style"),
+            (##"{"name": "M", "controls": {"platter": {"rim_width": 19}}}"##, "controls.platter.rim_width"),
+            (##"{"name": "M", "controls": {"platter": {"rim_ticks": 73}}}"##, "controls.platter.rim_ticks"),
+            (##"{"name": "M", "controls": {"platter": {"groove_count": 33}}}"##, "controls.platter.groove_count"),
+            (##"{"name": "M", "controls": {"platter": {"marker": "cross"}}}"##, "controls.platter.marker"),
+            (##"{"name": "M", "controls": {"platter": {"marker_size": 11}}}"##, "controls.platter.marker_size"),
+            (##"{"name": "M", "controls": {"platter": {"center": "cover"}}}"##, "controls.platter.center"),
+            (##"{"name": "M", "controls": {"platter": {"center_fraction": 0.7}}}"##, "controls.platter.center_fraction"),
+            (##"{"name": "M", "controls": {"platter": {"rim_fill": ["#000000"]}}}"##, "controls.platter.rim_fill"),
+            (##"{"name": "M", "controls": {"meter": {"segments": 49}}}"##, "controls.meter.segments"),
+            (##"{"name": "M", "controls": {"meter": {"segments": 7}}}"##, "controls.meter.segments"),
+            (##"{"name": "M", "controls": {"meter": {"needle_width": 4}}}"##, "controls.meter.needle_width"),
+            (##"{"name": "M", "controls": {"meter": {"peak_hold": "yes"}}}"##, "controls.meter.peak_hold"),
+            (##"{"name": "M", "controls": {"meter": {"low_color": 3}}}"##, "controls.meter.low_color"),
+            (##"{"name": "M", "controls": {"meter": {"style": "leds"}}}"##, "controls.meter.style"),
+            (##"{"name": "M", "controls": {"roles": {"gain": {"ticks": 25}}}}"##, "controls.roles.gain.ticks"),
+            (##"{"name": "M", "controls": {"roles": {"gain": {"segments": 49}}}}"##, "controls.roles.gain.segments"),
+        ]
+        for (text, path) in cases {
+            let error = message(text)
+            XCTAssertNotNil(error, path)
+            XCTAssertTrue(error?.contains(path) == true, "\(path): \(error ?? "")")
+        }
+    }
+
+    func testTheNewFamiliesCascade() throws {
+        let skin = try parse(##"""
+        {"name": "M",
+         "controls": {"knob": {"ticks": 8, "mark_width": 2},
+                      "roles": {"gain": {"ticks": 12}}},
+         "zones": {
+           "deck": {"controls": {"knob": {"ticks": 16},
+                                 "roles": {"gain": {"mark_width": 3}}}},
+           "deck_a": {"controls": {"knob": {"ticks": 20},
+                                   "roles": {"gain": {"ticks": 22}}}}}}
+        """##)
+        XCTAssertEqual(skin.styles.controlStyle(.knob).ticks?.value, 8)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain").ticks?.value, 12)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain", zone: .deck).ticks?.value, 16)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain", zone: .deck).markWidth?.value, 3)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain", zone: .deck_a).ticks?.value, 22)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain", zone: .deck_a).markWidth?.value, 3)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain", zone: .deck_b).ticks?.value, 16)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "eq_low", zone: .deck).ticks?.value, 16)
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "eq_low", zone: .deck).markWidth?.value, 2)
+    }
+
+    func testAgainRoleDoesNotStyleEqLowAndAKnobRoleDoesNotStyleAButton() throws {
+        let skin = try parse(##"""
+        {"name": "M",
+         "controls": {"roles": {"gain": {"ticks": 12, "corner": 9}}}}
+        """##)
+        // `gain` is a knob role: the family reads it, the others do not.
+        XCTAssertEqual(skin.styles.controlStyle(.knob, role: "gain").ticks?.value, 12)
+        XCTAssertNil(skin.styles.controlStyle(.knob, role: "eq_low").ticks)
+        XCTAssertNil(skin.styles.controlStyle(.button, role: .default).corner)
+        XCTAssertNil(skin.styles.controlStyle(.button, role: "play").corner)
+    }
+
+    func testAnUnknownRoleNameIsAWarning() throws {
+        let skin = try parse(##"""
+        {"name": "M", "controls": {"roles": {"sparkle": {"ticks": 3}}}}
+        """##)
+        XCTAssertEqual(skin.warnings, [L("Not understood, ignored: %@", "controls.roles.sparkle")])
+    }
+
+    func testTheV1AndV2FormsOfTheThreeStylesAreOneProperty() throws {
+        let parent = try parse(##"""
+        {"name": "P", "controls": {"knob": {"style": "segmented"},
+                                   "fader": {"style": "bar"},
+                                   "platter": {"style": "flat"}}}
+        """##, "p")
+        let child = try parse(##"""
+        {"name": "C", "based_on": "p", "knob_style": "ring",
+         "fader_style": "cap", "platter_style": "record"}
+        """##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertEqual(styles.knobStyle().knobStyle?.value, .ring)
+        XCTAssertEqual(styles.faderStyle().faderStyle?.value, .cap)
+        XCTAssertEqual(styles.platterStyle().platterStyle?.value, .record)
+        // Within one file the version 2 form wins.
+        let both = try parse(##"""
+        {"name": "M", "knob_style": "ring", "fader_style": "bar", "platter_style": "flat",
+         "controls": {"knob": {"style": "vintage"}, "fader": {"style": "segmented"},
+                      "platter": {"style": "jog"}}}
+        """##)
+        XCTAssertEqual(both.styles.knobStyle().knobStyle?.value, .vintage)
+        XCTAssertEqual(both.styles.faderStyle().faderStyle?.value, .segmented)
+        XCTAssertEqual(both.styles.platterStyle().platterStyle?.value, .jog)
+        // And a version 2 child over a version 1 parent.
+        let v1Parent = try parse(##"""
+        {"name": "P", "knob_style": "ring", "fader_style": "bar", "platter_style": "flat"}
+        """##, "p")
+        let v2Child = try parse(##"""
+        {"name": "C", "based_on": "p",
+         "controls": {"knob": {"style": "pointer"}, "fader": {"style": "segmented"},
+                      "platter": {"style": "mechanical"}}}
+        """##, "c")
+        let downward = v2Child.merged(over: v1Parent).styles
+        XCTAssertEqual(downward.knobStyle().knobStyle?.value, .pointer)
+        XCTAssertEqual(downward.faderStyle().faderStyle?.value, .segmented)
+        XCTAssertEqual(downward.platterStyle().platterStyle?.value, .mechanical)
+    }
+
+    func testNativeOnAKnobFieldTheMeterObjectAndAKnobRole() throws {
+        let parent = try parse(##"""
+        {"name": "P",
+         "controls": {"knob": {"ticks": 12},
+                      "meter": {"style": "analog"},
+                      "roles": {"gain": {"ticks": 10}}}}
+        """##, "p")
+        let child = try parse(##"""
+        {"name": "C", "based_on": "p", "controls": {
+          "knob": {"ticks": "@native"}, "meter": "@native",
+          "roles": {"gain": {"ticks": "@native"}}}}
+        """##, "c")
+        let styles = child.merged(over: parent).styles
+        XCTAssertNil(styles.controlStyle(.knob).ticks)
+        XCTAssertTrue(styles.controlStyle(.meter).isEmpty)
+        XCTAssertNil(styles.controlStyle(.knob, role: "gain").ticks)
+    }
+
+    func testEveryFieldOfTheFourNewFamiliesHasAVisibleEffect() throws {
+        let knobs: [(String, String)] = [
+            ("style", "\"vintage\""), ("ticks", "12"), ("tick_length", "4"),
+            ("tick_color", "\"@dim\""), ("indicator", "\"arc\""), ("mark_color", "\"@text\""),
+            ("mark_width", "2"), ("body_fill", "[\"#FF0000\", \"#00FF00\"]"),
+            ("track_color", "\"@accent\""), ("value_color", "\"@deck\""),
+            ("arc_width", "5"), ("center_mark", "true"),
+        ]
+        for (field, value) in knobs {
+            let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"knob\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.knobStyle(), ControlStyle(), field)
+        }
+        let faders: [(String, String)] = [
+            ("style", "\"segmented\""), ("cap_shape", "\"rectangle\""),
+            ("cap_fill", "[\"#FF0000\", \"#00FF00\"]"), ("cap_mark", "\"double\""),
+            ("track_width", "3"), ("track_color", "\"@accent\""),
+            ("value_color", "\"@text\""), ("segments", "8"), ("segment_gap", "2"),
+            ("center_mark", "true"),
+        ]
+        for (field, value) in faders {
+            let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"fader\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.faderStyle(), ControlStyle(), field)
+        }
+        let platters: [(String, String)] = [
+            ("style", "\"jog\""), ("rim_width", "3"), ("rim_fill", "\"@accent\""),
+            ("rim_ticks", "12"), ("disc_fill", "[\"#FF0000\", \"#00FF00\"]"),
+            ("groove_color", "\"@dim\""), ("groove_count", "4"), ("marker", "\"dot\""),
+            ("marker_color", "\"@accent\""), ("marker_size", "4"), ("center", "\"label\""),
+            ("center_fraction", "0.5"),
+        ]
+        for (field, value) in platters {
+            let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"platter\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.platterStyle(), ControlStyle(), field)
+        }
+        let meters: [(String, String)] = [
+            ("style", "\"analog\""), ("segments", "10"), ("segment_gap", "2"),
+            ("low_color", "\"@accent\""), ("mid_color", "\"@text\""),
+            ("high_color", "\"@deck_b\""), ("off_color", "\"@dim\""),
+            ("peak_hold", "false"), ("peak_color", "\"@accent\""),
+            ("needle_color", "\"@text\""), ("needle_width", "2"),
+        ]
+        for (field, value) in meters {
+            let skin = try parse("{\"name\": \"Mine\", \"controls\": {\"meter\": {\"\(field)\": \(value)}}}")
+            XCTAssertNotEqual(skin.styles.meterStyle(), ControlStyle(), field)
+        }
+    }
+
+    func testTheSixButtonStatesAreKeptAndOnlyFocusedWaits() throws {
         let skin = try parse(##"""
         {"name": "Mine", "controls": {"button": {"states": {
           "normal": {"fill": "#000000"},
@@ -1046,8 +1337,33 @@ final class SkinFileTests: XCTestCase {
         XCTAssertNotNil(states.hover)
         XCTAssertNotNil(states.disabled)
         XCTAssertNotNil(states.focused)
-        XCTAssertEqual(skin.warnings, [L("Not drawn yet by this version: %@",
-                                        "pressed, hover, disabled, focused")])
+        XCTAssertEqual(skin.warnings, [L("Not drawn yet by this version: %@", "focused")])
+    }
+
+    func testThePriorityOfButtonStatesIsDisabledPressedActiveHoverNormal() {
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: false, pressed: false, hovered: false, enabled: true),
+                       ButtonDrawnState.normal)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: false, pressed: false, hovered: true, enabled: true),
+                       ButtonDrawnState.hover)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: false, hovered: true, enabled: true),
+                       ButtonDrawnState.active)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: true, hovered: true, enabled: true),
+                       ButtonDrawnState.pressed)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: true, pressed: true, hovered: true, enabled: false),
+                       ButtonDrawnState.disabled)
+        XCTAssertEqual(ButtonStateOrder.drawn(lit: false, pressed: false, hovered: true, enabled: false),
+                       ButtonDrawnState.disabled)
+    }
+
+    func testAStylesObjectOnAKnobIsAWarning() throws {
+        let skin = try parse(##"""
+        {"name": "Mine", "controls": {"knob": {"states": {"normal": {"fill": "#000000"}}}}}
+        """##)
+        XCTAssertEqual(skin.warnings, [L("Not drawn yet by this version: %@", "states")])
+        let fader = try parse(##"""
+        {"name": "Mine", "controls": {"fader": {"states": {"hover": {"glow": 0.5}}}}}
+        """##)
+        XCTAssertEqual(fader.warnings, [L("Not drawn yet by this version: %@", "states")])
     }
 
     func testTokensAreAcceptedInNewFieldsAndRefusedInV1Fields() throws {
