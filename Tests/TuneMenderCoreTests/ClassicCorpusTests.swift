@@ -154,6 +154,15 @@ final class ClassicCorpusTests: XCTestCase {
                                                  x: ClassicVisualiser.origin.x, y: ClassicVisualiser.origin.y)
             let name = url.deletingPathExtension().lastPathComponent
             try Self.writePNG(bitmap, scale: 2, to: URL(fileURLWithPath: output).appendingPathComponent(name + ".png"))
+            // The shaded form with its small spectrum, and the window shapes the skin gives.
+            let small = ClassicVisualiser.renderSmall(skin.visualizer, mode: .spectrum, bands: bands, samples: [])
+            var shade = ClassicMainShade.compose(skin, state, small: small)
+            if let mask = ClassicShape.mask(skin, .windowShade) { shade = ClassicShape.apply(mask, to: shade) }
+            try Self.writePNG(shade, scale: 2, to: URL(fileURLWithPath: output).appendingPathComponent(name + "-shade.png"))
+            if let mask = ClassicShape.mask(skin, .normal) {
+                try Self.writePNG(ClassicShape.apply(mask, to: bitmap), scale: 2,
+                                  to: URL(fileURLWithPath: output).appendingPathComponent(name + "-shaped.png"))
+            }
             var equaliser = ClassicEqualiserState()
             equaliser.on = true
             equaliser.preamp = 0.6
