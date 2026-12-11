@@ -387,7 +387,7 @@ struct ScrollCatcher: NSViewRepresentable {
     func updateNSView(_ view: Catcher, context: Context) { view.moved = moved; view.sideways = sideways; view.ended = ended }
 }
 
-/// A knob turned by dragging up and down; a double click puts it back where it rests. A click alone
+/// A knob turned by dragging up and down or sideways; a double click puts it back where it rests. A click alone
 /// changes nothing, and a scroll only turns it once the pointer has rested on it.
 struct Knob: View {
     @Environment(\.boothSkin) private var skin
@@ -454,7 +454,8 @@ struct Knob: View {
                 start = from
                 // A drag of 150 points goes from one end to the other; with Shift, ten times finer.
                 let fine: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
-                let moved = Float((drag.startLocation.y - drag.location.y) / 150 * fine) * width
+                // Up or to the right is more, down or to the left is less: the two ways a hand tries on a knob.
+                let moved = Float(((drag.startLocation.y - drag.location.y) + (drag.location.x - drag.startLocation.x)) / 150 * fine) * width
                 var new = min(range.upperBound, max(range.lowerBound, from + moved))
                 // It catches a little at its rest, as a knob with a notch does.
                 if abs(new - rest) < width * 0.025, fine == 1 { new = rest }
