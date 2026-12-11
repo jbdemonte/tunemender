@@ -98,7 +98,9 @@ struct BoothSkin: Identifiable, Equatable {
     /// The ground of a list set in a plate.
     var well: Color { scheme == .dark ? screen.opacity(0.55) : Color.black.opacity(0.06) }
 
-    static let all: [BoothSkin] = [night, steel, studio, neon, sorbet, terminal]
+    /// The skins drawn in code, in the order of the Look page. The three others — Neon, Sorbet and
+    /// Terminal — are files in `Skins/` at the root of the repository, shipped in the application.
+    static let all: [BoothSkin] = [night, steel, studio]
     static func named(_ id: String) -> BoothSkin { all.first { $0.id == id } ?? night }
 
     /// Dark graphite, cold lights: the booth of a club at night.
@@ -140,47 +142,6 @@ struct BoothSkin: Identifiable, Equatable {
         waveLow: Color(red: 0.85, green: 0.35, blue: 0.12), waveMid: Color(red: 1.0, green: 0.72, blue: 0.25), waveHigh: Color(red: 1.0, green: 0.95, blue: 0.80),
         design: .serif, glow: 0.45, screws: true)
 
-    /// Black glass and tubes of light.
-    static let neon = BoothSkin(
-        id: "neon", name: "Neon",
-        backdrop: [Color(red: 0.03, green: 0.0, blue: 0.07), .black],
-        plate: [Color(red: 0.07, green: 0.02, blue: 0.12), Color(red: 0.02, green: 0.0, blue: 0.05)],
-        edge: Color(red: 0.75, green: 0.25, blue: 1.0).opacity(0.55), corner: 18, text: Color(red: 0.95, green: 0.90, blue: 1.0), dim: Color(red: 0.62, green: 0.50, blue: 0.80),
-        deckA: Color(red: 0.10, green: 1.0, blue: 0.75), deckB: Color(red: 1.0, green: 0.15, blue: 0.75), accent: Color(red: 0.95, green: 0.95, blue: 0.20),
-        knob: [Color(red: 0.16, green: 0.08, blue: 0.26), Color(red: 0.04, green: 0.0, blue: 0.08)], knobMark: Color(red: 0.10, green: 1.0, blue: 0.95),
-        cap: [Color(red: 0.75, green: 0.35, blue: 1.0), Color(red: 0.35, green: 0.08, blue: 0.60)],
-        slot: Color(red: 0.45, green: 0.15, blue: 0.70).opacity(0.35), buttonFace: Color(red: 0.09, green: 0.03, blue: 0.15), screen: .black, screenText: Color(red: 0.10, green: 1.0, blue: 0.95),
-        disc: [Color(red: 0.07, green: 0.02, blue: 0.12), .black], groove: Color(red: 0.75, green: 0.25, blue: 1.0).opacity(0.16), metal: [Color(red: 0.45, green: 0.20, blue: 0.70), Color(red: 0.10, green: 0.02, blue: 0.20)],
-        waveLow: Color(red: 0.55, green: 0.15, blue: 1.0), waveMid: Color(red: 1.0, green: 0.15, blue: 0.75), waveHigh: Color(red: 0.10, green: 1.0, blue: 0.95),
-        design: .rounded, glow: 1)
-
-    /// Light and soft, round letters, fruit colours.
-    static let sorbet = BoothSkin(
-        id: "sorbet", name: "Sorbet",
-        backdrop: [Color(red: 0.99, green: 0.95, blue: 0.93), Color(red: 0.94, green: 0.90, blue: 0.96)],
-        plate: [.white, Color(red: 0.96, green: 0.95, blue: 0.98)],
-        edge: Color.black.opacity(0.08), corner: 22, text: Color(red: 0.22, green: 0.20, blue: 0.30), dim: Color(red: 0.55, green: 0.52, blue: 0.62),
-        deckA: Color(red: 0.98, green: 0.55, blue: 0.22), deckB: Color(red: 0.25, green: 0.75, blue: 0.68), accent: Color(red: 0.60, green: 0.45, blue: 0.95),
-        knob: [.white, Color(red: 0.86, green: 0.85, blue: 0.92)], knobMark: Color(red: 0.30, green: 0.27, blue: 0.40),
-        cap: [.white, Color(red: 0.84, green: 0.83, blue: 0.90)],
-        slot: Color(red: 0.30, green: 0.27, blue: 0.40).opacity(0.16), buttonFace: Color(red: 0.95, green: 0.94, blue: 0.98), screen: Color(red: 0.25, green: 0.23, blue: 0.34), screenText: .white,
-        disc: [Color(red: 0.30, green: 0.27, blue: 0.40), Color(red: 0.18, green: 0.16, blue: 0.26)], groove: Color.white.opacity(0.10), metal: [.white, Color(red: 0.80, green: 0.79, blue: 0.88)],
-        waveLow: Color(red: 0.60, green: 0.45, blue: 0.95), waveMid: Color(red: 1.0, green: 0.55, blue: 0.50), waveHigh: Color(red: 1.0, green: 0.82, blue: 0.45),
-        design: .rounded, glow: 0.2, scheme: .light)
-
-    /// Green letters on black glass.
-    static let terminal = BoothSkin(
-        id: "terminal", name: "Terminal",
-        backdrop: [Color(red: 0.0, green: 0.04, blue: 0.01), .black],
-        plate: [Color(red: 0.02, green: 0.07, blue: 0.03), Color(red: 0.0, green: 0.03, blue: 0.01)],
-        edge: Color(red: 0.2, green: 1.0, blue: 0.4).opacity(0.35), corner: 3, text: Color(red: 0.45, green: 1.0, blue: 0.55), dim: Color(red: 0.20, green: 0.60, blue: 0.30),
-        deckA: Color(red: 0.30, green: 1.0, blue: 0.45), deckB: Color(red: 1.0, green: 0.75, blue: 0.20), accent: Color(red: 0.35, green: 0.85, blue: 0.95),
-        knob: [Color(red: 0.05, green: 0.16, blue: 0.07), Color(red: 0.0, green: 0.05, blue: 0.02)], knobMark: Color(red: 0.45, green: 1.0, blue: 0.55),
-        cap: [Color(red: 0.35, green: 0.90, blue: 0.45), Color(red: 0.10, green: 0.40, blue: 0.18)],
-        slot: Color(red: 0.2, green: 1.0, blue: 0.4).opacity(0.15), buttonFace: Color(red: 0.01, green: 0.06, blue: 0.02), screen: .black, screenText: Color(red: 0.45, green: 1.0, blue: 0.55),
-        disc: [Color(red: 0.02, green: 0.08, blue: 0.03), .black], groove: Color(red: 0.2, green: 1.0, blue: 0.4).opacity(0.14), metal: [Color(red: 0.10, green: 0.35, blue: 0.15), Color(red: 0.0, green: 0.08, blue: 0.03)],
-        waveLow: Color(red: 0.10, green: 0.55, blue: 0.25), waveMid: Color(red: 0.30, green: 1.0, blue: 0.45), waveHigh: Color(red: 0.85, green: 1.0, blue: 0.85),
-        design: .monospaced, glow: 0.8)
 }
 
 extension SkinColor {

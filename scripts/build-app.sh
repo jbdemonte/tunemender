@@ -18,9 +18,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
 cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
-# The scenes supplied, and the guide to writing one.
-mkdir -p "$app/Contents/Resources/Visualizations" "$app/Contents/Resources/docs"
+# The scenes supplied, the skins supplied as files, and the guides to writing each.
+mkdir -p "$app/Contents/Resources/Visualizations" "$app/Contents/Resources/Skins" "$app/Contents/Resources/docs"
 cp Visualizations/*.tmviz "$app/Contents/Resources/Visualizations/"
+cp Skins/*.tmskin "$app/Contents/Resources/Skins/"
 if [ -f scripts/guide.py ]; then python3 scripts/guide.py "$app/Contents/Resources/docs"; fi
 # The guide of the booth, read inside the app.
 cp docs/mixing.md docs/mixing.fr.md "$app/Contents/Resources/docs/"

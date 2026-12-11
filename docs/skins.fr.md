@@ -2,7 +2,9 @@
 
 Un habillage est un petit fichier texte. TuneMender en livre six — Night club, Acier brossé, Noyer
 et laiton, Néon, Sorbet et Terminal — et ceux que vous écrivez sont faits exactement de la même
-façon : rien ici n'est réservé à l'application.
+façon : rien ici n'est réservé à l'application. Trois d'entre eux, Néon, Sorbet et Terminal, sont
+des fichiers dans [`Skins`](../Skins/) à la racine du dépôt : complets, lisibles, et le meilleur
+point de départ pour les vôtres.
 
 Un habillage change l'apparence de la cabine. Il ne change jamais ce qu'elle fait : le son, les
 gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habillages.
@@ -321,6 +323,12 @@ Une fois le fichier enregistré, la liste et la cabine se mettent à jour d'elle
   club.
 
 ## Exemples à lire
+
+Les trois habillages de l'application qui sont des fichiers sont dans [`Skins`](../Skins/) à la
+racine du dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin)
+et [`terminal.tmskin`](../Skins/terminal.tmskin). Chacun est complet — tous les champs sont
+écrits — et c'est le meilleur point de départ : copiez-en un dans votre dossier des habillages et
+modifiez-le.
 
 Deux habillages complets sont dans [`docs/examples`](examples) :
 

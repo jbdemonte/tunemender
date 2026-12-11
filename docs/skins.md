@@ -2,7 +2,9 @@
 
 A skin is one small text file. TuneMender ships with six of them — Night club, Brushed steel,
 Walnut & brass, Neon, Sorbet and Terminal — and the ones you write are made exactly the same
-way: nothing here is reserved to the application.
+way: nothing here is reserved to the application. Three of them, Neon, Sorbet and Terminal, are
+files in [`Skins`](../Skins/) at the root of the repository: complete, readable, and the best
+starting point for your own.
 
 A skin changes what the booth looks like. It never changes what it does: the sound, the gestures,
 the keys and the MIDI controller are the same under every skin.
@@ -312,6 +314,11 @@ Once the file is saved, the list and the booth update by themselves.
   the Trash, after confirmation). If it was the chosen skin, the booth returns to Night club.
 
 ## Examples to read
+
+The three skins of the application that are files are in [`Skins`](../Skins/) at the root of the
+repository: [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) and
+[`terminal.tmskin`](../Skins/terminal.tmskin). Each is complete — every field is written — and
+they are the best starting point: copy one into your folder of skins and change it.
 
 Two complete skins are in [`docs/examples`](examples):
 

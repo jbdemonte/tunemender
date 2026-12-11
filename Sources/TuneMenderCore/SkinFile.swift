@@ -256,6 +256,35 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         return (skins, failures)
     }
 
+    /// A skin found in one of the two folders, with the identity the booth keeps for it.
+    public struct Entry: Equatable, Sendable {
+        public let skin: SkinFile
+        public let url: URL
+        /// True for a skin shipped with the application.
+        public let shipped: Bool
+
+        /// What the setting `boothSkin` holds: the name of a shipped file as it is, "file:<name>" for
+        /// a file of the user, even one named like a shipped file.
+        public var id: String { shipped ? skin.id : "file:" + skin.id }
+    }
+
+    /// Reads the skins shipped with the application first, then those of the user. A file of the
+    /// user named like a shipped one does not replace it: the two are kept, under two identities.
+    /// A shipped file that cannot be read is put in `shippedFailures`, to be logged and left out.
+    public static func load(shipped: URL?, added: URL?) -> (skins: [Entry], shippedFailures: [Failure], failures: [Failure]) {
+        var skins: [Entry] = []
+        var shippedFailures: [Failure] = []
+        if let shipped, FileManager.default.fileExists(atPath: shipped.path) {
+            let found = load(in: shipped)
+            shippedFailures = found.failures
+            skins = found.skins.map { Entry(skin: $0, url: shipped.appendingPathComponent($0.id + "." + fileExtension), shipped: true) }
+        }
+        guard let added else { return (skins, shippedFailures, []) }
+        let found = load(in: added)
+        skins += found.skins.map { Entry(skin: $0, url: added.appendingPathComponent($0.id + "." + fileExtension), shipped: false) }
+        return (skins, shippedFailures, found.failures)
+    }
+
     // MARK: Writing
 
     /// The file as JSON, with the fields it holds. A duplicated skin is written with every field.
@@ -379,6 +408,8 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     // MARK: The six skins shipped with the application
 
     /// The raw values of the six built-in skins, complete, so that duplicating one writes every field.
+    /// Three of them — neon, sorbet and terminal — are also files in `Skins/` at the root of the
+    /// repository; these are the values those files must hold, and what their test compares against.
     public static let builtIns: [SkinFile] = [night, steel, studio, neon, sorbet, terminal]
 
     public static func builtIn(_ id: String) -> SkinFile? { builtIns.first { $0.id == id } }

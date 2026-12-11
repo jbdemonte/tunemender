@@ -188,4 +188,118 @@ final class SkinFileTests: XCTestCase {
         XCTAssertEqual(found.failures.count, 1)
         XCTAssertTrue(found.failures.first?.message.contains("200") == true, found.failures.first?.message ?? "")
     }
+
+    // MARK: The three skins shipped as files
+
+    /// The repository is three folders above this file: its Skins/ holds the skins that used to be
+    /// drawn in Swift.
+    private static let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    private static let shippedFolder = root.appendingPathComponent("Skins")
+
+    /// Each shipped file holds, field for field, the values its Swift skin had. `SkinFile.builtIns`
+    /// is the frozen copy of those values; colours are compared as the file writes them, since the
+    /// format keeps them to 8 bits a channel.
+    func testTheSkinsShippedAsFilesHoldTheValuesOfTheSwiftSkins() throws {
+        let found = SkinFile.load(in: Self.shippedFolder)
+        XCTAssertEqual(found.failures, [])
+        XCTAssertEqual(found.skins.map(\.id), ["neon", "sorbet", "terminal"])
+        for skin in found.skins {
+            XCTAssertNil(skin.basedOn, skin.id)
+            assertSame(skin, try XCTUnwrap(SkinFile.builtIn(skin.id)))
+        }
+    }
+
+    private func assertSame(_ skin: SkinFile, _ frozen: SkinFile,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        func colour(_ field: String, _ loaded: SkinColor?, _ wanted: SkinColor?) {
+            XCTAssertEqual(loaded?.hex, wanted?.hex, "\(skin.id).\(field)", file: file, line: line)
+        }
+        func gradient(_ field: String, _ loaded: [SkinColor]?, _ wanted: [SkinColor]?) {
+            XCTAssertEqual(loaded?.map(\.hex), wanted?.map(\.hex), "\(skin.id).\(field)", file: file, line: line)
+        }
+        XCTAssertEqual(skin.name, frozen.name, skin.id, file: file, line: line)
+        gradient("backdrop", skin.backdrop, frozen.backdrop)
+        gradient("plate", skin.plate, frozen.plate)
+        colour("edge", skin.edge, frozen.edge)
+        XCTAssertEqual(skin.corner, frozen.corner, "\(skin.id).corner", file: file, line: line)
+        colour("text", skin.text, frozen.text)
+        colour("dim", skin.dim, frozen.dim)
+        colour("deck_a", skin.deckA, frozen.deckA)
+        colour("deck_b", skin.deckB, frozen.deckB)
+        colour("accent", skin.accent, frozen.accent)
+        gradient("knob", skin.knob, frozen.knob)
+        colour("knob_mark", skin.knobMark, frozen.knobMark)
+        gradient("cap", skin.cap, frozen.cap)
+        colour("slot", skin.slot, frozen.slot)
+        colour("button_face", skin.buttonFace, frozen.buttonFace)
+        colour("screen", skin.screen, frozen.screen)
+        colour("screen_text", skin.screenText, frozen.screenText)
+        gradient("disc", skin.disc, frozen.disc)
+        colour("groove", skin.groove, frozen.groove)
+        gradient("metal", skin.metal, frozen.metal)
+        colour("wave_low", skin.waveLow, frozen.waveLow)
+        colour("wave_mid", skin.waveMid, frozen.waveMid)
+        colour("wave_high", skin.waveHigh, frozen.waveHigh)
+        XCTAssertEqual(skin.font, frozen.font, "\(skin.id).font", file: file, line: line)
+        XCTAssertEqual(skin.glow, frozen.glow, "\(skin.id).glow", file: file, line: line)
+        XCTAssertEqual(skin.screws, frozen.screws, "\(skin.id).screws", file: file, line: line)
+        XCTAssertEqual(skin.scheme, frozen.scheme, "\(skin.id).scheme", file: file, line: line)
+        XCTAssertEqual(skin.buttonStyle, frozen.buttonStyle, "\(skin.id).button_style", file: file, line: line)
+        XCTAssertEqual(skin.buttonCorner, frozen.buttonCorner, "\(skin.id).button_corner", file: file, line: line)
+        XCTAssertEqual(skin.knobStyle, frozen.knobStyle, "\(skin.id).knob_style", file: file, line: line)
+        XCTAssertEqual(skin.faderStyle, frozen.faderStyle, "\(skin.id).fader_style", file: file, line: line)
+        XCTAssertEqual(skin.platterStyle, frozen.platterStyle, "\(skin.id).platter_style", file: file, line: line)
+        XCTAssertEqual(skin.controlScale, frozen.controlScale, "\(skin.id).control_scale", file: file, line: line)
+        XCTAssertEqual(skin.labelSize, frozen.labelSize, "\(skin.id).label_size", file: file, line: line)
+        XCTAssertEqual(skin.layout, frozen.layout, "\(skin.id).layout", file: file, line: line)
+    }
+
+    /// A user file may name a shipped file as its base, even though that one is now a file too.
+    func testAUserSkinBasedOnAShippedFileLoads() throws {
+        let scratch = Scratch()
+        let added = scratch.folder("Skins")
+        try ##"{"name": "Mine", "based_on": "sorbet", "deck_a": "#FF0000"}"##
+            .write(to: added.appendingPathComponent("mine.tmskin"), atomically: true, encoding: .utf8)
+        let found = SkinFile.load(shipped: Self.shippedFolder, added: added)
+        XCTAssertEqual(found.shippedFailures, [])
+        XCTAssertEqual(found.failures, [])
+        let mine = try XCTUnwrap(found.skins.first { $0.id == "file:mine" })
+        XCTAssertEqual(mine.skin.baseID, "sorbet")
+        XCTAssertEqual(mine.skin.deckA?.hex, "#FF0000")
+        XCTAssertEqual(found.skins.first { $0.id == "sorbet" }?.shipped, true)
+    }
+
+    /// The setting saved by users of yesterday — "sorbet" — still names the shipped skin.
+    func testAChosenShippedSkinIsFoundUnderItsOwnID() throws {
+        let found = SkinFile.load(shipped: Self.shippedFolder, added: nil)
+        let chosen = try XCTUnwrap(found.skins.first { $0.id == "sorbet" })
+        XCTAssertTrue(chosen.shipped)
+        XCTAssertEqual(chosen.skin.name, "Sorbet")
+        XCTAssertNil(chosen.skin.basedOn)
+    }
+
+    /// A file of the user named like a shipped one is another skin, under "file:<name>".
+    func testAUserFileNamedLikeAShippedOneDoesNotReplaceIt() throws {
+        let scratch = Scratch()
+        let added = scratch.folder("Skins")
+        try ##"{"name": "My own Sorbet", "based_on": "sorbet", "accent": "#000000"}"##
+            .write(to: added.appendingPathComponent("sorbet.tmskin"), atomically: true, encoding: .utf8)
+        let found = SkinFile.load(shipped: Self.shippedFolder, added: added)
+        XCTAssertEqual(found.failures, [])
+        XCTAssertEqual(found.skins.filter { $0.skin.id == "sorbet" }.map(\.id), ["sorbet", "file:sorbet"])
+        XCTAssertEqual(found.skins.first { $0.id == "sorbet" }?.skin.name, "Sorbet")
+        XCTAssertEqual(found.skins.first { $0.id == "file:sorbet" }?.skin.name, "My own Sorbet")
+    }
+
+    /// A shipped file that cannot be read is set aside, not mixed with the files of the user.
+    func testABrokenShippedFileIsSetAside() throws {
+        let scratch = Scratch()
+        let shipped = scratch.folder("Skins")
+        try "not a skin".write(to: shipped.appendingPathComponent("neon.tmskin"), atomically: true, encoding: .utf8)
+        let found = SkinFile.load(shipped: shipped, added: nil)
+        XCTAssertTrue(found.skins.isEmpty)
+        XCTAssertEqual(found.failures, [])
+        XCTAssertEqual(found.shippedFailures.map(\.url.lastPathComponent), ["neon.tmskin"])
+    }
 }

@@ -1065,10 +1065,11 @@ struct BoothSettings: View {
             VStack(alignment: .leading, spacing: 8) {
                 BoothPageTitle(title: L("Look"), lead: L("What the booth looks like, and how much it explains."))
                 Text(L("Skin")).font(.system(size: 13.5, weight: .bold, design: skin.design))
+                let builtIn = skins.skins
                 Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                    ForEach(0..<2, id: \.self) { row in
+                    ForEach(0..<((builtIn.count + 2) / 3), id: \.self) { row in
                         GridRow {
-                            ForEach(BoothSkin.all[(row * 3)..<min(BoothSkin.all.count, row * 3 + 3)]) { item in
+                            ForEach(builtIn[(row * 3)..<min(builtIn.count, row * 3 + 3)]) { item in
                                 SkinTile(skin: item, chosen: booth.skinID == item.id) { booth.skinID = item.id }
                             }
                         }

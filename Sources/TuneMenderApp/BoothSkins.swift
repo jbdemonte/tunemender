@@ -2,9 +2,9 @@ import SwiftUI
 import AppKit
 import TuneMenderCore
 
-/// The skins of the folder, built beside the six of the application, read again when a file
-/// changes. A file that cannot be read stays in the list with what is wrong with it, and cannot
-/// be chosen.
+/// The skins shipped as files, built beside the three drawn in code, and the skins of the folder,
+/// read again when a file changes. A file that cannot be read stays in the list with what is wrong
+/// with it, and cannot be chosen.
 @MainActor
 final class BoothSkins: ObservableObject {
     static let shared = BoothSkins()
@@ -19,11 +19,26 @@ final class BoothSkins: ObservableObject {
         let error: String?
     }
 
+    /// The skins shipped as files, in the order of the Look page.
+    static let shippedIDs = ["neon", "sorbet", "terminal"]
+
+    /// The skins shipped with the application, drawn from the files of Resources/Skins.
+    @Published private(set) var shipped: [BoothSkin] = []
     @Published private(set) var items: [Item] = []
     /// What went wrong away from a file: an import that could not be written, a file not moved to the Trash.
     @Published private(set) var notice: String?
 
     static var folder: URL { LibraryIndex.supportDirectory.appendingPathComponent("Skins", isDirectory: true) }
+    /// The skins shipped with the application, as the visualizations are found: in the Resources of
+    /// the bundle; or, run from the repository with `swift run`, in its `Skins/` folder.
+    static var shippedFolder: URL? {
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("Skins", isDirectory: true),
+           FileManager.default.fileExists(atPath: bundled.path) { return bundled }
+        let near = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+            .appendingPathComponent("Skins", isDirectory: true)
+        if FileManager.default.fileExists(atPath: near.path) { return near }
+        return Bundle.main.resourceURL?.appendingPathComponent("Skins", isDirectory: true)
+    }
 
     private var signature = ""
     private var watcher: Timer?
@@ -36,45 +51,69 @@ final class BoothSkins: ObservableObject {
 
     // MARK: Reading
 
-    /// The skins that can be chosen: the six built in, then those of the folder in the order of their names.
-    var skins: [BoothSkin] { BoothSkin.all + items.compactMap(\.skin) }
-    var failures: [Item] { items.filter { $0.error != nil } }
+    /// The skins that can be chosen, in the order of the Look page: the six built in, then those of
+    /// the folder in the order of their names.
+    var skins: [BoothSkin] { BoothSkin.all + shipped }
 
     /// The skin a chosen identifier draws: a built-in one, a file of the folder, or Night club when
     /// that file has gone.
     func resolved(_ id: String) -> BoothSkin {
         if let file = items.first(where: { $0.id == id })?.skin { return file }
-        if BoothSkin.all.contains(where: { $0.id == id }) { return BoothSkin.named(id) }
-        return .night
+        if let skin = shipped.first(where: { $0.id == id }) { return skin }
+        return BoothSkin.named(id)
     }
 
     func isChosen(_ id: String) -> Bool { resolved(id).id == id || BoothSkin.all.contains { $0.id == id } }
 
-    /// Reads the folder again when a file of it changed. `force` is for the window that opens.
+    /// Reads both folders again when a file of one changed. `force` is for the window that opens.
     func reload(force: Bool = false) {
-        let files = ((try? FileManager.default.contentsOfDirectory(
-            at: Self.folder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? [])
-            .filter { $0.pathExtension.lowercased() == SkinFile.fileExtension && !$0.lastPathComponent.hasPrefix(".") }
-        let mark = files.map { url in
-            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-            return "\(url.path)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(values?.fileSize ?? 0)"
+        let shippedFolder = Self.shippedFolder
+        let folders = [shippedFolder, Self.folder].compactMap { $0 }
+        let mark = folders.flatMap { folder -> [String] in
+            let files = (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? []
+            return files.filter { $0.pathExtension.lowercased() == SkinFile.fileExtension && !$0.lastPathComponent.hasPrefix(".") }
+                .map { url in
+                    let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+                    return "\(url.path)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(values?.fileSize ?? 0)"
+                }
         }.sorted().joined(separator: "\n")
         guard force || mark != signature || items.isEmpty else { return }
         signature = mark
 
-        let found = SkinFile.load(in: Self.folder)
+        let found = SkinFile.load(shipped: shippedFolder, added: Self.folder)
+        for failure in found.shippedFailures {
+            NSLog("TuneMender: the shipped skin %@ cannot be read: %@", failure.url.lastPathComponent, failure.message)
+        }
+
+        // The bases a file may name: the three drawn in code, then the shipped files in the order of
+        // the Look page. A file of the user may be based on any of them.
+        var bases: [String: BoothSkin] = [:]
+        for skin in BoothSkin.all { bases[skin.id] = skin }
+        var shipped: [BoothSkin] = []
+        let shippedFiles = found.skins.filter(\.shipped).sorted { left, right in
+            let a = Self.shippedIDs.firstIndex(of: left.id) ?? Int.max
+            let b = Self.shippedIDs.firstIndex(of: right.id) ?? Int.max
+            return a == b ? left.id < right.id : a < b
+        }
+        for entry in shippedFiles {
+            let skin = BoothSkin(id: entry.id, name: entry.skin.name, file: entry.skin, basedOn: bases[entry.skin.baseID] ?? .night)
+            bases[skin.id] = skin
+            shipped.append(skin)
+        }
+
         var items: [Item] = []
-        for file in found.skins {
-            let url = Self.folder.appendingPathComponent(file.id + "." + SkinFile.fileExtension)
-            let base = BoothSkin.named(file.baseID)
-            items.append(Item(id: "file:" + file.id, name: file.name, url: url,
-                              skin: BoothSkin(id: "file:" + file.id, name: file.name, file: file, basedOn: base),
+        for entry in found.skins where !entry.shipped {
+            let base = bases[entry.skin.baseID] ?? .night
+            items.append(Item(id: entry.id, name: entry.skin.name, url: entry.url,
+                              skin: BoothSkin(id: entry.id, name: entry.skin.name, file: entry.skin, basedOn: base),
                               error: nil))
         }
         for failure in found.failures {
             let stem = failure.url.deletingPathExtension().lastPathComponent
             items.append(Item(id: "file:" + stem, name: stem, url: failure.url, skin: nil, error: failure.message))
         }
+        self.shipped = shipped
         self.items = items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
