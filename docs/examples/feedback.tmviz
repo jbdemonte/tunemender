@@ -6,7 +6,7 @@
 // about: A dot that follows the music and leaves a trail behind it.
 // feedback: true
 
-// "feedback: true" in the header gives the scene the picture it drew the frame before,
+// "feedback: true" in the header gives the visualization the picture it drew the frame before,
 // through previous(s, uv). Reading it a little off-centre and a little darker, sixty times
 // a second, is what makes trails, smoke and the swirling pictures of old visualisers.
 float4 scene(Scene s, float2 uv) {

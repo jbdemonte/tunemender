@@ -22,8 +22,8 @@ Car stereos are picky. They drop covers that are too large or oddly encoded, sor
 - **Manages a music collection** spread over several places — a NAS, an external drive, a folder on the Mac. A place is recognized by the medium it lives on, so it is found again when its mount point changes. Browse by album, artist or genre, search everything, and listen with the built-in player.
 - **Sends albums from the collection to the drive**, standardized: folders and files renamed (`01 - Title.mp3`), tags and cover completed — online through MusicBrainz and the Cover Art Archive when something is missing.
 - **A profile per player** — a car stereo, a portable player: the formats it reads (anything else is converted to MP3), the largest cover, the MP3 quality, ID3v2.3 tags. Ready-made profiles are offered, and each drive gets back the one it was last prepared with.
-- **Plays it.** Albums, artists, genres, your own playlists and a queue you change as it plays, shuffled or repeated, with scenes that move with the sound.
-- **Mixes it.** A booth with two decks to scratch, a mixer, effects, a microphone, pre-listening in headphones on a second output, an automatic mix on the beat, the recording of the mix, and the scenes on the other screens led from there — in six skins.
+- **Plays it.** Albums, artists, genres, your own playlists and a queue you change as it plays, shuffled or repeated, with visualizations that move with the sound.
+- **Mixes it.** A booth with two decks to scratch, a mixer, effects, a microphone, pre-listening in headphones on a second output, an automatic mix on the beat, the recording of the mix, and the visualizations on the other screens led from there — in six skins.
 - **Stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it. Cleaning up only touches folders that hold music, and keeps playlists, lyrics and cue sheets.
 
 <p align="center">
@@ -101,7 +101,7 @@ swift run tunemender library <folder> [index file] [--check] [--quick]
 
 ## Visualizations
 
-The scenes shown while music plays are small text files anyone can write: see the guide,
+The visualizations shown while music plays are small text files anyone can write: see the guide,
 [docs/visualizations.md](docs/visualizations.md) ([en français](docs/visualizations.fr.md)).
 
 ## Player

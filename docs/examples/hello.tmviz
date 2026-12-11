@@ -3,9 +3,9 @@
 // author: You
 // version: 1.0
 // date: 2026-12-07
-// about: The smallest scene: a disc that grows with the low end.
+// about: The smallest visualization: a disc that grows with the low end.
 
-// Every scene has this one function. It is called for each point of the picture
+// Every visualization has this one function. It is called for each point of the picture
 // and returns the colour of that point: red, green, blue, and 1.0.
 //   s   what the music is doing right now (see the guide for the full list)
 //   uv  where the point is: (0, 0) bottom left, (1, 1) top right

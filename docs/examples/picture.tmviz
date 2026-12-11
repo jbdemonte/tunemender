@@ -3,9 +3,9 @@
 // author: You
 // version: 1.0
 // date: 2026-12-07
-// about: A picture carried by the scene itself, with a light behind it that follows the low end.
+// about: A picture carried by the visualization itself, with a light behind it that follows the low end.
 
-// A scene may carry up to four pictures, written after its code (see the end of this file).
+// A visualization may carry up to four pictures, written after its code (see the end of this file).
 // image(s, 0, uv) reads the first of them: uv goes from 0 to 1 across the picture, and the
 // fourth number of what it returns says how opaque the picture is there.
 

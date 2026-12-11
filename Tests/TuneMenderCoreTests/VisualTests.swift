@@ -620,7 +620,7 @@ final class SceneImportTests: XCTestCase {
         XCTAssertEqual(all.candidates.map(\.stem), ["a", "b", "c"])
         let some = SceneImport.gather(files, atMost: good.utf8.count * 2)
         XCTAssertEqual(some.candidates.map(\.stem), ["a", "b"])
-        XCTAssertEqual(some.failures.map(\.message), [L("Too much at once: this scene was left out.")])
+        XCTAssertEqual(some.failures.map(\.message), [L("Too much at once: this visualization was left out.")])
     }
 
     private func write(_ text: String, _ name: String, in sub: String = "") throws -> URL {
@@ -695,7 +695,7 @@ final class SceneImportTests: XCTestCase {
         }
         func block(_ name: String, _ data: Data) -> String { SceneFile.blockOpening + "image " + name + "\n" + data.base64EncodedString() + "\n*/\n" }
         XCTAssertEqual(refusal(code + block("a", dot) + block("a", dot)), L("Two images are named “%@”.", "a"))
-        XCTAssertEqual(refusal(code + (0..<5).map { block("p\($0)", dot) }.joined()), L("A scene holds at most 4 images."))
+        XCTAssertEqual(refusal(code + (0..<5).map { block("p\($0)", dot) }.joined()), L("A visualization holds at most 4 images."))
         XCTAssertEqual(refusal(code + block("a", Data("not an image".utf8))), L("The image “%@” cannot be read.", "a"))
         XCTAssertEqual(refusal(code + SceneFile.blockOpening + "image a\n!!!!\n*/\n"), L("The image “%@” cannot be read.", "a"))
         XCTAssertEqual(refusal(code + block("a", SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 4097), width: 4097))),
@@ -705,7 +705,7 @@ final class SceneImportTests: XCTestCase {
         // Each picture may be wide, but not all of them at once: the memory of the card is what counts.
         let large = SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 3000 * 3000), width: 3000)
         XCTAssertNil(refusal(code + block("a", large)))
-        XCTAssertEqual(refusal(code + block("a", large) + block("b", large)), L("The images of a scene are too large together (at most 16,777,216 pixels in all)."))
+        XCTAssertEqual(refusal(code + block("a", large) + block("b", large)), L("The images of a visualization are too large together (at most 16,777,216 pixels in all)."))
         // A picture a camera marked as turned is refused, with the way out: the graphics card reads no such file.
         let turned = NSMutableData()
         let written = CGImageDestinationCreateWithData(turned, "public.jpeg" as CFString, 1, nil)!

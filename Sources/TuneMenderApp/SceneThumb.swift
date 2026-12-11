@@ -165,22 +165,22 @@ struct SceneMenu: View {
         VStack(spacing: 0) {
             // Each line does something or is greyed: the page of the scene needs a track, the others a sound.
             // Alone, there is no window to show a scene in or over.
-            row(.window, L("Scene in this window"), L("in place of the page · key V"), enabled: player.current != nil && !booth.shown && !visual.solo) {
+            row(.window, L("Visualization in this window"), L("in place of the page · key V"), enabled: player.current != nil && !booth.shown && !visual.solo) {
                 visual.setStage(false)
                 visual.expanded = true
             }
-            row(.screen, L("Scene in full screen"), L("on the screen of this window"), enabled: visual.sounding && !visual.solo) {
+            row(.screen, L("Visualization in full screen"), L("on the screen of this window"), enabled: visual.sounding && !visual.solo) {
                 visual.setStage(true)
             }
-            row(.floating, L("New scene window"), L("free, to put on another screen"), enabled: visual.sounding) {
+            row(.floating, L("New visualization window"), L("free, to put on another screen"), enabled: visual.sounding) {
                 visual.newPanel()
             }
             if !visual.panels.isEmpty {
-                closeRow(visual.panels.count == 1 ? L("Close the scene window") : L("Close the scene windows (%@)", String(visual.panels.count))) {
+                closeRow(visual.panels.count == 1 ? L("Close the visualization window") : L("Close the visualization windows (%@)", String(visual.panels.count))) {
                     visual.closePanels()
                 }
             } else if visual.hasSavedPanels {
-                closeRow(L("Reopen the scene windows"), enabled: visual.sounding) {
+                closeRow(L("Reopen the visualization windows"), enabled: visual.sounding) {
                     visual.togglePanels()
                 }
             }

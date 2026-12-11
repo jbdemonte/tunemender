@@ -362,8 +362,8 @@ struct BoothScreens: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Pad(label: L("Fade between scenes"), tint: skin.accent, lit: visual.fades, height: 28) { visual.fades.toggle() }
-                    .help(L("A screen goes from one scene to the next through a fade rather than at a cut"))
+                Pad(label: L("Fade between visualizations"), tint: skin.accent, lit: visual.fades, height: 28) { visual.fades.toggle() }
+                    .help(L("A screen goes from one visualization to the next through a fade rather than at a cut"))
                 Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: !visual.panels.isEmpty && visual.panels.allSatisfy { visual.dark.contains($0.id) }, height: 28) {
                     let all = Set(visual.panels.map(\.id))
                     visual.dark = visual.dark.isSuperset(of: all) ? [] : all
@@ -373,8 +373,8 @@ struct BoothScreens: View {
             .frame(width: 240)
             .modifier(BoothPlate(padding: 8))
             if visual.panels.isEmpty {
-                Text(booth.onAir || visual.sounding ? L("No panel is open. Open one on a screen from the list on the left: it shows the scene and nothing else.")
-                     : L("Start a track, then open a panel on a screen: it shows the scene and nothing else."))
+                Text(booth.onAir || visual.sounding ? L("No panel is open. Open one on a screen from the list on the left: it shows the visualization and nothing else.")
+                     : L("Start a track, then open a panel on a screen: it shows the visualization and nothing else."))
                     .font(.system(size: 13, design: skin.design)).foregroundStyle(skin.dim).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).modifier(BoothPlate(padding: 8))
             } else {
@@ -413,9 +413,9 @@ private struct ScreenTile: View {
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.edge) }
             HStack(spacing: 4) {
-                Pad(symbol: "chevron.left", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous scene"))
+                Pad(symbol: "chevron.left", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous visualization"))
                 Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, height: 28, fontSize: 11) { choosing = true }
-                    .help(L("Choose the scene"))
+                    .help(L("Choose the visualization"))
                     .popover(isPresented: $choosing, arrowEdge: .top) { Group {
                         VStack(spacing: 6) {
                             SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
@@ -433,13 +433,13 @@ private struct ScreenTile: View {
                         }
                         .padding(10).frame(width: 260, height: 320)
                     }.focusEffectDisabled() }
-                Pad(symbol: "chevron.right", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, 1) }.help(L("Next scene"))
+                Pad(symbol: "chevron.right", tint: skin.accent, width: 30, height: 28) { visual.stepPanel(panel.id, 1) }.help(L("Next visualization"))
             }
             HStack(spacing: 4) {
                 Pad(symbol: panel.mode == .own ? "shuffle" : panel.mode == .follow ? "link" : "pin.fill", tint: skin.accent, lit: panel.mode == .own, width: 32, height: 28) {
                     visual.setMode(panel.id, panel.mode == .own ? .fixed : .own)
                 }
-                .help(panel.mode == .own ? L("Changes scene by itself") : L("Keeps its scene: click to let it change by itself"))
+                .help(panel.mode == .own ? L("Changes visualization by itself") : L("Keeps its visualization: click to let it change by itself"))
                 Pad(symbol: "moon.fill", tint: skin.text, lit: dark, width: 32, height: 28) { if dark { visual.dark.remove(panel.id) } else { visual.dark.insert(panel.id) } }
                     .help(L("Sends this screen to black, and brings it back"))
                 Pad(symbol: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", tint: skin.accent, lit: panel.full, width: 32, height: 28) { visual.setFull(panel.id, !panel.full) }

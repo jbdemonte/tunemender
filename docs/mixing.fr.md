@@ -224,8 +224,8 @@ Chaque pad a une touche : aucune n'est posée avant d'en choisir une dans le pan
 ## Les écrans
 
 L'onglet **Écrans** montre chaque panneau, en direct et en petit. Ouvrez-en un sur n'importe quel
-écran, en fenêtre ou en plein écran, choisissez sa scène, laissez-le en changer tout seul,
-passez-le au noir et ramenez-le. Rien ne s'affiche sur un écran projeté que sa scène.
+écran, en fenêtre ou en plein écran, choisissez sa visualisation, laissez-le en changer tout seul,
+passez-le au noir et ramenez-le. Rien ne s'affiche sur un écran projeté que sa visualisation.
 
 ## Déjà joué
 

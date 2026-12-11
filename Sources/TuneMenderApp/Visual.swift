@@ -1050,7 +1050,7 @@ final class Graphics {
 
     /// Compiles a scene off the main thread; `done` receives nil, or the words of the compiler.
     func prepare(_ scene: SceneFile, done: @escaping @MainActor (String, String?) -> Void) {
-        guard let device else { done(scene.id, L("This Mac has no graphics card that can draw the scenes.")); return }
+        guard let device else { done(scene.id, L("This Mac has no graphics card that can draw the visualizations.")); return }
         if let entry = compiled[scene.id], entry.source == scene.source { return }
         compiled[scene.id] = (scene.source, .pending)
         let id = scene.id, source = scene.source, format = Graphics.sceneFormat

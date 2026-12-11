@@ -147,7 +147,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
             let name = String(words[1])
             guard (1...32).contains(name.count), name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }) else { throw malformed }
             if words[0] == "image" {
-                guard images.count < mostImages else { throw Failure(url: url, message: L("A scene holds at most 4 images.")) }
+                guard images.count < mostImages else { throw Failure(url: url, message: L("A visualization holds at most 4 images.")) }
                 guard !images.contains(where: { $0.name == name }) else { throw Failure(url: url, message: L("Two images are named “%@”.", name)) }
                 let unreadable = Failure(url: url, message: L("The image “%@” cannot be read.", name))
                 let tooLarge = Failure(url: url, message: L("The image “%@” is too large (at most 4096 points a side and 4 MB).", name))
@@ -162,7 +162,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
                 guard !turned(data) else { throw Failure(url: url, message: L("The image “%@” is turned by a tag in its file: save it again upright.", name)) }
                 images.append(Picture(name: name, data: data, width: size.width, height: size.height))
                 guard images.reduce(0, { $0 + $1.width * $1.height }) <= mostPoints else {
-                    throw Failure(url: url, message: L("The images of a scene are too large together (at most 16,777,216 pixels in all)."))
+                    throw Failure(url: url, message: L("The images of a visualization are too large together (at most 16,777,216 pixels in all)."))
                 }
             }
             rest = rest[close.upperBound...]

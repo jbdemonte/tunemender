@@ -322,13 +322,13 @@ struct SceneControls: View {
                 .padding(.horizontal, 12).padding(.vertical, 5)
                 .background(.black.opacity(0.5), in: Capsule())
                 .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
-                .help(L("Darken the list over the scene"))
+                .help(L("Darken the list over the visualization"))
             }
             // One scene back or forward without opening the whole choice.
             CoverButton(symbol: "chevron.left", side: 30) { visual.step(-1) }
-                .help(L("Previous scene") + (fullScreen ? " (↑)" : " (⌘←)"))
+                .help(L("Previous visualization") + (fullScreen ? " (↑)" : " (⌘←)"))
             CoverButton(symbol: "chevron.right", side: 30) { visual.step(1) }
-                .help(L("Next scene") + (fullScreen ? " (↓)" : " (⌘→)"))
+                .help(L("Next visualization") + (fullScreen ? " (↓)" : " (⌘→)"))
             Button { visual.picker = true } label: {
                 Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
@@ -340,7 +340,7 @@ struct SceneControls: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(L("Choose the scene (S)"))
+            .help(L("Choose the visualization (S)"))
             CoverButton(symbol: "rectangle.on.rectangle", side: 30) { visual.newPanel() }.help(L("New panel (⇧P)"))
             if fullScreen {
                 CoverButton(symbol: "arrow.down.right.and.arrow.up.left", side: 34) { visual.setStage(false) }.help(L("Leave full screen (Esc)"))
@@ -451,7 +451,7 @@ struct ScenePicker: View {
             // How scenes follow one another, decided where they are chosen.
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(L("Choose the scene")).font(.title2.weight(.bold))
+                    Text(L("Choose the visualization")).font(.title2.weight(.bold))
                     Spacer()
                     SearchField(text: $search, prompt: L("Search"), focusOnAppear: true).frame(width: 240)
                     CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
@@ -459,7 +459,7 @@ struct ScenePicker: View {
                 // One row of choices, the one in force lit: nothing to unfold.
                 if pick == nil {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) { Text(L("Change of scene")).font(.callout).opacity(0.7); cycles; order }
+                        HStack(spacing: 12) { Text(L("Change of visualization")).font(.callout).opacity(0.7); cycles; order }
                         VStack(alignment: .leading, spacing: 8) { cycles; order }
                     }
                 }
@@ -530,18 +530,18 @@ struct VisualSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker(L("Change of scene"), selection: $visual.cycle) {
+                Picker(L("Change of visualization"), selection: $visual.cycle) {
                     ForEach(SceneCycle.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 if visual.cycle != .never { Toggle(L("In a random order"), isOn: $visual.shuffles) }
             } footer: {
-                note(L("While a track plays: V opens the large player, F the full screen. In full screen, S shows every scene, the up and down arrows go from one to the next, Escape leaves."))
+                note(L("While a track plays: V opens the large player, F the full screen. In full screen, S shows every visualization, the up and down arrows go from one to the next, Escape leaves."))
             }
             Section {
                 ForEach(visual.scenes) { scene in
                     SceneRow(scene: scene)
                 }
-            } header: { Text(L("Scenes")) }
+            } header: { Text(L("Visualizations")) }
             if !visual.failures.isEmpty {
                 Section {
                     ForEach(visual.failures, id: \.url) { failure in
@@ -559,7 +559,7 @@ struct VisualSettings: View {
                     Spacer()
                 }
             } header: { Text(L("Add your own")) } footer: {
-                note(L("A scene is one text file ending in .tmviz, dropped in this folder: it shows up here at once, and again each time it is saved. It only draws: it cannot read your files nor reach the network."))
+                note(L("A visualization is one text file ending in .tmviz, dropped in this folder: it shows up here at once, and again each time it is saved. It only draws: it cannot read your files nor reach the network."))
             }
         }
         .onAppear { visual.watch(true) }
@@ -598,11 +598,11 @@ private struct SceneRow: View {
                             Button(L("Remove the image “%@”", picture.name)) { visual.removeImage(picture.name, from: scene) }
                         }
                         Divider()
-                        Button(L("Delete this scene…"), role: .destructive) { deleting = true }
+                        Button(L("Delete this visualization…"), role: .destructive) { deleting = true }
                     }
                 } label: { Image(systemName: "ellipsis") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .confirmationDialog(L("Delete the scene “%@”?", scene.name), isPresented: $deleting) {
+                .confirmationDialog(L("Delete the visualization “%@”?", scene.name), isPresented: $deleting) {
                     Button(L("Delete"), role: .destructive) { visual.delete(scene) }
                     Button(L("Cancel"), role: .cancel) {}
                 } message: { Text(L("Its file goes to the Trash.")) }
@@ -611,7 +611,7 @@ private struct SceneRow: View {
                     .labelsHidden().toggleStyle(.switch).disabled(refusal != nil)
             }
             if let refusal {
-                Label(L("This scene has an error and is not offered:"), systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
+                Label(L("This visualization has an error and is not offered:"), systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
                 Text(refusal).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
@@ -671,7 +671,7 @@ private struct SceneTile: View {
             // Kept while its card is open, so that the card has something to hang from.
             if over || card {
                 CoverButton(symbol: "questionmark", side: 26) { card = true }
-                    .help(L("About this scene"))
+                    .help(L("About this visualization"))
                     .padding(8)
                     .popover(isPresented: $card, arrowEdge: .bottom) { Group { SceneCard(scene: scene) { card = false } }.focusEffectDisabled() }
             }
@@ -759,7 +759,7 @@ struct SceneCard: View {
         }
         .padding(18)
         .frame(width: 560, alignment: .leading)
-        .confirmationDialog(L("Delete the scene “%@”?", scene.name), isPresented: $deleting) {
+        .confirmationDialog(L("Delete the visualization “%@”?", scene.name), isPresented: $deleting) {
             Button(L("Delete"), role: .destructive) { close(); visual.delete(scene) }
             Button(L("Cancel"), role: .cancel) {}
         } message: { Text(L("Its file goes to the Trash.")) }
@@ -821,11 +821,11 @@ struct SceneImportView: View {
                 DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Reading “%@”…", reading))
                 ProgressView().controlSize(.large).padding(.vertical, 30)
             } else if candidates.isEmpty {
-                DialogHeader(symbol: "sparkles.tv.fill", tint: .orange, title: L("No scene in what was dropped."))
+                DialogHeader(symbol: "sparkles.tv.fill", tint: .orange, title: L("No visualization in what was dropped."))
             } else if let large {
                 one(large)
             } else {
-                DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Add these scenes?"),
+                DialogHeader(symbol: "sparkles.tv.fill", tint: Color.brand, title: L("Add these visualizations?"),
                              message: L("They play here with the music. Untick those you do not want."))
                 HStack(spacing: 10) {
                     Button(L("Select all")) { visual.incoming?.chosen = Set(candidates.filter(sound).map(\.id)) }
@@ -883,7 +883,7 @@ struct SceneImportView: View {
                 ZStack {
                     Color.black.opacity(0.55).onTapGesture { leaving = false }
                     VStack(spacing: 20) {
-                        DialogHeader(symbol: "questionmark.circle.fill", tint: .orange, title: L("Leave without adding these scenes?"))
+                        DialogHeader(symbol: "questionmark.circle.fill", tint: .orange, title: L("Leave without adding these visualizations?"))
                         HStack(spacing: 12) {
                             Button { leaving = false } label: { Text(L("Back")).frame(maxWidth: .infinity) }
                                 .keyboardShortcut(.cancelAction)
@@ -919,8 +919,8 @@ struct SceneImportView: View {
                     music
                     Spacer()
                     Text("\(place) / \(candidates.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                    Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.leftArrow, modifiers: [])).help(L("Previous scene"))
-                    Button { step(1) } label: { Image(systemName: "chevron.right") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.rightArrow, modifiers: [])).help(L("Next scene"))
+                    Button { step(-1) } label: { Image(systemName: "chevron.left") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.leftArrow, modifiers: [])).help(L("Previous visualization"))
+                    Button { step(1) } label: { Image(systemName: "chevron.right") }.keyboardShortcut(naming ? nil : KeyboardShortcut(.rightArrow, modifiers: [])).help(L("Next visualization"))
                 }
                 .controlSize(.small)
             }
@@ -936,14 +936,14 @@ struct SceneImportView: View {
                     SceneCredit(scene: dropped.scene)
                     if !dropped.scene.summary.isEmpty { Text(dropped.scene.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                     if let refusal {
-                        Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
+                        Text(L("This visualization has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
                         Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(8).textSelection(.enabled)
                     } else { note(dropped) }
                 }
                 Spacer(minLength: 0)
                 if several, refusal == nil {
                     // Space ticks and unticks, the arrows go on: a pack is gone through without the mouse.
-                    Toggle(L("Keep this scene"), isOn: Binding(get: { ticked(dropped) }, set: { _ in toggle(dropped) }))
+                    Toggle(L("Keep this visualization"), isOn: Binding(get: { ticked(dropped) }, set: { _ in toggle(dropped) }))
                         .toggleStyle(.switch)
                         .keyboardShortcut(naming ? nil : KeyboardShortcut(.space, modifiers: []))
                 }
@@ -953,7 +953,7 @@ struct SceneImportView: View {
 
     @ViewBuilder private func note(_ dropped: SceneImport.Candidate) -> some View {
         if let replaced = visual.replaced(by: dropped) {
-            Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the scene of the same name"), systemImage: "arrow.triangle.2.circlepath")
+            Label(replaced.source == dropped.scene.source ? L("Already there") : L("Replaces the visualization of the same name"), systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption).foregroundStyle(.orange)
             if replaced.source != dropped.scene.source { Text(L("Change its name to keep both.")).font(.caption).foregroundStyle(.secondary) }
         }
@@ -987,7 +987,7 @@ struct SceneImportView: View {
             }
             if !dropped.scene.credit.isEmpty { Text(dropped.scene.credit).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             if let refusal {
-                Text(L("This scene has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
+                Text(L("This visualization has an error and is not offered:")).font(.caption).foregroundStyle(.orange)
                 Text(refusal).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(4).textSelection(.enabled)
             } else { note(dropped) }
         }

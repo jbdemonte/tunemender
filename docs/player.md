@@ -74,10 +74,10 @@ To import an `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) or `.asx` (AS
 
 The **Lyrics** button of the player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music. Click a line to move there. Nothing is fetched from the Internet.
 
-## Scenes, large player, detached player
+## Visualizations, large player, detached player
 
-- **V** opens the large player, with the scene as the page. **F** opens the scene in full screen. **Escape** leaves.
-- The scene button of the player opens a menu: scene in this window, in full screen, or in a new scene window that you can drag to another screen.
+- **V** opens the large player, with the visualization as the page. **F** opens the visualization in full screen. **Escape** leaves.
+- The visualization button of the player opens a menu: visualization in this window, in full screen, or in a new visualization window that you can drag to another screen.
 - **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides. A button of its title bar hides the main window and leaves the player alone; the Dock or **Open TuneMender** brings the window back, and the cross of the player attaches it again.
 
 ## The equaliser
@@ -155,8 +155,8 @@ In **Settings › General**, under **Player**:
 | **L** | Fold or open the queue |
 | **E** | Show or hide the equaliser of the detached player |
 | **V** | Large player |
-| **F** | Scene in full screen |
-| **⇧P** | New scene window |
-| **⇧F** | Close the scene windows, or bring them back |
+| **F** | Visualization in full screen |
+| **⇧P** | New visualization window |
+| **⇧F** | Close the visualization windows, or bring them back |
 | **M** | Mixing booth |
 | **⌘Z** / **⇧⌘Z** | Undo, redo |

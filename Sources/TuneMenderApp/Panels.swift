@@ -295,8 +295,8 @@ extension Visual {
         let menu = NSMenu()
         guard let panel = panels.first(where: { $0.id == id }) else { return menu }
         menu.addItem(ActionItem(L("Like the player"), on: panel.mode == .follow) { [weak self] in self?.setMode(id, .follow) })
-        menu.addItem(ActionItem(L("Change scene by itself"), on: panel.mode == .own) { [weak self] in self?.setMode(id, panel.mode == .own ? .fixed : .own) })
-        menu.addItem(ActionItem(L("Choose the scene…")) { [weak self] in self?.showPanelPicker(id) })
+        menu.addItem(ActionItem(L("Change visualization by itself"), on: panel.mode == .own) { [weak self] in self?.setMode(id, panel.mode == .own ? .fixed : .own) })
+        menu.addItem(ActionItem(L("Choose the visualization…")) { [weak self] in self?.showPanelPicker(id) })
         menu.addItem(.separator())
         menu.addItem(ActionItem(L("Show the track"), on: panel.showsTrack) { [weak self] in self?.change(id) { $0.showsTrack.toggle() } })
         menu.addItem(.separator())
@@ -413,8 +413,8 @@ struct PanelContent: View {
 
     private var bar: some View {
         HStack(spacing: 8) {
-            CoverButton(symbol: "chevron.left", side: 28) { visual.stepPanel(id, -1) }.help(L("Previous scene"))
-            CoverButton(symbol: "chevron.right", side: 28) { visual.stepPanel(id, 1) }.help(L("Next scene"))
+            CoverButton(symbol: "chevron.left", side: 28) { visual.stepPanel(id, -1) }.help(L("Previous visualization"))
+            CoverButton(symbol: "chevron.right", side: 28) { visual.stepPanel(id, 1) }.help(L("Next visualization"))
             Button { visual.showPanelPicker(id) } label: {
                 Label(visual.scene(panel?.shownScene)?.name ?? "", systemImage: panel?.mode == .follow ? "link" : (panel?.mode == .own ? "shuffle" : "square.grid.2x2.fill"))
                     .font(.callout.weight(.medium)).lineLimit(1)
@@ -427,7 +427,7 @@ struct PanelContent: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(L("Choose the scene"))
+            .help(L("Choose the visualization"))
             CoverButton(symbol: "ellipsis", side: 28) {
                 guard let window = visual.panelWindows[id], let view = window.contentView else { return }
                 visual.panelMenu(id).popUp(positioning: nil, at: view.convert(window.mouseLocationOutsideOfEventStream, from: nil), in: view)

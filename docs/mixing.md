@@ -216,8 +216,8 @@ limiter, and are recorded. Each pad has a key: none is set until one is chosen i
 ## Screens
 
 The **Screens** tab shows every panel, live and small. Open one on any screen, in a window or in
-full screen, choose its scene, let it change by itself, send it to black and bring it back.
-Nothing shows on a projected screen but its scene.
+full screen, choose its visualization, let it change by itself, send it to black and bring it back.
+Nothing shows on a projected screen but its visualization.
 
 ## Already played
 

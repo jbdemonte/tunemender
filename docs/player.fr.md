@@ -62,10 +62,10 @@ Pour importer un fichier `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) o
 
 Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichier les porte dans ses tags, ou quand un fichier `.lrc` du même nom se trouve à côté. Les paroles horodatées suivent la musique. Cliquez sur une ligne pour y aller. Rien n'est cherché sur Internet.
 
-## Scènes, grand lecteur, lecteur détaché
+## Visualisations, grand lecteur, lecteur détaché
 
-- **V** ouvre le grand lecteur, avec la scène pour page. **F** ouvre la scène en plein écran. **Échap** en sort.
-- Le bouton des scènes du lecteur ouvre un menu : scène dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de scène à glisser sur un autre écran.
+- **V** ouvre le grand lecteur, avec la visualisation pour page. **F** ouvre la visualisation en plein écran. **Échap** en sort.
+- Le bouton des visualisations du lecteur ouvre un menu : visualisation dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de visualisation à glisser sur un autre écran.
 - **Détacher le lecteur** le sort de la fenêtre dans un module large et bas. Sa file se colle dessous ou à sa droite, flotte seule, ou se cache.
 
 ## L'égaliseur
@@ -104,8 +104,8 @@ Dans **Réglages › Général**, sous **Lecteur** :
 | **⌘←** / **⌘→** | Morceau précédent ou suivant |
 | **L** | Replier ou rouvrir la file |
 | **V** | Grand lecteur |
-| **F** | Scène en plein écran |
-| **⇧P** | Nouvelle fenêtre de scène |
-| **⇧F** | Fermer les fenêtres de scène, ou les rouvrir |
+| **F** | Visualisation en plein écran |
+| **⇧P** | Nouvelle fenêtre de visualisation |
+| **⇧F** | Fermer les fenêtres de visualisation, ou les rouvrir |
 | **M** | Mixage |
 | **⌘Z** / **⇧⌘Z** | Annuler, rétablir |

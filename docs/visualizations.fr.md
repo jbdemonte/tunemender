@@ -1,10 +1,10 @@
 # Écrire une visualisation pour TuneMender
 
-Une visualisation (une *scène*) est un petit fichier texte. TuneMender en fournit cent quarante et une, et
+Une visualisation est un petit fichier texte. TuneMender en fournit cent quarante et une, et
 elles sont faites exactement comme celle que vous allez écrire : rien ici n'est réservé à l'app.
 
 Vous n'avez pas besoin d'avoir déjà écrit une ligne de code graphique. Suivez « Votre première
-scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
+visualisation » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
 
 ## En deux minutes
 
@@ -15,37 +15,37 @@ scène » et vous aurez quelque chose qui bouge à l'écran en dix minutes.
 - **Où le mettre.** Dans le dossier des visualisations. Ouvrez-le depuis
   **Réglages › Visualisations › Ouvrir le dossier des visualisations**. C'est
   `~/Library/Application Support/TuneMender/Visualizations`.
-- **Les scènes qu'on vous a données.** Déposez les fichiers `.tmviz`, ou un `.zip` qui en
+- **Les visualisations qu'on vous a données.** Déposez les fichiers `.tmviz`, ou un `.zip` qui en
   contient, sur la fenêtre de TuneMender. Chacune joue avec la musique avant tout ajout : décochez
-  celles dont vous ne voulez pas (les flèches au coin d'une image la montrent en grand, une scène à la fois), puis **Ajouter** copie les autres dans le dossier. Une scène qui porte le nom d'une
-  scène que vous avez déjà la remplace, sauf si vous changez son nom sur place : elle est alors
-  ajoutée à côté, dans un fichier au nouveau nom. Les majuscules ne font pas une autre scène :
+  celles dont vous ne voulez pas (les flèches au coin d'une image la montrent en grand, une visualisation à la fois), puis **Ajouter** copie les autres dans le dossier. Une visualisation qui porte le nom d'une
+  visualisation que vous avez déjà la remplace, sauf si vous changez son nom sur place : elle est alors
+  ajoutée à côté, dans un fichier au nouveau nom. Les majuscules ne font pas une autre visualisation :
   `Bars.tmviz` prend la place de `bars.tmviz`. Ni ce qu'un navigateur ajoute à un second
-  téléchargement : `bars (1).tmviz` est `bars.tmviz`, en plus récent. Une scène déposée qui dit
-  le même nom du même auteur qu'une scène que vous avez prend aussi sa place, quel que soit le
-  nom de son fichier. Dans le choix des scènes, le **?** qui apparaît sur une scène
+  téléchargement : `bars (1).tmviz` est `bars.tmviz`, en plus récent. Une visualisation déposée qui dit
+  le même nom du même auteur qu'une visualisation que vous avez prend aussi sa place, quel que soit le
+  nom de son fichier. Dans le choix des visualisations, le **?** qui apparaît sur une visualisation
   sous le pointeur ouvre sa fiche : qui l'a faite, sa version, sa date, sa licence, ce qu'elle
   embarque, et des boutons pour enregistrer une copie de son fichier, l'afficher dans le Finder
-  ou, pour une scène à vous, la supprimer (son fichier part à la corbeille). Le menu d'une scène
+  ou, pour une visualisation à vous, la supprimer (son fichier part à la corbeille). Le menu d'une visualisation
   dans les Réglages fait de même. Celle que la
   carte graphique refuse est montrée avec son erreur et laissée de côté. Un dépôt apporte au
-  plus 96 Mo de scènes : ce qui dépasse est laissé de côté, et c'est dit.
+  plus 96 Mo de visualisations : ce qui dépasse est laissé de côté, et c'est dit.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages
-  et dans le choix des scènes (touche `S` en plein écran). À chaque enregistrement il est relu :
+  et dans le choix des visualisations (touche `S` en plein écran). À chaque enregistrement il est relu :
   gardez TuneMender en plein écran d'un côté, votre éditeur de l'autre, et regardez-le changer.
 - **Ce qu'il peut faire.** Dessiner. Il reçoit la musique (niveaux, spectre, signal, battement),
   le temps, la pochette du morceau, les images qu'il embarque dans son propre fichier et, s'il
   le demande, l'image qu'il a dessinée juste avant.
-- **Ce qu'il ne peut pas faire.** Tout le reste. Une scène tourne sur la carte graphique : elle
-  ne peut ni lire ni écrire un fichier, ni aller sur le réseau, ni lancer un programme. Une scène
+- **Ce qu'il ne peut pas faire.** Tout le reste. Une visualisation tourne sur la carte graphique : elle
+  ne peut ni lire ni écrire un fichier, ni aller sur le réseau, ni lancer un programme. Une visualisation
   qu'on vous a envoyée n'a aucun accès à votre musique ni à vos fichiers. Ce qu'elle peut faire,
-  c'est trop demander à la carte graphique : TuneMender borne ce qu'une scène embarque, dessine
-  plus petit une scène lente, puis l'écarte.
+  c'est trop demander à la carte graphique : TuneMender borne ce qu'une visualisation embarque, dessine
+  plus petit une visualisation lente, puis l'écarte.
 
 N'importe quel éditeur de texte convient : TextEdit (en texte brut : **Format › Convertir au
 format Texte**), BBEdit, Visual Studio Code…
 
-## Votre première scène
+## Votre première visualisation
 
 Lancez d'abord un morceau dans TuneMender : sans musique, il n'y a rien à quoi réagir.
 
@@ -92,7 +92,7 @@ float4 scene(Scene s, float2 uv) {
 ```
 
 Enregistrez. Le rouge respire maintenant : `s.time` est le nombre de secondes depuis que la
-scène joue, et `sin` oscille entre -1 et 1, donc `pulse` oscille entre 0 et 1.
+visualisation joue, et `sin` oscille entre -1 et 1, donc `pulse` oscille entre 0 et 1.
 
 ![Étape 2 : le rouge respire](images/hello-2.jpg)
 
@@ -159,17 +159,17 @@ L'en-tête est la suite de lignes `//` en haut du fichier, avant la première li
 | `// name: …` | oui | Le nom affiché dans TuneMender. |
 | `// author: …` | non | Qui l'a faite ; affiché sous le nom. |
 | `// about: …` | non | Une phrase affichée dans les Réglages. |
-| `// version: …` | non | La version de votre scène, numérotée à votre façon : `1.0`, `2.3-beta`. Affichée à côté de l'auteur. |
+| `// version: …` | non | La version de votre visualisation, numérotée à votre façon : `1.0`, `2.3-beta`. Affichée à côté de l'auteur. |
 | `// date: …` | non | Le jour de cette version ; `2026-12-07` se trie bien et se lit partout pareil. |
-| `// url: …` | non | Une page sur la scène ou sur vous. Seule une adresse en `https://` ou `http://` est affichée, sous forme de lien. |
+| `// url: …` | non | Une page sur la visualisation ou sur vous. Seule une adresse en `https://` ou `http://` est affichée, sous forme de lien. |
 | `// license: …` | non | Les conditions de partage, en quelques mots : `CC BY 4.0`, `MIT`, `Tous droits réservés`. |
-| `// feedback: true` | non | Donne à la scène l'image qu'elle a dessinée juste avant, par `previous`. |
+| `// feedback: true` | non | Donne à la visualisation l'image qu'elle a dessinée juste avant, par `previous`. |
 
-Le nom du fichier est l'identité de la scène, pas le nom affiché : deux fichiers nommés
-`bars.tmviz` sont la même scène, quoi que disent leurs lignes `// name:`, et le second remplace
-le premier. Un fichier à vous qui porte le nom d'une scène fournie la remplace : prenez donc vos
+Le nom du fichier est l'identité de la visualisation, pas le nom affiché : deux fichiers nommés
+`bars.tmviz` sont la même visualisation, quoi que disent leurs lignes `// name:`, et le second remplace
+le premier. Un fichier à vous qui porte le nom d'une visualisation fournie la remplace : prenez donc vos
 propres noms, ou passez par **Dupliquer pour modifier** dans les Réglages pour partir d'une
-scène fournie sous un nouveau nom.
+visualisation fournie sous un nouveau nom.
 
 Après l'en-tête vient le code. Il doit contenir cette fonction, exactement :
 
@@ -180,7 +180,7 @@ float4 scene(Scene s, float2 uv) { … }
 Vous pouvez écrire d'autres fonctions au-dessus et les appeler depuis `scene` ; faites-les
 commencer par `static`.
 
-## Ce qu'une scène reçoit
+## Ce qu'une visualisation reçoit
 
 ### Les coordonnées
 
@@ -202,8 +202,8 @@ large. `centered(s, uv)` met l'origine au milieu et garde des unités carrées :
 
 | Champ | Type | Intervalle | Ce que c'est |
 |---|---|---|---|
-| `s.time` | `float` | 0 et plus | Secondes depuis que la scène joue. S'arrête quand la musique est en pause. |
-| `s.resolution` | `float2` | pixels | Largeur et hauteur de l'image dessinée : les pixels que la carte graphique remplit vraiment, moins nombreux que ceux de l'écran quand la fenêtre est grande ou la scène lente. |
+| `s.time` | `float` | 0 et plus | Secondes depuis que la visualisation joue. S'arrête quand la musique est en pause. |
+| `s.resolution` | `float2` | pixels | Largeur et hauteur de l'image dessinée : les pixels que la carte graphique remplit vraiment, moins nombreux que ceux de l'écran quand la fenêtre est grande ou la visualisation lente. |
 | `s.aspect` | `float` | environ 1,3 à 2,4 | La largeur divisée par la hauteur. |
 | `s.position` | `float` | 0 à `s.duration` | Où en est le morceau, en secondes. |
 | `s.duration` | `float` | secondes | Durée du morceau. |
@@ -235,12 +235,12 @@ vous.
 | `curve(s, x)` | `float2`, -1 à 1 | Le même signal, débarrassé de ses aspérités : une ligne souple là où `wave` donne une ligne hérissée. |
 | `history(s, x, age)` | `float`, 0 à 1 | Le spectre du passé récent : `age` 0 est maintenant, `age` 1 il y a environ quatre secondes. |
 | `cover(s, uv)` | `float4` | La pochette du morceau en `uv` (0 à 1). Son quatrième nombre (`.a`) vaut 0 hors de la pochette ou quand le morceau n'en a pas. |
-| `image(s, n, uv)` | `float4` | L'image numéro `n` que la scène embarque (0 pour la première, ou la constante à son nom, `IMG_plate`) en `uv` (0 à 1). Son quatrième nombre dit à quel point l'image est opaque à cet endroit ; 0 hors de l'image, ou s'il n'y a pas d'image de ce numéro. Voir [Images](#les-images-embarquées-dans-une-scène). |
+| `image(s, n, uv)` | `float4` | L'image numéro `n` que la visualisation embarque (0 pour la première, ou la constante à son nom, `IMG_plate`) en `uv` (0 à 1). Son quatrième nombre dit à quel point l'image est opaque à cet endroit ; 0 hors de l'image, ou s'il n'y a pas d'image de ce numéro. Voir [Images](#les-images-embarquées-dans-une-visualisation). |
 | `imageAspect(s, n)` | `float` | La largeur de cette image divisée par sa hauteur ; 1 s'il n'y a pas d'image de ce numéro. |
 | `title(s, uv)` | `float`, 0 à 1 | Le titre du morceau, écrit à la main : la quantité d'encre en `uv`. `uv` va de 0 à 1 sur une bande huit fois plus large que haute, l'écriture au milieu ; 0 en dehors ou quand rien ne joue. |
 | `artist(s, uv)` | `float`, 0 à 1 | Le nom de l'interprète, écrit de la même façon sur une bande de même forme. |
 | `nameplate(s, uv)` | `float`, 0 à 1 | Le titre du morceau en capitales d'imprimerie, grasses et penchées, comme sur la façade d'un appareil ; sur une bande de même forme. |
-| `previous(s, uv)` | `float4` | Ce que la scène a dessiné à l'image d'avant, en `uv`. Demande `// feedback: true`. |
+| `previous(s, uv)` | `float4` | Ce que la visualisation a dessiné à l'image d'avant, en `uv`. Demande `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` avec l'origine au milieu et des unités carrées. |
 | `hue(h)` | `float3` | Une couleur de l'arc-en-ciel : 0 rouge, 0,33 vert, 0,66 bleu, 1 rouge de nouveau. |
 | `glow(distance, width)` | `float`, 0 à 1 | La luminosité d'un point à cette distance d'un trait de cette largeur : un cœur plein, puis un halo qui s'éteint. Les traits dessinés avec semblent éclairés plutôt que découpés. |
@@ -264,18 +264,18 @@ float line = glow(abs(uv.y - 0.5), 0.01);  // un trait horizontal lumineux
 
 `float4(rouge, vert, bleu, 1.0)`, chacun entre 0 et 1. Les valeurs au-dessus de 1 sont admises
 et simplement affichées comme 1. Le quatrième nombre n'est jamais affiché, mais il est gardé et
-revient dans `previous(s, uv).a` : une scène avec retour d'image peut s'en servir pour retenir
-un nombre par point (la scène fournie *Fire* y garde sa chaleur).
+revient dans `previous(s, uv).a` : une visualisation avec retour d'image peut s'en servir pour retenir
+un nombre par point (la visualisation fournie *Fire* y garde sa chaleur).
 
-Ce que donne `previous` part de zéro partout, opacité comprise, quand la scène arrive, et de
+Ce que donne `previous` part de zéro partout, opacité comprise, quand la visualisation arrive, et de
 nouveau chaque fois que la taille à laquelle elle est dessinée change : fenêtre redimensionnée,
-ou scène lente dessinée plus petit. Un changement de morceau ne le vide pas. Il garde ce que
+ou visualisation lente dessinée plus petit. Un changement de morceau ne le vide pas. Il garde ce que
 vous avez rendu tel quel, nombres au-dessus de 1 et sous 0 compris (16 bits par canal) :
 atténuez-le, sinon il s'accumule.
 
 ## Le langage en une page
 
-Les scènes sont écrites en Metal Shading Language, un petit dialecte du C++. Il en faut très
+Les visualisations sont écrites en Metal Shading Language, un petit dialecte du C++. Il en faut très
 peu.
 
 **Les types.** `float` (un nombre), `float2`, `float3`, `float4` (deux, trois, quatre nombres),
@@ -348,7 +348,7 @@ nom qui commence par `tm_` ou `IMG_` appartiennent à TuneMender.
 
 ## Recettes
 
-Chacune est une scène complète : collez-la dans un fichier `.tmviz` et elle marche.
+Chacune est une visualisation complète : collez-la dans un fichier `.tmviz` et elle marche.
 
 ### Des barres
 
@@ -510,7 +510,7 @@ float4 scene(Scene s, float2 uv) {
 
 Les couleurs lues et rendues sont celles de l'écran (sRGB), et en additionner deux n'est pas
 additionner deux lumières : les halos sortent un peu plats. Pour une lampe, un reflet ou un verre, passez en lumière,
-additionnez là, et revenez. Rien ne vous y oblige : toutes les scènes fournies mélangent
+additionnez là, et revenez. Rien ne vous y oblige : toutes les visualisations fournies mélangent
 directement les couleurs de l'écran.
 
 ```tmviz
@@ -530,9 +530,9 @@ float4 scene(Scene s, float2 uv) {
 
 ## Quand ça ne marche pas
 
-**Où lire l'erreur.** Ouvrez **Réglages › Visualisations**. Une scène qui contient une faute
+**Où lire l'erreur.** Ouvrez **Réglages › Visualisations**. Une visualisation qui contient une faute
 reste dans la liste avec un avertissement orange et le message en dessous. Un fichier que
-TuneMender n'a même pas pu lire comme une scène est listé sous **Fichiers écartés**. Corrigez le
+TuneMender n'a même pas pu lire comme une visualisation est listé sous **Fichiers écartés**. Corrigez le
 fichier et enregistrez : la liste se met à jour toute seule.
 
 Un message ressemble à ceci :
@@ -548,44 +548,44 @@ ligne 5:12: error: use of undeclared identifier 'nothing'
 | Message | Cause | Correction |
 |---|---|---|
 | La première ligne doit être « // tmviz 1 ». | Le fichier commence par autre chose, même une ligne vide de code ou un titre. | Mettez `// tmviz 1` sur la toute première ligne. |
-| La ligne « // name: … » manque dans l'en-tête. | Pas de nom. | Ajoutez `// name: Ma scène` sous la première ligne. |
+| La ligne « // name: … » manque dans l'en-tête. | Pas de nom. | Ajoutez `// name: Ma visualisation` sous la première ligne. |
 | Un bloc en fin de fichier est mal formé. | Un bloc `/* tmviz …` n'a pas de `*/`, porte un nom avec d'autres signes que lettres, chiffres et `_`, ou est suivi d'autre chose. | Gardez les blocs en dernier dans le fichier, chacun fermé par `*/` ; ou retirez l'image et remettez-la avec **Ajouter une image…**. |
 | L'image « … » est illisible. | Le Base64 est abîmé, ou le fichier n'est pas une image PNG, JPEG, WebP ou HEIC. | Remettez l'image à partir de son fichier d'origine. |
-| L'image « … » est trop grande (4096 points de côté et 4 Mo au plus). | L'image dépasse ce qu'une scène peut embarquer. | Réduisez-la, ou ajoutez-la avec **Ajouter une image…**, qui le fait pour vous. |
+| L'image « … » est trop grande (4096 points de côté et 4 Mo au plus). | L'image dépasse ce qu'une visualisation peut embarquer. | Réduisez-la, ou ajoutez-la avec **Ajouter une image…**, qui le fait pour vous. |
 | L'image « … » est tournée par une marque dans son fichier : enregistrez-la de nouveau à l'endroit. | Un appareil photo a écrit l'image couchée, avec une marque qui dit comment la tourner ; la carte graphique ne lit pas cette marque. | Ajoutez-la avec **Ajouter une image…**, qui l'écrit à l'endroit, ou exportez-la de nouveau depuis un éditeur d'images. |
 | `use of undeclared identifier 'IMG_…'` | Le code nomme une image que le fichier n'embarque plus, ou sous un autre nom. | Remettez l'image, ou changez le nom dans le code. |
-| Une scène contient au plus 4 images. / Deux images s'appellent « … ». | Trop de blocs, ou deux fois le même nom. | Retirez-en un, ou renommez-le. |
-| Les images d'une scène sont trop grandes ensemble (16 777 216 pixels en tout au plus). | Leurs largeurs fois leurs hauteurs demandent trop de mémoire à la carte graphique. | Réduisez les plus grandes. |
-| Trop d'un coup : cette scène a été laissée de côté. | Les scènes déposées ensemble pèsent plus de 96 Mo. | Redéposez à part celles qui ont été laissées de côté. |
+| Une visualisation contient au plus 4 images. / Deux images s'appellent « … ». | Trop de blocs, ou deux fois le même nom. | Retirez-en un, ou renommez-le. |
+| Les images d'une visualisation sont trop grandes ensemble (16 777 216 pixels en tout au plus). | Leurs largeurs fois leurs hauteurs demandent trop de mémoire à la carte graphique. | Réduisez les plus grandes. |
+| Trop d'un coup : cette visualisation a été laissée de côté. | Les visualisations déposées ensemble pèsent plus de 96 Mo. | Redéposez à part celles qui ont été laissées de côté. |
 | Le fichier est trop lourd (12 Mo au plus). | Le code et les images pèsent trop ensemble. | Utilisez JPEG ou WebP pour les images qui n'ont pas besoin de transparence. |
 | `use of undeclared identifier 'vec3'` | Un type de GLSL. | Utilisez `float3` (voir la table plus haut). |
 | `use of undeclared identifier 'x'` | Un nom jamais déclaré, ou une faute de frappe. | Déclarez-le (`float x = …;`) ou corrigez-le. |
 | `no matching function for call to 'mod'` / `'atan'` | Une fonction de GLSL. | `fmod(a, b)`, `atan2(y, x)`. |
 | `expected ';'` | Un point-virgule oublié, en général sur la ligne *d'avant* celle indiquée. | Ajoutez-le. |
 | `cannot initialize a variable of type 'float' with … 'float2'` | Deux nombres là où un seul est attendu. | Prenez-en un : `.x` ou `.y`. |
-| La scène est listée mais l'image est noire. | La couleur rendue vaut 0 partout, ou `previous` est utilisé sans `// feedback: true`. | Rendez `float4(uv, 0.0, 1.0)` pour vérifier que la scène tourne, puis reconstruisez. |
+| La visualisation est listée mais l'image est noire. | La couleur rendue vaut 0 partout, ou `previous` est utilisé sans `// feedback: true`. | Rendez `float4(uv, 0.0, 1.0)` pour vérifier que la visualisation tourne, puis reconstruisez. |
 
-**L'image paraît brute.** Trois habitudes donnent la finition des scènes fournies. Dessinez les
+**L'image paraît brute.** Trois habitudes donnent la finition des visualisations fournies. Dessinez les
 traits avec `glow(distance, width)` plutôt qu'avec `step` : ils gagnent un bord doux et un halo.
 Suivez le signal avec `curve` plutôt qu'avec `wave` quand vous voulez une ligne et non chacun de
-ses tremblements. Et dans une scène avec retour d'image, lisez `previous` légèrement flou (la
+ses tremblements. Et dans une visualisation avec retour d'image, lisez `previous` légèrement flou (la
 moyenne de quelques points voisins) : les traînées restent lisses en s'étirant.
 `Visualizations/fluid.tmviz` montre les trois.
 
-**La scène est lente.** TuneMender dessine d'abord une scène lente à la moitié de la taille ; si
-cela ne suffit pas, il revient aux barres et le dit. Le coût d'une scène est ce que fait `scene`
+**La visualisation est lente.** TuneMender dessine d'abord une visualisation lente à la moitié de la taille ; si
+cela ne suffit pas, il revient aux barres et le dit. Le coût d'une visualisation est ce que fait `scene`
 multiplié par le nombre de points : raccourcissez les boucles (64 tours, c'est déjà beaucoup),
 et n'appelez `previous`, `history` et `cover` qu'autant que nécessaire.
 
 **Repartir de quelque chose qui marche.** Dans **Réglages › Visualisations**, le menu `…` de
-chaque scène propose **Dupliquer pour modifier** : il copie la scène dans votre dossier sous un
-nouveau nom. **Afficher le fichier** montre n'importe quelle scène, fournies comprises, pour
+chaque visualisation propose **Dupliquer pour modifier** : il copie la visualisation dans votre dossier sous un
+nouveau nom. **Afficher le fichier** montre n'importe quelle visualisation, fournies comprises, pour
 que vous puissiez la lire.
 
-## Les images embarquées dans une scène
+## Les images embarquées dans une visualisation
 
 Certaines choses se montrent mieux qu'elles ne se calculent : le corps d'une machine, une
-matière, un dessin. Une scène peut embarquer jusqu'à quatre images, et ne dessiner par-dessus
+matière, un dessin. Une visualisation peut embarquer jusqu'à quatre images, et ne dessiner par-dessus
 que ce qui vit avec la musique.
 
 Une image s'écrit **après le code**, à la fin du fichier, dans un bloc de commentaire :
@@ -599,13 +599,13 @@ iVBORw0KGgoAAAANSUhEUgAA…        (le fichier image, en Base64, sur autant de l
 - `plate` est son nom : lettres, chiffres et `_`, 32 au plus, chaque nom une seule fois par fichier.
 - Le contenu est le fichier image tel quel — PNG, JPEG, WebP ou HEIC — en Base64.
 - Inutile de l'écrire à la main : dans **Réglages › Visualisations**, le menu **…** d'une de vos
-  scènes propose **Ajouter une image…**, qui écrit le bloc (et réduit l'image si elle dépasse
+  visualisations propose **Ajouter une image…**, qui écrit le bloc (et réduit l'image si elle dépasse
   les limites), et **Retirer l'image**.
 - Le code lit les images par numéro, dans l'ordre du fichier : `image(s, 0, uv)` est la première.
   Chacune a aussi une constante à son nom, ici `IMG_plate` : `image(s, IMG_plate, uv)` continue
   de marcher quand vous changez leur ordre.
 - Limites : quatre images ; chaque fichier image au plus 4 Mo (4 × 1024 × 1024 octets, avant le
-  Base64, qui l'allonge d'un tiers) et 4096 pixels de côté ; toutes les images d'une scène
+  Base64, qui l'allonge d'un tiers) et 4096 pixels de côté ; toutes les images d'une visualisation
   ensemble au plus 16 777 216 pixels, largeur fois hauteur additionnées (une de 4096 × 4096, ou
   quatre de 2048 × 2048 : environ 85 Mo sur la carte graphique) ; le `.tmviz` entier au plus
   12 Mo.
@@ -656,29 +656,29 @@ float4 scene(Scene s, float2 uv) {
 }
 ```
 
-L'image voyage avec la scène : n'y mettez que des images que vous avez le droit de partager, et
+L'image voyage avec la visualisation : n'y mettez que des images que vous avez le droit de partager, et
 dites d'où elles viennent dans l'en-tête (`// license: …`).
 
-## Partager une scène
+## Partager une visualisation
 
-Une scène est son seul fichier : envoyez-le, et qui le reçoit le dépose dans son dossier des
-visualisations, ou sur la fenêtre de TuneMender. Il ne faut rien d'autre, et une scène n'a
+Une visualisation est son seul fichier : envoyez-le, et qui le reçoit le dépose dans son dossier des
+visualisations, ou sur la fenêtre de TuneMender. Il ne faut rien d'autre, et une visualisation n'a
 aucun accès à ses fichiers ni au réseau.
 
 `// tmviz 1` est une promesse : tout ce que décrit ce guide continue de marcher dans les
 versions suivantes de TuneMender. Les blocs `/* tmviz <genre> <nom>` en fin de fichier sont la
 façon dont le format grandit : un genre qu'un TuneMender ne connaît pas est ignoré, et la
-scène joue quand même. Cela vaut pour ce qu'une scène embarque, pas pour ce que son code
-appelle : une scène qui appelle une fonction qu'un TuneMender n'a pas est refusée par lui avec
+visualisation joue quand même. Cela vaut pour ce qu'une visualisation embarque, pas pour ce que son code
+appelle : une visualisation qui appelle une fonction qu'un TuneMender n'a pas est refusée par lui avec
 l'erreur du compilateur, et écartée. La règle est celle-ci :
 un ajout qu'un TuneMender plus ancien refuse de lui-même reste en `tmviz 1`. Un changement
 qu'un TuneMender plus ancien accepterait en le dessinant mal, ou qui ferait dessiner autrement
-une scène d'aujourd'hui, est ce pour quoi `// tmviz 2` existe : un TuneMender plus ancien
-écarte ces scènes avec un message clair.
+une visualisation d'aujourd'hui, est ce pour quoi `// tmviz 2` existe : un TuneMender plus ancien
+écarte ces visualisations avec un message clair.
 
 ## Des exemples à lire
 
-Quatre scènes écrites pour être lues, chaque ligne expliquée, sont dans
+Quatre visualisations écrites pour être lues, chaque ligne expliquée, sont dans
 [`docs/examples`](examples) : `hello.tmviz`, `bars.tmviz`, `feedback.tmviz` et `picture.tmviz` (les commentaires
-y sont en anglais). Les cent quarante et une scènes fournies sont dans [`Visualizations`](../Visualizations) ;
+y sont en anglais). Les cent quarante et une visualisations fournies sont dans [`Visualizations`](../Visualizations) ;
 les plus courtes pour commencer sont `waterfall.tmviz`, `bars.tmviz` et `scope.tmviz`.

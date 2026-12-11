@@ -1,9 +1,9 @@
 # Writing a visualization for TuneMender
 
-A visualization (a *scene*) is one small text file. TuneMender ships with a hundred and forty-one of them, and
+A visualization is one small text file. TuneMender ships with a hundred and forty-one of them, and
 they are made exactly like the one you are about to write: nothing here is reserved to the app.
 
-You do not need to have written a line of graphics code before. Follow "Your first scene" and
+You do not need to have written a line of graphics code before. Follow "Your first visualization" and
 you will have something moving on the screen in ten minutes.
 
 ## In two minutes
@@ -14,27 +14,27 @@ you will have something moving on the screen in ten minutes.
 - **Where it goes.** In the folder of visualizations. Open it from
   **Settings › Visualizations › Open the folder of visualizations**. It is
   `~/Library/Application Support/TuneMender/Visualizations`.
-- **Scenes someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
+- **Visualizations someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
   window of TuneMender. Each one plays with the music before anything is added: untick those you
-  do not want (the arrows at the corner of a picture show it in large, one scene at a time), then **Add** copies the others into the folder. A scene that bears the name of one you
-  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another scene: `Bars.tmviz` takes the place of `bars.tmviz`. Nor does what a browser adds to a second download: `bars (1).tmviz` is `bars.tmviz`, newer. A dropped scene that says the same name by the same author as one you have takes its place too, whatever its file is called. In the choice of scenes, the **?** that shows on a scene under the pointer opens its card: who made it, its version, its date, its license, what it carries, and buttons to save a copy of its file, to show it in the Finder, or, for a scene of yours, to delete it (its file goes to the Trash). The menu of a scene in Settings does the same. One that the graphics card refuses
-  is shown with its error and left out. One drop brings at most 96 MB of scenes: what is
+  do not want (the arrows at the corner of a picture show it in large, one visualization at a time), then **Add** copies the others into the folder. A visualization that bears the name of one you
+  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another visualization: `Bars.tmviz` takes the place of `bars.tmviz`. Nor does what a browser adds to a second download: `bars (1).tmviz` is `bars.tmviz`, newer. A dropped visualization that says the same name by the same author as one you have takes its place too, whatever its file is called. In the choice of visualizations, the **?** that shows on a visualization under the pointer opens its card: who made it, its version, its date, its license, what it carries, and buttons to save a copy of its file, to show it in the Finder, or, for a visualization of yours, to delete it (its file goes to the Trash). The menu of a visualization in Settings does the same. One that the graphics card refuses
+  is shown with its error and left out. One drop brings at most 96 MB of visualizations: what is
   beyond is left out, and said so.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
-  choice of scenes (key `S` in full screen). Each time you save it, it is read again: keep
+  choice of visualizations (key `S` in full screen). Each time you save it, it is read again: keep
   TuneMender in full screen on one side, your editor on the other, and watch it change.
 - **What it can do.** Draw. It receives the music (levels, spectrum, signal, beat), the time,
   the cover of the track, the pictures it carries in its own file and, if it asks, the picture
   it drew the frame before.
-- **What it cannot do.** Anything else. A scene runs on the graphics card: it cannot read or
-  write a file, reach the network, or run a program. A scene someone sent you has no way to
+- **What it cannot do.** Anything else. A visualization runs on the graphics card: it cannot read or
+  write a file, reach the network, or run a program. A visualization someone sent you has no way to
   your music or your files. What it can do is ask too much of the graphics card: TuneMender
-  bounds what a scene may carry, draws a slow one smaller, then sets it aside.
+  bounds what a visualization may carry, draws a slow one smaller, then sets it aside.
 
 Any text editor will do: TextEdit (in plain text: **Format › Make Plain Text**), BBEdit, Visual
 Studio Code…
 
-## Your first scene
+## Your first visualization
 
 Play a track in TuneMender first: without music there is nothing to react to.
 
@@ -80,7 +80,7 @@ float4 scene(Scene s, float2 uv) {
 }
 ```
 
-Save. The red now breathes: `s.time` is the number of seconds the scene has been playing, and
+Save. The red now breathes: `s.time` is the number of seconds the visualization has been playing, and
 `sin` swings between -1 and 1, so `pulse` swings between 0 and 1.
 
 ![Step 2: the red breathes](images/hello-2.jpg)
@@ -148,16 +148,16 @@ The header is the run of `//` lines at the top of the file, before the first lin
 | `// name: …` | yes | The name shown in TuneMender. |
 | `// author: …` | no | Who made it; shown under the name. |
 | `// about: …` | no | One sentence shown in Settings. |
-| `// version: …` | no | The version of your scene, as you number it: `1.0`, `2.3-beta`. Shown beside the author. |
+| `// version: …` | no | The version of your visualization, as you number it: `1.0`, `2.3-beta`. Shown beside the author. |
 | `// date: …` | no | The day of that version; `2026-12-07` sorts well and reads the same everywhere. |
-| `// url: …` | no | A page about the scene or about you. Only an `https://` or `http://` address is shown, as a link. |
+| `// url: …` | no | A page about the visualization or about you. Only an `https://` or `http://` address is shown, as a link. |
 | `// license: …` | no | The terms you share it under, in a few words: `CC BY 4.0`, `MIT`, `All rights reserved`. |
-| `// feedback: true` | no | Gives the scene the picture it drew the frame before, through `previous`. |
+| `// feedback: true` | no | Gives the visualization the picture it drew the frame before, through `previous`. |
 
-The name of the file is the identity of the scene, not the name shown: two files named
-`bars.tmviz` are the same scene, whatever their `// name:` lines say, and the second replaces
-the first. A file of yours named like a supplied scene replaces it, so use your own names, or use
-**Duplicate to modify** in Settings to start from a supplied scene under a new name.
+The name of the file is the identity of the visualization, not the name shown: two files named
+`bars.tmviz` are the same visualization, whatever their `// name:` lines say, and the second replaces
+the first. A file of yours named like a supplied visualization replaces it, so use your own names, or use
+**Duplicate to modify** in Settings to start from a supplied visualization under a new name.
 
 After the header comes the code. It must contain this function, exactly:
 
@@ -167,7 +167,7 @@ float4 scene(Scene s, float2 uv) { … }
 
 You may write other functions above it and call them from `scene`; start them with `static`.
 
-## What a scene receives
+## What a visualization receives
 
 ### Coordinates
 
@@ -189,8 +189,8 @@ You may write other functions above it and call them from `scene`; start them wi
 
 | Field | Type | Range | What it is |
 |---|---|---|---|
-| `s.time` | `float` | 0 and up | Seconds this scene has been playing. It stops while the music is paused. |
-| `s.resolution` | `float2` | pixels | Width and height of the picture being drawn: the pixels the graphics card really fills, which are fewer than those of the screen when the window is large or the scene slow. |
+| `s.time` | `float` | 0 and up | Seconds this visualization has been playing. It stops while the music is paused. |
+| `s.resolution` | `float2` | pixels | Width and height of the picture being drawn: the pixels the graphics card really fills, which are fewer than those of the screen when the window is large or the visualization slow. |
 | `s.aspect` | `float` | about 1.3 to 2.4 | Width divided by height. |
 | `s.position` | `float` | 0 to `s.duration` | Where the track is, in seconds. |
 | `s.duration` | `float` | seconds | Length of the track. |
@@ -220,12 +220,12 @@ A position must only ever grow: `s.flow` is that position, already added up for 
 | `curve(s, x)` | `float2`, -1 to 1 | The same signal with its roughness smoothed away: a supple line where `wave` gives a jagged one. |
 | `history(s, x, age)` | `float`, 0 to 1 | The spectrum of the recent past: `age` 0 is now, `age` 1 is about four seconds ago. |
 | `cover(s, uv)` | `float4` | The cover of the track at `uv` (0 to 1). Its fourth number (`.a`) is 0 outside the cover or when the track has none. |
-| `image(s, n, uv)` | `float4` | The picture number `n` that the scene carries (0 for the first, or the constant of its name, `IMG_plate`) at `uv` (0 to 1). Its fourth number is how opaque the picture is there; 0 outside it, or when there is no such picture. See [Pictures](#pictures-carried-by-a-scene). |
+| `image(s, n, uv)` | `float4` | The picture number `n` that the visualization carries (0 for the first, or the constant of its name, `IMG_plate`) at `uv` (0 to 1). Its fourth number is how opaque the picture is there; 0 outside it, or when there is no such picture. See [Pictures](#pictures-carried-by-a-visualization). |
 | `imageAspect(s, n)` | `float` | The width of that picture divided by its height; 1 when there is no such picture. |
 | `title(s, uv)` | `float`, 0 to 1 | The name of the track, written by hand: how much ink there is at `uv`. `uv` goes from 0 to 1 across a strip eight times as wide as it is tall, with the writing in the middle of it; 0 outside it or when nothing plays. |
 | `artist(s, uv)` | `float`, 0 to 1 | The name of who plays it, written the same way on a strip of the same shape. |
 | `nameplate(s, uv)` | `float`, 0 to 1 | The name of the track in printed capitals, heavy and slanted, as on the front of a machine; on a strip of the same shape. |
-| `previous(s, uv)` | `float4` | What this scene drew the frame before, at `uv`. Needs `// feedback: true`. |
+| `previous(s, uv)` | `float4` | What this visualization drew the frame before, at `uv`. Needs `// feedback: true`. |
 | `centered(s, uv)` | `float2` | `uv` with the origin in the middle and square units. |
 | `hue(h)` | `float3` | A colour of the rainbow: 0 is red, 0.33 green, 0.66 blue, 1 red again. |
 | `glow(distance, width)` | `float`, 0 to 1 | How bright a point is at that distance from a line of that width: a full core, then a halo that fades. Lines drawn with it look lit instead of cut out. |
@@ -249,17 +249,17 @@ float line = glow(abs(uv.y - 0.5), 0.01);  // a lit horizontal line
 
 `float4(red, green, blue, 1.0)`, each between 0 and 1. Values above 1 are allowed and simply
 shown as 1. The fourth number is never shown, but it is kept and comes back in
-`previous(s, uv).a`: a scene with feedback can use it to remember one number per point (the
-supplied scene *Fire* keeps its heat there).
+`previous(s, uv).a`: a visualization with feedback can use it to remember one number per point (the
+supplied visualization *Fire* keeps its heat there).
 
-What `previous` gives starts at zero everywhere, opacity included, when the scene comes on, and
-again each time the size it is drawn at changes: a window resized, or a slow scene drawn
+What `previous` gives starts at zero everywhere, opacity included, when the visualization comes on, and
+again each time the size it is drawn at changes: a window resized, or a slow visualization drawn
 smaller. A change of track does not empty it. It keeps what you returned as it was, numbers
 above 1 and below 0 included (16 bits a channel): fade it, or it adds up.
 
 ## The language on one page
 
-Scenes are written in the Metal Shading Language, a small dialect of C++. You need very little
+Visualizations are written in the Metal Shading Language, a small dialect of C++. You need very little
 of it.
 
 **Types.** `float` (one number), `float2`, `float3`, `float4` (two, three, four numbers),
@@ -332,7 +332,7 @@ name that starts with `tm_` or `IMG_` belong to TuneMender.
 
 ## Recipes
 
-Each of these is a complete scene: paste it in a `.tmviz` file and it works.
+Each of these is a complete visualization: paste it in a `.tmviz` file and it works.
 
 ### Bars
 
@@ -493,7 +493,7 @@ float4 scene(Scene s, float2 uv) {
 
 The colours you read and return are those of the screen (sRGB), and adding two of them is not
 adding two lights: glows come out a little flat. For a lamp, a reflection or a glass, go to light, add there, and come back.
-Nothing obliges you to: every supplied scene mixes the colours of the screen directly.
+Nothing obliges you to: every supplied visualization mixes the colours of the screen directly.
 
 ```tmviz
 // tmviz 1
@@ -512,9 +512,9 @@ float4 scene(Scene s, float2 uv) {
 
 ## When it does not work
 
-**Where the error is shown.** Open **Settings › Visualizations**. A scene with a mistake stays
+**Where the error is shown.** Open **Settings › Visualizations**. A visualization with a mistake stays
 in the list with an orange warning and the message under it. A file that TuneMender could not
-even read as a scene is listed under **Files set aside**. Fix the file and save: the list
+even read as a visualization is listed under **Files set aside**. Fix the file and save: the list
 updates by itself.
 
 A message looks like this:
@@ -530,42 +530,42 @@ line 5:12: error: use of undeclared identifier 'nothing'
 | Message | Cause | Fix |
 |---|---|---|
 | The first line must be “// tmviz 1”. | The file starts with something else, even an empty line of code or a title. | Put `// tmviz 1` on the very first line. |
-| The line “// name: …” is missing from the header. | No name. | Add `// name: My scene` under the first line. |
+| The line “// name: …” is missing from the header. | No name. | Add `// name: My visualization` under the first line. |
 | A block at the end of the file is malformed. | A `/* tmviz …` block has no `*/`, a name with other signs than letters, figures and `_`, or something written after it. | Keep the blocks last in the file, each closed by `*/`; or take the picture out and put it back with **Add an image…**. |
 | The image “…” cannot be read. | The Base64 is damaged, or the file is not a PNG, JPEG, WebP or HEIC image. | Put the picture in again from its original file. |
-| The image “…” is too large (at most 4096 points a side and 4 MB). | The picture is beyond what a scene may carry. | Make it smaller, or add it with **Add an image…**, which does it for you. |
+| The image “…” is too large (at most 4096 points a side and 4 MB). | The picture is beyond what a visualization may carry. | Make it smaller, or add it with **Add an image…**, which does it for you. |
 | The image “…” is turned by a tag in its file: save it again upright. | A camera wrote the picture lying down, with a mark that says how to turn it; the graphics card reads no such mark. | Add it with **Add an image…**, which writes it upright, or export it again from an image editor. |
 | `use of undeclared identifier 'IMG_…'` | The code names a picture the file no longer carries, or carries under another name. | Put the picture back, or change the name in the code. |
-| A scene holds at most 4 images. / Two images are named “…”. | Too many blocks, or the same name twice. | Remove one, or rename it. |
-| The images of a scene are too large together (at most 16,777,216 pixels in all). | Their widths times their heights add up to too much memory on the graphics card. | Make the largest ones smaller. |
-| Too much at once: this scene was left out. | The scenes dropped together weigh more than 96 MB. | Drop the ones left out again, on their own. |
+| A visualization holds at most 4 images. / Two images are named “…”. | Too many blocks, or the same name twice. | Remove one, or rename it. |
+| The images of a visualization are too large together (at most 16,777,216 pixels in all). | Their widths times their heights add up to too much memory on the graphics card. | Make the largest ones smaller. |
+| Too much at once: this visualization was left out. | The visualizations dropped together weigh more than 96 MB. | Drop the ones left out again, on their own. |
 | The file is too large (at most 12 MB). | Code and pictures together are too heavy. | Use JPEG or WebP for the pictures that need no transparency. |
 | `use of undeclared identifier 'vec3'` | A GLSL type. | Use `float3` (see the table above). |
 | `use of undeclared identifier 'x'` | A name that was never declared, or a typo. | Declare it (`float x = …;`) or correct it. |
 | `no matching function for call to 'mod'` / `'atan'` | A GLSL function. | `fmod(a, b)`, `atan2(y, x)`. |
 | `expected ';'` | A missing semicolon, usually on the line *before* the one given. | Add it. |
 | `cannot initialize a variable of type 'float' with … 'float2'` | Two numbers put where one was expected. | Take one of them: `.x` or `.y`. |
-| The scene is listed but the picture is black. | The colour returned is 0 everywhere, or `previous` is used without `// feedback: true`. | Return `float4(uv, 0.0, 1.0)` to check the scene runs, then build up again. |
+| The visualization is listed but the picture is black. | The colour returned is 0 everywhere, or `previous` is used without `// feedback: true`. | Return `float4(uv, 0.0, 1.0)` to check the visualization runs, then build up again. |
 
-**The picture looks rough.** Three habits give the finish of the supplied scenes. Draw lines with
+**The picture looks rough.** Three habits give the finish of the supplied visualizations. Draw lines with
 `glow(distance, width)` instead of `step`: they get a soft edge and a halo. Follow the signal with
-`curve` instead of `wave` when you want a line and not its every tremor. And in a scene with
+`curve` instead of `wave` when you want a line and not its every tremor. And in a visualization with
 feedback, read `previous` a little blurred (the average of a few neighbouring points): trails stay
 smooth as they stretch. `Visualizations/fluid.tmviz` shows all three.
 
-**The scene is slow.** TuneMender first draws a slow scene at half the size; if that is not
-enough it goes back to the bars and says so. The cost of a scene is what `scene` does times
+**The visualization is slow.** TuneMender first draws a slow visualization at half the size; if that is not
+enough it goes back to the bars and says so. The cost of a visualization is what `scene` does times
 the number of points: shorten the loops (64 turns is already a lot), and call `previous`,
 `history` and `cover` only as often as you need.
 
 **Start again from something that works.** In **Settings › Visualizations**, the `…` menu of
-any scene offers **Duplicate to modify**: it copies the scene into your folder under a new
-name. **Show the file** reveals any scene, supplied ones included, so that you can read it.
+any visualization offers **Duplicate to modify**: it copies the visualization into your folder under a new
+name. **Show the file** reveals any visualization, supplied ones included, so that you can read it.
 
-## Pictures carried by a scene
+## Pictures carried by a visualization
 
 Some things are better shown than computed: the body of a machine, a texture, a drawing. A
-scene may carry up to four pictures, and draw over them only what lives with the music.
+visualization may carry up to four pictures, and draw over them only what lives with the music.
 
 A picture is written **after the code**, at the end of the file, as a block of comment:
 
@@ -577,14 +577,14 @@ iVBORw0KGgoAAAANSUhEUgAA…        (the image file, in Base64, on as many lines 
 
 - `plate` is its name: letters, figures and `_`, 32 at most, each name once in a file.
 - The body is the image file as it is — PNG, JPEG, WebP or HEIC — in Base64.
-- You need not write it by hand: in **Settings › Visualizations**, the **…** menu of a scene of
+- You need not write it by hand: in **Settings › Visualizations**, the **…** menu of a visualization of
   yours has **Add an image…**, which writes the block (and makes the picture smaller if it is
   beyond the limits), and **Remove the image**.
 - The code reads pictures by number, in the order of the file: `image(s, 0, uv)` is the first.
   Each also has a constant of its name, `IMG_plate` here, so that `image(s, IMG_plate, uv)`
   keeps working when you change their order.
 - Limits: four pictures; each image file at most 4 MB (4 × 1024 × 1024 bytes, before Base64,
-  which makes it a third longer) and 4096 pixels a side; all the pictures of a scene together
+  which makes it a third longer) and 4096 pixels a side; all the pictures of a visualization together
   at most 16 777 216 pixels, width times height summed (one of 4096 × 4096, or four of
   2048 × 2048: about 85 MB on the graphics card); the whole `.tmviz` at most 12 MB.
 - Colours are those of the file, in sRGB: a picture saved with another colour profile is
@@ -630,27 +630,27 @@ float4 scene(Scene s, float2 uv) {
 }
 ```
 
-The picture travels with the scene: only put in pictures you have the right to share, and say
+The picture travels with the visualization: only put in pictures you have the right to share, and say
 where they come from in the header (`// license: …`).
 
-## Sharing a scene
+## Sharing a visualization
 
-A scene is its one file: send it, and whoever receives it drops it in their folder of
-visualizations, or on the window of TuneMender. Nothing else is needed, and a scene has no
+A visualization is its one file: send it, and whoever receives it drops it in their folder of
+visualizations, or on the window of TuneMender. Nothing else is needed, and a visualization has no
 way to their files or to the network.
 
 `// tmviz 1` is a promise: everything in this guide keeps working in later versions of
 TuneMender. Blocks `/* tmviz <kind> <name>` at the end of a file are how the format grows: a
-kind that a TuneMender does not know is passed over, and the scene still plays. That holds
-for what a scene carries, not for what its code calls: a scene that calls a function a
+kind that a TuneMender does not know is passed over, and the visualization still plays. That holds
+for what a visualization carries, not for what its code calls: a visualization that calls a function a
 TuneMender does not have is refused by it with the error of the compiler, and set aside. The line is this: an addition that an older TuneMender refuses by itself stays in `tmviz 1`.
-A change that an older TuneMender would accept and draw wrong, or that would make a scene of
-today draw otherwise, is what `// tmviz 2` is for: an older TuneMender sets such scenes aside
+A change that an older TuneMender would accept and draw wrong, or that would make a visualization of
+today draw otherwise, is what `// tmviz 2` is for: an older TuneMender sets such visualizations aside
 with a clear message.
 
 ## Examples to read
 
-Four scenes written to be read, each line explained, are in
+Four visualizations written to be read, each line explained, are in
 [`docs/examples`](examples): `hello.tmviz`, `bars.tmviz`, `feedback.tmviz` and `picture.tmviz`. The hundred and forty-one
-supplied scenes are in [`Visualizations`](../Visualizations); the shortest ones to start with
+supplied visualizations are in [`Visualizations`](../Visualizations); the shortest ones to start with
 are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

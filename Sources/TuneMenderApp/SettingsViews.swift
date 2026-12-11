@@ -28,7 +28,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .send: return L("How the albums of your collection reach the drive.")
         case .online: return L("What TuneMender looks up on the Internet, and what it sends there.")
         case .collection: return L("How your music is gathered.")
-        case .visual: return L("What the music looks like while it plays, and how to add scenes of your own.")
+        case .visual: return L("What the music looks like while it plays, and how to add visualizations of your own.")
         case .sound: return L("Where the player sends its sound, and how it sounds.")
         case .general: return L("The language and how the application behaves.")
         }
@@ -441,7 +441,7 @@ struct GeneralSettings: View {
                 Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
                 Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
-                Toggle(L("Animate the scene preview in the player"), isOn: $animatesPreview)
+                Toggle(L("Animate the visualization preview in the player"), isOn: $animatesPreview)
                 Toggle(L("Show the player in the menu bar"), isOn: $menuBarPlayer)
                 Toggle(L("Show the cover of the album on the Dock icon"), isOn: $dockCover)
                     .onChange(of: dockCover) { _, _ in model.refreshDockCover() }

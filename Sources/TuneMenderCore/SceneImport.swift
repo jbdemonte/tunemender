@@ -36,7 +36,7 @@ public enum SceneImport {
             guard candidates.count < most else { return }
             weight += data?.count ?? 0
             guard weight <= atMost else {
-                failures.append(SceneFile.Failure(url: url, message: L("Too much at once: this scene was left out.")))
+                failures.append(SceneFile.Failure(url: url, message: L("Too much at once: this visualization was left out.")))
                 return
             }
             guard let data, data.count <= heaviest, let text = String(data: data, encoding: .utf8) else {
