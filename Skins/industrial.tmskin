@@ -1,0 +1,263 @@
+{
+  "$schema": "../docs/tmskin.schema.json",
+  "name": "Industrial",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Heavy machine panel: brushed steel, double bevels, screws and a hazard-yellow accent.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["steel", "heavy", "hazard", "brushed"]
+  },
+  "backdrop": ["#1A1A18", "#0C0C0B"],
+  "plate": ["#3A3B37", "#252623"],
+  "edge": "#B8B9AE66",
+  "corner": 3,
+  "text": "#F2F0E6",
+  "dim": "#A8A89C",
+  "deck_a": "#F2C21C",
+  "deck_b": "#9AA7AD",
+  "accent": "#F2C21C",
+  "knob": ["#5A5C54", "#22231F"],
+  "knob_mark": "#F2C21C",
+  "cap": ["#D6D7CC", "#6E7068"],
+  "slot": "#00000080",
+  "button_face": "#30312D",
+  "screen": "#0E100E",
+  "screen_text": "#F2C21C",
+  "disc": ["#2A2B27", "#121310"],
+  "groove": "#F2C21C1A",
+  "metal": ["#B8B9AE", "#55574F"],
+  "wave_low": "#F2C21C",
+  "wave_mid": "#B8B9AE",
+  "wave_high": "#F2F0E6",
+  "font": "default",
+  "glow": 0.2,
+  "screws": true,
+  "scheme": "dark",
+  "button_style": "bevel",
+  "button_corner": 0,
+  "knob_style": "pointer",
+  "fader_style": "cap",
+  "platter_style": "mechanical",
+  "control_scale": 1.1,
+  "label_size": 1,
+  "layout": {
+    "mixer": "left",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown",
+    "gap": 0.8,
+    "wave_height": 1.1,
+    "platter_scale": 1.1,
+    "library_fraction": 0.3
+  },
+  "surfaces": {
+    "panel": {
+      "fill": {"stops": [["#4A4B45", 0], ["#30312D", 0.5], ["#1E1F1C", 1]], "angle": 90},
+      "corner": 3,
+      "shape": "chamfered",
+      "chamfer": 12,
+      "border_width": 3,
+      "border_color": "#0E0F0C",
+      "inner_border_width": 2,
+      "inner_border_color": "#FFFFFF1A",
+      "relief": 0.6,
+      "shadow": "hard",
+      "texture": "brushed",
+      "texture_opacity": 0.16,
+      "texture_scale": 1.5,
+      "texture_color": "@dim",
+      "texture_angle": 0
+    },
+    "screen": {
+      "fill": ["#0E100E", "#060706"],
+      "corner": 0,
+      "shape": "rectangle",
+      "chamfer": 0,
+      "border_width": 2,
+      "border_color": "#F2C21C33",
+      "inner_border_width": 1,
+      "inner_border_color": "#000000",
+      "relief": 0,
+      "shadow": "none",
+      "texture": "grain",
+      "texture_opacity": 0.1,
+      "texture_scale": 1,
+      "texture_color": "@screen_text",
+      "texture_angle": 0
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "bevel",
+      "shape": "rectangle",
+      "chamfer": 4,
+      "corner": 0,
+      "border_width": 2,
+      "indicator": "stripe",
+      "indicator_color": "@accent",
+      "icon_scale": 1.1,
+      "states": {
+        "active": {
+          "fill": "@accent",
+          "text": "#12120E",
+          "border": "@accent",
+          "glow": 0.25
+        }
+      }
+    },
+    "knob": {
+      "style": "pointer",
+      "ticks": 24,
+      "tick_length": 5,
+      "tick_color": "@text",
+      "indicator": "line",
+      "mark_color": "@accent",
+      "mark_width": 3,
+      "body_fill": ["#5A5C54", "#22231F"],
+      "track_color": "#00000080",
+      "value_color": "@accent",
+      "arc_width": 4,
+      "center_mark": true
+    },
+    "fader": {
+      "style": "cap",
+      "cap_shape": "rectangle",
+      "cap_fill": ["#D6D7CC", "#6E7068"],
+      "cap_mark": "double",
+      "track_width": 12,
+      "track_color": "#00000080",
+      "value_color": "@accent",
+      "segments": 16,
+      "segment_gap": 1,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "mechanical",
+      "rim_width": 18,
+      "rim_fill": ["#B8B9AE", "#55574F"],
+      "rim_ticks": 72,
+      "disc_fill": ["#2A2B27", "#121310"],
+      "groove_color": "#F2C21C1A",
+      "groove_count": 24,
+      "marker": "line",
+      "marker_color": "@accent",
+      "marker_size": 4,
+      "center": "artwork",
+      "center_fraction": 0.32
+    },
+    "meter": {
+      "style": "led",
+      "segments": 24,
+      "segment_gap": 2,
+      "low_color": "#A9C46A",
+      "mid_color": "#F2C21C",
+      "high_color": "#E0522E",
+      "off_color": "#2A2B27",
+      "peak_hold": true,
+      "peak_color": "#F2F0E6",
+      "needle_color": "@text",
+      "needle_width": 2
+    },
+    "roles": {
+      "record": {
+        "shape": "circle",
+        "corner": 0,
+        "border_width": 3,
+        "indicator": "dot",
+        "indicator_color": "@deck_a"
+      },
+      "transport": {
+        "shape": "rectangle",
+        "border_width": 3,
+        "indicator": "stripe"
+      },
+      "toggle": {"shape": "rectangle", "indicator": "dot"}
+    }
+  },
+  "zones": {
+    "deck_a": {
+      "surfaces": {"panel": {"border_color": "#F2C21C66"}}
+    },
+    "deck_b": {
+      "surfaces": {"panel": {"border_color": "#9AA7AD66"}}
+    },
+    "mixer": {
+      "surfaces": {
+        "panel": {
+          "texture": "grain",
+          "texture_opacity": 0.12,
+          "texture_scale": 1,
+          "texture_color": "@dim",
+          "border_color": "@accent",
+          "inner_border_width": 2
+        }
+      }
+    },
+    "library": {
+      "surfaces": {
+        "panel": {
+          "shape": "rectangle",
+          "relief": 0,
+          "inner_border_width": 0,
+          "texture": "none"
+        }
+      }
+    }
+  },
+  "waveform": {
+    "style": "filled",
+    "mirror": true,
+    "color_mode": "spectrum",
+    "line_color": "@text",
+    "line_width": 2,
+    "bar_width": 2,
+    "bar_gap": 1,
+    "background": ["#12130F", "#080906"],
+    "grid": "bars",
+    "grid_color": "#F2C21C",
+    "grid_opacity": 0.15,
+    "playhead_style": "line",
+    "playhead_width": 3,
+    "playhead_color": "@text",
+    "cue_color": "@accent",
+    "loop_color": "@deck",
+    "played_opacity": 0.8,
+    "unplayed_opacity": 1
+  },
+  "displays": {
+    "style": "inset",
+    "background": ["#10120E", "#070806"],
+    "border_color": "#6E7068",
+    "padding": 7,
+    "scanline_opacity": 0,
+    "numeric_color": "#F2C21C",
+    "inactive_color": "#F2C21C1F",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "default",
+    "numeric_family": "monospaced",
+    "title_weight": "heavy",
+    "label_weight": "bold",
+    "numeric_scale": 1.1,
+    "label_scale": 0.95,
+    "tracking": 1.5
+  },
+  "library": {
+    "row_height": 1,
+    "row_fill": "#2A2B27",
+    "row_alternate": "#242521",
+    "row_corner": 0,
+    "selection_fill": "@accent",
+    "selection_text": "#12120E",
+    "separator": "line",
+    "separator_color": "#4A4B45",
+    "header_fill": "#34352F",
+    "header_text": "@accent",
+    "text": "@text",
+    "secondary_text": "@dim"
+  }
+}

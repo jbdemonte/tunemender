@@ -1,0 +1,237 @@
+{
+  "$schema": "../docs/tmskin.schema.json",
+  "name": "Verre",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Translucent-looking glass: very round shapes, pale borders, soft shadows and cool light.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["glass", "cool", "round", "soft"]
+  },
+  "backdrop": ["#1B2430", "#0C121A"],
+  "plate": ["#2A3646", "#141C26"],
+  "edge": "#FFFFFF33",
+  "corner": 24,
+  "text": "#EAF1F7",
+  "dim": "#9FB0C2",
+  "deck_a": "#6FD3E8",
+  "deck_b": "#9A8CF2",
+  "accent": "#7BD1C8",
+  "knob": ["#3A4B60", "#1A2430"],
+  "knob_mark": "#EAF1F7",
+  "cap": ["#E8F1F8", "#51677E"],
+  "slot": "#FFFFFF1A",
+  "button_face": "#2A364680",
+  "screen": "#101823",
+  "screen_text": "#EAF1F7",
+  "disc": ["#2E3E52", "#101823"],
+  "groove": "#FFFFFF14",
+  "metal": ["#C9D9E8", "#5A7188"],
+  "wave_low": "#6FA8E8",
+  "wave_mid": "#7BD1C8",
+  "wave_high": "#EAF1F7",
+  "font": "rounded",
+  "glow": 0.3,
+  "screws": false,
+  "scheme": "dark",
+  "button_style": "glass",
+  "button_corner": 16,
+  "knob_style": "ring",
+  "fader_style": "cap",
+  "platter_style": "jog",
+  "control_scale": 1.03,
+  "label_size": 1,
+  "layout": {
+    "mixer": "centre",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown",
+    "gap": 1.15,
+    "wave_height": 1.15,
+    "platter_scale": 1.05,
+    "library_fraction": 0.32
+  },
+  "surfaces": {
+    "panel": {
+      "fill": {"stops": [["#3E4E64", 0], ["#2A3646", 0.55], ["#141C26", 1]], "angle": 90},
+      "corner": 28,
+      "shape": "rounded",
+      "chamfer": 6,
+      "border_width": 1,
+      "border_color": "#FFFFFF33",
+      "inner_border_width": 1,
+      "inner_border_color": "#FFFFFF1F",
+      "relief": 0.4,
+      "shadow": "soft",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    },
+    "screen": {
+      "fill": {"stops": [["#223041", 0], ["#101823", 1]], "angle": 90},
+      "corner": 24,
+      "shape": "rounded",
+      "chamfer": 6,
+      "border_width": 1,
+      "border_color": "#FFFFFF26",
+      "inner_border_width": 1,
+      "inner_border_color": "#FFFFFF14",
+      "relief": 0.2,
+      "shadow": "soft",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "glass",
+      "shape": "capsule",
+      "chamfer": 4,
+      "corner": 16,
+      "border_width": 1,
+      "indicator": "dot",
+      "indicator_color": "@deck",
+      "icon_scale": 1.05,
+      "states": {
+        "active": {
+          "fill": "@deck",
+          "text": "#0B1118",
+          "border": "@accent",
+          "glow": 0.2
+        },
+        "hover": {
+          "border": "@accent"
+        }
+      }
+    },
+    "knob": {
+      "style": "ring",
+      "ticks": 0,
+      "tick_length": 3,
+      "tick_color": "@dim",
+      "indicator": "arc",
+      "mark_color": "@text",
+      "mark_width": 2,
+      "body_fill": {"stops": [["#3A4B60", 0], ["#243142", 0.6], ["#141C26", 1]], "angle": 90},
+      "track_color": "#FFFFFF1A",
+      "value_color": "@deck",
+      "arc_width": 5,
+      "center_mark": false
+    },
+    "fader": {
+      "style": "cap",
+      "cap_shape": "rounded",
+      "cap_fill": {"stops": [["#E8F1F8", 0], ["#8FA6BC", 0.5], ["#51677E", 1]], "angle": 90},
+      "cap_mark": "line",
+      "track_width": 8,
+      "track_color": "#FFFFFF1A",
+      "value_color": "@deck",
+      "segments": 16,
+      "segment_gap": 1,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "jog",
+      "rim_width": 12,
+      "rim_fill": {"stops": [["#C9D9E8", 0], ["#5A7188", 0.5], ["#263544", 1]], "angle": 90},
+      "rim_ticks": 48,
+      "disc_fill": {"stops": [["#2E3E52", 0], ["#101823", 1]], "angle": 90},
+      "groove_color": "#FFFFFF14",
+      "groove_count": 0,
+      "marker": "dot",
+      "marker_color": "@deck",
+      "marker_size": 5,
+      "center": "artwork",
+      "center_fraction": 0.42
+    },
+    "meter": {
+      "style": "continuous",
+      "segments": 24,
+      "segment_gap": 1,
+      "low_color": "#6FA8E8",
+      "mid_color": "#7BD1C8",
+      "high_color": "#F08CB0",
+      "off_color": "#FFFFFF14",
+      "peak_hold": true,
+      "peak_color": "@text",
+      "needle_color": "@text",
+      "needle_width": 1.5
+    },
+    "roles": {
+      "play": {"shape": "circle", "indicator": "dot"},
+      "pad": {"shape": "rounded", "indicator": "dot"},
+      "toggle": {"shape": "capsule", "indicator": "dot"}
+    }
+  },
+  "zones": {
+    "deck_a": {
+      "surfaces": {"panel": {"border_color": "#6FD3E859"}}
+    },
+    "deck_b": {
+      "surfaces": {"panel": {"border_color": "#9A8CF259"}}
+    },
+    "mixer": {
+      "surfaces": {"panel": {"border_color": "#7BD1C866"}}
+    }
+  },
+  "waveform": {
+    "style": "filled",
+    "mirror": true,
+    "color_mode": "deck",
+    "line_color": "@text",
+    "line_width": 1.5,
+    "bar_width": 2,
+    "bar_gap": 1,
+    "background": ["#111A25", "#0A1119"],
+    "grid": "none",
+    "grid_color": "@dim",
+    "grid_opacity": 0.2,
+    "playhead_style": "line",
+    "playhead_width": 2,
+    "playhead_color": "@text",
+    "cue_color": "@accent",
+    "loop_color": "@deck",
+    "played_opacity": 0.22,
+    "unplayed_opacity": 0.85
+  },
+  "displays": {
+    "style": "flat",
+    "background": {"stops": [["#223041", 0], ["#101823", 1]], "angle": 90},
+    "border_color": "#FFFFFF26",
+    "padding": 8,
+    "scanline_opacity": 0,
+    "numeric_color": "@text",
+    "inactive_color": "#FFFFFF1F",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "rounded",
+    "numeric_family": "monospaced",
+    "title_weight": "medium",
+    "label_weight": "regular",
+    "numeric_scale": 1.05,
+    "label_scale": 1,
+    "tracking": 0.2
+  },
+  "library": {
+    "row_height": 1.1,
+    "row_fill": "#1B2634",
+    "row_alternate": "#17202C",
+    "row_corner": 10,
+    "selection_fill": "@accent",
+    "selection_text": "#0B1118",
+    "separator": "line",
+    "separator_color": "#FFFFFF1A",
+    "header_fill": "#243040",
+    "header_text": "@text",
+    "text": "@text",
+    "secondary_text": "@dim"
+  }
+}

@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Ein Verlauf braucht zwei bis sechs Stopps in %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Schwer lesbar: %@ auf %@ (Kontrast %@, gefordert 3).",
   "Only the pads have this state.": "Nur die Pads haben diesen Zustand.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Die Stopps von %@ dürfen nicht rückwärts laufen (%@ nach %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Die Stopps von %@ dürfen nicht rückwärts laufen (%@ nach %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Industriell",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Nordisch",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Glas"
  }
 }

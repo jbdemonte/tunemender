@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "%@ 中的渐变需要两到六个色标。",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "不易阅读：%@ 在 %@ 上（对比度 %@，要求 3）。",
   "Only the pads have this state.": "只有打击垫（pad）才有此状态。",
-  "The stops of %@ must not go backwards (%@ after %@).": "%@ 的色标位置不能倒退（%@ 在 %@ 之后）。"
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ 的色标位置不能倒退（%@ 在 %@ 之后）。",
+  "Cargo": "货轮",
+  "Industrial": "工业",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "北欧",
+  "Studio Pro": "Studio Pro",
+  "Verre": "玻璃"
  }
 }

@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "Gradien membutuhkan dua sampai enam titik warna di %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Sulit dibaca: %@ di atas %@ (kontras %@, diharapkan 3).",
   "Only the pads have this state.": "Hanya pad yang memiliki status ini.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Titik warna di %@ tidak boleh mundur (%@ setelah %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Titik warna di %@ tidak boleh mundur (%@ setelah %@).",
+  "Cargo": "Kargo",
+  "Industrial": "Industri",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Nordik",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Kaca"
  }
 }

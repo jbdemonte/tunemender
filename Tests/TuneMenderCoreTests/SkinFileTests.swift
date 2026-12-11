@@ -357,7 +357,9 @@ final class SkinFileTests: XCTestCase {
     func testTheSkinsSuppliedAsFilesHoldTheFrozenValues() throws {
         let found = SkinFile.load(in: Self.shippedFolder)
         XCTAssertEqual(found.failures, [])
-        XCTAssertEqual(found.skins.map(\.id), ["grand-prix", "hifi", "neon", "sorbet", "terminal"])
+        XCTAssertEqual(found.skins.map(\.id), ["cargo", "grand-prix", "hifi", "industrial",
+                                               "mp3-1999", "neon", "nordic", "sorbet",
+                                               "studio-pro", "terminal", "verre"])
         for skin in found.skins {
             XCTAssertNil(skin.basedOn, skin.id)
             XCTAssertTrue(skin.warnings.isEmpty, skin.id)
@@ -1444,7 +1446,7 @@ final class SkinFileTests: XCTestCase {
     func testTheFilesOfTheRepositoryLoadWithoutErrorOrWarning() throws {
         let found = SkinFile.load(in: Self.shippedFolder)
         XCTAssertEqual(found.failures, [])
-        XCTAssertEqual(found.skins.count, 5)
+        XCTAssertEqual(found.skins.count, 11)
         for skin in found.skins { XCTAssertTrue(skin.warnings.isEmpty, skin.id) }
         let examples = Self.root.appendingPathComponent("docs/examples")
         let files = try FileManager.default.contentsOfDirectory(at: examples, includingPropertiesForKeys: nil)
@@ -1926,6 +1928,150 @@ final class SkinFileTests: XCTestCase {
          "controls": {"button": {"states": {"active": {"fill": "@deck", "text": "#222222"}}}}}
         """##)
         XCTAssertTrue(skin.warnings.contains { $0.hasPrefix("Hard to read") }, "\(skin.warnings)")
+    }
+
+    // MARK: Lot 4b: the schema, the supplied skins
+
+    /// The schema shipped in `docs/`, and the two example skins beside it.
+    private static let schemaURL = root.appendingPathComponent("docs/tmskin.schema.json")
+    private static let examplesFolder = root.appendingPathComponent("docs/examples")
+
+    private func schemaObject() throws -> [String: Any] {
+        let data = try Data(contentsOf: Self.schemaURL)
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func schemaEnum(_ defs: [String: Any], _ name: String) throws -> Set<String> {
+        let def = try XCTUnwrap(defs[name] as? [String: Any], name)
+        return Set(try XCTUnwrap(def["enum"] as? [String], name))
+    }
+
+    /// Every supplied skin file, in `Skins/` and in `docs/examples/`.
+    private func suppliedFileURLs() throws -> [URL] {
+        var urls: [URL] = []
+        for folder in [Self.shippedFolder, Self.examplesFolder] {
+            let files = try FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == SkinFile.fileExtension }
+            urls += files
+        }
+        return urls.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// The schema file parses as JSON and names Draft 2020-12.
+    func testTheSchemaIsDraft202012() throws {
+        let schema = try schemaObject()
+        XCTAssertEqual(schema["$schema"] as? String,
+                       "https://json-schema.org/draft/2020-12/schema")
+        XCTAssertEqual(schema["type"] as? String, "object")
+        XCTAssertEqual(schema["additionalProperties"] as? Bool, true)
+        XCTAssertEqual(schema["required"] as? [String], ["name"])
+    }
+
+    /// Its top-level properties are exactly the keys the parser knows, both ways.
+    func testTheSchemaTopLevelKeysMatchTheParser() throws {
+        let schema = try schemaObject()
+        let properties = try XCTUnwrap(schema["properties"] as? [String: Any])
+        let declared = Set(properties.keys)
+        let parser = Set(SkinFile.knownTopLevelKeys)
+        XCTAssertEqual(declared, parser)
+        XCTAssertTrue(parser.isSubset(of: declared))
+        XCTAssertTrue(declared.isSubset(of: parser))
+        // The schema key an editor reads is one of the keys the parser must accept and ignore.
+        XCTAssertTrue(declared.contains("$schema"))
+    }
+
+    /// The zone, role and state names of the schema are exactly the parser's, both ways.
+    func testTheSchemaZoneRoleAndStateNamesMatchTheParser() throws {
+        let schema = try schemaObject()
+        let defs = try XCTUnwrap(schema["$defs"] as? [String: Any])
+
+        let zones = Set(BoothZone.allCases.map(\.rawValue))
+        XCTAssertEqual(try schemaEnum(defs, "zoneName"), zones)
+        let zonesDef = try XCTUnwrap(defs["zones"] as? [String: Any])
+        let zoneProperties = try XCTUnwrap(zonesDef["properties"] as? [String: Any])
+        XCTAssertEqual(Set(zoneProperties.keys), zones)
+
+        XCTAssertEqual(try schemaEnum(defs, "padRole"), Set(PadRole.allCases.map(\.rawValue)))
+        XCTAssertEqual(try schemaEnum(defs, "knobRole"), Set(KnobRole.allCases.map(\.rawValue)))
+        XCTAssertEqual(try schemaEnum(defs, "faderRole"), Set(FaderRole.allCases.map(\.rawValue)))
+        XCTAssertEqual(try schemaEnum(defs, "meterRole"), Set(MeterRole.allCases.map(\.rawValue)))
+        let rolesDef = try XCTUnwrap(defs["roles"] as? [String: Any])
+        let roleProperties = try XCTUnwrap(rolesDef["properties"] as? [String: Any])
+        XCTAssertEqual(Set(roleProperties.keys), ControlRoleNames.known)
+
+        let states = Set(SkinFile.knownStateNames)
+        XCTAssertEqual(try schemaEnum(defs, "stateName"), states)
+        let statesDef = try XCTUnwrap(defs["states"] as? [String: Any])
+        let stateProperties = try XCTUnwrap(statesDef["properties"] as? [String: Any])
+        XCTAssertEqual(Set(stateProperties.keys), states)
+    }
+
+    /// Every supplied file writes only top-level keys the schema declares.
+    func testEverySuppliedFileUsesTopLevelKeysTheSchemaDeclares() throws {
+        let schema = try schemaObject()
+        let properties = try XCTUnwrap(schema["properties"] as? [String: Any])
+        let declared = Set(properties.keys)
+        let urls = try suppliedFileURLs()
+        XCTAssertEqual(urls.count, 13)
+        for url in urls {
+            let object = try XCTUnwrap(
+                try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any],
+                url.lastPathComponent)
+            XCTAssertTrue(Set(object.keys).isSubset(of: declared), url.lastPathComponent)
+        }
+    }
+
+    /// The `$schema` key is accepted and ignored without a warning.
+    func testTheSchemaKeyIsAcceptedAndIgnored() throws {
+        let skin = try parse(##"""
+        {"$schema": "../docs/tmskin.schema.json", "name": "Mine", "deck_a": "#112233"}
+        """##)
+        XCTAssertEqual(skin.deckA?.hex, "#112233")
+        XCTAssertTrue(skin.warnings.isEmpty, "\(skin.warnings)")
+    }
+
+    /// The thirteen supplied names are distinct, and the six new skins differ in silhouette from one
+    /// another and from the seven that were already there.
+    func testTheSuppliedSkinsAreNamedAndDrawnDifferently() throws {
+        let skins = try suppliedFileURLs().map {
+            try SkinFile.parse(Data(contentsOf: $0), url: $0)
+        }
+        XCTAssertEqual(skins.count, 13)
+        XCTAssertEqual(Set(skins.map(\.name)).count, skins.count)
+
+        let newIDs: Set<String> = ["nordic", "cargo", "verre", "industrial", "mp3-1999", "studio-pro"]
+        let oldIDs: Set<String> = ["grand-prix", "hifi", "neon", "sorbet", "terminal",
+                                   "daylight", "low-table"]
+        let new = skins.filter { newIDs.contains($0.id) }
+        let old = skins.filter { oldIDs.contains($0.id) }
+        XCTAssertEqual(new.count, 6)
+        XCTAssertEqual(old.count, 7)
+        XCTAssertEqual(Set(skins.map(\.id)), newIDs.union(oldIDs))
+
+        struct Silhouette: Hashable {
+            let shape, knob, fader, platter, meter, wave, display: String
+        }
+        func silhouette(_ skin: SkinFile) -> Silhouette {
+            let styles = skin.styles
+            return Silhouette(
+                shape: styles.controlStyle(.button).shape?.value?.rawValue ?? ButtonShape.rounded.rawValue,
+                knob: styles.knobStyle().knobStyle?.value?.rawValue ?? SkinFile.KnobStyle.dial.rawValue,
+                fader: styles.faderStyle().faderStyle?.value?.rawValue ?? SkinFile.FaderStyle.cap.rawValue,
+                platter: styles.platterStyle().platterStyle?.value?.rawValue ?? SkinFile.PlatterStyle.record.rawValue,
+                meter: styles.meterStyle().meterStyle?.value?.rawValue ?? MeterStyle.led.rawValue,
+                wave: styles.waveformStyle(.scrolling).style?.value?.rawValue ?? WaveformStyleKind.filled.rawValue,
+                display: styles.displayStyle().style?.value?.rawValue ?? DisplayStyleKind.flat.rawValue)
+        }
+        var seen: [Silhouette: String] = [:]
+        for skin in new {
+            let now = silhouette(skin)
+            XCTAssertNil(seen[now], "\(skin.id) has the same silhouette as \(seen[now] ?? "")")
+            seen[now] = skin.id
+            for other in old {
+                XCTAssertNotEqual(now, silhouette(other), "\(skin.id) and \(other.id) look alike")
+            }
+        }
     }
 
     @discardableResult

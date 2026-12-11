@@ -1,0 +1,265 @@
+{
+  "$schema": "../docs/tmskin.schema.json",
+  "name": "Cargo",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Freight-deck console: rectangular plates, heavy borders and screws, amber and pale green on near-black.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["dark", "utilitarian", "amber", "industrial"]
+  },
+  "backdrop": ["#0E100C", "#060705"],
+  "plate": ["#22251F", "#141610"],
+  "edge": "#8A8D7C66",
+  "corner": 0,
+  "text": "#D8E3C4",
+  "dim": "#8F9A7E",
+  "deck_a": "#E0A63C",
+  "deck_b": "#A9C48A",
+  "accent": "#E0A63C",
+  "knob": ["#2A2C26", "#101210"],
+  "knob_mark": "#E0A63C",
+  "cap": ["#C9CBB8", "#6F7264"],
+  "slot": "#00000080",
+  "button_face": "#1B1D17",
+  "screen": "#070D08",
+  "screen_text": "#A9E08A",
+  "disc": ["#1A1B17", "#0A0B09"],
+  "groove": "#A9C48A1A",
+  "metal": ["#8A8D7C", "#3A3D35"],
+  "wave_low": "#A9C48A",
+  "wave_mid": "#E0A63C",
+  "wave_high": "#D8E3C4",
+  "font": "monospaced",
+  "glow": 0.2,
+  "screws": true,
+  "scheme": "dark",
+  "button_style": "bevel",
+  "button_corner": 0,
+  "knob_style": "segmented",
+  "fader_style": "segmented",
+  "platter_style": "mechanical",
+  "control_scale": 1.05,
+  "label_size": 0.95,
+  "layout": {
+    "mixer": "bottom",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "jumps", "marks", "loops", "transport"],
+    "lower": "shown",
+    "gap": 0.7,
+    "wave_height": 1,
+    "platter_scale": 0.95,
+    "library_fraction": 0.3
+  },
+  "surfaces": {
+    "panel": {
+      "fill": ["#24271F", "#171913"],
+      "corner": 0,
+      "shape": "rectangle",
+      "chamfer": 0,
+      "border_width": 3,
+      "border_color": "#8A8D7C",
+      "inner_border_width": 2,
+      "inner_border_color": "#00000099",
+      "relief": 0.5,
+      "shadow": "hard",
+      "texture": "grain",
+      "texture_opacity": 0.12,
+      "texture_scale": 1.2,
+      "texture_color": "@dim",
+      "texture_angle": 0
+    },
+    "screen": {
+      "fill": ["#070D08", "#030604"],
+      "corner": 0,
+      "shape": "rectangle",
+      "chamfer": 0,
+      "border_width": 2,
+      "border_color": "#A9C48A40",
+      "inner_border_width": 1,
+      "inner_border_color": "#00000099",
+      "relief": 0,
+      "shadow": "none",
+      "texture": "scanlines",
+      "texture_opacity": 0.1,
+      "texture_scale": 1,
+      "texture_color": "@screen_text",
+      "texture_angle": 0
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "bevel",
+      "shape": "rectangle",
+      "chamfer": 0,
+      "corner": 0,
+      "border_width": 2,
+      "indicator": "stripe",
+      "indicator_color": "@accent",
+      "icon_scale": 1,
+      "states": {
+        "active": {
+          "fill": "@accent",
+          "text": "#10120E",
+          "border": "@accent",
+          "glow": 0.2
+        },
+        "pressed": {
+          "fill": "#B9852C",
+          "text": "#10120E",
+          "border": "@accent",
+          "glow": 0.1
+        }
+      }
+    },
+    "knob": {
+      "style": "segmented",
+      "ticks": 12,
+      "tick_length": 4,
+      "tick_color": "@dim",
+      "indicator": "arc",
+      "mark_color": "@accent",
+      "mark_width": 2,
+      "body_fill": ["#2A2C26", "#101210"],
+      "track_color": "#00000080",
+      "value_color": "@accent",
+      "arc_width": 4,
+      "center_mark": true
+    },
+    "fader": {
+      "style": "segmented",
+      "cap_shape": "rectangle",
+      "cap_fill": ["#C9CBB8", "#6F7264"],
+      "cap_mark": "double",
+      "track_width": 10,
+      "track_color": "#00000080",
+      "value_color": "@accent",
+      "segments": 20,
+      "segment_gap": 2,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "mechanical",
+      "rim_width": 16,
+      "rim_fill": ["#8A8D7C", "#3A3D35"],
+      "rim_ticks": 24,
+      "disc_fill": ["#1A1B17", "#0A0B09"],
+      "groove_color": "#A9C48A1A",
+      "groove_count": 0,
+      "marker": "line",
+      "marker_color": "@accent",
+      "marker_size": 4,
+      "center": "label",
+      "center_fraction": 0.3
+    },
+    "meter": {
+      "style": "segmented",
+      "segments": 20,
+      "segment_gap": 1,
+      "low_color": "#A9C48A",
+      "mid_color": "#E0A63C",
+      "high_color": "#E05A3A",
+      "off_color": "#24261F",
+      "peak_hold": true,
+      "peak_color": "#F2F0E4",
+      "needle_color": "@text",
+      "needle_width": 1.5
+    },
+    "roles": {
+      "play": {"shape": "rectangle", "indicator": "stripe"},
+      "transport": {"shape": "chamfered", "chamfer": 6, "border_width": 2, "indicator": "corner"},
+      "pad": {
+        "shape": "chamfered",
+        "chamfer": 3,
+        "indicator": "dot",
+        "states": {
+          "assigned": {"fill": "@deck", "text": "#10120E", "border": "@deck", "glow": 0.1}
+        }
+      }
+    }
+  },
+  "zones": {
+    "deck_a": {
+      "surfaces": {"panel": {"border_color": "#E0A63C80"}}
+    },
+    "deck_b": {
+      "surfaces": {"panel": {"border_color": "#A9C48A80"}}
+    },
+    "mixer": {
+      "surfaces": {
+        "panel": {
+          "texture": "grid",
+          "texture_opacity": 0.12,
+          "texture_scale": 1,
+          "texture_color": "@accent",
+          "border_color": "#E0A63C66"
+        }
+      }
+    },
+    "library": {
+      "surfaces": {
+        "panel": {
+          "shape": "rectangle",
+          "relief": 0,
+          "inner_border_width": 0,
+          "texture": "none"
+        }
+      }
+    }
+  },
+  "waveform": {
+    "style": "bars",
+    "mirror": false,
+    "color_mode": "monochrome",
+    "line_color": "#A9C48A",
+    "line_width": 1.5,
+    "bar_width": 3,
+    "bar_gap": 1,
+    "background": ["#070D08", "#030604"],
+    "grid": "bars",
+    "grid_color": "@dim",
+    "grid_opacity": 0.25,
+    "playhead_style": "line",
+    "playhead_width": 2,
+    "playhead_color": "#E0A63C",
+    "cue_color": "#E0A63C",
+    "loop_color": "#A9C48A",
+    "played_opacity": 0.7,
+    "unplayed_opacity": 1
+  },
+  "displays": {
+    "style": "crt",
+    "background": ["#070D08", "#030604"],
+    "border_color": "#A9C48A33",
+    "padding": 6,
+    "scanline_opacity": 0.1,
+    "numeric_color": "#A9E08A",
+    "inactive_color": "#A9E08A1F",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "monospaced",
+    "numeric_family": "monospaced",
+    "title_weight": "bold",
+    "label_weight": "semibold",
+    "numeric_scale": 1.05,
+    "label_scale": 0.95,
+    "tracking": 0.8
+  },
+  "library": {
+    "row_height": 0.95,
+    "row_fill": "#191B16",
+    "row_alternate": "#141610",
+    "row_corner": 0,
+    "selection_fill": "@accent",
+    "selection_text": "#10120E",
+    "separator": "line",
+    "separator_color": "#34382E",
+    "header_fill": "#26291F",
+    "header_text": "@accent",
+    "text": "@text",
+    "secondary_text": "@dim"
+  }
+}

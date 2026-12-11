@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "%@의 그라디언트에는 2개에서 6개의 스톱이 필요합니다.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "읽기 어렵습니다: %@ / %@ (대비 %@, 필요한 값은 3).",
   "Only the pads have this state.": "이 상태는 패드에만 있습니다.",
-  "The stops of %@ must not go backwards (%@ after %@).": "%@의 스톱은 뒤로 가면 안 됩니다 (%@가 %@ 뒤에 있음)."
+  "The stops of %@ must not go backwards (%@ after %@).": "%@의 스톱은 뒤로 가면 안 됩니다 (%@가 %@ 뒤에 있음).",
+  "Cargo": "카고",
+  "Industrial": "인더스트리얼",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "노르딕",
+  "Studio Pro": "스튜디오 프로",
+  "Verre": "유리"
  }
 }

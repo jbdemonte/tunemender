@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "En gradient trenger to til seks fargestopp i %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Vanskelig å lese: %@ på %@ (kontrast %@, 3 ønskes).",
   "Only the pads have this state.": "Bare padene har denne tilstanden.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Fargestoppene i %@ må ikke gå bakover (%@ etter %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Fargestoppene i %@ må ikke gå bakover (%@ etter %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Industriell",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Nordisk",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Glass"
  }
 }

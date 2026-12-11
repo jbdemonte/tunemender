@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "Một dải chuyển màu cần từ hai đến sáu điểm màu trong %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Khó đọc: %@ trên %@ (độ tương phản %@, cần 3).",
   "Only the pads have this state.": "Chỉ các pad mới có trạng thái này.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Các điểm màu của %@ không được lùi lại (%@ sau %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Các điểm màu của %@ không được lùi lại (%@ sau %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Công nghiệp",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Bắc Âu",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Kính"
  }
 }

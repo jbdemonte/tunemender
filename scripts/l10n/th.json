@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "การไล่สีใน %@ ต้องมีจุดสีสองถึงหกจุด",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "อ่านยาก: %@ บน %@ (คอนทราสต์ %@ ต้องการ 3)",
   "Only the pads have this state.": "สถานะนี้มีเฉพาะแพดเท่านั้น",
-  "The stops of %@ must not go backwards (%@ after %@).": "จุดสีของ %@ ต้องไม่ย้อนกลับ (%@ หลัง %@)"
+  "The stops of %@ must not go backwards (%@ after %@).": "จุดสีของ %@ ต้องไม่ย้อนกลับ (%@ หลัง %@)",
+  "Cargo": "คาร์โก",
+  "Industrial": "อุตสาหกรรม",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "นอร์ดิก",
+  "Studio Pro": "Studio Pro",
+  "Verre": "แก้ว"
  }
 }

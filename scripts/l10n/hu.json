@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Az színátmenethez kettő–hat színmegállóra van szükség itt: %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Nehezen olvasható: %@ ezen: %@ (kontraszt: %@, elvárt: 3).",
   "Only the pads have this state.": "Ez az állapot csak a padeknek van.",
-  "The stops of %@ must not go backwards (%@ after %@).": "A(z) %@ színmegállói nem mehetnek visszafelé (%@ a(z) %@ után)."
+  "The stops of %@ must not go backwards (%@ after %@).": "A(z) %@ színmegállói nem mehetnek visszafelé (%@ a(z) %@ után).",
+  "Cargo": "Cargo",
+  "Industrial": "Ipari",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Északi",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Üveg"
  }
 }

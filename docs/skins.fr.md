@@ -1,8 +1,9 @@
 # Écrire un habillage pour la cabine de mixage
 
-Un habillage que vous écrivez est un petit fichier texte. TuneMender en livre huit — Boîte de nuit, Acier brossé, Noyer
-et laiton, Hi-Fi 1985, Grand Prix, Néon, Sorbet et Terminal. Les trois premiers sont dessinés dans le code et ne peuvent
-être changés. Les cinq autres sont des fichiers dans [`Skins`](../Skins/) à la racine du dépôt,
+Un habillage que vous écrivez est un petit fichier texte. TuneMender en livre quatorze — Boîte de
+nuit, Acier brossé, Noyer et laiton, Hi-Fi 1985, Grand Prix, Néon, Sorbet, Terminal, Nordic,
+Cargo, Verre, Industrial, MP3 1999 et Studio Pro. Les trois premiers sont dessinés dans le code et
+ne peuvent être changés. Les onze autres sont des fichiers dans [`Skins`](../Skins/) à la racine du dépôt,
 installés dans votre dossier au premier lancement de l'application : complets, lisibles, et le
 meilleur point de départ pour les vôtres. Tout ce que contient ce dossier est ce que la page
 Aspect propose ; il n'y a pas d'autre endroit à regarder.
@@ -772,13 +773,24 @@ Une fois le fichier enregistré, la liste et la cabine se mettent à jour d'elle
 
 ## Exemples à lire
 
-Les cinq habillages fournis sous forme de fichiers sont dans [`Skins`](../Skins/) à la racine du
-dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin),
-[`terminal.tmskin`](../Skins/terminal.tmskin), [`hifi.tmskin`](../Skins/hifi.tmskin) et
-[`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Chacun est complet — tous les champs sont
-écrits — et ils sont installés dans votre dossier : c'est le meilleur point de départ,
-dupliquez-en un et modifiez la copie. Les deux derniers utilisent les objets de la version 2 :
-`hifi` est rectangulaire, brossé et biseauté, avec un Play rond, un Cue carré, des potentiomètres
+Les onze habillages fournis sous forme de fichiers sont dans [`Skins`](../Skins/) à la racine du
+dépôt. Chacun est complet — tous les champs sont écrits — et installé dans votre dossier : c'est le
+meilleur point de départ, dupliquez-en un et modifiez la copie.
+
+- [`neon.tmskin`](../Skins/neon.tmskin) : violet et menthe saturés, arrondi et lumineux.
+- [`sorbet.tmskin`](../Skins/sorbet.tmskin) : une cabine claire et douce.
+- [`terminal.tmskin`](../Skins/terminal.tmskin) : phosphore vert sur noir, à chasse fixe.
+- [`hifi.tmskin`](../Skins/hifi.tmskin) : rectangulaire, brossé et biseauté, avec des potentiomètres vintage et un vumètre maître analogique.
+- [`grand-prix.tmskin`](../Skins/grand-prix.tmskin) : chanfreiné, carbone et quadrillé, avec des potentiomètres segmentés et des disques jog.
+- [`nordic.tmskin`](../Skins/nordic.tmskin) : bouleau pâle et blanc cassé, plat et très arrondi, avec de larges écarts, des potentiomètres plats, des curseurs en barre et des courbes `line`.
+- [`cargo.tmskin`](../Skins/cargo.tmskin) : une console de pont de fret, plaques rectangulaires à bords épais et vis, ambre et vert pâle, écrans `crt` et disques mécaniques.
+- [`verre.tmskin`](../Skins/verre.tmskin) : verre, très arrondi, dégradés à plusieurs arrêts et bords pâles, potentiomètres en anneau, têtes de curseur rondes et disques jog.
+- [`industrial.tmskin`](../Skins/industrial.tmskin) : un panneau de machine lourde en acier brossé, doubles biseaux et vis, jaune de danger, potentiomètres `pointer` et disques mécaniques.
+- [`mp3-1999.tmskin`](../Skins/mp3-1999.tmskin) : un petit lecteur logiciel de la fin des années 1990, métal sombre, chiffres verts sur `lcd`, lignes de bibliothèque compactes.
+- [`studio-pro.tmskin`](../Skins/studio-pro.tmskin) : une console de mastering sobre, charbon et gris neutre, potentiomètres vintage, vumètre maître analogique et écrans `inset`.
+
+Les deux plus anciens fichiers de version 2 sont décrits plus en détail : `hifi` est rectangulaire,
+brossé et biseauté, avec un Play rond, un Cue carré, des potentiomètres
 vintage, des têtes de curseur rectangulaires, un disque à large bord brossé et un vumètre maître
 analogique ; son temps et son BPM sont des chiffres à sept segments ambre sur un écran `inset`,
 par-dessus des courbes `line` symétriques à la couleur de la platine, sans grille, et une tête de
@@ -795,5 +807,24 @@ Deux habillages complets sont dans [`docs/examples`](examples) :
 - [`low-table.tmskin`](examples/low-table.tmskin) : la table en bande sous les deux platines, pas
   de disque, les courbes sous les platines, fondée sur Boîte de nuit.
 
-Copiez l'un ou l'autre dans votre dossier des habillages et choisissez-le. Le guide anglais est
-[skins.md](skins.md).
+## Le schéma JSON et le tableau de couverture
+
+Tout le format est décrit par un schéma JSON, [tmskin.schema.json](tmskin.schema.json), écrit pour
+Draft 2020-12 : chaque clé, famille, rôle, zone et état, avec son type, ses valeurs permises et son
+intervalle. Pour que votre éditeur vérifie un habillage pendant que vous l'écrivez, mettez cette
+ligne dans le fichier :
+
+```json
+"$schema": "../docs/tmskin.schema.json"
+```
+
+Le chemin ne sert qu'à l'éditeur ; ajustez-le si le fichier est ailleurs. TuneMender lit la clé
+`$schema` et l'ignore sans avertissement. Les clés inconnues de premier niveau restent permises par
+le schéma, parce que TuneMender les traite comme des avertissements, jamais comme des erreurs.
+
+[skins-coverage.md](skins-coverage.md) liste chaque champ du format, l'endroit où il est dessiné
+dans l'application et le test qui le couvre ; il nomme honnêtement les champs sans dessin ou sans
+test.
+
+Copiez l'un ou l'autre exemple dans votre dossier des habillages et choisissez-le. Le guide anglais
+est [skins.md](skins.md).

@@ -1787,6 +1787,12 @@
   "A gradient needs two to six stops in %@.": "Градиенту нужно от двух до шести опорных точек в %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Трудно читать: %@ на %@ (контраст %@, нужно 3).",
   "Only the pads have this state.": "Это состояние есть только у падов.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Точки %@ не должны идти назад (%@ после %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Точки %@ не должны идти назад (%@ после %@).",
+  "Cargo": "Карго",
+  "Industrial": "Индустриальный",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Скандинавский",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Стекло"
  }
 }

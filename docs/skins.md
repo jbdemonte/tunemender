@@ -1,8 +1,9 @@
 # Writing a skin for the mixing booth
 
-A skin you write is one small text file. TuneMender ships with eight of them — Night club, Brushed steel,
-Walnut & brass, Hi-Fi 1985, Grand Prix, Neon, Sorbet and Terminal. The first three are drawn in code and cannot be
-changed. The other five are files in [`Skins`](../Skins/) at the root of the repository,
+A skin you write is one small text file. TuneMender ships with fourteen of them — Night club,
+Brushed steel, Walnut & brass, Hi-Fi 1985, Grand Prix, Neon, Sorbet, Terminal, Nordic, Cargo,
+Verre, Industrial, MP3 1999 and Studio Pro. The first three are drawn in code and cannot be
+changed. The other eleven are files in [`Skins`](../Skins/) at the root of the repository,
 installed into your folder the first time the application runs: complete, readable, and the best
 starting point for your own. Everything in that folder is what the Look page offers; there is no
 other place to look.
@@ -755,12 +756,23 @@ Once the file is saved, the list and the booth update by themselves.
 
 ## Examples to read
 
-The five skins supplied as files are in [`Skins`](../Skins/) at the root of the repository:
-[`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin),
-[`terminal.tmskin`](../Skins/terminal.tmskin), [`hifi.tmskin`](../Skins/hifi.tmskin) and
-[`grand-prix.tmskin`](../Skins/grand-prix.tmskin). Each is complete — every field is written — and
-they are installed into your folder, so they are the best starting point: duplicate one and
-change the copy. The last two use the version 2 objects: `hifi` is rectangular, brushed and
+The eleven skins supplied as files are in [`Skins`](../Skins/) at the root of the repository. Each
+is complete — every field is written — and installed into your folder, so they are the best
+starting point: duplicate one and change the copy.
+
+- [`neon.tmskin`](../Skins/neon.tmskin): saturated violet and mint, rounded and glowing.
+- [`sorbet.tmskin`](../Skins/sorbet.tmskin): a pale, soft light booth.
+- [`terminal.tmskin`](../Skins/terminal.tmskin): green phosphor on black, monospaced.
+- [`hifi.tmskin`](../Skins/hifi.tmskin): rectangular, brushed and bevelled, with vintage knobs and an analog master meter.
+- [`grand-prix.tmskin`](../Skins/grand-prix.tmskin): chamfered, carbon and gridded, with segmented knobs and jog platters.
+- [`nordic.tmskin`](../Skins/nordic.tmskin): pale birch and off-white, flat and very round, with wide gaps, flat knobs, bar faders and line waveforms.
+- [`cargo.tmskin`](../Skins/cargo.tmskin): a freight-deck console of rectangular plates, heavy borders and screws, amber and pale green, with crt screens and mechanical platters.
+- [`verre.tmskin`](../Skins/verre.tmskin): glass, very round, multi-stop gradients with pale borders, ring knobs, rounded fader caps and jog platters.
+- [`industrial.tmskin`](../Skins/industrial.tmskin): a heavy machine panel of brushed steel, double bevels and screws, hazard yellow, with pointer knobs and mechanical platters.
+- [`mp3-1999.tmskin`](../Skins/mp3-1999.tmskin): a late-nineties software player, gun-metal, green digital digits on lcd, compact library rows.
+- [`studio-pro.tmskin`](../Skins/studio-pro.tmskin): a sober mastering console, charcoal and neutral grey, with vintage knobs, an analog master meter and inset displays.
+
+The two oldest version 2 files are described in more detail: `hifi` is rectangular, brushed and
 bevelled, with a round Play, a square Cue, vintage knobs, rectangular fader caps, a record with a
 wide brushed rim and an analog master meter; its time and BPM are amber seven-segment digits on an
 inset display, over mirrored line waveforms in the deck colour with no grid, and a line-and-triangle
@@ -776,5 +788,22 @@ Two complete skins are in [`docs/examples`](examples):
 - [`low-table.tmskin`](examples/low-table.tmskin): the mixer in a band under the two decks, no
   record, the waveforms under the decks, based on Night club.
 
-Copy either into your folder of skins and choose it. The French guide is
+## The JSON Schema and the coverage table
+
+The whole format is described by a JSON Schema, [tmskin.schema.json](tmskin.schema.json), written
+for Draft 2020-12: every key, family, role, zone and state, with its type, its allowed values and
+its range. To have your editor check a skin while you write it, put this line in the file:
+
+```json
+"$schema": "../docs/tmskin.schema.json"
+```
+
+The path is for the editor alone; adjust it if the file is elsewhere. TuneMender reads the
+`$schema` key and ignores it without a warning. Unknown top-level keys stay allowed by the schema,
+because TuneMender treats them as warnings, not as errors.
+
+[skins-coverage.md](skins-coverage.md) lists every field of the format, where it is drawn in the
+application and the test that covers it, and names honestly the fields with no drawing or no test.
+
+Copy either example into your folder of skins and choose it. The French guide is
 [skins.fr.md](skins.fr.md).

@@ -1,0 +1,233 @@
+{
+  "$schema": "../docs/tmskin.schema.json",
+  "name": "Studio Pro",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Sober mastering console: charcoal plates, fine borders, vintage knobs and one colour per deck.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["studio", "neutral", "mastering", "sober"]
+  },
+  "backdrop": ["#1B1D1F", "#0E1011"],
+  "plate": ["#2A2C2E", "#1B1D1F"],
+  "edge": "#FFFFFF1A",
+  "corner": 4,
+  "text": "#E4E6E8",
+  "dim": "#8F969C",
+  "deck_a": "#35B8D6",
+  "deck_b": "#E08A3C",
+  "accent": "#B8C0C6",
+  "knob": ["#3A3D40", "#16181A"],
+  "knob_mark": "#E4E6E8",
+  "cap": ["#D8DBDD", "#6E747A"],
+  "slot": "#00000066",
+  "button_face": "#242628",
+  "screen": "#111314",
+  "screen_text": "#E4E6E8",
+  "disc": ["#242628", "#131516"],
+  "groove": "#FFFFFF0F",
+  "metal": ["#4A4E52", "#2A2D30"],
+  "wave_low": "#5FA88A",
+  "wave_mid": "#D6B24A",
+  "wave_high": "#E4E6E8",
+  "font": "default",
+  "glow": 0,
+  "screws": false,
+  "scheme": "dark",
+  "button_style": "flat",
+  "button_corner": 4,
+  "knob_style": "vintage",
+  "fader_style": "cap",
+  "platter_style": "flat",
+  "control_scale": 1,
+  "label_size": 1,
+  "layout": {
+    "mixer": "centre",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown",
+    "gap": 1,
+    "wave_height": 1.15,
+    "platter_scale": 1,
+    "library_fraction": 0.35
+  },
+  "surfaces": {
+    "panel": {
+      "fill": ["#2A2C2E", "#1B1D1F"],
+      "corner": 4,
+      "shape": "rounded",
+      "chamfer": 4,
+      "border_width": 1,
+      "border_color": "#FFFFFF1A",
+      "inner_border_width": 0,
+      "inner_border_color": "#FFFFFF",
+      "relief": 0,
+      "shadow": "none",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    },
+    "screen": {
+      "fill": ["#141617", "#0D0F10"],
+      "corner": 4,
+      "shape": "rounded",
+      "chamfer": 4,
+      "border_width": 1,
+      "border_color": "#FFFFFF14",
+      "inner_border_width": 0,
+      "inner_border_color": "#FFFFFF",
+      "relief": 0,
+      "shadow": "none",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "flat",
+      "shape": "rounded",
+      "chamfer": 4,
+      "corner": 4,
+      "border_width": 1,
+      "indicator": "dot",
+      "indicator_color": "@deck",
+      "icon_scale": 1,
+      "states": {
+        "active": {
+          "fill": "@deck",
+          "text": "#0C1013",
+          "border": "@deck",
+          "glow": 0
+        }
+      }
+    },
+    "knob": {
+      "style": "vintage",
+      "ticks": 16,
+      "tick_length": 3,
+      "tick_color": "@dim",
+      "indicator": "line",
+      "mark_color": "@text",
+      "mark_width": 2,
+      "body_fill": ["#3A3D40", "#16181A"],
+      "track_color": "#00000066",
+      "value_color": "@deck",
+      "arc_width": 3.5,
+      "center_mark": true
+    },
+    "fader": {
+      "style": "cap",
+      "cap_shape": "rectangle",
+      "cap_fill": ["#D8DBDD", "#6E747A"],
+      "cap_mark": "line",
+      "track_width": 6,
+      "track_color": "#00000066",
+      "value_color": "@deck",
+      "segments": 16,
+      "segment_gap": 1,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "flat",
+      "rim_width": 4,
+      "rim_fill": ["#4A4E52", "#2A2D30"],
+      "rim_ticks": 36,
+      "disc_fill": ["#242628", "#131516"],
+      "groove_color": "#FFFFFF0F",
+      "groove_count": 20,
+      "marker": "line",
+      "marker_color": "@deck",
+      "marker_size": 3,
+      "center": "artwork",
+      "center_fraction": 0.4
+    },
+    "meter": {
+      "style": "led",
+      "segments": 16,
+      "segment_gap": 2,
+      "low_color": "#5FA88A",
+      "mid_color": "#D6B24A",
+      "high_color": "#D65A4A",
+      "off_color": "#2A2C2E",
+      "peak_hold": true,
+      "peak_color": "#E4E6E8",
+      "needle_color": "@text",
+      "needle_width": 1.5
+    },
+    "roles": {
+      "play": {"shape": "circle", "indicator": "dot"},
+      "master": {"style": "analog", "needle_color": "@accent", "needle_width": 2},
+      "channel": {"style": "led"}
+    }
+  },
+  "zones": {
+    "deck_a": {
+      "surfaces": {"panel": {"border_color": "#35B8D633"}},
+      "displays": {"numeric_color": "@deck"}
+    },
+    "deck_b": {
+      "surfaces": {"panel": {"border_color": "#E08A3C33"}},
+      "displays": {"numeric_color": "@deck"}
+    }
+  },
+  "waveform": {
+    "style": "filled",
+    "mirror": true,
+    "color_mode": "spectrum",
+    "line_color": "@text",
+    "line_width": 1.5,
+    "bar_width": 2,
+    "bar_gap": 1,
+    "background": ["#141617", "#0D0F10"],
+    "grid": "bars",
+    "grid_color": "@text",
+    "grid_opacity": 0.12,
+    "playhead_style": "line",
+    "playhead_width": 2,
+    "playhead_color": "@text",
+    "cue_color": "@accent",
+    "loop_color": "@deck",
+    "played_opacity": 0.4,
+    "unplayed_opacity": 1
+  },
+  "displays": {
+    "style": "inset",
+    "background": ["#141617", "#0D0F10"],
+    "border_color": "#FFFFFF14",
+    "padding": 6,
+    "scanline_opacity": 0,
+    "numeric_color": "@text",
+    "inactive_color": "#FFFFFF1F",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "default",
+    "numeric_family": "monospaced",
+    "title_weight": "semibold",
+    "label_weight": "semibold",
+    "numeric_scale": 1.05,
+    "label_scale": 1,
+    "tracking": 0.3
+  },
+  "library": {
+    "row_height": 1,
+    "row_fill": "#202224",
+    "row_alternate": "#1C1E20",
+    "row_corner": 3,
+    "selection_fill": "@accent",
+    "selection_text": "#0C1013",
+    "separator": "line",
+    "separator_color": "#303436",
+    "header_fill": "#26282A",
+    "header_text": "@text",
+    "text": "@text",
+    "secondary_text": "@dim"
+  }
+}

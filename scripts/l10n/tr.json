@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Bir gradyan, %@ içinde iki ila altı renk durağı gerektirir.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Okunması zor: %@, %@ üzerinde (kontrast %@, 3 isteniyor).",
   "Only the pads have this state.": "Bu duruma yalnızca pad'ler sahiptir.",
-  "The stops of %@ must not go backwards (%@ after %@).": "%@ içindeki duraklar geriye gitmemelidir (%@, %@ değerinden sonra)."
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ içindeki duraklar geriye gitmemelidir (%@, %@ değerinden sonra).",
+  "Cargo": "Kargo",
+  "Industrial": "Endüstriyel",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Nordik",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Cam"
  }
 }

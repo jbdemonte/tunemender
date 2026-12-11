@@ -2724,6 +2724,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     ])
 
     private static let schema: [String: Node] = [
+        "$schema": .scalar,
         "name": .scalar, "based_on": .scalar, "schema_version": .scalar,
         "metadata": .object(["author": .scalar, "description": .scalar, "version": .scalar,
                              "license": .scalar, "tags": .array]),
@@ -2748,6 +2749,17 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         "typography": typographyNode,
         "library": libraryNode,
     ]
+
+    /// The top-level keys this parser understands, in sorted order. Built from the same table the
+    /// "Not understood, ignored" warning is built from, so that a JSON Schema can be checked against it.
+    public static var knownTopLevelKeys: [String] { schema.keys.sorted() }
+
+    /// The names of the button states this parser reads, in sorted order. Built from the same node
+    /// table the parser walks, `focused` included since it is read and kept.
+    public static var knownStateNames: [String] {
+        guard case .object(let states) = statesNode else { return [] }
+        return states.keys.sorted()
+    }
 
     private static func inspect(_ data: Data) -> Inspection {
         var inspection = Inspection()

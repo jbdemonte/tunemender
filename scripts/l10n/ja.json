@@ -1694,6 +1694,12 @@
   "A gradient needs two to six stops in %@.": "%@ のグラデーションには、2〜6 個のストップが必要です。",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "読みにくい組み合わせです: %@ と %@ (コントラスト %@、必要値は 3)。",
   "Only the pads have this state.": "この状態があるのはパッドだけです。",
-  "The stops of %@ must not go backwards (%@ after %@).": "%@ のストップは後戻りできません (%@ が %@ の後にあります)。"
+  "The stops of %@ must not go backwards (%@ after %@).": "%@ のストップは後戻りできません (%@ が %@ の後にあります)。",
+  "Cargo": "カーゴ",
+  "Industrial": "インダストリアル",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "ノルディック",
+  "Studio Pro": "Studio Pro",
+  "Verre": "ガラス"
  }
 }

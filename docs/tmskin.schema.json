@@ -1,0 +1,638 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tunemender.local/docs/tmskin.schema.json",
+  "title": "TuneMender skin file",
+  "description": "A .tmskin file: the colours, materials, types and layout of the booth. Every field is optional except name. Unknown top-level keys are warnings, not errors; they are kept here as allowed.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["name"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The schema an editor should use for this file. The application reads it and ignores it."
+    },
+    "name": {"type": "string", "minLength": 1, "description": "The name shown in the Look page."},
+    "based_on": {"type": "string", "description": "The skin every missing field is taken from."},
+    "schema_version": {"type": "integer", "minimum": 1, "description": "1 and 2 are read; a larger number loads with a warning."},
+    "metadata": {"$ref": "#/$defs/metadata"},
+
+    "backdrop": {"$ref": "#/$defs/twoColours"},
+    "plate": {"$ref": "#/$defs/twoColours"},
+    "edge": {"$ref": "#/$defs/colour"},
+    "corner": {"type": "number", "minimum": 0, "maximum": 28},
+    "text": {"$ref": "#/$defs/colour"},
+    "dim": {"$ref": "#/$defs/colour"},
+    "deck_a": {"$ref": "#/$defs/colour"},
+    "deck_b": {"$ref": "#/$defs/colour"},
+    "accent": {"$ref": "#/$defs/colour"},
+    "knob": {"$ref": "#/$defs/twoColours"},
+    "knob_mark": {"$ref": "#/$defs/colour"},
+    "cap": {"$ref": "#/$defs/twoColours"},
+    "slot": {"$ref": "#/$defs/colour"},
+    "button_face": {"$ref": "#/$defs/colour"},
+    "screen": {"$ref": "#/$defs/colour"},
+    "screen_text": {"$ref": "#/$defs/colour"},
+    "disc": {"$ref": "#/$defs/twoColours"},
+    "groove": {"$ref": "#/$defs/colour"},
+    "metal": {"$ref": "#/$defs/twoColours"},
+    "wave_low": {"$ref": "#/$defs/colour"},
+    "wave_mid": {"$ref": "#/$defs/colour"},
+    "wave_high": {"$ref": "#/$defs/colour"},
+    "font": {"enum": ["default", "rounded", "monospaced", "serif"]},
+    "glow": {"type": "number", "minimum": 0, "maximum": 1},
+    "screws": {"type": "boolean"},
+    "scheme": {"enum": ["dark", "light"]},
+
+    "button_style": {"enum": ["raised", "flat", "outlined", "glass", "bevel"]},
+    "button_corner": {"type": "number", "minimum": 0, "maximum": 16},
+    "knob_style": {"$ref": "#/$defs/knobStyleName"},
+    "fader_style": {"$ref": "#/$defs/faderStyleName"},
+    "platter_style": {"$ref": "#/$defs/platterStyleName"},
+    "control_scale": {"type": "number", "minimum": 0.85, "maximum": 1.3},
+    "label_size": {"type": "number", "minimum": 0.85, "maximum": 1.3},
+
+    "layout": {"$ref": "#/$defs/layout"},
+    "surfaces": {"$ref": "#/$defs/surfacesSlot"},
+    "controls": {"$ref": "#/$defs/controlsSlot"},
+    "zones": {"$ref": "#/$defs/zonesSlot"},
+    "waveform": {"$ref": "#/$defs/waveformFamilySlot"},
+    "displays": {"$ref": "#/$defs/displayFamilySlot"},
+    "typography": {"$ref": "#/$defs/typographySlot"},
+    "library": {"$ref": "#/$defs/librarySlot"}
+  },
+
+  "$defs": {
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$",
+      "description": "#RRGGBB or #RRGGBBAA."
+    },
+    "twoColours": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/colour"},
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "A version 1 gradient: the top colour, then the bottom colour."
+    },
+    "token": {
+      "enum": ["@deck", "@deck_a", "@deck_b", "@accent", "@text", "@dim", "@screen_text"],
+      "description": "A colour token resolved last, in context."
+    },
+    "paint": {
+      "oneOf": [
+        {"$ref": "#/$defs/colour"},
+        {"$ref": "#/$defs/token"}
+      ],
+      "description": "A colour or a colour token."
+    },
+    "native": {"const": "@native", "description": "Nothing is said here: what based_on inherited for this field or object is removed."},
+    "stop": {
+      "type": "array",
+      "prefixItems": [
+        {"$ref": "#/$defs/paint"},
+        {"type": "number", "minimum": 0, "maximum": 1}
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "stops": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stops": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/stop"},
+          "minItems": 2,
+          "maxItems": 6
+        },
+        "angle": {"type": "number", "minimum": 0, "maximum": 360}
+      },
+      "required": ["stops"]
+    },
+    "fill": {
+      "anyOf": [
+        {"$ref": "#/$defs/paint"},
+        {
+          "type": "array",
+          "items": {"$ref": "#/$defs/paint"},
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "A gradient of two paints, from top to bottom."
+        },
+        {"$ref": "#/$defs/stops"}
+      ],
+      "description": "A paint, a two-paint gradient, or an object of 2 to 6 stops and an angle."
+    },
+    "fillSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/fill"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "paintSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/paint"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "author": {"type": "string", "maxLength": 128},
+        "description": {"type": "string", "maxLength": 512},
+        "version": {"type": "string", "maxLength": 32},
+        "license": {"type": "string", "maxLength": 64},
+        "tags": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {"type": "string", "maxLength": 32}
+        }
+      }
+    },
+
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mixer": {"enum": ["centre", "bottom", "left", "right"]},
+        "waves": {"enum": ["top", "bottom", "hidden"]},
+        "platter": {"enum": ["outer", "inner", "hidden"]},
+        "deck_order": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/deckRow"}
+        },
+        "lower": {"enum": ["shown", "collapsed"]},
+        "gap": {"type": "number", "minimum": 0.6, "maximum": 1.6},
+        "wave_height": {"type": "number", "minimum": 0.7, "maximum": 1.6},
+        "platter_scale": {"type": "number", "minimum": 0.7, "maximum": 1.15},
+        "library_fraction": {"type": "number", "minimum": 0.2, "maximum": 0.6}
+      }
+    },
+    "deckRow": {"enum": ["screen", "overview", "marks", "loops", "jumps", "transport"]},
+
+    "surfaceStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": {"$ref": "#/$defs/fillSlot"},
+        "corner": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 28}, {"$ref": "#/$defs/native"}]},
+        "shape": {"anyOf": [{"enum": ["rounded", "rectangle", "chamfered"]}, {"$ref": "#/$defs/native"}]},
+        "chamfer": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "border_width": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "border_color": {"$ref": "#/$defs/paintSlot"},
+        "inner_border_width": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 2}, {"$ref": "#/$defs/native"}]},
+        "inner_border_color": {"$ref": "#/$defs/paintSlot"},
+        "relief": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/native"}]},
+        "shadow": {"anyOf": [{"enum": ["none", "soft", "hard"]}, {"$ref": "#/$defs/native"}]},
+        "texture": {"anyOf": [{"enum": ["none", "grain", "brushed", "carbon", "grid", "scanlines"]}, {"$ref": "#/$defs/native"}]},
+        "texture_opacity": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 0.25}, {"$ref": "#/$defs/native"}]},
+        "texture_scale": {"anyOf": [{"type": "number", "minimum": 0.5, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "texture_color": {"$ref": "#/$defs/paintSlot"},
+        "texture_angle": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 359}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "surfaceSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/surfaceStyle"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "surfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "panel": {"$ref": "#/$defs/surfaceSlot"},
+        "screen": {"$ref": "#/$defs/surfaceSlot"}
+      }
+    },
+    "surfacesSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/surfaces"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+
+    "buttonStyleName": {"enum": ["raised", "flat", "outlined", "glass", "bevel"]},
+    "knobStyleName": {"enum": ["dial", "flat", "ring", "vintage", "segmented", "pointer"]},
+    "faderStyleName": {"enum": ["cap", "bar", "segmented"]},
+    "platterStyleName": {"enum": ["record", "flat", "jog", "mechanical", "segmented"]},
+    "meterStyleName": {"enum": ["led", "segmented", "continuous", "analog"]},
+
+    "buttonControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"anyOf": [{"$ref": "#/$defs/buttonStyleName"}, {"$ref": "#/$defs/native"}]},
+        "shape": {"anyOf": [{"enum": ["rounded", "rectangle", "capsule", "chamfered", "circle"]}, {"$ref": "#/$defs/native"}]},
+        "chamfer": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "corner": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 16}, {"$ref": "#/$defs/native"}]},
+        "border_width": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "indicator": {"anyOf": [{"enum": ["none", "dot", "stripe", "corner"]}, {"$ref": "#/$defs/native"}]},
+        "indicator_color": {"$ref": "#/$defs/paintSlot"},
+        "icon_scale": {"anyOf": [{"type": "number", "minimum": 0.85, "maximum": 1.25}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"}
+      }
+    },
+    "knobControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"anyOf": [{"$ref": "#/$defs/knobStyleName"}, {"$ref": "#/$defs/native"}]},
+        "ticks": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/native"}]},
+        "tick_length": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 6}, {"$ref": "#/$defs/native"}]},
+        "tick_color": {"$ref": "#/$defs/paintSlot"},
+        "indicator": {"anyOf": [{"enum": ["line", "dot", "arc"]}, {"$ref": "#/$defs/native"}]},
+        "mark_color": {"$ref": "#/$defs/paintSlot"},
+        "mark_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 4}, {"$ref": "#/$defs/native"}]},
+        "body_fill": {"$ref": "#/$defs/fillSlot"},
+        "track_color": {"$ref": "#/$defs/paintSlot"},
+        "value_color": {"$ref": "#/$defs/paintSlot"},
+        "arc_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 6}, {"$ref": "#/$defs/native"}]},
+        "center_mark": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"}
+      }
+    },
+    "faderControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"anyOf": [{"$ref": "#/$defs/faderStyleName"}, {"$ref": "#/$defs/native"}]},
+        "cap_shape": {"anyOf": [{"enum": ["rounded", "rectangle", "chamfered"]}, {"$ref": "#/$defs/native"}]},
+        "cap_fill": {"$ref": "#/$defs/fillSlot"},
+        "cap_mark": {"anyOf": [{"enum": ["none", "line", "double"]}, {"$ref": "#/$defs/native"}]},
+        "track_width": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "track_color": {"$ref": "#/$defs/paintSlot"},
+        "value_color": {"$ref": "#/$defs/paintSlot"},
+        "segments": {"anyOf": [{"type": "number", "minimum": 4, "maximum": 40}, {"$ref": "#/$defs/native"}]},
+        "segment_gap": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "center_mark": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"}
+      }
+    },
+    "platterControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"anyOf": [{"$ref": "#/$defs/platterStyleName"}, {"$ref": "#/$defs/native"}]},
+        "rim_width": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 18}, {"$ref": "#/$defs/native"}]},
+        "rim_fill": {"$ref": "#/$defs/fillSlot"},
+        "rim_ticks": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 72}, {"$ref": "#/$defs/native"}]},
+        "disc_fill": {"$ref": "#/$defs/fillSlot"},
+        "groove_color": {"$ref": "#/$defs/paintSlot"},
+        "groove_count": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 32}, {"$ref": "#/$defs/native"}]},
+        "marker": {"anyOf": [{"enum": ["line", "dot", "triangle"]}, {"$ref": "#/$defs/native"}]},
+        "marker_color": {"$ref": "#/$defs/paintSlot"},
+        "marker_size": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 10}, {"$ref": "#/$defs/native"}]},
+        "center": {"anyOf": [{"enum": ["artwork", "label", "plain"]}, {"$ref": "#/$defs/native"}]},
+        "center_fraction": {"anyOf": [{"type": "number", "minimum": 0.2, "maximum": 0.65}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"}
+      }
+    },
+    "meterControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {"anyOf": [{"$ref": "#/$defs/meterStyleName"}, {"$ref": "#/$defs/native"}]},
+        "segments": {"anyOf": [{"type": "number", "minimum": 8, "maximum": 48}, {"$ref": "#/$defs/native"}]},
+        "segment_gap": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "low_color": {"$ref": "#/$defs/paintSlot"},
+        "mid_color": {"$ref": "#/$defs/paintSlot"},
+        "high_color": {"$ref": "#/$defs/paintSlot"},
+        "off_color": {"$ref": "#/$defs/paintSlot"},
+        "peak_hold": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "peak_color": {"$ref": "#/$defs/paintSlot"},
+        "needle_color": {"$ref": "#/$defs/paintSlot"},
+        "needle_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"}
+      }
+    },
+    "buttonSlot": {"anyOf": [{"$ref": "#/$defs/buttonControl"}, {"$ref": "#/$defs/native"}]},
+    "knobSlot": {"anyOf": [{"$ref": "#/$defs/knobControl"}, {"$ref": "#/$defs/native"}]},
+    "faderSlot": {"anyOf": [{"$ref": "#/$defs/faderControl"}, {"$ref": "#/$defs/native"}]},
+    "platterSlot": {"anyOf": [{"$ref": "#/$defs/platterControl"}, {"$ref": "#/$defs/native"}]},
+    "meterSlot": {"anyOf": [{"$ref": "#/$defs/meterControl"}, {"$ref": "#/$defs/native"}]},
+
+    "padRole": {"enum": ["default", "play", "cue", "sync", "pad", "loop", "transport", "record", "toggle", "navigation"]},
+    "knobRole": {"enum": ["default", "gain", "eq_high", "eq_mid", "eq_low", "filter", "master", "cue_mix", "cue_level"]},
+    "faderRole": {"enum": ["default", "tempo", "channel", "cross"]},
+    "meterRole": {"enum": ["default", "channel", "master"]},
+
+    "roleControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A role object may hold the fields of any family; each family reads only the ones it knows.",
+      "properties": {
+        "style": {"anyOf": [
+          {"$ref": "#/$defs/buttonStyleName"},
+          {"$ref": "#/$defs/knobStyleName"},
+          {"$ref": "#/$defs/faderStyleName"},
+          {"$ref": "#/$defs/platterStyleName"},
+          {"$ref": "#/$defs/meterStyleName"},
+          {"$ref": "#/$defs/native"}
+        ]},
+        "shape": {"anyOf": [{"enum": ["rounded", "rectangle", "capsule", "chamfered", "circle"]}, {"$ref": "#/$defs/native"}]},
+        "chamfer": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "corner": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 16}, {"$ref": "#/$defs/native"}]},
+        "border_width": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "indicator": {"anyOf": [{"enum": ["none", "dot", "stripe", "corner", "line", "arc"]}, {"$ref": "#/$defs/native"}]},
+        "indicator_color": {"$ref": "#/$defs/paintSlot"},
+        "icon_scale": {"anyOf": [{"type": "number", "minimum": 0.85, "maximum": 1.25}, {"$ref": "#/$defs/native"}]},
+        "states": {"$ref": "#/$defs/statesSlot"},
+        "ticks": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/native"}]},
+        "tick_length": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 6}, {"$ref": "#/$defs/native"}]},
+        "tick_color": {"$ref": "#/$defs/paintSlot"},
+        "mark_color": {"$ref": "#/$defs/paintSlot"},
+        "mark_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 4}, {"$ref": "#/$defs/native"}]},
+        "body_fill": {"$ref": "#/$defs/fillSlot"},
+        "track_color": {"$ref": "#/$defs/paintSlot"},
+        "value_color": {"$ref": "#/$defs/paintSlot"},
+        "arc_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 6}, {"$ref": "#/$defs/native"}]},
+        "center_mark": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "cap_shape": {"anyOf": [{"enum": ["rounded", "rectangle", "chamfered"]}, {"$ref": "#/$defs/native"}]},
+        "cap_fill": {"$ref": "#/$defs/fillSlot"},
+        "cap_mark": {"anyOf": [{"enum": ["none", "line", "double"]}, {"$ref": "#/$defs/native"}]},
+        "track_width": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "segments": {"anyOf": [{"type": "number", "minimum": 4, "maximum": 48}, {"$ref": "#/$defs/native"}]},
+        "segment_gap": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "rim_width": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 18}, {"$ref": "#/$defs/native"}]},
+        "rim_fill": {"$ref": "#/$defs/fillSlot"},
+        "rim_ticks": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 72}, {"$ref": "#/$defs/native"}]},
+        "disc_fill": {"$ref": "#/$defs/fillSlot"},
+        "groove_color": {"$ref": "#/$defs/paintSlot"},
+        "groove_count": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 32}, {"$ref": "#/$defs/native"}]},
+        "marker": {"anyOf": [{"enum": ["line", "dot", "triangle"]}, {"$ref": "#/$defs/native"}]},
+        "marker_color": {"$ref": "#/$defs/paintSlot"},
+        "marker_size": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 10}, {"$ref": "#/$defs/native"}]},
+        "center": {"anyOf": [{"enum": ["artwork", "label", "plain"]}, {"$ref": "#/$defs/native"}]},
+        "center_fraction": {"anyOf": [{"type": "number", "minimum": 0.2, "maximum": 0.65}, {"$ref": "#/$defs/native"}]},
+        "low_color": {"$ref": "#/$defs/paintSlot"},
+        "mid_color": {"$ref": "#/$defs/paintSlot"},
+        "high_color": {"$ref": "#/$defs/paintSlot"},
+        "off_color": {"$ref": "#/$defs/paintSlot"},
+        "peak_hold": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "peak_color": {"$ref": "#/$defs/paintSlot"},
+        "needle_color": {"$ref": "#/$defs/paintSlot"},
+        "needle_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 3}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "roleSlot": {"anyOf": [{"$ref": "#/$defs/roleControl"}, {"$ref": "#/$defs/native"}]},
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {"$ref": "#/$defs/roleSlot"},
+        "play": {"$ref": "#/$defs/roleSlot"},
+        "cue": {"$ref": "#/$defs/roleSlot"},
+        "sync": {"$ref": "#/$defs/roleSlot"},
+        "pad": {"$ref": "#/$defs/roleSlot"},
+        "loop": {"$ref": "#/$defs/roleSlot"},
+        "transport": {"$ref": "#/$defs/roleSlot"},
+        "record": {"$ref": "#/$defs/roleSlot"},
+        "toggle": {"$ref": "#/$defs/roleSlot"},
+        "navigation": {"$ref": "#/$defs/roleSlot"},
+        "gain": {"$ref": "#/$defs/roleSlot"},
+        "eq_high": {"$ref": "#/$defs/roleSlot"},
+        "eq_mid": {"$ref": "#/$defs/roleSlot"},
+        "eq_low": {"$ref": "#/$defs/roleSlot"},
+        "filter": {"$ref": "#/$defs/roleSlot"},
+        "master": {"$ref": "#/$defs/roleSlot"},
+        "cue_mix": {"$ref": "#/$defs/roleSlot"},
+        "cue_level": {"$ref": "#/$defs/roleSlot"},
+        "tempo": {"$ref": "#/$defs/roleSlot"},
+        "channel": {"$ref": "#/$defs/roleSlot"},
+        "cross": {"$ref": "#/$defs/roleSlot"}
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "button": {"$ref": "#/$defs/buttonSlot"},
+        "knob": {"$ref": "#/$defs/knobSlot"},
+        "fader": {"$ref": "#/$defs/faderSlot"},
+        "platter": {"$ref": "#/$defs/platterSlot"},
+        "meter": {"$ref": "#/$defs/meterSlot"},
+        "roles": {"$ref": "#/$defs/roles"}
+      }
+    },
+    "controlsSlot": {"anyOf": [{"$ref": "#/$defs/controls"}, {"$ref": "#/$defs/native"}]},
+
+    "stateName": {"enum": ["normal", "active", "assigned", "pressed", "hover", "disabled", "focused"]},
+    "stateStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": {"$ref": "#/$defs/fillSlot"},
+        "text": {"$ref": "#/$defs/paintSlot"},
+        "border": {"$ref": "#/$defs/paintSlot"},
+        "glow": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/native"}]},
+        "opacity": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "stateSlot": {"anyOf": [{"$ref": "#/$defs/stateStyle"}, {"$ref": "#/$defs/native"}]},
+    "states": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "normal": {"$ref": "#/$defs/stateSlot"},
+        "active": {"$ref": "#/$defs/stateSlot"},
+        "assigned": {"$ref": "#/$defs/stateSlot"},
+        "pressed": {"$ref": "#/$defs/stateSlot"},
+        "hover": {"$ref": "#/$defs/stateSlot"},
+        "disabled": {"$ref": "#/$defs/stateSlot"},
+        "focused": {"$ref": "#/$defs/stateSlot"}
+      }
+    },
+    "statesSlot": {"anyOf": [{"$ref": "#/$defs/states"}, {"$ref": "#/$defs/native"}]},
+
+    "waveformFields": {
+      "type": "object",
+      "properties": {
+        "style": {"anyOf": [{"enum": ["filled", "line", "bars"]}, {"$ref": "#/$defs/native"}]},
+        "mirror": {"anyOf": [{"type": "boolean"}, {"$ref": "#/$defs/native"}]},
+        "color_mode": {"anyOf": [{"enum": ["spectrum", "deck", "monochrome"]}, {"$ref": "#/$defs/native"}]},
+        "line_color": {"$ref": "#/$defs/paintSlot"},
+        "line_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 3}, {"$ref": "#/$defs/native"}]},
+        "bar_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 6}, {"$ref": "#/$defs/native"}]},
+        "bar_gap": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 4}, {"$ref": "#/$defs/native"}]},
+        "background": {"$ref": "#/$defs/fillSlot"},
+        "grid": {"anyOf": [{"enum": ["none", "beats", "bars"]}, {"$ref": "#/$defs/native"}]},
+        "grid_color": {"$ref": "#/$defs/paintSlot"},
+        "grid_opacity": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 0.5}, {"$ref": "#/$defs/native"}]},
+        "playhead_style": {"anyOf": [{"enum": ["line", "triangle", "line_triangle"]}, {"$ref": "#/$defs/native"}]},
+        "playhead_width": {"anyOf": [{"type": "number", "minimum": 1, "maximum": 4}, {"$ref": "#/$defs/native"}]},
+        "playhead_color": {"$ref": "#/$defs/paintSlot"},
+        "cue_color": {"$ref": "#/$defs/paintSlot"},
+        "loop_color": {"$ref": "#/$defs/paintSlot"},
+        "played_opacity": {"anyOf": [{"type": "number", "minimum": 0.15, "maximum": 1}, {"$ref": "#/$defs/native"}]},
+        "unplayed_opacity": {"anyOf": [{"type": "number", "minimum": 0.15, "maximum": 1}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "waveformStyle": {
+      "allOf": [{"$ref": "#/$defs/waveformFields"}],
+      "unevaluatedProperties": false
+    },
+    "waveformRole": {"enum": ["scrolling", "overview"]},
+    "waveformSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/waveformStyle"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "waveformFamily": {
+      "allOf": [{"$ref": "#/$defs/waveformFields"}],
+      "properties": {
+        "roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scrolling": {"$ref": "#/$defs/waveformSlot"},
+            "overview": {"$ref": "#/$defs/waveformSlot"}
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "waveformFamilySlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/waveformFamily"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+
+    "displayFields": {
+      "type": "object",
+      "properties": {
+        "style": {"anyOf": [{"enum": ["flat", "inset", "lcd", "crt"]}, {"$ref": "#/$defs/native"}]},
+        "background": {"$ref": "#/$defs/fillSlot"},
+        "border_color": {"$ref": "#/$defs/paintSlot"},
+        "padding": {"anyOf": [{"type": "number", "minimum": 2, "maximum": 12}, {"$ref": "#/$defs/native"}]},
+        "scanline_opacity": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 0.15}, {"$ref": "#/$defs/native"}]},
+        "numeric_color": {"$ref": "#/$defs/paintSlot"},
+        "inactive_color": {"$ref": "#/$defs/paintSlot"},
+        "time_emphasis": {"anyOf": [{"enum": ["normal", "large"]}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "displayStyle": {
+      "allOf": [{"$ref": "#/$defs/displayFields"}],
+      "unevaluatedProperties": false
+    },
+    "displayRole": {"enum": ["time", "bpm", "key", "title"]},
+    "displaySlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/displayStyle"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "displayFamily": {
+      "allOf": [{"$ref": "#/$defs/displayFields"}],
+      "properties": {
+        "roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "time": {"$ref": "#/$defs/displaySlot"},
+            "bpm": {"$ref": "#/$defs/displaySlot"},
+            "key": {"$ref": "#/$defs/displaySlot"},
+            "title": {"$ref": "#/$defs/displaySlot"}
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "displayFamilySlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/displayFamily"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+
+    "typographyStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {"anyOf": [{"enum": ["default", "rounded", "monospaced", "serif"]}, {"$ref": "#/$defs/native"}]},
+        "numeric_family": {"anyOf": [{"enum": ["default", "monospaced", "digital"]}, {"$ref": "#/$defs/native"}]},
+        "title_weight": {"anyOf": [{"enum": ["regular", "medium", "semibold", "bold", "heavy"]}, {"$ref": "#/$defs/native"}]},
+        "label_weight": {"anyOf": [{"enum": ["regular", "medium", "semibold", "bold"]}, {"$ref": "#/$defs/native"}]},
+        "numeric_scale": {"anyOf": [{"type": "number", "minimum": 0.85, "maximum": 1.5}, {"$ref": "#/$defs/native"}]},
+        "label_scale": {"anyOf": [{"type": "number", "minimum": 0.85, "maximum": 1.3}, {"$ref": "#/$defs/native"}]},
+        "tracking": {"anyOf": [{"type": "number", "minimum": -0.5, "maximum": 2}, {"$ref": "#/$defs/native"}]}
+      }
+    },
+    "typographySlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/typographyStyle"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+
+    "libraryStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "row_height": {"anyOf": [{"type": "number", "minimum": 0.85, "maximum": 1.4}, {"$ref": "#/$defs/native"}]},
+        "row_fill": {"$ref": "#/$defs/paintSlot"},
+        "row_alternate": {"$ref": "#/$defs/paintSlot"},
+        "row_corner": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 10}, {"$ref": "#/$defs/native"}]},
+        "selection_fill": {"$ref": "#/$defs/fillSlot"},
+        "selection_text": {"$ref": "#/$defs/paintSlot"},
+        "separator": {"anyOf": [{"enum": ["none", "line"]}, {"$ref": "#/$defs/native"}]},
+        "separator_color": {"$ref": "#/$defs/paintSlot"},
+        "header_fill": {"$ref": "#/$defs/paintSlot"},
+        "header_text": {"$ref": "#/$defs/paintSlot"},
+        "text": {"$ref": "#/$defs/paintSlot"},
+        "secondary_text": {"$ref": "#/$defs/paintSlot"}
+      }
+    },
+    "librarySlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/libraryStyle"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+
+    "zoneName": {"enum": ["deck", "deck_a", "deck_b", "mixer", "waveform", "library", "toolbar", "transition"]},
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "surfaces": {"$ref": "#/$defs/surfacesSlot"},
+        "controls": {"$ref": "#/$defs/controlsSlot"},
+        "waveform": {"$ref": "#/$defs/waveformFamilySlot"},
+        "displays": {"$ref": "#/$defs/displayFamilySlot"},
+        "typography": {"$ref": "#/$defs/typographySlot"},
+        "library": {"$ref": "#/$defs/librarySlot"}
+      }
+    },
+    "zoneSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/zone"},
+        {"$ref": "#/$defs/native"}
+      ]
+    },
+    "zones": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deck": {"$ref": "#/$defs/zoneSlot"},
+        "deck_a": {"$ref": "#/$defs/zoneSlot"},
+        "deck_b": {"$ref": "#/$defs/zoneSlot"},
+        "mixer": {"$ref": "#/$defs/zoneSlot"},
+        "waveform": {"$ref": "#/$defs/zoneSlot"},
+        "library": {"$ref": "#/$defs/zoneSlot"},
+        "toolbar": {"$ref": "#/$defs/zoneSlot"},
+        "transition": {"$ref": "#/$defs/zoneSlot"}
+      }
+    },
+    "zonesSlot": {
+      "anyOf": [
+        {"$ref": "#/$defs/zones"},
+        {"$ref": "#/$defs/native"}
+      ]
+    }
+  }
+}

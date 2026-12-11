@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Liukuväri tarvitsee kaksi–kuusi väripistettä kohdassa %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Vaikea lukea: %@ taustalla %@ (kontrasti %@, vaadittu 3).",
   "Only the pads have this state.": "Vain padeilla on tämä tila.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Kohdan %@ väripisteet eivät saa kulkea taaksepäin (%@ kohdan %@ jälkeen)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Kohdan %@ väripisteet eivät saa kulkea taaksepäin (%@ kohdan %@ jälkeen).",
+  "Cargo": "Cargo",
+  "Industrial": "Teollinen",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Pohjoismainen",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Lasi"
  }
 }

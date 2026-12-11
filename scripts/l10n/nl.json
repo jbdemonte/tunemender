@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Een verloop heeft twee tot zes kleurstops nodig in %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Moeilijk leesbaar: %@ op %@ (contrast %@, 3 gevraagd).",
   "Only the pads have this state.": "Alleen de pads hebben deze status.",
-  "The stops of %@ must not go backwards (%@ after %@).": "De kleurstops van %@ mogen niet teruglopen (%@ na %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "De kleurstops van %@ mogen niet teruglopen (%@ na %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Industrieel",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Noords",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Glas"
  }
 }

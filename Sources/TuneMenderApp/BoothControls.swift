@@ -808,6 +808,12 @@ struct BoothSkin: Identifiable, Equatable {
         case "Terminal": return L("Terminal")
         case "Hi-Fi 1985": return L("Hi-Fi 1985")
         case "Grand Prix": return L("Grand Prix")
+        case "Nordic": return L("Nordic")
+        case "Cargo": return L("Cargo")
+        case "Verre": return L("Verre")
+        case "Industrial": return L("Industrial")
+        case "MP3 1999": return L("MP3 1999")
+        case "Studio Pro": return L("Studio Pro")
         default: return name
         }
     }

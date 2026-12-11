@@ -401,8 +401,9 @@ struct BoothPlan {
         let waveWish = min(1.6, max(0.7, wishWave))
         let platter = min(1.15, max(0.7, wishPlatter))
         let lowerFraction = min(0.6, max(0.2, fraction ?? 0.3))
-        // The rows inside a deck keep their own gaps too: they take about a sixth of its height.
-        let deckUnits = BoothPlan.deckUnits(simple: simple) * controls * (1 + (gap - 1) * 0.15)
+        // The rows inside a deck keep their own gaps too: they take about a sixth of its height. Tighter
+        // gaps are not counted as room won: a deck planned too short would be cut at its last row.
+        let deckUnits = BoothPlan.deckUnits(simple: simple) * controls * (1 + max(0, gap - 1) * 0.15)
         let waveUnits: CGFloat = waves == .hidden ? 0 : 144
         let bandUnits: CGFloat = mixer == .bottom ? 180 * controls : 0
         // The bar at the top, the deck and the line of the transition, with a waveform of 72 units for each deck.

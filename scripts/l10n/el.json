@@ -1725,6 +1725,12 @@
   "A gradient needs two to six stops in %@.": "Η διαβάθμιση χρειάζεται από δύο έως έξι στάσεις χρώματος στο %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Δυσανάγνωστο: %@ πάνω σε %@ (αντίθεση %@, ζητείται 3).",
   "Only the pads have this state.": "Μόνο τα pad έχουν αυτή την κατάσταση.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Οι στάσεις του %@ δεν πρέπει να πηγαίνουν προς τα πίσω (%@ μετά το %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Οι στάσεις του %@ δεν πρέπει να πηγαίνουν προς τα πίσω (%@ μετά το %@).",
+  "Cargo": "Φορτηγό πλοίο",
+  "Industrial": "Βιομηχανικό",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Σκανδιναβικό",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Γυαλί"
  }
 }

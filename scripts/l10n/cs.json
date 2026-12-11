@@ -1787,6 +1787,12 @@
   "A gradient needs two to six stops in %@.": "Přechod potřebuje v %@ dvě až šest barevných zarážek.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Špatně čitelné: %@ na %@ (kontrast %@, požadováno 3).",
   "Only the pads have this state.": "Tento stav mají jen pady.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Zarážky v %@ nesmí jít zpět (%@ po %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Zarážky v %@ nesmí jít zpět (%@ po %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Průmyslový",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Severský",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Sklo"
  }
 }

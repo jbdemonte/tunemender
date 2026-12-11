@@ -1756,6 +1756,12 @@
   "A gradient needs two to six stops in %@.": "Un gradient necesită între două și șase opriri de culoare în %@.",
   "Hard to read: %@ on %@ (contrast %@, 3 wanted).": "Greu de citit: %@ pe %@ (contrast %@, se cere 3).",
   "Only the pads have this state.": "Doar pad-urile au această stare.",
-  "The stops of %@ must not go backwards (%@ after %@).": "Opririle din %@ nu trebuie să meargă înapoi (%@ după %@)."
+  "The stops of %@ must not go backwards (%@ after %@).": "Opririle din %@ nu trebuie să meargă înapoi (%@ după %@).",
+  "Cargo": "Cargo",
+  "Industrial": "Industrial",
+  "MP3 1999": "MP3 1999",
+  "Nordic": "Nordic",
+  "Studio Pro": "Studio Pro",
+  "Verre": "Sticlă"
  }
 }

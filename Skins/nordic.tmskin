@@ -1,0 +1,229 @@
+{
+  "$schema": "../docs/tmskin.schema.json",
+  "name": "Nordic",
+  "schema_version": 2,
+  "metadata": {
+    "author": "TuneMender",
+    "description": "Pale birch and off-white: a light, flat booth with wide gaps, soft corners and no glow.",
+    "version": "1.0",
+    "license": "CC0",
+    "tags": ["light", "birch", "flat", "calm"]
+  },
+  "backdrop": ["#EFEAE1", "#E3DCCF"],
+  "plate": ["#F7F4EE", "#EFE9DF"],
+  "edge": "#6E685F33",
+  "corner": 22,
+  "text": "#2A2723",
+  "dim": "#6E685F",
+  "deck_a": "#3E7C78",
+  "deck_b": "#A5573F",
+  "accent": "#4F6D7A",
+  "knob": ["#FAF7F1", "#E4DDD1"],
+  "knob_mark": "#4F6D7A",
+  "cap": ["#FFFFFF", "#DDD5C9"],
+  "slot": "#6E685F26",
+  "button_face": "#EFE9DF",
+  "screen": "#F2EEE5",
+  "screen_text": "#263B3A",
+  "disc": ["#E7E0D5", "#F3EFE7"],
+  "groove": "#2A272312",
+  "metal": ["#EFE9DF", "#D5CCBE"],
+  "wave_low": "#3E7C78",
+  "wave_mid": "#A5573F",
+  "wave_high": "#4F6D7A",
+  "font": "default",
+  "glow": 0,
+  "screws": false,
+  "scheme": "light",
+  "button_style": "flat",
+  "button_corner": 12,
+  "knob_style": "flat",
+  "fader_style": "bar",
+  "platter_style": "flat",
+  "control_scale": 1.02,
+  "label_size": 1.05,
+  "layout": {
+    "mixer": "centre",
+    "waves": "top",
+    "platter": "outer",
+    "deck_order": ["screen", "overview", "marks", "loops", "jumps", "transport"],
+    "lower": "shown",
+    "gap": 1.35,
+    "wave_height": 1.1,
+    "platter_scale": 1.05,
+    "library_fraction": 0.32
+  },
+  "surfaces": {
+    "panel": {
+      "fill": {"stops": [["#F9F6F0", 0], ["#F2EDE4", 0.55], ["#E9E2D6", 1]], "angle": 90},
+      "corner": 22,
+      "shape": "rounded",
+      "border_width": 1,
+      "border_color": "#6E685F26",
+      "inner_border_width": 0,
+      "inner_border_color": "#FFFFFF",
+      "relief": 0.08,
+      "shadow": "soft",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    },
+    "screen": {
+      "fill": ["#F4F0E8", "#EBE5DA"],
+      "corner": 16,
+      "shape": "rounded",
+      "border_width": 1,
+      "border_color": "#6E685F33",
+      "inner_border_width": 0,
+      "inner_border_color": "#FFFFFF",
+      "relief": 0,
+      "shadow": "soft",
+      "texture": "none",
+      "texture_opacity": 0,
+      "texture_scale": 1,
+      "texture_color": "@text",
+      "texture_angle": 0
+    }
+  },
+  "controls": {
+    "button": {
+      "style": "flat",
+      "shape": "rounded",
+      "chamfer": 0,
+      "corner": 12,
+      "border_width": 1,
+      "indicator": "dot",
+      "indicator_color": "@accent",
+      "icon_scale": 0.95,
+      "states": {
+        "active": {
+          "fill": "@accent",
+          "text": "#FFFFFF",
+          "border": "@accent",
+          "glow": 0
+        }
+      }
+    },
+    "knob": {
+      "style": "flat",
+      "ticks": 0,
+      "tick_length": 3,
+      "tick_color": "@dim",
+      "indicator": "dot",
+      "mark_color": "@accent",
+      "mark_width": 2,
+      "body_fill": ["#FAF7F1", "#E4DDD1"],
+      "track_color": "#6E685F26",
+      "value_color": "@accent",
+      "arc_width": 3,
+      "center_mark": false
+    },
+    "fader": {
+      "style": "bar",
+      "cap_shape": "rounded",
+      "cap_fill": ["#FFFFFF", "#DDD5C9"],
+      "cap_mark": "line",
+      "track_width": 6,
+      "track_color": "#6E685F26",
+      "value_color": "@accent",
+      "segments": 16,
+      "segment_gap": 1,
+      "center_mark": true
+    },
+    "platter": {
+      "style": "flat",
+      "rim_width": 5,
+      "rim_fill": ["#F4F0E8", "#E3DCCF"],
+      "rim_ticks": 36,
+      "disc_fill": ["#EDE7DC", "#F8F5EF"],
+      "groove_color": "@dim",
+      "groove_count": 0,
+      "marker": "dot",
+      "marker_color": "@accent",
+      "marker_size": 4,
+      "center": "artwork",
+      "center_fraction": 0.4
+    },
+    "meter": {
+      "style": "continuous",
+      "segments": 20,
+      "segment_gap": 1,
+      "low_color": "#5F8A6A",
+      "mid_color": "#B08A45",
+      "high_color": "#A5573F",
+      "off_color": "#DDD5C9",
+      "peak_hold": true,
+      "peak_color": "@text",
+      "needle_color": "@text",
+      "needle_width": 1.5
+    },
+    "roles": {
+      "play": {"shape": "circle", "indicator": "dot"},
+      "pad": {"shape": "rounded", "indicator": "dot"},
+      "transport": {"shape": "rounded", "indicator": "none"}
+    }
+  },
+  "zones": {
+    "deck_a": {
+      "surfaces": {"panel": {"border_color": "#3E7C7840"}}
+    },
+    "deck_b": {
+      "surfaces": {"panel": {"border_color": "#A5573F40"}}
+    }
+  },
+  "waveform": {
+    "style": "line",
+    "mirror": true,
+    "color_mode": "deck",
+    "line_color": "@text",
+    "line_width": 2,
+    "bar_width": 2,
+    "bar_gap": 1,
+    "background": ["#F7F4EE", "#EFE9DF"],
+    "grid": "none",
+    "grid_color": "@dim",
+    "grid_opacity": 0.2,
+    "playhead_style": "line",
+    "playhead_width": 2,
+    "playhead_color": "@accent",
+    "cue_color": "@accent",
+    "loop_color": "@deck",
+    "played_opacity": 1,
+    "unplayed_opacity": 1
+  },
+  "displays": {
+    "style": "flat",
+    "background": ["#F7F4EE", "#EFE9DF"],
+    "border_color": "#6E685F33",
+    "padding": 9,
+    "scanline_opacity": 0,
+    "numeric_color": "@text",
+    "inactive_color": "#6E685F33",
+    "time_emphasis": "normal"
+  },
+  "typography": {
+    "family": "default",
+    "numeric_family": "monospaced",
+    "title_weight": "medium",
+    "label_weight": "regular",
+    "numeric_scale": 1,
+    "label_scale": 1.05,
+    "tracking": 0.2
+  },
+  "library": {
+    "row_height": 1.2,
+    "row_fill": "#F9F6F0",
+    "row_alternate": "#F2EDE4",
+    "row_corner": 9,
+    "selection_fill": "@accent",
+    "selection_text": "#FFFFFF",
+    "separator": "line",
+    "separator_color": "#D9D1C5",
+    "header_fill": "#E9E2D6",
+    "header_text": "@text",
+    "text": "@text",
+    "secondary_text": "@dim"
+  }
+}
