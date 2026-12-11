@@ -157,6 +157,14 @@ final class ClassicCorpusTests: XCTestCase {
             equaliser.shaded = true
             try Self.writePNG(ClassicEqualiserWindow.compose(skin, equaliser), scale: 2,
                               to: URL(fileURLWithPath: output).appendingPathComponent(name + "-eq-shade.png"))
+            var playlist = ClassicPlaylistState()
+            playlist.size = ClassicPlaylistSize(widthSteps: 2, heightSteps: 2)
+            playlist.scroll = 0.3
+            try Self.writePNG(ClassicPlaylistWindow.compose(skin, playlist), scale: 2,
+                              to: URL(fileURLWithPath: output).appendingPathComponent(name + "-pl.png"))
+            playlist.shaded = true
+            try Self.writePNG(ClassicPlaylistWindow.compose(skin, playlist), scale: 2,
+                              to: URL(fileURLWithPath: output).appendingPathComponent(name + "-pl-shade.png"))
             if placed == 0 { sheet = [UInt8](repeating: 255, count: 4 * width * columns * height * rows) }
             let originX = (placed % columns) * width, originY = (placed / columns) * height
             for y in 0..<height {
