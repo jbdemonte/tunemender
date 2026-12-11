@@ -37,6 +37,35 @@ final class ClassicCorpusTests: XCTestCase {
         XCTAssertEqual(failures, [])
     }
 
+    /// Every skin parses: none throws, and the report says how complete each is.
+    func testEverySkinParses() throws {
+        var failures: [String] = []
+        var statuses: [String: Int] = [:]
+        var invalid: [String: Int] = [:]
+        var regions = 0
+        for url in try corpus() {
+            do {
+                let skin = try ClassicSkin.parse(ClassicArchive(data: Data(contentsOf: url)))
+                statuses["\(skin.report.status)", default: 0] += 1
+                if !skin.regions.isEmpty { regions += 1 }
+                for line in skin.report.lines where line.status == .missing && line.resource.hasSuffix(".BMP") {
+                    invalid["missing \(line.resource)", default: 0] += 1
+                }
+                for line in skin.report.lines where line.status == .invalid {
+                    invalid["invalid \(line.resource): \(line.detail.prefix(60))", default: 0] += 1
+                    if ProcessInfo.processInfo.environment["CLASSIC_CORPUS_VERBOSE"] != nil {
+                        print("Classic corpus, \(url.lastPathComponent) \(line.resource) invalid: \(line.detail)")
+                    }
+                }
+            } catch {
+                failures.append("\(url.lastPathComponent): \(error)")
+            }
+        }
+        print("Classic corpus, skins: \(statuses.sorted { $0.key < $1.key }), \(regions) with a window shape")
+        for (line, count) in invalid.sorted(by: { $0.value > $1.value }) { print("Classic corpus, ×\(count): \(line)") }
+        XCTAssertEqual(failures, [])
+    }
+
     /// Every bitmap of every skin, decoded here and by the system's own decoder (ImageIO): the
     /// same size and the same colour at every pixel. Files the system cannot read are counted, not
     /// compared. Run-length files are decoded but not compared: after a "delta" escape ImageIO
