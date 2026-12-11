@@ -404,6 +404,8 @@ struct Knob: View {
     @State private var start: Float?
     @State private var hoveredSince: Date?
     @State private var scrolled = 0
+    /// The way the drag going on took at its start: sideways, or up and down.
+    @State private var sideways: Bool?
 
     private var fraction: Double { Double((value - range.lowerBound) / (range.upperBound - range.lowerBound)) }
     private var width: Float { range.upperBound - range.lowerBound }
@@ -454,15 +456,18 @@ struct Knob: View {
                 start = from
                 // A drag of 150 points goes from one end to the other; with Shift, ten times finer.
                 let fine: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 0.1 : 1
-                // Up or to the right is more, down or to the left is less: the two ways a hand tries on a knob.
-                let moved = Float(((drag.startLocation.y - drag.location.y) + (drag.location.x - drag.startLocation.x)) / 150 * fine) * width
+                // Up is more, or to the right is more: the way the hand first goes decides, and the other is then
+                // left alone, so that a hand that curves down while it turns to the right does not undo its own turn.
+                let across = drag.location.x - drag.startLocation.x, up = drag.startLocation.y - drag.location.y
+                if sideways == nil { sideways = abs(across) > abs(up) }
+                let moved = Float((sideways == true ? across : up) / 150 * fine) * width
                 var new = min(range.upperBound, max(range.lowerBound, from + moved))
                 // It catches a little at its rest, as a knob with a notch does.
                 if abs(new - rest) < width * 0.025, fine == 1 { new = rest }
                 value = new
                 HintCenter.shared.leave()
             }
-            .onEnded { _ in start = nil })
+            .onEnded { _ in start = nil; sideways = nil })
         .onTapGesture(count: 2) { value = rest }
         .onHover { hoveredSince = $0 ? Date() : nil; if !$0 { scrolled = 0 } }
         .overlay {
