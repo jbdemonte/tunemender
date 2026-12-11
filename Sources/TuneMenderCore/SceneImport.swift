@@ -49,7 +49,7 @@ public enum SceneImport {
             while taken.contains(free.lowercased()) { number += 1; free = "\(stem)-\(number)" }
             taken.insert(free.lowercased())
             let stand = URL(fileURLWithPath: "/" + mark + free + "." + SceneFile.fileExtension)
-            do { candidates.append(Candidate(scene: try SceneFile.parse(text, url: stand, builtIn: false), stem: free)) }
+            do { candidates.append(Candidate(scene: try SceneFile.parse(text, url: stand, supplied: false), stem: free)) }
             catch let failure as SceneFile.Failure { failures.append(SceneFile.Failure(url: url, message: failure.message)) }
             catch {}
         }
@@ -79,12 +79,12 @@ public enum SceneImport {
     }
 
     /// The scene in place that a dropped one is a newer state of: the one whose file bears its name, capitals
-    /// aside, or else one that says the same name by the same author. Among several, one of the user first.
+    /// aside, or else one that says the same name by the same author. Among several, one the user added first.
     public static func place(of dropped: Candidate, among scenes: [SceneFile]) -> SceneFile? {
         func plain(_ text: String) -> String { text.trimmingCharacters(in: .whitespaces).lowercased() }
         if let same = scenes.first(where: { $0.id.lowercased() == dropped.stem.lowercased() }) { return same }
         let alike = scenes.filter { plain($0.name) == plain(dropped.scene.name) && plain($0.author) == plain(dropped.scene.author) }
-        return alike.first { !$0.builtIn } ?? alike.first
+        return alike.first { !$0.supplied } ?? alike.first
     }
 
     /// The name of the file of a scene called `name`: plain small letters and figures, and never one of `taken`.

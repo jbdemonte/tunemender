@@ -1679,7 +1679,6 @@
   "Import…": "İçe aktar…",
   "Invalid skin %@": "Geçersiz tema %@",
   "Left out: the folder holds more than %@ skins.": "Dışarıda bırakıldı: klasörde %@ temadan fazlası var.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Henüz kendi temanız yok. Altı temadan birini çoğaltın veya bir .tmskin dosyası içe aktarın.",
   "Open the folder of skins": "Temalar klasörünü aç",
   "Out of range: %@ in %@ (%@ to %@).": "Aralık dışı: %@ (%@ içinde; %@ ile %@ arası).",
   "Replace “%@”?": "“%@” değiştirilsin mi?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "layout.deck_order içinde bilinmeyen satır “%@”.",
   "Unknown value “%@” in %@.": "%@ içinde bilinmeyen değer “%@”.",
   "Unreadable colour “%@” in %@.": "%@ içinde okunamayan renk “%@”.",
-  "Your skins": "Temalarınız",
-  "copy": "kopya"
+  "copy": "kopya",
+  "%@ files you changed will be replaced.": "Değiştirdiğiniz dosyalar değiştirilecek (%@).",
+  "Keep mine": "Benimkileri koru",
+  "Restore the supplied skins": "Birlikte gelen temaları geri yükle",
+  "Restore the supplied visualizations": "Birlikte gelen görselleştirmeleri geri yükle",
+  "The list of supplied files cannot be written: %@": "Birlikte gelen dosyaların listesi yazılamıyor: %@",
+  "The supplied file “%@” cannot be installed: %@": "Birlikte gelen “%@” dosyası yüklenemiyor: %@",
+  "The supplied file “%@” cannot be read.": "Birlikte gelen “%@” dosyası okunamıyor.",
+  "These skins are based on one another: %@.": "Bu temalar birbirine dayanıyor: %@.",
+  "This name is reserved by the application.": "Bu ad uygulama tarafından ayrılmıştır."
  }
 }

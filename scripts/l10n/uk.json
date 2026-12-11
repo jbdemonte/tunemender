@@ -1741,7 +1741,6 @@
   "Import…": "Імпортувати…",
   "Invalid skin %@": "Недійсне оформлення %@",
   "Left out: the folder holds more than %@ skins.": "Пропущено: у папці більше ніж %@ оформлень.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "У вас ще немає власних оформлень. Дублюйте одне із шести або імпортуйте файл .tmskin.",
   "Open the folder of skins": "Відкрити папку з оформленнями",
   "Out of range: %@ in %@ (%@ to %@).": "Поза діапазоном: %@ у %@ (від %@ до %@).",
   "Replace “%@”?": "Замінити «%@»?",
@@ -1759,7 +1758,15 @@
   "Unknown row “%@” in layout.deck_order.": "Невідомий ряд «%@» у layout.deck_order.",
   "Unknown value “%@” in %@.": "Невідоме значення «%@» у %@.",
   "Unreadable colour “%@” in %@.": "Нечитабельний колір «%@» у %@.",
-  "Your skins": "Ваші оформлення",
-  "copy": "копія"
+  "copy": "копія",
+  "%@ files you changed will be replaced.": "Файли, які ви змінили, буде замінено (%@).",
+  "Keep mine": "Залишити мої",
+  "Restore the supplied skins": "Відновити вбудовані оформлення",
+  "Restore the supplied visualizations": "Відновити вбудовані візуалізації",
+  "The list of supplied files cannot be written: %@": "Не вдалося записати список вбудованих файлів: %@",
+  "The supplied file “%@” cannot be installed: %@": "Не вдалося встановити вбудований файл «%@»: %@",
+  "The supplied file “%@” cannot be read.": "Не вдалося прочитати вбудований файл «%@».",
+  "These skins are based on one another: %@.": "Ці оформлення засновані одне на одному: %@.",
+  "This name is reserved by the application.": "Цю назву зарезервовано програмою."
  }
 }

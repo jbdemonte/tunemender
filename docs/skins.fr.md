@@ -1,10 +1,11 @@
 # Écrire un habillage pour la cabine de mixage
 
-Un habillage est un petit fichier texte. TuneMender en livre six — Night club, Acier brossé, Noyer
-et laiton, Néon, Sorbet et Terminal — et ceux que vous écrivez sont faits exactement de la même
-façon : rien ici n'est réservé à l'application. Trois d'entre eux, Néon, Sorbet et Terminal, sont
-des fichiers dans [`Skins`](../Skins/) à la racine du dépôt : complets, lisibles, et le meilleur
-point de départ pour les vôtres.
+Un habillage que vous écrivez est un petit fichier texte. TuneMender en livre six — Night club, Acier brossé, Noyer
+et laiton, Néon, Sorbet et Terminal. Les trois premiers sont dessinés dans le code et ne peuvent
+être changés. Les trois autres sont des fichiers dans [`Skins`](../Skins/) à la racine du dépôt,
+installés dans votre dossier au premier lancement de l'application : complets, lisibles, et le
+meilleur point de départ pour les vôtres. Tout ce que contient ce dossier est ce que la page
+Apparence propose ; il n'y a pas d'autre endroit à regarder.
 
 Un habillage change l'apparence de la cabine. Il ne change jamais ce qu'elle fait : le son, les
 gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habillages.
@@ -13,15 +14,16 @@ gestes, les touches et la contrôleur MIDI sont les mêmes sous tous les habilla
 
 - **Ce que c'est.** Un fichier texte dont le nom finit par `.tmskin`, contenant du JSON : quelques
   valeurs, aucun code. Tous les champs sont facultatifs sauf `name`. Un champ absent garde la
-  valeur de l'habillage nommé par `based_on` (l'un des six intégrés ; Night club par défaut).
-  Trois lignes suffisent pour changer deux couleurs.
+  valeur de l'habillage nommé par `based_on` (Night club, Acier brossé, Noyer et laiton, ou tout
+  fichier lisible de votre dossier ; Night club par défaut). Trois lignes suffisent pour changer
+  deux couleurs.
 - **Où il va.** Dans le dossier des habillages. Ouvrez-le par
   **Réglages de la cabine › Apparence › Ouvrir le dossier des habillages**. C'est
   `~/Library/Application Support/TuneMender/Skins`.
-- **Comment il apparaît.** Dès que son fichier est dans le dossier, l'habillage apparaît sous
-  **Vos habillages** dans **Réglages de la cabine › Apparence**. Choisissez-le : la cabine change
-  aussitôt. Enregistrez le fichier de nouveau, et la cabine change encore : gardez la cabine d'un
-  côté et votre éditeur de l'autre.
+- **Comment il apparaît.** Dès que son fichier est dans le dossier, l'habillage apparaît dans la
+  liste de **Réglages de la cabine › Apparence**. Choisissez-le : la cabine change aussitôt.
+  Enregistrez le fichier de nouveau, et la cabine change encore : gardez la cabine d'un côté et
+  votre éditeur de l'autre.
 - **Ce qu'il peut faire.** Choisir les couleurs et la typographie, dessiner les boutons, les
   potentiomètres, les curseurs et les platines autrement, agrandir ou réduire un peu les commandes,
   et ranger les blocs de la cabine : la table, les deux grandes courbes, les disques, les rangées
@@ -52,8 +54,8 @@ grisé avec la raison.
 }
 ```
 
-3. Enregistrez. Dans **Apparence**, **Vos habillages** montre maintenant **Le mien**. Choisissez-le :
-   la platine A est orange, la platine B bleue, et tout le reste ressemble encore à Night club.
+3. Enregistrez. Dans **Apparence**, la liste montre maintenant **Le mien**. Choisissez-le : la
+   platine A est orange, la platine B bleue, et tout le reste ressemble encore à Night club.
 4. Remplacez `"#FF7A18"` par `"#B8FF3C"` et enregistrez de nouveau. La cabine suit à la relecture
    du dossier — en deux secondes environ — sans rien rouvrir.
 
@@ -145,7 +147,7 @@ partout dans la cabine et dans les dessins du guide : un bouton est un bouton pa
 
 | Champ | Valeur | Effet |
 |---|---|---|
-| `button_style` | `"raised"` (défaut), `"flat"`, `"outlined"`, `"glass"` | `raised` est le dessin des six habillages intégrés : une face, un dégradé allumé, une ombre. `flat` est un aplat sans relief. `outlined` garde le fond transparent et dessine le trait de la couleur du bouton. `glass` est un aplat translucide. |
+| `button_style` | `"raised"` (défaut), `"flat"`, `"outlined"`, `"glass"` | `raised` est le dessin des habillages fournis avec l'application : une face, un dégradé allumé, une ombre. `flat` est un aplat sans relief. `outlined` garde le fond transparent et dessine le trait de la couleur du bouton. `glass` est un aplat translucide. |
 | `button_corner` | nombre, 0 à 16 | L'arrondi des boutons, dans les unités de la cabine. Absent, il suit `corner` comme le font les habillages intégrés. |
 | `knob_style` | `"dial"` (défaut), `"flat"`, `"ring"` | `dial` est le potentiomètre en dégradé des habillages intégrés. `flat` est un disque uni avec son trait. `ring` met la valeur en anneau autour d'un centre uni. |
 | `fader_style` | `"cap"` (défaut), `"bar"` | `cap` est une tête sur une rainure. `bar` est une barre pleine qui se remplit depuis le bout où la valeur grandit. |
@@ -290,8 +292,8 @@ ses courbes gardent la règle de la version 056.
 
 ## Quand un habillage ne marche pas
 
-Un fichier illisible reste dans **Vos habillages**, grisé, avec son erreur sous son nom. Il ne peut
-pas être choisi, et la cabine garde l'habillage choisi avant lui.
+Un fichier illisible reste dans la liste, grisé, avec son erreur sous son nom. Il ne peut pas être
+choisi, et la cabine garde l'habillage choisi avant lui.
 
 L'erreur nomme le champ et ce qui n'allait pas :
 
@@ -301,7 +303,7 @@ L'erreur nomme le champ et ce qui n'allait pas :
 | A gradient needs two colours in backdrop. | Une couleur, ou trois. | Donnez exactement deux couleurs : haut, puis bas. |
 | Out of range: 40 in corner (0 to 28). | Un nombre hors de ses bornes. | Ramenez-le dans l'intervalle. |
 | Unknown value "wheel" in knob_style. | Un mot qui n'est pas l'une des valeurs permises. | Utilisez une des valeurs des tableaux ci-dessus. |
-| Unknown base skin "plaid" in based_on. | La base n'est pas l'un des six habillages intégrés. | Utilisez `night`, `steel`, `studio`, `neon`, `sorbet` ou `terminal`. |
+| Unknown base skin "plaid" in based_on. | La base n'est pas dessinée dans le code et aucun fichier lisible du dossier ne porte ce nom. | Utilisez `night`, `steel`, `studio`, ou le nom du fichier d'un autre habillage du dossier. |
 | The skin has no name: the "name" field is missing or empty. | Pas de nom, ou un nom vide. | Donnez-lui un nom. |
 | The file is not valid JSON: … | Une virgule manquante, un guillemet de la mauvaise sorte, une virgule de trop. | Corrigez le JSON. |
 | The file is too large (at most 256 KB). | Le fichier est plus lourd qu'un habillage ne peut l'être. | Retirez ce qui n'est pas utile ; un habillage n'a pas d'images. |
@@ -310,25 +312,35 @@ Une fois le fichier enregistré, la liste et la cabine se mettent à jour d'elle
 
 ## Nommer, choisir, retirer
 
-- Le nom du fichier est l'identité de l'habillage : `mon.tmskin` est gardé comme `file:mon`. Deux
-  fichiers du même nom sont le même habillage ; changer le champ `name` change ce qui est montré,
-  pas l'identité.
+- Le nom du fichier est l'identité de l'habillage : `mon.tmskin` est l'habillage `mon`. Deux
+  fichiers ne peuvent pas porter le même nom dans un dossier ; changer le champ `name` change ce
+  qui est montré, pas l'identité.
+- Un fichier nommé `night.tmskin`, `steel.tmskin` ou `studio.tmskin` est montré avec l'erreur
+  **This name is reserved by the application.** Ces trois-là sont dessinés dans le code et ne
+  peuvent pas être remplacés.
+- Un habillage peut être fondé sur un autre fichier du dossier, tant que la chaîne aboutit à un
+  habillage dessiné dans le code : une base absente, un fichier fondé sur lui-même ou un cycle
+  entre fichiers ne peuvent pas être lus, et l'erreur nomme les fichiers.
 - Si le fichier choisi disparaît, la cabine revient à Night club sans message bloquant. Remettez le
   fichier et choisissez-le de nouveau quand vous le voulez.
 - **Dupliquer cet habillage…** écrit un `<nom> copie.tmskin` complet et le choisit.
 - **Importer…** copie un `.tmskin` dans le dossier. Un fichier du même nom est remplacé après
   confirmation. Un `.tmskin` déposé sur la fenêtre de TuneMender est importé de la même façon.
-- Le menu d'un habillage du dossier offre **Afficher dans le Finder** et **Supprimer** (son fichier
-  va à la corbeille, après confirmation). Si c'était l'habillage choisi, la cabine revient à Night
-  club.
+- Le menu d'un habillage du dossier offre **Afficher dans le Finder**, **Dupliquer** et
+  **Supprimer** (son fichier va à la corbeille, après confirmation). Si c'était l'habillage choisi,
+  la cabine revient à Night club. Les fichiers fournis sont des fichiers comme les autres : ils
+  peuvent être changés, dupliqués et supprimés.
+- **Restore the supplied skins** remet les fichiers fournis dans le dossier. Si des fichiers du
+  dossier diffèrent de ceux fournis, une confirmation d'abord : **Replace** réécrit tous les
+  fichiers fournis ; **Keep mine** ne restaure que les manquants.
 
 ## Exemples à lire
 
-Les trois habillages de l'application qui sont des fichiers sont dans [`Skins`](../Skins/) à la
-racine du dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin)
-et [`terminal.tmskin`](../Skins/terminal.tmskin). Chacun est complet — tous les champs sont
-écrits — et c'est le meilleur point de départ : copiez-en un dans votre dossier des habillages et
-modifiez-le.
+Les trois habillages fournis sous forme de fichiers sont dans [`Skins`](../Skins/) à la racine du
+dépôt : [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) et
+[`terminal.tmskin`](../Skins/terminal.tmskin). Chacun est complet — tous les champs sont écrits —
+et ils sont installés dans votre dossier : c'est le meilleur point de départ, dupliquez-en un et
+modifiez la copie.
 
 Deux habillages complets sont dans [`docs/examples`](examples) :
 

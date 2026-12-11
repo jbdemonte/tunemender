@@ -1741,7 +1741,6 @@
   "Import…": "Импортировать…",
   "Invalid skin %@": "Недопустимое оформление %@",
   "Left out: the folder holds more than %@ skins.": "Пропущены: в папке больше %@ оформлений.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "У вас пока нет собственных оформлений. Дублируйте одно из шести или импортируйте файл .tmskin.",
   "Open the folder of skins": "Открыть папку с оформлениями",
   "Out of range: %@ in %@ (%@ to %@).": "Вне диапазона: %@ в %@ (от %@ до %@).",
   "Replace “%@”?": "Заменить «%@»?",
@@ -1759,7 +1758,15 @@
   "Unknown row “%@” in layout.deck_order.": "Неизвестный ряд «%@» в layout.deck_order.",
   "Unknown value “%@” in %@.": "Неизвестное значение «%@» в %@.",
   "Unreadable colour “%@” in %@.": "Нечитаемый цвет «%@» в %@.",
-  "Your skins": "Ваши оформления",
-  "copy": "копия"
+  "copy": "копия",
+  "%@ files you changed will be replaced.": "Файлы, которые вы изменили, будут заменены (%@).",
+  "Keep mine": "Оставить мои",
+  "Restore the supplied skins": "Восстановить встроенные оформления",
+  "Restore the supplied visualizations": "Восстановить встроенные визуализации",
+  "The list of supplied files cannot be written: %@": "Не удалось записать список встроенных файлов: %@",
+  "The supplied file “%@” cannot be installed: %@": "Не удалось установить встроенный файл «%@»: %@",
+  "The supplied file “%@” cannot be read.": "Не удалось прочитать встроенный файл «%@».",
+  "These skins are based on one another: %@.": "Эти оформления основаны друг на друге: %@.",
+  "This name is reserved by the application.": "Это имя зарезервировано приложением."
  }
 }

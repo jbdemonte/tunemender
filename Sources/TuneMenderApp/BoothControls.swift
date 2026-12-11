@@ -52,7 +52,7 @@ struct BoothSkin: Identifiable, Equatable {
     var scheme: ColorScheme = .dark
 
     // How the controls are drawn and where the blocks of the booth sit. Their values here are the
-    // drawing of the built-in skins, so that those six do not change by a pixel.
+    // drawing of the skins supplied with the application, so that they do not change by a pixel.
     var buttonStyle: BoothButtonStyle = .raised
     /// The corner of the buttons; nil keeps the corner that follows `corner`, as it always did.
     var buttonCorner: CGFloat? = nil
@@ -84,22 +84,24 @@ struct BoothSkin: Identifiable, Equatable {
         guard let deckOrder else { return false }
         return deckOrder != BoothDeckRow.allCases
     }
-    /// Its name, in the language of the app.
+    /// Its name, in the language of the app. A supplied file keeps its translated name while the
+    /// name it was given at install is unchanged.
     var title: String {
-        switch id {
-        case "steel": return L("Brushed steel")
-        case "studio": return L("Walnut & brass")
-        case "neon": return L("Neon")
-        case "sorbet": return L("Sorbet")
-        case "terminal": return L("Terminal")
-        default: return id.hasPrefix("file:") ? name : L("Night club")
+        switch name {
+        case "Night club": return L("Night club")
+        case "Brushed steel": return L("Brushed steel")
+        case "Walnut & brass": return L("Walnut & brass")
+        case "Neon": return L("Neon")
+        case "Sorbet": return L("Sorbet")
+        case "Terminal": return L("Terminal")
+        default: return name
         }
     }
     /// The ground of a list set in a plate.
     var well: Color { scheme == .dark ? screen.opacity(0.55) : Color.black.opacity(0.06) }
 
     /// The skins drawn in code, in the order of the Look page. The three others — Neon, Sorbet and
-    /// Terminal — are files in `Skins/` at the root of the repository, shipped in the application.
+    /// Terminal — are files in `Skins/` at the root of the repository, installed in the user's folder.
     static let all: [BoothSkin] = [night, steel, studio]
     static func named(_ id: String) -> BoothSkin { all.first { $0.id == id } ?? night }
 

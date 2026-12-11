@@ -1679,7 +1679,6 @@
   "Import…": "Importer…",
   "Invalid skin %@": "Ugyldig skin %@",
   "Left out: the folder holds more than %@ skins.": "Udeladt: mappen indeholder mere end %@ skins.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Du har ingen egen skin endnu. Duplikér en af de seks, eller importer en .tmskin-fil.",
   "Open the folder of skins": "Åbn mappen med skins",
   "Out of range: %@ in %@ (%@ to %@).": "Uden for intervallet: %@ i %@ (%@ til %@).",
   "Replace “%@”?": "Erstat “%@”?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Ukendt række “%@” i layout.deck_order.",
   "Unknown value “%@” in %@.": "Ukendt værdi “%@” i %@.",
   "Unreadable colour “%@” in %@.": "Ulæselig farve “%@” i %@.",
-  "Your skins": "Dine skins",
-  "copy": "kopi"
+  "copy": "kopi",
+  "%@ files you changed will be replaced.": "Filer, du har ændret, bliver erstattet (%@).",
+  "Keep mine": "Behold mine",
+  "Restore the supplied skins": "Gendan de medfølgende skins",
+  "Restore the supplied visualizations": "Gendan de medfølgende visualiseringer",
+  "The list of supplied files cannot be written: %@": "Listen over medfølgende filer kan ikke skrives: %@",
+  "The supplied file “%@” cannot be installed: %@": "Den medfølgende fil “%@” kan ikke installeres: %@",
+  "The supplied file “%@” cannot be read.": "Den medfølgende fil “%@” kan ikke læses.",
+  "These skins are based on one another: %@.": "Disse skins er baseret på hinanden: %@.",
+  "This name is reserved by the application.": "Dette navn er reserveret af appen."
  }
 }

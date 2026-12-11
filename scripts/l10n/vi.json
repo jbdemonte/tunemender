@@ -1648,7 +1648,6 @@
   "Import…": "Nhập…",
   "Invalid skin %@": "Giao diện bàn không hợp lệ %@",
   "Left out: the folder holds more than %@ skins.": "Đã bỏ qua: thư mục có hơn %@ giao diện bàn.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Bạn chưa có giao diện bàn riêng. Hãy nhân đôi một trong sáu giao diện, hoặc nhập một tệp .tmskin.",
   "Open the folder of skins": "Mở thư mục giao diện bàn",
   "Out of range: %@ in %@ (%@ to %@).": "Ngoài phạm vi: %@ trong %@ (%@ đến %@).",
   "Replace “%@”?": "Thay thế “%@”?",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "Hàng “%@” không xác định trong layout.deck_order.",
   "Unknown value “%@” in %@.": "Giá trị “%@” không xác định trong %@.",
   "Unreadable colour “%@” in %@.": "Màu “%@” không đọc được trong %@.",
-  "Your skins": "Giao diện bàn của bạn",
-  "copy": "bản sao"
+  "copy": "bản sao",
+  "%@ files you changed will be replaced.": "Các tệp bạn đã thay đổi sẽ bị thay thế (%@).",
+  "Keep mine": "Giữ tệp của tôi",
+  "Restore the supplied skins": "Khôi phục các giao diện bàn có sẵn",
+  "Restore the supplied visualizations": "Khôi phục các hiệu ứng hình ảnh có sẵn",
+  "The list of supplied files cannot be written: %@": "Không thể ghi danh sách tệp có sẵn: %@",
+  "The supplied file “%@” cannot be installed: %@": "Không thể cài đặt tệp có sẵn “%@”: %@",
+  "The supplied file “%@” cannot be read.": "Không thể đọc tệp có sẵn “%@”.",
+  "These skins are based on one another: %@.": "Các giao diện bàn này dựa vào nhau: %@.",
+  "This name is reserved by the application.": "Tên này được ứng dụng giữ lại."
  }
 }

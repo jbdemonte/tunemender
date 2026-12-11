@@ -12,9 +12,16 @@ visualisation » et vous aurez quelque chose qui bouge à l'écran en dix minute
   d'en-tête et une fonction, `scene`, qui répond à une seule question : *de quelle couleur est ce
   point de l'image ?* La carte graphique pose cette question pour chaque point, soixante fois par
   seconde.
-- **Où le mettre.** Dans le dossier des visualisations. Ouvrez-le depuis
+- **Où le mettre.** Dans l'unique dossier des visualisations. Ouvrez-le depuis
   **Réglages › Visualisations › Ouvrir le dossier des visualisations**. C'est
-  `~/Library/Application Support/TuneMender/Visualizations`.
+  `~/Library/Application Support/TuneMender/Visualizations`. Les visualisations fournies avec
+  TuneMender y sont installées au premier lancement de l'application ; ce que contient ce dossier
+  est ce que les Réglages proposent, et rien n'est lu ailleurs.
+- **Les visualisations fournies sont des fichiers ordinaires.** Elles peuvent être changées,
+  dupliquées et supprimées comme les autres. **Restore the supplied visualizations** dans les
+  Réglages les remet en place : si certaines diffèrent du contenu fourni, une confirmation
+  d'abord, **Replace** écrase celles que vous avez changées et **Keep mine** ne restaure que les
+  manquantes.
 - **Les visualisations qu'on vous a données.** Déposez les fichiers `.tmviz`, ou un `.zip` qui en
   contient, sur la fenêtre de TuneMender. Chacune joue avec la musique avant tout ajout : décochez
   celles dont vous ne voulez pas (les flèches au coin d'une image la montrent en grand, une visualisation à la fois), puis **Ajouter** copie les autres dans le dossier. Une visualisation qui porte le nom d'une
@@ -26,8 +33,8 @@ visualisation » et vous aurez quelque chose qui bouge à l'écran en dix minute
   nom de son fichier. Dans le choix des visualisations, le **?** qui apparaît sur une visualisation
   sous le pointeur ouvre sa fiche : qui l'a faite, sa version, sa date, sa licence, ce qu'elle
   embarque, et des boutons pour enregistrer une copie de son fichier, l'afficher dans le Finder
-  ou, pour une visualisation à vous, la supprimer (son fichier part à la corbeille). Le menu d'une visualisation
-  dans les Réglages fait de même. Celle que la
+  ou, pour une visualisation du dossier, la supprimer (son fichier part à la corbeille). Le menu
+  d'une visualisation dans les Réglages fait de même. Celle que la
   carte graphique refuse est montrée avec son erreur et laissée de côté. Un dépôt apporte au
   plus 96 Mo de visualisations : ce qui dépasse est laissé de côté, et c'est dit.
 - **Comment il apparaît.** Dès que le fichier est dans le dossier, il apparaît dans les Réglages
@@ -165,11 +172,12 @@ L'en-tête est la suite de lignes `//` en haut du fichier, avant la première li
 | `// license: …` | non | Les conditions de partage, en quelques mots : `CC BY 4.0`, `MIT`, `Tous droits réservés`. |
 | `// feedback: true` | non | Donne à la visualisation l'image qu'elle a dessinée juste avant, par `previous`. |
 
-Le nom du fichier est l'identité de la visualisation, pas le nom affiché : deux fichiers nommés
-`bars.tmviz` sont la même visualisation, quoi que disent leurs lignes `// name:`, et le second remplace
-le premier. Un fichier à vous qui porte le nom d'une visualisation fournie la remplace : prenez donc vos
-propres noms, ou passez par **Dupliquer pour modifier** dans les Réglages pour partir d'une
-visualisation fournie sous un nouveau nom.
+Le nom du fichier est l'identité de la visualisation, pas le nom affiché : `bars.tmviz` est la
+visualisation `bars`, quoi que dise sa ligne `// name:`. Il n'y a qu'un dossier, donc deux fichiers
+ne peuvent pas porter le même nom : en ajouter un sous le nom d'une visualisation en place la
+remplace. Un fichier fourni que vous laissez intact est marqué **Supplied** ; dès que vous le
+changez, il est à vous et marqué **Added**. Vous pouvez aussi passer par **Dupliquer pour
+modifier** dans les Réglages pour partir de n'importe quelle visualisation sous un nouveau nom.
 
 Après l'en-tête vient le code. Il doit contenir cette fonction, exactement :
 
@@ -598,9 +606,9 @@ iVBORw0KGgoAAAANSUhEUgAA…        (le fichier image, en Base64, sur autant de l
 
 - `plate` est son nom : lettres, chiffres et `_`, 32 au plus, chaque nom une seule fois par fichier.
 - Le contenu est le fichier image tel quel — PNG, JPEG, WebP ou HEIC — en Base64.
-- Inutile de l'écrire à la main : dans **Réglages › Visualisations**, le menu **…** d'une de vos
-  visualisations propose **Ajouter une image…**, qui écrit le bloc (et réduit l'image si elle dépasse
-  les limites), et **Retirer l'image**.
+- Inutile de l'écrire à la main : dans **Réglages › Visualisations**, le menu **…** de n'importe
+  quelle visualisation du dossier propose **Ajouter une image…**, qui écrit le bloc (et réduit
+  l'image si elle dépasse les limites), et **Retirer l'image**.
 - Le code lit les images par numéro, dans l'ordre du fichier : `image(s, 0, uv)` est la première.
   Chacune a aussi une constante à son nom, ici `IMG_plate` : `image(s, IMG_plate, uv)` continue
   de marcher quand vous changez leur ordre.
@@ -680,5 +688,6 @@ une visualisation d'aujourd'hui, est ce pour quoi `// tmviz 2` existe : un TuneM
 
 Quatre visualisations écrites pour être lues, chaque ligne expliquée, sont dans
 [`docs/examples`](examples) : `hello.tmviz`, `bars.tmviz`, `feedback.tmviz` et `picture.tmviz` (les commentaires
-y sont en anglais). Les cent quarante et une visualisations fournies sont dans [`Visualizations`](../Visualizations) ;
-les plus courtes pour commencer sont `waterfall.tmviz`, `bars.tmviz` et `scope.tmviz`.
+y sont en anglais). Les cent quarante et une visualisations fournies viennent de [`Visualizations`](../Visualizations)
+à la racine du dépôt, et sont installées dans votre dossier ; les plus courtes pour commencer sont
+`waterfall.tmviz`, `bars.tmviz` et `scope.tmviz`.

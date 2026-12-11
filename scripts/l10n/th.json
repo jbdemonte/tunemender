@@ -1648,7 +1648,6 @@
   "Import…": "นำเข้า…",
   "Invalid skin %@": "สกินไม่ถูกต้อง %@",
   "Left out: the folder holds more than %@ skins.": "ข้ามไว้: โฟลเดอร์มีสกินมากกว่า %@ สกิน",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "คุณยังไม่มีสกินของตัวเอง ทำสำเนาสกินหนึ่งในหกแบบ หรือนำเข้าไฟล์ .tmskin",
   "Open the folder of skins": "เปิดโฟลเดอร์สกิน",
   "Out of range: %@ in %@ (%@ to %@).": "เกินช่วง: %@ ใน %@ (%@ ถึง %@)",
   "Replace “%@”?": "แทนที่ “%@” หรือไม่",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "ไม่รู้จักแถว “%@” ใน layout.deck_order",
   "Unknown value “%@” in %@.": "ไม่รู้จักค่า “%@” ใน %@",
   "Unreadable colour “%@” in %@.": "อ่านสี “%@” ใน %@ ไม่ได้",
-  "Your skins": "สกินของคุณ",
-  "copy": "สำเนา"
+  "copy": "สำเนา",
+  "%@ files you changed will be replaced.": "ไฟล์ที่คุณแก้ไขจะถูกแทนที่ (%@)",
+  "Keep mine": "เก็บของฉันไว้",
+  "Restore the supplied skins": "คืนค่าสกินที่มีมาให้",
+  "Restore the supplied visualizations": "คืนค่าภาพประกอบเสียงที่มีมาให้",
+  "The list of supplied files cannot be written: %@": "ไม่สามารถเขียนรายการไฟล์ที่มีมาให้ได้: %@",
+  "The supplied file “%@” cannot be installed: %@": "ไม่สามารถติดตั้งไฟล์ที่มีมาให้ “%@” ได้: %@",
+  "The supplied file “%@” cannot be read.": "ไม่สามารถอ่านไฟล์ที่มีมาให้ “%@” ได้",
+  "These skins are based on one another: %@.": "สกินเหล่านี้อ้างอิงกันเอง: %@",
+  "This name is reserved by the application.": "ชื่อนี้ถูกสงวนไว้โดยแอป"
  }
 }

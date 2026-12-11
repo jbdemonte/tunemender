@@ -1679,7 +1679,6 @@
   "Import…": "Εισαγωγή…",
   "Invalid skin %@": "Μη έγκυρο skin %@",
   "Left out: the folder holds more than %@ skins.": "Παραλείφθηκαν: ο φάκελος περιέχει περισσότερα από %@ skin.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Δεν έχετε ακόμα δικό σας skin. Δημιουργήστε αντίγραφο ενός από τα έξι ή εισαγάγετε ένα αρχείο .tmskin.",
   "Open the folder of skins": "Άνοιγμα του φακέλου των skin",
   "Out of range: %@ in %@ (%@ to %@).": "Εκτός ορίων: %@ στο %@ (από %@ έως %@).",
   "Replace “%@”?": "Αντικατάσταση του «%@»;",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Άγνωστη γραμμή «%@» στο layout.deck_order.",
   "Unknown value “%@” in %@.": "Άγνωστη τιμή «%@» στο %@.",
   "Unreadable colour “%@” in %@.": "Δυσανάγνωστο χρώμα «%@» στο %@.",
-  "Your skins": "Τα skin σας",
-  "copy": "αντίγραφο"
+  "copy": "αντίγραφο",
+  "%@ files you changed will be replaced.": "Τα αρχεία που τροποποιήσατε θα αντικατασταθούν (%@).",
+  "Keep mine": "Διατήρηση των δικών μου",
+  "Restore the supplied skins": "Επαναφορά των παρεχόμενων skin",
+  "Restore the supplied visualizations": "Επαναφορά των παρεχόμενων οπτικοποιήσεων",
+  "The list of supplied files cannot be written: %@": "Δεν είναι δυνατή η εγγραφή της λίστας των παρεχόμενων αρχείων: %@",
+  "The supplied file “%@” cannot be installed: %@": "Δεν είναι δυνατή η εγκατάσταση του παρεχόμενου αρχείου «%@»: %@",
+  "The supplied file “%@” cannot be read.": "Δεν είναι δυνατή η ανάγνωση του παρεχόμενου αρχείου «%@».",
+  "These skins are based on one another: %@.": "Αυτά τα skin βασίζονται το ένα στο άλλο: %@.",
+  "This name is reserved by the application.": "Αυτό το όνομα είναι δεσμευμένο από την εφαρμογή."
  }
 }

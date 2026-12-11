@@ -1648,7 +1648,6 @@
   "Import…": "导入…",
   "Invalid skin %@": "无效的皮肤 %@",
   "Left out: the folder holds more than %@ skins.": "已忽略：文件夹中的皮肤超过 %@ 个。",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "还没有您自己的皮肤。请复制六个皮肤之一，或导入 .tmskin 文件。",
   "Open the folder of skins": "打开皮肤文件夹",
   "Out of range: %@ in %@ (%@ to %@).": "超出范围：%@（在%@中，范围 %@ 至 %@）。",
   "Replace “%@”?": "要替换“%@”吗？",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "layout.deck_order 中有未知的行“%@”。",
   "Unknown value “%@” in %@.": "%@ 中有未知的值“%@”。",
   "Unreadable colour “%@” in %@.": "%@ 中有无法读取的颜色“%@”。",
-  "Your skins": "您的皮肤",
-  "copy": "副本"
+  "copy": "副本",
+  "%@ files you changed will be replaced.": "您更改过的文件将被替换（%@）。",
+  "Keep mine": "保留我的",
+  "Restore the supplied skins": "恢复自带皮肤",
+  "Restore the supplied visualizations": "恢复自带可视化",
+  "The list of supplied files cannot be written: %@": "无法写入自带文件列表：%@",
+  "The supplied file “%@” cannot be installed: %@": "无法安装自带文件“%@”：%@",
+  "The supplied file “%@” cannot be read.": "无法读取自带文件“%@”。",
+  "These skins are based on one another: %@.": "这些皮肤互相依赖：%@。",
+  "This name is reserved by the application.": "此名称已被应用程序保留。"
  }
 }

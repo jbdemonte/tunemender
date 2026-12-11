@@ -1679,7 +1679,6 @@
   "Import…": "Importer…",
   "Invalid skin %@": "Habillage invalide %@",
   "Left out: the folder holds more than %@ skins.": "Ignorés : le dossier contient plus de %@ habillages.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Aucun habillage à vous pour l'instant. Dupliquez l'un des six, ou importez un fichier .tmskin.",
   "Open the folder of skins": "Ouvrir le dossier des habillages",
   "Out of range: %@ in %@ (%@ to %@).": "Hors limites : %@ dans %@ (de %@ à %@).",
   "Replace “%@”?": "Remplacer « %@ » ?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Rangée « %@ » inconnue dans layout.deck_order.",
   "Unknown value “%@” in %@.": "Valeur « %@ » inconnue dans %@.",
   "Unreadable colour “%@” in %@.": "Couleur « %@ » illisible dans %@.",
-  "Your skins": "Vos habillages",
-  "copy": "copie"
+  "copy": "copie",
+  "%@ files you changed will be replaced.": "Fichiers que vous avez modifiés et qui seront remplacés : %@.",
+  "Keep mine": "Garder les miens",
+  "Restore the supplied skins": "Rétablir les habillages fournis",
+  "Restore the supplied visualizations": "Rétablir les visualisations fournies",
+  "The list of supplied files cannot be written: %@": "La liste des fichiers fournis ne peut pas être écrite : %@",
+  "The supplied file “%@” cannot be installed: %@": "Le fichier fourni « %@ » ne peut pas être installé : %@",
+  "The supplied file “%@” cannot be read.": "Le fichier fourni « %@ » ne peut pas être lu.",
+  "These skins are based on one another: %@.": "Ces habillages sont basés les uns sur les autres : %@.",
+  "This name is reserved by the application.": "Ce nom est réservé par l’application."
  }
 }

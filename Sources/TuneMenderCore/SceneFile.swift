@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 
 /// A visualisation: one text file, a header of comments then a drawing program run by the graphics card.
-/// The scenes shipped with the app and those a user adds are made the same way.
+/// The supplied scenes and those a user adds are made the same way, and live in the same folder.
 public struct SceneFile: Equatable, Sendable, Identifiable {
     /// The version of the format this app reads: the number after "tmviz" on the first line.
     public static let version = 1
@@ -44,7 +44,9 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     public let feedback: Bool
     public let source: String
     public let url: URL
-    public let builtIn: Bool
+    /// True for a supplied file the user never touched: its name is in the ledger and its content
+    /// still holds the recorded hash. Everything else in the folder was added or changed by the user.
+    public let supplied: Bool
 
     public struct Failure: Error, Equatable, Sendable {
         public let url: URL
@@ -53,7 +55,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
     }
 
     /// Reads the header. The program itself is checked later, when the graphics card compiles it.
-    public static func parse(_ text: String, url: URL, builtIn: Bool) throws -> SceneFile {
+    public static func parse(_ text: String, url: URL, supplied: Bool) throws -> SceneFile {
         let lines = text.components(separatedBy: .newlines)
         var fields: [String: String] = [:]
         var announced: String?
@@ -86,7 +88,7 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         let parts = try detach(text, url: url)
         var scene = SceneFile(id: url.deletingPathExtension().lastPathComponent, name: name, author: fields["author"] ?? "",
                               summary: fields["about"] ?? "", feedback: ["true", "yes", "1"].contains((fields["feedback"] ?? "").lowercased()),
-                              source: text, url: url, builtIn: builtIn)
+                              source: text, url: url, supplied: supplied)
         scene.version = fields["version"] ?? ""
         scene.date = fields["date"] ?? ""
         scene.homepage = fields["url"] ?? fields["homepage"] ?? fields["website"] ?? ""
@@ -96,31 +98,44 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         return scene
     }
 
-    /// The scenes of `shipped` then of `added`, by name. A file added under the name of a shipped one replaces it.
-    public static func load(shipped: URL?, added: URL?) -> (scenes: [SceneFile], failures: [Failure]) {
-        var byID: [String: SceneFile] = [:]
+    /// Reads every scene of one folder, in the order of their names. A file is `supplied` when its
+    /// name is in the ledger and its content still holds the recorded hash. When the folder holds
+    /// no readable `bars`, the bundled one is read too, so that there is always a scene to draw.
+    public static func load(in folder: URL, ledger: URL? = nil,
+                            fallback: URL? = nil) -> (scenes: [SceneFile], failures: [Failure]) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let recorded = ledger.map { SuppliedFiles.recorded(in: $0) } ?? [:]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        var scenes: [SceneFile] = []
         var failures: [Failure] = []
-        for (folder, builtIn) in [(shipped, true), (added, false)] {
-            guard let folder else { continue }
-            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-            for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-            where url.pathExtension.lowercased() == fileExtension && !url.lastPathComponent.hasPrefix(".") {
-                if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > heaviestFile {
-                    failures.append(Failure(url: url, message: L("The file is too large (at most 12 MB).")))
-                    continue
-                }
-                guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
-                    failures.append(Failure(url: url, message: L("The file cannot be read as text.")))
-                    continue
-                }
-                do { let scene = try parse(text, url: url, builtIn: builtIn); byID[scene.id] = scene }
-                catch let failure as Failure {
-                    failures.append(failure)
-                    // A broken file does not hide the shipped scene it meant to replace.
-                } catch {}
+        for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+        where url.pathExtension.lowercased() == fileExtension && !url.lastPathComponent.hasPrefix(".") {
+            if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > heaviestFile {
+                failures.append(Failure(url: url, message: L("The file is too large (at most 12 MB).")))
+                continue
+            }
+            guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else {
+                failures.append(Failure(url: url, message: L("The file cannot be read as text.")))
+                continue
+            }
+            let supplied = recorded[url.lastPathComponent] == SuppliedFiles.hash(of: data)
+            do { scenes.append(try parse(text, url: url, supplied: supplied)) }
+            catch let failure as Failure { failures.append(failure) }
+            catch { failures.append(Failure(url: url, message: error.localizedDescription)) }
+        }
+        // The safety net stays in the bundle: a folder without a readable bars still draws one.
+        if !scenes.contains(where: { $0.id == "bars" }), let fallback,
+           FileManager.default.fileExists(atPath: fallback.path) {
+            if let data = try? Data(contentsOf: fallback), let text = String(data: data, encoding: .utf8) {
+                let supplied = recorded[fallback.lastPathComponent] == SuppliedFiles.hash(of: data)
+                do { scenes.append(try parse(text, url: fallback, supplied: supplied)) }
+                catch let failure as Failure { failures.append(failure) }
+                catch { failures.append(Failure(url: fallback, message: error.localizedDescription)) }
+            } else {
+                failures.append(Failure(url: fallback, message: L("The file cannot be read as text.")))
             }
         }
-        let scenes = byID.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        scenes.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return (scenes, failures)
     }
 

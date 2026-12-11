@@ -11,13 +11,19 @@ you will have something moving on the screen in ten minutes.
 - **What it is.** A text file whose name ends in `.tmviz`. It holds a few lines of header and
   one function, `scene`, that answers a single question: *what colour is this point of the
   picture?* The graphics card asks that question for every point, sixty times a second.
-- **Where it goes.** In the folder of visualizations. Open it from
+- **Where it goes.** In the one folder of visualizations. Open it from
   **Settings › Visualizations › Open the folder of visualizations**. It is
-  `~/Library/Application Support/TuneMender/Visualizations`.
+  `~/Library/Application Support/TuneMender/Visualizations`. The visualizations supplied with
+  TuneMender are installed there the first time the application runs; what is in that folder is
+  what Settings offers, and nothing is read from anywhere else.
+- **The supplied ones are ordinary files.** They can be changed, duplicated and deleted like any
+  other. **Restore the supplied visualizations** in Settings puts them back: if some differ from
+  the supplied content, one confirmation first, **Replace** overwrites the ones you changed and
+  **Keep mine** restores only the missing ones.
 - **Visualizations someone gave you.** Drop the `.tmviz` files, or a `.zip` that holds some, on the
   window of TuneMender. Each one plays with the music before anything is added: untick those you
   do not want (the arrows at the corner of a picture show it in large, one visualization at a time), then **Add** copies the others into the folder. A visualization that bears the name of one you
-  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another visualization: `Bars.tmviz` takes the place of `bars.tmviz`. Nor does what a browser adds to a second download: `bars (1).tmviz` is `bars.tmviz`, newer. A dropped visualization that says the same name by the same author as one you have takes its place too, whatever its file is called. In the choice of visualizations, the **?** that shows on a visualization under the pointer opens its card: who made it, its version, its date, its license, what it carries, and buttons to save a copy of its file, to show it in the Finder, or, for a visualization of yours, to delete it (its file goes to the Trash). The menu of a visualization in Settings does the same. One that the graphics card refuses
+  already have takes its place, unless you change its name there: it is then added beside it, in a file called after the new name. Capitals do not make another visualization: `Bars.tmviz` takes the place of `bars.tmviz`. Nor does what a browser adds to a second download: `bars (1).tmviz` is `bars.tmviz`, newer. A dropped visualization that says the same name by the same author as one you have takes its place too, whatever its file is called. In the choice of visualizations, the **?** that shows on a visualization under the pointer opens its card: who made it, its version, its date, its license, what it carries, and buttons to save a copy of its file, to show it in the Finder, or, for a visualization in the folder, to delete it (its file goes to the Trash). The menu of a visualization in Settings does the same. One that the graphics card refuses
   is shown with its error and left out. One drop brings at most 96 MB of visualizations: what is
   beyond is left out, and said so.
 - **How it shows up.** As soon as the file is in the folder it appears in Settings and in the
@@ -154,10 +160,12 @@ The header is the run of `//` lines at the top of the file, before the first lin
 | `// license: …` | no | The terms you share it under, in a few words: `CC BY 4.0`, `MIT`, `All rights reserved`. |
 | `// feedback: true` | no | Gives the visualization the picture it drew the frame before, through `previous`. |
 
-The name of the file is the identity of the visualization, not the name shown: two files named
-`bars.tmviz` are the same visualization, whatever their `// name:` lines say, and the second replaces
-the first. A file of yours named like a supplied visualization replaces it, so use your own names, or use
-**Duplicate to modify** in Settings to start from a supplied visualization under a new name.
+The name of the file is the identity of the visualization, not the name shown: `bars.tmviz` is the
+visualization `bars`, whatever its `// name:` line says. There is one folder, so two files cannot
+bear the same name: adding one under the name of a visualization in place replaces it. A supplied
+file you leave untouched is marked **Supplied**; once you change it, it is yours and is marked
+**Added**. You can also use **Duplicate to modify** in Settings to start from any visualization
+under a new name.
 
 After the header comes the code. It must contain this function, exactly:
 
@@ -577,9 +585,9 @@ iVBORw0KGgoAAAANSUhEUgAA…        (the image file, in Base64, on as many lines 
 
 - `plate` is its name: letters, figures and `_`, 32 at most, each name once in a file.
 - The body is the image file as it is — PNG, JPEG, WebP or HEIC — in Base64.
-- You need not write it by hand: in **Settings › Visualizations**, the **…** menu of a visualization of
-  yours has **Add an image…**, which writes the block (and makes the picture smaller if it is
-  beyond the limits), and **Remove the image**.
+- You need not write it by hand: in **Settings › Visualizations**, the **…** menu of any
+  visualization in the folder has **Add an image…**, which writes the block (and makes the picture
+  smaller if it is beyond the limits), and **Remove the image**.
 - The code reads pictures by number, in the order of the file: `image(s, 0, uv)` is the first.
   Each also has a constant of its name, `IMG_plate` here, so that `image(s, IMG_plate, uv)`
   keeps working when you change their order.
@@ -652,5 +660,6 @@ with a clear message.
 
 Four visualizations written to be read, each line explained, are in
 [`docs/examples`](examples): `hello.tmviz`, `bars.tmviz`, `feedback.tmviz` and `picture.tmviz`. The hundred and forty-one
-supplied visualizations are in [`Visualizations`](../Visualizations); the shortest ones to start with
-are `waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.
+supplied visualizations come from [`Visualizations`](../Visualizations) at the root of the
+repository, and are installed into your folder; the shortest ones to start with are
+`waterfall.tmviz`, `bars.tmviz` and `scope.tmviz`.

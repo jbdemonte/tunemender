@@ -411,8 +411,23 @@ final class Visual: ObservableObject {
     static let outlineSlices = 600
     static let fallback = "bars"
 
-    static var shippedFolder: URL? { Bundle.main.resourceURL?.appendingPathComponent("Visualizations", isDirectory: true) }
+    /// The visualizations supplied with the application: in the Resources of the bundle; or, run
+    /// from the repository with `swift run`, in its `Visualizations/` folder. Only the source of
+    /// the install: the application never lists this folder.
+    static var shippedFolder: URL? {
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("Visualizations", isDirectory: true),
+           FileManager.default.fileExists(atPath: bundled.path) { return bundled }
+        let near = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+            .appendingPathComponent("Visualizations", isDirectory: true)
+        if FileManager.default.fileExists(atPath: near.path) { return near }
+        return Bundle.main.resourceURL?.appendingPathComponent("Visualizations", isDirectory: true)
+    }
+    /// The one folder the application reads, and writes what the user adds.
     static var addedFolder: URL { LibraryIndex.supportDirectory.appendingPathComponent("Visualizations", isDirectory: true) }
+    /// What the application last installed in the folder, by file name.
+    static var ledger: URL { LibraryIndex.supportDirectory.appendingPathComponent("supplied-visualizations.json") }
+    /// The bundled scene read when the folder holds no readable bars.
+    static var fallbackScene: URL? { shippedFolder?.appendingPathComponent(fallback + "." + SceneFile.fileExtension) }
 
     init() {
         let defaults = UserDefaults.standard
@@ -432,7 +447,41 @@ final class Visual: ObservableObject {
         let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("TuneMender/decoded", isDirectory: true)
         try? FileManager.default.removeItem(at: oldDecoded)
+        // Before the first list is built: what the application supplies is in the folder.
+        Self.installSupplied()
         reload()
+    }
+
+    /// Installs the supplied visualizations into the folder, once, before the first list is built.
+    /// About a few megabytes on a first launch: a single pass over the folder, then never again
+    /// unless a supplied file is newer.
+    private static func installSupplied() {
+        guard let source = shippedFolder else { return }
+        let outcome = SuppliedFiles.install(from: source, into: addedFolder, ledger: ledger,
+                                            fileExtension: SceneFile.fileExtension)
+        for failure in outcome.failures { NSLog("TuneMender: %@", failure.message) }
+    }
+
+    /// The supplied files whose copy in the folder the user changed.
+    static func changedSupplied() -> [String] {
+        guard let source = shippedFolder else { return [] }
+        return SuppliedFiles.changed(from: source, in: addedFolder, fileExtension: SceneFile.fileExtension)
+    }
+
+    /// Puts the supplied visualizations back. `replacingChanged` writes over the files the user
+    /// changed; without it, only the missing ones come back.
+    func restoreSupplied(replacingChanged: Bool) {
+        guard let source = Self.shippedFolder else { return }
+        let outcome = SuppliedFiles.restore(from: source, into: Self.addedFolder, ledger: Self.ledger,
+                                            fileExtension: SceneFile.fileExtension,
+                                            replacingChanged: replacingChanged)
+        for failure in outcome.failures { NSLog("TuneMender: %@", failure.message) }
+        reload()
+    }
+
+    /// Only a file of the folder may be changed or removed: the bundled bars stays whole.
+    func isEditable(_ scene: SceneFile) -> Bool {
+        scene.url.deletingLastPathComponent().standardizedFileURL.path == Self.addedFolder.standardizedFileURL.path
     }
 
     // MARK: The scenes
@@ -446,19 +495,18 @@ final class Visual: ObservableObject {
         return scenes.first { $0.id == wanted } ?? offered.first { $0.id == Visual.fallback } ?? offered.first
     }
 
-    /// Reads the two folders again when a file of them changed.
+    /// Reads the one folder again when a file of it changed. The bundled bars is read only when
+    /// the folder holds no readable one.
     func reload() {
-        let folders = [Visual.shippedFolder, Visual.addedFolder].compactMap { $0 }
-        let mark = folders.flatMap { folder -> [String] in
-            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? []
-            return files.filter { $0.pathExtension.lowercased() == SceneFile.fileExtension }.map { url in
-                let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-                return "\(url.path)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(values?.fileSize ?? 0)"
-            }
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: Visual.addedFolder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])) ?? []
+        let mark = files.filter { $0.pathExtension.lowercased() == SceneFile.fileExtension }.map { url in
+            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+            return "\(url.path)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(values?.fileSize ?? 0)"
         }.sorted().joined(separator: "\n")
         guard mark != signature || scenes.isEmpty else { return }
         signature = mark
-        let found = SceneFile.load(shipped: Visual.shippedFolder, added: Visual.addedFolder)
+        let found = SceneFile.load(in: Visual.addedFolder, ledger: Visual.ledger, fallback: Visual.fallbackScene)
         scenes = found.scenes
         failures = found.failures
         refused = refused.filter { id, _ in found.scenes.contains { $0.id == id } }
@@ -789,9 +837,9 @@ final class Visual: ObservableObject {
         NSWorkspace.shared.open(addedFolder)
     }
 
-    /// Asks for an image file and puts it into a scene of the user, after its code.
+    /// Asks for an image file and puts it into a scene of the folder, after its code.
     func addImage(to scene: SceneFile) {
-        guard !scene.builtIn, scene.images.count < SceneFile.mostImages else { return }
+        guard isEditable(scene), scene.images.count < SceneFile.mostImages else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
@@ -807,7 +855,7 @@ final class Visual: ObservableObject {
     }
 
     func removeImage(_ name: String, from scene: SceneFile) {
-        guard !scene.builtIn else { return }
+        guard isEditable(scene) else { return }
         write(SceneFile.removing(image: name, from: scene.source), to: scene)
     }
 
@@ -820,10 +868,10 @@ final class Visual: ObservableObject {
         catch { say(error.localizedDescription, seconds: 5) }
     }
 
-    /// Takes a scene of the user away: its file goes to the Trash, from where it can be put back. A supplied
-    /// scene it stood for comes back in its place.
+    /// Takes a scene of the folder away: its file goes to the Trash, from where it can be put back.
+    /// Restore brings a supplied one back; the bundled bars is never deleted.
     func delete(_ scene: SceneFile) {
-        guard !scene.builtIn else { return }
+        guard isEditable(scene) else { return }
         do {
             try FileManager.default.trashItem(at: scene.url, resultingItemURL: nil)
             hidden.remove(scene.id)

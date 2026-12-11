@@ -1,10 +1,11 @@
 # Writing a skin for the mixing booth
 
-A skin is one small text file. TuneMender ships with six of them — Night club, Brushed steel,
-Walnut & brass, Neon, Sorbet and Terminal — and the ones you write are made exactly the same
-way: nothing here is reserved to the application. Three of them, Neon, Sorbet and Terminal, are
-files in [`Skins`](../Skins/) at the root of the repository: complete, readable, and the best
-starting point for your own.
+A skin you write is one small text file. TuneMender ships with six of them — Night club, Brushed steel,
+Walnut & brass, Neon, Sorbet and Terminal. The first three are drawn in code and cannot be
+changed. The other three are files in [`Skins`](../Skins/) at the root of the repository,
+installed into your folder the first time the application runs: complete, readable, and the best
+starting point for your own. Everything in that folder is what the Look page offers; there is no
+other place to look.
 
 A skin changes what the booth looks like. It never changes what it does: the sound, the gestures,
 the keys and the MIDI controller are the same under every skin.
@@ -13,13 +14,13 @@ the keys and the MIDI controller are the same under every skin.
 
 - **What it is.** A text file whose name ends in `.tmskin`, holding JSON: a few values, no code.
   Every field is optional except `name`. A field that is absent keeps the value of the skin named
-  by `based_on` (one of the six built in; Night club when it is absent). Three lines are enough to
-  change two colours.
+  by `based_on` (Night club, Brushed steel, Walnut & brass, or any readable file of your folder;
+  Night club when it is absent). Three lines are enough to change two colours.
 - **Where it goes.** In the folder of the skins. Open it from
   **Settings of the booth › Look › Open the folder of skins**. It is
   `~/Library/Application Support/TuneMender/Skins`.
-- **How it shows up.** As soon as its file is in the folder, the skin appears under **Your skins**
-  in **Settings of the booth › Look**. Choose it; the booth changes at once. Save the file again
+- **How it shows up.** As soon as its file is in the folder, the skin appears in the list of
+  **Settings of the booth › Look**. Choose it; the booth changes at once. Save the file again
   and the booth changes again: keep the booth on one side and your editor on the other.
 - **What it can do.** Choose colours and type, draw the buttons, knobs, faders and platters in
   another style, make the controls a little larger or smaller, and move the blocks of the booth:
@@ -48,7 +49,7 @@ unreadable, and the Look page then shows it greyed with the reason.
 }
 ```
 
-3. Save. In **Look**, **Your skins** now shows **Mine**. Choose it: deck A is orange, deck B is
+3. Save. In **Look**, the list now shows **Mine**. Choose it: deck A is orange, deck B is
    blue, and everything else still looks like Night club.
 4. Change `"#FF7A18"` to `"#B8FF3C"` and save again. The booth follows at the next read of the
    folder — within a couple of seconds — without reopening anything.
@@ -140,7 +141,7 @@ the booth and in the guide's drawings: a button is a button everywhere.
 
 | Field | Value | Effect |
 |---|---|---|
-| `button_style` | `"raised"` (default), `"flat"`, `"outlined"`, `"glass"` | `raised` is the drawing of the six built-in skins: a face, a gradient when lit, a shadow. `flat` is a plain fill with no relief. `outlined` keeps the ground transparent and draws the border in the button's colour. `glass` is a translucent flat fill. |
+| `button_style` | `"raised"` (default), `"flat"`, `"outlined"`, `"glass"` | `raised` is the drawing of the skins supplied with the application: a face, a gradient when lit, a shadow. `flat` is a plain fill with no relief. `outlined` keeps the ground transparent and draws the border in the button's colour. `glass` is a translucent flat fill. |
 | `button_corner` | number, 0 to 16 | The rounding of the buttons, in the units of the booth. Absent, it follows `corner` as the built-in skins do. |
 | `knob_style` | `"dial"` (default), `"flat"`, `"ring"` | `dial` is the gradient knob of the built-in skins. `flat` is a plain disc with its mark. `ring` puts the value as a ring around a plain centre. |
 | `fader_style` | `"cap"` (default), `"bar"` | `cap` is a cap on a slot. `bar` is a full bar that fills from the end the value grows from. |
@@ -282,8 +283,8 @@ the rule of version 056.
 
 ## When a skin does not work
 
-A file that cannot be read stays in **Your skins**, greyed, with its error under its name. It
-cannot be chosen, and the booth keeps the skin that was chosen before it.
+A file that cannot be read stays in the list, greyed, with its error under its name. It cannot be
+chosen, and the booth keeps the skin that was chosen before it.
 
 The error names the field and what was wrong with it:
 
@@ -293,7 +294,7 @@ The error names the field and what was wrong with it:
 | A gradient needs two colours in backdrop. | One colour, or three. | Give exactly two: top, then bottom. |
 | Out of range: 40 in corner (0 to 28). | A number beyond its limits. | Bring it inside the range. |
 | Unknown value "wheel" in knob_style. | A word that is not one of the allowed values. | Use one of the values in the tables above. |
-| Unknown base skin "plaid" in based_on. | The base is not one of the six built-in skins. | Use `night`, `steel`, `studio`, `neon`, `sorbet` or `terminal`. |
+| Unknown base skin "plaid" in based_on. | The base is not drawn in code and no readable file of the folder has that name. | Use `night`, `steel`, `studio`, or the file name of another skin in the folder. |
 | The skin has no name: the "name" field is missing or empty. | No name, or an empty one. | Give it a name. |
 | The file is not valid JSON: … | A missing comma, a quote of the wrong kind, a trailing comma. | Correct the JSON. |
 | The file is too large (at most 256 KB). | The file is heavier than a skin may be. | Remove what is not needed; a skin has no pictures. |
@@ -302,23 +303,34 @@ Once the file is saved, the list and the booth update by themselves.
 
 ## Naming, choosing, removing
 
-- The name of the file is the identity of the skin: `mine.tmskin` is kept as `file:mine`. Two
-  files of the same name are the same skin; changing the `name` field changes what is shown, not
+- The name of the file is the identity of the skin: `mine.tmskin` is the skin `mine`. Two files
+  cannot bear the same name in one folder; changing the `name` field changes what is shown, not
   the identity.
+- A file named `night.tmskin`, `steel.tmskin` or `studio.tmskin` is shown with the error **This
+  name is reserved by the application.** Those three are drawn in code and cannot be replaced.
+- A skin may be based on another file of the folder, as long as the chain reaches one drawn in
+  code: a missing base, a file based on itself, or a cycle between files cannot be read, and the
+  error names the files.
 - If the chosen file disappears, the booth returns to Night club without a blocking message. Put
   the file back and choose it again when you want it.
 - **Duplicate this skin…** writes a complete `<name> copy.tmskin` and chooses it.
 - **Import…** copies a `.tmskin` into the folder. A file of the same name is replaced after
   confirmation. A `.tmskin` dropped on the window of TuneMender is imported the same way.
-- The menu of a skin of the folder offers **Show in the Finder** and **Delete** (its file goes to
-  the Trash, after confirmation). If it was the chosen skin, the booth returns to Night club.
+- The menu of a skin of the folder offers **Show in the Finder**, **Duplicate** and **Delete**
+  (its file goes to the Trash, after confirmation). If it was the chosen skin, the booth returns
+  to Night club. Supplied files are ordinary files too: they can be changed, duplicated and
+  deleted.
+- **Restore the supplied skins** copies the supplied files back into the folder. If some files of
+  the folder differ from the supplied content, one confirmation first: **Replace** writes every
+  supplied file back; **Keep mine** restores only the missing ones.
 
 ## Examples to read
 
-The three skins of the application that are files are in [`Skins`](../Skins/) at the root of the
-repository: [`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) and
+The three skins supplied as files are in [`Skins`](../Skins/) at the root of the repository:
+[`neon.tmskin`](../Skins/neon.tmskin), [`sorbet.tmskin`](../Skins/sorbet.tmskin) and
 [`terminal.tmskin`](../Skins/terminal.tmskin). Each is complete — every field is written — and
-they are the best starting point: copy one into your folder of skins and change it.
+they are installed into your folder, so they are the best starting point: duplicate one and
+change the copy.
 
 Two complete skins are in [`docs/examples`](examples):
 

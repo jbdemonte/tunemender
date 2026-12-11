@@ -1710,7 +1710,6 @@
   "Import…": "Importă…",
   "Invalid skin %@": "Skin nevalid %@",
   "Left out: the folder holds more than %@ skins.": "Omise: folderul conține mai mult de %@ skin-uri.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Încă nu aveți niciun skin propriu. Duplicați unul dintre cele șase sau importați un fișier .tmskin.",
   "Open the folder of skins": "Deschide folderul cu skin-uri",
   "Out of range: %@ in %@ (%@ to %@).": "În afara intervalului: %@ în %@ (de la %@ la %@).",
   "Replace “%@”?": "Înlocuiți „%@”?",
@@ -1728,7 +1727,15 @@
   "Unknown row “%@” in layout.deck_order.": "Rând necunoscut „%@” în layout.deck_order.",
   "Unknown value “%@” in %@.": "Valoare necunoscută „%@” în %@.",
   "Unreadable colour “%@” in %@.": "Culoare ilizibilă „%@” în %@.",
-  "Your skins": "Skin-urile dvs.",
-  "copy": "copie"
+  "copy": "copie",
+  "%@ files you changed will be replaced.": "Fișierele modificate de dvs. vor fi înlocuite (%@).",
+  "Keep mine": "Păstrează-le pe ale mele",
+  "Restore the supplied skins": "Restabilește skin-urile furnizate",
+  "Restore the supplied visualizations": "Restabilește vizualizările furnizate",
+  "The list of supplied files cannot be written: %@": "Lista fișierelor furnizate nu poate fi scrisă: %@",
+  "The supplied file “%@” cannot be installed: %@": "Fișierul furnizat „%@” nu poate fi instalat: %@",
+  "The supplied file “%@” cannot be read.": "Fișierul furnizat „%@” nu poate fi citit.",
+  "These skins are based on one another: %@.": "Aceste skin-uri se bazează unele pe altele: %@.",
+  "This name is reserved by the application.": "Acest nume este rezervat de aplicație."
  }
 }

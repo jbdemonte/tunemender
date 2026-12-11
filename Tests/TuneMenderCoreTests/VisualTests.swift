@@ -124,21 +124,21 @@ final class SceneFileTests: XCTestCase {
     private let body = "float4 scene(Scene s, float2 uv) { return float4(uv, 0.0, 1.0); }\n"
 
     func testHeaderIsRead() throws {
-        let scene = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// about: A test.\n// feedback: true\n\n" + body, url: here, builtIn: false)
+        let scene = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// about: A test.\n// feedback: true\n\n" + body, url: here, supplied: false)
         XCTAssertEqual(scene.id, "one")
         XCTAssertEqual(scene.name, "Mine")
         XCTAssertEqual(scene.author, "Me")
         XCTAssertEqual(scene.summary, "A test.")
         XCTAssertTrue(scene.feedback)
-        XCTAssertFalse(scene.builtIn)
-        let plain = try SceneFile.parse("// tmviz 1\n// name: Plain\n" + body, url: here, builtIn: true)
+        XCTAssertFalse(scene.supplied)
+        let plain = try SceneFile.parse("// tmviz 1\n// name: Plain\n" + body, url: here, supplied: true)
         XCTAssertFalse(plain.feedback)
         XCTAssertEqual(plain.author, "")
     }
 
     func testBadHeadersAreRefusedWithAMessage() {
         func message(_ text: String) -> String? {
-            do { _ = try SceneFile.parse(text, url: here, builtIn: false); return nil }
+            do { _ = try SceneFile.parse(text, url: here, supplied: false); return nil }
             catch { return (error as? SceneFile.Failure)?.message }
         }
         XCTAssertEqual(message("// name: Mine\n" + body), L("The first line must be “// tmviz %@”.", "1"))
@@ -148,29 +148,64 @@ final class SceneFileTests: XCTestCase {
         XCTAssertEqual(message("// tmviz 1\n// name: Mine\nfloat4 other() { return float4(0.0); }"), L("The function “float4 scene(Scene s, float2 uv)” is missing."))
     }
 
-    func testAddedReplacesShippedAndBrokenFilesAreSetAside() throws {
-        let shipped = scratch.folder("shipped"), added = scratch.folder("added")
-        try ("// tmviz 1\n// name: Bars\n" + body).write(to: shipped.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
-        try ("// tmviz 1\n// name: Stars\n" + body).write(to: shipped.appendingPathComponent("stars.tmviz"), atomically: true, encoding: .utf8)
-        try ("// tmviz 1\n// name: My bars\n" + body).write(to: added.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
-        try "nothing".write(to: added.appendingPathComponent("broken.tmviz"), atomically: true, encoding: .utf8)
-        try Data([0xFF, 0xFE, 0x00, 0xD8]).write(to: added.appendingPathComponent("binary.tmviz"))
-        try "not a scene".write(to: added.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+    func testOneFolderIsReadAndBrokenFilesAreSetAside() throws {
+        let folder = scratch.folder("scenes")
+        try ("// tmviz 1\n// name: Bars\n" + body).write(to: folder.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        try ("// tmviz 1\n// name: Stars\n" + body).write(to: folder.appendingPathComponent("stars.tmviz"), atomically: true, encoding: .utf8)
+        try "nothing".write(to: folder.appendingPathComponent("broken.tmviz"), atomically: true, encoding: .utf8)
+        try Data([0xFF, 0xFE, 0x00, 0xD8]).write(to: folder.appendingPathComponent("binary.tmviz"))
+        try "not a scene".write(to: folder.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
 
-        let result = SceneFile.load(shipped: shipped, added: added)
-        XCTAssertEqual(result.scenes.map(\.name), ["My bars", "Stars"])
-        XCTAssertEqual(result.scenes.map(\.builtIn), [false, true])
+        let result = SceneFile.load(in: folder)
+        XCTAssertEqual(result.scenes.map(\.name), ["Bars", "Stars"])
+        XCTAssertEqual(result.scenes.map(\.supplied), [false, false])
         XCTAssertEqual(Set(result.failures.map(\.url.lastPathComponent)), ["broken.tmviz", "binary.tmviz"])
-        XCTAssertEqual(SceneFile.load(shipped: nil, added: scratch.folder("empty")).scenes, [])
+        XCTAssertEqual(SceneFile.load(in: scratch.folder("empty")).scenes, [])
     }
 
-    func testABrokenReplacementLeavesTheShippedScene() throws {
-        let shipped = scratch.folder("shipped2"), added = scratch.folder("added2")
-        try ("// tmviz 1\n// name: Bars\n" + body).write(to: shipped.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
-        try "broken".write(to: added.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
-        let result = SceneFile.load(shipped: shipped, added: added)
-        XCTAssertEqual(result.scenes.map(\.name), ["Bars"])
-        XCTAssertEqual(result.failures.count, 1)
+    /// Supplied means: the name is in the ledger and the content still holds its hash.
+    func testSuppliedIsTheNameInTheLedgerAndAnUntouchedContent() throws {
+        let folder = scratch.folder("supplied"), ledger = scratch.url.appendingPathComponent("ledger.json")
+        let bars = "// tmviz 1\n// name: Bars\n" + body
+        let stars = "// tmviz 1\n// name: Stars\n" + body
+        try bars.write(to: folder.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        try stars.write(to: folder.appendingPathComponent("stars.tmviz"), atomically: true, encoding: .utf8)
+        let hashes = ["bars.tmviz": SuppliedFiles.hash(of: Data(bars.utf8))]
+        try JSONEncoder().encode(hashes).write(to: ledger)
+
+        let result = SceneFile.load(in: folder, ledger: ledger)
+        XCTAssertEqual(result.scenes.map(\.id), ["bars", "stars"])
+        XCTAssertEqual(result.scenes.first { $0.id == "bars" }?.supplied, true)
+        XCTAssertEqual(result.scenes.first { $0.id == "stars" }?.supplied, false)
+
+        // A supplied file the user changed shows as added.
+        try (bars + "\n// changed\n").write(to: folder.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        let changed = SceneFile.load(in: folder, ledger: ledger)
+        XCTAssertEqual(changed.scenes.first { $0.id == "bars" }?.supplied, false)
+        XCTAssertEqual(changed.scenes.first { $0.id == "stars" }?.supplied, false)
+    }
+
+    /// The safety net: a folder without a readable bars still draws the bundled one.
+    func testTheBundledBarsIsReadWhenTheFolderHasNone() throws {
+        let folder = scratch.folder("empty scenes"), bundled = scratch.folder("bundled")
+        let bars = "// tmviz 1\n// name: Bars from the bundle\n" + body
+        try bars.write(to: bundled.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        let fallback = bundled.appendingPathComponent("bars.tmviz")
+
+        let found = SceneFile.load(in: folder, fallback: fallback)
+        XCTAssertEqual(found.scenes.map(\.id), ["bars"])
+        XCTAssertEqual(found.scenes.first?.name, "Bars from the bundle")
+
+        // A readable bars in the folder wins; the bundle is not read.
+        try ("// tmviz 1\n// name: Mine\n" + body).write(to: folder.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        let mine = SceneFile.load(in: folder, fallback: fallback)
+        XCTAssertEqual(mine.scenes.map(\.name), ["Mine"])
+
+        // A broken one is set aside, and the bundle still plays.
+        try "broken".write(to: folder.appendingPathComponent("bars.tmviz"), atomically: true, encoding: .utf8)
+        let broken = SceneFile.load(in: folder, fallback: fallback)
+        XCTAssertEqual(broken.scenes.map(\.name), ["Bars from the bundle"])
+        XCTAssertEqual(broken.failures.map(\.url.lastPathComponent), ["bars.tmviz"])
     }
 
     /// Compiles a scene the way the app does; nil when it compiles, else the compiler's words.
@@ -184,7 +219,7 @@ final class SceneFileTests: XCTestCase {
 
     func testTheShippedScenesCompile() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
-        let result = SceneFile.load(shipped: SceneFileTests.shipped, added: nil)
+        let result = SceneFile.load(in: SceneFileTests.shipped)
         XCTAssertEqual(result.failures, [])
         XCTAssertEqual(result.scenes.count, 141)
         for scene in result.scenes {
@@ -195,7 +230,7 @@ final class SceneFileTests: XCTestCase {
     func testErrorsCarryTheLinesOfTheScene() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
         let text = "// tmviz 1\n// name: Wrong\n\nfloat4 scene(Scene s, float2 uv) {\n    return nothing;\n}\n"
-        let scene = try SceneFile.parse(text, url: here, builtIn: false)
+        let scene = try SceneFile.parse(text, url: here, supplied: false)
         let message = try XCTUnwrap(SceneFileTests.compile(scene, on: device))
         XCTAssertTrue(message.contains(":5:"), message)
     }
@@ -230,7 +265,7 @@ final class SceneDocTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(blocks.count, 10, guide)
             for (index, block) in blocks.enumerated() {
                 let url = URL(fileURLWithPath: "/tmp/\(guide)-\(index).tmviz")
-                let scene = try SceneFile.parse(block, url: url, builtIn: false)
+                let scene = try SceneFile.parse(block, url: url, supplied: false)
                 XCTAssertNil(SceneFileTests.compile(scene, on: device), "\(guide), example \(index + 1): \(scene.name)")
                 XCTAssertEqual(scene.feedback, block.contains("previous("), "\(guide), example \(index + 1): feedback and previous go together")
             }
@@ -287,7 +322,7 @@ final class SceneDocTests: XCTestCase {
 
     func testTheExamplesToReadCompile() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("no Metal device") }
-        let result = SceneFile.load(shipped: SceneDocTests.docs.appendingPathComponent("examples"), added: nil)
+        let result = SceneFile.load(in: SceneDocTests.docs.appendingPathComponent("examples"))
         XCTAssertEqual(result.failures, [])
         XCTAssertEqual(Set(result.scenes.map(\.id)), ["hello", "bars", "feedback", "picture"])
         XCTAssertEqual(result.scenes.count, 4)
@@ -333,7 +368,7 @@ final class SceneRenderTests: XCTestCase {
         let folder = ProcessInfo.processInfo.environment["TUNEMENDER_RENDER"].map { URL(fileURLWithPath: $0) }
         let blank = texture(.rgba8Unorm, 1, 1)
 
-        let shipped = SceneFile.load(shipped: SceneFileTests.root.appendingPathComponent("Visualizations"), added: nil).scenes
+        let shipped = SceneFile.load(in: SceneFileTests.root.appendingPathComponent("Visualizations")).scenes
         for scene in shipped {
             var spent: [Double] = []
             let library = try device.makeLibrary(source: scene.metalSource, options: nil)
@@ -490,7 +525,7 @@ final class SceneRenderTests: XCTestCase {
         let header = "// tmviz 1\n// name: Carried\n"
         func scene(_ body: String) throws -> SceneFile {
             let text = SceneFile.attaching(second, named: "wide", to: SceneFile.attaching(first, named: "four", to: header + body))
-            return try SceneFile.parse(text, url: URL(fileURLWithPath: "/x/carried.tmviz"), builtIn: false)
+            return try SceneFile.parse(text, url: URL(fileURLWithPath: "/x/carried.tmviz"), supplied: false)
         }
         // The picture comes out as it went in: its top at the top, its left on the left, its hole a hole.
         let seen = try drawn(try scene("float4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"), width: 2, height: 2)
@@ -511,7 +546,7 @@ final class SceneRenderTests: XCTestCase {
         // around what is cut out. And a point half there keeps its full colour.
         let edge = SceneRenderTests.png([[255, 0, 0, 255], [0, 0, 0, 0]], width: 2), faint = SceneRenderTests.png([[128, 0, 0, 128]], width: 1)
         let cut = SceneFile.attaching(faint, named: "faint", to: SceneFile.attaching(edge, named: "edge", to: header + "float4 scene(Scene s, float2 uv) { return uv.x < 0.5 ? image(s, 0, float2(0.5, 0.5)) : image(s, 1, float2(0.5, 0.5)); }\n"))
-        let border = try drawn(try SceneFile.parse(cut, url: URL(fileURLWithPath: "/x/cut.tmviz"), builtIn: false), width: 2, height: 1)
+        let border = try drawn(try SceneFile.parse(cut, url: URL(fileURLWithPath: "/x/cut.tmviz"), supplied: false), width: 2, height: 1)
         for (point, wanted) in [[1, 0, 0, 0.5], [1, 0, 0, 0.5]].enumerated() {
             for channel in 0..<4 { XCTAssertEqual(border[point][channel], Float(wanted[channel]), accuracy: 0.02, "point \(point), channel \(channel)") }
         }
@@ -527,7 +562,7 @@ final class SceneRenderTests: XCTestCase {
         let whole = try drawn(try scene("float4 scene(Scene s, float2 uv) { float a = imageAspect(s, IMG_wide); float h = min(1.0, s.aspect / a); return image(s, IMG_wide, centered(s, uv) / (2.0 * h * float2(a, 1.0)) + 0.5); }\n"), width: 4, height: 4)
         XCTAssertEqual(whole.map { $0[3] }, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0])
         let half = SceneRenderTests.png([[128, 128, 128, 128]], width: 1)
-        let veil = try SceneFile.parse(SceneFile.attaching(half, named: "veil", to: header + "float4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"), url: URL(fileURLWithPath: "/x/v.tmviz"), builtIn: false)
+        let veil = try SceneFile.parse(SceneFile.attaching(half, named: "veil", to: header + "float4 scene(Scene s, float2 uv) { return image(s, 0, uv); }\n"), url: URL(fileURLWithPath: "/x/v.tmviz"), supplied: false)
         // Colour and opacity come apart: a white veil half there is white, and half opaque.
         let through = try drawn(veil, width: 1, height: 1)[0]
         XCTAssertEqual(through[0], 1, accuracy: 0.02)
@@ -601,11 +636,11 @@ final class SceneImportTests: XCTestCase {
         let again = SceneImport.gather([try write(good, "dropped (1).tmviz")]).candidates[0]
         XCTAssertEqual(again.stem, "dropped")
         // It takes the place of the file of its name, capitals aside; or of the scene that says the same
-        // name by the same author, one of the user before a supplied one.
-        func scene(_ file: String, _ name: String, _ author: String, builtIn: Bool = false) throws -> SceneFile {
-            try SceneFile.parse("// tmviz 1\n// name: \(name)\n// author: \(author)\nfloat4 scene(Scene s, float2 uv) { return float4(0.0); }\n", url: URL(fileURLWithPath: "/x/\(file).tmviz"), builtIn: builtIn)
+        // name by the same author, one added or changed by the user before a supplied one.
+        func scene(_ file: String, _ name: String, _ author: String, supplied: Bool = false) throws -> SceneFile {
+            try SceneFile.parse("// tmviz 1\n// name: \(name)\n// author: \(author)\nfloat4 scene(Scene s, float2 uv) { return float4(0.0); }\n", url: URL(fileURLWithPath: "/x/\(file).tmviz"), supplied: supplied)
         }
-        let supplied = try scene("first", "Dropped", "Someone", builtIn: true), mine = try scene("second", "dropped ", "someone")
+        let supplied = try scene("first", "Dropped", "Someone", supplied: true), mine = try scene("second", "dropped ", "someone")
         let other = try scene("third", "Dropped", "Someone else"), named = try scene("Dropped", "Else", "Else")
         XCTAssertEqual(SceneImport.place(of: again, among: [supplied, mine, other, named])?.id, "Dropped")
         XCTAssertEqual(SceneImport.place(of: again, among: [supplied, mine, other])?.id, "second")
@@ -649,15 +684,15 @@ final class SceneImportTests: XCTestCase {
     func testTheHeaderSaysTheEditionOfAScene() throws {
         let here = URL(fileURLWithPath: "/x/mine.tmviz")
         let body = "float4 scene(Scene s, float2 uv) { return float4(0.0); }\n"
-        let full = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// version: 1.2\n// date: 2026-12-07\n// url: https://example.org/mine\n// licence: CC BY 4.0\n" + body, url: here, builtIn: false)
+        let full = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// version: 1.2\n// date: 2026-12-07\n// url: https://example.org/mine\n// licence: CC BY 4.0\n" + body, url: here, supplied: false)
         XCTAssertEqual([full.version, full.date, full.homepage, full.license], ["1.2", "2026-12-07", "https://example.org/mine", "CC BY 4.0"])
         XCTAssertEqual(full.credit, "Me · v1.2 · 2026-12-07")
         XCTAssertEqual(full.link?.host, "example.org")
-        let bare = try SceneFile.parse("// tmviz 1\n// name: Mine\n// version: beta\n// url: file:///etc/passwd\n" + body, url: here, builtIn: false)
+        let bare = try SceneFile.parse("// tmviz 1\n// name: Mine\n// version: beta\n// url: file:///etc/passwd\n" + body, url: here, supplied: false)
         XCTAssertEqual(bare.credit, "beta")
         XCTAssertNil(bare.link)
-        XCTAssertNil(try SceneFile.parse("// tmviz 1\n// name: Mine\n// url: javascript:alert(1)\n" + body, url: here, builtIn: false).link)
-        XCTAssertEqual(try SceneFile.parse("// tmviz 1\n// name: Mine\n" + body, url: here, builtIn: false).credit, "")
+        XCTAssertNil(try SceneFile.parse("// tmviz 1\n// name: Mine\n// url: javascript:alert(1)\n" + body, url: here, supplied: false).link)
+        XCTAssertEqual(try SceneFile.parse("// tmviz 1\n// name: Mine\n" + body, url: here, supplied: false).credit, "")
     }
 
     func testPicturesFollowTheCodeOfAScene() throws {
@@ -666,12 +701,12 @@ final class SceneImportTests: XCTestCase {
         let dot = SceneRenderTests.png([[255, 0, 0, 255]], width: 1)
         let wide = SceneRenderTests.png(Array(repeating: [0, 0, 0, 255], count: 6), width: 3)
         // None: the code is the whole text.
-        let bare = try SceneFile.parse(code, url: here, builtIn: false)
+        let bare = try SceneFile.parse(code, url: here, supplied: false)
         XCTAssertEqual(bare.code, code)
         XCTAssertEqual(bare.images, [])
         // Two, in their order, with their sizes; the code handed to the compiler stops before them, line for line.
         let two = SceneFile.attaching(wide, named: "wide", to: SceneFile.attaching(dot, named: "dot", to: code))
-        let scene = try SceneFile.parse(two, url: here, builtIn: false)
+        let scene = try SceneFile.parse(two, url: here, supplied: false)
         XCTAssertEqual(scene.images.map(\.name), ["dot", "wide"])
         XCTAssertEqual(scene.images.map(\.data), [dot, wide])
         XCTAssertEqual([scene.images[1].width, scene.images[1].height], [3, 2])
@@ -680,18 +715,18 @@ final class SceneImportTests: XCTestCase {
         XCTAssertFalse(scene.metalSource.contains(dot.base64EncodedString().prefix(40)))
         XCTAssertEqual(scene.source, two)
         // A picture of the same name takes the place of the first; one is taken away and the other stays.
-        let again = try SceneFile.parse(SceneFile.attaching(wide, named: "dot", to: two), url: here, builtIn: false)
+        let again = try SceneFile.parse(SceneFile.attaching(wide, named: "dot", to: two), url: here, supplied: false)
         XCTAssertEqual(again.images.map(\.name), ["wide", "dot"])
         XCTAssertEqual(again.images.map(\.data), [wide, wide])
-        let less = try SceneFile.parse(SceneFile.removing(image: "dot", from: two), url: here, builtIn: false)
+        let less = try SceneFile.parse(SceneFile.removing(image: "dot", from: two), url: here, supplied: false)
         XCTAssertEqual(less.images.map(\.name), ["wide"])
-        XCTAssertEqual(try SceneFile.parse(SceneFile.removing(image: "wide", from: SceneFile.removing(image: "dot", from: two)), url: here, builtIn: false).images, [])
+        XCTAssertEqual(try SceneFile.parse(SceneFile.removing(image: "wide", from: SceneFile.removing(image: "dot", from: two)), url: here, supplied: false).images, [])
         // A block of a kind made for a later version is passed over.
-        let later = try SceneFile.parse(code + "\n/* tmviz font title\nAAAA\n*/\n" + SceneFile.blockOpening + "image dot\n" + dot.base64EncodedString() + "\n*/\n", url: here, builtIn: false)
+        let later = try SceneFile.parse(code + "\n/* tmviz font title\nAAAA\n*/\n" + SceneFile.blockOpening + "image dot\n" + dot.base64EncodedString() + "\n*/\n", url: here, supplied: false)
         XCTAssertEqual(later.images.map(\.name), ["dot"])
         // What is refused, and why.
         func refusal(_ text: String) -> String? {
-            do { _ = try SceneFile.parse(text, url: here, builtIn: false); return nil } catch { return (error as? SceneFile.Failure)?.message }
+            do { _ = try SceneFile.parse(text, url: here, supplied: false); return nil } catch { return (error as? SceneFile.Failure)?.message }
         }
         func block(_ name: String, _ data: Data) -> String { SceneFile.blockOpening + "image " + name + "\n" + data.base64EncodedString() + "\n*/\n" }
         XCTAssertEqual(refusal(code + block("a", dot) + block("a", dot)), L("Two images are named “%@”.", "a"))
@@ -716,7 +751,7 @@ final class SceneImportTests: XCTestCase {
         XCTAssertFalse(SceneFile.turned(large))
         XCTAssertEqual(refusal(code + block("a", turned as Data)), L("The image “%@” is turned by a tag in its file: save it again upright.", "a"))
         // The constants follow the names when the order of the pictures changes.
-        let swapped = try SceneFile.parse(code + block("wide", dot) + block("dot", dot), url: URL(fileURLWithPath: "/x/s.tmviz"), builtIn: false)
+        let swapped = try SceneFile.parse(code + block("wide", dot) + block("dot", dot), url: URL(fileURLWithPath: "/x/s.tmviz"), supplied: false)
         XCTAssertTrue(swapped.metalSource.contains("constant int IMG_wide = 0;\nconstant int IMG_dot = 1;\n"))
         // Pictures are known to the code by their names too.
         XCTAssertTrue(scene.metalSource.contains("constant int IMG_dot = 0;\nconstant int IMG_wide = 1;\n#line 1\n"))
@@ -732,11 +767,11 @@ final class SceneImportTests: XCTestCase {
         XCTAssertEqual(SceneImport.stem(for: "Racing 1995", else: "x", taken: ["racing-1995", "racing-1995-2"]), "racing-1995-3")
         XCTAssertEqual(SceneImport.stem(for: "夜", else: "night", taken: ["night"]), "night-2")
         let renamed = SceneImport.named(good + "// name: not this one\n", "Mine")
-        XCTAssertEqual(try SceneFile.parse(renamed, url: URL(fileURLWithPath: "/a.tmviz"), builtIn: false).name, "Mine")
+        XCTAssertEqual(try SceneFile.parse(renamed, url: URL(fileURLWithPath: "/a.tmviz"), supplied: false).name, "Mine")
         XCTAssertTrue(renamed.hasSuffix("// name: not this one\n"))
         // What a scene carries goes with it under its new name.
         let carrying = SceneFile.attaching(SceneRenderTests.png([[255, 0, 0, 255]], width: 1), named: "dot", to: good)
-        XCTAssertEqual(try SceneFile.parse(SceneImport.named(carrying, "Mine"), url: URL(fileURLWithPath: "/a.tmviz"), builtIn: false).images.map(\.name), ["dot"])
+        XCTAssertEqual(try SceneFile.parse(SceneImport.named(carrying, "Mine"), url: URL(fileURLWithPath: "/a.tmviz"), supplied: false).images.map(\.name), ["dot"])
         XCTAssertEqual(renamed.components(separatedBy: "\n").count, (good + "// name: not this one\n").components(separatedBy: "\n").count)
     }
 

@@ -1741,7 +1741,6 @@
   "Import…": "Importovat…",
   "Invalid skin %@": "Neplatný motiv %@",
   "Left out: the folder holds more than %@ skins.": "Vynecháno: složka obsahuje více než %@ motivů.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Zatím nemáte žádný vlastní motiv. Duplikujte jeden ze šesti, nebo importujte soubor .tmskin.",
   "Open the folder of skins": "Otevřít složku s motivy",
   "Out of range: %@ in %@ (%@ to %@).": "Mimo rozsah: %@ v %@ (%@ až %@).",
   "Replace “%@”?": "Nahradit „%@„?",
@@ -1759,7 +1758,15 @@
   "Unknown row “%@” in layout.deck_order.": "Neznámý řádek „%@„ v layout.deck_order.",
   "Unknown value “%@” in %@.": "Neznámá hodnota „%@„ v %@.",
   "Unreadable colour “%@” in %@.": "Nečitelná barva „%@„ v %@.",
-  "Your skins": "Vaše motivy",
-  "copy": "kopie"
+  "copy": "kopie",
+  "%@ files you changed will be replaced.": "Soubory, které jste změnili, budou nahrazeny (%@).",
+  "Keep mine": "Ponechat moje",
+  "Restore the supplied skins": "Obnovit dodané motivy",
+  "Restore the supplied visualizations": "Obnovit dodané vizualizace",
+  "The list of supplied files cannot be written: %@": "Seznam dodaných souborů nelze zapsat: %@",
+  "The supplied file “%@” cannot be installed: %@": "Dodaný soubor „%@“ nelze nainstalovat: %@",
+  "The supplied file “%@” cannot be read.": "Dodaný soubor „%@“ nelze přečíst.",
+  "These skins are based on one another: %@.": "Tyto motivy vycházejí jeden z druhého: %@.",
+  "This name is reserved by the application.": "Tento název je vyhrazen aplikací."
  }
 }

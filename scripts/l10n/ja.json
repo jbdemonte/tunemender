@@ -1648,7 +1648,6 @@
   "Import…": "読み込む…",
   "Invalid skin %@": "無効なスキン %@",
   "Left out: the folder holds more than %@ skins.": "除外しました：フォルダに%@個を超えるスキンがあります。",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "自分のスキンはまだありません。6つのうち1つを複製するか、.tmskinファイルを読み込んでください。",
   "Open the folder of skins": "スキンのフォルダを開く",
   "Out of range: %@ in %@ (%@ to %@).": "範囲外：%@（%@内、%@～%@）。",
   "Replace “%@”?": "「%@」を置き換えますか?",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "layout.deck_orderに未知の行「%@」があります。",
   "Unknown value “%@” in %@.": "%@に未知の値「%@」があります。",
   "Unreadable colour “%@” in %@.": "%@に読み取れない色「%@」があります。",
-  "Your skins": "あなたのスキン",
-  "copy": "コピー"
+  "copy": "コピー",
+  "%@ files you changed will be replaced.": "変更したファイルは置き換えられます(%@)。",
+  "Keep mine": "自分のものを残す",
+  "Restore the supplied skins": "付属のスキンを復元",
+  "Restore the supplied visualizations": "付属のビジュアライザを復元",
+  "The list of supplied files cannot be written: %@": "付属ファイルの一覧を書き込めません: %@",
+  "The supplied file “%@” cannot be installed: %@": "付属ファイル「%@」をインストールできません: %@",
+  "The supplied file “%@” cannot be read.": "付属ファイル「%@」を読み込めません。",
+  "These skins are based on one another: %@.": "これらのスキンは互いに依存しています: %@。",
+  "This name is reserved by the application.": "この名前はアプリケーションによって予約されています。"
  }
 }

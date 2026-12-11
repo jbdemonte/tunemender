@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import TuneMenderCore
 
 /// The shape of the track as its progress bar: what was played in the colour of the app, the rest dimmed.
@@ -557,6 +558,7 @@ struct VisualSettings: View {
             Section {
                 HStack {
                     Button { Visual.openFolder() } label: { Label(L("Open the folder of visualizations"), systemImage: "folder") }
+                    Button { restoreVisualizations() } label: { Label(L("Restore the supplied visualizations"), systemImage: "arrow.counterclockwise") }
                     Button { Visual.openGuide() } label: { Label(L("Write a visualization"), systemImage: "book") }
                     Spacer()
                 }
@@ -566,6 +568,27 @@ struct VisualSettings: View {
         }
         .onAppear { visual.watch(true) }
         .onDisappear { visual.watch(false) }
+    }
+
+    /// Puts the supplied visualizations back. When some files of the folder differ from them, one
+    /// confirmation first; "Keep mine" restores only the missing ones.
+    private func restoreVisualizations() {
+        let changed = Visual.changedSupplied()
+        guard !changed.isEmpty else {
+            visual.restoreSupplied(replacingChanged: true)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = L("Restore the supplied visualizations")
+        alert.informativeText = L("%@ files you changed will be replaced.", "\(changed.count)")
+        alert.addButton(withTitle: L("Replace"))
+        alert.addButton(withTitle: L("Keep mine"))
+        alert.addButton(withTitle: L("Cancel"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: visual.restoreSupplied(replacingChanged: true)
+        case .alertSecondButtonReturn: visual.restoreSupplied(replacingChanged: false)
+        default: return
+        }
     }
 }
 
@@ -581,9 +604,9 @@ private struct SceneRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(scene.name).fontWeight(.medium)
-                        Text(scene.builtIn ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
+                        Text(scene.supplied ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
+                            .background((scene.supplied ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
                     }
                     if !scene.summary.isEmpty { Text(scene.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
                     SceneCredit(scene: scene)
@@ -593,7 +616,7 @@ private struct SceneRow: View {
                     Button(L("Show the file")) { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) }
                     Button(L("Duplicate to modify")) { visual.duplicate(scene) }
                     Button(L("Save a copy…")) { visual.saveCopy(of: scene) }
-                    if !scene.builtIn {
+                    if visual.isEditable(scene) {
                         Divider()
                         Button(L("Add an image…")) { visual.addImage(to: scene) }.disabled(scene.images.count >= SceneFile.mostImages)
                         ForEach(scene.images, id: \.name) { picture in
@@ -719,9 +742,9 @@ struct SceneCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(scene.name).font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
-                    Text(scene.builtIn ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
+                    Text(scene.supplied ? L("Supplied") : L("Added")).font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background((scene.builtIn ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
+                        .background((scene.supplied ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
                     Spacer(minLength: 0)
                 }
                 if !scene.summary.isEmpty { Text(scene.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -754,7 +777,7 @@ struct SceneCard: View {
                 Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down").fixedSize() }
                 Button { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) } label: { Label(L("Show the file"), systemImage: "folder").fixedSize() }
                 Spacer(minLength: 0)
-                if !scene.builtIn {
+                if visual.isEditable(scene) {
                     Button(role: .destructive) { deleting = true } label: { Label(L("Delete"), systemImage: "trash").fixedSize() }
                 }
             }

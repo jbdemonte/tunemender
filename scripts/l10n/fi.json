@@ -1679,7 +1679,6 @@
   "Import…": "Tuo…",
   "Invalid skin %@": "Virheellinen skin %@",
   "Left out: the folder holds more than %@ skins.": "Jätetty pois: kansiossa on yli %@ skiniä.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Sinulla ei ole vielä omaa skiniä. Monista yksi kuudesta tai tuo .tmskin-tiedosto.",
   "Open the folder of skins": "Avaa skinien kansio",
   "Out of range: %@ in %@ (%@ to %@).": "Alueen ulkopuolella: %@ kohdassa %@ (%@–%@).",
   "Replace “%@”?": "Korvataanko ”%@”?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Tuntematon rivi ”%@” kohdassa layout.deck_order.",
   "Unknown value “%@” in %@.": "Tuntematon arvo ”%@” kohdassa %@.",
   "Unreadable colour “%@” in %@.": "Lukukelvoton väri ”%@” kohdassa %@.",
-  "Your skins": "Skinisi",
-  "copy": "kopio"
+  "copy": "kopio",
+  "%@ files you changed will be replaced.": "Muokkaamasi tiedostot korvataan (%@).",
+  "Keep mine": "Säilytä omani",
+  "Restore the supplied skins": "Palauta mukana tulevat skinit",
+  "Restore the supplied visualizations": "Palauta mukana tulevat visualisoinnit",
+  "The list of supplied files cannot be written: %@": "Mukana tulevien tiedostojen luetteloa ei voi kirjoittaa: %@",
+  "The supplied file “%@” cannot be installed: %@": "Mukana tulevaa tiedostoa ”%@” ei voi asentaa: %@",
+  "The supplied file “%@” cannot be read.": "Mukana tulevaa tiedostoa ”%@” ei voi lukea.",
+  "These skins are based on one another: %@.": "Nämä skinit perustuvat toisiinsa: %@.",
+  "This name is reserved by the application.": "Sovellus on varannut tämän nimen."
  }
 }

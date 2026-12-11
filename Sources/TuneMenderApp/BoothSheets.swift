@@ -1065,52 +1065,36 @@ struct BoothSettings: View {
             VStack(alignment: .leading, spacing: 8) {
                 BoothPageTitle(title: L("Look"), lead: L("What the booth looks like, and how much it explains."))
                 Text(L("Skin")).font(.system(size: 13.5, weight: .bold, design: skin.design))
-                let builtIn = skins.skins
-                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                    ForEach(0..<((builtIn.count + 2) / 3), id: \.self) { row in
-                        GridRow {
-                            ForEach(builtIn[(row * 3)..<min(builtIn.count, row * 3 + 3)]) { item in
-                                SkinTile(skin: item, chosen: booth.skinID == item.id) { booth.skinID = item.id }
-                            }
+                let chosen = SkinFile.chosenID(booth.skinID)
+                // One list: the three drawn in code, then every file of the folder by name.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], spacing: 8) {
+                    ForEach(BoothSkin.all) { item in
+                        SkinTile(skin: item, chosen: chosen == item.id) { booth.skinID = item.id }
+                    }
+                    ForEach(skins.items) { item in
+                        if let file = item.skin {
+                            SkinTile(skin: file, chosen: chosen == item.id) { booth.skinID = item.id }
+                                .contextMenu {
+                                    Button(L("Show in the Finder")) { skins.showInFinder(item) }
+                                    Button(L("Duplicate")) {
+                                        if let id = skins.duplicate(file) { booth.skinID = id }
+                                    }
+                                    Button(L("Delete")) {
+                                        if skins.delete(item), chosen == item.id { booth.skinID = BoothSkin.night.id }
+                                    }
+                                }
+                        } else {
+                            SkinErrorTile(item: item)
+                                .contextMenu {
+                                    Button(L("Show in the Finder")) { skins.showInFinder(item) }
+                                    Button(L("Delete")) {
+                                        if skins.delete(item), chosen == item.id { booth.skinID = BoothSkin.night.id }
+                                    }
+                                }
                         }
                     }
                 }
-                HStack(spacing: 8) {
-                    Text(L("Your skins")).font(.system(size: 13.5, weight: .bold, design: skin.design))
-                    Spacer(minLength: 0)
-                    Text(counted(skins.items.count, "file", "files")).font(.system(size: 11, design: skin.design)).foregroundStyle(skin.dim)
-                }
-                .padding(.top, 6)
-                if skins.items.isEmpty {
-                    Text(L("No skin of your own yet. Duplicate one of the six, or import a .tmskin file."))
-                        .font(.system(size: 11.5, design: skin.design)).foregroundStyle(skin.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 6)
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], spacing: 8) {
-                        ForEach(skins.items) { item in
-                            if let file = item.skin {
-                                SkinTile(skin: file, chosen: booth.skinID == item.id) { booth.skinID = item.id }
-                                    .contextMenu {
-                                        Button(L("Show in the Finder")) { skins.showInFinder(item) }
-                                        Button(L("Delete")) {
-                                            let chosen = booth.skinID == item.id
-                                            if skins.delete(item), chosen { booth.skinID = BoothSkin.night.id }
-                                        }
-                                    }
-                            } else {
-                                SkinErrorTile(item: item)
-                                    .contextMenu {
-                                        Button(L("Show in the Finder")) { skins.showInFinder(item) }
-                                        Button(L("Delete")) {
-                                            if skins.delete(item), booth.skinID == item.id { booth.skinID = BoothSkin.night.id }
-                                        }
-                                    }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
+                .padding(.vertical, 2)
                 HStack(spacing: 6) {
                     Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, height: 30, fontSize: 11) {
                         if let id = skins.duplicate(skins.resolved(booth.skinID)) { booth.skinID = id }
@@ -1119,6 +1103,8 @@ struct BoothSettings: View {
                     Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, height: 30, fontSize: 11) { importSkin() }
                         .fixedSize()
                     Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, height: 30, fontSize: 11) { BoothSkins.openFolder() }
+                        .fixedSize()
+                    Pad(label: L("Restore the supplied skins"), symbol: "arrow.counterclockwise", tint: skin.accent, height: 30, fontSize: 11) { restoreSkins() }
                         .fixedSize()
                 }
                 if let notice = skins.notice {
@@ -1146,6 +1132,27 @@ struct BoothSettings: View {
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         if let id = skins.importFile(url) { booth.skinID = id }
+    }
+
+    /// Puts the supplied skins back. When some files of the folder differ from them, one
+    /// confirmation first; "Keep mine" restores only the missing ones.
+    private func restoreSkins() {
+        let changed = skins.changedSupplied()
+        guard !changed.isEmpty else {
+            skins.restore(replacingChanged: true)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = L("Restore the supplied skins")
+        alert.informativeText = L("%@ files you changed will be replaced.", "\(changed.count)")
+        alert.addButton(withTitle: L("Replace"))
+        alert.addButton(withTitle: L("Keep mine"))
+        alert.addButton(withTitle: L("Cancel"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: skins.restore(replacingChanged: true)
+        case .alertSecondButtonReturn: skins.restore(replacingChanged: false)
+        default: return
+        }
     }
 
     @ViewBuilder private var controller: some View {

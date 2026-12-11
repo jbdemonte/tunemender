@@ -1679,7 +1679,6 @@
   "Import…": "Importeer…",
   "Invalid skin %@": "Ongeldige skin %@",
   "Left out: the folder holds more than %@ skins.": "Weggelaten: de map bevat meer dan %@ skins.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Nog geen eigen skin. Dupliceer er een van de zes, of importeer een .tmskin-bestand.",
   "Open the folder of skins": "Open de map met skins",
   "Out of range: %@ in %@ (%@ to %@).": "Buiten bereik: %@ in %@ (%@ tot %@).",
   "Replace “%@”?": "‘%@’ vervangen?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Onbekende rij ‘%@’ in layout.deck_order.",
   "Unknown value “%@” in %@.": "Onbekende waarde ‘%@’ in %@.",
   "Unreadable colour “%@” in %@.": "Onleesbare kleur ‘%@’ in %@.",
-  "Your skins": "Uw skins",
-  "copy": "kopie"
+  "copy": "kopie",
+  "%@ files you changed will be replaced.": "Bestanden die u hebt gewijzigd, worden vervangen (%@).",
+  "Keep mine": "Mijn bestanden behouden",
+  "Restore the supplied skins": "De meegeleverde skins herstellen",
+  "Restore the supplied visualizations": "De meegeleverde visualisaties herstellen",
+  "The list of supplied files cannot be written: %@": "De lijst met meegeleverde bestanden kan niet worden geschreven: %@",
+  "The supplied file “%@” cannot be installed: %@": "Het meegeleverde bestand “%@” kan niet worden geïnstalleerd: %@",
+  "The supplied file “%@” cannot be read.": "Het meegeleverde bestand “%@” kan niet worden gelezen.",
+  "These skins are based on one another: %@.": "Deze skins zijn op elkaar gebaseerd: %@.",
+  "This name is reserved by the application.": "Deze naam is gereserveerd door de app."
  }
 }

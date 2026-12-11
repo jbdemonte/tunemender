@@ -1679,7 +1679,6 @@
   "Import…": "Importar…",
   "Invalid skin %@": "Skin no válida %@",
   "Left out: the folder holds more than %@ skins.": "Omitidas: la carpeta contiene más de %@ skins.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Aún no tienes ninguna skin propia. Duplica una de las seis o importa un archivo .tmskin.",
   "Open the folder of skins": "Abrir la carpeta de skins",
   "Out of range: %@ in %@ (%@ to %@).": "Fuera de rango: %@ en %@ (de %@ a %@).",
   "Replace “%@”?": "¿Sustituir «%@»?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Fila «%@» desconocida en layout.deck_order.",
   "Unknown value “%@” in %@.": "Valor «%@» desconocido en %@.",
   "Unreadable colour “%@” in %@.": "Color «%@» ilegible en %@.",
-  "Your skins": "Tus skins",
-  "copy": "copia"
+  "copy": "copia",
+  "%@ files you changed will be replaced.": "Se reemplazarán los archivos que has modificado (%@).",
+  "Keep mine": "Conservar los míos",
+  "Restore the supplied skins": "Restaurar las skins incluidas",
+  "Restore the supplied visualizations": "Restaurar las visualizaciones incluidas",
+  "The list of supplied files cannot be written: %@": "No se puede escribir la lista de archivos incluidos: %@",
+  "The supplied file “%@” cannot be installed: %@": "No se puede instalar el archivo incluido “%@”: %@",
+  "The supplied file “%@” cannot be read.": "No se puede leer el archivo incluido “%@”.",
+  "These skins are based on one another: %@.": "Estas skins se basan unas en otras: %@.",
+  "This name is reserved by the application.": "La aplicación se reserva este nombre."
  }
 }

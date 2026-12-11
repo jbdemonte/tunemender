@@ -709,6 +709,15 @@
   "Unknown value “%@” in %@.": "Unknown value “%@” in %@.",
   "Unreadable colour “%@” in %@.": "Unreadable colour “%@” in %@.",
   "Your skins": "Your skins",
-  "copy": "copy"
+  "copy": "copy",
+  "%@ files you changed will be replaced.": "%@ files you changed will be replaced.",
+  "Keep mine": "Keep mine",
+  "Restore the supplied skins": "Restore the supplied skins",
+  "Restore the supplied visualizations": "Restore the supplied visualizations",
+  "The list of supplied files cannot be written: %@": "The list of supplied files cannot be written: %@",
+  "The supplied file “%@” cannot be installed: %@": "The supplied file “%@” cannot be installed: %@",
+  "The supplied file “%@” cannot be read.": "The supplied file “%@” cannot be read.",
+  "These skins are based on one another: %@.": "These skins are based on one another: %@.",
+  "This name is reserved by the application.": "This name is reserved by the application."
  }
 }

@@ -59,8 +59,8 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
     public static let fileExtension = "tmskin"
     public static let heaviestFile = 256 << 10
     public static let mostSkins = 200
-    /// The skins the application ships, which a file may be based on.
-    public static let baseIDs = ["night", "steel", "studio", "neon", "sorbet", "terminal"]
+    /// The skins drawn in code, which a file may be based on and whose names it may not take.
+    public static let baseIDs = ["night", "steel", "studio"]
 
     public enum FontDesign: String, CaseIterable, Sendable { case standard = "default", rounded, monospaced, serif }
     public enum Scheme: String, CaseIterable, Sendable { case dark, light }
@@ -98,7 +98,7 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         public init(url: URL, message: String) { self.url = url; self.message = message }
     }
 
-    /// The file name without its extension: what "file:<name>" names.
+    /// The file name without its extension: what names a skin.
     public let id: String
     public var name: String
     public var basedOn: String?
@@ -159,12 +159,8 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
             throw Failure(url: url, message: L("The skin has no name: the “name” field is missing or empty."))
         }
         var skin = SkinFile(id: url.deletingPathExtension().lastPathComponent, name: name)
-        if let base = raw.based_on {
-            guard baseIDs.contains(base) else {
-                throw Failure(url: url, message: L("Unknown base skin “%@” in based_on.", base))
-            }
-            skin.basedOn = base
-        }
+        // A base is checked by `load(in:)`, which alone knows which files of the folder can be read.
+        skin.basedOn = raw.based_on
         skin.backdrop = try gradient(raw.backdrop, "backdrop", url)
         skin.plate = try gradient(raw.plate, "plate", url)
         skin.edge = try colour(raw.edge, "edge", url)
@@ -226,14 +222,21 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         return skin
     }
 
+    /// The identifier a saved setting names. Skins used to be saved as "file:<name>"; they are now
+    /// named by their file name alone, and a setting from yesterday still finds its skin.
+    public static func chosenID(_ saved: String) -> String {
+        saved.hasPrefix("file:") ? String(saved.dropFirst("file:".count)) : saved
+    }
+
     /// Reads every skin of a folder, in the order of their file names. The files beyond the limit
-    /// are left out, and each says so.
+    /// are left out, and each says so. A name drawn in code is reserved; a `based_on` that no
+    /// readable file of the folder nor the code holds is an error, and so is a cycle.
     public static func load(in folder: URL) -> (skins: [SkinFile], failures: [Failure]) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])) ?? [])
             .filter { $0.pathExtension.lowercased() == fileExtension && !$0.lastPathComponent.hasPrefix(".") }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-        var skins: [SkinFile] = []
+        var parsed: [SkinFile] = []
         var failures: [Failure] = []
         for (index, url) in files.enumerated() {
             guard index < mostSkins else {
@@ -249,40 +252,96 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 failures.append(Failure(url: url, message: L("The file cannot be read.")))
                 continue
             }
-            do { skins.append(try parse(data, url: url)) }
-            catch let failure as Failure { failures.append(failure) }
+            do {
+                let skin = try parse(data, url: url)
+                guard !baseIDs.contains(skin.id) else {
+                    throw Failure(url: url, message: L("This name is reserved by the application."))
+                }
+                parsed.append(skin)
+            } catch let failure as Failure { failures.append(failure) }
             catch { failures.append(Failure(url: url, message: error.localizedDescription)) }
         }
-        return (skins, failures)
+        let resolved = resolve(parsed, in: folder)
+        failures += resolved.failures
+        return (resolved.skins, failures)
     }
 
-    /// A skin found in one of the two folders, with the identity the booth keeps for it.
-    public struct Entry: Equatable, Sendable {
-        public let skin: SkinFile
-        public let url: URL
-        /// True for a skin shipped with the application.
-        public let shipped: Bool
+    /// Keeps the skins whose base can be followed to one drawn in code, and says what is wrong with
+    /// the others: a missing base, or a chain that turns back on itself.
+    private static func resolve(_ skins: [SkinFile], in folder: URL) -> (skins: [SkinFile], failures: [Failure]) {
+        let byID = Dictionary(skins.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let drawnInCode = Set(baseIDs)
+        func url(_ id: String) -> URL { folder.appendingPathComponent(id + "." + fileExtension) }
 
-        /// What the setting `boothSkin` holds: the name of a shipped file as it is, "file:<name>" for
-        /// a file of the user, even one named like a shipped file.
-        public var id: String { shipped ? skin.id : "file:" + skin.id }
-    }
-
-    /// Reads the skins shipped with the application first, then those of the user. A file of the
-    /// user named like a shipped one does not replace it: the two are kept, under two identities.
-    /// A shipped file that cannot be read is put in `shippedFailures`, to be logged and left out.
-    public static func load(shipped: URL?, added: URL?) -> (skins: [Entry], shippedFailures: [Failure], failures: [Failure]) {
-        var skins: [Entry] = []
-        var shippedFailures: [Failure] = []
-        if let shipped, FileManager.default.fileExists(atPath: shipped.path) {
-            let found = load(in: shipped)
-            shippedFailures = found.failures
-            skins = found.skins.map { Entry(skin: $0, url: shipped.appendingPathComponent($0.id + "." + fileExtension), shipped: true) }
+        var failures: [String: Failure] = [:]
+        // A base that is neither drawn in code nor held by a readable file is missing.
+        for skin in skins {
+            guard let base = skin.basedOn, !drawnInCode.contains(base), byID[base] == nil else { continue }
+            failures[skin.id] = Failure(url: url(skin.id), message: L("Unknown base skin “%@” in based_on.", base))
         }
-        guard let added else { return (skins, shippedFailures, []) }
-        let found = load(in: added)
-        skins += found.skins.map { Entry(skin: $0, url: added.appendingPathComponent($0.id + "." + fileExtension), shipped: false) }
-        return (skins, shippedFailures, found.failures)
+
+        // Follow every chain that ends in the code: no based_on means night.
+        var resolved = drawnInCode
+        var changed = true
+        while changed {
+            changed = false
+            for skin in skins where failures[skin.id] == nil && !resolved.contains(skin.id) {
+                guard let base = skin.basedOn else {
+                    resolved.insert(skin.id)
+                    changed = true
+                    continue
+                }
+                if resolved.contains(base) {
+                    resolved.insert(skin.id)
+                    changed = true
+                }
+            }
+        }
+
+        // What is left names itself or one another. The cycles name their files; what depends on
+        // a cycle cannot be read either, and says the same.
+        var edges: [String: String] = [:]
+        for skin in skins {
+            guard let base = skin.basedOn, byID[base] != nil, !resolved.contains(skin.id) else { continue }
+            edges[skin.id] = base
+        }
+        var state: [String: Int] = [:]
+        var path: [String] = []
+        var cycles: [[String]] = []
+        func visit(_ id: String) {
+            state[id] = 1
+            path.append(id)
+            if let base = edges[id] {
+                if state[base] == 1 {
+                    let start = path.firstIndex(of: base) ?? 0
+                    cycles.append(Array(path[start...]))
+                } else if state[base] == nil {
+                    visit(base)
+                }
+            }
+            path.removeLast()
+            state[id] = 2
+        }
+        for id in edges.keys.sorted() where state[id] == nil { visit(id) }
+        for cycle in cycles {
+            let names = cycle.map { $0 + "." + fileExtension }.sorted().joined(separator: ", ")
+            let message = L("These skins are based on one another: %@.", names)
+            for id in cycle where failures[id] == nil {
+                failures[id] = Failure(url: url(id), message: message)
+            }
+        }
+        changed = true
+        while changed {
+            changed = false
+            for skin in skins where failures[skin.id] == nil && !resolved.contains(skin.id) {
+                guard let base = skin.basedOn, let failure = failures[base] else { continue }
+                failures[skin.id] = Failure(url: url(skin.id), message: failure.message)
+                changed = true
+            }
+        }
+
+        return (skins.filter { failures[$0.id] == nil },
+                failures.values.sorted { $0.url.lastPathComponent.localizedStandardCompare($1.url.lastPathComponent) == .orderedAscending })
     }
 
     // MARK: Writing
@@ -405,12 +464,12 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         return value
     }
 
-    // MARK: The six skins shipped with the application
+    // MARK: The three skins drawn in code
 
-    /// The raw values of the six built-in skins, complete, so that duplicating one writes every field.
-    /// Three of them — neon, sorbet and terminal — are also files in `Skins/` at the root of the
-    /// repository; these are the values those files must hold, and what their test compares against.
-    public static let builtIns: [SkinFile] = [night, steel, studio, neon, sorbet, terminal]
+    /// The raw values of the three skins drawn in code, complete, so that duplicating one writes every
+    /// field. Neon, Sorbet and Terminal are files in `Skins/` at the root of the repository, installed
+    /// into the folder the application reads; their frozen values live in the test.
+    public static let builtIns: [SkinFile] = [night, steel, studio]
 
     public static func builtIn(_ id: String) -> SkinFile? { builtIns.first { $0.id == id } }
 
@@ -505,102 +564,6 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
         skin.font = .serif
         skin.glow = 0.45
         skin.screws = true
-        skin.scheme = .dark
-        skin.withTodayStyles()
-        return skin
-    }()
-
-    private static let neon: SkinFile = {
-        var skin = SkinFile(id: "neon", name: "Neon")
-        skin.backdrop = [SkinColor.rgb(0.03, 0.0, 0.07), SkinColor.grey(0)]
-        skin.plate = [SkinColor.rgb(0.07, 0.02, 0.12), SkinColor.rgb(0.02, 0.0, 0.05)]
-        skin.edge = SkinColor.rgb(0.75, 0.25, 1.0, 0.55)
-        skin.corner = 18
-        skin.text = SkinColor.rgb(0.95, 0.90, 1.0)
-        skin.dim = SkinColor.rgb(0.62, 0.50, 0.80)
-        skin.deckA = SkinColor.rgb(0.10, 1.0, 0.75)
-        skin.deckB = SkinColor.rgb(1.0, 0.15, 0.75)
-        skin.accent = SkinColor.rgb(0.95, 0.95, 0.20)
-        skin.knob = [SkinColor.rgb(0.16, 0.08, 0.26), SkinColor.rgb(0.04, 0.0, 0.08)]
-        skin.knobMark = SkinColor.rgb(0.10, 1.0, 0.95)
-        skin.cap = [SkinColor.rgb(0.75, 0.35, 1.0), SkinColor.rgb(0.35, 0.08, 0.60)]
-        skin.slot = SkinColor.rgb(0.45, 0.15, 0.70, 0.35)
-        skin.buttonFace = SkinColor.rgb(0.09, 0.03, 0.15)
-        skin.screen = SkinColor.grey(0)
-        skin.screenText = SkinColor.rgb(0.10, 1.0, 0.95)
-        skin.disc = [SkinColor.rgb(0.07, 0.02, 0.12), SkinColor.grey(0)]
-        skin.groove = SkinColor.rgb(0.75, 0.25, 1.0, 0.16)
-        skin.metal = [SkinColor.rgb(0.45, 0.20, 0.70), SkinColor.rgb(0.10, 0.02, 0.20)]
-        skin.waveLow = SkinColor.rgb(0.55, 0.15, 1.0)
-        skin.waveMid = SkinColor.rgb(1.0, 0.15, 0.75)
-        skin.waveHigh = SkinColor.rgb(0.10, 1.0, 0.95)
-        skin.font = .rounded
-        skin.glow = 1
-        skin.screws = false
-        skin.scheme = .dark
-        skin.withTodayStyles()
-        return skin
-    }()
-
-    private static let sorbet: SkinFile = {
-        var skin = SkinFile(id: "sorbet", name: "Sorbet")
-        skin.backdrop = [SkinColor.rgb(0.99, 0.95, 0.93), SkinColor.rgb(0.94, 0.90, 0.96)]
-        skin.plate = [SkinColor.grey(1), SkinColor.rgb(0.96, 0.95, 0.98)]
-        skin.edge = SkinColor.grey(0, 0.08)
-        skin.corner = 22
-        skin.text = SkinColor.rgb(0.22, 0.20, 0.30)
-        skin.dim = SkinColor.rgb(0.55, 0.52, 0.62)
-        skin.deckA = SkinColor.rgb(0.98, 0.55, 0.22)
-        skin.deckB = SkinColor.rgb(0.25, 0.75, 0.68)
-        skin.accent = SkinColor.rgb(0.60, 0.45, 0.95)
-        skin.knob = [SkinColor.grey(1), SkinColor.rgb(0.86, 0.85, 0.92)]
-        skin.knobMark = SkinColor.rgb(0.30, 0.27, 0.40)
-        skin.cap = [SkinColor.grey(1), SkinColor.rgb(0.84, 0.83, 0.90)]
-        skin.slot = SkinColor.rgb(0.30, 0.27, 0.40, 0.16)
-        skin.buttonFace = SkinColor.rgb(0.95, 0.94, 0.98)
-        skin.screen = SkinColor.rgb(0.25, 0.23, 0.34)
-        skin.screenText = SkinColor.grey(1)
-        skin.disc = [SkinColor.rgb(0.30, 0.27, 0.40), SkinColor.rgb(0.18, 0.16, 0.26)]
-        skin.groove = SkinColor.grey(1, 0.10)
-        skin.metal = [SkinColor.grey(1), SkinColor.rgb(0.80, 0.79, 0.88)]
-        skin.waveLow = SkinColor.rgb(0.60, 0.45, 0.95)
-        skin.waveMid = SkinColor.rgb(1.0, 0.55, 0.50)
-        skin.waveHigh = SkinColor.rgb(1.0, 0.82, 0.45)
-        skin.font = .rounded
-        skin.glow = 0.2
-        skin.screws = false
-        skin.scheme = .light
-        skin.withTodayStyles()
-        return skin
-    }()
-
-    private static let terminal: SkinFile = {
-        var skin = SkinFile(id: "terminal", name: "Terminal")
-        skin.backdrop = [SkinColor.rgb(0.0, 0.04, 0.01), SkinColor.grey(0)]
-        skin.plate = [SkinColor.rgb(0.02, 0.07, 0.03), SkinColor.rgb(0.0, 0.03, 0.01)]
-        skin.edge = SkinColor.rgb(0.2, 1.0, 0.4, 0.35)
-        skin.corner = 3
-        skin.text = SkinColor.rgb(0.45, 1.0, 0.55)
-        skin.dim = SkinColor.rgb(0.20, 0.60, 0.30)
-        skin.deckA = SkinColor.rgb(0.30, 1.0, 0.45)
-        skin.deckB = SkinColor.rgb(1.0, 0.75, 0.20)
-        skin.accent = SkinColor.rgb(0.35, 0.85, 0.95)
-        skin.knob = [SkinColor.rgb(0.05, 0.16, 0.07), SkinColor.rgb(0.0, 0.05, 0.02)]
-        skin.knobMark = SkinColor.rgb(0.45, 1.0, 0.55)
-        skin.cap = [SkinColor.rgb(0.35, 0.90, 0.45), SkinColor.rgb(0.10, 0.40, 0.18)]
-        skin.slot = SkinColor.rgb(0.2, 1.0, 0.4, 0.15)
-        skin.buttonFace = SkinColor.rgb(0.01, 0.06, 0.02)
-        skin.screen = SkinColor.grey(0)
-        skin.screenText = SkinColor.rgb(0.45, 1.0, 0.55)
-        skin.disc = [SkinColor.rgb(0.02, 0.08, 0.03), SkinColor.grey(0)]
-        skin.groove = SkinColor.rgb(0.2, 1.0, 0.4, 0.14)
-        skin.metal = [SkinColor.rgb(0.10, 0.35, 0.15), SkinColor.rgb(0.0, 0.08, 0.03)]
-        skin.waveLow = SkinColor.rgb(0.10, 0.55, 0.25)
-        skin.waveMid = SkinColor.rgb(0.30, 1.0, 0.45)
-        skin.waveHigh = SkinColor.rgb(0.85, 1.0, 0.85)
-        skin.font = .monospaced
-        skin.glow = 0.8
-        skin.screws = false
         skin.scheme = .dark
         skin.withTodayStyles()
         return skin

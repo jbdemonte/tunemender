@@ -1679,7 +1679,6 @@
   "Import…": "Importálás…",
   "Invalid skin %@": "Érvénytelen skin: %@",
   "Left out: the folder holds more than %@ skins.": "Kihagyva: a mappa több mint %@ skint tartalmaz.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Még nincs saját skinje. Duplikálja a hat közül valamelyiket, vagy importáljon egy .tmskin fájlt.",
   "Open the folder of skins": "A skinek mappájának megnyitása",
   "Out of range: %@ in %@ (%@ to %@).": "Tartományon kívül: %@ itt: %@ (%@ és %@ között).",
   "Replace “%@”?": "Lecseréli ezt: „%@”?",
@@ -1697,7 +1696,15 @@
   "Unknown row “%@” in layout.deck_order.": "Ismeretlen sor: „%@” itt: layout.deck_order.",
   "Unknown value “%@” in %@.": "Ismeretlen érték: „%@” itt: %@.",
   "Unreadable colour “%@” in %@.": "Olvashatatlan szín: „%@” itt: %@.",
-  "Your skins": "Az Ön skinjei",
-  "copy": "másolat"
+  "copy": "másolat",
+  "%@ files you changed will be replaced.": "A Ön által módosított fájlok le lesznek cserélve (%@).",
+  "Keep mine": "Az enyéim megtartása",
+  "Restore the supplied skins": "A mellékelt skinek visszaállítása",
+  "Restore the supplied visualizations": "A mellékelt vizualizációk visszaállítása",
+  "The list of supplied files cannot be written: %@": "A mellékelt fájlok listája nem írható: %@",
+  "The supplied file “%@” cannot be installed: %@": "A(z) „%@” mellékelt fájl nem telepíthető: %@",
+  "The supplied file “%@” cannot be read.": "A(z) „%@” mellékelt fájl nem olvasható.",
+  "These skins are based on one another: %@.": "Ezek a skinek egymásra épülnek: %@.",
+  "This name is reserved by the application.": "Ezt a nevet az alkalmazás fenntartja."
  }
 }

@@ -1648,7 +1648,6 @@
   "Import…": "匯入…",
   "Invalid skin %@": "無效的皮膚 %@",
   "Left out: the folder holds more than %@ skins.": "已略過：檔案夾中的皮膚超過 %@ 個。",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "還沒有您自己的皮膚。請複製六個皮膚之一，或匯入 .tmskin 檔案。",
   "Open the folder of skins": "打開皮膚檔案夾",
   "Out of range: %@ in %@ (%@ to %@).": "超出範圍：%@（在%@中，範圍 %@ 至 %@）。",
   "Replace “%@”?": "要取代「%@」嗎？",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "layout.deck_order 中有未知的列「%@」。",
   "Unknown value “%@” in %@.": "%@ 中有未知的值「%@」。",
   "Unreadable colour “%@” in %@.": "%@ 中有無法讀取的顏色「%@」。",
-  "Your skins": "您的皮膚",
-  "copy": "副本"
+  "copy": "副本",
+  "%@ files you changed will be replaced.": "您更改過的檔案將被取代（%@）。",
+  "Keep mine": "保留我的",
+  "Restore the supplied skins": "還原內附皮膚",
+  "Restore the supplied visualizations": "還原內附視覺化",
+  "The list of supplied files cannot be written: %@": "無法寫入內附檔案列表：%@",
+  "The supplied file “%@” cannot be installed: %@": "無法安裝內附檔案「%@」：%@",
+  "The supplied file “%@” cannot be read.": "無法讀取內附檔案「%@」。",
+  "These skins are based on one another: %@.": "這些皮膚互相依賴：%@。",
+  "This name is reserved by the application.": "此名稱已被應用程式保留。"
  }
 }

@@ -1648,7 +1648,6 @@
   "Import…": "Impor…",
   "Invalid skin %@": "Skin tidak valid %@",
   "Left out: the folder holds more than %@ skins.": "Dilewati: folder berisi lebih dari %@ skin.",
-  "No skin of your own yet. Duplicate one of the six, or import a .tmskin file.": "Anda belum punya skin sendiri. Duplikat salah satu dari enam skin, atau impor berkas .tmskin.",
   "Open the folder of skins": "Buka folder skin",
   "Out of range: %@ in %@ (%@ to %@).": "Di luar rentang: %@ di %@ (%@ sampai %@).",
   "Replace “%@”?": "Ganti “%@”?",
@@ -1666,7 +1665,15 @@
   "Unknown row “%@” in layout.deck_order.": "Baris “%@” tidak dikenal di layout.deck_order.",
   "Unknown value “%@” in %@.": "Nilai “%@” tidak dikenal di %@.",
   "Unreadable colour “%@” in %@.": "Warna “%@” tidak terbaca di %@.",
-  "Your skins": "Skin Anda",
-  "copy": "salinan"
+  "copy": "salinan",
+  "%@ files you changed will be replaced.": "File yang Anda ubah akan diganti (%@).",
+  "Keep mine": "Pertahankan milik saya",
+  "Restore the supplied skins": "Pulihkan skin bawaan",
+  "Restore the supplied visualizations": "Pulihkan visualisasi bawaan",
+  "The list of supplied files cannot be written: %@": "Daftar file bawaan tidak dapat ditulis: %@",
+  "The supplied file “%@” cannot be installed: %@": "File bawaan “%@” tidak dapat dipasang: %@",
+  "The supplied file “%@” cannot be read.": "File bawaan “%@” tidak dapat dibaca.",
+  "These skins are based on one another: %@.": "Skin-skin ini saling berdasar satu sama lain: %@.",
+  "This name is reserved by the application.": "Nama ini dicadangkan oleh aplikasi."
  }
 }

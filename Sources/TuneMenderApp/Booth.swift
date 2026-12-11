@@ -1468,7 +1468,7 @@ final class Booth: ObservableObject, LiveSound {
     }
     @Published private(set) var devices: [AudioDevice] = []
     @Published private(set) var phonesOn = false
-    @Published var skinID = UserDefaults.standard.string(forKey: "boothSkin") ?? BoothSkin.night.id {
+    @Published var skinID = SkinFile.chosenID(UserDefaults.standard.string(forKey: "boothSkin") ?? BoothSkin.night.id) {
         didSet { UserDefaults.standard.set(skinID, forKey: "boothSkin") }
     }
     /// How keys are written: Camelot, notes, or both.
