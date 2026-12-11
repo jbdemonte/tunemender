@@ -1095,17 +1095,15 @@ struct BoothSettings: View {
                     }
                 }
                 .padding(.vertical, 2)
-                HStack(spacing: 6) {
-                    Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, height: 30, fontSize: 11) {
-                        if let id = skins.duplicate(skins.resolved(booth.skinID)) { booth.skinID = id }
+                // In a skin with wide letters the four buttons do not fit on one line: they then take two,
+                // rather than push the page out of the window.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { skinButton(0); skinButton(1); skinButton(2); skinButton(3) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) { skinButton(0); skinButton(1) }
+                        HStack(spacing: 6) { skinButton(2); skinButton(3) }
                     }
-                    .fixedSize()
-                    Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, height: 30, fontSize: 11) { importSkin() }
-                        .fixedSize()
-                    Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, height: 30, fontSize: 11) { BoothSkins.openFolder() }
-                        .fixedSize()
-                    Pad(label: L("Restore the supplied skins"), symbol: "arrow.counterclockwise", tint: skin.accent, height: 30, fontSize: 11) { restoreSkins() }
-                        .fixedSize()
+                    VStack(alignment: .leading, spacing: 6) { skinButton(0); skinButton(1); skinButton(2); skinButton(3) }
                 }
                 if let notice = skins.notice {
                     Text(notice).font(.system(size: 11, design: skin.design)).foregroundStyle(.orange).lineLimit(2)
@@ -1122,6 +1120,26 @@ struct BoothSettings: View {
             .padding(.trailing, 4)
         }
         .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// The four buttons under the skins, by their place.
+    @ViewBuilder private func skinButton(_ index: Int) -> some View {
+        switch index {
+        case 0:
+            Pad(label: L("Duplicate this skin…"), symbol: "plus.square.on.square", tint: skin.accent, height: 30, fontSize: 11) {
+                if let id = skins.duplicate(skins.resolved(booth.skinID)) { booth.skinID = id }
+            }
+            .fixedSize()
+        case 1:
+            Pad(label: L("Import…"), symbol: "square.and.arrow.down", tint: skin.accent, height: 30, fontSize: 11) { importSkin() }
+                .fixedSize()
+        case 2:
+            Pad(label: L("Open the folder of skins"), symbol: "folder", tint: skin.accent, height: 30, fontSize: 11) { BoothSkins.openFolder() }
+                .fixedSize()
+        default:
+            Pad(label: L("Restore the supplied skins"), symbol: "arrow.counterclockwise", tint: skin.accent, height: 30, fontSize: 11) { restoreSkins() }
+                .fixedSize()
+        }
     }
 
     /// A .tmskin chosen in the Finder, put in the folder of the skins and shown.
