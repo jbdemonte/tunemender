@@ -1500,7 +1500,7 @@
   "Previous track in the music": "แทร็กก่อนหน้าในเพลง",
   "Push or hold": "กดหรือกดค้าง",
   "Remove the link": "ลบลิงก์",
-  "Scratch": "ขูด",
+  "Scratch": "Scratch",
   "Use this controller": "ใช้คอนโทรลเลอร์นี้",
   "Other audio formats": "รูปแบบเสียงอื่น ๆ",
   "%@ links ignored": "ข้ามลิงก์ %@ รายการ",
@@ -1538,6 +1538,8 @@
   "The music stops in": "เพลงจะหยุดในอีก",
   "Until %@": "จนถึง %@",
   "Start the timer": "เริ่มตัวจับเวลา",
-  "Change the timer": "เปลี่ยนตัวจับเวลา"
+  "Change the timer": "เปลี่ยนตัวจับเวลา",
+  "Scratch on the waveforms": "สแครชบนรูปคลื่น",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "ปิด: การลากรูปคลื่นจะเลื่อนเพลงอย่างเงียบ ๆ เพื่อกรอกลับด้วยมือ เปิด: จะได้ยินเพลงใต้มือเหมือนแผ่นเสียง"
  }
 }

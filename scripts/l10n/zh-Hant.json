@@ -1500,7 +1500,7 @@
   "Previous track in the music": "音樂中的上一曲目",
   "Push or hold": "按下或按住",
   "Remove the link": "移除連結",
-  "Scratch": "搓碟",
+  "Scratch": "Scratch",
   "Use this controller": "使用此控制器",
   "Other audio formats": "其他音訊格式",
   "%@ links ignored": "已忽略 %@ 個連結",
@@ -1538,6 +1538,8 @@
   "The music stops in": "音樂將在此時間後停止",
   "Until %@": "直到 %@",
   "Start the timer": "啟動計時器",
-  "Change the timer": "更改計時器"
+  "Change the timer": "更改計時器",
+  "Scratch on the waveforms": "在波形上刷碟",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "關閉時，拖曳波形會無聲地移動曲目，方便手動倒回。開啟時，可像唱片一樣聽到手下的曲目。"
  }
 }

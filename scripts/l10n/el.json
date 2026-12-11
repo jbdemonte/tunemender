@@ -1531,7 +1531,7 @@
   "Previous track in the music": "Προηγούμενο κομμάτι στη μουσική",
   "Push or hold": "Πατήστε ή κρατήστε",
   "Remove the link": "Αφαίρεση του συνδέσμου",
-  "Scratch": "Ξύσιμο",
+  "Scratch": "Scratch",
   "Use this controller": "Χρήση αυτού του ελεγκτή",
   "Other audio formats": "Άλλες μορφές ήχου",
   "%@ links ignored": "%@ σύνδεσμοι αγνοήθηκαν",
@@ -1569,6 +1569,8 @@
   "The music stops in": "Η μουσική σταματά σε",
   "Until %@": "Έως τις %@",
   "Start the timer": "Έναρξη χρονοδιακόπτη",
-  "Change the timer": "Αλλαγή χρονοδιακόπτη"
+  "Change the timer": "Αλλαγή χρονοδιακόπτη",
+  "Scratch on the waveforms": "Scratch στις κυματομορφές",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Ανενεργό: το σύρσιμο μιας κυματομορφής μετακινεί το κομμάτι σιωπηλά, για να το γυρίσετε πίσω με το χέρι. Ενεργό: το κομμάτι ακούγεται κάτω από το χέρι, όπως ένας δίσκος."
  }
 }

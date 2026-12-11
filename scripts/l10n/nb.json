@@ -1531,7 +1531,7 @@
   "Previous track in the music": "Forrige sang i musikken",
   "Push or hold": "Trykk eller hold",
   "Remove the link": "Fjern koblingen",
-  "Scratch": "Skrap",
+  "Scratch": "Scratch",
   "Use this controller": "Bruk denne styreenheten",
   "Other audio formats": "Andre lydformater",
   "%@ links ignored": "%@ lenker ignorert",
@@ -1569,6 +1569,8 @@
   "The music stops in": "Musikken stopper om",
   "Until %@": "Til %@",
   "Start the timer": "Start timeren",
-  "Change the timer": "Endre timeren"
+  "Change the timer": "Endre timeren",
+  "Scratch on the waveforms": "Scratch på bølgeformene",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Av: å dra i en bølgeform flytter sporet i stillhet, for å spole det tilbake for hånd. På: sporet høres under hånden, som en plate."
  }
 }

@@ -425,6 +425,8 @@ final class BoothDeck: ObservableObject {
     /// The outputs changed: what the engine was told may no longer hold.
     func refresh() { push() }
     /// A vinyl record with its inertia, or a CD player that starts and stops at once.
+    /// The large waveform of this deck dragged by hand: heard under the hand as a record is, or moved in silence.
+    @Published var waveScratch: Bool { didSet { UserDefaults.standard.set(waveScratch, forKey: "boothWaveScratch\(number)") } }
     @Published var vinyl: Bool { didSet { UserDefaults.standard.set(vinyl, forKey: "boothVinyl\(number)"); push() } }
     @Published var loop: ClosedRange<Double>? { didSet { push() } }
     @Published var loopBeats = 4.0
@@ -456,6 +458,7 @@ final class BoothDeck: ObservableObject {
         self.number = number
         self.booth = booth
         vinyl = UserDefaults.standard.object(forKey: "boothVinyl\(number)") as? Bool ?? true
+        waveScratch = UserDefaults.standard.bool(forKey: "boothWaveScratch\(number)")
         range = UserDefaults.standard.object(forKey: "boothRange") as? Double ?? 0.08
     }
 

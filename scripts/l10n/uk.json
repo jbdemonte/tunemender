@@ -1593,7 +1593,7 @@
   "Previous track in the music": "Попередній трек у музиці",
   "Push or hold": "Натиснути або утримувати",
   "Remove the link": "Видалити прив'язку",
-  "Scratch": "Дряпання",
+  "Scratch": "Scratch",
   "Use this controller": "Використовувати цей контролер",
   "Other audio formats": "Інші аудіоформати",
   "%@ links ignored": "Пропущено посилань: %@",
@@ -1631,6 +1631,8 @@
   "The music stops in": "Музика зупиниться через",
   "Until %@": "До %@",
   "Start the timer": "Запустити таймер",
-  "Change the timer": "Змінити таймер"
+  "Change the timer": "Змінити таймер",
+  "Scratch on the waveforms": "Скретч на хвилях",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Вимкнено: перетягування хвилі переміщує трек беззвучно, щоб перемотати його вручну. Увімкнено: трек чути під рукою, як платівку."
  }
 }

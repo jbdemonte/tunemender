@@ -1500,7 +1500,7 @@
   "Previous track in the music": "음악의 이전 트랙",
   "Push or hold": "누르기 또는 길게 누르기",
   "Remove the link": "연결 제거",
-  "Scratch": "스크래치",
+  "Scratch": "Scratch",
   "Use this controller": "이 컨트롤러 사용",
   "Other audio formats": "기타 오디오 포맷",
   "%@ links ignored": "링크 %@개 무시됨",
@@ -1538,6 +1538,8 @@
   "The music stops in": "음악이 멈출 때까지",
   "Until %@": "%@까지",
   "Start the timer": "타이머 시작",
-  "Change the timer": "타이머 변경"
+  "Change the timer": "타이머 변경",
+  "Scratch on the waveforms": "파형에서 스크래치",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "끄면 파형을 드래그할 때 곡이 소리 없이 이동하여 손으로 되감을 수 있습니다. 켜면 레코드처럼 손 아래에서 곡이 들립니다."
  }
 }

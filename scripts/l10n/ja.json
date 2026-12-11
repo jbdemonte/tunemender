@@ -1500,7 +1500,7 @@
   "Previous track in the music": "音楽の前のトラック",
   "Push or hold": "押すまたは長押し",
   "Remove the link": "リンクを削除",
-  "Scratch": "スクラッチ",
+  "Scratch": "Scratch",
   "Use this controller": "このコントローラーを使用",
   "Other audio formats": "その他のオーディオ形式",
   "%@ links ignored": "%@ 件のリンクを無視",
@@ -1538,6 +1538,8 @@
   "The music stops in": "音楽が止まるまで",
   "Until %@": "%@ まで",
   "Start the timer": "タイマーを開始",
-  "Change the timer": "タイマーを変更"
+  "Change the timer": "タイマーを変更",
+  "Scratch on the waveforms": "波形でスクラッチ",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "オフでは、波形をドラッグすると曲が無音で移動し、手で巻き戻せます。オンでは、レコードのように手の下で曲が聞こえます。"
  }
 }

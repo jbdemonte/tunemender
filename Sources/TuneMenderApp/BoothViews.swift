@@ -31,7 +31,9 @@ struct BoothView: View {
                     top(skin, plan.top).environment(\.boothScale, plan.top)
                     VStack(spacing: 4) {
                         ScrollingWave(deck: booth.decks[0], span: booth.span).frame(height: plan.wave)
+                            .overlay(alignment: .topLeading) { scratch(booth.decks[0], skin.deckA).environment(\.boothScale, plan.top) }
                         ScrollingWave(deck: booth.decks[1], span: booth.span).frame(height: plan.wave)
+                            .overlay(alignment: .topLeading) { scratch(booth.decks[1], skin.deckB).environment(\.boothScale, plan.top) }
                     }
                     .overlay(alignment: .topTrailing) { zoom(skin).environment(\.boothScale, plan.top) }
                     HStack(alignment: .top, spacing: 8) {
@@ -132,6 +134,13 @@ struct BoothView: View {
         .opacity(0.85)
         .padding(4)
         .hint(L("Zoom of the waveforms"), L("Shows more or less of the two tracks around where they play: from 4 to 16 seconds."))
+    }
+
+    /// In the corner of each large waveform: lit, the track is heard under the hand that drags it.
+    private func scratch(_ deck: BoothDeck, _ tint: Color) -> some View {
+        ScratchPad(deck: deck, tint: tint)
+            .padding(.leading, 22).padding(.top, 4)
+            .hint(L("Scratch on the waveforms"), L("Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is."))
     }
 
     // MARK: Under the decks
@@ -1032,5 +1041,17 @@ struct TransitionBar: View {
         var text = manner + " · " + length
         if let wait = booth.countdown { text += " · " + L("starts in %@", Player.clock(wait)) }
         return text
+    }
+}
+
+/// The small lit button of a large waveform, for its own deck.
+private struct ScratchPad: View {
+    @ObservedObject var deck: BoothDeck
+    let tint: Color
+
+    var body: some View {
+        Pad(label: L("Scratch"), tint: tint, lit: deck.waveScratch, height: 22, fontSize: 10) { deck.waveScratch.toggle() }
+            .fixedSize()
+            .opacity(deck.waveScratch ? 1 : 0.85)
     }
 }

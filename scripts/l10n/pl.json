@@ -1593,7 +1593,7 @@
   "Previous track in the music": "Poprzedni utwór w muzyce",
   "Push or hold": "Naciśnij lub przytrzymaj",
   "Remove the link": "Usuń powiązanie",
-  "Scratch": "Skrobanie",
+  "Scratch": "Scratch",
   "Use this controller": "Użyj tego kontrolera",
   "Other audio formats": "Inne formaty audio",
   "%@ links ignored": "Pominięte łącza: %@",
@@ -1631,6 +1631,8 @@
   "The music stops in": "Muzyka zatrzyma się za",
   "Until %@": "Do %@",
   "Start the timer": "Uruchom minutnik",
-  "Change the timer": "Zmień minutnik"
+  "Change the timer": "Zmień minutnik",
+  "Scratch on the waveforms": "Scratch na przebiegach",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Wyłączone: przeciąganie przebiegu przesuwa utwór w ciszy, aby przewinąć go ręcznie. Włączone: utwór słychać pod ręką, jak płytę."
  }
 }

@@ -1562,7 +1562,7 @@
   "Previous track in the music": "Piesa anterioară din muzică",
   "Push or hold": "Apasă sau ține apăsat",
   "Remove the link": "Elimină legătura",
-  "Scratch": "Zgâriere",
+  "Scratch": "Scratch",
   "Use this controller": "Folosește acest controler",
   "Other audio formats": "Alte formate audio",
   "%@ links ignored": "%@ linkuri ignorate",
@@ -1600,6 +1600,8 @@
   "The music stops in": "Muzica se oprește în",
   "Until %@": "Până la %@",
   "Start the timer": "Pornește temporizatorul",
-  "Change the timer": "Schimbă temporizatorul"
+  "Change the timer": "Schimbă temporizatorul",
+  "Scratch on the waveforms": "Scratch pe formele de undă",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Oprit, tragerea unei forme de undă mută piesa în liniște, pentru a o derula cu mâna. Pornit, piesa se aude sub mână, ca un disc."
  }
 }

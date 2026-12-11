@@ -1593,7 +1593,7 @@
   "Previous track in the music": "Предыдущий трек в музыке",
   "Push or hold": "Нажать или удерживать",
   "Remove the link": "Удалить привязку",
-  "Scratch": "Царапание",
+  "Scratch": "Scratch",
   "Use this controller": "Использовать этот контроллер",
   "Other audio formats": "Другие аудиоформаты",
   "%@ links ignored": "Пропущено ссылок: %@",
@@ -1631,6 +1631,8 @@
   "The music stops in": "Музыка остановится через",
   "Until %@": "До %@",
   "Start the timer": "Запустить таймер",
-  "Change the timer": "Изменить таймер"
+  "Change the timer": "Изменить таймер",
+  "Scratch on the waveforms": "Скретч на волнах",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Выключено: перетаскивание волны перемещает трек беззвучно, чтобы перемотать его вручную. Включено: трек слышен под рукой, как пластинка."
  }
 }

@@ -1593,7 +1593,7 @@
   "Previous track in the music": "Předchozí skladba v hudbě",
   "Push or hold": "Stisknout nebo podržet",
   "Remove the link": "Odebrat propojení",
-  "Scratch": "Škrábání",
+  "Scratch": "Scratch",
   "Use this controller": "Použít tento kontroler",
   "Other audio formats": "Jiné zvukové formáty",
   "%@ links ignored": "Ignorované odkazy: %@",
@@ -1631,6 +1631,8 @@
   "The music stops in": "Hudba se zastaví za",
   "Until %@": "Do %@",
   "Start the timer": "Spustit časovač",
-  "Change the timer": "Změnit časovač"
+  "Change the timer": "Změnit časovač",
+  "Scratch on the waveforms": "Scratch na průbězích",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Vypnuto: tažení průběhu posouvá skladbu potichu, abyste ji přetočili ručně. Zapnuto: skladba je slyšet pod rukou, jako deska."
  }
 }

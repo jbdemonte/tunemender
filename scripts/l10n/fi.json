@@ -1531,7 +1531,7 @@
   "Previous track in the music": "Edellinen kappale musiikissa",
   "Push or hold": "Paina tai pidä",
   "Remove the link": "Poista linkitys",
-  "Scratch": "Raapiminen",
+  "Scratch": "Scratch",
   "Use this controller": "Käytä tätä ohjainta",
   "Other audio formats": "Muut äänimuodot",
   "%@ links ignored": "%@ linkkiä ohitettu",
@@ -1569,6 +1569,8 @@
   "The music stops in": "Musiikki pysähtyy, kun on kulunut",
   "Until %@": "Klo %@ asti",
   "Start the timer": "Käynnistä ajastin",
-  "Change the timer": "Muuta ajastinta"
+  "Change the timer": "Muuta ajastinta",
+  "Scratch on the waveforms": "Scratch aaltomuodoissa",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Pois päältä: aaltomuodon vetäminen siirtää kappaletta äänettömästi, jotta voit kelata sen käsin. Päällä: kappale kuuluu käden alla kuin levy."
  }
 }

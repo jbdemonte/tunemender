@@ -1531,7 +1531,7 @@
   "Previous track in the music": "Müzikteki önceki parça",
   "Push or hold": "Bas veya basılı tut",
   "Remove the link": "Bağlantıyı kaldır",
-  "Scratch": "Kazıma",
+  "Scratch": "Scratch",
   "Use this controller": "Bu denetleyiciyi kullan",
   "Other audio formats": "Diğer ses biçimleri",
   "%@ links ignored": "%@ bağlantı yok sayıldı",
@@ -1569,6 +1569,8 @@
   "The music stops in": "Müzik şu süre sonra duracak",
   "Until %@": "%@ saatine kadar",
   "Start the timer": "Zamanlayıcıyı başlat",
-  "Change the timer": "Zamanlayıcıyı değiştir"
+  "Change the timer": "Zamanlayıcıyı değiştir",
+  "Scratch on the waveforms": "Dalga biçimlerinde scratch",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Kapalıyken bir dalga biçimini sürüklemek parçayı sessizce taşır; elle geri sarmak için. Açıkken parça elinizin altında bir plak gibi duyulur."
  }
 }

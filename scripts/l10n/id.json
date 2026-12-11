@@ -1500,7 +1500,7 @@
   "Previous track in the music": "Trek sebelumnya dalam musik",
   "Push or hold": "Tekan atau tahan",
   "Remove the link": "Hapus tautan",
-  "Scratch": "Goresan",
+  "Scratch": "Scratch",
   "Use this controller": "Gunakan pengontrol ini",
   "Other audio formats": "Format audio lain",
   "%@ links ignored": "%@ tautan diabaikan",
@@ -1538,6 +1538,8 @@
   "The music stops in": "Musik berhenti dalam",
   "Until %@": "Sampai %@",
   "Start the timer": "Mulai timer",
-  "Change the timer": "Ubah timer"
+  "Change the timer": "Ubah timer",
+  "Scratch on the waveforms": "Scratch pada bentuk gelombang",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Mati: menyeret bentuk gelombang memindahkan lagu tanpa suara, untuk memutarnya mundur dengan tangan. Nyala: lagu terdengar di bawah tangan, seperti piringan hitam."
  }
 }

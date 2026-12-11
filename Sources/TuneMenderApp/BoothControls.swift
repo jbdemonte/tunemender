@@ -992,6 +992,8 @@ struct ScrollingWave: View {
     /// Seconds of the track across the whole width.
     var span = 6.0
     @State private var lastX: CGFloat?
+    /// Where the track stood when a hand that moves it in silence came down.
+    @State private var heldAt = 0.0
     /// Since when the pointer rests on the picture: a scroll that only crosses it does not move what the room hears.
     @State private var restingSince: Date?
     @State private var scrolledAt = Date.distantPast
@@ -1009,6 +1011,12 @@ struct ScrollingWave: View {
             .gesture(DragGesture(minimumDistance: 1)
                 .onChanged { drag in
                     guard deck.track != nil else { return }
+                    // Without scratch the track follows the hand in silence: the place under the line when the hand came down, moved by as much as the picture.
+                    if !deck.waveScratch {
+                        if lastX == nil { lastX = drag.startLocation.x; heldAt = deck.status.position }
+                        deck.seek(to: max(0, heldAt + Double(drag.startLocation.x - drag.location.x) / Double(max(1, box.size.width)) * span))
+                        return
+                    }
                     let now = Date()
                     guard let before = lastX else { lastX = drag.location.x; lastTime = now; speed = 0; deck.booth.engine.scratch(deck.number, touching: true, speed: 0); return }
                     let elapsed = max(0.004, now.timeIntervalSince(lastTime))
@@ -1033,6 +1041,10 @@ struct ScrollingWave: View {
                 // Two fingers sideways move the track as a hand on the picture does; up and down is left to the page.
                 ScrollCatcher(sideways: { delta in
                     guard deck.track != nil, lastX == nil else { return false }
+                    if !deck.waveScratch {
+                        deck.seek(to: max(0, deck.status.position - Double(delta) / Double(max(1, box.size.width)) * span))
+                        return true
+                    }
                     let now = Date()
                     // Only a gesture begun on the picture gets here: no wait is asked of the pointer first.
                     scrolledAt = now

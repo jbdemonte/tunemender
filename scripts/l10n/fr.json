@@ -1569,6 +1569,8 @@
   "The music stops in": "La musique s'arrête dans",
   "Until %@": "Jusqu'à %@",
   "Start the timer": "Lancer la minuterie",
-  "Change the timer": "Modifier la minuterie"
+  "Change the timer": "Modifier la minuterie",
+  "Scratch on the waveforms": "Scratch sur les ondes",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Éteint, glisser une onde déplace son morceau en silence, pour le rembobiner à la main. Allumé, on entend le morceau sous la main, comme un disque."
  }
 }

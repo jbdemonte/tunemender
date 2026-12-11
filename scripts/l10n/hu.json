@@ -1531,7 +1531,7 @@
   "Previous track in the music": "Előző szám a zenében",
   "Push or hold": "Nyomás vagy tartás",
   "Remove the link": "A kapcsolat eltávolítása",
-  "Scratch": "Kaparás",
+  "Scratch": "Scratch",
   "Use this controller": "Ennek a vezérlőnek a használata",
   "Other audio formats": "Egyéb hangformátumok",
   "%@ links ignored": "%@ hivatkozás kihagyva",
@@ -1569,6 +1569,8 @@
   "The music stops in": "A zene ennyi idő múlva áll le",
   "Until %@": "%@-ig",
   "Start the timer": "Időzítő indítása",
-  "Change the timer": "Időzítő módosítása"
+  "Change the timer": "Időzítő módosítása",
+  "Scratch on the waveforms": "Scratch a hullámformákon",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Kikapcsolva a hullámforma húzása hang nélkül mozgatja a számot, hogy kézzel visszatekerhesse. Bekapcsolva a szám a keze alatt hallható, mint egy lemez."
  }
 }

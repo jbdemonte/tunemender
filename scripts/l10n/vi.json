@@ -1500,7 +1500,7 @@
   "Previous track in the music": "Bản nhạc trước trong nhạc",
   "Push or hold": "Nhấn hoặc giữ",
   "Remove the link": "Xóa liên kết",
-  "Scratch": "Cào",
+  "Scratch": "Scratch",
   "Use this controller": "Dùng bộ điều khiển này",
   "Other audio formats": "Định dạng âm thanh khác",
   "%@ links ignored": "Đã bỏ qua %@ liên kết",
@@ -1538,6 +1538,8 @@
   "The music stops in": "Nhạc sẽ dừng sau",
   "Until %@": "Đến %@",
   "Start the timer": "Bắt đầu hẹn giờ",
-  "Change the timer": "Đổi hẹn giờ"
+  "Change the timer": "Đổi hẹn giờ",
+  "Scratch on the waveforms": "Scratch trên dạng sóng",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Tắt: kéo dạng sóng sẽ di chuyển bài hát trong im lặng, để tua lại bằng tay. Bật: bài hát được nghe dưới tay bạn, như một đĩa nhạc."
  }
 }

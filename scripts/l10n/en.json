@@ -548,6 +548,8 @@
   "The music stops in": "The music stops in",
   "Until %@": "Until %@",
   "Start the timer": "Start the timer",
-  "Change the timer": "Change the timer"
+  "Change the timer": "Change the timer",
+  "Scratch on the waveforms": "Scratch on the waveforms",
+  "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is.": "Off, dragging a waveform moves its track in silence, to rewind it by hand. On, the track is heard under your hand, as a record is."
  }
 }
