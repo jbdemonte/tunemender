@@ -1531,6 +1531,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "一度設定すれば済むもの：音声出力、レコードかCDプレーヤー、テンポの範囲、自動ミックス、スキン。",
   "Size of the booth": "ブースの大きさ",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "ブースとその下の部分の境目を動かします。デッキ、ミキサー、波形がまとめて大きく、または小さくなります。",
-  "Drag up or down. Double-click to come back to the usual size.": "上下にドラッグします。ダブルクリックでいつもの大きさに戻ります。"
+  "Drag up or down. Double-click to come back to the usual size.": "上下にドラッグします。ダブルクリックでいつもの大きさに戻ります。",
+  "Put the starting point back at the beginning": "開始位置を先頭に戻す"
  }
 }

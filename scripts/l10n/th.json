@@ -1531,6 +1531,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "สิ่งที่ตั้งครั้งเดียว: เอาต์พุตเสียง แผ่นเสียงหรือเครื่องเล่นซีดี ช่วงของเทมโป มิกซ์อัตโนมัติ และสกิน",
   "Size of the booth": "ขนาดของบูธ",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "เลื่อนเส้นแบ่งระหว่างบูธกับสิ่งที่อยู่ด้านล่าง: เด็ค มิกเซอร์ และรูปคลื่นจะใหญ่ขึ้นหรือเล็กลงพร้อมกัน",
-  "Drag up or down. Double-click to come back to the usual size.": "ลากขึ้นหรือลง ดับเบิลคลิกเพื่อกลับสู่ขนาดปกติ"
+  "Drag up or down. Double-click to come back to the usual size.": "ลากขึ้นหรือลง ดับเบิลคลิกเพื่อกลับสู่ขนาดปกติ",
+  "Put the starting point back at the beginning": "ย้ายจุดเริ่มต้นกลับไปที่ต้นเพลง"
  }
 }

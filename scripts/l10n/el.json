@@ -1562,6 +1562,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Ό,τι ρυθμίζεται μία φορά: οι έξοδοι ήχου, οι δίσκοι ή τα CD player, η περιοχή του τέμπο, το αυτόματο μιξάζ και το skin.",
   "Size of the booth": "Μέγεθος της κονσόλας",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Μετακινεί το όριο ανάμεσα στην κονσόλα και ό,τι βρίσκεται από κάτω: τα deck, ο μίκτης και οι κυματομορφές μεγαλώνουν ή μικραίνουν μαζί.",
-  "Drag up or down. Double-click to come back to the usual size.": "Σύρετε πάνω ή κάτω. Διπλό κλικ για επιστροφή στο συνηθισμένο μέγεθος."
+  "Drag up or down. Double-click to come back to the usual size.": "Σύρετε πάνω ή κάτω. Διπλό κλικ για επιστροφή στο συνηθισμένο μέγεθος.",
+  "Put the starting point back at the beginning": "Επαναφορά του σημείου εκκίνησης στην αρχή"
  }
 }

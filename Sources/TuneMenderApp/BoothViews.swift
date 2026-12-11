@@ -792,6 +792,7 @@ struct DeckView: View {
             HStack(spacing: 6 * k) {
                 if booth.simple { Spacer(minLength: 0) }
                 Pad(label: L("Cue"), tint: skin.accent, lit: abs(deck.status.position - deck.cue) < 0.02 && deck.track != nil, width: booth.simple ? 64 : 60, height: 48, fontSize: 14, hold: { down in if down { deck.cueDown() } else { deck.cueUp() } })
+                    .contextMenu { Button(L("Put the starting point back at the beginning")) { deck.cue = 0; deck.saveCue() }.disabled(deck.track == nil || deck.cue == 0) }
                     .hint(L("Cue: the starting point"), L("The place the track starts from. Stopped elsewhere, a press sets it here. Stopped on it, the track plays for as long as you hold. While it plays, a press goes back to it and stops."),
                           how: L("It is how a track is made ready: find its first beat, press Cue, and Play will start it right there."), key: BoothKeys.name(deck.number == 0 ? .cueA : .cueB, in: booth.keymap))
                 Pad(symbol: deck.playing ? "pause.fill" : "play.fill", tint: tint, lit: deck.playing, width: 72, height: 48, fontSize: 19) { deck.toggle() }

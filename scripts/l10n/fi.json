@@ -1562,6 +1562,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "Kerran asetettavat: äänilähdöt, levysoittimet tai CD-soittimet, tempon alue, automaattinen miksaus ja skin.",
   "Size of the booth": "Kopin koko",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Siirtää kopin ja sen alla olevan välistä rajaa: dekit, mikseri ja aaltomuodot kasvavat tai pienenevät yhdessä.",
-  "Drag up or down. Double-click to come back to the usual size.": "Vedä ylös tai alas. Kaksoisnapsauta palataksesi tavalliseen kokoon."
+  "Drag up or down. Double-click to come back to the usual size.": "Vedä ylös tai alas. Kaksoisnapsauta palataksesi tavalliseen kokoon.",
+  "Put the starting point back at the beginning": "Palauta aloituskohta alkuun"
  }
 }

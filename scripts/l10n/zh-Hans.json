@@ -1531,6 +1531,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "只需设置一次的内容：声音输出、唱片机或 CD 播放器、速度范围、自动混音和皮肤。",
   "Size of the booth": "调音台的大小",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "移动调音台与下方内容之间的分界线：唱盘、混音器和波形一起变大或变小。",
-  "Drag up or down. Double-click to come back to the usual size.": "上下拖动。双击恢复常用大小。"
+  "Drag up or down. Double-click to come back to the usual size.": "上下拖动。双击恢复常用大小。",
+  "Put the starting point back at the beginning": "将起始点放回开头"
  }
 }

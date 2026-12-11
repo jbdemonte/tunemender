@@ -1562,6 +1562,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "O que se define uma vez: as saídas de som, discos ou leitores de CD, o intervalo do tempo, a mistura automática e a skin.",
   "Size of the booth": "Tamanho da cabine",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "Move a linha entre a cabine e o que fica por baixo: os decks, a mesa e as ondas crescem ou diminuem em conjunto.",
-  "Drag up or down. Double-click to come back to the usual size.": "Arrasta para cima ou para baixo. Duplo clique para voltar ao tamanho habitual."
+  "Drag up or down. Double-click to come back to the usual size.": "Arrasta para cima ou para baixo. Duplo clique para voltar ao tamanho habitual.",
+  "Put the starting point back at the beginning": "Repor o ponto de início no princípio"
  }
 }

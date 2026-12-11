@@ -35,7 +35,7 @@ enum DebugScript {
                 // Both decks play round a loop, for as long as a measure lasts.
                 for deck in model.booth.decks where deck.track != nil { deck.seek(to: 2); deck.play(); if deck.loop == nil { deck.toggleLoop() } }
             case "booth.print":
-                print("DO booth " + model.booth.decks.map { "\($0.letter) \($0.title) playing \($0.playing) fader \($0.fader)" }.joined(separator: " | ") + " player \(player.isPlaying)")
+                print("DO booth " + model.booth.decks.map { "\($0.letter) \($0.title) playing \($0.playing) fader \($0.fader) at \(String(format: "%.2f", $0.status.position))" }.joined(separator: " | ") + " player \(player.isPlaying)")
             case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
             case "listen": if let found = album(value) { player.play(in: found, cover: model.library.image(found.coverHash)) }
             case "pause": if player.isPlaying { player.toggle() }

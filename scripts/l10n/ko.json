@@ -1531,6 +1531,7 @@
   "What is set once: the sound outputs, records or CD players, the range of the tempo, the automatic mix and the skin.": "한 번만 정하는 것들: 소리 출력, 레코드 또는 CD 플레이어, 템포 범위, 자동 믹스, 스킨.",
   "Size of the booth": "부스 크기",
   "Moves the line between the booth and what is under it: the decks, the mixer and the waveforms grow or shrink together.": "부스와 그 아래 영역의 경계를 옮깁니다. 덱, 믹서, 파형이 함께 커지거나 작아집니다.",
-  "Drag up or down. Double-click to come back to the usual size.": "위아래로 끄세요. 더블클릭하면 평소 크기로 돌아갑니다."
+  "Drag up or down. Double-click to come back to the usual size.": "위아래로 끄세요. 더블클릭하면 평소 크기로 돌아갑니다.",
+  "Put the starting point back at the beginning": "시작 지점을 맨 앞으로 되돌리기"
  }
 }
