@@ -757,6 +757,13 @@ struct ContentView: View {
                 if environment["TUNEMENDER_BOOTH_FX"] != nil { model.booth.decks[0].filter = -0.4; model.booth.decks[0].low = 0; model.booth.effects[0].on = true }
                 try? await Task.sleep(nanoseconds: 2_500_000_000)
                 model.booth.decks[0].seek(to: 21); model.booth.decks[1].seek(to: real ? 75 : 9.4)
+                // _FROZEN leaves both decks loaded and stopped at a fixed place, with marks, a filter, an effect and
+                // the key lock lit: a picture that is the same at every launch, to compare skins pixel by pixel.
+                if environment["TUNEMENDER_BOOTH_FROZEN"] != nil {
+                    model.booth.decks[0].marks[0] = 22.4; model.booth.decks[0].marks[2] = 24.8; model.booth.decks[1].marks[1] = 80
+                    model.booth.decks[0].filter = -0.4; model.booth.decks[1].keylock = true; model.booth.effects[0].on = true
+                    return
+                }
                 model.booth.decks[0].play()
                 if environment["TUNEMENDER_BOOTH_B"] != nil { model.booth.decks[1].play() }
                 model.booth.decks[0].marks[0] = 22.4; model.booth.decks[0].marks[2] = 24.8
