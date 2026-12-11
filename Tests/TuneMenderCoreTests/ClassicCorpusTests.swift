@@ -145,7 +145,13 @@ final class ClassicCorpusTests: XCTestCase {
         }
         for url in try corpus() {
             guard let skin = try? ClassicSkin.parse(ClassicArchive(data: Data(contentsOf: url))) else { continue }
-            let bitmap = ClassicMainWindow.compose(skin, state)
+            // The window with its visualiser: a spectrum with peaks, as while playing.
+            let bands: [Float] = (0 ..< 19).map { index in Float(0.9 - Double(index) * 0.04) }
+            let peaks: [Float] = bands.map { min(1, $0 + 0.1) }
+            let spectrum = ClassicVisualiser.render(skin.visualizer, mode: .spectrum,
+                                                    bands: bands, peaks: peaks, samples: [])
+            let bitmap = ClassicVisualiser.place(spectrum, on: ClassicMainWindow.compose(skin, state),
+                                                 x: ClassicVisualiser.origin.x, y: ClassicVisualiser.origin.y)
             let name = url.deletingPathExtension().lastPathComponent
             try Self.writePNG(bitmap, scale: 2, to: URL(fileURLWithPath: output).appendingPathComponent(name + ".png"))
             var equaliser = ClassicEqualiserState()
