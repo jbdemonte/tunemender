@@ -696,7 +696,7 @@ final class Player: NSObject, ObservableObject {
     func isCurrent(_ url: URL) -> Bool { current?.id == url }
 
     /// Takes what was read for a file opened from the Finder, wherever its occurrences sit in the queue.
-    /// The audio is never restarted, and a file that has left the queue is left alone.
+    /// Sounding audio is never restarted, and a file that has left the queue is left alone.
     func refresh(_ track: Track) {
         guard let old = lineup.tracks.first(where: { $0.id == track.id }) else { return }
         let merged = OpenedFiles.enriched(old, title: track.title, artist: track.artist, album: track.album,
@@ -705,8 +705,13 @@ final class Player: NSObject, ObservableObject {
         if isCurrent(track) {
             refreshAlbum()
             // The album, known only now, may have a setting that needs the other player (the
-            // engine for an equaliser on): it is made again, in pause when it was paused.
-            if updateHeardEqualiser() { engineChanged() }
+            // engine for an equaliser on). A track made ready in pause and not heard yet (the
+            // Classic playlist's Add) is made again, still in pause; one that sounds, or was
+            // heard, keeps its player: no cut, and its listening time stays counted.
+            let changed = updateHeardEqualiser()
+            if changed, !isPlaying, !(isLoading && wantsPlayback), heardSeconds == 0, !countedListen {
+                engineChanged()
+            }
         }
     }
 
