@@ -195,6 +195,34 @@ TagLib $(basename "$taglib") — https://taglib.org — GNU Lesser General Publi
 or Mozilla Public License, version 1.1 (see TagLib-COPYING.LGPL.txt and TagLib-COPYING.MPL.txt).
 Source: https://github.com/taglib/taglib
 TEXT
+    cat > "$app/Contents/Resources/licenses/webamp.txt" <<'TEXT'
+TuneMender reads Classic skins with code of its own. The rectangles of the pictures of a skin,
+the places of the controls in its windows and the table of its letters come from the webamp
+project (https://github.com/captbaritone/webamp, revision 435cc18a0774369168027c556e0e6c79523e318b).
+No skin, picture or other asset of webamp or of any player is included.
+
+The MIT License (MIT)
+
+Copyright (c) [2015] [Jordan Eldredge]
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+TEXT
     ./scripts/check-ffmpeg.sh "$app" >&2
 fi
 codesign --force --sign - "$app"

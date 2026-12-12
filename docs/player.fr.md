@@ -67,6 +67,7 @@ Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichie
 - **V** ouvre le grand lecteur, avec la visualisation pour page. **F** ouvre la visualisation en plein écran. **Échap** en sort.
 - Le bouton des visualisations du lecteur ouvre un menu : visualisation dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de visualisation à glisser sur un autre écran.
 - **Détacher le lecteur** le sort de la fenêtre dans un module large et bas. Sa file se colle dessous ou à sa droite, flotte seule, ou se cache.
+- Le lecteur détaché peut porter un habillage Classic (`.wsz`) : voir [Habillages Classic](classic-skins.fr.md).
 
 ## L'égaliseur
 

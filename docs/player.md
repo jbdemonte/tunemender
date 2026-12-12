@@ -79,6 +79,7 @@ The **Lyrics** button of the player shows the words of the track when its file c
 - **V** opens the large player, with the visualization as the page. **F** opens the visualization in full screen. **Escape** leaves.
 - The visualization button of the player opens a menu: visualization in this window, in full screen, or in a new visualization window that you can drag to another screen.
 - **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides. A button of its title bar hides the main window and leaves the player alone; the Dock or **Open TuneMender** brings the window back, and the cross of the player attaches it again.
+- The detached player can wear a Classic skin (`.wsz`): see [Classic skins](classic-skins.md).
 
 ## The equaliser
 

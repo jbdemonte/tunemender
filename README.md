@@ -128,6 +128,8 @@ The visualizations shown while music plays are small text files anyone can write
 
 The queue beside every page, favorites and history, lyrics, M3U playlists and the settings of the player. [Player guide](docs/player.md) · [Le lecteur](docs/player.fr.md)
 
+The detached player can also wear the Classic skins of the late 1990s (`.wsz`): [Classic skins](docs/classic-skins.md) · [Habillages Classic](docs/classic-skins.fr.md)
+
 ## Mixing
 
 The booth, its decks, its mixer and its keys: [docs/mixing.md](docs/mixing.md) ([en français](docs/mixing.fr.md)).
@@ -138,7 +140,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the nex
 
 ## Credits
 
-Tags are read and written with [TagLib](https://taglib.org); conversions use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org).
+Tags are read and written with [TagLib](https://taglib.org); conversions use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org). The coordinates TuneMender uses to read Classic skins come from [webamp](https://github.com/captbaritone/webamp) (MIT license).
 
 ## License
 
@@ -151,5 +153,7 @@ A release also ships three pieces of free software, unmodified, each under its o
 - [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
 - [LAME](https://lame.sourceforge.io), inside that program: LGPL;
 - [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
+
+The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too.
 
 The ffmpeg of a release can be replaced by another one: give its path in Settings › General.
