@@ -5,12 +5,23 @@ import TuneMenderCore
 
 // MARK: - The scale
 
-/// The scales a Classic window is drawn at: one skin pixel for one point at 1×, up to 4×.
+/// The scales a Classic window is drawn at, in half steps from 0.5× to 4×: one skin pixel for one
+/// point at 1×, half a skin pixel for one point at 0.5× (a skin pixel then covers a whole pixel of
+/// a Retina screen). 1× is the default: the size the skin was drawn for.
 enum ClassicScale {
-    static let range = 1...4
+    /// The eight values the gauge and the Size menu offer. `Visual.classicScale` snaps anything
+    /// else to the nearest of them.
+    static let values: [Double] = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]
 
-    /// "2×": the same in every language.
-    static func title(_ scale: Int) -> String { "\(scale)×" }
+    /// "0.5×", "1×", "1,5×": the user's decimal separator, at most one decimal.
+    static func title(_ scale: Double) -> String {
+        let number = NumberFormatter()
+        number.numberStyle = .decimal
+        number.maximumFractionDigits = 1
+        number.minimumFractionDigits = 0
+        let text = number.string(from: NSNumber(value: scale)) ?? "\(scale)"
+        return text + "\u{00d7}"
+    }
 }
 
 // MARK: - The shape of a window
@@ -86,7 +97,7 @@ protocol ClassicKeyboardFocus: AnyObject {
 // MARK: - The Classic main window
 
 /// The reader of the detached player when a Classic skin is chosen: the 275 × 116 window of the
-/// skin, drawn as one picture at an integer scale. No SwiftUI inside: the picture is composed in
+/// skin, drawn as one picture at its scale (half steps from 0.5× to 4×). No SwiftUI inside: the picture is composed in
 /// Core, the mouse and the keyboard of the window are routed here, and every part is in the
 /// accessibility tree as an element of its own.
 @MainActor
@@ -108,7 +119,9 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
     private let skin: ClassicSkin
-    private let scale: Int
+    /// The scale actually drawn: at least one screen pixel per skin pixel (see
+    /// `FlyingPlayerController.classicDrawnScale()`), so 0.5× stays sharp on a Retina screen.
+    private let scale: CGFloat
 
     private var tickerStep = 0
     /// Whether the clock runs at the visualiser's 30 Hz, or at the ticker's step only.
@@ -158,17 +171,16 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private var reportPanel: NSPanel?
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: Int) {
+         skin: ClassicSkin, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
-        let scale = min(4, max(1, scale))
         self.scale = scale
         // Shaded, the reader is the 275 × 14 strip of its skin.
         let height = visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height
-        super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(ClassicMainView.width * scale),
-                                 height: CGFloat(height * scale)))
+        super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(ClassicMainView.width) * scale,
+                                 height: CGFloat(height) * scale))
         visMode = ClassicVisualiserMode(rawValue: UserDefaults.standard.string(forKey: Self.visKey) ?? "") ?? .spectrum
         // The bars of the classic visualiser fall slower than the app's own, and hold their peaks a
         // little longer: 2.2 and 0.6 per second, as the reference draws them.
@@ -574,11 +586,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         Self.skinPoint(event, in: self, scale: scale)
     }
 
-    /// The same conversion for any Classic view drawn at an integer scale.
-    static func skinPoint(_ event: NSEvent, in view: NSView, scale: Int) -> (x: Int, y: Int) {
+    /// The same conversion for any Classic view drawn at any scale (half steps from 0.5× to 4×).
+    static func skinPoint(_ event: NSEvent, in view: NSView, scale: CGFloat) -> (x: Int, y: Int) {
         let point = view.convert(event.locationInWindow, from: nil)
-        return (Int((point.x / CGFloat(scale)).rounded(.down)),
-                Int((point.y / CGFloat(scale)).rounded(.down)))
+        return (Int((point.x / scale).rounded(.down)),
+                Int((point.y / scale).rounded(.down)))
     }
 
     /// The control under a point of the window in skin pixels, for the form shown.
@@ -811,9 +823,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
 
     /// The files and folders chosen join the end of the queue as dropped files do; the first of
     /// them starts. Shared with the playlist window's "Add files…".
-    static func openFiles(controller: FlyingPlayerController, prompt: String) {
+    /// A folder chosen here stands for the music inside it (`OpenedBatch.withFolderContents`),
+    /// walked away from the main thread. `foldersOnly`: the playlist's "Add a folder" item.
+    static func openFiles(controller: FlyingPlayerController, prompt: String, foldersOnly: Bool = false) {
         let panel = NSOpenPanel()
-        panel.canChooseFiles = true
+        panel.canChooseFiles = !foldersOnly
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.prompt = prompt
@@ -822,7 +836,8 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         guard !urls.isEmpty else { return }
         let model = controller.model
         Task {
-            let batch = await OpenedBatch.expand(urls)
+            let files = await Task.detached { OpenedBatch.withFolderContents(urls) }.value
+            let batch = await OpenedBatch.expand(files)
             model.receive(batch)
         }
     }
@@ -869,7 +884,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         let size = NSMenuItem(title: L("Size"), action: nil, keyEquivalent: "")
         let sizes = NSMenu()
         sizes.autoenablesItems = false
-        for value in ClassicScale.range {
+        for value in ClassicScale.values {
             let item = NSMenuItem(title: ClassicScale.title(value), action: #selector(menuSetScale(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = value
@@ -925,7 +940,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     }
 
     @objc private func menuSetScale(_ sender: NSMenuItem) {
-        guard let value = sender.representedObject as? Int else { return }
+        guard let value = sender.representedObject as? Double else { return }
         visual.classicScale = value
     }
 
@@ -941,16 +956,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         visual.classicSkin = ""
     }
 
-    /// The settings window, on the page of the visualisations. There is no SwiftUI environment
-    /// action in an AppKit view, and macOS 14 ignores `showSettingsWindow:` sent by an app: the
-    /// application menu's own Settings item (⌘,) is pressed instead.
+    /// The settings window, on the page of the visualisations, the way `Visual` opens them after an
+    /// import (macOS 14 ignores `showSettingsWindow:` sent by an app, so the Settings item of the
+    /// application menu, ⌘,, is pressed instead).
     @objc private func menuOpenSettings() {
-        UserDefaults.standard.set(SettingsPane.visual.rawValue, forKey: SettingsPane.key)
-        NSApp.activate(ignoringOtherApps: true)
-        guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
-              let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command })
-        else { return }
-        appMenu.performActionForItem(at: index)
+        visual.openClassicSettings()
     }
 
     /// The report of the skin in a window of its own: a borderless panel takes a sheet poorly, and

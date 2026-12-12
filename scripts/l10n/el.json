@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Χρήση του player TuneMender",
   "Window shade": "Τυλιγμένο παράθυρο",
   "Add files…": "Προσθήκη αρχείων…",
-  "Clear the rest of the queue": "Εκκαθάριση του υπόλοιπου της ουράς",
   "Crop": "Περικοπή",
   "Current": "Τρέχον",
   "Invert selection": "Αντιστροφή επιλογής",
@@ -1775,7 +1774,6 @@
   "Resize": "Αλλαγή μεγέθους",
   "Scroll bar": "Γραμμή κύλισης",
   "Select none": "Καμία επιλογή",
-  "Auto": "Αυτόματο",
   "Presets": "Προεπιλογές",
   "Spectrum": "Φάσμα",
   "Waveform": "Κυματομορφή",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Πρότυπα για κάθε εικόνα ενός skin Classic με τις συντεταγμένες τους, και το ενσωματωμένο skin ως .wsz για αρχή.",
   "Copy the report": "Αντιγραφή της αναφοράς",
   "The report could not be written: %@": "Δεν ήταν δυνατή η αποθήκευση της αναφοράς: %@",
-  "The author kit could not be written: %@": "Δεν ήταν δυνατή η αποθήκευση του κιτ δημιουργού: %@"
+  "The author kit could not be written: %@": "Δεν ήταν δυνατή η αποθήκευση του κιτ δημιουργού: %@",
+  "Shown smaller to fit here.": "Εμφανίζεται μικρότερο για να χωράει εδώ.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Στο 0,5×, ένα pixel του skin είναι ένα pixel οθόνης Retina: το μέγεθος που είχαν οι player της εποχής. Κάθε μισό βήμα είναι καθαρό σε οθόνη Retina· σε οθόνη με κλιμακωμένη ανάλυση, οι εικόνες είναι λίγο θολές όποιο κι αν είναι το μέγεθος.",
+  "Add an address": "Προσθήκη διεύθυνσης",
+  "Add a folder…": "Προσθήκη φακέλου…",
+  "Remove the duplicates": "Αφαίρεση διπλότυπων",
+  "Remove all": "Αφαίρεση όλων",
+  "Sort the list": "Ταξινόμηση λίστας",
+  "Sort by title": "Ταξινόμηση κατά τίτλο",
+  "Sort by artist": "Ταξινόμηση κατά καλλιτέχνη",
+  "Sort by file name": "Ταξινόμηση κατά όνομα αρχείου",
+  "Reverse the list": "Αντιστροφή λίστας",
+  "Shuffle the list": "Ανακάτεμα λίστας",
+  "Find Classic skins on skins.webamp.org": "Βρείτε skins Classic στο skins.webamp.org"
  }
 }

@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "TuneMender 플레이어 사용",
   "Window shade": "윈도우 셰이드",
   "Add files…": "파일 추가…",
-  "Clear the rest of the queue": "대기열의 나머지 비우기",
   "Crop": "자르기",
   "Current": "현재",
   "Invert selection": "선택 반전",
@@ -1744,7 +1743,6 @@
   "Resize": "크기 조절",
   "Scroll bar": "스크롤 막대",
   "Select none": "선택 안 함",
-  "Auto": "자동",
   "Presets": "프리셋",
   "Spectrum": "스펙트럼",
   "Waveform": "파형",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classic 스킨의 모든 이미지에 대한 템플릿과 좌표, 그리고 시작점으로 쓸 .wsz 형식의 내장 스킨입니다.",
   "Copy the report": "보고서 복사",
   "The report could not be written: %@": "보고서를 저장할 수 없습니다: %@",
-  "The author kit could not be written: %@": "제작자 키트를 저장할 수 없습니다: %@"
+  "The author kit could not be written: %@": "제작자 키트를 저장할 수 없습니다: %@",
+  "Shown smaller to fit here.": "여기에 맞도록 작게 표시됩니다.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "0.5×에서는 스킨의 한 픽셀이 Retina 화면의 한 픽셀과 같으며, 당시 플레이어가 가졌던 크기입니다. Retina 화면에서는 0.5 단위의 모든 크기가 선명합니다. 해상도가 조정된 화면에서는 크기와 관계없이 이미지가 약간 흐릿하게 보입니다.",
+  "Add an address": "주소 추가",
+  "Add a folder…": "폴더 추가…",
+  "Remove the duplicates": "중복 항목 제거",
+  "Remove all": "모두 제거",
+  "Sort the list": "목록 정렬",
+  "Sort by title": "제목순 정렬",
+  "Sort by artist": "아티스트순 정렬",
+  "Sort by file name": "파일 이름순 정렬",
+  "Reverse the list": "목록 뒤집기",
+  "Shuffle the list": "목록 셔플",
+  "Find Classic skins on skins.webamp.org": "skins.webamp.org에서 Classic 스킨 찾기"
  }
 }

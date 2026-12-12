@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "Dùng trình phát TuneMender",
   "Window shade": "Cuộn cửa sổ",
   "Add files…": "Thêm tệp…",
-  "Clear the rest of the queue": "Xóa phần còn lại của hàng đợi",
   "Crop": "Cắt",
   "Current": "Hiện tại",
   "Invert selection": "Đảo ngược lựa chọn",
@@ -1744,7 +1743,6 @@
   "Resize": "Đổi kích thước",
   "Scroll bar": "Thanh cuộn",
   "Select none": "Bỏ chọn tất cả",
-  "Auto": "Tự động",
   "Presets": "Thiết lập sẵn",
   "Spectrum": "Phổ tần",
   "Waveform": "Dạng sóng",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Mẫu cho mọi hình ảnh của một giao diện bàn Classic cùng tọa độ của chúng, và giao diện bàn tích hợp dạng .wsz để bắt đầu.",
   "Copy the report": "Sao chép báo cáo",
   "The report could not be written: %@": "Không thể ghi báo cáo: %@",
-  "The author kit could not be written: %@": "Không thể ghi bộ công cụ tác giả: %@"
+  "The author kit could not be written: %@": "Không thể ghi bộ công cụ tác giả: %@",
+  "Shown smaller to fit here.": "Hiển thị nhỏ hơn để vừa ở đây.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Ở 0,5×, một pixel của giao diện là một pixel của màn hình Retina: kích thước mà các trình phát thời đó có. Mỗi nửa bước đều sắc nét trên màn hình Retina; trên màn hình có độ phân giải được co giãn, hình ảnh hơi mờ dù ở kích thước nào.",
+  "Add an address": "Thêm một địa chỉ",
+  "Add a folder…": "Thêm một thư mục…",
+  "Remove the duplicates": "Gỡ các mục trùng lặp",
+  "Remove all": "Gỡ tất cả",
+  "Sort the list": "Sắp xếp danh sách",
+  "Sort by title": "Sắp xếp theo tên bài",
+  "Sort by artist": "Sắp xếp theo nghệ sĩ",
+  "Sort by file name": "Sắp xếp theo tên tệp",
+  "Reverse the list": "Đảo ngược danh sách",
+  "Shuffle the list": "Xáo trộn danh sách",
+  "Find Classic skins on skins.webamp.org": "Tìm giao diện Classic trên skins.webamp.org"
  }
 }

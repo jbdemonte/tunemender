@@ -182,6 +182,37 @@ enum DebugScript {
                         print("DO key \(pair[0]) \(code) used \(view.handleFocusKey(event)) key \(window.isKeyWindow)")
                     }
                 } else { print("DO key \(pair.first ?? "-") none") }
+            case "classic.menu":
+                // "classic.menu:select=removeSelected" opens that menu of the playlist window in
+                // click mode, the item highlighted, so a screenless run can snapshot it with
+                // "panel.snap:flying-queue=/path.png"; "classic.menu:close" closes it again.
+                if value == "close" {
+                    if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "flying-queue" }),
+                       let view = window.contentView as? ClassicPlaylistView {
+                        view.debugCloseMenu()
+                        print("DO classic.menu closed")
+                    } else { print("DO classic.menu none") }
+                } else {
+                    let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
+                    if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "flying-queue" }),
+                       let view = window.contentView as? ClassicPlaylistView {
+                        let name = pair.first ?? ""
+                        let item = pair.count > 1 ? pair[1] : nil
+                        let opened = view.debugOpenMenu(named: name, item: item)
+                        print("DO classic.menu \(name)\(item.map { "=\($0)" } ?? "") opened \(opened)")
+                    } else { print("DO classic.menu none") }
+                }
+            case "classic.settings":
+                // "classic.settings:1": the settings window on the page of the Classic skins;
+                // "classic.settings:size" scrolls to the size gauge.
+                player.visual.classicSettingsAnchor = value == "size" ? "classic-size" : "classic-skins"
+                player.visual.openClassicSettings()
+                print("DO classic.settings")
+            case "classic.scale":
+                // "classic.scale:2.5": the size the Classic pictures are drawn at; Visual snaps
+                // anything else to the nearest of the eight values.
+                if let scale = Double(value) { player.visual.classicScale = scale }
+                print("DO classic.scale \(player.visual.classicScale)")
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }

@@ -380,11 +380,22 @@ final class Visual: ObservableObject {
             loadClassicSkin()
         }
     }
-    /// The scale of that window: one skin pixel for one point at 1×, up to 4×. 1× by default: the
-    /// size the skin was drawn for.
-    @Published var classicScale: Int = 1 {
+    /// Counts the requests to show the Classic skins' settings: the page of the visualisations
+    /// scrolls down to them each time it changes.
+    @Published var classicSettingsAsked = 0
+    /// The last of those requests the page has answered.
+    var classicSettingsShown = 0
+    /// Where the page scrolls to: the section of the skins, or its size gauge (a debug script).
+    var classicSettingsAnchor = "classic-skins"
+    /// The scale of that window, in half steps from 0.5× to 4×: one skin pixel for one point at 1×,
+    /// half a skin pixel for one point at 0.5× (a skin pixel then covers a whole Retina screen
+    /// pixel). 1× by default: the size the skin was drawn for.
+    @Published var classicScale: Double = 1 {
         didSet {
-            let fitted = min(4, max(1, classicScale))
+            // Snapped to the nearest half step and clamped: whatever writes a scale (the gauge, the
+            // ⌘ keys, a script, an old default) has to land on one of the eight values.
+            let snapped = (classicScale * 2).rounded() / 2
+            let fitted = min(4, max(0.5, snapped))
             if fitted != classicScale { classicScale = fitted; return }
             guard classicScale != oldValue else { return }
             UserDefaults.standard.set(classicScale, forKey: "playerClassicScale")
@@ -550,7 +561,8 @@ final class Visual: ObservableObject {
     /// The settings window, on the page of the visualisations, the way the Classic player's menu
     /// opens them: macOS 14 ignores `showSettingsWindow:` sent by an app, so the Settings item of
     /// the application menu (⌘,) is pressed instead.
-    private func openClassicSettings() {
+    func openClassicSettings() {
+        classicSettingsAsked += 1
         UserDefaults.standard.set(SettingsPane.visual.rawValue, forKey: SettingsPane.key)
         NSApp.activate(ignoringOtherApps: true)
         guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
@@ -614,7 +626,9 @@ final class Visual: ObservableObject {
         flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         classicSkin = defaults.string(forKey: "playerClassicSkin") ?? ""
-        classicScale = min(4, max(1, defaults.object(forKey: "playerClassicScale") as? Int ?? 1))
+        // An older version wrote this as an Int: that value reads back as the same Double.
+        let storedScale = defaults.object(forKey: "playerClassicScale")
+        classicScale = storedScale as? Double ?? (storedScale as? Int).map { Double($0) } ?? 1
         Analyser.sweep()
         // The copies ffmpeg made for an older version: that folder is not used any more.
         let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

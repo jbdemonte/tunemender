@@ -1826,7 +1826,6 @@
   "Use the TuneMender player": "Использовать плеер TuneMender",
   "Window shade": "Свёрнутое окно",
   "Add files…": "Добавить файлы…",
-  "Clear the rest of the queue": "Очистить остальную очередь",
   "Crop": "Обрезать",
   "Current": "Текущий",
   "Invert selection": "Инвертировать выбор",
@@ -1837,7 +1836,6 @@
   "Resize": "Изменить размер",
   "Scroll bar": "Полоса прокрутки",
   "Select none": "Снять выбор",
-  "Auto": "Авто",
   "Presets": "Пресеты",
   "Spectrum": "Спектр",
   "Waveform": "Волна",
@@ -1855,6 +1853,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Шаблоны каждой картинки оформления Classic с их координатами и встроенное оформление в виде .wsz, чтобы начать с него.",
   "Copy the report": "Скопировать отчёт",
   "The report could not be written: %@": "Не удалось сохранить отчёт: %@",
-  "The author kit could not be written: %@": "Не удалось сохранить набор автора: %@"
+  "The author kit could not be written: %@": "Не удалось сохранить набор автора: %@",
+  "Shown smaller to fit here.": "Показано уменьшенным, чтобы поместиться здесь.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "При 0,5× один пиксель оформления равен одному пикселю экрана Retina: таков был размер плееров того времени. Каждый полушаг чёток на экране Retina; на экране с масштабированным разрешением изображения немного размыты при любом размере.",
+  "Add an address": "Добавить адрес",
+  "Add a folder…": "Добавить папку…",
+  "Remove the duplicates": "Удалить дубликаты",
+  "Remove all": "Удалить всё",
+  "Sort the list": "Сортировать список",
+  "Sort by title": "Сортировать по названию",
+  "Sort by artist": "Сортировать по исполнителю",
+  "Sort by file name": "Сортировать по имени файла",
+  "Reverse the list": "Обратить список",
+  "Shuffle the list": "Перемешать список",
+  "Find Classic skins on skins.webamp.org": "Найти оформления Classic на skins.webamp.org"
  }
 }

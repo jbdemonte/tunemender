@@ -24,7 +24,7 @@ public struct ClassicEqualiserState: Equatable, Sendable {
     public var focused = true
     public var shaded = false
     public var on = false
-    public var auto = false                        // TuneMender has no "auto": the app passes false
+    public var auto = false                        // lit while the album playing keeps its own setting
     public var preamp: Double = 0.5                // 0…1, 0.5 = 0 dB
     public var bands: [Double] = Array(repeating: 0.5, count: 10)   // 0…1 each
     public var volume: Double = 1                  // shade form only, 0…1
@@ -51,7 +51,7 @@ public enum ClassicEqualiserWindow {
     private static let closeButton = ClassicRect(x: 264, y: 3, width: 9, height: 9)
     /// On button.
     private static let onButton = ClassicRect(x: 14, y: 18, width: 26, height: 12)
-    /// Auto button (never lit: TuneMender has no auto).
+    /// Auto button (lit while the album playing keeps its own setting).
     private static let autoButton = ClassicRect(x: 40, y: 18, width: 32, height: 12)
     /// Presets button.
     private static let presetsButton = ClassicRect(x: 217, y: 18, width: 44, height: 12)
@@ -239,7 +239,7 @@ public enum ClassicEqualiserWindow {
         }
 
         // 3. On and auto: the base sprite, `_SELECTED` when on, the pressed variants while
-        // pressed. (Auto is never on: TuneMender has no auto.)
+        // pressed. Auto is lit while the album playing keeps its own setting.
         drawToggleButton(skin, base: "EQ_ON_BUTTON", on: state.on, pressed: state.pressed == .on,
                          at: onButton, in: &canvas)
         drawToggleButton(skin, base: "EQ_AUTO_BUTTON", on: state.auto,

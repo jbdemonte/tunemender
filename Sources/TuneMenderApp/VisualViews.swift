@@ -531,6 +531,7 @@ struct VisualSettings: View {
     @EnvironmentObject var visual: Visual
 
     var body: some View {
+        ScrollViewReader { proxy in
         Form {
             Section {
                 Picker(L("Change of visualization"), selection: $visual.cycle) {
@@ -567,10 +568,25 @@ struct VisualSettings: View {
             }
             // After the visualizations, in the same form: the skins of the detached player.
             ClassicSkinSettings()
+                .id(Self.classicSkins)
         }
-        .onAppear { visual.watch(true) }
+        .onAppear {
+            visual.watch(true)
+            // Opened from a Classic window or after an import: straight to the skins.
+            if visual.classicSettingsAsked > visual.classicSettingsShown {
+                visual.classicSettingsShown = visual.classicSettingsAsked
+                DispatchQueue.main.async { proxy.scrollTo(visual.classicSettingsAnchor, anchor: .top) }
+            }
+        }
+        .onChange(of: visual.classicSettingsAsked) { _, asked in
+            visual.classicSettingsShown = asked
+            withAnimation { proxy.scrollTo(visual.classicSettingsAnchor, anchor: .top) }
+        }
         .onDisappear { visual.watch(false) }
+        }
     }
+
+    private static let classicSkins = "classic-skins"
 
     /// Puts the supplied visualizations back. When some files of the folder differ from them, one
     /// confirmation first; "Keep mine" restores only the missing ones.

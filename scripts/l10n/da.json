@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Brug TuneMender-afspilleren",
   "Window shade": "Oprullet vindue",
   "Add files…": "Tilføj filer…",
-  "Clear the rest of the queue": "Ryd resten af køen",
   "Crop": "Beskær",
   "Current": "Aktuel",
   "Invert selection": "Omvend markering",
@@ -1775,7 +1774,6 @@
   "Resize": "Tilpas størrelse",
   "Scroll bar": "Rullebjælke",
   "Select none": "Fravælg alle",
-  "Auto": "Auto",
   "Presets": "Forudindstillinger",
   "Spectrum": "Spektrum",
   "Waveform": "Bølgeform",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Skabeloner til hvert billede i et Classic-skin med deres koordinater, og det indbyggede skin som .wsz at starte fra.",
   "Copy the report": "Kopiér rapporten",
   "The report could not be written: %@": "Rapporten kunne ikke gemmes: %@",
-  "The author kit could not be written: %@": "Forfatterkittet kunne ikke gemmes: %@"
+  "The author kit could not be written: %@": "Forfatterkittet kunne ikke gemmes: %@",
+  "Shown smaller to fit here.": "Vist mindre, så det er plads her.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Ved 0,5× er én pixel i skinnet én pixel på en Retina-skærm: den størrelse, datidens afspillere havde. Hvert halve trin er skarpt på en Retina-skærm; på en skærm med skaleret opløsning er billederne lidt slørede, uanset størrelsen.",
+  "Add an address": "Tilføj en adresse",
+  "Add a folder…": "Tilføj en mappe…",
+  "Remove the duplicates": "Fjern dubletter",
+  "Remove all": "Fjern alle",
+  "Sort the list": "Sortér listen",
+  "Sort by title": "Sortér efter titel",
+  "Sort by artist": "Sortér efter kunstner",
+  "Sort by file name": "Sortér efter filnavn",
+  "Reverse the list": "Vend listen om",
+  "Shuffle the list": "Bland listen",
+  "Find Classic skins on skins.webamp.org": "Find Classic-skins på skins.webamp.org"
  }
 }

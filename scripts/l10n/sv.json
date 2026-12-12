@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Använd TuneMender-spelaren",
   "Window shade": "Hhoprullat fönster",
   "Add files…": "Lägg till filer …",
-  "Clear the rest of the queue": "Rensa resten av kön",
   "Crop": "Beskär",
   "Current": "Aktuell",
   "Invert selection": "Invertera markering",
@@ -1775,7 +1774,6 @@
   "Resize": "Ändra storlek",
   "Scroll bar": "Rullningslist",
   "Select none": "Avmarkera alla",
-  "Auto": "Auto",
   "Presets": "Förinställningar",
   "Spectrum": "Spektrum",
   "Waveform": "Vågform",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Mallar för varje bild i en Classic-skin med deras koordinater, och den inbyggda skinnen som .wsz att utgå från.",
   "Copy the report": "Kopiera rapporten",
   "The report could not be written: %@": "Rapporten kunde inte sparas: %@",
-  "The author kit could not be written: %@": "Skaparpaketet kunde inte sparas: %@"
+  "The author kit could not be written: %@": "Skaparpaketet kunde inte sparas: %@",
+  "Shown smaller to fit here.": "Visas mindre för att få plats här.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Vid 0,5× är en pixel i skinnet en pixel på en Retina-skärm: den storlek som tidens spelare hade. Varje halvt steg är skarpt på en Retina-skärm; på en skärm med skalad upplösning är bilderna lite suddiga oavsett storlek.",
+  "Add an address": "Lägg till en adress",
+  "Add a folder…": "Lägg till en mapp…",
+  "Remove the duplicates": "Ta bort dubbletter",
+  "Remove all": "Ta bort alla",
+  "Sort the list": "Sortera listan",
+  "Sort by title": "Sortera efter titel",
+  "Sort by artist": "Sortera efter artist",
+  "Sort by file name": "Sortera efter filnamn",
+  "Reverse the list": "Vänd på listan",
+  "Shuffle the list": "Blanda listan",
+  "Find Classic skins on skins.webamp.org": "Hitta Classic-skins på skins.webamp.org"
  }
 }

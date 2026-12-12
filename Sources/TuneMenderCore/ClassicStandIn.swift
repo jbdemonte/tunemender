@@ -881,10 +881,12 @@ public enum ClassicStandIn {
         // The menu items first, by exact name: a loose `contains` would read the state word of a
         // frame (PLAYLIST_TOP_LEFT_SELECTED) as a menu item, and the menu bars carry the words
         // ADD, REMOVE, SELECT, MISC and LIST without being buttons.
-        if isMenuItem(name) {
-            // A menu button: a bevel with its word.
-            canvas.bevel(rect, raised: !pressed)
-            canvas.text(menuWord(name), centredIn: rect, isOn(name) ? Pal.accent : Pal.ink)
+        if let item = menuItem(name) {
+            // A menu item: a bevel with its own word, sunk and lit under the pointer. Not
+            // `pressed` / `isOn`: PLAYLIST_REMOVE_SELECTED is the resting picture, whatever its
+            // name ends with.
+            canvas.bevel(rect, raised: !item.lit)
+            canvas.text(item.word, centredIn: rect, item.lit ? Pal.accent : Pal.ink)
             return
         }
         if name == "PLAYLIST_TOP_RIGHT_CORNER" || name == "PLAYLIST_TOP_RIGHT_CORNER_SELECTED" {
@@ -973,39 +975,27 @@ public enum ClassicStandIn {
         }
     }
 
-    /// Whether `name` is a menu item sprite: a `PLAYLIST_` sprite that names a menu item
-    /// (ADD_URL, ADD_DIR, ADD_FILE, REMOVE…, SELECT…, INVERT_SELECTION, MISC…, LIST…). The frame
-    /// sprites, the menu bars and the window buttons are excluded by name; the rest are menu
-    /// items. This replaces the old loose `contains` chain, which read the state word of a frame
-    /// (PLAYLIST_TOP_LEFT_SELECTED) as a menu item.
-    private static func isMenuItem(_ name: String) -> Bool {
-        guard name.hasPrefix("PLAYLIST_") else { return false }
-        // The menu bars: separators, not buttons.
-        if name.contains("_MENU") || name.hasSuffix("LIST_BAR") { return false }
-        // The frame tiles and corners, the visualiser box, the shade strips, the scroll handle
-        // and the window buttons. TOP_LEFT also catches PLAYLIST_TOP_LEFT_SELECTED, which drops
-        // the CORNER word when the window is focused — that name is what the old loose chain
-        // mistook for the SELECT_… menu item.
-        if name.contains("TOP_TILE") || name.contains("TOP_LEFT") || name.contains("CORNER")
-            || name.contains("TITLE_BAR") || name.contains("LEFT_TILE")
-            || name.contains("RIGHT_TILE") || name.contains("BOTTOM_TILE")
-            || name.contains("VISUALIZER") || name.contains("SHADE_BACKGROUND")
-            || name.contains("SCROLL_HANDLE") || name.contains("CLOSE")
-            || name.contains("COLLAPSE") || name.contains("EXPAND") {
-            return false
-        }
-        return true
-    }
+    /// The word of each menu item, by the exact name of its resting picture: four letters at
+    /// most (an item is 22 pixels wide), one per item so that the items of a menu differ.
+    private static let menuWords: [String: String] = [
+        "PLAYLIST_ADD_URL": "URL", "PLAYLIST_ADD_DIR": "DIR", "PLAYLIST_ADD_FILE": "FILE",
+        "PLAYLIST_REMOVE_MISC": "MISC", "PLAYLIST_REMOVE_ALL": "ALL", "PLAYLIST_CROP": "CROP",
+        "PLAYLIST_REMOVE_SELECTED": "SEL",
+        "PLAYLIST_INVERT_SELECTION": "INV", "PLAYLIST_SELECT_ZERO": "NONE",
+        "PLAYLIST_SELECT_ALL": "ALL",
+        "PLAYLIST_SORT_LIST": "SORT", "PLAYLIST_FILE_INFO": "INFO", "PLAYLIST_MISC_OPTIONS": "OPTS",
+        "PLAYLIST_NEW_LIST": "NEW", "PLAYLIST_SAVE_LIST": "SAVE", "PLAYLIST_LOAD_LIST": "LOAD",
+    ]
 
-    /// The word a menu button shows. Only called for names `isMenuItem` accepts, so the loose
-    /// `contains` here cannot reach a frame sprite.
-    private static func menuWord(_ name: String) -> String {
-        if name.contains("ADD") { return "ADD" }
-        if name.contains("REMOVE") || name.contains("CROP") { return "REM" }
-        if name.contains("SELECT") || name.contains("INVERT") { return "SEL" }
-        if name.contains("MISC") || name.contains("FILE_INFO") { return "MISC" }
-        if name.contains("LIST") || name.contains("SORT") { return "LIST" }
-        return "ADD"
+    /// The menu item a sprite draws, and whether it is the lit picture (its name plus
+    /// `_SELECTED`), or nil for every other sprite: the frame, the menu bars, the buttons.
+    static func menuItem(_ name: String) -> (word: String, lit: Bool)? {
+        if let word = menuWords[name] { return (word, false) }
+        let suffix = "_SELECTED"
+        if name.hasSuffix(suffix), let word = menuWords[String(name.dropLast(suffix.count))] {
+            return (word, true)
+        }
+        return nil
     }
 }
 

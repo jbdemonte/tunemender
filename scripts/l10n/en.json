@@ -806,6 +806,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.",
   "Copy the report": "Copy the report",
   "The report could not be written: %@": "The report could not be written: %@",
-  "The author kit could not be written: %@": "The author kit could not be written: %@"
+  "The author kit could not be written: %@": "The author kit could not be written: %@",
+  "Shown smaller to fit here.": "Shown smaller to fit here.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.",
+  "Add an address": "Add an address",
+  "Add a folder…": "Add a folder…",
+  "Remove the duplicates": "Remove the duplicates",
+  "Remove all": "Remove all",
+  "Sort the list": "Sort the list",
+  "Sort by title": "Sort by title",
+  "Sort by artist": "Sort by artist",
+  "Sort by file name": "Sort by file name",
+  "Reverse the list": "Reverse the list",
+  "Shuffle the list": "Shuffle the list",
+  "Find Classic skins on skins.webamp.org": "Find Classic skins on skins.webamp.org"
  }
 }

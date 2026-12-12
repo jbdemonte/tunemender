@@ -1826,7 +1826,6 @@
   "Use the TuneMender player": "Використовувати програвач TuneMender",
   "Window shade": "Згорнуте вікно",
   "Add files…": "Додати файли…",
-  "Clear the rest of the queue": "Очистити решту черги",
   "Crop": "Обрізати",
   "Current": "Поточний",
   "Invert selection": "Інвертувати вибір",
@@ -1837,7 +1836,6 @@
   "Resize": "Змінити розмір",
   "Scroll bar": "Смуга прокручування",
   "Select none": "Зняти вибір",
-  "Auto": "Авто",
   "Presets": "Пресети",
   "Spectrum": "Спектр",
   "Waveform": "Хвиля",
@@ -1855,6 +1853,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Шаблони кожного зображення оформлення Classic з їхніми координатами та вбудоване оформлення у вигляді .wsz, щоб почати з нього.",
   "Copy the report": "Скопіювати звіт",
   "The report could not be written: %@": "Не вдалося зберегти звіт: %@",
-  "The author kit could not be written: %@": "Не вдалося зберегти набір автора: %@"
+  "The author kit could not be written: %@": "Не вдалося зберегти набір автора: %@",
+  "Shown smaller to fit here.": "Показано зменшеним, щоб поміститися тут.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "При 0,5× один піксель оформлення дорівнює одному пікселю екрана Retina: такого розміру були плеєри того часу. Кожен півкрок чіткий на екрані Retina; на екрані з масштабованою роздільністю зображення трохи розмиті за будь-якого розміру.",
+  "Add an address": "Додати адресу",
+  "Add a folder…": "Додати папку…",
+  "Remove the duplicates": "Видалити дублікати",
+  "Remove all": "Видалити все",
+  "Sort the list": "Сортувати список",
+  "Sort by title": "Сортувати за назвою",
+  "Sort by artist": "Сортувати за виконавцем",
+  "Sort by file name": "Сортувати за назвою файлу",
+  "Reverse the list": "Обернути список",
+  "Shuffle the list": "Перемішати список",
+  "Find Classic skins on skins.webamp.org": "Знайти оформлення Classic на skins.webamp.org"
  }
 }

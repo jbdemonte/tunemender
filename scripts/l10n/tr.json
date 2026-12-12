@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "TuneMender oynatıcıyı kullan",
   "Window shade": "Pencereyi sar",
   "Add files…": "Dosya Ekle…",
-  "Clear the rest of the queue": "Kuyruğun geri kalanını temizle",
   "Crop": "Kırp",
   "Current": "Geçerli",
   "Invert selection": "Seçimi ters çevir",
@@ -1775,7 +1774,6 @@
   "Resize": "Yeniden boyutlandır",
   "Scroll bar": "Kaydırma çubuğu",
   "Select none": "Hiçbirini seçme",
-  "Auto": "Otomatik",
   "Presets": "Ön ayarlar",
   "Spectrum": "Spektrum",
   "Waveform": "Dalga biçimi",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Bir Classic temasının her resmi için koordinatlarıyla şablonlar ve başlangıç için .wsz olarak yerleşik tema.",
   "Copy the report": "Raporu kopyala",
   "The report could not be written: %@": "Rapor yazılamadı: %@",
-  "The author kit could not be written: %@": "Yazar kiti yazılamadı: %@"
+  "The author kit could not be written: %@": "Yazar kiti yazılamadı: %@",
+  "Shown smaller to fit here.": "Buraya sığması için daha küçük gösteriliyor.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "0,5×’te temanın bir pikseli, bir Retina ekranın bir pikselidir: dönemin oynatıcılarının sahip olduğu boyut. Her yarım adım Retina ekranda keskindir; çözünürlüğü ölçeklenmiş bir ekranda görüntüler boyuttan bağımsız olarak biraz bulanık görünür.",
+  "Add an address": "Adres ekle",
+  "Add a folder…": "Klasör ekle…",
+  "Remove the duplicates": "Yinelenenleri kaldır",
+  "Remove all": "Tümünü kaldır",
+  "Sort the list": "Listeyi sırala",
+  "Sort by title": "Başlığa göre sırala",
+  "Sort by artist": "Sanatçıya göre sırala",
+  "Sort by file name": "Dosya adına göre sırala",
+  "Reverse the list": "Listeyi ters çevir",
+  "Shuffle the list": "Listeyi karıştır",
+  "Find Classic skins on skins.webamp.org": "skins.webamp.org’da Classic temaları bul"
  }
 }

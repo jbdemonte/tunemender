@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Käytä TuneMender-soitinta",
   "Window shade": "Kääritty ikkuna",
   "Add files…": "Lisää tiedostoja…",
-  "Clear the rest of the queue": "Tyhjennä loput jonosta",
   "Crop": "Rajaa",
   "Current": "Nykyinen",
   "Invert selection": "Käännä valinta",
@@ -1775,7 +1774,6 @@
   "Resize": "Muuta kokoa",
   "Scroll bar": "Vierityspalkki",
   "Select none": "Älä valitse mitään",
-  "Auto": "Auto",
   "Presets": "Esiasetukset",
   "Spectrum": "Spektri",
   "Waveform": "Aaltomuoto",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Mallit jokaiselle Classic-skinin kuvalle koordinaatteineen sekä sisäänrakennettu skini .wsz-tiedostona lähtökohdaksi.",
   "Copy the report": "Kopioi raportti",
   "The report could not be written: %@": "Raporttia ei voitu tallentaa: %@",
-  "The author kit could not be written: %@": "Tekijän työkalupakkia ei voitu tallentaa: %@"
+  "The author kit could not be written: %@": "Tekijän työkalupakkia ei voitu tallentaa: %@",
+  "Shown smaller to fit here.": "Näytetään pienempänä, jotta mahtuu tähän.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Koossa 0,5× yksi skinin pikseli on yksi Retina-näytön pikseli: aikansa soittimien koko. Jokainen puolikas askel on terävä Retina-näytöllä; skaalatun resoluution näytöllä kuvat ovat koosta riippumatta hieman sumeita.",
+  "Add an address": "Lisää osoite",
+  "Add a folder…": "Lisää kansio…",
+  "Remove the duplicates": "Poista kaksoiskappaleet",
+  "Remove all": "Poista kaikki",
+  "Sort the list": "Järjestä luettelo",
+  "Sort by title": "Järjestä nimen mukaan",
+  "Sort by artist": "Järjestä esittäjän mukaan",
+  "Sort by file name": "Järjestä tiedostonimen mukaan",
+  "Reverse the list": "Käännä luettelo toisin päin",
+  "Shuffle the list": "Sekoita luettelo",
+  "Find Classic skins on skins.webamp.org": "Etsi Classic-skinejä osoitteesta skins.webamp.org"
  }
 }

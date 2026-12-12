@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "TuneMenderプレーヤーを使う",
   "Window shade": "ウインドウシェード",
   "Add files…": "ファイルを追加…",
-  "Clear the rest of the queue": "キューの残りを消去",
   "Crop": "切り取り",
   "Current": "現在",
   "Invert selection": "選択を反転",
@@ -1744,7 +1743,6 @@
   "Resize": "サイズを変更",
   "Scroll bar": "スクロールバー",
   "Select none": "すべての選択を解除",
-  "Auto": "オート",
   "Presets": "プリセット",
   "Spectrum": "スペクトラム",
   "Waveform": "波形",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classicスキンのすべての画像のテンプレート（座標付き）と、出発点となる.wsz形式の内蔵スキンです。",
   "Copy the report": "レポートをコピー",
   "The report could not be written: %@": "レポートを書き込めませんでした: %@",
-  "The author kit could not be written: %@": "作者向けキットを書き込めませんでした: %@"
+  "The author kit could not be written: %@": "作者向けキットを書き込めませんでした: %@",
+  "Shown smaller to fit here.": "ここに収まるよう縮小して表示しています。",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "0.5×では、スキンの1ピクセルがRetinaディスプレイの1ピクセルになります。当時のプレーヤーと同じ大きさです。Retinaディスプレイでは、0.5刻みのどのサイズも鮮明です。解像度をスケーリングしたディスプレイでは、サイズにかかわらず画像が少しぼやけます。",
+  "Add an address": "アドレスを追加",
+  "Add a folder…": "フォルダを追加…",
+  "Remove the duplicates": "重複を削除",
+  "Remove all": "すべて削除",
+  "Sort the list": "リストを並べ替え",
+  "Sort by title": "タイトル順に並べ替え",
+  "Sort by artist": "アーティスト順に並べ替え",
+  "Sort by file name": "ファイル名順に並べ替え",
+  "Reverse the list": "リストを逆順にする",
+  "Shuffle the list": "リストをシャッフル",
+  "Find Classic skins on skins.webamp.org": "skins.webamp.orgでClassicスキンを探す"
  }
 }

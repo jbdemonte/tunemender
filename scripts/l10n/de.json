@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "TuneMender-Player verwenden",
   "Window shade": "Fenster aufrollen",
   "Add files…": "Dateien hinzufügen …",
-  "Clear the rest of the queue": "Rest der Warteschlange leeren",
   "Crop": "Zuschneiden",
   "Current": "Aktuell",
   "Invert selection": "Auswahl umkehren",
@@ -1775,7 +1774,6 @@
   "Resize": "Größe ändern",
   "Scroll bar": "Bildlaufleiste",
   "Select none": "Nichts auswählen",
-  "Auto": "Auto",
   "Presets": "Voreinstellungen",
   "Spectrum": "Spektrum",
   "Waveform": "Wellenform",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Vorlagen für jedes Bild eines Classic-Skins mit ihren Koordinaten und der integrierte Skin als .wsz zum Ausgangspunkt.",
   "Copy the report": "Bericht kopieren",
   "The report could not be written: %@": "Der Bericht konnte nicht geschrieben werden: %@",
-  "The author kit could not be written: %@": "Das Autoren-Kit konnte nicht geschrieben werden: %@"
+  "The author kit could not be written: %@": "Das Autoren-Kit konnte nicht geschrieben werden: %@",
+  "Shown smaller to fit here.": "Zur Anpassung hier verkleinert dargestellt.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Bei 0,5× entspricht ein Pixel des Skins einem Pixel eines Retina-Bildschirms: die Größe, die die Player jener Zeit hatten. Jeder halbe Schritt ist auf einem Retina-Bildschirm scharf; auf einem Bildschirm mit skalierter Auflösung wirken die Bilder bei jeder Größe etwas unscharf.",
+  "Add an address": "Adresse hinzufügen",
+  "Add a folder…": "Ordner hinzufügen …",
+  "Remove the duplicates": "Duplikate entfernen",
+  "Remove all": "Alle entfernen",
+  "Sort the list": "Liste sortieren",
+  "Sort by title": "Nach Titel sortieren",
+  "Sort by artist": "Nach Interpret sortieren",
+  "Sort by file name": "Nach Dateiname sortieren",
+  "Reverse the list": "Liste umkehren",
+  "Shuffle the list": "Liste mischen",
+  "Find Classic skins on skins.webamp.org": "Classic-Skins auf skins.webamp.org finden"
  }
 }

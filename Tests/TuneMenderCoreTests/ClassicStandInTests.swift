@@ -270,12 +270,15 @@ final class ClassicStandInTests: XCTestCase {
             }
         }
         XCTAssertEqual(inkPixels, 0, "a frame tile drew menu ink")
-        // A real menu button does draw its word: PLAYLIST_ADD_URL's bevel and ADD word.
+        // A real menu item does draw its word: PLAYLIST_ADD_URL's bevel and its own word, URL.
         let addURL = try spriteCrop("PLAYLIST_ADD_URL", .pledit)
         try assertColour(Self.faceLight, atX: 0, y: 0, in: addURL, "ADD_URL bevel")
-        // ADD is centred in 22 × 18: it starts at x = 4, y = 6; the A's top row is .##., so
-        // (5, 6) is lit.
-        try assertColour(Self.ink, atX: 5, y: 6, in: addURL, "ADD_URL word")
+        // URL is centred in 22 × 18: it starts at x = 4, y = 6; the U's top row is #..#, so
+        // (4, 6) is lit and (5, 6) is not.
+        try assertColour(Self.ink, atX: 4, y: 6, in: addURL, "ADD_URL word")
+        let between = try XCTUnwrap(addURL.pixel(x: 5, y: 6), "pixel")
+        XCTAssertFalse(between.red == Self.ink.r && between.green == Self.ink.g && between.blue == Self.ink.b,
+                       "the U is hollow")
     }
 
     func testFontLettersArePlainCapitalsAndDistinct() throws {

@@ -101,6 +101,14 @@ public struct PlayQueue {
         keep(rest, current: index)
     }
 
+    /// The queue arranged at once: `positions[k]` is the index of the track that goes to place k.
+    /// It is ignored unless it is a permutation of `0..<tracks.count`; the current occurrence stays
+    /// current and the shuffle order stays consistent, as in `move(_:to:)`.
+    public mutating func arrange(_ positions: [Int]) {
+        guard positions.count == tracks.count, Set(positions) == Set(tracks.indices) else { return }
+        keep(positions, current: index)
+    }
+
     public enum PlaybackChange { case unchanged, play, prepare, stop }
 
     public mutating func remove(_ offsets: IndexSet, playing: Bool, repeatAll: Bool = false) -> PlaybackChange {

@@ -58,6 +58,96 @@ public enum ClassicPlaylistControl: Equatable, Hashable, Sendable {
     case rows                                          // the track list area
 }
 
+// MARK: - The playlist's own menus
+
+/// The five menus the playlist's bottom buttons pop up, drawn with the skin's own pictures
+/// (PLEDIT.BMP): a column of 22 × 18 items, a 3-pixel bar at its left, the item under the pointer
+/// drawn in its `_SELECTED` picture (the reference player, webamp revision 435cc18). The app
+/// composes a menu with `ClassicPlaylistWindow.composeMenu(_:highlighted:)` and shows it over the
+/// window; `compose` never draws one.
+public enum ClassicPlaylistMenu: CaseIterable, Sendable {
+    case add, remove, select, misc, list
+
+    /// The menu's items, top to bottom, in the order of the reference.
+    public var items: [ClassicPlaylistMenuItem] {
+        switch self {
+        case .add: return [.addURL, .addDirectory, .addFile]
+        case .remove: return [.removeMisc, .removeAll, .crop, .removeSelected]
+        case .select: return [.invertSelection, .selectZero, .selectAll]
+        case .misc: return [.sortList, .fileInfo, .miscOptions]
+        case .list: return [.newList, .saveList, .loadList]
+        }
+    }
+
+    /// The bottom button that opens the menu.
+    public var control: ClassicPlaylistControl {
+        switch self {
+        case .add: return .add
+        case .remove: return .remove
+        case .select: return .select
+        case .misc: return .misc
+        case .list: return .list
+        }
+    }
+
+    /// The menu of a control, nil for the other controls.
+    public init?(control: ClassicPlaylistControl) {
+        switch control {
+        case .add: self = .add
+        case .remove: self = .remove
+        case .select: self = .select
+        case .misc: self = .misc
+        case .list: self = .list
+        default: return nil
+        }
+    }
+
+    /// The 3-pixel bar at the left of the menu.
+    public var barSprite: String {
+        switch self {
+        case .add: return "PLAYLIST_ADD_MENU_BAR"
+        case .remove: return "PLAYLIST_REMOVE_MENU_BAR"
+        case .select: return "PLAYLIST_SELECT_MENU_BAR"
+        case .misc: return "PLAYLIST_MISC_MENU_BAR"
+        case .list: return "PLAYLIST_LIST_BAR"
+        }
+    }
+}
+
+/// One item of a playlist menu, named as its sprite is.
+public enum ClassicPlaylistMenuItem: String, CaseIterable, Sendable {
+    case addURL, addDirectory, addFile
+    case removeMisc, removeAll, crop, removeSelected
+    case invertSelection, selectZero, selectAll
+    case sortList, fileInfo, miscOptions
+    case newList, saveList, loadList
+
+    /// The resting picture of the item.
+    public var sprite: String {
+        switch self {
+        case .addURL: return "PLAYLIST_ADD_URL"
+        case .addDirectory: return "PLAYLIST_ADD_DIR"
+        case .addFile: return "PLAYLIST_ADD_FILE"
+        case .removeMisc: return "PLAYLIST_REMOVE_MISC"
+        case .removeAll: return "PLAYLIST_REMOVE_ALL"
+        case .crop: return "PLAYLIST_CROP"
+        case .removeSelected: return "PLAYLIST_REMOVE_SELECTED"
+        case .invertSelection: return "PLAYLIST_INVERT_SELECTION"
+        case .selectZero: return "PLAYLIST_SELECT_ZERO"
+        case .selectAll: return "PLAYLIST_SELECT_ALL"
+        case .sortList: return "PLAYLIST_SORT_LIST"
+        case .fileInfo: return "PLAYLIST_FILE_INFO"
+        case .miscOptions: return "PLAYLIST_MISC_OPTIONS"
+        case .newList: return "PLAYLIST_NEW_LIST"
+        case .saveList: return "PLAYLIST_SAVE_LIST"
+        case .loadList: return "PLAYLIST_LOAD_LIST"
+        }
+    }
+
+    /// The picture the item is drawn in under the pointer: the same name plus `_SELECTED`.
+    public var selectedSprite: String { sprite + "_SELECTED" }
+}
+
 // MARK: - State
 
 /// What the playlist window shows at a moment.
@@ -224,6 +314,57 @@ public enum ClassicPlaylistWindow {
         return nil
     }
 
+    // MARK: The playlist's own menus
+
+    /// The left edge of a menu: the x of its bottom button, the list menu's the same as the button's
+    /// (W − 44).
+    private static func menuLeft(_ menu: ClassicPlaylistMenu, _ width: Int) -> Int {
+        switch menu {
+        case .add: return 14
+        case .remove: return 43
+        case .select: return 72
+        case .misc: return 101
+        case .list: return width - 44
+        }
+    }
+
+    /// The whole menu's frame in window pixels, or nil while shaded: 25 wide (the 3-pixel bar plus
+    /// the 22-wide items) and 18 × items high, its bottom edge at H − 12 so the bottom item lies
+    /// exactly over the button.
+    public static func menuFrame(_ menu: ClassicPlaylistMenu,
+                                 _ state: ClassicPlaylistState) -> ClassicRect? {
+        guard !state.shaded else { return nil }
+        let left = menuLeft(menu, state.size.width)
+        let count = menu.items.count
+        return ClassicRect(x: left - 3, y: state.size.height - 12 - 18 * count,
+                           width: 25, height: 18 * count)
+    }
+
+    /// One item's frame in window pixels: item 0 is the top, the last lies exactly over the
+    /// button. Nil while shaded or when the item is not in the menu.
+    public static func itemFrame(_ item: ClassicPlaylistMenuItem, in menu: ClassicPlaylistMenu,
+                                 _ state: ClassicPlaylistState) -> ClassicRect? {
+        guard !state.shaded, let index = menu.items.firstIndex(of: item) else { return nil }
+        let count = menu.items.count
+        return ClassicRect(x: menuLeft(menu, state.size.width),
+                           y: state.size.height - 30 - (count - 1 - index) * 18,
+                           width: 22, height: 18)
+    }
+
+    /// The item under a point of the window, or nil: the bar is not an item, and neither is
+    /// anything outside the items. Nil while shaded.
+    public static func menuItem(at x: Int, _ y: Int, in menu: ClassicPlaylistMenu,
+                                _ state: ClassicPlaylistState) -> ClassicPlaylistMenuItem? {
+        guard !state.shaded else { return nil }
+        // The items do not overlap each other, so the order does not matter.
+        for item in menu.items {
+            if let rect = itemFrame(item, in: menu, state), contains(rect, x: x, y: y) {
+                return item
+            }
+        }
+        return nil
+    }
+
     // MARK: The rows (drawn by the app)
 
     /// The area where the app draws the rows: x 12 … width − 20, y 20 … height − 38, inset by 3
@@ -278,6 +419,26 @@ public enum ClassicPlaylistWindow {
             composeFull(skin, state, in: &canvas)
         }
         return ClassicBitmap(width: width, height: height, pixels: canvas.pixels)
+    }
+
+    /// The menu as one picture the app shows over the window (it is not drawn by `compose`, because
+    /// the app draws the rows above the composed window and the menu must cover them): 25 ×
+    /// (18 × items) pixels, transparent where nothing is drawn — the bar at (0, 0), item i (0 =
+    /// top) at (3, 18 × i), in its `selectedSprite` when it is `highlighted`, else its `sprite`. A
+    /// sprite the skin lacks leaves its place transparent.
+    public static func composeMenu(_ skin: ClassicSkin, _ menu: ClassicPlaylistMenu,
+                                   highlighted: ClassicPlaylistMenuItem?) -> ClassicBitmap {
+        let items = menu.items
+        // The picture, fully transparent: nothing is drawn until a sprite lands on it.
+        var canvas = Canvas(width: 25, height: 18 * items.count,
+                            pixels: [UInt8](repeating: 0, count: 4 * 25 * 18 * items.count))
+        draw(skin, menu.barSprite,
+             at: ClassicRect(x: 0, y: 0, width: 3, height: 18 * items.count), in: &canvas)
+        for (index, item) in items.enumerated() {
+            draw(skin, item == highlighted ? item.selectedSprite : item.sprite,
+                 at: ClassicRect(x: 3, y: 18 * index, width: 22, height: 18), in: &canvas)
+        }
+        return ClassicBitmap(width: 25, height: 18 * items.count, pixels: canvas.pixels)
     }
 
     /// The full form, in the order of the spec: the top strip, the middle, the bottom.

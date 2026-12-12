@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Usa il lettore TuneMender",
   "Window shade": "Finestra arrotolata",
   "Add files…": "Aggiungi file…",
-  "Clear the rest of the queue": "Svuota il resto della coda",
   "Crop": "Ritaglia",
   "Current": "Corrente",
   "Invert selection": "Inverti selezione",
@@ -1775,7 +1774,6 @@
   "Resize": "Ridimensiona",
   "Scroll bar": "Barra di scorrimento",
   "Select none": "Deseleziona tutto",
-  "Auto": "Auto",
   "Presets": "Preimpostazioni",
   "Spectrum": "Spettro",
   "Waveform": "Forma d'onda",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Modelli di ogni immagine di una skin Classic con le loro coordinate, e la skin integrata come .wsz da cui partire.",
   "Copy the report": "Copia il rapporto",
   "The report could not be written: %@": "Impossibile salvare il rapporto: %@",
-  "The author kit could not be written: %@": "Impossibile salvare il kit per autori: %@"
+  "The author kit could not be written: %@": "Impossibile salvare il kit per autori: %@",
+  "Shown smaller to fit here.": "Mostrato più piccolo per adattarsi qui.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "A 0,5×, un pixel della skin è un pixel di uno schermo Retina: la dimensione dei lettori dell’epoca. Ogni mezzo passo è nitido su uno schermo Retina; su uno schermo con risoluzione scalata, le immagini risultano un po’ sfocate a prescindere dalla dimensione.",
+  "Add an address": "Aggiungi un indirizzo",
+  "Add a folder…": "Aggiungi una cartella…",
+  "Remove the duplicates": "Rimuovi i duplicati",
+  "Remove all": "Rimuovi tutto",
+  "Sort the list": "Ordina la lista",
+  "Sort by title": "Ordina per titolo",
+  "Sort by artist": "Ordina per artista",
+  "Sort by file name": "Ordina per nome file",
+  "Reverse the list": "Inverti la lista",
+  "Shuffle the list": "Mescola la lista",
+  "Find Classic skins on skins.webamp.org": "Trova skin Classic su skins.webamp.org"
  }
 }

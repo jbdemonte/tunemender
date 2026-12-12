@@ -38,7 +38,7 @@ enum ClassicPlaylistDefaults {
 // MARK: - The Classic playlist
 
 /// The queue of the detached player when a Classic skin is chosen: the 275 + 25 × w by
-/// 116 + 29 × h playlist frame of the skin, drawn at an integer scale, with the queue's rows in
+/// 116 + 29 × h playlist frame of the skin, drawn at its scale (half steps from 0.5× to 4×), with the queue's rows in
 /// its PLEDIT colours. The frame is composed in Core and set as the view's layer contents; the
 /// rows are drawn over it by a sublayer with AppKit text. The mouse, the menus and the keyboard
 /// work as the native queue's.
@@ -48,10 +48,15 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
     private let skin: ClassicSkin
-    private let scale: Int
+    /// The scale actually drawn (see `FlyingPlayerController.classicDrawnScale()`): at least one
+    /// screen pixel per skin pixel, in half steps from 0.5× to 4×.
+    private let scale: CGFloat
 
     /// The rows, drawn over the frame picture. It takes no clicks: they go to the view.
     private let rowsView = ClassicPlaylistRowsView()
+    /// The playlist's own menu, over the rows: it shows the composed picture of the open menu and
+    /// takes no clicks either, the view owning the mouse.
+    private let menuView = ClassicPlaylistMenuView()
 
     /// What a press drags, from the point where it started.
     private enum Drag {
@@ -88,19 +93,37 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private var controlItems: [(control: ClassicPlaylistControl, element: ClassicAccessibilityItem)] = []
     private var rowItems: [ClassicAccessibilityItem] = []
 
+    /// The playlist's own menu open over the rows, and the item under the pointer in it.
+    private struct OpenMenu {
+        var menu: ClassicPlaylistMenu
+        var highlighted: ClassicPlaylistMenuItem?
+    }
+    private var open: OpenMenu?
+    /// When the press that opened the menu started, and whether the pointer has left the bottom
+    /// item since: a release over an item runs it only after that, or after a pause of 0.4 s.
+    private var menuPress = Date.distantPast
+    private var leftButton = false
+    /// The tracking area following the pointer while a menu is open: it highlights the item under
+    /// the pointer, and the view's mouse handlers own the clicks.
+    private var menuTracking: NSTrackingArea?
+    /// The picture last composed for the menu view, to know when it has to be composed again.
+    private var lastMenuDraw: (menu: ClassicPlaylistMenu, highlighted: ClassicPlaylistMenuItem?)?
+    /// The elements of the open menu's items, while it is open, and the menu they were made for.
+    private var menuItems: [ClassicAccessibilityItem] = []
+    private var menuItemsMenu: ClassicPlaylistMenu?
+
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: Int) {
+         skin: ClassicSkin, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
-        let scale = min(4, max(1, scale))
         self.scale = scale
         let size = ClassicPlaylistDefaults.size
         let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : size.height
         super.init(frame: NSRect(x: 0, y: 0,
-                                 width: CGFloat(size.width * scale),
-                                 height: CGFloat(height * scale)))
+                                 width: CGFloat(size.width) * scale,
+                                 height: CGFloat(height) * scale))
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest
@@ -112,6 +135,13 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         rowsView.autoresizingMask = [.width, .height]
         rowsView.playlist = self
         addSubview(rowsView)
+        // The menu goes over the rows, so it is added after them.
+        menuView.wantsLayer = true
+        menuView.layer?.magnificationFilter = .nearest
+        menuView.layer?.minificationFilter = .nearest
+        menuView.layerContentsRedrawPolicy = .never
+        menuView.isHidden = true
+        addSubview(menuView)
         buildAccessibility()
         observe()
         refresh()
@@ -133,6 +163,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         super.layout()
         rowsView.frame = bounds
         rowsView.needsDisplay = true
+        updateMenuView()
         updateAccessibility(currentState())
     }
 
@@ -153,6 +184,11 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                     Task { @MainActor in self?.refresh() }
                 }
             }
+            // The open menu closes when the window loses the keys.
+            windowObservers.append(NotificationCenter.default.addObserver(
+                forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+                    Task { @MainActor in self?.menuLostKeys() }
+                })
             // The layer may have been made again with the window: compose its picture once more.
             lastState = nil
         }
@@ -230,23 +266,189 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         }
         rowsView.frame = bounds
         rowsView.needsDisplay = true
+        updateMenuView()
         updateAccessibility(state)
+    }
+
+    // MARK: The playlist's own menus
+
+    /// The menu under a button opens over the rows: the bottom item lit, as the pointer's would
+    /// be. `at` is the press point in skin pixels when a press opened it: the item under the
+    /// point is the highlighted one (the bottom item, which lies over the button), and a release
+    /// over an item then waits for the pointer to have left the bottom item, or for a pause of
+    /// 0.4 s, before running it — otherwise the menu stays open (click mode).
+    private func openMenu(_ menu: ClassicPlaylistMenu, at point: (x: Int, y: Int)? = nil) {
+        guard open == nil, !controller.isBlocked, visual.loadedClassic != nil,
+              !visual.classicPlaylistShaded else { return }
+        let state = currentState()
+        dismissMenu()
+        var opened = OpenMenu(menu: menu, highlighted: menu.items.last)
+        if let point {
+            menuPress = Date()
+            leftButton = false
+            // The bottom item lies over the button: the press highlights it, unless the pointer
+            // is elsewhere in the menu already (the shade, a rebuilt frame).
+            opened.highlighted = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: menu,
+                                                                state) ?? menu.items.last
+        }
+        open = opened
+        let area = NSTrackingArea(rect: .zero,
+                                  options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        menuTracking = area
+        updateMenuView()
+        updateAccessibility(currentState())
+    }
+
+    /// The menu closes: the tracking area goes, the state goes, the picture hides. No refresh —
+    /// the callers that need one do it.
+    private func dismissMenu() {
+        guard open != nil else { return }
+        if let menuTracking { removeTrackingArea(menuTracking) }
+        menuTracking = nil
+        open = nil
+        menuPress = Date.distantPast
+        leftButton = false
+        lastMenuDraw = nil
+        menuView.isHidden = true
+    }
+
+    private func closeMenu() {
+        dismissMenu()
+        refresh()
+    }
+
+    /// The window lost the keys: the open menu goes with them.
+    private func menuLostKeys() {
+        closeMenu()
+    }
+
+    /// The menu picture over the rows, when one is open: its frame in points at the drawn scale,
+    /// the composed picture of the menu and its highlighted item, and nothing else. The shaded
+    /// form has no menu, and neither has a window without a skin: the open menu closes then.
+    private func updateMenuView() {
+        guard let open else {
+            menuView.isHidden = true
+            return
+        }
+        guard visual.loadedClassic != nil else { dismissMenu(); return }
+        let state = currentState()
+        guard let rect = ClassicPlaylistWindow.menuFrame(open.menu, state) else { dismissMenu(); return }
+        menuView.frame = NSRect(x: CGFloat(rect.x) * scale, y: CGFloat(rect.y) * scale,
+                                width: CGFloat(rect.width) * scale,
+                                height: CGFloat(rect.height) * scale)
+        if lastMenuDraw?.menu != open.menu || lastMenuDraw?.highlighted != open.highlighted {
+            lastMenuDraw = (open.menu, open.highlighted)
+            let bitmap = ClassicPlaylistWindow.composeMenu(skin, open.menu,
+                                                           highlighted: open.highlighted)
+            menuView.layer?.contents = ClassicMainView.image(from: bitmap)
+        }
+        menuView.isHidden = false
+    }
+
+    /// The pointer moved while a menu is open: the item under it is the highlighted one, and
+    /// leaving the bottom item marks the press as a drag, as the mouse-up rule asks.
+    private func menuMoved(_ event: NSEvent) {
+        guard let open else { return }
+        let point = windowPoint(event)
+        let item = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: open.menu,
+                                                  currentState())
+        guard item != open.highlighted else { return }
+        self.open?.highlighted = item
+        if item != open.menu.items.last { leftButton = true }
+        updateMenuView()
+        updateAccessibility(currentState())
+    }
+
+    /// A click while a menu is open: an item runs it, anywhere else only closes it.
+    private func menuClicked(at point: (x: Int, y: Int)) {
+        guard let open else { return }
+        guard let item = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: open.menu,
+                                                        currentState()) else {
+            closeMenu()
+            return
+        }
+        runMenu(item)
+    }
+
+    /// A release over a menu item runs it — but only once the pointer has left the bottom item at
+    /// least once, or more than 0.4 s passed since the press that opened the menu; then a release
+    /// off the items closes the menu. A quick click leaves it open, in click mode.
+    private func menuReleased(at point: (x: Int, y: Int)) {
+        guard let open else { return }
+        let held = Date().timeIntervalSince(menuPress)
+        // A quick click on the button: the menu stays open, in click mode.
+        guard leftButton || held > 0.4 else { return }
+        // After a drag or a long press, a release off the items closes it, as the reference's does.
+        guard let item = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: open.menu,
+                                                        currentState()) else {
+            closeMenu()
+            return
+        }
+        runMenu(item)
+    }
+
+    /// The item runs: the menu closes before it does, so an item that opens a panel finds no menu
+    /// behind it.
+    private func runMenu(_ item: ClassicPlaylistMenuItem) {
+        guard !controller.isBlocked else { closeMenu(); return }
+        dismissMenu()
+        refresh()
+        switch item {
+        case .addURL:
+            // The address the reference asks for has no place here: the item says so.
+            break
+        case .addDirectory:
+            ClassicMainView.openFiles(controller: controller, prompt: L("Add"), foldersOnly: true)
+        case .addFile:
+            menuAddFiles()
+        case .removeMisc:
+            removeDuplicates()
+        case .removeAll:
+            player.clearRest()
+        case .crop:
+            menuCrop()
+        case .removeSelected:
+            menuRemoveSelected()
+        case .invertSelection:
+            menuInvert()
+        case .selectZero:
+            menuSelectNone()
+        case .selectAll:
+            menuSelectAll()
+        case .sortList:
+            showSortMenu()
+        case .fileInfo:
+            showInFinder()
+        case .miscOptions:
+            visual.openClassicSettings()
+        case .newList:
+            player.clearRest()
+        case .saveList:
+            controller.model.playlists.saveQueue(player.queue)
+        case .loadList:
+            controller.model.playlists.importList()
+        }
     }
 
     // MARK: The keyboard focus
 
     /// The controls the keyboard reaches in the form shown, in the order of the accessibility
-    /// list: those with a frame in this form and enabled. Misc and List have no menu and say so,
-    /// so they never take the focus; the title bar and the rows are not in the list at all.
+    /// list: those with a frame in this form. The five menu buttons take the focus and open their
+    /// menu; the title bar and the rows are not in the list at all.
     private func focusableControls(_ state: ClassicPlaylistState) -> [ClassicPlaylistControl]? {
         let controls = controlItems.map { $0.control }.filter { control in
-            control != .misc && control != .list
-                && ClassicPlaylistWindow.frame(of: control, state) != nil
+            ClassicPlaylistWindow.frame(of: control, state) != nil
         }
         return controls.isEmpty ? nil : controls
     }
 
     func handleFocusKey(_ event: NSEvent) -> Bool {
+        // A menu is open: it takes the arrows, Return, Space and Escape before anything else.
+        if open != nil {
+            return menuFocusKey(event)
+        }
         let state = currentState()
         guard let controls = focusableControls(state) else { return false }
         let shift = event.modifierFlags.contains(.shift)
@@ -269,6 +471,11 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
             guard let index = focusIndex, controls.indices.contains(index),
                   controls[index] != .scrollBar else { return false }
+            // The five buttons of the menu open their menu in click mode, the bottom item lit.
+            if let menu = ClassicPlaylistMenu(control: controls[index]) {
+                openMenu(menu)
+                return true
+            }
             act(controls[index])
             return true
         case 123, 125, 124, 126:                        // the arrows: the scroll bar steps a row.
@@ -277,6 +484,44 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             guard !controller.isBlocked else { return false }
             setScrollRow(scrollRow + (event.keyCode == 123 || event.keyCode == 125 ? -1 : 1))
             refresh()
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Whether one of the playlist's own menus is open: its keys come first, focus ring or not.
+    var menuIsOpen: Bool { open != nil }
+
+    /// The keys while the playlist's menu is open, called by the controller whatever the focus
+    /// setting: the arrows, Return, Space and Escape.
+    func handleMenuKey(_ event: NSEvent) -> Bool { menuFocusKey(event) }
+
+    /// The keys while the playlist's menu is open: the arrows move the highlight, Return or Space
+    /// runs the highlighted item, Escape closes. Anything else is left to the window.
+    private func menuFocusKey(_ event: NSEvent) -> Bool {
+        guard let open else { return false }
+        switch event.keyCode {
+        case 53:                                        // Escape: the menu closes.
+            closeMenu()
+            return true
+        case 125, 126:                                  // the arrows: the highlight steps.
+            guard !controller.isBlocked else { return false }
+            let items = open.menu.items
+            guard !items.isEmpty else { return false }
+            let step = event.keyCode == 126 ? -1 : 1
+            if let current = open.highlighted.flatMap({ items.firstIndex(of: $0) }) {
+                self.open?.highlighted = items[(current + step + items.count) % items.count]
+            } else {
+                self.open?.highlighted = step > 0 ? items.first : items.last
+            }
+            updateMenuView()
+            updateAccessibility(currentState())
+            return true
+        case 36, 76, 49:                                // Return, Enter, Space: run the item.
+            guard !controller.isBlocked else { return false }
+            guard let item = open.highlighted ?? open.menu.items.last else { return false }
+            runMenu(item)
             return true
         default:
             return false
@@ -322,8 +567,13 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     override func mouseDown(with event: NSEvent) {
         guard !controller.isBlocked else { return }
-        let state = currentState()
         let point = windowPoint(event)
+        // A menu is open: a click on one of its items runs it, anywhere else only closes it.
+        if open != nil {
+            menuClicked(at: point)
+            return
+        }
+        let state = currentState()
         guard let control = ClassicPlaylistWindow.control(at: point.x, point.y, state) else { return }
         switch control {
         case .titleBar:
@@ -354,20 +604,32 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 drag = .rows(start: point)
             }
             refresh()
-        case .add, .remove, .select:
-            // The menu opens at once, as the skin's own menu buttons do.
-            act(control)
+        case .add, .remove, .select, .misc, .list:
+            // The button's own menu opens over the rows, the press point highlighting the item
+            // under it — the bottom one, which lies over the button.
+            guard let menu = ClassicPlaylistMenu(control: control) else { break }
+            openMenu(menu, at: point)
         case .previous, .play, .pause, .stop, .next, .eject:
             pressed = control
             pressOrigin = control
             refresh()
-        case .misc, .list:
-            break
         }
+    }
+
+    /// The pointer moves over the view with no button down: while a menu is open (its tracking
+    /// area is the only one here), the item under the pointer is the highlighted one.
+    override func mouseMoved(with event: NSEvent) {
+        guard open != nil else { return }
+        menuMoved(event)
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard !controller.isBlocked else { return }
+        // A menu is open: the pointer highlights the item under it.
+        if open != nil {
+            menuMoved(event)
+            return
+        }
         let point = windowPoint(event)
         switch drag {
         case .titleBar:
@@ -406,6 +668,12 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     override func mouseUp(with event: NSEvent) {
         let point = windowPoint(event)
+        // A menu is open: a release over an item runs it once the pointer has left the bottom
+        // item, or after a pause; anywhere else the menu stays open, in click mode.
+        if open != nil {
+            menuReleased(at: point)
+            return
+        }
         let state = currentState()
         let started = drag
         drag = .none
@@ -445,7 +713,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         guard !controller.isBlocked, !visual.classicPlaylistShaded else { return }
         let delta = event.scrollingDeltaY
         guard delta != 0 else { return }
-        let line = CGFloat(ClassicPlaylistWindow.rowHeight * scale)
+        let line = CGFloat(ClassicPlaylistWindow.rowHeight) * scale
         let lines = max(1, Int((Double(abs(delta)) / Double(line)).rounded(.up)))
         setScrollRow(scrollRow + (delta > 0 ? -lines : lines))
         refresh()
@@ -491,72 +759,104 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             controller.hideQueue()
         case .shade:
             visual.classicPlaylistShaded.toggle()
-        case .add:
-            showAddMenu()
-        case .remove:
-            showRemoveMenu()
-        case .select:
-            showSelectMenu()
-        case .misc, .list, .scrollBar, .resize, .rows, .titleBar:
+        case .add, .remove, .select, .misc, .list:
+            // The five menu buttons open their menu; `act` is not their path.
+            break
+        case .scrollBar, .resize, .rows, .titleBar:
             break
         }
     }
 
     // MARK: The menus
 
-    private func showAddMenu() {
+    /// The Sort item's own menu, the one macOS still shows: it pops at the item's frame, and each
+    /// of its lines computes the new order of the queue and arranges it at once.
+    private func showSortMenu() {
+        guard let rect = ClassicPlaylistWindow.itemFrame(.sortList, in: .misc, currentState())
+        else { return }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let add = NSMenuItem(title: L("Add files…"), action: #selector(menuAddFiles), keyEquivalent: "")
-        add.target = self
-        menu.addItem(add)
-        popUp(menu, at: .add)
-    }
-
-    private func showRemoveMenu() {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let remove = NSMenuItem(title: L("Remove selected"), action: #selector(menuRemoveSelected),
+        let title = NSMenuItem(title: L("Sort by title"), action: #selector(menuSortByTitle),
+                               keyEquivalent: "")
+        title.target = self
+        menu.addItem(title)
+        let artist = NSMenuItem(title: L("Sort by artist"), action: #selector(menuSortByArtist),
                                 keyEquivalent: "")
-        remove.target = self
-        remove.isEnabled = !controller.keyboard.selection.ids.isEmpty
-        menu.addItem(remove)
-        let crop = NSMenuItem(title: L("Crop"), action: #selector(menuCrop), keyEquivalent: "")
-        crop.target = self
-        menu.addItem(crop)
-        let clear = NSMenuItem(title: L("Clear the rest of the queue"),
-                               action: #selector(menuClearRest), keyEquivalent: "")
-        clear.target = self
-        menu.addItem(clear)
-        popUp(menu, at: .remove)
+        artist.target = self
+        menu.addItem(artist)
+        let file = NSMenuItem(title: L("Sort by file name"), action: #selector(menuSortByFileName),
+                              keyEquivalent: "")
+        file.target = self
+        menu.addItem(file)
+        let reverse = NSMenuItem(title: L("Reverse the list"), action: #selector(menuReverseList),
+                                 keyEquivalent: "")
+        reverse.target = self
+        menu.addItem(reverse)
+        let shuffle = NSMenuItem(title: L("Shuffle the list"), action: #selector(menuShuffleList),
+                                 keyEquivalent: "")
+        shuffle.target = self
+        menu.addItem(shuffle)
+        popUp(menu, at: rect)
     }
 
-    private func showSelectMenu() {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let all = NSMenuItem(title: L("Select all"), action: #selector(menuSelectAll), keyEquivalent: "")
-        all.target = self
-        menu.addItem(all)
-        let none = NSMenuItem(title: L("Select none"), action: #selector(menuSelectNone), keyEquivalent: "")
-        none.target = self
-        menu.addItem(none)
-        let invert = NSMenuItem(title: L("Invert selection"), action: #selector(menuInvert),
-                                keyEquivalent: "")
-        invert.target = self
-        menu.addItem(invert)
-        popUp(menu, at: .select)
-    }
-
-    /// The menu under the button: its screen point from the frame of the control it belongs to.
-    private func popUp(_ menu: NSMenu, at control: ClassicPlaylistControl) {
-        let state = currentState()
-        guard let rect = ClassicPlaylistWindow.frame(of: control, state) else { return }
+    /// The menu under a frame of the window: its screen point from that frame.
+    private func popUp(_ menu: NSMenu, at rect: ClassicRect) {
         let side = CGFloat(scale)
         let inView = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
                             width: CGFloat(rect.width) * side, height: CGFloat(rect.height) * side)
         let inWindow = convert(inView, to: nil)
         let point = window?.convertToScreen(inWindow).origin ?? inWindow.origin
         _ = menu.popUp(positioning: nil, at: point, in: nil)
+    }
+
+    /// The title a row shows: the tag's, or the file name without its extension when it has none.
+    private func titleOf(_ track: Track) -> String {
+        track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title
+    }
+
+    /// The queue put in the order `order` gives, marked as edited by the user.
+    private func arrange(_ order: [Int]) {
+        player.arrange(order, byHand: true)
+    }
+
+    @objc private func menuSortByTitle() {
+        let queue = player.queue
+        let order = queue.indices.sorted { lhs, rhs in
+            let a = titleOf(queue[lhs]), b = titleOf(queue[rhs])
+            let compared = a.localizedStandardCompare(b)
+            return compared == .orderedSame ? lhs < rhs : compared == .orderedAscending
+        }
+        arrange(order)
+    }
+
+    @objc private func menuSortByArtist() {
+        let queue = player.queue
+        let order = queue.indices.sorted { lhs, rhs in
+            let a = queue[lhs], b = queue[rhs]
+            let byArtist = a.artist.localizedStandardCompare(b.artist)
+            if byArtist != .orderedSame { return byArtist == .orderedAscending }
+            let byTitle = titleOf(a).localizedStandardCompare(titleOf(b))
+            return byTitle == .orderedSame ? lhs < rhs : byTitle == .orderedAscending
+        }
+        arrange(order)
+    }
+
+    @objc private func menuSortByFileName() {
+        let queue = player.queue
+        let order = queue.indices.sorted { lhs, rhs in
+            let a = queue[lhs].url.lastPathComponent, b = queue[rhs].url.lastPathComponent
+            let compared = a.localizedStandardCompare(b)
+            return compared == .orderedSame ? lhs < rhs : compared == .orderedAscending
+        }
+        arrange(order)
+    }
+
+    @objc private func menuReverseList() {
+        arrange(Array(player.queue.indices.reversed()))
+    }
+
+    @objc private func menuShuffleList() {
+        arrange(Array(player.queue.indices.shuffled()))
     }
 
     @objc private func menuAddFiles() {
@@ -574,6 +874,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     @objc private func menuCrop() {
         let selection = controller.keyboard.selection.ids
+        // Nothing selected: cropping to nothing would empty the queue.
+        guard !selection.isEmpty else { return }
         let offsets = IndexSet(player.lineup.ids.indices.filter {
             !selection.contains(player.lineup.ids[$0])
         })
@@ -581,8 +883,51 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         player.remove(offsets, byHand: true)
     }
 
-    @objc private func menuClearRest() {
-        player.clearRest()
+    /// "Remove the duplicates": of the occurrences of the same track, the first is kept and the
+    /// others removed — but the occurrence playing is always kept, and then it is the one kept for
+    /// its track. A track is a file, or one track inside it (a CUE sheet, a retro file): its
+    /// `trackKey`, so the ten tracks of one FLAC cut by a sheet are not duplicates. Nothing happens
+    /// when the queue holds no duplicate.
+    private func removeDuplicates() {
+        let ids = player.lineup.ids
+        let queue = player.queue
+        guard ids.count == queue.count else { return }
+        let current = player.lineup.currentID
+        let currentKey = ids.firstIndex(where: { $0 == current }).map { queue[$0].trackKey }
+        var kept = Set<String>()
+        var removed = IndexSet()
+        for (offset, track) in queue.enumerated() {
+            let key = track.trackKey
+            if ids[offset] == current {
+                kept.insert(key)
+                continue
+            }
+            if key == currentKey || kept.contains(key) {
+                removed.insert(offset)
+            } else {
+                kept.insert(key)
+            }
+        }
+        guard !removed.isEmpty else { return }
+        player.remove(removed, byHand: true)
+    }
+
+    /// "Show in Finder": the first selected track of the queue, or the current one when nothing
+    /// is selected — only when the file is on disk.
+    private func showInFinder() {
+        let ids = player.lineup.ids
+        let selection = controller.keyboard.selection.ids
+        let track: Track?
+        if let index = ids.firstIndex(where: { selection.contains($0) }),
+           player.queue.indices.contains(index) {
+            track = player.queue[index]
+        } else {
+            track = player.current
+        }
+        guard let track else { return }
+        let url = track.url
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     @objc private func menuSelectAll() {
@@ -622,7 +967,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     }
 
     private func font(for style: ClassicPlaylistStyle) -> NSFont {
-        let size = CGFloat(9 * scale)
+        let size = CGFloat(9) * scale
         if let font = NSFont(name: style.font ?? "Arial", size: size) { return font }
         return NSFont.systemFont(ofSize: 8.5 * CGFloat(scale))
     }
@@ -729,7 +1074,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     // MARK: Accessibility
 
     /// The view is a list: one element per visible row, and the frame's buttons as in the main
-    /// window. Misc and List have no menu, and say so.
+    /// window. The five menu buttons open their menu when pressed; while one is open, its items
+    /// are buttons among the children (`updateMenuAccessibility(_:)`).
     private func buildAccessibility() {
         setAccessibilityElement(true)
         setAccessibilityRole(.list)
@@ -744,11 +1090,15 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                                                                : NSAccessibility.Role.button)
             element.setAccessibilityLabel(Self.label(for: control))
             element.setAccessibilityParent(self)
-            if control == .misc || control == .list {
-                element.setAccessibilityValue(L("Not available"))
-                element.setAccessibilityEnabled(false)
-            }
-            if Self.pressable(control) {
+            if let menu = ClassicPlaylistMenu(control: control) {
+                // The button's press opens its menu in click mode.
+                element.press = { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        self.openMenu(menu)
+                    }
+                }
+            } else if Self.pressable(control) {
                 element.press = { [weak self] in
                     MainActor.assumeIsolated { self?.act(control) }
                 }
@@ -773,15 +1123,16 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             if control == .scrollBar {
                 element.setAccessibilityValue("\(Int((min(1, max(0, scroll)) * 100).rounded()))%")
             }
-            element.setAccessibilityEnabled(control != .misc && control != .list)
+            element.setAccessibilityEnabled(true)
         }
         updateRowAccessibility(state)
+        updateMenuAccessibility(state)
+        setAccessibilityChildren(controlItems.map { $0.element } + rowItems + menuItems)
     }
 
     private func updateRowAccessibility(_ state: ClassicPlaylistState) {
         guard !state.shaded else {
             rowItems = []
-            setAccessibilityChildren(controlItems.map { $0.element })
             return
         }
         let size = state.size
@@ -791,7 +1142,6 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         let rowHeight = CGFloat(ClassicPlaylistWindow.rowHeight) * side
         let top = scrollRow
         var items: [ClassicAccessibilityItem] = []
-        var children: [NSAccessibilityElement] = controlItems.map { $0.element }
         for slot in 0 ..< max(0, shown) {
             let index = top + slot
             guard player.queue.indices.contains(index), player.lineup.ids.indices.contains(index) else {
@@ -817,10 +1167,52 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 }
             }
             items.append(element)
-            children.append(element)
         }
         rowItems = items
-        setAccessibilityChildren(children)
+    }
+
+    /// The items of the open menu, as accessibility buttons: made once when the menu opens, so
+    /// that VoiceOver keeps its place while the window refreshes, then only framed again. Pressing
+    /// one runs it; "Add an address" has nothing to run, and is disabled.
+    private func updateMenuAccessibility(_ state: ClassicPlaylistState) {
+        guard let open, !state.shaded else {
+            menuItems = []
+            menuItemsMenu = nil
+            return
+        }
+        if menuItemsMenu != open.menu || menuItems.count != open.menu.items.count {
+            menuItemsMenu = open.menu
+            menuItems = open.menu.items.map { item in
+                let element = ClassicAccessibilityItem()
+                element.setAccessibilityRole(NSAccessibility.Role.button)
+                element.setAccessibilityLabel(Self.label(for: item))
+                element.setAccessibilityParent(self)
+                if item == .addURL {
+                    element.setAccessibilityValue(L("Not available"))
+                } else {
+                    element.press = { [weak self] in
+                        MainActor.assumeIsolated {
+                            guard let self else { return }
+                            self.runMenu(item)
+                        }
+                    }
+                }
+                return element
+            }
+        }
+        let side = CGFloat(scale)
+        for (item, element) in zip(open.menu.items, menuItems) {
+            if let rect = ClassicPlaylistWindow.itemFrame(item, in: open.menu, state) {
+                let inView = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
+                                    width: CGFloat(rect.width) * side,
+                                    height: CGFloat(rect.height) * side)
+                element.setAccessibilityFrame(screenFrame(inView))
+                element.setAccessibilityEnabled(item != .addURL)
+            } else {
+                element.setAccessibilityFrame(.zero)
+                element.setAccessibilityEnabled(false)
+            }
+        }
     }
 
     private func screenFrame(_ rect: NSRect) -> NSRect {
@@ -849,14 +1241,69 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         }
     }
 
+    /// The label of a menu item, as it is read while the menu is open.
+    private static func label(for item: ClassicPlaylistMenuItem) -> String {
+        switch item {
+        case .addURL: return L("Add an address")
+        case .addDirectory: return L("Add a folder…")
+        case .addFile: return L("Add files…")
+        case .removeMisc: return L("Remove the duplicates")
+        case .removeAll: return L("Remove all")
+        case .crop: return L("Crop")
+        case .removeSelected: return L("Remove selected")
+        case .invertSelection: return L("Invert selection")
+        case .selectZero: return L("Select none")
+        case .selectAll: return L("Select all")
+        case .sortList: return L("Sort the list")
+        case .fileInfo: return L("Show in Finder")
+        case .miscOptions: return L("Classic skins settings…")
+        case .newList: return L("Clear the queue")
+        case .saveList: return L("Save the queue as a playlist")
+        case .loadList: return L("Import a playlist")
+        }
+    }
+
     private static func pressable(_ control: ClassicPlaylistControl) -> Bool {
         switch control {
-        case .close, .shade, .add, .remove, .select,
+        case .close, .shade, .add, .remove, .select, .misc, .list,
              .previous, .play, .pause, .stop, .next, .eject:
             return true
-        case .scrollBar, .resize, .misc, .list, .rows, .titleBar:
+        case .scrollBar, .resize, .rows, .titleBar:
             return false
         }
+    }
+
+    // MARK: For the debug script
+
+    /// The menu of a playlist button opens in click mode, for a screenless run to snapshot:
+    /// `name` is "add", "remove", "select", "misc" or "list", `item` the raw value of one of its
+    /// items to highlight. False when the playlist has no such button or menu, or is shaded.
+    @discardableResult
+    func debugOpenMenu(named name: String, item: String?) -> Bool {
+        let menu: ClassicPlaylistMenu
+        switch name {
+        case "add": menu = .add
+        case "remove": menu = .remove
+        case "select": menu = .select
+        case "misc": menu = .misc
+        case "list": menu = .list
+        default: return false
+        }
+        guard open == nil, !controller.isBlocked, visual.loadedClassic != nil,
+              !visual.classicPlaylistShaded else { return false }
+        openMenu(menu)
+        if let item, let chosen = ClassicPlaylistMenuItem(rawValue: item),
+           menu.items.contains(chosen) {
+            open?.highlighted = chosen
+            updateMenuView()
+            updateAccessibility(currentState())
+        }
+        return true
+    }
+
+    /// The open menu closes, for the debug script.
+    func debugCloseMenu() {
+        closeMenu()
     }
 }
 
@@ -873,6 +1320,18 @@ private final class ClassicPlaylistRowsView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         playlist?.drawRows()
     }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The playlist's own menu over the rows: the composed picture of the open menu, enlarged with
+/// nearest neighbour like the frame, and no clicks — the playlist view owns the mouse, as with
+/// the rows.
+@MainActor
+private final class ClassicPlaylistMenuView: NSView {
+    override var isFlipped: Bool { true }
+
+    override var isOpaque: Bool { false }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

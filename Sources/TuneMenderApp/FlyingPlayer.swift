@@ -25,38 +25,63 @@ final class FlyingPlayerController {
     /// content.
     static let nativeEqualiserSize = NSSize(width: 470, height: 312)
 
-    /// The size of the reader: the Classic window at its scale when a skin is in use — 14 pixels of
-    /// height when it is shaded — else the native reader.
-    var readerSize: NSSize { Self.readerSize(for: visual) }
+    /// The size of the reader: the Classic window at its drawn scale when a skin is in use — 14
+    /// pixels of height when it is shaded — else the native reader.
+    var readerSize: NSSize { Self.readerSize(for: visual, drawn: classicDrawnScale()) }
 
-    private static func readerSize(for visual: Visual) -> NSSize {
+    private static func readerSize(for visual: Visual, drawn: CGFloat) -> NSSize {
         guard visual.loadedClassic != nil else { return NSSize(width: 470, height: 180) }
-        let scale = CGFloat(min(4, max(1, visual.classicScale)))
         let window = ClassicMainWindow.size
         let height = visual.classicShaded ? ClassicMainShade.size.height : window.height
-        return NSSize(width: CGFloat(window.width) * scale, height: CGFloat(height) * scale)
+        return NSSize(width: CGFloat(window.width) * drawn, height: CGFloat(height) * drawn)
     }
 
-    /// The size of the equaliser module: the Classic window at its scale — 14 pixels of height when
-    /// it is shaded — when a skin is in use, else the native module's own.
-    var equaliserSize: NSSize { Self.equaliserSize(for: visual) }
+    /// The size of the equaliser module: the Classic window at its drawn scale — 14 pixels of
+    /// height when it is shaded — when a skin is in use, else the native module's own.
+    var equaliserSize: NSSize { Self.equaliserSize(for: visual, drawn: classicDrawnScale()) }
 
-    private static func equaliserSize(for visual: Visual) -> NSSize {
+    private static func equaliserSize(for visual: Visual, drawn: CGFloat) -> NSSize {
         guard visual.loadedClassic != nil else { return nativeEqualiserSize }
-        let scale = CGFloat(min(4, max(1, visual.classicScale)))
         let window = ClassicEqualiserWindow.size
         let height = visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight : window.height
-        return NSSize(width: CGFloat(window.width) * scale, height: CGFloat(height) * scale)
+        return NSSize(width: CGFloat(window.width) * drawn, height: CGFloat(height) * drawn)
     }
 
     /// The size of the queue module: the Classic playlist's when a skin is read (its kept steps,
     /// 14 pixels high when shaded), else the native queue's own.
     var queueSize: NSSize {
         guard visual.loadedClassic != nil else { return queue.frame.size }
-        let scale = CGFloat(min(4, max(1, visual.classicScale)))
+        let scale = classicDrawnScale()
         let size = ClassicPlaylistDefaults.size
         let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : size.height
         return NSSize(width: CGFloat(size.width) * scale, height: CGFloat(height) * scale)
+    }
+
+    /// The scale the Classic windows are actually drawn at: the chosen scale, never less than one
+    /// screen pixel per skin pixel, so that 0.5× is one pixel of the screen per pixel of the skin on
+    /// a Retina screen. The reader's screen decides; `init` has no reader yet and takes the main
+    /// screen's, the same value the reader would give once it is placed.
+    func classicDrawnScale() -> CGFloat {
+        Self.drawnScale(visual, backing: reader.screen?.backingScaleFactor
+                                     ?? NSScreen.main?.backingScaleFactor ?? 2)
+    }
+
+    private static func drawnScale(_ visual: Visual, backing: CGFloat) -> CGFloat {
+        max(CGFloat(visual.classicScale), 1 / backing)
+    }
+
+    /// The next value up or down in `ClassicScale.values` for the ⌘+ and ⌘− keys; at an end of the
+    /// list the scale stays. Anything that is not one of the eight first snaps to the nearest half
+    /// step, the way `Visual.classicScale` does.
+    private static func neighbourScale(of scale: Double, up: Bool) -> Double {
+        let values = ClassicScale.values
+        let snapped = min(4, max(0.5, (scale * 2).rounded() / 2))
+        guard let index = values.firstIndex(of: snapped) else {
+            return up ? min(4, snapped + 0.5) : max(0.5, snapped - 0.5)
+        }
+        let next = up ? index + 1 : index - 1
+        guard values.indices.contains(next) else { return snapped }
+        return values[next]
     }
 
     private enum Defaults {
@@ -103,8 +128,9 @@ final class FlyingPlayerController {
     init(visual: Visual, model: AppModel) {
         self.visual = visual
         self.model = model
-        let size = FlyingPlayerController.readerSize(for: visual)
-        let equaliserFrame = Self.equaliserSize(for: visual)
+        let drawn = Self.drawnScale(visual, backing: NSScreen.main?.backingScaleFactor ?? 2)
+        let size = FlyingPlayerController.readerSize(for: visual, drawn: drawn)
+        let equaliserFrame = Self.equaliserSize(for: visual, drawn: drawn)
         reader = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: size.width, height: size.height),
                              styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
@@ -131,6 +157,9 @@ final class FlyingPlayerController {
         applyEqualiserState()
         applyQueueState(resize: true)
         keepGroupOnScreen()
+        // The reader came back on a screen of another backing scale than the main screen's: the
+        // Classic windows are made again at the scale drawn there.
+        if visual.loadedClassic != nil, classicDrawnScale() != drawn { presentationChanged() }
     }
 
     // MARK: Lifecycle
@@ -160,7 +189,7 @@ final class FlyingPlayerController {
     private func equaliserContent() -> NSView {
         if let skin = visual.loadedClassic {
             let view = ClassicEqualiserView(player: player, visual: visual, controller: self, skin: skin,
-                                            scale: visual.classicScale)
+                                            scale: classicDrawnScale())
             view.autoresizingMask = [.width, .height]
             return view
         }
@@ -185,7 +214,7 @@ final class FlyingPlayerController {
     private func queueContent() -> NSView {
         if let skin = visual.loadedClassic {
             let view = ClassicPlaylistView(player: player, visual: visual, controller: self, skin: skin,
-                                           scale: visual.classicScale)
+                                           scale: classicDrawnScale())
             view.autoresizingMask = [.width, .height]
             return view
         }
@@ -210,7 +239,7 @@ final class FlyingPlayerController {
     private func readerContent() -> NSView {
         if let skin = visual.loadedClassic {
             let view = ClassicMainView(player: player, visual: visual, controller: self, skin: skin,
-                                       scale: visual.classicScale)
+                                       scale: classicDrawnScale())
             view.autoresizingMask = [.width, .height]
             return view
         }
@@ -551,7 +580,7 @@ final class FlyingPlayerController {
         // A Classic playlist is resized in whole 25 × 29 steps, from the smallest frame (275 × 116,
         // or its 14-point strip) up; the native queue keeps the limits it always had.
         if visual.loadedClassic != nil {
-            let scale = CGFloat(min(4, max(1, visual.classicScale)))
+            let scale = classicDrawnScale()
             let base = ClassicPlaylistSize(widthSteps: 0, heightSteps: 0)
             let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : base.height
             queue.minSize = NSSize(width: CGFloat(base.width) * scale, height: CGFloat(height) * scale)
@@ -715,7 +744,7 @@ final class FlyingPlayerController {
             // A resize from an edge of the window, if the system allows one: the frame goes back to
             // whole steps, the kept size following it.
             if !visual.classicPlaylistShaded {
-                let scale = CGFloat(min(4, max(1, visual.classicScale)))
+                let scale = classicDrawnScale()
                 let width = Int((queue.frame.width / scale).rounded())
                 let height = Int((queue.frame.height / scale).rounded())
                 ClassicPlaylistDefaults.size = ClassicPlaylistSize.nearest(width: width, height: height)
@@ -913,6 +942,11 @@ final class FlyingPlayerController {
         observe(NSWindow.didMoveNotification, object: reader) { [weak self] in self?.readerMoved() }
         // The equaliser too, docked and free, so that its frame is kept after any move.
         observe(NSWindow.didMoveNotification, object: equaliser) { [weak self] in self?.saveFrames() }
+        // The reader moved to a screen of another backing scale, or its own scale changed: a Classic
+        // window drawn at 0.5× is one pixel of the screen per pixel of the skin, so its size follows.
+        observe(NSWindow.didChangeBackingPropertiesNotification, object: reader) { [weak self] in
+            if let self, self.visual.loadedClassic != nil { self.presentationChanged() }
+        }
         watchMainWindow()
     }
 
@@ -985,6 +1019,11 @@ final class FlyingPlayerController {
         if isBlocked { return false }
         // The name of a preset is being typed: space, L, E and the arrows belong to the field.
         if visual.presetNaming { return false }
+        // The Classic playlist's own menu is open: the arrows, Return, Space and Escape are its
+        // own, whether the keyboard focus setting is on or not.
+        if event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+           let view = window.contentView as? ClassicPlaylistView, view.menuIsOpen,
+           view.handleMenuKey(event) { return true }
         // Keyboard focus in the Classic windows: while the setting is on, Tab, the arrows, Space,
         // Return and Escape belong to the view of the window that has the keys. With ⌘, ⌥ or ⌃
         // held they keep their usual meaning.
@@ -992,6 +1031,25 @@ final class FlyingPlayerController {
            event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
            let view = window.contentView as? ClassicKeyboardFocus,
            view.handleFocusKey(event) { return true }
+        // The size of a Classic window: ⌘+ and ⌘− step through the eight half-step values, ⌘0 (key
+        // codes 29 and 82, whatever the layout) back to 1×. Only ⌘: ⌃ and ⌥ leave the key alone.
+        if visual.loadedClassic != nil, event.modifierFlags.contains(.command),
+           event.modifierFlags.intersection([.control, .option]).isEmpty {
+            if event.keyCode == 29 || event.keyCode == 82 {      // 0, and 0 of the keypad
+                visual.classicScale = 1
+                return true
+            }
+            switch event.charactersIgnoringModifiers {
+            case "+", "=":
+                visual.classicScale = Self.neighbourScale(of: visual.classicScale, up: true)
+                return true
+            case "-":
+                visual.classicScale = Self.neighbourScale(of: visual.classicScale, up: false)
+                return true
+            default:
+                break
+            }
+        }
         let typed = event.charactersIgnoringModifiers?.lowercased()
         if window.attachedSheet == nil, !(window.firstResponder is NSText) {
             let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])

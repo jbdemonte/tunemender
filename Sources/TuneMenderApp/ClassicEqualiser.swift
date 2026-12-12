@@ -6,7 +6,7 @@ import TuneMenderCore
 // MARK: - The Classic equaliser window
 
 /// The equaliser of the detached player when a Classic skin is chosen: the 275 × 116 window of the
-/// skin at an integer scale, its 275 × 14 strip when it is shaded. The picture is composed in Core
+/// skin at its scale (half steps from 0.5× to 4×), its 275 × 14 strip when it is shaded. The picture is composed in Core
 /// and set as the view's layer contents; the mouse and the accessibility tree are routed here.
 ///
 /// There is one equaliser: the ten sliders of the window drive the ten bands the player already
@@ -21,7 +21,9 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
     private let skin: ClassicSkin
-    private let scale: Int
+    /// The scale actually drawn (see `FlyingPlayerController.classicDrawnScale()`): at least one
+    /// screen pixel per skin pixel, in half steps from 0.5× to 4×.
+    private let scale: CGFloat
 
     /// The shape of the panel's pixels, when the skin gives a region for the form shown.
     private let shape = ClassicShapeKeeper()
@@ -49,17 +51,16 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     private var controlItems: [(control: ClassicEqualiserControl, element: ClassicAccessibilityItem)] = []
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: Int) {
+         skin: ClassicSkin, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
-        let scale = min(4, max(1, scale))
         self.scale = scale
         let height = visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight
                                                    : ClassicEqualiserWindow.size.height
-        super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(Self.width * scale),
-                                 height: CGFloat(height * scale)))
+        super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(Self.width) * scale,
+                                 height: CGFloat(height) * scale))
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest
@@ -135,8 +136,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         state.focused = window?.isKeyWindow == true || window?.isMainWindow == true
         state.shaded = visual.classicEqualiserShaded
         state.on = heard.enabled
-        // TuneMender has no "auto": the window is always drawn as if it were off.
-        state.auto = false
+        // The Auto button is lit while the album playing keeps its own setting.
+        state.auto = player.albumSettingActive
         state.preamp = Self.unit(heard.preamp)
         state.bands = heard.gains.map { Self.unit($0) }
         state.volume = Double(player.volume)
@@ -191,11 +192,10 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     // MARK: The keyboard focus
 
     /// The controls the keyboard reaches in the form shown, in the order of the accessibility
-    /// list: those with a frame in this form. Auto is never focused — TuneMender has no auto —
-    /// and the title bar is not in the list at all.
+    /// list: those with a frame in this form. The title bar is not in the list at all.
     private func focusableControls(_ state: ClassicEqualiserState) -> [ClassicEqualiserControl]? {
         let controls = controlItems.map { $0.control }.filter { control in
-            control != .auto && ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) != nil
+            ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) != nil
         }
         return controls.isEmpty ? nil : controls
     }
@@ -311,8 +311,6 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             startDrag(.shadeVolume, at: point)
         case .shadeBalance:
             startDrag(.shadeBalance, at: point)
-        case .auto:
-            break                     // nothing to do: TuneMender has no auto
         default:
             pressed = control
             pressOrigin = control
@@ -410,7 +408,11 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             player.setHeardEqualiser(changed)
         case .presets:
             showPresets()
-        case .auto, .titleBar, .preamp, .band(_), .shadeVolume, .shadeBalance:
+        case .auto:
+            // The setting the album keeps, toggled. `setAlbumSetting` does nothing without a
+            // current album, which is the Auto button's own guard.
+            player.setAlbumSetting(!player.albumSettingActive)
+        case .titleBar, .preamp, .band(_), .shadeVolume, .shadeBalance:
             break
         }
     }
@@ -518,10 +520,6 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             element.press = { [weak self] in
                 MainActor.assumeIsolated { self?.act(control) }
             }
-            if control == .auto {
-                element.setAccessibilityValue(L("Not available"))
-                element.setAccessibilityEnabled(false)
-            }
             items.append((control, element))
             elements.append(element)
         }
@@ -534,7 +532,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         for (control, element) in controlItems {
             guard let rect = ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) else {
                 element.setAccessibilityFrame(.zero)
-                if control != .auto { element.setAccessibilityEnabled(false) }
+                element.setAccessibilityEnabled(false)
                 continue
             }
             let inView = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
@@ -542,12 +540,14 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             let inWindow = convert(inView, to: nil)
             element.setAccessibilityFrame(window.map { $0.convertToScreen(inWindow) } ?? inWindow)
             element.setAccessibilityValue(value(for: control, state: state))
-            if control != .auto { element.setAccessibilityEnabled(true) }
+            // Auto toggles the setting the album playing keeps: available only with a current album.
+            element.setAccessibilityEnabled(control != .auto || player.currentAlbumKey != nil)
         }
     }
 
     /// What a control says of itself: a gain in decibels for a slider, the frequency it works on as
-    /// its label, On or Off for the button.
+    /// its label, On or Off for the buttons — Auto says whether the album keeps the setting, as a
+    /// checkbox does.
     private func value(for control: ClassicEqualiserControl, state: ClassicEqualiserState) -> Any? {
         switch control {
         case .preamp:
@@ -557,6 +557,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             return Self.gain(state.bands[band])
         case .on:
             return state.on ? L("On") : L("Off")
+        case .auto:
+            return state.auto ? L("On") : L("Off")
         default:
             return nil
         }
@@ -584,7 +586,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         case .shade: return L("Window shade")
         case .close: return L("Close")
         case .on: return L("On")
-        case .auto: return L("Auto")
+        case .auto: return L("Keep this setting for this album")
         case .presets: return L("Presets")
         case .preamp: return L("Preamp")
         case .band(let band): return frequency(band)

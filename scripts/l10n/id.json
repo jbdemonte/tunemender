@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "Gunakan pemutar TuneMender",
   "Window shade": "Gulung jendela",
   "Add files…": "Tambah berkas…",
-  "Clear the rest of the queue": "Kosongkan sisa antrean",
   "Crop": "Pangkas",
   "Current": "Saat ini",
   "Invert selection": "Balikkan pilihan",
@@ -1744,7 +1743,6 @@
   "Resize": "Ubah ukuran",
   "Scroll bar": "Bilah gulir",
   "Select none": "Jangan pilih apa pun",
-  "Auto": "Otomatis",
   "Presets": "Preset",
   "Spectrum": "Spektrum",
   "Waveform": "Gelombang suara",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Templat untuk setiap gambar skin Classic beserta koordinatnya, dan skin bawaan sebagai .wsz untuk memulai.",
   "Copy the report": "Salin laporan",
   "The report could not be written: %@": "Laporan tidak dapat disimpan: %@",
-  "The author kit could not be written: %@": "Kit penulis tidak dapat disimpan: %@"
+  "The author kit could not be written: %@": "Kit penulis tidak dapat disimpan: %@",
+  "Shown smaller to fit here.": "Ditampilkan lebih kecil agar muat di sini.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Pada 0,5×, satu piksel skin sama dengan satu piksel layar Retina: ukuran yang dimiliki pemutar pada masa itu. Setiap setengah langkah tampak tajam di layar Retina; pada layar dengan resolusi yang diskalakan, gambar sedikit buram berapa pun ukurannya.",
+  "Add an address": "Tambah alamat",
+  "Add a folder…": "Tambah folder…",
+  "Remove the duplicates": "Hapus duplikat",
+  "Remove all": "Hapus semua",
+  "Sort the list": "Urutkan daftar",
+  "Sort by title": "Urutkan menurut judul",
+  "Sort by artist": "Urutkan menurut artis",
+  "Sort by file name": "Urutkan menurut nama file",
+  "Reverse the list": "Balik daftar",
+  "Shuffle the list": "Acak daftar",
+  "Find Classic skins on skins.webamp.org": "Temukan skin Classic di skins.webamp.org"
  }
 }

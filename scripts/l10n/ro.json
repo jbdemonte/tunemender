@@ -1795,7 +1795,6 @@
   "Use the TuneMender player": "Folosiți playerul TuneMender",
   "Window shade": "Fereastră strânsă",
   "Add files…": "Adaugă fișiere…",
-  "Clear the rest of the queue": "Golește restul cozii",
   "Crop": "Decupează",
   "Current": "Curent",
   "Invert selection": "Inversează selecția",
@@ -1806,7 +1805,6 @@
   "Resize": "Redimensionează",
   "Scroll bar": "Bară de derulare",
   "Select none": "Nu selecta nimic",
-  "Auto": "Auto",
   "Presets": "Presetări",
   "Spectrum": "Spectru",
   "Waveform": "Formă de undă",
@@ -1824,6 +1822,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Șabloane pentru fiecare imagine a unui skin Classic, cu coordonatele lor, și skin-ul integrat ca .wsz de la care să pornești.",
   "Copy the report": "Copiază raportul",
   "The report could not be written: %@": "Raportul nu a putut fi salvat: %@",
-  "The author kit could not be written: %@": "Kitul de autor nu a putut fi salvat: %@"
+  "The author kit could not be written: %@": "Kitul de autor nu a putut fi salvat: %@",
+  "Shown smaller to fit here.": "Afișat mai mic pentru a încăpea aici.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "La 0,5×, un pixel al skinului este un pixel al unui ecran Retina: dimensiunea pe care o aveau playerele vremii. Fiecare jumătate de pas este clar pe un ecran Retina; pe un ecran cu rezoluție scalată, imaginile sunt puțin neclare indiferent de mărime.",
+  "Add an address": "Adaugă o adresă",
+  "Add a folder…": "Adaugă un dosar…",
+  "Remove the duplicates": "Elimină duplicatele",
+  "Remove all": "Elimină tot",
+  "Sort the list": "Sortează lista",
+  "Sort by title": "Sortează după titlu",
+  "Sort by artist": "Sortează după artist",
+  "Sort by file name": "Sortează după numele fișierului",
+  "Reverse the list": "Inversează lista",
+  "Shuffle the list": "Amestecă lista",
+  "Find Classic skins on skins.webamp.org": "Găsește skinuri Classic pe skins.webamp.org"
  }
 }

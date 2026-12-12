@@ -824,6 +824,19 @@ final class Player: NSObject, ObservableObject {
         }
     }
 
+    /// The queue put in the order `positions` gives: the whole queue moved at once, the way sorting
+    /// and shuffling move it. Anything that is not a permutation of the places is ignored, and then
+    /// nothing is registered as an edit. `byHand` marks the queue as edited by the user, as
+    /// `move(_:to:byHand:)` does.
+    func arrange(_ positions: [Int], byHand: Bool = false) {
+        guard positions.sorted() == Array(queue.indices) else { return }
+        if byHand { workshopQueue = true }
+        undoable(L("Reorder the queue")) {
+            lineup.arrange(positions)
+            updateSuccessor()
+        }
+    }
+
     func clearRest() {
         let keep = isPlaying || (isLoading && wantsPlayback) || currentTime > 0
         undoable(L("Clear the queue")) {

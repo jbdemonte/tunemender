@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "ใช้เครื่องเล่น TuneMender",
   "Window shade": "ม้วนหน้าต่าง",
   "Add files…": "เพิ่มไฟล์…",
-  "Clear the rest of the queue": "ล้างคิวส่วนที่เหลือ",
   "Crop": "ครอบตัด",
   "Current": "ปัจจุบัน",
   "Invert selection": "กลับการเลือก",
@@ -1744,7 +1743,6 @@
   "Resize": "ปรับขนาด",
   "Scroll bar": "แถบเลื่อน",
   "Select none": "ไม่เลือกเลย",
-  "Auto": "อัตโนมัติ",
   "Presets": "ค่าที่ตั้งไว้",
   "Spectrum": "สเปกตรัม",
   "Waveform": "คลื่นเสียง",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "แม่แบบของทุกรูปภาพของสกิน Classic พร้อมพิกัด และสกินในตัวเป็นไฟล์ .wsz เพื่อใช้เป็นจุดเริ่มต้น",
   "Copy the report": "คัดลอกรายงาน",
   "The report could not be written: %@": "ไม่สามารถบันทึกรายงานได้: %@",
-  "The author kit could not be written: %@": "ไม่สามารถบันทึกชุดเครื่องมือผู้สร้างได้: %@"
+  "The author kit could not be written: %@": "ไม่สามารถบันทึกชุดเครื่องมือผู้สร้างได้: %@",
+  "Shown smaller to fit here.": "แสดงให้เล็กลงเพื่อให้พอดีกับที่นี่",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "ที่ 0.5× หนึ่งพิกเซลของสกินเท่ากับหนึ่งพิกเซลของหน้าจอ Retina ซึ่งเป็นขนาดของเครื่องเล่นในสมัยนั้น ทุกครึ่งขั้นจะคมชัดบนหน้าจอ Retina ส่วนบนหน้าจอที่ปรับสเกลความละเอียด ภาพจะเบลอเล็กน้อยไม่ว่าขนาดใด",
+  "Add an address": "เพิ่มที่อยู่",
+  "Add a folder…": "เพิ่มโฟลเดอร์…",
+  "Remove the duplicates": "เอารายการซ้ำออก",
+  "Remove all": "เอาทั้งหมดออก",
+  "Sort the list": "เรียงลำดับรายการ",
+  "Sort by title": "เรียงตามชื่อเพลง",
+  "Sort by artist": "เรียงตามศิลปิน",
+  "Sort by file name": "เรียงตามชื่อไฟล์",
+  "Reverse the list": "กลับลำดับรายการ",
+  "Shuffle the list": "สุ่มรายการ",
+  "Find Classic skins on skins.webamp.org": "ค้นหาสกิน Classic บน skins.webamp.org"
  }
 }

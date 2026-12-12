@@ -119,6 +119,79 @@ final class PlayQueueTests: XCTestCase {
         XCTAssertTrue(PlayQueue.canPlay(wav))
     }
 
+    func testArrangeReversesAndKeepsTheCurrentOccurrence() {
+        for shuffle in [false, true] {
+            var queue = PlayQueue(tracks(["a", "b", "c", "d"]), first: 2, shuffled: shuffle)
+            let oldIDs = queue.ids
+            let playing = queue.currentID
+            queue.arrange([3, 2, 1, 0])
+            XCTAssertEqual(queue.tracks.map(\.title), ["d", "c", "b", "a"])
+            XCTAssertEqual(queue.index, 1)
+            XCTAssertEqual(queue.currentID, playing)
+            // Identities follow their tracks: the one that was current (old place 2) is now at
+            // place 1, and the whole set is the same.
+            XCTAssertEqual(queue.ids[1], oldIDs[2])
+            XCTAssertEqual(Set(queue.ids), Set(oldIDs))
+            // The same file twice: the occurrence being played is the one kept current, and it is
+            // the one that moved with its track.
+            var doubled = PlayQueue(tracks(["same", "x", "same", "y"]), first: 2, shuffled: shuffle)
+            let sameIDs = doubled.ids
+            let samePlaying = doubled.currentID
+            doubled.arrange([2, 0, 3, 1])
+            XCTAssertEqual(doubled.tracks.map(\.title), ["same", "same", "y", "x"])
+            XCTAssertEqual(doubled.index, 0)
+            XCTAssertEqual(doubled.currentID, samePlaying)
+            XCTAssertEqual(doubled.ids, [sameIDs[2], sameIDs[0], sameIDs[3], sameIDs[1]])
+        }
+    }
+
+    func testArrangeKeepsTheShuffleOrderConsistent() {
+        for shuffle in [false, true] {
+            var queue = PlayQueue(tracks(["a", "b", "c", "d", "e"]), first: 1, shuffled: shuffle)
+            let draw = queue.order.order.map { queue.ids[$0] }
+            let scheduled = queue.next(repeatAll: false)?.id
+            queue.arrange([4, 3, 2, 1, 0])
+            XCTAssertEqual(queue.tracks.map(\.title), ["e", "d", "c", "b", "a"])
+            XCTAssertEqual(queue.index, 3)
+            if shuffle {
+                // The draw keeps naming the same occurrences, in the same order.
+                XCTAssertEqual(queue.order.order.map { queue.ids[$0] }, draw)
+                XCTAssertEqual(queue.next(repeatAll: false)?.id, scheduled)
+            } else {
+                // Straight: the order is the list itself, so it reversed with it.
+                XCTAssertEqual(queue.order.order, [0, 1, 2, 3, 4])
+            }
+        }
+    }
+
+    func testArrangeIgnoresAnythingThatIsNotAPermutation() {
+        for shuffle in [false, true] {
+            var queue = PlayQueue(tracks(["a", "b", "c", "d"]), first: 2, shuffled: shuffle)
+            let titles = queue.tracks.map(\.title)
+            let ids = queue.ids
+            let order = queue.order.order
+            // The wrong count.
+            queue.arrange([3, 2, 1])
+            queue.arrange([3, 2, 1, 0, 0])
+            // A duplicate index (and with it a missing one).
+            queue.arrange([0, 0, 2, 3])
+            // Out of range.
+            queue.arrange([0, 1, 2, 4])
+            queue.arrange([0, 1, 2, -1])
+            XCTAssertEqual(queue.tracks.map(\.title), titles)
+            XCTAssertEqual(queue.ids, ids)
+            XCTAssertEqual(queue.index, 2)
+            XCTAssertEqual(queue.order.order, order)
+            // An empty queue arranges only an empty list.
+            var empty = PlayQueue(shuffled: shuffle)
+            empty.arrange([0])
+            XCTAssertTrue(empty.tracks.isEmpty)
+            empty.arrange([])
+            XCTAssertTrue(empty.tracks.isEmpty)
+            XCTAssertEqual(empty.index, 0)
+        }
+    }
+
     func testRefreshUpdatesEveryOccurrenceKeepingIdentifiersOrderAndIndex() throws {
         let same = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/same.mp3")))
         let other = try XCTUnwrap(OpenedFiles.placeholder(URL(fileURLWithPath: "/music/other.mp3")))

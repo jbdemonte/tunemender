@@ -1733,7 +1733,6 @@
   "Use the TuneMender player": "使用 TuneMender 播放器",
   "Window shade": "窗口卷起",
   "Add files…": "添加文件…",
-  "Clear the rest of the queue": "清空队列中的其余部分",
   "Crop": "裁剪",
   "Current": "当前",
   "Invert selection": "反向选择",
@@ -1744,7 +1743,6 @@
   "Resize": "调整大小",
   "Scroll bar": "滚动条",
   "Select none": "不选",
-  "Auto": "自动",
   "Presets": "预设",
   "Spectrum": "频谱",
   "Waveform": "波形",
@@ -1762,6 +1760,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classic 皮肤每张图片的模板及其坐标，以及作为起点的 .wsz 格式内置皮肤。",
   "Copy the report": "拷贝报告",
   "The report could not be written: %@": "无法写入报告:%@",
-  "The author kit could not be written: %@": "无法写入作者工具包:%@"
+  "The author kit could not be written: %@": "无法写入作者工具包:%@",
+  "Shown smaller to fit here.": "已缩小显示以适应此处。",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "在 0.5× 时，皮肤的一个像素对应 Retina 屏幕的一个像素：这是当年播放器的大小。在 Retina 屏幕上，每半档大小都很清晰；在分辨率经过缩放的屏幕上，无论大小，图像都会略显模糊。",
+  "Add an address": "添加地址",
+  "Add a folder…": "添加文件夹…",
+  "Remove the duplicates": "移除重复项",
+  "Remove all": "全部移除",
+  "Sort the list": "排序列表",
+  "Sort by title": "按标题排序",
+  "Sort by artist": "按艺人排序",
+  "Sort by file name": "按文件名排序",
+  "Reverse the list": "反转列表",
+  "Shuffle the list": "随机播放列表",
+  "Find Classic skins on skins.webamp.org": "在 skins.webamp.org 上查找 Classic 皮肤"
  }
 }

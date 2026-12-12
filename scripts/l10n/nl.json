@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Gebruik de TuneMender-speler",
   "Window shade": "Opgerold venster",
   "Add files…": "Bestanden toevoegen…",
-  "Clear the rest of the queue": "Rest van de wachtrij legen",
   "Crop": "Bijsnijden",
   "Current": "Huidig",
   "Invert selection": "Selectie omkeren",
@@ -1775,7 +1774,6 @@
   "Resize": "Formaat wijzigen",
   "Scroll bar": "Schuifbalk",
   "Select none": "Niets selecteren",
-  "Auto": "Auto",
   "Presets": "Voorinstellingen",
   "Spectrum": "Spectrum",
   "Waveform": "Golfvorm",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Sjablonen van elke afbeelding van een Classic-skin met hun coördinaten, en de ingebouwde skin als .wsz om mee te beginnen.",
   "Copy the report": "Kopieer het rapport",
   "The report could not be written: %@": "Het rapport kon niet worden opgeslagen: %@",
-  "The author kit could not be written: %@": "De auteurskit kon niet worden opgeslagen: %@"
+  "The author kit could not be written: %@": "De auteurskit kon niet worden opgeslagen: %@",
+  "Shown smaller to fit here.": "Kleiner weergegeven zodat het hier past.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Bij 0,5× is één pixel van de skin één pixel van een Retina-scherm: de grootte van de spelers van toen. Elke halve stap is scherp op een Retina-scherm; op een scherm met geschaalde resolutie zijn de beelden hoe dan ook een beetje wazig.",
+  "Add an address": "Een adres toevoegen",
+  "Add a folder…": "Een map toevoegen…",
+  "Remove the duplicates": "Dubbele items verwijderen",
+  "Remove all": "Alles verwijderen",
+  "Sort the list": "Lijst sorteren",
+  "Sort by title": "Sorteren op titel",
+  "Sort by artist": "Sorteren op artiest",
+  "Sort by file name": "Sorteren op bestandsnaam",
+  "Reverse the list": "Lijst omkeren",
+  "Shuffle the list": "Lijst willekeurig mixen",
+  "Find Classic skins on skins.webamp.org": "Classic-skins zoeken op skins.webamp.org"
  }
 }

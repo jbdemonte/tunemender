@@ -685,6 +685,9 @@ private enum ClassicSkinImport: Sendable {
 /// One section, placed inside the form of that pane: the sheets and alerts hang on it.
 struct ClassicSkinSettings: View {
     @EnvironmentObject private var visual: Visual
+    /// The screen's pixels per point: the preview never goes under one screen pixel per skin pixel,
+    /// as the player's windows do not.
+    @Environment(\.displayScale) private var displayScale
     @State private var items: [ClassicSkinStore.Item] = []
     @State private var importing = false
     @State private var message: ClassicSkinMessage?
@@ -711,15 +714,57 @@ struct ClassicSkinSettings: View {
                 .disabled(importing)
                 Spacer()
             }
+            if let findSkins = URL(string: "https://skins.webamp.org/") {
+                Link(destination: findSkins) {
+                    Label(L("Find Classic skins on skins.webamp.org"),
+                          systemImage: "arrow.up.right.square")
+                }
+            }
             Button { saveAuthorKit() } label: {
                 Label(L("Save the author kit…"), systemImage: "paintbrush")
             }
             note(L("Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from."))
-            Picker(L("Size of the Classic player"), selection: $visual.classicScale) {
-                ForEach(ClassicScale.range, id: \.self) { value in
-                    Text(ClassicScale.title(value)).tag(value)
-                }
+            // The size gauge: the value, the slider and the buttons, then the eight values to
+            // click, then the idle window at that size when a skin is read.
+            HStack {
+                Text(L("Size of the Classic player"))
+                    .id("classic-size")
+                Spacer()
+                Text(ClassicScale.title(visual.classicScale))
+                    .font(.title3.monospacedDigit())
             }
+            HStack(alignment: .top, spacing: 10) {
+                Button {
+                    stepScale(-0.5)
+                } label: {
+                    Image(systemName: "minus")
+                        .frame(minWidth: 28, minHeight: 28)
+                }
+                .buttonStyle(.bordered)
+                .disabled(visual.classicScale <= 0.5)
+                VStack(spacing: 2) {
+                    // No label column: a form gives one to a labelled slider, and the track would
+                    // shrink into the right half of the row.
+                    Slider(value: $visual.classicScale, in: 0.5...4, step: 0.5) {
+                        Text(L("Size of the Classic player"))
+                    }
+                    .labelsHidden()
+                    scaleMarks
+                }
+                .padding(.top, 6)
+                Button {
+                    stepScale(0.5)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(minWidth: 28, minHeight: 28)
+                }
+                .buttonStyle(.bordered)
+                .disabled(visual.classicScale >= 4)
+            }
+            if let skin = visual.loadedClassic {
+                classicScalePreview(skin)
+            }
+            note(L("At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size."))
             Toggle(isOn: $visual.classicFocusRing) {
                 explained(L("Show keyboard focus in Classic windows"),
                           L("Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider."))
@@ -771,6 +816,63 @@ struct ClassicSkinSettings: View {
             Button(L("OK")) { message = nil }
         } message: {
             Text(message?.text ?? "")
+        }
+    }
+
+    /// The eight values under the slider, each centred under its notch, a click setting it; the
+    /// current one in the accent colour.
+    private var scaleMarks: some View {
+        GeometryReader { geometry in
+            let values = ClassicScale.values
+            // The notches run from one end of the track to the other, about 3 points in from the
+            // slider's frame (measured on macOS 26).
+            let inset: CGFloat = 3
+            let span = max(0, geometry.size.width - 2 * inset)
+            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                Button {
+                    visual.classicScale = value
+                } label: {
+                    Text(ClassicScale.title(value))
+                        .font(.caption.monospacedDigit())
+                        .fontWeight(visual.classicScale == value ? .semibold : .regular)
+                        .foregroundStyle(visual.classicScale == value ? Color.accentColor : Color.secondary)
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .position(x: inset + span * CGFloat(index) / CGFloat(values.count - 1),
+                          y: geometry.size.height / 2)
+            }
+        }
+        .frame(height: 16)
+    }
+
+    /// The gauge's buttons: half a step up or down, kept inside the eight values.
+    private func stepScale(_ delta: Double) {
+        visual.classicScale = min(4, max(0.5, visual.classicScale + delta))
+    }
+
+    /// The idle window of the loaded skin at the chosen size: its real size on this screen in
+    /// points, kept sharp with no interpolation, and never wider than 550 points — then it says
+    /// so under it.
+    private func classicScalePreview(_ skin: ClassicSkin) -> some View {
+        let real = CGFloat(ClassicMainWindow.size.width) * max(visual.classicScale, 1 / max(1, displayScale))
+        let width = min(real, 550)
+        let height = width * CGFloat(ClassicMainWindow.size.height) / CGFloat(ClassicMainWindow.size.width)
+        return Group {
+            if let image = ClassicMainView.image(from: ClassicMainWindow.compose(skin, ClassicMainState())) {
+                VStack(spacing: 6) {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.none)
+                        .frame(width: width, height: height)
+                        .padding(10)
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                    if width < real {
+                        note(L("Shown smaller to fit here."))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 

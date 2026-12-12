@@ -22,6 +22,38 @@ struct OpenedBatch: Sendable {
         case tracks([Track])
     }
 
+    /// The files a choice names, a folder standing for the music inside it: every track and CUE
+    /// sheet under it (hidden files and packages left out), in the order of their paths. A sheet
+    /// stands for the file it cuts, which is then not added on its own as well; the playlists of a
+    /// folder are left out, as they would add their files a second time. A file chosen by itself
+    /// is kept as it is.
+    static func withFolderContents(_ urls: [URL]) -> [URL] {
+        var result: [URL] = []
+        for url in urls {
+            guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
+                result.append(url)
+                continue
+            }
+            guard let walk = FileManager.default.enumerator(
+                at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
+            var found: [URL] = []
+            for case let file as URL in walk {
+                guard (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+                switch OpenedFiles.sort(file) {
+                case .track, .cue: found.append(file)
+                case .playlist, .unplayed, .other: continue
+                }
+            }
+            found.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+            let cut = Set(found.filter { OpenedFiles.sort($0) == .cue }
+                .flatMap { LibraryIndex.cueTracks(at: $0, covers: nil).compactMap(\.asTrack) }
+                .map { $0.url.standardizedFileURL.path })
+            result += found.filter { !cut.contains($0.standardizedFileURL.path) }
+        }
+        return result
+    }
+
     /// Develops one lot: folders are left out, playlists are replaced by the files they name,
     /// and a CUE sheet by the tracks it describes.
     static func expand(_ urls: [URL]) async -> OpenedBatch {

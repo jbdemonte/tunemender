@@ -1826,7 +1826,6 @@
   "Use the TuneMender player": "Użyj odtwarzacza TuneMender",
   "Window shade": "Zwinięte okno",
   "Add files…": "Dodaj pliki…",
-  "Clear the rest of the queue": "Wyczyść resztę kolejki",
   "Crop": "Przytnij",
   "Current": "Bieżący",
   "Invert selection": "Odwróć zaznaczenie",
@@ -1837,7 +1836,6 @@
   "Resize": "Zmień rozmiar",
   "Scroll bar": "Pasek przewijania",
   "Select none": "Nie zaznaczaj nic",
-  "Auto": "Auto",
   "Presets": "Ustawienia",
   "Spectrum": "Widmo",
   "Waveform": "Przebieg",
@@ -1855,6 +1853,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Szablony każdego obrazu skina Classic wraz z ich współrzędnymi oraz wbudowany skin jako .wsz na początek.",
   "Copy the report": "Kopiuj raport",
   "The report could not be written: %@": "Nie udało się zapisać raportu: %@",
-  "The author kit could not be written: %@": "Nie udało się zapisać zestawu dla autorów: %@"
+  "The author kit could not be written: %@": "Nie udało się zapisać zestawu dla autorów: %@",
+  "Shown smaller to fit here.": "Pokazano mniejsze, aby zmieściło się tutaj.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "Przy 0,5× jeden piksel skina to jeden piksel ekranu Retina: rozmiar, jaki miały ówczesne odtwarzacze. Każdy półkrok jest ostry na ekranie Retina; na ekranie ze skalowaną rozdzielczością obrazy są nieco rozmyte bez względu na rozmiar.",
+  "Add an address": "Dodaj adres",
+  "Add a folder…": "Dodaj folder…",
+  "Remove the duplicates": "Usuń duplikaty",
+  "Remove all": "Usuń wszystko",
+  "Sort the list": "Sortuj listę",
+  "Sort by title": "Sortuj według tytułu",
+  "Sort by artist": "Sortuj według wykonawcy",
+  "Sort by file name": "Sortuj według nazwy pliku",
+  "Reverse the list": "Odwróć listę",
+  "Shuffle the list": "Wymieszaj listę",
+  "Find Classic skins on skins.webamp.org": "Znajdź skiny Classic na skins.webamp.org"
  }
 }

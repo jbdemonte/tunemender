@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "A TuneMender lejátszó használata",
   "Window shade": "Felgöngyölt ablak",
   "Add files…": "Fájlok hozzáadása…",
-  "Clear the rest of the queue": "A sor többi részének ürítése",
   "Crop": "Körülvágás",
   "Current": "Jelenlegi",
   "Invert selection": "Kijelölés megfordítása",
@@ -1775,7 +1774,6 @@
   "Resize": "Átméretezés",
   "Scroll bar": "Görgetősáv",
   "Select none": "Kijelölés megszüntetése",
-  "Auto": "Auto",
   "Presets": "Előbeállítások",
   "Spectrum": "Spektrum",
   "Waveform": "Hullámforma",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Sablonok a Classic skin minden képéhez a koordinátáikkal, és a beépített skin .wsz-ként a kiinduláshoz.",
   "Copy the report": "Jelentés másolása",
   "The report could not be written: %@": "A jelentést nem sikerült elmenteni: %@",
-  "The author kit could not be written: %@": "A készítői csomagot nem sikerült elmenteni: %@"
+  "The author kit could not be written: %@": "A készítői csomagot nem sikerült elmenteni: %@",
+  "Shown smaller to fit here.": "Kisebben jelenik meg, hogy elférjen itt.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "0,5×-nél a skin egy képpontja egy Retina képernyő egy képpontja: akkora, mint a korabeli lejátszók mérete. Minden fél lépés éles Retina képernyőn; skálázott felbontású képernyőn a képek mérettől függetlenül kissé elmosódottak.",
+  "Add an address": "Cím hozzáadása",
+  "Add a folder…": "Mappa hozzáadása…",
+  "Remove the duplicates": "Duplikátumok eltávolítása",
+  "Remove all": "Összes eltávolítása",
+  "Sort the list": "Lista rendezése",
+  "Sort by title": "Rendezés cím szerint",
+  "Sort by artist": "Rendezés előadó szerint",
+  "Sort by file name": "Rendezés fájlnév szerint",
+  "Reverse the list": "Lista megfordítása",
+  "Shuffle the list": "Lista megkeverése",
+  "Find Classic skins on skins.webamp.org": "Classic skinek keresése a skins.webamp.org oldalon"
  }
 }

@@ -1764,7 +1764,6 @@
   "Use the TuneMender player": "Utiliser le lecteur TuneMender",
   "Window shade": "Mode enroulé",
   "Add files…": "Ajouter des fichiers…",
-  "Clear the rest of the queue": "Vider le reste de la file d'attente",
   "Crop": "Recadrer",
   "Current": "En cours",
   "Invert selection": "Inverser la sélection",
@@ -1775,7 +1774,6 @@
   "Resize": "Redimensionner",
   "Scroll bar": "Barre de défilement",
   "Select none": "Ne rien sélectionner",
-  "Auto": "Auto",
   "Presets": "Préréglages",
   "Spectrum": "Spectre",
   "Waveform": "Forme d'onde",
@@ -1793,6 +1791,19 @@
   "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Les gabarits de chaque image d'un habillage Classic avec leurs coordonnées, et l'habillage intégré en .wsz pour commencer.",
   "Copy the report": "Copier le rapport",
   "The report could not be written: %@": "Le rapport n'a pas pu être enregistré : %@",
-  "The author kit could not be written: %@": "Le kit d'auteur n'a pas pu être enregistré : %@"
+  "The author kit could not be written: %@": "Le kit d'auteur n'a pas pu être enregistré : %@",
+  "Shown smaller to fit here.": "Affiché en plus petit pour tenir ici.",
+  "At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size.": "À 0,5×, un pixel de l’habillage correspond à un pixel d’un écran Retina : c’est la taille qu’avaient les lecteurs de l’époque. Chaque demi-pas est net sur un écran Retina ; sur un écran dont la résolution est mise à l’échelle, les images sont un peu floues, quelle que soit la taille.",
+  "Add an address": "Ajouter une adresse",
+  "Add a folder…": "Ajouter un dossier…",
+  "Remove the duplicates": "Retirer les doublons",
+  "Remove all": "Tout retirer",
+  "Sort the list": "Trier la liste",
+  "Sort by title": "Trier par titre",
+  "Sort by artist": "Trier par artiste",
+  "Sort by file name": "Trier par nom de fichier",
+  "Reverse the list": "Inverser la liste",
+  "Shuffle the list": "Mélanger la liste",
+  "Find Classic skins on skins.webamp.org": "Trouver des habillages Classic sur skins.webamp.org"
  }
 }
