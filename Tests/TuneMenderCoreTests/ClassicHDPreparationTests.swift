@@ -1628,17 +1628,12 @@ final class ClassicHDPreparationTests: XCTestCase {
         let choice = try XCTUnwrap(preparation.choices.first)
         XCTAssertEqual(choice.used, two)
         XCTAssertEqual(choice.failures.map(\.path), ["hd/4x/monoster.png"])
-        XCTAssertEqual(choice.failures.first?.detail, "\(try decodeError(Data(broken)))")
-        XCTAssertEqual(preparation.skin.density, 4)
-    }
-
-    private func decodeError(_ data: Data) throws -> Error {
-        do {
-            _ = try ClassicPNG.decode(data, workBudget: 1 << 30, isCancelled: { false })
-        } catch {
-            return error
+        // The CRC is not recomputed: the decoder refuses the chunk, and its reason is kept.
+        XCTAssertThrowsError(try ClassicPNG.decode(Data(broken))) {
+            XCTAssertEqual($0 as? ClassicPNGError, .badChecksum)
         }
-        throw XCTSkip("the broken PNG decoded")
+        XCTAssertEqual(choice.failures.first?.detail, "\(ClassicPNGError.badChecksum)")
+        XCTAssertEqual(preparation.skin.density, 4)
     }
 
     /// `hdSheets[sheet]` is always `sheets[sheet]` × c, whatever the candidate's own density, and
