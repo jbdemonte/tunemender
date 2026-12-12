@@ -75,6 +75,11 @@ final class FlyingPlayerController {
     /// pictures still gives 1.
     var classicForcedDensity: Int?
 
+    /// Whether the HD pictures are shown as tiles of 32-by-32 skin pixels (the rule of B2) or as
+    /// one whole picture in a single layer (`classic.tiles:0`, B4). The surfaces read it at every
+    /// update; the debug commands of step 6 write it.
+    var classicTiles: Bool = true
+
     /// The skin and density the three views were last made or published with (B2), so a density
     /// change knows whether the skin to show changed. Nil when no Classic view is up.
     private var classicShown: (skin: ClassicSkin, density: ClassicHDDensity)?
@@ -82,6 +87,9 @@ final class FlyingPlayerController {
     /// The drawn scale the Classic views were last made at (B2): a backing change presents the
     /// windows again only when it changed their size in points, which is to say the drawn scale.
     private var classicShownScale: CGFloat = 1
+
+    /// The queue panel's delegate, held here: the window keeps it weakly.
+    private let queueResizeGuard = ClassicQueueResizeGuard()
 
     /// The density asked right now (B2): the reader's screen backing, read like `classicDrawnScale`,
     /// the chosen scale, whether HD is on, the playlist's composed area (its 14-pixel strip when
@@ -93,9 +101,7 @@ final class FlyingPlayerController {
         let area = visual.classicPlaylistShaded
             ? ClassicPlaylistWindow.shadeHeight * size.width
             : size.width * size.height
-        guard let skin = visual.loadedClassic else {
-            return ClassicSkin.builtIn.hdDensity(scale: 1, backing: 1, enabled: false, playlistArea: 0)
-        }
+        guard let skin = visual.loadedClassic else { return .one }
         return skin.hdDensity(scale: visual.classicScale, backing: Double(backing),
                               enabled: visual.classicHD, playlistArea: area,
                               forced: classicForcedDensity)
@@ -106,9 +112,15 @@ final class FlyingPlayerController {
     /// size or position changing, and without any interaction state touched (scroll, open menu,
     /// drag, press, focus, ticker position). The three windows follow the reader's screen (088):
     /// one skin and one density for the three.
+    ///
+    /// The density is the one asked last, not asked again: a result published during a playlist
+    /// resize must not start a preparation for a size the drag only passes through (B2).
     func classicPicturesChanged() {
-        let density = classicDensity()
-        guard let skin = visual.classicSkin(for: density) else { classicShown = nil; return }
+        let density = visual.classicHDState.wanted
+        guard visual.loadedClassic != nil, let skin = visual.classicSkin(for: density) else {
+            classicShown = nil
+            return
+        }
         if let view = reader.contentView as? ClassicMainView {
             view.classicSkinChanged(to: skin, density: density)
         }
@@ -129,9 +141,8 @@ final class FlyingPlayerController {
     func classicDensityChanged() {
         guard visual.loadedClassic != nil else { return }
         let density = classicDensity()
-        visual.refreshClassicHD(wanted: density)
-        let skin = visual.classicSkin(for: density)
-        guard let skin else { classicShown = nil; return }
+        // One ask: it records the density, starts or keeps the preparation and gives the skin.
+        guard let skin = visual.classicSkin(for: density) else { classicShown = nil; return }
         // The skin to show changed: the density the views' skin carries, against the composed
         // density asked. A prepared skin and the loaded one carry different densities, and two
         // published results for the same request are the same skin (B1 keeps one per generation
@@ -216,6 +227,8 @@ final class FlyingPlayerController {
                                 backing: .buffered, defer: false)
         configure(reader, identifier: "flying-reader", takesKeys: false)
         configure(queue, identifier: "flying-queue", takesKeys: true)
+        queueResizeGuard.controller = self
+        queue.delegate = queueResizeGuard
         configure(equaliser, identifier: "flying-equaliser", takesKeys: true)
         reader.minSize = size
         reader.maxSize = size
@@ -257,25 +270,43 @@ final class FlyingPlayerController {
     }
 
     private func installContent() {
-        reader.contentView = readerContent()
-        queue.contentView = queueContent()
-        equaliser.contentView = equaliserContent()
+        let presentation = classicPresentation(fresh: true)
+        reader.contentView = readerContent(presentation)
+        queue.contentView = queueContent(presentation)
+        equaliser.contentView = equaliserContent(presentation)
+    }
+
+    /// The skin and the density the three Classic windows show together (B2), or nil when no skin
+    /// is loaded. `fresh` asks for them again, for a presentation that makes the three windows;
+    /// otherwise a window made on its own (a shade toggled) takes the ones the other two show, and
+    /// `classicDensityChanged()` then moves all three at once if the density has to change.
+    private func classicPresentation(fresh: Bool) -> (skin: ClassicSkin, density: ClassicHDDensity)? {
+        guard visual.loadedClassic != nil else {
+            classicShown = nil
+            return nil
+        }
+        if !fresh, let shown = classicShown { return shown }
+        let density = classicDensity()
+        guard let skin = visual.classicSkin(for: density) else {
+            classicShown = nil
+            return nil
+        }
+        classicShown = (skin: skin, density: density)
+        return classicShown
     }
 
     /// The equaliser's picture: the skin's equaliser window when one is read, the native panel
     /// otherwise. The Classic view is made with the density asked now (B2).
-    private func equaliserContent() -> NSView {
-        let density = classicDensity()
-        if let skin = visual.classicSkin(for: density) {
+    private func equaliserContent(_ presentation: (skin: ClassicSkin, density: ClassicHDDensity)?) -> NSView {
+        if let presentation {
             let scale = classicDrawnScale()
-            let view = ClassicEqualiserView(player: player, visual: visual, controller: self, skin: skin,
-                                            density: density, scale: scale)
+            let view = ClassicEqualiserView(player: player, visual: visual, controller: self,
+                                            skin: presentation.skin, density: presentation.density,
+                                            scale: scale)
             view.autoresizingMask = [.width, .height]
-            classicShown = (skin: skin, density: density)
             classicShownScale = scale
             return view
         }
-        classicShown = nil
         let equaliserRoot = FlyingEqualiserView(controller: self)
             .environmentObject(model)
             .environmentObject(player)
@@ -295,18 +326,16 @@ final class FlyingPlayerController {
 
     /// The queue's picture: the skin's playlist when one is read, the native queue otherwise. The
     /// Classic view is made with the density asked now (B2).
-    private func queueContent() -> NSView {
-        let density = classicDensity()
-        if let skin = visual.classicSkin(for: density) {
+    private func queueContent(_ presentation: (skin: ClassicSkin, density: ClassicHDDensity)?) -> NSView {
+        if let presentation {
             let scale = classicDrawnScale()
-            let view = ClassicPlaylistView(player: player, visual: visual, controller: self, skin: skin,
-                                           density: density, scale: scale)
+            let view = ClassicPlaylistView(player: player, visual: visual, controller: self,
+                                           skin: presentation.skin, density: presentation.density,
+                                           scale: scale)
             view.autoresizingMask = [.width, .height]
-            classicShown = (skin: skin, density: density)
             classicShownScale = scale
             return view
         }
-        classicShown = nil
         let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
             .environmentObject(model)
             .environmentObject(player)
@@ -326,18 +355,16 @@ final class FlyingPlayerController {
 
     /// The reader's picture: the Classic window when a skin is read, the native reader otherwise.
     /// The Classic view is made with the density asked now (B2).
-    private func readerContent() -> NSView {
-        let density = classicDensity()
-        if let skin = visual.classicSkin(for: density) {
+    private func readerContent(_ presentation: (skin: ClassicSkin, density: ClassicHDDensity)?) -> NSView {
+        if let presentation {
             let scale = classicDrawnScale()
-            let view = ClassicMainView(player: player, visual: visual, controller: self, skin: skin,
-                                       density: density, scale: scale)
+            let view = ClassicMainView(player: player, visual: visual, controller: self,
+                                       skin: presentation.skin, density: presentation.density,
+                                       scale: scale)
             view.autoresizingMask = [.width, .height]
-            classicShown = (skin: skin, density: density)
             classicShownScale = scale
             return view
         }
-        classicShown = nil
         let readerRoot = FlyingPlayerView(controller: self)
             .environmentObject(model)
             .environmentObject(player)
@@ -362,9 +389,10 @@ final class FlyingPlayerController {
         let topLeft = NSPoint(x: reader.frame.minX, y: reader.frame.maxY)
         reader.minSize = size
         reader.maxSize = size
-        reader.contentView = readerContent()
-        queue.contentView = queueContent()
-        equaliser.contentView = equaliserContent()
+        let presentation = classicPresentation(fresh: true)
+        reader.contentView = readerContent(presentation)
+        queue.contentView = queueContent(presentation)
+        equaliser.contentView = equaliserContent(presentation)
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
         reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
@@ -377,7 +405,7 @@ final class FlyingPlayerController {
     /// The Classic equaliser's form changed (the strip): the module takes its other picture and
     /// its other size, the reader and the queue staying as they are.
     func equaliserPresentationChanged() {
-        equaliser.contentView = equaliserContent()
+        equaliser.contentView = equaliserContent(classicPresentation(fresh: false))
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
         applyEqualiserState()
@@ -387,7 +415,7 @@ final class FlyingPlayerController {
     /// The Classic playlist's form changed (the strip): the queue takes its other picture and
     /// size, the reader and the equaliser staying as they are.
     func playlistPresentationChanged() {
-        queue.contentView = queueContent()
+        queue.contentView = queueContent(classicPresentation(fresh: false))
         applyQueueState(resize: true)
         keepGroupOnScreen()
     }
@@ -886,6 +914,21 @@ final class FlyingPlayerController {
         (queue.contentView as? ClassicPlaylistView)?.playlistSizeChanged()
     }
 
+    /// The size a system resize of the Classic playlist may take now (B2): the frame proposed when
+    /// its composed area is within the cap, else the kept size grown towards it within the cap, so
+    /// the frame stops at the cap while the resize happens and not only once it ends.
+    func classicQueueSize(proposed: NSSize) -> NSSize {
+        guard visual.loadedClassic != nil, !visual.classicPlaylistShaded else { return proposed }
+        let scale = classicDrawnScale()
+        let width = Int((proposed.width / scale).rounded())
+        let height = Int((proposed.height / scale).rounded())
+        guard width * height > ClassicPlaylistDefaults.maxComposedPixels else { return proposed }
+        let size = ClassicPlaylistDefaults.grown(
+            from: ClassicPlaylistDefaults.size,
+            towards: ClassicPlaylistSize.nearest(width: width, height: height))
+        return NSSize(width: CGFloat(size.width) * scale, height: CGFloat(size.height) * scale)
+    }
+
     /// The playlist's corner was let go: the density is asked again with the new composed area
     /// (B2). During the drag only the playlist itself falls back to density 1 when it crosses its
     /// threshold; the preparation waits for this.
@@ -1231,6 +1274,17 @@ extension Visual {
 
 /// A borderless panel of the detached player. The queue module may always become key, when it is
 /// clicked; the reader only in solo, where it is the only window of the application.
+/// The queue panel's delegate: it only keeps a system resize of the Classic playlist within the
+/// composed area cap (B2).
+@MainActor
+final class ClassicQueueResizeGuard: NSObject, NSWindowDelegate {
+    weak var controller: FlyingPlayerController?
+
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        controller?.classicQueueSize(proposed: frameSize) ?? frameSize
+    }
+}
+
 final class FlyingPanel: NSPanel {
     var takesKeys = false
 

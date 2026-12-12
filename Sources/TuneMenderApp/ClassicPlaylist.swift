@@ -45,7 +45,8 @@ enum ClassicPlaylistDefaults {
     }
 
     /// The size a resize gives when it heads from `current` towards `wanted` (both clamped to the
-    /// steps): `wanted` when it is within the cap; else the width, then the height, move towards it
+    /// steps): `wanted` when it is within the cap; else every side that shrinks takes its wanted
+    /// steps first (shrinking always fits), then the width, then the height, grow towards theirs
     /// only while the area stays within the cap. The resize stops at the cap on the side that
     /// would cross it and the other side keeps following the pointer: the frame never changes its
     /// shape on its own, as `capped` may do for a size read from the preferences.
@@ -57,17 +58,10 @@ enum ClassicPlaylistDefaults {
             return ClassicPlaylistSize(widthSteps: targetWidth, heightSteps: targetHeight)
         }
         let start = capped(current)
-        var width = start.widthSteps
-        let widthStep = targetWidth > width ? 1 : -1
-        while width != targetWidth,
-              fits(widthSteps: width + widthStep, heightSteps: start.heightSteps) {
-            width += widthStep
-        }
-        var height = start.heightSteps
-        let heightStep = targetHeight > height ? 1 : -1
-        while height != targetHeight, fits(widthSteps: width, heightSteps: height + heightStep) {
-            height += heightStep
-        }
+        var width = min(start.widthSteps, targetWidth)
+        var height = min(start.heightSteps, targetHeight)
+        while width < targetWidth, fits(widthSteps: width + 1, heightSteps: height) { width += 1 }
+        while height < targetHeight, fits(widthSteps: width, heightSteps: height + 1) { height += 1 }
         return ClassicPlaylistSize(widthSteps: width, heightSteps: height)
     }
 
@@ -102,7 +96,10 @@ enum ClassicPlaylistDefaults {
 ///
 /// The skin and its composed density arrive at init and may change while the window is open
 /// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
-/// state does not. The drawing stays at density 1 for now; the HD pictures come in a later step.
+/// state does not. Above density 1 the frame draws through its `ClassicHDSurface`: recorded
+/// drawings, tiles of 32-by-32 skin pixels, the focus in place, while the composed area stays
+/// under the playlist's pixel cap; over it, and at density 1, the picture path of before stays,
+/// byte for byte. The open menu draws through a renderer of its own, in one picture.
 @MainActor
 final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private unowned let player: Player
@@ -172,6 +169,44 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private var menuTracking: NSTrackingArea?
     /// The picture last composed for the menu view, to know when it has to be composed again.
     private var lastMenuDraw: (menu: ClassicPlaylistMenu, highlighted: ClassicPlaylistMenuItem?)?
+    /// The counters `classic.perf` reads (B4), the HD surface of the frame, and the renderer of
+    /// the menu's picture, which is its own: the menu shows in one layer whatever `classic.tiles`
+    /// says of the frame. All made on first use.
+    private let hdStats = ClassicHDStats()
+    private var hd: ClassicHDSurface?
+    private var menuRenderer = ClassicHDRenderer()
+    /// The HD side of the layer was left with a picture at the last refresh: it goes when the
+    /// window draws at density 1 again, or when the composed area crosses the playlist's cap.
+    private var hadHDContents = false
+    /// Whether the frame was drawn in HD at the last refresh: the menu follows the same choice
+    /// (B2: frame, focus and menu fall back to density 1 together over the pixel cap).
+    private var frameInHD = false
+
+    /// The layer's filters for the density shown: at density 1 the picture is the layer's
+    /// contents and stays sharp; above it the tiles carry the picture and the layer's own
+    /// contents go, with the tiles' minification filter (B2).
+    private func applyFilters() {
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = skin.density > 1 ? .linear : .nearest
+    }
+
+    /// The HD surface of the frame, made on first use (tasks/084 B2). The rows view and the menu
+    /// view are subviews: their layers stay above the tiles the surface inserts at the bottom.
+    private var surface: ClassicHDSurface {
+        if let hd { return hd }
+        let made = ClassicHDSurface(view: self, controller: controller, stats: hdStats)
+        hd = made
+        return made
+    }
+
+    /// Whether the frame draws in HD at the density c (tasks/084 B2): the composed area (the
+    /// 14-pixel strip when shaded) times c squared stays under the playlist's pixel cap. Over it,
+    /// the 1x picture path draws, with the skin it has.
+    private func hdFits(_ state: ClassicPlaylistState, c: Int) -> Bool {
+        let height = state.shaded ? ClassicPlaylistWindow.shadeHeight : state.size.height
+        return state.size.width * height * c * c <= ClassicHDDensity.playlistPixelCap
+    }
+
     /// The elements of the open menu's items, while it is open, and the menu they were made for.
     private var menuItems: [ClassicAccessibilityItem] = []
     private var menuItemsMenu: ClassicPlaylistMenu?
@@ -224,16 +259,23 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, the
     /// frame state, the focus drawn, and the menu's picture, which is composed from the skin, so
-    /// the next refresh composes them again. Everything the user is doing stays: the scroll, the
-    /// open menu and its highlighted item, the drags, the press, the focus, the rows seen. The view
-    /// itself is not replaced, and the size is not touched. (Drawing at the new density comes with
-    /// the HD step; today the density-1 path draws.)
+    /// the next refresh composes them again. Above density 1 the HD surface and the menu renderer
+    /// are reset too: the renderers go with their counters folded into the stats, the tiles go,
+    /// and the next refresh rebuilds everything at the new density. Everything the user is doing
+    /// stays: the scroll, the open menu and its highlighted item, the drags, the press, the focus,
+    /// the rows seen. The view itself is not replaced, and the size is not touched.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
         self.skin = skin
         self.hdDensity = density
         lastState = nil
         lastFocus = nil
         lastMenuDraw = nil
+        hadHDContents = false
+        layer?.contents = nil
+        applyFilters()
+        hd?.reset()
+        hdStats.absorb(menuRenderer)
+        menuRenderer = ClassicHDRenderer()
         refresh()
     }
 
@@ -253,8 +295,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        layer?.magnificationFilter = .nearest
-        layer?.minificationFilter = .nearest
+        // The backing layer may be made only once the view has a window; the filters follow the
+        // density shown (B2).
+        applyFilters()
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
         windowObservers.removeAll()
         if let window {
@@ -314,8 +357,12 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     }
 
     /// Reads the player and the keyboard, composes the frame again only when its state changed,
-    /// redraws the rows, and keeps the accessibility tree in step.
+    /// redraws the rows, and keeps the accessibility tree in step. The call and the state change
+    /// are counted for `classic.perf` (B4).
     private func refresh() {
+        let started = Date()
+        hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
         let ids = player.lineup.ids
         if ids != lastIDs {
             controller.keyboard.reconcile(old: lastIDs, ids: ids)
@@ -336,17 +383,47 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         // The outline is drawn only while the setting is on and the panel has the keyboard: a
         // change of either composes again, even when the state did not move.
         let focus = visual.classicFocusRing && ClassicMainView.hasKeys(window) ? focusIndex : nil
-        if state != lastState || focus != lastFocus {
+        let stateChanged = state != lastState
+        if stateChanged || focus != lastFocus {
+            if stateChanged { hdStats.countedStateChange() }
             lastState = state
             lastFocus = focus
-            var bitmap = ClassicPlaylistWindow.compose(skin, state)
-            // The focus ring: the composed picture gets the dotted outline of the control the
-            // keyboard is on.
-            if let focus, let controls = focusableControls(state), controls.indices.contains(focus),
-               let rect = ClassicPlaylistWindow.frame(of: controls[focus], state) {
-                bitmap = ClassicFocus.outline(bitmap, rect)
+            // The focus ring's rectangle, in skin pixels: the composed picture gets the dotted
+            // outline of the control the keyboard is on.
+            var focusRect: ClassicRect?
+            if let focus, let controls = focusableControls(state), controls.indices.contains(focus) {
+                focusRect = ClassicPlaylistWindow.frame(of: controls[focus], state)
             }
-            layer?.contents = ClassicMainView.image(from: bitmap)
+            let c = skin.density
+            let inHD = c > 1 && hdFits(state, c: c)
+            if inHD != frameInHD {
+                // The choice changed: an open menu is drawn again with it.
+                frameInHD = inHD
+                lastMenuDraw = nil
+            }
+            if inHD {
+                // Above density 1 and under the playlist's pixel cap: the frame is recorded for
+                // the renderer and the surface renews the tiles that changed, the focus in place
+                // over them (B2). A resize that crosses the cap leaves this branch, and the 1x
+                // path below takes the tiles away at once.
+                let drawing = ClassicPlaylistWindow.drawing(skin, state)
+                hdStats.countedDrawing()
+                let identity = visual.classicHDState.generation * 16 + c
+                surface.update(drawing: drawing, skin: skin, identity: identity, scale: scale,
+                               mask: nil, focus: focusRect)
+                hadHDContents = true
+                if layer?.contents != nil { layer?.contents = nil }
+            } else {
+                var bitmap = ClassicPlaylistWindow.compose(skin, state)
+                if let rect = focusRect { bitmap = ClassicFocus.outline(bitmap, rect) }
+                layer?.contents = ClassicMainView.image(from: bitmap)
+                // At density 1, or over the cap: the picture is the layer's contents again, and
+                // the HD side goes, or the tiles would cover it.
+                if hadHDContents {
+                    hadHDContents = false
+                    hd?.removeAll()
+                }
+            }
         }
         rowsView.frame = bounds
         rowsView.needsDisplay = true
@@ -426,11 +503,45 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                                 height: CGFloat(rect.height) * scale)
         if lastMenuDraw?.menu != open.menu || lastMenuDraw?.highlighted != open.highlighted {
             lastMenuDraw = (open.menu, open.highlighted)
-            let bitmap = ClassicPlaylistWindow.composeMenu(skin, open.menu,
-                                                           highlighted: open.highlighted)
-            menuView.layer?.contents = ClassicMainView.image(from: bitmap)
+            composeMenuPicture(open.menu, highlighted: open.highlighted)
         }
         menuView.isHidden = false
+    }
+
+    /// The menu's picture in the menu view's layer: at density 1 the composed picture, as before;
+    /// above it the recorded drawing through the menu's own renderer, in one picture (B2): the
+    /// menu shows whole whatever `classic.tiles` says of the frame. The renderer is reset with the
+    /// skin, so its first render of a menu is whole.
+    private func composeMenuPicture(_ menu: ClassicPlaylistMenu,
+                                    highlighted: ClassicPlaylistMenuItem?) {
+        let c = skin.density
+        // The filters follow the choice: sharp at density 1, the tiles' minification above it.
+        menuView.layer?.minificationFilter = frameInHD ? .linear : .nearest
+        guard c > 1, frameInHD else {
+            let bitmap = ClassicPlaylistWindow.composeMenu(skin, menu, highlighted: highlighted)
+            menuView.layer?.contents = ClassicMainView.image(from: bitmap)
+            // A later HD picture starts whole: the 1x one replaced what the renderer last gave.
+            hdStats.absorb(menuRenderer)
+            menuRenderer = ClassicHDRenderer()
+            return
+        }
+        let drawing = ClassicPlaylistWindow.menuDrawing(skin, menu, highlighted: highlighted)
+        hdStats.countedDrawing()
+        let identity = visual.classicHDState.generation * 16 + c
+        let rendered = menuRenderer.render(drawing, skin: skin, identity: identity)
+        hdStats.countedRender(rendered, width: drawing.width, height: drawing.height, c: c)
+        guard rendered.full || rendered.changed else { return }
+        let rect = ClassicRect(x: 0, y: 0, width: drawing.width, height: drawing.height)
+        guard let rows = menuRenderer.rowsSize(rect) else { return }
+        var data = Data(count: 4 * rows.width * rows.height)
+        let wrote = data.withUnsafeMutableBytes { bytes -> Bool in
+            menuRenderer.rows(rect, into: bytes) != nil
+        }
+        guard wrote else { return }
+        hdStats.countedBytesToLayers(4 * rows.width * rows.height)
+        hdStats.countedTiles(1)
+        menuView.layer?.contents = ClassicHDSurface.picture(data, width: rows.width,
+                                                            height: rows.height)
     }
 
     /// The pointer moved while a menu is open: the item under it is the highlighted one, and

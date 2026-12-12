@@ -15,7 +15,9 @@ import TuneMenderCore
 ///
 /// The skin and its composed density arrive at init and may change while the window is open
 /// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
-/// state does not. The drawing stays at density 1 for now; the HD pictures come in a later step.
+/// state does not. Above density 1 the window draws through its `ClassicHDSurface`: recorded
+/// drawings, tiles of 32-by-32 skin pixels, the mask and the focus in place; at density 1 the
+/// picture path of before stays, byte for byte.
 @MainActor
 final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
@@ -54,6 +56,30 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     private var lastShaded = false
     /// The focus drawn at the last refresh: nil when no outline was drawn.
     private var lastFocus: Int?
+    /// The counters `classic.perf` reads (B4), and the HD surface of this window, made on the
+    /// first refresh above density 1. One surface serves both forms: the shade is the same window,
+    /// 275 by 14.
+    private let hdStats = ClassicHDStats()
+    private var hd: ClassicHDSurface?
+    /// The HD side of the layer was left with a picture at the last refresh: it goes when the
+    /// window draws at density 1 again.
+    private var hadHDContents = false
+
+    /// The layer's filters for the density shown: at density 1 the picture is the layer's
+    /// contents and stays sharp; above it the tiles carry the picture and the layer's own
+    /// contents go, with the tiles' minification filter (B2).
+    private func applyFilters() {
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = skin.density > 1 ? .linear : .nearest
+    }
+
+    /// The HD surface of this window, made on first use (tasks/084 B2).
+    private var surface: ClassicHDSurface {
+        if let hd { return hd }
+        let made = ClassicHDSurface(view: self, controller: controller, stats: hdStats)
+        hd = made
+        return made
+    }
 
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
@@ -90,15 +116,20 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
 
     /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, so
     /// the next refresh composes with the new skin, and the region cache goes with it because the
-    /// mask comes from the skin. Everything the user is doing stays: the press, the drag of a
-    /// slider or of the title bar, the focus. The view itself is not replaced. (Drawing at the new
-    /// density comes with the HD step; today the density-1 path draws.)
+    /// mask comes from the skin. Above density 1 the HD surface is reset too: the renderer goes
+    /// with its counters folded into the stats, the tiles go, and the next refresh rebuilds
+    /// everything at the new density. Everything the user is doing stays: the press, the drag of a
+    /// slider or of the title bar, the focus. The view itself is not replaced.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
         self.skin = skin
         self.hdDensity = density
         lastState = nil
         lastFocus = nil
         region = nil
+        hadHDContents = false
+        layer?.contents = nil
+        applyFilters()
+        hd?.reset()
         refresh()
     }
 
@@ -129,9 +160,9 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        // The backing layer may be made only once the view has a window.
-        layer?.magnificationFilter = .nearest
-        layer?.minificationFilter = .nearest
+        // The backing layer may be made only once the view has a window; the filters follow the
+        // density shown (B2).
+        applyFilters()
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
         windowObservers.removeAll()
         if let window {
@@ -184,8 +215,12 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     }
 
     /// Reads the player, composes the window again when its state changed, keeps the shape of the
-    /// panel in step, and keeps the accessibility tree in step with it.
+    /// panel in step, and keeps the accessibility tree in step with it. The call and the state
+    /// change are counted for `classic.perf` (B4).
     private func refresh() {
+        let started = Date()
+        hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
         let state = currentState()
         // The form changed (shade or unshade): the controls are not the same, and the focus goes.
         if state.shaded != lastShaded {
@@ -205,20 +240,41 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         // The outline is drawn only while the setting is on and the panel has the keyboard: a
         // change of either redraws, even when the state did not move.
         let focus = visual.classicFocusRing && ClassicMainView.hasKeys(window) ? focusIndex : nil
-        guard state != lastState || focus != lastFocus else { return }
+        let stateChanged = state != lastState
+        guard stateChanged || focus != lastFocus else { return }
+        if stateChanged { hdStats.countedStateChange() }
         lastState = state
         lastFocus = focus
+        // The focus ring's rectangle, in skin pixels: the composed picture, over the region mask,
+        // gets the dotted outline of the control the keyboard is on.
+        var focusRect: ClassicRect?
+        if let focus, let controls = focusableControls(state), controls.indices.contains(focus) {
+            focusRect = ClassicEqualiserWindow.frame(of: controls[focus], shaded: state.shaded)
+        }
+        if skin.density > 1 {
+            // Above density 1 the window is recorded for the renderer and the surface renews the
+            // tiles that changed, the mask and the focus in place over them (B2).
+            let drawing = ClassicEqualiserWindow.drawing(skin, state)
+            hdStats.countedDrawing()
+            let c = skin.density
+            let identity = visual.classicHDState.generation * 16 + c
+            surface.update(drawing: drawing, skin: skin, identity: identity, scale: scale,
+                           mask: region?.mask, focus: focusRect)
+            hadHDContents = true
+            if layer?.contents != nil { layer?.contents = nil }
+            return
+        }
         var bitmap = ClassicEqualiserWindow.compose(skin, state)
         // The pixels the skin's region leaves out are gone from the picture as well as from the
         // clicks, so the shape of the window is the shape of its pixels.
         if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
-        // The focus ring: the composed picture, over the region mask, gets the dotted outline of
-        // the control the keyboard is on.
-        if let focus, let controls = focusableControls(state), controls.indices.contains(focus),
-           let rect = ClassicEqualiserWindow.frame(of: controls[focus], shaded: state.shaded) {
-            bitmap = ClassicFocus.outline(bitmap, rect)
-        }
+        if let rect = focusRect { bitmap = ClassicFocus.outline(bitmap, rect) }
         layer?.contents = ClassicMainView.image(from: bitmap)
+        // Back at density 1: the HD side of the layer goes (the tiles would cover the picture).
+        if hadHDContents {
+            hadHDContents = false
+            hd?.removeAll()
+        }
     }
 
     // MARK: The keyboard focus

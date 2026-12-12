@@ -103,8 +103,9 @@ protocol ClassicKeyboardFocus: AnyObject {
 ///
 /// The skin and its composed density arrive at init and may change while the window is open
 /// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
-/// state does not. The drawing itself stays at density 1 for now; the HD pictures (recorded
-/// drawings, tiles, overlays) come in a later step of tasks/084.
+/// state does not. Above density 1 the window draws through its `ClassicHDSurface`: recorded
+/// drawings, tiles of 32-by-32 skin pixels, the visualiser in its own patch layer; at density 1 the
+/// picture path of before stays, byte for byte.
 @MainActor
 final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
@@ -167,11 +168,32 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private var visPeaks: [Float] = []
     private var visSamples: [Float] = []
     /// The window as it was composed, without the visualiser: one picture per state change, and per
-    /// frame of the visualiser only the 76 × 16 picture is drawn on a copy of it.
+    /// frame of the visualiser only the 76 × 16 picture is drawn on a copy of it. Only at density 1;
+    /// above it, `keptDrawing` takes its place.
     private var kept: ClassicBitmap?
+    /// The window as recorded for the renderer, above density 1 (tasks/084 B2): one per state
+    /// change in the whole form, one per frame in the shade, whose small visualiser is part of the
+    /// drawing.
+    private var keptDrawing: ClassicDrawing?
     /// The shape of the window, when the skin gives a region for the form shown.
     private let shape = ClassicShapeKeeper()
     private var region: (mode: ClassicRegionMode, mask: [Bool]?)?
+    /// The counters `classic.perf` reads (B4), the HD surface of this window, and the visualiser's
+    /// patch layer above density 1. All three are made on the first refresh that needs them.
+    private let hdStats = ClassicHDStats()
+    private var hd: ClassicHDSurface?
+    private var visPatch: ClassicHDVisualiserPatch?
+    /// The HD side of the layer was left with a picture at the last refresh: it goes when the
+    /// window draws at density 1 again.
+    private var hadHDContents = false
+
+    /// The layer's filters for the density shown: at density 1 the picture is the layer's
+    /// contents and stays sharp; above it the tiles carry the picture and the layer's own
+    /// contents go, with the tiles' minification filter (B2).
+    private func applyFilters() {
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = skin.density > 1 ? .linear : .nearest
+    }
 
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
@@ -214,17 +236,41 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
 
     /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, so
     /// the next refresh composes with the new skin, and the region cache goes with it because the
-    /// mask comes from the skin. Everything the user is doing stays: the ticker's place, the press,
-    /// the drag, the held button, the focus, the visualiser's mode and analysis. The view itself is
-    /// not replaced. (Drawing at the new density comes with the HD step; today the density-1
-    /// path draws.)
+    /// mask comes from the skin. Above density 1 the HD surface is reset too: the renderer goes with
+    /// its counters folded into the stats, the tiles and the patch go, and the next refresh rebuilds
+    /// everything at the new density. Everything the user is doing stays: the ticker's place, the
+    /// press, the drag, the held button, the focus, the visualiser's mode and analysis. The view
+    /// itself is not replaced.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
         self.skin = skin
         self.hdDensity = density
         kept = nil
+        keptDrawing = nil
         lastState = nil
         region = nil
+        hadHDContents = false
+        layer?.contents = nil
+        applyFilters()
+        hd?.reset()
+        visPatch?.remove()
         refresh()
+    }
+
+    /// The HD surface of this window, made on first use (tasks/084 B2). It owns the renderer and
+    /// the tiles; the view feeds it the recorded drawing of the state.
+    private var surface: ClassicHDSurface {
+        if let hd { return hd }
+        let made = ClassicHDSurface(view: self, controller: controller, stats: hdStats)
+        hd = made
+        return made
+    }
+
+    /// The visualiser's patch layer of the whole form, made with the surface.
+    private var patch: ClassicHDVisualiserPatch {
+        if let visPatch { return visPatch }
+        let made = ClassicHDVisualiserPatch(surface: surface, stats: hdStats)
+        visPatch = made
+        return made
     }
 
     // MARK: The view
@@ -248,9 +294,10 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        // The backing layer may be made only once the view has a window.
-        layer?.magnificationFilter = .nearest
-        layer?.minificationFilter = .nearest
+        // The backing layer may be made only once the view has a window. Above density 1 the
+        // tiles carry the picture and the layer's own contents go, so the minification filter is
+        // the tiles' one; at density 1 the picture is the layer's contents, sharp as before.
+        applyFilters()
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
         windowObservers.removeAll()
         if let window {
@@ -281,12 +328,17 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     // MARK: The picture
 
     /// Reads the player, composes the window again when anything of what it shows has changed, draws
-    /// the visualiser over it, and keeps the accessibility tree in step with it.
+    /// the visualiser over it, and keeps the accessibility tree in step with it. The call and the
+    /// state change are counted for `classic.perf` (B4).
     private func refresh() {
+        let started = Date()
+        hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
         let state = currentState()
         let shaded = visual.classicShaded
         // The form changed (shade or unshade): the controls are not the same, and the focus goes.
-        if shaded != lastShaded {
+        let formChanged = shaded != lastShaded
+        if formChanged {
             lastShaded = shaded
             focusIndex = nil
         }
@@ -294,11 +346,31 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         // The music may have started or stopped since the window was last looked at.
         updateTimer()
         updateShape()
-        if state != lastState {
+        let changed = state != lastState
+        if changed {
             lastState = state
+            hdStats.countedStateChange()
+        }
+        if skin.density > 1 {
+            if shaded {
+                // The shade's small visualiser is part of its drawing: the drawing is recorded
+                // every frame, and only the visualiser's rectangle goes dirty (B2).
+                let small = visMode == .off ? nil
+                    : ClassicVisualiser.renderSmall(skin.visualizer, mode: visMode, bands: visBands,
+                                                   samples: visSamples)
+                keptDrawing = ClassicMainShade.drawing(skin, state, small: small)
+                hdStats.countedDrawing()
+            } else if changed || formChanged {
+                // Above density 1 the whole form is recorded for the renderer, one recording per
+                // state change, and again when the window comes out of the shade (the state does
+                // not carry the form); the visualiser goes in its own patch layer (B2).
+                keptDrawing = ClassicMainWindow.drawing(skin, state)
+                hdStats.countedDrawing()
+            }
+        } else if changed || formChanged {
             // The window without its visualiser: kept, so that a frame of the visualiser draws the
-            // 76 × 16 picture on a copy of it and composes nothing else. The shade form composes its
-            // own picture every time: it is 275 × 14, and its small visualiser is part of it.
+            // 76 × 16 picture on a copy of it and composes nothing else. The shade form composes
+            // its own picture every time: it is 275 × 14, and its small visualiser is part of it.
             kept = shaded ? nil : ClassicMainWindow.compose(skin, state)
         }
         draw(state: state, shaded: shaded)
@@ -313,6 +385,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
             visBands = []
             visPeaks = []
             visSamples = []
+        }
+        if skin.density > 1 {
+            drawHD(state: state, shaded: shaded)
+            updateTickerLayer()
+            return
         }
         var bitmap: ClassicBitmap
         if shaded {
@@ -335,14 +412,64 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
         // The focus ring: the setting on, the window has the keyboard and a control is focused —
         // a dotted outline around that control, over the composed picture.
-        if visual.classicFocusRing, Self.hasKeys(window),
-           let index = focusIndex, focusableControls.indices.contains(index) {
-            let rect = shaded ? ClassicMainShade.frame(of: focusableControls[index])
-                              : ClassicMainWindow.frame(of: focusableControls[index])
-            if let rect { bitmap = ClassicFocus.outline(bitmap, rect) }
-        }
+        if let rect = focusRect(shaded: shaded) { bitmap = ClassicFocus.outline(bitmap, rect) }
         layer?.contents = Self.image(from: bitmap)
+        // Back at density 1: the HD side of the layer goes (the tiles would cover the picture),
+        // and with them the visualiser's patch.
+        if hadHDContents {
+            hadHDContents = false
+            hd?.removeAll()
+            visPatch?.remove()
+        }
         updateTickerLayer()
+    }
+
+    /// The rectangle of the focused control in the form shown, in skin pixels: the focus setting on,
+    /// the window has the keys and a control is focused. Shared by the two drawing paths.
+    private func focusRect(shaded: Bool) -> ClassicRect? {
+        guard visual.classicFocusRing, Self.hasKeys(window),
+              let index = focusIndex, focusableControls.indices.contains(index) else { return nil }
+        return shaded ? ClassicMainShade.frame(of: focusableControls[index])
+                      : ClassicMainWindow.frame(of: focusableControls[index])
+    }
+
+    /// The HD drawing of the window (tasks/084 B2): the recorded drawing goes to the surface with
+    /// the mask and the focus, and the surface renews the tiles that changed. In the whole form the
+    /// visualiser is a patch layer of its own, redone when its picture, the mask, the focus or the
+    /// background under it moved; in the shade it is part of the drawing and needs no patch.
+    private func drawHD(state: ClassicMainState, shaded: Bool) {
+        guard let drawing = keptDrawing else {
+            // Nothing recorded for this state: the shade always records, the whole form records on
+            // every state change, so this only happens before the first refresh after a skin went
+            // in without a state change. Nothing is drawn, as the 1x path does when it has no kept
+            // picture.
+            visPatch?.remove()
+            return
+        }
+        let c = skin.density
+        let identity = visual.classicHDState.generation * 16 + c
+        let mask = region?.mask
+        let focus = focusRect(shaded: shaded)
+        let rendered = surface.update(drawing: drawing, skin: skin, identity: identity,
+                                      scale: scale, mask: mask, focus: focus)
+        // The 1x picture of the layer goes: the tiles are above an empty layer's contents.
+        hadHDContents = true
+        if layer?.contents != nil { layer?.contents = nil }
+        if shaded {
+            visPatch?.remove()
+            return
+        }
+        if visMode == .off {
+            visPatch?.remove()
+            return
+        }
+        let picture = ClassicVisualiser.render(skin.visualizer, mode: visMode, bands: visBands,
+                                               peaks: visPeaks, samples: visSamples)
+        patch.update(picture: picture, scale: scale, c: c, mask: mask,
+                     maskSize: (ClassicMainView.width, ClassicMainView.height),
+                     focus: focus,
+                     backgroundMoved: rendered.full
+                         || ClassicHDVisualiserPatch.backgroundMoved(rendered.dirty))
     }
 
     // MARK: The title in the font of the Mac

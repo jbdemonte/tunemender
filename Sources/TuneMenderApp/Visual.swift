@@ -300,7 +300,7 @@ struct ClassicSkinOffer: Identifiable, Sendable {
 /// what was asked, what is being prepared, what the windows show, and the choices of the
 /// preparation that produced the shown skin. Updated on every request, even when the composed
 /// density and the prepared pictures stay the same (t may change without c).
-struct ClassicHDState {
+struct ClassicHDState: Equatable {
     /// Whether a preparation is running: one at a time (B1).
     let preparing: Bool
     /// The last density asked: asked, composed, budget-limited (A6). The neutral one (one pixel
@@ -314,7 +314,8 @@ struct ClassicHDState {
     let choices: [ClassicHDChoice]
     /// The bytes the shown preparation holds; 0 for the density-1 skin.
     let preparedBytes: Int
-    /// The identifier of the skin this state describes; nil when no skin is loaded.
+    /// The identifier of the skin this state describes — the one loaded, not the one being read
+    /// after a new choice; nil when no skin is loaded.
     let skinID: String?
     /// The generation of the request: bumped each time the loaded skin changes, so a result of an
     /// older generation is dropped (B1).
@@ -500,21 +501,23 @@ final class Visual: ObservableObject {
         }
     }
     /// The state of the HD pictures, read-only for the settings and the debug commands (B1).
+    /// Published only when it changes.
     @Published private(set) var classicHDState = ClassicHDState(
-        preparing: false,
-        wanted: ClassicSkin.builtIn.hdDensity(scale: 1, backing: 1, enabled: false, playlistArea: 0),
-        shown: 1, choices: [], preparedBytes: 0, skinID: nil, generation: 0)
+        preparing: false, wanted: .one, shown: 1, choices: [], preparedBytes: 0, skinID: nil,
+        generation: 0)
+    /// The identifier of `loadedClassic`: set with it, so a skin chosen but still being read never
+    /// lends its name to the pictures of the one loaded (B1, B3).
+    private(set) var loadedClassicID: String?
     /// The skin read and ready, or nil: the reader is the native one.
     private(set) var loadedClassic: ClassicSkin? {
         didSet {
             // A new generation: the running preparation is cancelled and forgotten, and the kept
-            // pictures released, before the reader is refreshed (B1).
+            // pictures released, before the reader is refreshed (B1). The cancelled task is still
+            // waited for by the next one.
             classicHDGeneration += 1
-            classicHDTask?.cancel()
-            classicHDTask = nil
-            classicHDRunning = nil
-            classicHDPrepared = nil
+            cancelClassicHDRequest()
             classicHDKept = nil
+            classicHDShowsKept = false
             updateClassicHDState()
             // The reader is up: its picture and its size change with the skin.
             if flyingPlayer != nil, loadedClassic != nil || oldValue != nil {
@@ -577,6 +580,7 @@ final class Visual: ObservableObject {
         classicLoad += 1
         let ticket = classicLoad
         guard !classicSkin.isEmpty else {
+            loadedClassicID = nil
             loadedClassic = nil
             classicProblem = nil
             return
@@ -595,9 +599,11 @@ final class Visual: ObservableObject {
             guard let self, ticket == self.classicLoad else { return }
             switch read {
             case .success(let skin):
+                self.loadedClassicID = id
                 self.loadedClassic = skin
                 self.classicProblem = nil
             case .failure(let error):
+                self.loadedClassicID = nil
                 self.loadedClassic = nil
                 self.classicProblem = L("This skin could not be read: %@", "\(error)")
             }
@@ -606,179 +612,160 @@ final class Visual: ObservableObject {
 
     // MARK: The HD pictures (B1)
 
-    /// Bumped each time the loaded skin changes: a result of an older generation is dropped, and a
-    /// cancelled task is never reused (B1: 4 -> 6 -> 4 prepares 4 again unless 4 was published).
+    /// Bumped each time the loaded skin changes: a result of an older generation is dropped.
     private var classicHDGeneration = 0
-    /// The running preparation, when one is; cancelled cooperatively (A6) when a request replaces
-    /// it, and the replacement starts when it has returned.
-    private var classicHDTask: Task<ClassicHDPreparation, Error>?
-    /// The (generation, composed) the running task prepares: a request for the same pair keeps it
-    /// running, one with the same composed density and another asked t only updates the state.
-    /// `serial` names the task itself: only the task started last may publish, so a cancelled task
-    /// that returns a result anyway is never used, even for a request back at its density (B1).
+    /// The request allowed to publish: the serial of its task, its generation and its composed
+    /// density. Nil when none is: a cancelled request is forgotten at once, even while its task
+    /// is still winding down, and never comes back (4 -> 6 -> 4 prepares 4 again unless 4 was
+    /// published).
     private var classicHDRunning: (serial: Int, generation: Int, composed: Int)?
+    /// The task of that request, kept to cancel it.
+    private var classicHDTask: Task<ClassicHDPreparation, Error>?
+    /// Ends when the last preparation started has returned, cancelled or not. The next one waits
+    /// for it before it starts, so two preparations never hold their pictures at once — also
+    /// after a cancel that forgot its request (HD off then on, a new skin, the reader closed then
+    /// opened). It holds no picture itself.
+    private var classicHDDone: Task<Void, Never>?
     /// Counts the preparations started: the serial of the next one.
     private var classicHDSerial = 0
-    /// The kept result: the skin the windows show and the choices of its preparation, including a
-    /// result that fell back to density 1 (kept, so no new attempt runs for that generation and
-    /// density). Nil while the windows show `loadedClassic`.
-    private var classicHDPrepared: ClassicHDPreparation?
-    /// The (generation, composed) of the kept result: a request for that pair reuses it; any other
-    /// request prepares again.
-    private var classicHDKept: (generation: Int, composed: Int)?
+    /// The kept result, a fallback to 1 included: reused by a request for its generation and
+    /// composed density, released when another result is published, HD is switched off, density
+    /// 1 is asked or the reader closes. It stays while another density is being prepared, so a
+    /// request coming back to it needs no new preparation.
+    private var classicHDKept: (generation: Int, composed: Int, preparation: ClassicHDPreparation)?
+    /// Whether the windows were last given the kept result, not the loaded skin: the state reports
+    /// what they show, never a result kept aside.
+    private var classicHDShowsKept = false
+    /// The last density asked.
+    private var classicHDWanted = ClassicHDDensity.one
 
     /// The skin the windows should show for the density asked (B1): nil without a loaded skin;
     /// composed 1 gives the loaded skin and cancels any running preparation; the kept result when
     /// its generation and composed density match; otherwise the preparation is asked for and the
-    /// loaded skin is returned meanwhile.
+    /// loaded skin is returned meanwhile. The controller gives what this returns to the three
+    /// windows at once: the state reports it as shown.
     func classicSkin(for density: ClassicHDDensity) -> ClassicSkin? {
         guard let base = loadedClassic else { return nil }
-        refreshClassicHD(wanted: density)
-        if density.composed == 1 { return base }
-        if let kept = classicHDPrepared, let keptPair = classicHDKept,
-           keptPair.generation == classicHDGeneration, keptPair.composed == density.composed {
-            return kept.skin
+        refreshClassicHD(wanted: density, base: base)
+        let skin: ClassicSkin
+        if density.composed > 1, classicHD, let kept = classicHDKept,
+           kept.generation == classicHDGeneration, kept.composed == density.composed {
+            skin = kept.preparation.skin
+            classicHDShowsKept = true
+        } else {
+            skin = base
+            classicHDShowsKept = false
         }
-        return base
+        updateClassicHDState()
+        return skin
     }
 
     /// Records the density asked and keeps one preparation at a time (B1): the same generation and
-    /// composed density keeps the running task; composed 1 cancels it and releases the kept
-    /// pictures; any other request cancels it (cooperatively) and the new preparation starts when
-    /// the cancelled one has returned. A cancelled task is never reused.
-    func refreshClassicHD(wanted: ClassicHDDensity) {
-        // The ask is recorded, and the state follows on every request, even when the composed
-        // density and the prepared pictures stay the same (B1: t may change without c).
+    /// composed density keeps the running task; a density already published cancels a preparation
+    /// of another one, of no use any more; composed 1 cancels it and releases the kept pictures;
+    /// any other request cancels it (cooperatively) and the new preparation starts when the
+    /// cancelled one has returned.
+    private func refreshClassicHD(wanted: ClassicHDDensity, base: ClassicSkin) {
         classicHDWanted = wanted
+        // HD off: the switch released everything already.
+        guard classicHD else { return }
         let generation = classicHDGeneration
-        guard let base = loadedClassic, classicHD else { return }
         let composed = wanted.composed
         if composed == 1 {
             // Density 1: today's path, byte for byte; the request is cancelled and the prepared
             // pictures released (B1).
-            classicHDTask?.cancel()
-            classicHDTask = nil
-            classicHDRunning = nil
-            classicHDPrepared = nil
-            classicHDKept = nil
-            updateClassicHDState()
+            classicHDRelease()
             return
         }
-        if let running = classicHDRunning, running.generation == generation, running.composed == composed {
-            // Already being prepared for this exact request: it keeps running (B1: the three views
-            // ask in turn).
+        if let kept = classicHDKept, kept.generation == generation, kept.composed == composed {
+            // Published already: what is being prepared for another density would replace it.
+            cancelClassicHDRequest()
             return
         }
-        if let keptPair = classicHDKept, keptPair.generation == generation, keptPair.composed == composed {
-            // Already published for this request: nothing to prepare (B1: a cancelled task is
-            // never reused, but a published result is).
+        if let running = classicHDRunning, running.generation == generation,
+           running.composed == composed {
+            // Already being prepared for this exact request: it keeps running (B1: the three
+            // windows ask in turn).
             return
         }
         startClassicHDPreparation(base: base, wanted: wanted, generation: generation)
     }
 
-    /// Starts one preparation away from the main actor. The running task, if any, is cancelled and
-    /// the new one composes only once it has returned (B1: one preparation at a time); only the
-    /// last request is kept. Back on the main actor, the result is kept only if its generation and
-    /// composed density are those of the last request; a result that fell back to density 1 is
-    /// kept as well, so no new attempt runs for that generation and density.
-    private func startClassicHDPreparation(base: ClassicSkin, wanted: ClassicHDDensity, generation: Int) {
-        let previous = classicHDTask
-        previous?.cancel()
-        let composed = wanted.composed
+    /// Starts one preparation away from the main actor, after the one started before has returned
+    /// (B1: one at a time). Only this request may publish now.
+    private func startClassicHDPreparation(base: ClassicSkin, wanted: ClassicHDDensity,
+                                           generation: Int) {
+        cancelClassicHDRequest()
         classicHDSerial += 1
         let serial = classicHDSerial
-        classicHDRunning = (serial: serial, generation: generation, composed: composed)
+        classicHDRunning = (serial: serial, generation: generation, composed: wanted.composed)
+        let previous = classicHDDone
         let task = Task.detached(priority: .userInitiated) { () async throws -> ClassicHDPreparation in
-            // The cancelled one has returned before this one composes: one at a time (B1).
-            if let previous { _ = try? await previous.value }
-            guard !Task.isCancelled else { throw CancellationError() }
+            // The one started before has returned, cancelled or not.
+            await previous?.value
+            try Task.checkCancellation()
             return try base.prepared(density: wanted, isCancelled: { Task.isCancelled })
         }
         classicHDTask = task
+        // The barrier for the next one: it ends with this task and keeps none of its pictures.
+        classicHDDone = Task.detached { _ = try? await task.value }
         Task { @MainActor [weak self] in
-            do {
-                let result = try await task.value
-                self?.finishClassicHDPreparation(result, serial: serial, generation: generation)
-            } catch {
-                // Cancelled, or the skin could not be prepared: nothing is published. A replaced
-                // request starts its own preparation; a cancelled one leaves the windows on the
-                // density-1 skin. If this was still the last request, it is no longer running.
-                self?.abandonClassicHDPreparation(serial: serial)
-            }
+            // Cancelled, or the skin could not be prepared: no result.
+            let result = try? await task.value
+            self?.endClassicHDPreparation(serial: serial, result: result)
         }
         updateClassicHDState()
     }
 
-    /// Keeps the result and publishes it, only if its generation and composed density are those of
-    /// the last request (B1). A kept result is published with `classicPicturesChanged()`, never
-    /// with `presentationChanged()`; the previous prepared skin is released then.
-    private func finishClassicHDPreparation(_ result: ClassicHDPreparation, serial: Int,
-                                            generation: Int) {
-        guard generation == classicHDGeneration, classicHD else { return }
+    /// A preparation returned. Only the request still allowed to publish counts; its result is
+    /// kept and published only if it is of the current generation and the density asked last
+    /// (B1), with `classicPicturesChanged()`, never `presentationChanged()`; the previous kept
+    /// result is released then.
+    private func endClassicHDPreparation(serial: Int, result: ClassicHDPreparation?) {
         guard let running = classicHDRunning, running.serial == serial else { return }
         classicHDTask = nil
         classicHDRunning = nil
-        classicHDPrepared = result
-        classicHDKept = (generation: running.generation, composed: running.composed)
+        guard let result, running.generation == classicHDGeneration, classicHD,
+              classicHDWanted.composed == running.composed else {
+            updateClassicHDState()
+            return
+        }
+        classicHDKept = (generation: running.generation, composed: running.composed,
+                         preparation: result)
         updateClassicHDState()
         flyingPlayer?.classicPicturesChanged()
     }
 
-    /// A preparation ended without a result. When it was the last one started, nothing runs any
-    /// more: the state says so, and the next request for that density starts afresh.
-    private func abandonClassicHDPreparation(serial: Int) {
-        guard let running = classicHDRunning, running.serial == serial else { return }
+    /// Cancels the request: its task is told to stop and forgotten; the barrier still waits for it.
+    private func cancelClassicHDRequest() {
+        classicHDTask?.cancel()
         classicHDTask = nil
         classicHDRunning = nil
-        updateClassicHDState()
     }
 
     /// Cancels the request and releases the prepared pictures: the windows show the density-1
     /// skin, or are gone (B1: switching HD off, asking density 1, closing the reader).
     func classicHDRelease() {
-        classicHDTask?.cancel()
-        classicHDTask = nil
-        classicHDRunning = nil
-        classicHDPrepared = nil
+        cancelClassicHDRequest()
         classicHDKept = nil
+        classicHDShowsKept = false
         updateClassicHDState()
     }
 
-    /// Publishes the state for the current request: the last density asked, whether a preparation
-    /// runs, what the windows show, the choices of the shown skin, and the generation (B1: updated
-    /// on every request, even when the composed density and the prepared pictures stay the same).
+    /// Publishes the state when it changed: the last density asked, whether a preparation is
+    /// asked for, what the windows show and the choices and bytes of that, the skin loaded and the
+    /// generation.
     private func updateClassicHDState() {
-        let shown: Int
-        let choices: [ClassicHDChoice]
-        let bytes: Int
-        if let prepared = classicHDPrepared {
-            // The kept result, including one that fell back: its skin carries the density shown
-            // (1 when it fell back), and its choices are the ones the settings report.
-            shown = prepared.skin.density
-            choices = prepared.choices
-            bytes = prepared.preparedBytes
-        } else {
-            shown = 1
-            choices = []
-            bytes = 0
-        }
-        classicHDState = ClassicHDState(
-            preparing: classicHDTask != nil,
+        let shown = classicHDShowsKept ? classicHDKept?.preparation : nil
+        let state = ClassicHDState(
+            preparing: classicHDRunning != nil,
             wanted: classicHDWanted,
-            shown: shown,
-            choices: choices,
-            preparedBytes: bytes,
-            skinID: loadedClassic == nil ? nil : classicSkin,
+            shown: shown?.skin.density ?? 1,
+            choices: shown?.choices ?? [],
+            preparedBytes: shown?.preparedBytes ?? 0,
+            skinID: loadedClassic == nil ? nil : loadedClassicID,
             generation: classicHDGeneration)
-    }
-
-    /// The last density asked, kept apart from the state so the state can be rebuilt without
-    /// recomputing it: the views and the controller ask through `classicSkin(for:)` and
-    /// `refreshClassicHD(wanted:)`, both of which record it here.
-    private var classicHDWanted = ClassicSkin.builtIn
-        .hdDensity(scale: 1, backing: 1, enabled: false, playlistArea: 0) {
-        didSet { updateClassicHDState() }
+        if state != classicHDState { classicHDState = state }
     }
 
     /// Imports a `.wsz` the Finder handed over, away from the main actor: on success the skin is

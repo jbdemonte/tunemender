@@ -44,6 +44,11 @@ public struct ClassicHDDensity: Equatable, Sendable {
         self.budgetLimited = budgetLimited
         self.playlistArea = playlistArea
     }
+
+    /// One pixel per skin pixel, nothing asked: what the app holds before any ask, and without a
+    /// skin. No skin is read to make it.
+    public static let one = ClassicHDDensity(asked: 1, composed: 1, budgetLimited: false,
+                                             playlistArea: 0)
 }
 
 // MARK: - The memory budget (A6, parts 2 and 3)
@@ -55,7 +60,7 @@ extension ClassicHDDensity {
     static let workBudget = 128 * 1024 * 1024
     /// A playlist drawn at `c` covers `area × c²` pixels; over 4 194 304 it falls back to density 1
     /// and is not counted in part 3 (B2).
-    static let playlistPixelCap = 4_194_304
+    public static let playlistPixelCap = 4_194_304
 
     /// Part 3: the main window and the equaliser, 275 × 116 each, and the playlist when it is drawn
     /// at `c`, each about three copies (renderer buffer, tile images, layer backing):
