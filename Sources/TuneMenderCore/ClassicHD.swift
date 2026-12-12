@@ -342,11 +342,14 @@ enum ClassicHDManifest {
         // The density key stands before the variant's content.
         let density: Int? = densityKey == "2" || densityKey == "4" || densityKey == "8" ? Int(densityKey) : nil
         if density == nil {
-            // A key of the manifest: cleaned before it is shown (A3).
-            let shown = cleaned(densityKey)
-            defect(remark(cleaned(resource), .invalid,
-                          detail: "a density this player does not use: \(shown)",
-                          shownDetail: L("a density this player does not use: %@", shown)))
+            // A key of the manifest: cleaned before it is shown (A3), and only when it is shown.
+            func unused() -> ClassicSkinReport.Line {
+                let shown = cleaned(densityKey)
+                return remark(cleaned(resource), .invalid,
+                              detail: "a density this player does not use: \(shown)",
+                              shownDetail: L("a density this player does not use: %@", shown))
+            }
+            defect(unused())
         }
         guard case .object(let pairs) = value else {
             defect(missingField(key, "path"))
@@ -403,10 +406,13 @@ enum ClassicHDManifest {
                 continue
             }
             guard case .string(let text) = item, text.count <= limit else {
-                let shown = cleaned(key)
-                remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
-                                   detail: "\u{201C}\(shown)\u{201D} is too long or not text",
-                                   shownDetail: L("“%@” is too long or not text", shown)))
+                func tooLong() -> ClassicSkinReport.Line {
+                    let shown = cleaned(key)
+                    return remark(ClassicSkinPath.manifestName, .ignored,
+                                  detail: "\u{201C}\(shown)\u{201D} is too long or not text",
+                                  shownDetail: L("“%@” is too long or not text", shown))
+                }
+                remarks.add(tooLong())
                 continue
             }
         }

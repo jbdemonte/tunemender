@@ -697,6 +697,50 @@ final class ClassicHDSourceTests: XCTestCase {
         XCTAssertTrue(archive.names.contains("X.PNG"))
     }
 
+    func testAManifestUnderTensOfThousandsOfFoldersIsReadInOnePass() throws {
+        // The manifest's own path holds 21 000 folders: its root is kept as one string, read with
+        // no recursion, and every key is read once against it.
+        let deep = String(repeating: "d/", count: 21_000)
+        let start = Date()
+        let roots = ClassicSkinPath.HDRoots(manifests: [deep + "TUNEMENDER-HD.JSON"])
+        XCTAssertTrue(roots.contains(key: deep + "hd/4x/main.png"))
+        XCTAssertFalse(roots.contains(key: deep + "x/hd/main.png"))
+        XCTAssertFalse(roots.contains(key: String(repeating: "d/", count: 20_999) + "hd/main.png"))
+        // Four hundred manifests, each under two thousand folders of its own (no prefix shared):
+        // nothing is kept per folder.
+        let many = (0 ..< 400).map { String(repeating: "f\($0)/", count: 2_000) + "TUNEMENDER-HD.JSON" }
+        let wide = ClassicSkinPath.HDRoots(manifests: many)
+        XCTAssertTrue(wide.contains(key: String(repeating: "f399/", count: 2_000) + "hd/a.png"))
+        XCTAssertFalse(wide.contains(key: String(repeating: "f399/", count: 1_999) + "hd/a.png"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2, "linear in the bytes of the paths")
+        // And in an archive: the manifest under the 21 000 folders, its HD file left out of the
+        // names, MAIN.BMP at the top still the skin's.
+        let data = ClassicSkinWriter.zip([
+            (name: "MAIN.BMP", data: sheet(.main)),
+            (name: deep + "TUNEMENDER-HD.JSON", data: manifestBytes),
+            (name: deep + "hd/4x/main.png", data: Data("png".utf8)),
+        ])
+        let archive = try read(data)
+        XCTAssertEqual(archive.hdManifestPaths, [deep + "TUNEMENDER-HD.JSON"])
+        XCTAssertFalse(archive.names.contains("MAIN.PNG"))
+        XCTAssertTrue(archive.names.contains("MAIN.BMP"))
+    }
+
+    func testABaseFileNamedMacOSXStaysAClassicFile() throws {
+        // `__MACOSX` is left out only when looking for a wrapping folder: a regular file of that
+        // name is listed as it always was.
+        let folder = try makeFolder("macosx-file")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        try write(Data("x".utf8), to: folder, "__MACOSX")
+        let unpacked = try ClassicFolder(folder: folder)
+        XCTAssertTrue(unpacked.names.contains("__MACOSX"), "\(unpacked.names)")
+        // A __MACOSX folder beside one folder still leaves that folder as the wrapping one.
+        let wrapped = try makeFolder("macosx-folder")
+        try write(sheet(.main), to: wrapped, "Skin/MAIN.BMP")
+        try write(Data("x".utf8), to: wrapped, "__MACOSX/._MAIN.BMP")
+        XCTAssertTrue(try ClassicFolder(folder: wrapped).names.contains("MAIN.BMP"))
+    }
+
     func testTheRootTreeAnswersAsTheRuleSays() {
         let roots = ClassicSkinPath.HDRoots(manifests: ["TUNEMENDER-HD.JSON", "A\\B/tunemender-hd.json"])
         // Under a root's "hd" folder, in any case of the root (keys are lower-cased).

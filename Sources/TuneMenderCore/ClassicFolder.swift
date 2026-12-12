@@ -237,10 +237,12 @@ public struct ClassicFolder: ClassicSkinSource {
                 if failure != 0 { throw systemError(failure) }
                 return
             }
+            // The name read in place from the record, d_namlen bytes and no more: records are of
+            // variable length, and the whole d_name array is never copied.
             let length = Int(entry.pointee.d_namlen)
-            let name: String? = withUnsafeBytes(of: entry.pointee.d_name) { raw in
-                String(bytes: raw.prefix(length), encoding: .utf8)
-            }
+            let offset = MemoryLayout<dirent>.offset(of: \dirent.d_name)!
+            let raw = UnsafeRawBufferPointer(start: UnsafeRawPointer(entry) + offset, count: length)
+            let name = String(bytes: raw, encoding: .utf8)
             if name == "." || name == ".." { continue }
             guard let name else {
                 try body(nil)
@@ -333,15 +335,17 @@ public struct ClassicFolder: ClassicSkinSource {
     /// here.
     private static func candidates(in folder: URL) throws -> (base: OpenFolder, candidates: [Candidate]) {
         let top = try openFolder(folder)
-        // `__MACOSX` is macOS metadata, never part of a skin: it does not count as visible content.
-        let visible = try visibleEntries(of: top).filter { $0.name != "__MACOSX" }
+        let visible = try visibleEntries(of: top)
+        // `__MACOSX` is macOS metadata, never part of a skin: it does not count when looking for a
+        // wrapping folder (the files themselves are listed as they always were).
+        let content = visible.filter { $0.name != "__MACOSX" }
         var base = top
         var listing = visible
         // One folder and nothing else: the wrapping folder a skin is often unpacked in. A link is
         // never that folder, whatever it points at; one swapped in since the listing is refused.
-        if visible.count == 1, visible[0].isDirectory, !visible[0].isSymbolicLink {
-            guard let inner = try openSubfolder(visible[0].name, in: top) else {
-                throw ClassicArchiveError.link(visible[0].name)
+        if content.count == 1, content[0].isDirectory, !content[0].isSymbolicLink {
+            guard let inner = try openSubfolder(content[0].name, in: top) else {
+                throw ClassicArchiveError.link(content[0].name)
             }
             base = inner
             listing = try visibleEntries(of: inner)

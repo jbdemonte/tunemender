@@ -692,6 +692,20 @@ final class ClassicHDTests: XCTestCase {
         XCTAssertEqual(read.notes.last?.detail, "remarks not shown: 19953")
     }
 
+    func testTheCollectorBuildsOnlyTheLinesItKeeps() {
+        // Called directly with a builder that counts: thousands of remarks build 48 lines.
+        var remarks = ClassicHDManifest.Remarks()
+        var built = 0
+        func line() -> ClassicSkinReport.Line {
+            built += 1
+            return ClassicSkinReport.Line(resource: "r", status: .ignored, detail: "d")
+        }
+        for _ in 0 ..< 5_000 { remarks.add(line()) }
+        XCTAssertEqual(built, ClassicHDManifest.remarkCap)
+        XCTAssertEqual(remarks.lines.count, 48)
+        XCTAssertEqual(remarks.dropped, 5_000 - 48)
+    }
+
     func testLineSeparatorsAndDirectionControlsAreCleaned() throws {
         for scalar in ["\u{2028}", "\u{2029}", "\u{200E}", "\u{200F}", "\u{202A}", "\u{202E}",
                        "\u{2066}", "\u{2069}", "\u{061C}"] {
@@ -741,11 +755,12 @@ final class ClassicHDTests: XCTestCase {
         let text = """
         {"version": 2, "assets": {
           "main.bmp": {"logical_size": [275, 116], "variants": {"4": {"path": "hd/4x/same.png"}}},
-          "eqmain.bmp": {"logical_size": [275, 116], "variants": {"4": {"path": "hd/4x/same.png"}}}}}
+          "eqmain.bmp": {"logical_size": [275, 315], "variants": {"4": {"path": "hd/4x/same.png"}}}}}
         """
         let source = Counting(ClassicMemorySource(files: skinFiles(["TUNEMENDER-HD.JSON": manifest(text)])))
         let skin = try ClassicSkin.parse(source)
-        XCTAssertEqual(lines(skin, "hd/4x/same.png").map(\.detail).first, "missing from the skin")
+        // Both logical sizes are the BMPs' own: both variants reach the read, and both get its line.
+        XCTAssertEqual(lines(skin, "hd/4x/same.png").map(\.detail), ["missing from the skin", "missing from the skin"])
         XCTAssertEqual(source.reads["hd/4x/same.png"], 1)
     }
 
