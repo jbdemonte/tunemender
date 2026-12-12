@@ -62,6 +62,9 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
     /// view made again during a measurement goes on counting in the same place.
     private let hdStats: ClassicHDStats
+    /// Out of its window after having been in one (a view replaced, the player closed): it draws
+    /// nothing more, so it does no work and counts nothing once its window took its counters.
+    private var classicDetached = false
     private var hd: ClassicHDSurface?
     /// The HD side of the layer was left with a picture at the last refresh: it goes when the
     /// window draws at density 1 again.
@@ -180,6 +183,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        classicDetached = window == nil
         // The backing layer may be made only once the view has a window; the filters follow the
         // density shown (B2).
         applyFilters()
@@ -238,6 +242,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// panel in step, and keeps the accessibility tree in step with it. The call and the state
     /// change are counted for `classic.perf` (B4).
     private func refresh() {
+        guard !classicDetached else { return }
         let began = hdStats.refreshBegan()
         defer { hdStats.refreshEnded(began) }
         let state = currentState()

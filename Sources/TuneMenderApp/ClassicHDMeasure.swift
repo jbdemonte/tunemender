@@ -81,7 +81,7 @@ enum ClassicHDMeasure {
                 }))
             }
         }
-        let probeBefore = ClassicHDProbe.shared.now()
+        let eventsBefore = ClassicHDProbe.shared.startMeasuring()
         let cpuBefore = cpuSeconds()
         let surfacesBefore = (made: ClassicHDSurface.surfacesMade, reused: ClassicHDSurface.surfacesReused)
         let wallBefore = Date().timeIntervalSinceReferenceDate
@@ -97,6 +97,7 @@ enum ClassicHDMeasure {
         // One synchronous run again: the end values are read, then each view's stats stop with
         // the counters of the renderers alive now, and their numbers are taken.
         let wallAfter = Date().timeIntervalSinceReferenceDate
+        let events = ClassicHDProbe.shared.stopMeasuring()
         let footprintEnd = physFootprint()
         let cpuAfter = cpuSeconds()
         let elapsed = max(wallAfter - wallBefore, 0.000001)
@@ -130,20 +131,18 @@ enum ClassicHDMeasure {
                 wakeupsPerSecond: String(format: "%.1f", Double(stats.wakeUps) / elapsed)))
         }
 
-        // The app's own numbers, from the probe's events after the noted count.
-        let allEvents = ClassicHDProbe.shared.report().events
-        let events = allEvents.filter { $0.time >= probeBefore }
+        // The app's own numbers, from the probe's events of the measured time.
         let began = events.filter { $0.what == "began" }.count
         let cancelled = events.filter { $0.what == "cancelled" }.count
         let published = events.filter { $0.what == "published" }.count
         let dropped = events.filter { $0.what == "dropped" }.count
         // One time per preparation that ended in the measured time: from its "began" to its
-        // "prepared", "cancelled" or "failed". The "began" is looked for in every event: a
-        // preparation held before the measurement began has its end here and its start before. A
-        // preparation with no "began" at all (never past the start gate, or forgotten by a
-        // `classic.hd.clear`) has no time to tell.
+        // "prepared", "cancelled" or "failed". The "began" is looked for in the events kept before
+        // the measurement too: a preparation held before it began has its end here and its start
+        // before. A preparation with no "began" at all (never past the start gate, or forgotten by
+        // a `classic.hd.clear` before the measurement) has no time to tell.
         var beganTimes: [Int: Double] = [:]
-        for event in allEvents where event.what == "began" {
+        for event in eventsBefore + events where event.what == "began" {
             beganTimes[event.serial] = event.time
         }
         var times: [String] = []

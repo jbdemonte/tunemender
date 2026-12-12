@@ -36,6 +36,9 @@ final class ClassicHDProbe: @unchecked Sendable {
     private var running = 0
     private var mostRunning = 0
     private var events: [Event] = []
+    /// The events of the measurement running (`classic.perf`), nil without one: kept apart from
+    /// `events`, so a `classic.hd.clear` during the measurement loses none of them.
+    private var measured: [Event]?
 
     /// Holds the preparations that reach `gate` from now on; nil lets every held one go and
     /// holds none any more.
@@ -112,10 +115,22 @@ final class ClassicHDProbe: @unchecked Sendable {
         return (events, mostRunning, running, waiting.map(\.serial))
     }
 
-    /// Now, on the clock of the events: a measurement takes the events from this time on, so a
-    /// `clear` in the middle of it loses none of them.
-    func now() -> Double {
-        CFAbsoluteTimeGetCurrent() - origin
+    /// A measurement begins: the events from now on are kept for it too. The events kept so far
+    /// are returned, to find when a preparation that ends during the measurement began.
+    func startMeasuring() -> [Event] {
+        lock.lock()
+        defer { lock.unlock() }
+        measured = []
+        return events
+    }
+
+    /// The measurement ends: its events, none recorded after this call.
+    func stopMeasuring() -> [Event] {
+        lock.lock()
+        defer { lock.unlock() }
+        let kept = measured ?? []
+        measured = nil
+        return kept
     }
 
     /// Forgets the events; the most running starts again from those running now.
@@ -127,7 +142,9 @@ final class ClassicHDProbe: @unchecked Sendable {
     }
 
     private func recordLocked(_ serial: Int, _ what: String) {
-        events.append(Event(serial: serial, what: what, time: CFAbsoluteTimeGetCurrent() - origin))
+        let event = Event(serial: serial, what: what, time: CFAbsoluteTimeGetCurrent() - origin)
+        events.append(event)
+        measured?.append(event)
     }
 }
 #endif

@@ -183,6 +183,9 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
     /// view made again during a measurement goes on counting in the same place.
     private let hdStats: ClassicHDStats
+    /// Out of its window after having been in one (a view replaced, the player closed): it draws
+    /// nothing more, so it does no work and counts nothing once its window took its counters.
+    private var classicDetached = false
     private var hd: ClassicHDSurface?
     private var visPatch: ClassicHDVisualiserPatch?
     /// The HD side of the layer was left with a picture at the last refresh: it goes when the
@@ -323,6 +326,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        classicDetached = window == nil
         // The backing layer may be made only once the view has a window. Above density 1 the
         // tiles carry the picture and the layer's own contents go, so the minification filter is
         // the tiles' one; at density 1 the picture is the layer's contents, sharp as before.
@@ -360,6 +364,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// the visualiser over it, and keeps the accessibility tree in step with it. The call and the
     /// state change are counted for `classic.perf` (B4).
     private func refresh() {
+        guard !classicDetached else { return }
         let began = hdStats.refreshBegan()
         defer { hdStats.refreshEnded(began) }
         let state = currentState()
@@ -1337,29 +1342,42 @@ final class ClassicAccessibilityItem: NSAccessibilityElement {
 /// The reader menu's report of the skin drawn (B3): its "In use now" section follows the HD state
 /// while the report stays open, a preparation ending in the meantime included.
 private struct ClassicLiveReportSheet: View {
-    let visual: Visual
     let name: String
     let report: ClassicSkinReport
     let skinID: String?
     let close: () -> Void
-    @State private var inUse: ClassicHDInUse?
+    @StateObject private var live: ClassicLiveInUse
 
     init(visual: Visual, name: String, report: ClassicSkinReport, skinID: String?,
          close: @escaping () -> Void) {
-        self.visual = visual
         self.name = name
         self.report = report
         self.skinID = skinID
         self.close = close
-        _inUse = State(initialValue: ClassicSkinReportSheet.inUse(visual, skinID: skinID))
+        _live = StateObject(wrappedValue: ClassicLiveInUse(visual: visual, skinID: skinID))
     }
 
     var body: some View {
-        ClassicSkinReportSheet(name: name, report: report, skinID: skinID, inUse: inUse, close: close)
-            // The publisher speaks before the state changes: read it on the next turn.
-            .onReceive(visual.$classicHDState.receive(on: DispatchQueue.main)) { _ in
-                inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
+        ClassicSkinReportSheet(name: name, report: report, skinID: skinID, inUse: live.inUse, close: close)
+    }
+}
+
+/// The "In use now" of one skin, read again at each change of the HD state. It holds `Visual`
+/// weakly: the reader keeps its report panel, and `Visual` keeps the reader.
+@MainActor
+private final class ClassicLiveInUse: ObservableObject {
+    @Published private(set) var inUse: ClassicHDInUse?
+    private var watch: AnyCancellable?
+
+    init(visual: Visual, skinID: String?) {
+        inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
+        // The publisher speaks before the state changes: read it on the next turn.
+        watch = visual.$classicHDState.receive(on: DispatchQueue.main).sink { [weak self, weak visual] _ in
+            MainActor.assumeIsolated {
+                guard let self, let visual else { return }
+                self.inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
             }
+        }
     }
 }
 

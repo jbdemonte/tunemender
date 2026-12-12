@@ -175,6 +175,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
     /// view made again during a measurement goes on counting in the same place.
     private let hdStats: ClassicHDStats
+    /// Out of its window after having been in one (a view replaced, the player closed): it draws
+    /// nothing more, so it does no work and counts nothing once its window took its counters.
+    private var classicDetached = false
     private var hd: ClassicHDSurface?
     private var menuRenderer = ClassicHDRenderer()
     /// The menu's renderer drew since it was made: it holds a buffer, released when the menu
@@ -331,6 +334,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        classicDetached = window == nil
         // The backing layer may be made only once the view has a window; the filters follow the
         // density shown (B2).
         applyFilters()
@@ -396,6 +400,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// redraws the rows, and keeps the accessibility tree in step. The call and the state change
     /// are counted for `classic.perf` (B4).
     private func refresh() {
+        guard !classicDetached else { return }
         let began = hdStats.refreshBegan()
         defer { hdStats.refreshEnded(began) }
         let ids = player.lineup.ids

@@ -893,22 +893,27 @@ struct ClassicSkinSettings: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        // Up to about 8 MB at 8×: not kept once the page is closed.
+        .onDisappear { Self.idlePictureKept = nil }
     }
 
     /// The idle main window of `skin`: composed at 1×, or replayed at the skin's density when it
-    /// carries prepared HD pictures, as the window's own renderer does. The HD one is kept for its
-    /// generation and density: at 8× it takes several buffers of about 8 MB to make, and the page
-    /// is drawn again at every change of `Visual`.
+    /// carries prepared HD pictures, as the window's own renderer does. It is kept for its
+    /// generation and density while the preview is up: at 8× it takes several buffers of about
+    /// 8 MB to make, the REGION's mask is computed for it, and the page is drawn again at every
+    /// change of `Visual`.
     private static func classicIdlePicture(_ skin: ClassicSkin, generation: Int) -> CGImage? {
+        if let kept = idlePictureKept, kept.generation == generation, kept.density == skin.density {
+            return kept.image
+        }
         // REGION.TXT shapes the preview as it shapes the window.
         let mask = ClassicShape.mask(skin, .normal)
         guard skin.density > 1 else {
             var bitmap = ClassicMainWindow.compose(skin, ClassicMainState())
             if let mask { bitmap = transparentBlack(ClassicShape.apply(mask, to: bitmap)) }
-            return ClassicMainView.image(from: bitmap)
-        }
-        if let kept = idlePictureKept, kept.generation == generation, kept.density == skin.density {
-            return kept.image
+            let image = ClassicMainView.image(from: bitmap)
+            idlePictureKept = image.map { (generation, skin.density, $0) }
+            return image
         }
         let drawing = ClassicMainWindow.drawing(skin, ClassicMainState())
         let renderer = ClassicHDRenderer()
@@ -940,7 +945,8 @@ struct ClassicSkinSettings: View {
         return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
     }
 
-    /// The last HD idle picture made, with the generation and the density it was made for.
+    /// The last idle picture made, with the generation and the density it was made for; let go
+    /// when the preview goes.
     @MainActor private static var idlePictureKept: (generation: Int, density: Int, image: CGImage)?
 
     /// A switch and the line that says what it does, as the profile toggles of `CarSettings`.

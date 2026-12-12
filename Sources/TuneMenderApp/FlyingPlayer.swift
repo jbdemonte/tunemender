@@ -116,10 +116,13 @@ final class FlyingPlayerController {
     }
 
     /// A window takes a new content view; while a measurement runs, what the old view's renderers
-    /// counted stays in the window's counters.
+    /// counted stays in the window's counters. They are read once the old view is out of the
+    /// window: what it did as it left (a menu renderer let go) is in them, and a view out of its
+    /// window draws nothing more (`classicDetached`), so nothing is counted twice.
     private func setClassicContent(_ window: NSWindow, _ view: NSView?, stats: ClassicHDStats) {
-        stats.absorb(Self.classicLiveCounters(window.contentView))
+        let old = window.contentView
         window.contentView = view
+        stats.absorb(Self.classicLiveCounters(old))
     }
 
     /// The skin and density the three views were last made or published with (B2), so a density

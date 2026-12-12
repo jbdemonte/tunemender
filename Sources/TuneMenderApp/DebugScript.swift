@@ -228,7 +228,8 @@ enum DebugScript {
                 // "classic.import:/path.wsz" or an unpacked folder: imported away from the main
                 // actor, selected as the skin in use, and waited for until it is read; its
                 // report's lines follow. The skin's status when it was read, "unreadable" and the
-                // problem when the read failed, "timeout" after 30 seconds.
+                // problem when the read failed, "replaced" when another choice came before its
+                // answer (nothing of that other skin is said), "timeout" after 30 seconds.
                 let visual = player.visual
                 let url = URL(fileURLWithPath: value)
                 let store = visual.classicStore
@@ -254,12 +255,14 @@ enum DebugScript {
                     // every 50 ms, at most 30 seconds.
                     let ticket = visual.classicLoad
                     var waited = 0.0
-                    while visual.classicLoadAnswered < ticket, waited < 30 {
+                    while visual.classicLoad == ticket, visual.classicLoadAnswered < ticket, waited < 30 {
                         try? await Task.sleep(nanoseconds: 50_000_000)
                         waited += 0.05
                     }
                     let outcome: String
-                    if visual.classicLoadAnswered < ticket {
+                    if visual.classicLoad != ticket {
+                        outcome = "replaced"
+                    } else if visual.classicLoadAnswered < ticket {
                         outcome = "timeout"
                     } else if visual.loadedClassicID == imported.id {
                         outcome = imported.report.status.rawValue
