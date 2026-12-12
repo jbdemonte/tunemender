@@ -1809,6 +1809,11 @@
   "Auto": "Auto",
   "Presets": "Presetări",
   "Spectrum": "Spectru",
-  "Waveform": "Formă de undă"
+  "Waveform": "Formă de undă",
+  "Show keyboard focus in Classic windows": "Afișează focalizarea tastaturii în ferestrele Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab trece de la un buton sau cursor la altul într-o fereastră Classic care are tastatura; Spațiu apasă, săgețile mută un cursor.",
+  "Titles in the system font": "Titluri în fontul sistemului",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Titlul ferestrei principale este scris cu fontul Mac-ului în loc de cel al skin-ului. Titlurile pe care fontul skin-ului nu le poate scrie sunt scrise întotdeauna așa.",
+  "Put the detached player back in place": "Pune la loc playerul detașat"
  }
 }

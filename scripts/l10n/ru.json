@@ -1840,6 +1840,11 @@
   "Auto": "Авто",
   "Presets": "Пресеты",
   "Spectrum": "Спектр",
-  "Waveform": "Волна"
+  "Waveform": "Волна",
+  "Show keyboard focus in Classic windows": "Показывать фокус клавиатуры в окнах Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab переходит между кнопками и ползунками окна Classic, у которого есть клавиатура; пробел нажимает, стрелки двигают ползунок.",
+  "Titles in the system font": "Заголовки системным шрифтом",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Заголовок главного окна пишется шрифтом Mac вместо шрифта оформления. Заголовки, которые шрифт оформления написать не может, пишутся так всегда.",
+  "Put the detached player back in place": "Вернуть открепленный плеер на место"
  }
 }

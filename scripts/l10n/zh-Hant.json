@@ -1747,6 +1747,11 @@
   "Auto": "自動",
   "Presets": "預設組",
   "Spectrum": "頻譜",
-  "Waveform": "波形"
+  "Waveform": "波形",
+  "Show keyboard focus in Classic windows": "在 Classic 視窗中顯示鍵盤焦點",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab 鍵會在擁有鍵盤的 Classic 視窗的按鈕與滑桿之間移動；空白鍵按下，方向鍵移動滑桿。",
+  "Titles in the system font": "標題使用系統字體",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "主視窗的標題使用 Mac 的字體書寫，而不是皮膚的字體。皮膚字體無法書寫的標題一律如此。",
+  "Put the detached player back in place": "將分離的播放器放回原位"
  }
 }

@@ -399,6 +399,21 @@ final class FlyingPlayerController {
         }
     }
 
+    /// Puts the detached player back where it starts: a free equaliser docks under the reader, a
+    /// free queue goes below it, and the reader takes its default frame with its size kept. The
+    /// modules that are hidden stay hidden, and the frames are kept as always.
+    func resetLayout() {
+        if visual.flyingEqualiser == .free { visual.flyingEqualiser = .docked }
+        if visual.flyingQueue == .free { visual.flyingQueue = .below }
+        reader.setFrame(defaultReaderFrame(), display: true)
+        // The same calls as after a change of placement, in their usual order: the docked equaliser
+        // follows the reader, then the queue snaps under (or beside) it, then the group stays on screen.
+        applyEqualiserState()
+        applyQueueState(resize: true)
+        keepGroupOnScreen()
+        saveFrames()
+    }
+
     private func applyEqualiserState() {
         switch visual.flyingEqualiser {
         case .hidden:
@@ -970,6 +985,13 @@ final class FlyingPlayerController {
         if isBlocked { return false }
         // The name of a preset is being typed: space, L, E and the arrows belong to the field.
         if visual.presetNaming { return false }
+        // Keyboard focus in the Classic windows: while the setting is on, Tab, the arrows, Space,
+        // Return and Escape belong to the view of the window that has the keys. With ⌘, ⌥ or ⌃
+        // held they keep their usual meaning.
+        if visual.classicFocusRing,
+           event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+           let view = window.contentView as? ClassicKeyboardFocus,
+           view.handleFocusKey(event) { return true }
         let typed = event.charactersIgnoringModifiers?.lowercased()
         if window.attachedSheet == nil, !(window.firstResponder is NSText) {
             let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])

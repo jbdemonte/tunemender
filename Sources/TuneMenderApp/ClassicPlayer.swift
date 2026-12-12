@@ -42,7 +42,7 @@ final class ClassicShapeKeeper {
         self.mask = mask
         self.width = width
         self.height = height
-        guard let panel, let mask else {
+        guard let panel, mask != nil else {
             restore()
             return
         }
@@ -70,6 +70,19 @@ final class ClassicShapeKeeper {
     }
 }
 
+// MARK: - Keyboard focus
+
+/// A Classic window whose controls the keyboard reaches: the controller hands key events here while
+/// the focus setting is on, and the view says whether it used the event. Shared by the reader, the
+/// equaliser and the playlist window.
+@MainActor
+protocol ClassicKeyboardFocus: AnyObject {
+    /// Handles a key of a window that has the keyboard: Tab and Shift-Tab move between the
+    /// focusable controls, Space and Return press a focused button, the arrows step a focused
+    /// slider, Escape clears the focus. True when the event was used; false lets it go on as before.
+    func handleFocusKey(_ event: NSEvent) -> Bool
+}
+
 // MARK: - The Classic main window
 
 /// The reader of the detached player when a Classic skin is chosen: the 275 × 116 window of the
@@ -77,7 +90,7 @@ final class ClassicShapeKeeper {
 /// Core, the mouse and the keyboard of the window are routed here, and every part is in the
 /// accessibility tree as an element of its own.
 @MainActor
-final class ClassicMainView: NSView {
+final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
     private static let width = 275, height = 116
     /// Where the visualiser mode is kept, and the rate of the one timer of the window.
@@ -87,6 +100,9 @@ final class ClassicMainView: NSView {
     private static let tickerEvery = 0.22
     /// How many samples the oscilloscope draws: the first of the 1024 read.
     private static let visTrace = 576
+    /// The rectangle the system-font ticker is written in, in skin pixels: a little taller than the
+    /// glyph row (111, 27, 154, 6) so that the font of the Mac fits at 7 × scale points.
+    private static let tickerTextRect = ClassicRect(x: 111, y: 25, width: 154, height: 10)
 
     private unowned let player: Player
     private unowned let visual: Visual
@@ -104,6 +120,13 @@ final class ClassicMainView: NSView {
     /// Stop was pressed: the window stays stopped until the music starts again.
     private var stoppedByHand = false
     private var lastState: ClassicMainState?
+    /// The place of the focused control in `focusableControls`, when the focus setting is on.
+    /// Kept over the redraws, cleared when the form changes (the shade).
+    private var focusIndex: Int?
+    /// The form shown at the last refresh, to know when the focus has to go.
+    private var lastShaded = false
+    /// The title in the font of the Mac, over the bitmap: nil until the layer is first needed.
+    private var tickerLayer: CATextLayer?
 
     /// One timer at 30 Hz: the frames of the visualiser, and the ticker's step every 0.22 s. It runs
     /// only while the window is seen and something of it moves.
@@ -224,6 +247,11 @@ final class ClassicMainView: NSView {
     private func refresh() {
         let state = currentState()
         let shaded = visual.classicShaded
+        // The form changed (shade or unshade): the controls are not the same, and the focus goes.
+        if shaded != lastShaded {
+            lastShaded = shaded
+            focusIndex = nil
+        }
         updateAccessibility(state)
         // The music may have started or stopped since the window was last looked at.
         updateTimer()
@@ -267,7 +295,66 @@ final class ClassicMainView: NSView {
         // The pixels the skin's region leaves out are gone from the picture as well as from the
         // clicks, so the shape of the window is the shape of its pixels.
         if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
+        // The focus ring: the setting on, the window has the keyboard and a control is focused —
+        // a dotted outline around that control, over the composed picture.
+        if visual.classicFocusRing, Self.hasKeys(window),
+           let index = focusIndex, focusableControls.indices.contains(index) {
+            let rect = shaded ? ClassicMainShade.frame(of: focusableControls[index])
+                              : ClassicMainWindow.frame(of: focusableControls[index])
+            if let rect { bitmap = ClassicFocus.outline(bitmap, rect) }
+        }
         layer?.contents = Self.image(from: bitmap)
+        updateTickerLayer()
+    }
+
+    // MARK: The title in the font of the Mac
+
+    /// Whether the title is written with the font of the Mac instead of the skin's: the setting
+    /// is on, or the skin's font cannot write the text. Shaded, the window has no title at all.
+    private func systemFontWrites(_ text: String, shaded: Bool) -> Bool {
+        !text.isEmpty && !shaded && (visual.classicSystemFont || !ClassicGlyphs.covers(text))
+    }
+
+    /// The title as a `CATextLayer` over the bitmap: shown when `systemFontWrites` says so, and
+    /// then the state's ticker is empty and the skin's cells stay blank. No scrolling — the layer
+    /// truncates at its end — and no implicit animation anywhere.
+    private func updateTickerLayer() {
+        let text = tickerText()
+        let shaded = visual.classicShaded
+        guard systemFontWrites(text, shaded: shaded), let layer else {
+            tickerLayer?.isHidden = true
+            return
+        }
+        let ticker: CATextLayer
+        if let made = tickerLayer {
+            ticker = made
+        } else {
+            let made = CATextLayer()
+            made.isGeometryFlipped = true       // the view is flipped: y grows downwards, as the skin's
+            made.isWrapped = false
+            made.truncationMode = .end
+            made.actions = ["string": NSNull(), "font": NSNull(), "fontSize": NSNull(),
+                            "foregroundColor": NSNull(), "contents": NSNull(), "contentsScale": NSNull(),
+                            "bounds": NSNull(), "position": NSNull(), "opacity": NSNull(),
+                            "hidden": NSNull(), "isHidden": NSNull()]
+            layer.addSublayer(made)
+            tickerLayer = made
+            ticker = made
+        }
+        let side = CGFloat(scale)
+        let rect = Self.tickerTextRect
+        ticker.frame = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
+                              width: CGFloat(rect.width) * side, height: CGFloat(rect.height) * side)
+        let size = CGFloat(7 * scale)
+        let font = NSFont.systemFont(ofSize: size)
+        ticker.font = CTFontCreateWithName(font.fontName as CFString, size, nil)
+        ticker.fontSize = size
+        let ink = ClassicGlyphs.colours(skin)?.ink ?? skin.playlist.normal
+        ticker.foregroundColor = NSColor(srgbRed: CGFloat(ink.red) / 255, green: CGFloat(ink.green) / 255,
+                                         blue: CGFloat(ink.blue) / 255, alpha: 1).cgColor
+        ticker.contentsScale = window?.backingScaleFactor ?? 1
+        ticker.string = text
+        ticker.isHidden = false
     }
 
     /// What the visualiser draws from what is being heard: the 1024 samples played in the last
@@ -345,7 +432,9 @@ final class ClassicMainView: NSView {
         if let track = player.current, track.bitrate > 0 { state.kbps = track.bitrate }
         if player.playingRate > 0 { state.khz = Int((Double(player.playingRate) / 1000).rounded()) }
         state.channels = nil
-        state.ticker = tickerText()
+        let ticker = tickerText()
+        // The font of the Mac writes the title when it takes over: the bitmap keeps its blank cells.
+        state.ticker = systemFontWrites(ticker, shaded: visual.classicShaded) ? "" : ticker
         state.tickerStep = tickerStep
         state.pressed = pressed
         state.dragging = dragging
@@ -405,8 +494,11 @@ final class ClassicMainView: NSView {
         let transport = currentTransport()
         // The digits blink while the music is paused and a long ticker scrolls; the visualiser draws
         // while the music plays and the mode is not off. While the music plays and neither of those
-        // holds, the player's own quarter-second tick is enough and no clock of this view runs.
-        let moving = transport == .paused || tickerText().count >= 31
+        // holds, the player's own quarter-second tick is enough and no clock of this view runs. A
+        // title in the font of the Mac does not scroll, so it never keeps the clock running.
+        let ticker = tickerText()
+        let scrolls = ticker.count >= 31 && !systemFontWrites(ticker, shaded: visual.classicShaded)
+        let moving = transport == .paused || scrolls
         let watching = player.isPlaying && visMode != .off
         if moving || watching { startClock() } else { stopClock() }
     }
@@ -442,6 +534,11 @@ final class ClassicMainView: NSView {
     /// For the debug script only: the window counts as seen while the screen is locked, so that a
     /// run without a screen can check what the timer draws.
     static var assumeSeen = false
+    /// For the debug script only: every Classic window counts as having the keys, so that a run
+    /// without a screen can check the focus outline.
+    static var assumeKey = false
+    /// Whether a Classic window has the keys, for the focus outline.
+    static func hasKeys(_ window: NSWindow?) -> Bool { assumeKey || window?.isKeyWindow == true }
 
     /// The window is on screen and not hidden behind others: only then does anything of it move.
     private var seen: Bool {
@@ -579,6 +676,75 @@ final class ClassicMainView: NSView {
         showOptionsMenu()
     }
 
+    // MARK: The keyboard focus
+
+    /// The controls the keyboard reaches in the form shown, in the order of the accessibility
+    /// list: those with a frame in this form, and so enabled. The title bar was left out of the
+    /// list when it was built; the shade has no room for most of the controls, and they drop out.
+    private var focusableControls: [ClassicMainControl] {
+        let shaded = visual.classicShaded
+        return accessibilityItems.map { $0.control }.filter { control in
+            let rect = shaded ? ClassicMainShade.frame(of: control)
+                              : ClassicMainWindow.frame(of: control)
+            return rect != nil
+        }
+    }
+
+    func handleFocusKey(_ event: NSEvent) -> Bool {
+        let controls = focusableControls
+        guard !controls.isEmpty else { return false }
+        let shift = event.modifierFlags.contains(.shift)
+        switch event.keyCode {
+        case 48:                                        // Tab: the next control, wrapping; from
+            let current = focusIndex.flatMap { controls.indices.contains($0) ? $0 : nil }
+            if let current {                            // nothing, the first (Shift-Tab: the last).
+                focusIndex = shift ? (current - 1 + controls.count) % controls.count
+                                   : (current + 1) % controls.count
+            } else {
+                focusIndex = shift ? controls.count - 1 : 0
+            }
+            refresh()
+            return true
+        case 53:                                        // Escape: the focus goes.
+            guard focusIndex != nil else { return false }
+            focusIndex = nil
+            refresh()
+            return true
+        case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  Self.role(for: controls[index]) == .button else { return false }
+            act(controls[index])
+            return true
+        case 123, 125, 124, 126:                        // the arrows: step a focused slider.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  Self.role(for: controls[index]) == .slider else { return false }
+            keyboardStep(controls[index], down: event.keyCode == 123 || event.keyCode == 125)
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// One step of a slider from the keyboard: volume 0.05 and balance 0.1 through the same path
+    /// as a drag, position 5 seconds and only while the length of the track is known.
+    private func keyboardStep(_ control: ClassicMainControl, down: Bool) {
+        let step = down ? -1.0 : 1.0
+        switch control {
+        case .volume:
+            applyLive(.volume, min(1, max(0, Double(player.volume) + 0.05 * step)))
+        case .balance:
+            applyLive(.balance, min(1, max(-1, player.shaping.balance + 0.1 * step)))
+        case .position:
+            let duration = player.playhead.duration
+            guard duration > 0 else { return }
+            let target = min(max(0, player.playhead.position + 5 * step), duration)
+            player.seek(to: target)
+        default:
+            break
+        }
+        refresh()
+    }
+
     // MARK: The actions
 
     private func act(_ control: ClassicMainControl) {
@@ -695,6 +861,10 @@ final class ClassicMainView: NSView {
         }
         size.submenu = sizes
         menu.addItem(size)
+        let reset = NSMenuItem(title: L("Put the detached player back in place"),
+                               action: #selector(menuResetLayout), keyEquivalent: "")
+        reset.target = self
+        menu.addItem(reset)
         menu.addItem(.separator())
 
         let report = NSMenuItem(title: L("Skin report…"), action: #selector(menuReport), keyEquivalent: "")
@@ -740,6 +910,10 @@ final class ClassicMainView: NSView {
     @objc private func menuSetScale(_ sender: NSMenuItem) {
         guard let value = sender.representedObject as? Int else { return }
         visual.classicScale = value
+    }
+
+    @objc private func menuResetLayout() {
+        controller.resetLayout()
     }
 
     @objc private func menuReport() {
@@ -846,7 +1020,8 @@ final class ClassicMainView: NSView {
         case .balance:
             return percent(state.balance)
         case .ticker:
-            return state.ticker
+            // The whole title, even when the font of the Mac writes it and the bitmap is blank.
+            return state.ticker.isEmpty ? tickerText() : state.ticker
         case .shuffle:
             return state.shuffle ? L("On") : L("Off")
         case .repeating:

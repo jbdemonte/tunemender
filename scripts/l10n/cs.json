@@ -1840,6 +1840,11 @@
   "Auto": "Auto",
   "Presets": "Předvolby",
   "Spectrum": "Spektrum",
-  "Waveform": "Průběh"
+  "Waveform": "Průběh",
+  "Show keyboard focus in Classic windows": "Zobrazovat fokus klávesnice v oknech Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab přechází mezi tlačítky a posuvníky okna Classic, které má klávesnici; mezerník stiskne, šipky posunou posuvník.",
+  "Titles in the system font": "Názvy v systémovém písmu",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Název hlavního okna je napsán písmem Macu místo písma skinu. Názvy, které písmo skinu neumí napsat, se tak píší vždy.",
+  "Put the detached player back in place": "Vrátit odpojený přehrávač na místo"
  }
 }

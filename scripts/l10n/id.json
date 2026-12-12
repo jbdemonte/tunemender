@@ -1747,6 +1747,11 @@
   "Auto": "Otomatis",
   "Presets": "Preset",
   "Spectrum": "Spektrum",
-  "Waveform": "Gelombang suara"
+  "Waveform": "Gelombang suara",
+  "Show keyboard focus in Classic windows": "Tampilkan fokus papan ketik di jendela Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab berpindah di antara tombol dan penggeser pada jendela Classic yang memegang papan ketik; Spasi menekan, tombol panah menggeser penggeser.",
+  "Titles in the system font": "Judul dengan fon sistem",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Judul jendela utama ditulis dengan fon Mac, bukan fon skin. Judul yang tidak bisa ditulis oleh fon skin selalu ditulis dengan cara ini.",
+  "Put the detached player back in place": "Kembalikan pemutar yang dilepas ke tempatnya"
  }
 }

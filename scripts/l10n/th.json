@@ -1747,6 +1747,11 @@
   "Auto": "อัตโนมัติ",
   "Presets": "ค่าที่ตั้งไว้",
   "Spectrum": "สเปกตรัม",
-  "Waveform": "คลื่นเสียง"
+  "Waveform": "คลื่นเสียง",
+  "Show keyboard focus in Classic windows": "แสดงโฟกัสแป้นพิมพ์ในหน้าต่าง Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab ย้ายระหว่างปุ่มและแถบเลื่อนของหน้าต่าง Classic ที่ใช้แป้นพิมพ์อยู่ Space กด และปุ่มลูกศรเลื่อนแถบเลื่อน",
+  "Titles in the system font": "ชื่อเรื่องด้วยฟอนต์ระบบ",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "ชื่อเรื่องของหน้าต่างหลักเขียนด้วยฟอนต์ของ Mac แทนฟอนต์ของสกิน ชื่อเรื่องที่ฟอนต์ของสกินเขียนไม่ได้จะเขียนแบบนี้เสมอ",
+  "Put the detached player back in place": "วางตัวเล่นที่แยกออกกลับที่เดิม"
  }
 }

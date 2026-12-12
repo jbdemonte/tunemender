@@ -162,6 +162,24 @@ enum DebugScript {
                     }
                 } else { print("DO panel \(pair.first ?? "-") none") }
             case "classic.seen": ClassicMainView.assumeSeen = value != "0"
+            case "classic.key":
+                // "classic.key:flying-reader=48" (",shift" for Shift): a key handed to the focus of a
+                // Classic window, as the controller hands it when the window has the keys.
+                let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
+                if pair.count == 2, let window = NSApp.windows.first(where: { $0.identifier?.rawValue == pair[0] }),
+                   let view = window.contentView as? ClassicKeyboardFocus {
+                    ClassicMainView.assumeKey = true
+                    let parts = pair[1].split(separator: ",")
+                    let code = UInt16(parts.first ?? "") ?? 0
+                    let flags: NSEvent.ModifierFlags = parts.contains("shift") ? .shift : []
+                    let characters = code == 49 ? " " : code == 48 ? "\t" : ""
+                    if let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                                    timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                    characters: characters, charactersIgnoringModifiers: characters,
+                                                    isARepeat: false, keyCode: code) {
+                        print("DO key \(pair[0]) \(code) used \(view.handleFocusKey(event)) key \(window.isKeyWindow)")
+                    }
+                } else { print("DO key \(pair.first ?? "-") none") }
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }
@@ -319,6 +337,7 @@ enum DebugScript {
                 }
             case "fly.hide": model.enterSolo()
             case "fly.show": model.leaveSolo()
+            case "fly.reset": player.visual.flyingPlayer?.resetLayout()
             case "fly.print":
                 let visual = player.visual
                 let controller = visual.flyingPlayer

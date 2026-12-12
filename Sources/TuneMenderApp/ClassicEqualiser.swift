@@ -13,7 +13,7 @@ import TuneMenderCore
 /// has, through `player.setHeardEqualiser`, exactly as the native panel's do. No second setting and
 /// no change to the sound engine.
 @MainActor
-final class ClassicEqualiserView: NSView {
+final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
     private static let width = 275
 
@@ -36,6 +36,13 @@ final class ClassicEqualiserView: NSView {
     private var draggingTitle = false
     /// The last state composed.
     private var lastState: ClassicEqualiserState?
+    /// The place of the focused control in `focusableControls(_:)`, when the focus setting is on.
+    /// Kept over the redraws, cleared when the form changes (the shade).
+    private var focusIndex: Int?
+    /// The form shown at the last refresh, to know when the focus has to go.
+    private var lastShaded = false
+    /// The focus drawn at the last refresh: nil when no outline was drawn.
+    private var lastFocus: Int?
 
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
@@ -155,15 +162,100 @@ final class ClassicEqualiserView: NSView {
     /// panel in step, and keeps the accessibility tree in step with it.
     private func refresh() {
         let state = currentState()
+        // The form changed (shade or unshade): the controls are not the same, and the focus goes.
+        if state.shaded != lastShaded {
+            lastShaded = state.shaded
+            focusIndex = nil
+        }
         updateAccessibility(state)
         updateShape()
-        guard state != lastState else { return }
+        // The outline is drawn only while the setting is on and the panel has the keyboard: a
+        // change of either redraws, even when the state did not move.
+        let focus = visual.classicFocusRing && ClassicMainView.hasKeys(window) ? focusIndex : nil
+        guard state != lastState || focus != lastFocus else { return }
         lastState = state
+        lastFocus = focus
         var bitmap = ClassicEqualiserWindow.compose(skin, state)
         // The pixels the skin's region leaves out are gone from the picture as well as from the
         // clicks, so the shape of the window is the shape of its pixels.
         if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
+        // The focus ring: the composed picture, over the region mask, gets the dotted outline of
+        // the control the keyboard is on.
+        if let focus, let controls = focusableControls(state), controls.indices.contains(focus),
+           let rect = ClassicEqualiserWindow.frame(of: controls[focus], shaded: state.shaded) {
+            bitmap = ClassicFocus.outline(bitmap, rect)
+        }
         layer?.contents = ClassicMainView.image(from: bitmap)
+    }
+
+    // MARK: The keyboard focus
+
+    /// The controls the keyboard reaches in the form shown, in the order of the accessibility
+    /// list: those with a frame in this form. Auto is never focused — TuneMender has no auto —
+    /// and the title bar is not in the list at all.
+    private func focusableControls(_ state: ClassicEqualiserState) -> [ClassicEqualiserControl]? {
+        let controls = controlItems.map { $0.control }.filter { control in
+            control != .auto && ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) != nil
+        }
+        return controls.isEmpty ? nil : controls
+    }
+
+    func handleFocusKey(_ event: NSEvent) -> Bool {
+        let state = currentState()
+        guard let controls = focusableControls(state) else { return false }
+        let shift = event.modifierFlags.contains(.shift)
+        switch event.keyCode {
+        case 48:                                        // Tab: the next control, wrapping; from
+            let current = focusIndex.flatMap { controls.indices.contains($0) ? $0 : nil }
+            if let current {                            // nothing, the first (Shift-Tab: the last).
+                focusIndex = shift ? (current - 1 + controls.count) % controls.count
+                                   : (current + 1) % controls.count
+            } else {
+                focusIndex = shift ? controls.count - 1 : 0
+            }
+            refresh()
+            return true
+        case 53:                                        // Escape: the focus goes.
+            guard focusIndex != nil else { return false }
+            focusIndex = nil
+            refresh()
+            return true
+        case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  Self.role(for: controls[index]) == .button else { return false }
+            act(controls[index])
+            return true
+        case 123, 125, 124, 126:                        // the arrows: step a focused slider.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  Self.role(for: controls[index]) == .slider else { return false }
+            keyboardStep(controls[index], down: event.keyCode == 123 || event.keyCode == 125)
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// One step of a slider from the keyboard: a band or the preamp by a decibel through the same
+    /// `change` path as a drag, the strip's volume by 0.05 and its balance by 0.1.
+    private func keyboardStep(_ control: ClassicEqualiserControl, down: Bool) {
+        let step = down ? -1.0 : 1.0
+        let heard = player.heardEqualiser
+        switch control {
+        case .preamp:
+            let gain = heard.preamp + step
+            change { equaliser in equaliser.setPreamp(gain) }
+        case .band(let band):
+            guard heard.gains.indices.contains(band) else { return }
+            let gain = heard.gains[band] + step
+            change { equaliser in equaliser.set(gain, band: band) }
+        case .shadeVolume:
+            applyLive(.shadeVolume, min(1, max(0, Double(player.volume) + 0.05 * step)))
+        case .shadeBalance:
+            applyLive(.shadeBalance, min(1, max(-1, player.shaping.balance + 0.1 * step)))
+        default:
+            return
+        }
+        refresh()
     }
 
     /// The player, its settings and the visualisations: their changes redraw the window. The values

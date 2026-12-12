@@ -407,6 +407,19 @@ final class Visual: ObservableObject {
             if loadedClassic != nil { flyingPlayer?.equaliserPresentationChanged() }
         }
     }
+    /// The title of the main window is written with the font of the Mac instead of the skin's.
+    @Published var classicSystemFont: Bool = UserDefaults.standard.bool(forKey: "playerClassicSystemFont") {
+        didSet {
+            UserDefaults.standard.set(classicSystemFont, forKey: "playerClassicSystemFont")
+            // The reader redraws itself: it watches this object, and the title layer follows the state.
+        }
+    }
+    /// Classic windows draw a dotted outline around the control the keyboard is on.
+    @Published var classicFocusRing: Bool = UserDefaults.standard.bool(forKey: "playerClassicFocusRing") {
+        didSet {
+            UserDefaults.standard.set(classicFocusRing, forKey: "playerClassicFocusRing")
+        }
+    }
     /// The skin read and ready, or nil: the reader is the native one.
     private(set) var loadedClassic: ClassicSkin? {
         didSet {

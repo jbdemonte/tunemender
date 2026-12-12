@@ -43,7 +43,7 @@ enum ClassicPlaylistDefaults {
 /// rows are drawn over it by a sublayer with AppKit text. The mouse, the menus and the keyboard
 /// work as the native queue's.
 @MainActor
-final class ClassicPlaylistView: NSView {
+final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private unowned let player: Player
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
@@ -75,6 +75,13 @@ final class ClassicPlaylistView: NSView {
     /// A row drag in progress, and where its insertion line is.
     private var draggingRows = false
     private var dropRow: Int?
+    /// The place of the focused control in `focusableControls(_:)`, when the focus setting is on.
+    /// Kept over the redraws, cleared when the form changes (the shade).
+    private var focusIndex: Int?
+    /// The form shown at the last refresh, to know when the focus has to go.
+    private var lastShaded = false
+    /// The focus drawn at the last refresh: nil when no outline was drawn.
+    private var lastFocus: Int?
 
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
@@ -175,6 +182,14 @@ final class ClassicPlaylistView: NSView {
         state.shaded = visual.classicPlaylistShaded
         state.scroll = scroll
         state.pressed = pressed
+        // The shaded form's strip shows the current track as its row does ("3. Artist - Title"),
+        // and its length as "m:ss". With no current track both stay empty, and Core draws
+        // nothing. Only the shaded form reads them.
+        if let track = player.current {
+            state.stripTitle = rowText(index: player.index, track: track)
+            let milliseconds = track.lengthMilliseconds
+            state.stripTime = milliseconds > 0 ? Player.clock(Double(milliseconds) / 1000) : ""
+        }
         return state
     }
 
@@ -193,13 +208,79 @@ final class ClassicPlaylistView: NSView {
         }
         clampScroll()
         let state = currentState()
-        if state != lastState {
+        // The form changed (shade or unshade): the controls are not the same, and the focus goes.
+        if state.shaded != lastShaded {
+            lastShaded = state.shaded
+            focusIndex = nil
+        }
+        // The outline is drawn only while the setting is on and the panel has the keyboard: a
+        // change of either composes again, even when the state did not move.
+        let focus = visual.classicFocusRing && ClassicMainView.hasKeys(window) ? focusIndex : nil
+        if state != lastState || focus != lastFocus {
             lastState = state
-            layer?.contents = ClassicMainView.image(from: ClassicPlaylistWindow.compose(skin, state))
+            lastFocus = focus
+            var bitmap = ClassicPlaylistWindow.compose(skin, state)
+            // The focus ring: the composed picture gets the dotted outline of the control the
+            // keyboard is on.
+            if let focus, let controls = focusableControls(state), controls.indices.contains(focus),
+               let rect = ClassicPlaylistWindow.frame(of: controls[focus], state) {
+                bitmap = ClassicFocus.outline(bitmap, rect)
+            }
+            layer?.contents = ClassicMainView.image(from: bitmap)
         }
         rowsView.frame = bounds
         rowsView.needsDisplay = true
         updateAccessibility(state)
+    }
+
+    // MARK: The keyboard focus
+
+    /// The controls the keyboard reaches in the form shown, in the order of the accessibility
+    /// list: those with a frame in this form and enabled. Misc and List have no menu and say so,
+    /// so they never take the focus; the title bar and the rows are not in the list at all.
+    private func focusableControls(_ state: ClassicPlaylistState) -> [ClassicPlaylistControl]? {
+        let controls = controlItems.map { $0.control }.filter { control in
+            control != .misc && control != .list
+                && ClassicPlaylistWindow.frame(of: control, state) != nil
+        }
+        return controls.isEmpty ? nil : controls
+    }
+
+    func handleFocusKey(_ event: NSEvent) -> Bool {
+        let state = currentState()
+        guard let controls = focusableControls(state) else { return false }
+        let shift = event.modifierFlags.contains(.shift)
+        switch event.keyCode {
+        case 48:                                        // Tab: the next control, wrapping; from
+            let current = focusIndex.flatMap { controls.indices.contains($0) ? $0 : nil }
+            if let current {                            // nothing, the first (Shift-Tab: the last).
+                focusIndex = shift ? (current - 1 + controls.count) % controls.count
+                                   : (current + 1) % controls.count
+            } else {
+                focusIndex = shift ? controls.count - 1 : 0
+            }
+            refresh()
+            return true
+        case 53:                                        // Escape: the focus goes.
+            guard focusIndex != nil else { return false }
+            focusIndex = nil
+            refresh()
+            return true
+        case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  controls[index] != .scrollBar else { return false }
+            act(controls[index])
+            return true
+        case 123, 125, 124, 126:                        // the arrows: the scroll bar steps a row.
+            guard let index = focusIndex, controls.indices.contains(index),
+                  controls[index] == .scrollBar else { return false }
+            guard !controller.isBlocked else { return false }
+            setScrollRow(scrollRow + (event.keyCode == 123 || event.keyCode == 125 ? -1 : 1))
+            refresh()
+            return true
+        default:
+            return false
+        }
     }
 
     /// The panel took another size (its corner, or an edge): compose the frame again.

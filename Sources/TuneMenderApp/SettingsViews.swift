@@ -710,6 +710,14 @@ struct ClassicSkinSettings: View {
                     Text(ClassicScale.title(value)).tag(value)
                 }
             }
+            Toggle(isOn: $visual.classicFocusRing) {
+                explained(L("Show keyboard focus in Classic windows"),
+                          L("Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider."))
+            }
+            Toggle(isOn: $visual.classicSystemFont) {
+                explained(L("Titles in the system font"),
+                          L("The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are."))
+            }
         } header: {
             Text(L("Classic player skins"))
         } footer: {
@@ -728,6 +736,14 @@ struct ClassicSkinSettings: View {
             Button(L("OK")) { message = nil }
         } message: {
             Text(message?.text ?? "")
+        }
+    }
+
+    /// A switch and the line that says what it does, as the profile toggles of `CarSettings`.
+    private func explained(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

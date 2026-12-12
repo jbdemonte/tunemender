@@ -1778,6 +1778,11 @@
   "Auto": "Otomatik",
   "Presets": "Ön ayarlar",
   "Spectrum": "Spektrum",
-  "Waveform": "Dalga biçimi"
+  "Waveform": "Dalga biçimi",
+  "Show keyboard focus in Classic windows": "Classic pencerelerinde klavye odağını göster",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab, klavyeyi tutan bir Classic penceresinin düğmeleri ve kaydırıcıları arasında geçer; Boşluk basar, oklar bir kaydırıcıyı hareket ettirir.",
+  "Titles in the system font": "Başlıklar sistem yazı tipiyle",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Ana pencerenin başlığı temanın yazı tipi yerine Mac'in yazı tipiyle yazılır. Temanın yazı tipinin yazamadığı başlıklar her zaman bu şekilde yazılır.",
+  "Put the detached player back in place": "Ayrılmış oynatıcıyı yerine koy"
  }
 }

@@ -1778,6 +1778,11 @@
   "Auto": "Auto",
   "Presets": "Voreinstellungen",
   "Spectrum": "Spektrum",
-  "Waveform": "Wellenform"
+  "Waveform": "Wellenform",
+  "Show keyboard focus in Classic windows": "Tastaturfokus in Classic-Fenstern anzeigen",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab wechselt zwischen den Tasten und Reglern eines Classic-Fensters, das die Tastatur hat; die Leertaste drückt, die Pfeile bewegen einen Regler.",
+  "Titles in the system font": "Titel in der Systemschrift",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Der Titel des Hauptfensters wird mit der Schrift des Mac statt der des Skins geschrieben. Titel, die die Schrift des Skins nicht darstellen kann, werden immer so geschrieben.",
+  "Put the detached player back in place": "Abgelösten Player wieder an seinen Platz setzen"
  }
 }

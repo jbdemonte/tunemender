@@ -1747,6 +1747,11 @@
   "Auto": "オート",
   "Presets": "プリセット",
   "Spectrum": "スペクトラム",
-  "Waveform": "波形"
+  "Waveform": "波形",
+  "Show keyboard focus in Classic windows": "Classicウインドウにキーボードフォーカスを表示",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tabキーでキーボードを持つClassicウインドウのボタンとスライダーの間を移動します。スペースキーで押し、矢印キーでスライダーを動かします。",
+  "Titles in the system font": "タイトルをシステムフォントで表示",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "メインウインドウのタイトルは、スキンのフォントではなくMacのフォントで表示されます。スキンのフォントで表示できないタイトルは常にMacのフォントで表示されます。",
+  "Put the detached player back in place": "切り離したプレーヤーを元の位置に戻す"
  }
 }

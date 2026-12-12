@@ -247,7 +247,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The Window menu's command that leaves the main window out of sight and the detached player alone.
+/// The Window menu's commands of the detached player: the one that leaves the main window out of
+/// sight and the player alone, and the one that puts the player back in place.
 struct FlyingPlayerCommands: View {
     @ObservedObject var model: AppModel
     @ObservedObject var visual: Visual
@@ -257,6 +258,8 @@ struct FlyingPlayerCommands: View {
     var body: some View {
         Button(L("Hide the window of TuneMender")) { model.enterSolo() }
             .disabled(!visual.playerDetached || !model.canEnterSolo)
+        Button(L("Put the detached player back in place")) { visual.flyingPlayer?.resetLayout() }
+            .disabled(!visual.playerDetached)
     }
 }
 

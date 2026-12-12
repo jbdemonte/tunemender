@@ -1778,6 +1778,11 @@
   "Auto": "Auto",
   "Presets": "Esiasetukset",
   "Spectrum": "Spektri",
-  "Waveform": "Aaltomuoto"
+  "Waveform": "Aaltomuoto",
+  "Show keyboard focus in Classic windows": "Näytä näppäimistön kohdistus Classic-ikkunoissa",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab siirtyy painikkeiden ja liukusäädinten välillä Classic-ikkunassa, jolla on näppäimistö; välilyönti painaa, nuolet siirtävät liukusäädintä.",
+  "Titles in the system font": "Otsikot järjestelmän fontilla",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Pääikkunan otsikko kirjoitetaan Macin fontilla skinin fontin sijaan. Otsikot, joita skinin fontti ei osaa kirjoittaa, kirjoitetaan aina näin.",
+  "Put the detached player back in place": "Palauta irrotettu soitin paikalleen"
  }
 }

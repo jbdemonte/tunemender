@@ -1778,6 +1778,11 @@
   "Auto": "Auto",
   "Presets": "Forhåndsinnstillinger",
   "Spectrum": "Spektrum",
-  "Waveform": "Bølgeform"
+  "Waveform": "Bølgeform",
+  "Show keyboard focus in Classic windows": "Vis tastaturfokus i Classic-vinduer",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab flytter mellom knappene og glidebryterne i et Classic-vindu som har tastaturet; mellomrom trykker, piltastene flytter en glidebryter.",
+  "Titles in the system font": "Titler i systemskriften",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Tittelen i hovedvinduet skrives med Macens skrift i stedet for skinnets. Titler som skinnets skrift ikke kan skrive, skrives alltid slik.",
+  "Put the detached player back in place": "Sett den løsnede spilleren tilbake på plass"
  }
 }

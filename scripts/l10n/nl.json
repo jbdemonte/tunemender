@@ -1778,6 +1778,11 @@
   "Auto": "Auto",
   "Presets": "Voorinstellingen",
   "Spectrum": "Spectrum",
-  "Waveform": "Golfvorm"
+  "Waveform": "Golfvorm",
+  "Show keyboard focus in Classic windows": "Toetsenbordfocus tonen in Classic-vensters",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab springt tussen de knoppen en schuifregelaars van een Classic-venster dat het toetsenbord heeft; spatie drukt, de pijltjes verplaatsen een schuifregelaar.",
+  "Titles in the system font": "Titels in het systeemlettertype",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "De titel van het hoofdvenster wordt geschreven met het lettertype van de Mac in plaats van dat van de skin. Titels die het lettertype van de skin niet kan schrijven, worden altijd zo geschreven.",
+  "Put the detached player back in place": "Losgekoppelde speler weer op zijn plaats zetten"
  }
 }

@@ -1747,6 +1747,11 @@
   "Auto": "Tự động",
   "Presets": "Thiết lập sẵn",
   "Spectrum": "Phổ tần",
-  "Waveform": "Dạng sóng"
+  "Waveform": "Dạng sóng",
+  "Show keyboard focus in Classic windows": "Hiện tiêu điểm bàn phím trong cửa sổ Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab chuyển giữa các nút và thanh trượt của cửa sổ Classic đang giữ bàn phím; Dấu cách để nhấn, các phím mũi tên di chuyển thanh trượt.",
+  "Titles in the system font": "Tiêu đề bằng phông chữ hệ thống",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Tiêu đề của cửa sổ chính được viết bằng phông chữ của máy Mac thay vì phông chữ của giao diện bàn. Những tiêu đề mà phông chữ của giao diện bàn không viết được luôn được viết như vậy.",
+  "Put the detached player back in place": "Đặt lại trình phát đã tách về đúng chỗ"
  }
 }

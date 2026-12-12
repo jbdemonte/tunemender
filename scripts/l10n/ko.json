@@ -1747,6 +1747,11 @@
   "Auto": "자동",
   "Presets": "프리셋",
   "Spectrum": "스펙트럼",
-  "Waveform": "파형"
+  "Waveform": "파형",
+  "Show keyboard focus in Classic windows": "Classic 윈도우에 키보드 포커스 표시",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab 키는 키보드를 가진 Classic 윈도우의 버튼과 슬라이더 사이를 이동하고, 스페이스 바는 누르며, 화살표 키는 슬라이더를 움직입니다.",
+  "Titles in the system font": "시스템 글꼴로 제목 표시",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "메인 윈도우의 제목은 스킨의 글꼴 대신 Mac의 글꼴로 표시됩니다. 스킨의 글꼴로 쓸 수 없는 제목은 항상 Mac의 글꼴로 표시됩니다.",
+  "Put the detached player back in place": "분리된 플레이어를 제자리로 되돌리기"
  }
 }

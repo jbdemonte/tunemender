@@ -1778,6 +1778,11 @@
   "Auto": "Auto",
   "Presets": "Preajustes",
   "Spectrum": "Espectro",
-  "Waveform": "Onda"
+  "Waveform": "Onda",
+  "Show keyboard focus in Classic windows": "Mostrar el foco del teclado en las ventanas Classic",
+  "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab pasa de un botón o control deslizante al otro en una ventana Classic que tiene el teclado; Espacio pulsa y las flechas mueven un control deslizante.",
+  "Titles in the system font": "Títulos con la tipografía del sistema",
+  "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "El título de la ventana principal se escribe con la tipografía del Mac en lugar de la de la skin. Los títulos que la tipografía de la skin no puede escribir siempre se escriben así.",
+  "Put the detached player back in place": "Volver a colocar el reproductor separado"
  }
 }
