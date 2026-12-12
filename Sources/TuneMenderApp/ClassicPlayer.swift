@@ -100,6 +100,11 @@ protocol ClassicKeyboardFocus: AnyObject {
 /// skin, drawn as one picture at its scale (half steps from 0.5× to 4×). No SwiftUI inside: the picture is composed in
 /// Core, the mouse and the keyboard of the window are routed here, and every part is in the
 /// accessibility tree as an element of its own.
+///
+/// The skin and its composed density arrive at init and may change while the window is open
+/// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
+/// state does not. The drawing itself stays at density 1 for now; the HD pictures (recorded
+/// drawings, tiles, overlays) come in a later step of tasks/084.
 @MainActor
 final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
@@ -118,7 +123,10 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private unowned let player: Player
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
-    private let skin: ClassicSkin
+    /// The skin drawn, and the composed density it was asked for (tasks/084 A6): both may change
+    /// while the window is open, through `classicSkinChanged(to:density:)`.
+    private var skin: ClassicSkin
+    private var hdDensity: ClassicHDDensity
     /// The scale actually drawn: at least one screen pixel per skin pixel (see
     /// `FlyingPlayerController.classicDrawnScale()`), so 0.5× stays sharp on a Retina screen.
     private let scale: CGFloat
@@ -171,11 +179,12 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private var reportPanel: NSPanel?
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: CGFloat) {
+         skin: ClassicSkin, density: ClassicHDDensity, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
+        self.hdDensity = density
         self.scale = scale
         // Shaded, the reader is the 275 × 14 strip of its skin.
         let height = visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height
@@ -201,6 +210,21 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     deinit {
         clock?.cancel()
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, so
+    /// the next refresh composes with the new skin, and the region cache goes with it because the
+    /// mask comes from the skin. Everything the user is doing stays: the ticker's place, the press,
+    /// the drag, the held button, the focus, the visualiser's mode and analysis. The view itself is
+    /// not replaced. (Drawing at the new density comes with the HD step; today the density-1
+    /// path draws.)
+    func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        self.skin = skin
+        self.hdDensity = density
+        kept = nil
+        lastState = nil
+        region = nil
+        refresh()
     }
 
     // MARK: The view

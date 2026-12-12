@@ -12,6 +12,10 @@ import TuneMenderCore
 /// There is one equaliser: the ten sliders of the window drive the ten bands the player already
 /// has, through `player.setHeardEqualiser`, exactly as the native panel's do. No second setting and
 /// no change to the sound engine.
+///
+/// The skin and its composed density arrive at init and may change while the window is open
+/// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
+/// state does not. The drawing stays at density 1 for now; the HD pictures come in a later step.
 @MainActor
 final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
@@ -20,7 +24,10 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     private unowned let player: Player
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
-    private let skin: ClassicSkin
+    /// The skin drawn, and the composed density it was asked for (tasks/084 A6): both may change
+    /// while the window is open, through `classicSkinChanged(to:density:)`.
+    private var skin: ClassicSkin
+    private var hdDensity: ClassicHDDensity
     /// The scale actually drawn (see `FlyingPlayerController.classicDrawnScale()`): at least one
     /// screen pixel per skin pixel, in half steps from 0.5× to 4×.
     private let scale: CGFloat
@@ -53,11 +60,12 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     private var controlItems: [(control: ClassicEqualiserControl, element: ClassicAccessibilityItem)] = []
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: CGFloat) {
+         skin: ClassicSkin, density: ClassicHDDensity, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
+        self.hdDensity = density
         self.scale = scale
         let height = visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight
                                                    : ClassicEqualiserWindow.size.height
@@ -78,6 +86,20 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
 
     deinit {
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, so
+    /// the next refresh composes with the new skin, and the region cache goes with it because the
+    /// mask comes from the skin. Everything the user is doing stays: the press, the drag of a
+    /// slider or of the title bar, the focus. The view itself is not replaced. (Drawing at the new
+    /// density comes with the HD step; today the density-1 path draws.)
+    func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        self.skin = skin
+        self.hdDensity = density
+        lastState = nil
+        lastFocus = nil
+        region = nil
+        refresh()
     }
 
     /// The height of the window in skin pixels: 14 in the shaded form, else the whole window.

@@ -14,6 +14,63 @@ enum ClassicPlaylistDefaults {
     /// keeps a damaged preference from asking for a picture of absurd size.
     private static let maxSteps = 400
 
+    /// The composed area cap of tasks/084 B2: the playlist's composed width by height, in skin
+    /// pixels. At 400 steps each way the frame is 10 275 by 11 716, about 459 MiB composed at
+    /// density 1; the cap stops the resizing there and brings a saved size beyond it back down
+    /// when read. This is the one deliberate change for skins without HD. The three windows
+    /// follow the reader's screen (088), so the cap is about skin pixels, never about points.
+    static let maxComposedPixels = 16_777_216
+
+    /// A size clamped to the steps and then to the composed area cap: while the area is over, the
+    /// longer side gives up a step, so a size saved before the cap came back comes down towards
+    /// its shape instead of being thrown away. The arithmetic stays inside Int: at `maxSteps` the
+    /// product is 10 275 by 11 716, and the smallest size (275 by 116) is far under the cap, so
+    /// the loop ends.
+    static func capped(_ size: ClassicPlaylistSize) -> ClassicPlaylistSize {
+        var width = min(max(0, size.widthSteps), maxSteps)
+        var height = min(max(0, size.heightSteps), maxSteps)
+        while (275 + 25 * width) * (116 + 29 * height) > maxComposedPixels {
+            if 275 + 25 * width >= 116 + 29 * height {
+                width -= 1
+            } else {
+                height -= 1
+            }
+        }
+        return ClassicPlaylistSize(widthSteps: width, heightSteps: height)
+    }
+
+    /// Whether a size's composed area is within the cap.
+    static func fits(widthSteps: Int, heightSteps: Int) -> Bool {
+        (275 + 25 * widthSteps) * (116 + 29 * heightSteps) <= maxComposedPixels
+    }
+
+    /// The size a resize gives when it heads from `current` towards `wanted` (both clamped to the
+    /// steps): `wanted` when it is within the cap; else the width, then the height, move towards it
+    /// only while the area stays within the cap. The resize stops at the cap on the side that
+    /// would cross it and the other side keeps following the pointer: the frame never changes its
+    /// shape on its own, as `capped` may do for a size read from the preferences.
+    static func grown(from current: ClassicPlaylistSize,
+                      towards wanted: ClassicPlaylistSize) -> ClassicPlaylistSize {
+        let targetWidth = min(max(0, wanted.widthSteps), maxSteps)
+        let targetHeight = min(max(0, wanted.heightSteps), maxSteps)
+        if fits(widthSteps: targetWidth, heightSteps: targetHeight) {
+            return ClassicPlaylistSize(widthSteps: targetWidth, heightSteps: targetHeight)
+        }
+        let start = capped(current)
+        var width = start.widthSteps
+        let widthStep = targetWidth > width ? 1 : -1
+        while width != targetWidth,
+              fits(widthSteps: width + widthStep, heightSteps: start.heightSteps) {
+            width += widthStep
+        }
+        var height = start.heightSteps
+        let heightStep = targetHeight > height ? 1 : -1
+        while height != targetHeight, fits(widthSteps: width, heightSteps: height + heightStep) {
+            height += heightStep
+        }
+        return ClassicPlaylistSize(widthSteps: width, heightSteps: height)
+    }
+
     static var size: ClassicPlaylistSize {
         get {
             guard let text = UserDefaults.standard.string(forKey: sizeKey) else {
@@ -24,13 +81,13 @@ enum ClassicPlaylistDefaults {
                   let height = Int(String(parts[1])) else {
                 return ClassicPlaylistSize(widthSteps: 0, heightSteps: 0)
             }
-            return ClassicPlaylistSize(widthSteps: min(max(0, width), maxSteps),
-                                       heightSteps: min(max(0, height), maxSteps))
+            // A saved size beyond the composed area cap is reduced when read (tasks/084 B2).
+            return capped(ClassicPlaylistSize(widthSteps: width, heightSteps: height))
         }
         set {
-            let width = min(max(0, newValue.widthSteps), maxSteps)
-            let height = min(max(0, newValue.heightSteps), maxSteps)
-            UserDefaults.standard.set("\(width),\(height)", forKey: sizeKey)
+            // A resize stops at the cap: what is kept is the capped size (tasks/084 B2).
+            let size = capped(newValue)
+            UserDefaults.standard.set("\(size.widthSteps),\(size.heightSteps)", forKey: sizeKey)
         }
     }
 }
@@ -42,12 +99,19 @@ enum ClassicPlaylistDefaults {
 /// its PLEDIT colours. The frame is composed in Core and set as the view's layer contents; the
 /// rows are drawn over it by a sublayer with AppKit text. The mouse, the menus and the keyboard
 /// work as the native queue's.
+///
+/// The skin and its composed density arrive at init and may change while the window is open
+/// (`classicSkinChanged(to:density:)`, tasks/084 B1-B2): the composition caches go, the interaction
+/// state does not. The drawing stays at density 1 for now; the HD pictures come in a later step.
 @MainActor
 final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private unowned let player: Player
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
-    private let skin: ClassicSkin
+    /// The skin drawn, and the composed density it was asked for (tasks/084 A6): both may change
+    /// while the window is open, through `classicSkinChanged(to:density:)`.
+    private var skin: ClassicSkin
+    private var hdDensity: ClassicHDDensity
     /// The scale actually drawn (see `FlyingPlayerController.classicDrawnScale()`): at least one
     /// screen pixel per skin pixel, in half steps from 0.5× to 4×.
     private let scale: CGFloat
@@ -117,11 +181,12 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private var menuItemsOpening = -1
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
-         skin: ClassicSkin, scale: CGFloat) {
+         skin: ClassicSkin, density: ClassicHDDensity, scale: CGFloat) {
         self.player = player
         self.visual = visual
         self.controller = controller
         self.skin = skin
+        self.hdDensity = density
         self.scale = scale
         let size = ClassicPlaylistDefaults.size
         let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : size.height
@@ -155,6 +220,21 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     deinit {
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    /// A new skin, or new pictures of the same skin (tasks/084 B2): the composition caches go, the
+    /// frame state, the focus drawn, and the menu's picture, which is composed from the skin, so
+    /// the next refresh composes them again. Everything the user is doing stays: the scroll, the
+    /// open menu and its highlighted item, the drags, the press, the focus, the rows seen. The view
+    /// itself is not replaced, and the size is not touched. (Drawing at the new density comes with
+    /// the HD step; today the density-1 path draws.)
+    func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        self.skin = skin
+        self.hdDensity = density
+        lastState = nil
+        lastFocus = nil
+        lastMenuDraw = nil
+        refresh()
     }
 
     // MARK: The view
@@ -674,9 +754,13 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             scroll = ClassicPlaylistWindow.scrollValue(y: point.y, currentSize)
             refresh()
         case .resize(let start, let startSize):
-            // The corner grows the wanted size in skin pixels; the frame keeps only whole steps.
-            let size = ClassicPlaylistSize.nearest(width: startSize.width + (point.x - start.x),
-                                                   height: startSize.height + (point.y - start.y))
+            // The corner grows the wanted size in skin pixels; the frame keeps only whole steps,
+            // and the resizing stops at the composed area cap of tasks/084 B2, on the side that
+            // would cross it.
+            let size = ClassicPlaylistDefaults.grown(
+                from: ClassicPlaylistDefaults.size,
+                towards: ClassicPlaylistSize.nearest(width: startSize.width + (point.x - start.x),
+                                                     height: startSize.height + (point.y - start.y)))
             if size != ClassicPlaylistDefaults.size {
                 ClassicPlaylistDefaults.size = size
                 controller.playlistResized()
@@ -720,7 +804,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             pressed = nil
             refresh()
         case .resize:
-            break
+            // The resize is over: the density is asked again with the new area (tasks/084 B2).
+            controller.playlistResizeEnded()
         case .rows:
             if draggingRows, let destination = dropRow {
                 let selection = controller.keyboard.selection.ids
