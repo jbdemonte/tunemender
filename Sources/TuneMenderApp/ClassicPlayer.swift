@@ -111,6 +111,8 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private let scale: Int
 
     private var tickerStep = 0
+    /// Whether the clock runs at the visualiser's 30 Hz, or at the ticker's step only.
+    private var clockFast = false
     private var pressed: ClassicMainControl?
     private var dragging: (control: ClassicMainControl, value: Double)?
     /// The button held at `mouseDown`, so that it comes back while the pointer is over it again.
@@ -500,21 +502,36 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         let scrolls = ticker.count >= 31 && !systemFontWrites(ticker, shaded: visual.classicShaded)
         let moving = transport == .paused || scrolls
         let watching = player.isPlaying && visMode != .off
-        if moving || watching { startClock() } else { stopClock() }
+        // The visualiser needs its 30 frames a second; the blink and the ticker need only a step
+        // every 0.22 s, and then the clock wakes the app no more often than that.
+        if watching {
+            startClock(fast: true)
+        } else if moving {
+            startClock(fast: false)
+        } else {
+            stopClock()
+        }
     }
 
-    private func startClock() {
-        guard clock == nil else { return }
+    private func startClock(fast: Bool) {
+        if clock != nil, clockFast == fast { return }
+        stopClock()
+        clockFast = fast
         let now = Date()
         lastStep = now
         lastVis = now
         let timer = DispatchSource.makeTimerSource(queue: .main)
-        timer.schedule(deadline: .now() + Self.visTick, repeating: Self.visTick)
+        let every: DispatchTimeInterval = fast ? Self.visTick : .milliseconds(Int(Self.tickerEvery * 1000))
+        timer.schedule(deadline: .now() + every, repeating: every,
+                       leeway: fast ? .milliseconds(2) : .milliseconds(20))
         timer.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let now = Date()
-                let due = now.timeIntervalSince(self.lastStep) >= Self.tickerEvery
+                // The slow clock fires every 0.22 s give or take its leeway: a step a hair early
+                // still counts, or the ticker would move every other tick.
+                let slack = self.clockFast ? 0 : 0.03
+                let due = now.timeIntervalSince(self.lastStep) >= Self.tickerEvery - slack
                 if due {
                     self.lastStep = now
                     self.tickerStep += 1
