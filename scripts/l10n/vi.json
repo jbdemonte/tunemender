@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "trang %@ của nó không có trong giao diện",
   "missing from the skin": "bị thiếu trong giao diện",
   "two files have this name": "hai tệp có cùng tên",
-  "remarks not shown: %@": "ghi chú không hiển thị: %@"
+  "remarks not shown: %@": "ghi chú không hiển thị: %@",
+  "too large to prepare": "quá lớn để chuẩn bị"
  }
 }

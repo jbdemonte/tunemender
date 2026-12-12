@@ -1889,6 +1889,7 @@
   "its sheet %@ is not in the skin": "foaia sa %@ nu este în skin",
   "missing from the skin": "lipsește din skin",
   "two files have this name": "două fișiere au acest nume",
-  "remarks not shown: %@": "observații neafișate: %@"
+  "remarks not shown: %@": "observații neafișate: %@",
+  "too large to prepare": "prea mare pentru a fi pregătit"
  }
 }

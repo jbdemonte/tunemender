@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "dens ark %@ findes ikke i skinnet",
   "missing from the skin": "mangler i skinnet",
   "two files have this name": "to filer har dette navn",
-  "remarks not shown: %@": "bemærkninger, der ikke vises: %@"
+  "remarks not shown: %@": "bemærkninger, der ikke vises: %@",
+  "too large to prepare": "for stor til at blive klargjort"
  }
 }

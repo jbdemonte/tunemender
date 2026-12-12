@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "시트 %@이(가) 스킨에 없음",
   "missing from the skin": "스킨에 없음",
   "two files have this name": "같은 이름의 파일이 두 개 있음",
-  "remarks not shown: %@": "표시되지 않은 의견: %@개"
+  "remarks not shown: %@": "표시되지 않은 의견: %@개",
+  "too large to prepare": "너무 커서 준비할 수 없음"
  }
 }

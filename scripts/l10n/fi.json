@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "sen arkki %@ ei ole skinissä",
   "missing from the skin": "puuttuu skinistä",
   "two files have this name": "kahdella tiedostolla on tämä nimi",
-  "remarks not shown: %@": "näyttämättömiä huomautuksia: %@"
+  "remarks not shown: %@": "näyttämättömiä huomautuksia: %@",
+  "too large to prepare": "liian suuri valmisteltavaksi"
  }
 }

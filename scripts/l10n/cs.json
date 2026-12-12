@@ -1920,6 +1920,7 @@
   "its sheet %@ is not in the skin": "jeho list %@ není ve skinu",
   "missing from the skin": "chybí ve skinu",
   "two files have this name": "dva soubory mají tento název",
-  "remarks not shown: %@": "nezobrazené poznámky: %@"
+  "remarks not shown: %@": "nezobrazené poznámky: %@",
+  "too large to prepare": "příliš velký na přípravu"
  }
 }

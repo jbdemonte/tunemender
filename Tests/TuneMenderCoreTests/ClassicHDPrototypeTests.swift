@@ -232,8 +232,33 @@ final class ClassicHDPrototypeTests: XCTestCase {
         XCTAssertEqual(renderedSizes, sizes)
     }
 
-    /// A8's fourth part — "prepared at 4 every sheet uses 4 with TEXT and TITLEBAR differing from
-    /// their expanded BMPs" — needs A6 (`ClassicHDDensity`, `ClassicSkin.prepared`,
-    /// `ClassicHDPreparation`), which lands with stage 3. The test is written then, against the
-    /// API A6 defines; until it exists this part cannot even compile, so it is not here yet.
+    /// Prepared at 4, every sheet with a candidate uses its 4× picture, nothing fails, every HD sheet
+    /// is its sheet × 4, and TEXT and TITLEBAR differ from their expanded BMPs (the HD pictures
+    /// really are drawn into them).
+    func testPreparedAtFourEverySheetUsesFour() throws {
+        let skin = try parsedPrototype().withStandIns()
+        let hd = try XCTUnwrap(skin.hd)
+        let density = ClassicHDDensity(asked: 4, composed: 4, budgetLimited: false, playlistArea: 0)
+        let preparation = try skin.prepared(density: density)
+        XCTAssertEqual(preparation.skin.density, 4)
+        XCTAssertEqual(preparation.density, density)
+        XCTAssertEqual(preparation.choices.count, hd.candidates.count)
+        XCTAssertEqual(preparation.choices.count, 14)
+        var bytes = 0
+        for choice in preparation.choices {
+            XCTAssertEqual(choice.used?.density, 4, "\(choice.sheet.fileName)")
+            XCTAssertEqual(choice.failures, [], "\(choice.sheet.fileName)")
+            let sheet = try XCTUnwrap(skin.sheets[choice.sheet])
+            let picture = try XCTUnwrap(preparation.skin.hdSheets[choice.sheet])
+            XCTAssertEqual(picture.width, sheet.width * 4, "\(choice.sheet.fileName)")
+            XCTAssertEqual(picture.height, sheet.height * 4, "\(choice.sheet.fileName)")
+            bytes += picture.pixels.count
+        }
+        XCTAssertEqual(preparation.preparedBytes, bytes)
+        for sheet in [ClassicSheet.text, .titlebar] {
+            let bmp = try XCTUnwrap(skin.sheets[sheet])
+            let picture = try XCTUnwrap(preparation.skin.hdSheets[sheet])
+            XCTAssertNotEqual(picture, try ClassicHD.expand(bmp, by: 4), "\(sheet.fileName)")
+        }
+    }
 }

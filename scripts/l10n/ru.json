@@ -1920,6 +1920,7 @@
   "its sheet %@ is not in the skin": "его листа %@ нет в оформлении",
   "missing from the skin": "отсутствует в оформлении",
   "two files have this name": "два файла с таким именем",
-  "remarks not shown: %@": "непоказанные замечания: %@"
+  "remarks not shown: %@": "непоказанные замечания: %@",
+  "too large to prepare": "слишком большой для подготовки"
  }
 }

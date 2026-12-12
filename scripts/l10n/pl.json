@@ -1920,6 +1920,7 @@
   "its sheet %@ is not in the skin": "jego arkusza %@ nie ma w skinie",
   "missing from the skin": "brak w skinie",
   "two files have this name": "dwa pliki mają tę nazwę",
-  "remarks not shown: %@": "niepokazane uwagi: %@"
+  "remarks not shown: %@": "niepokazane uwagi: %@",
+  "too large to prepare": "za duży, by go przygotować"
  }
 }

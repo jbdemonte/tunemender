@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "a folha %@ dela não está na skin",
   "missing from the skin": "ausente da skin",
   "two files have this name": "dois arquivos têm este nome",
-  "remarks not shown: %@": "observações não exibidas: %@"
+  "remarks not shown: %@": "observações não exibidas: %@",
+  "too large to prepare": "grande demais para ser preparado"
  }
 }

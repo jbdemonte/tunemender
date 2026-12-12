@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "το φύλλο του %@ δεν είναι στο skin",
   "missing from the skin": "λείπει από το skin",
   "two files have this name": "δύο αρχεία έχουν αυτό το όνομα",
-  "remarks not shown: %@": "παρατηρήσεις που δεν εμφανίζονται: %@"
+  "remarks not shown: %@": "παρατηρήσεις που δεν εμφανίζονται: %@",
+  "too large to prepare": "πολύ μεγάλο για προετοιμασία"
  }
 }

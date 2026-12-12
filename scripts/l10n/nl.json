@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "het blad %@ ervan zit niet in de skin",
   "missing from the skin": "ontbreekt in de skin",
   "two files have this name": "twee bestanden hebben deze naam",
-  "remarks not shown: %@": "niet getoonde opmerkingen: %@"
+  "remarks not shown: %@": "niet getoonde opmerkingen: %@",
+  "too large to prepare": "te groot om voor te bereiden"
  }
 }

@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "其工作表 %@ 不在皮膚中",
   "missing from the skin": "皮膚中缺少",
   "two files have this name": "有兩個檔案同名",
-  "remarks not shown: %@": "未顯示的備註：%@ 則"
+  "remarks not shown: %@": "未顯示的備註：%@ 則",
+  "too large to prepare": "太大，無法準備"
  }
 }

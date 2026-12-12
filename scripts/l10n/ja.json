@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "シート %@ がスキンにありません",
   "missing from the skin": "スキンにありません",
   "two files have this name": "同じ名前のファイルが2つあります",
-  "remarks not shown: %@": "表示されていない指摘：%@ 件"
+  "remarks not shown: %@": "表示されていない指摘：%@ 件",
+  "too large to prepare": "大きすぎて準備できません"
  }
 }

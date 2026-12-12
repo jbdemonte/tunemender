@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "arket %@ finnes ikke i skinnet",
   "missing from the skin": "mangler i skinnet",
   "two files have this name": "to filer har dette navnet",
-  "remarks not shown: %@": "merknader som ikke vises: %@"
+  "remarks not shown: %@": "merknader som ikke vises: %@",
+  "too large to prepare": "for stor til å klargjøres"
  }
 }

@@ -1858,6 +1858,7 @@
   "its sheet %@ is not in the skin": "sa feuille %@ n’est pas dans l’habillage",
   "missing from the skin": "absente de l’habillage",
   "two files have this name": "deux fichiers portent ce nom",
-  "remarks not shown: %@": "remarques non affichées : %@"
+  "remarks not shown: %@": "remarques non affichées : %@",
+  "too large to prepare": "trop volumineux pour être préparé"
  }
 }

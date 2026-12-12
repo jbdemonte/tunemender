@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "lembar %@ miliknya tidak ada di skin",
   "missing from the skin": "tidak ada di skin",
   "two files have this name": "dua berkas memiliki nama ini",
-  "remarks not shown: %@": "catatan yang tidak ditampilkan: %@"
+  "remarks not shown: %@": "catatan yang tidak ditampilkan: %@",
+  "too large to prepare": "terlalu besar untuk disiapkan"
  }
 }

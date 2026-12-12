@@ -1827,6 +1827,7 @@
   "its sheet %@ is not in the skin": "ชีต %@ ของมันไม่อยู่ในสกิน",
   "missing from the skin": "ขาดหายไปจากสกิน",
   "two files have this name": "มีไฟล์สองไฟล์ที่ชื่อนี้",
-  "remarks not shown: %@": "หมายเหตุที่ไม่ได้แสดง: %@"
+  "remarks not shown: %@": "หมายเหตุที่ไม่ได้แสดง: %@",
+  "too large to prepare": "ใหญ่เกินกว่าจะเตรียมได้"
  }
 }
