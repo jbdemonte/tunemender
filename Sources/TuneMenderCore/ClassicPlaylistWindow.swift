@@ -67,6 +67,12 @@ public struct ClassicPlaylistState: Equatable, Sendable {
     public var shaded = false
     public var scroll: Double = 0                     // 0…1, the scroll bar handle
     public var pressed: ClassicPlaylistControl? = nil
+    /// The title the shaded form's strip shows, folded before it is drawn ("N. title", filled in
+    /// by the app); "" draws nothing.
+    public var stripTitle = ""
+    /// The time the shaded form's strip shows, right-aligned, folded before it is drawn ("m:ss",
+    /// filled in by the app); "" draws nothing.
+    public var stripTime = ""
     public init() {}
 }
 
@@ -327,7 +333,8 @@ public enum ClassicPlaylistWindow {
         }
     }
 
-    /// The shaded form: the three background pieces, the buttons, the resize button.
+    /// The shaded form: the three background pieces, the strip's text, the buttons, the resize
+    /// button.
     private static func composeShade(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
                                      in canvas: inout Canvas) {
         let width = canvas.width
@@ -338,6 +345,10 @@ public enum ClassicPlaylistWindow {
                                  : "PLAYLIST_SHADE_BACKGROUND_RIGHT",
              at: ClassicRect(x: width - 50, y: 0, width: 50, height: shadeHeight), in: &canvas)
         tile(skin, "PLAYLIST_SHADE_BACKGROUND", from: 25, to: width - 50, at: 0, in: &canvas)
+        // The strip's text: the title at the left, the time right-aligned, after the tiles and
+        // before the buttons. Empty strings draw nothing.
+        drawStripTitle(skin, state, in: &canvas)
+        drawStripTime(skin, state, in: &canvas)
         // The buttons: close, the restore button (the `_SELECTED` sprite while pressed), the resize
         // button.
         if state.pressed == .close {
@@ -346,6 +357,62 @@ public enum ClassicPlaylistWindow {
         if state.pressed == .shade {
             draw(skin, "PLAYLIST_EXPAND_SELECTED", at: shadeButton(width), in: &canvas)
         }
+    }
+
+    // MARK: The strip's text (private)
+
+    /// The strip's title: at x = 5, y = 4, at most (205 + 25 × widthSteps) / 5 characters — the
+    /// reference's MIN_NAME_WIDTH (205), its WINDOW_RESIZE_SEGMENT_WIDTH (25) per width step and
+    /// its CHARACTER_WIDTH (5). A longer title is cut to that count minus one and followed by
+    /// "…". The text is folded first, as the main window's ticker is; "" draws nothing.
+    private static func drawStripTitle(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
+                                       in canvas: inout Canvas) {
+        let folded = ClassicGlyphs.fold(state.stripTitle)
+        guard !folded.isEmpty else { return }
+        let limit = (205 + 25 * state.size.widthSteps) / ClassicGlyphs.width
+        let characters: [Character]
+        if folded.count > limit {
+            characters = Array(folded.prefix(limit - 1)) + ["…"]
+        } else {
+            characters = Array(folded)
+        }
+        drawStrip(skin, characters, firstX: 5, in: &canvas)
+    }
+
+    /// The strip's time: right-aligned so its last glyph ends at x = width − 30 (the reference's
+    /// `right: 30px`), at y = 4. Folded first, as the title is; "" draws nothing.
+    private static func drawStripTime(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
+                                      in canvas: inout Canvas) {
+        let folded = ClassicGlyphs.fold(state.stripTime)
+        guard !folded.isEmpty else { return }
+        let characters = Array(folded)
+        let firstX = canvas.width - 30 - ClassicGlyphs.width * characters.count
+        drawStrip(skin, characters, firstX: firstX, in: &canvas)
+    }
+
+    /// The characters drawn left to right from `firstX` at y = 4, each in its 5 × 6 cell of
+    /// TEXT.BMP; a character without a glyph draws the space glyph, as everywhere else. A glyph
+    /// clipped by the canvas is drawn clipped; a missing TEXT sheet draws nothing.
+    private static func drawStrip(_ skin: ClassicSkin, _ characters: [Character], firstX: Int,
+                                  in canvas: inout Canvas) {
+        guard let sheet = skin.sheets[.text] else { return }
+        for (index, character) in characters.enumerated() {
+            let source = ClassicGlyphs.source(for: character) ?? ClassicGlyphs.source(for: " ")
+            guard let source else { continue }
+            drawGlyph(sheet, source,
+                      destinationX: firstX + ClassicGlyphs.width * index, destinationY: 4,
+                      in: &canvas)
+        }
+    }
+
+    /// One glyph cell of the TEXT sheet copied into the canvas; the sheet is expected to hold the
+    /// cell (the callers pass cells of the glyph table).
+    private static func drawGlyph(_ sheet: ClassicBitmap, _ source: ClassicRect,
+                                  destinationX: Int, destinationY: Int, in canvas: inout Canvas) {
+        guard let patch = sheet.cropped(source) else { return }
+        blit(patch, into: &canvas,
+             source: ClassicRect(x: 0, y: 0, width: patch.width, height: patch.height),
+             destinationX: destinationX, destinationY: destinationY)
     }
 
     // MARK: Drawing helpers (private)

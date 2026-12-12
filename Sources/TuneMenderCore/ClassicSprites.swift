@@ -343,4 +343,111 @@ public enum ClassicGlyphs {
         guard let (row, column) = cell(for: character) else { return nil }
         return ClassicRect(x: column * width, y: row * height, width: width, height: height)
     }
+
+    // MARK: Folded text
+
+    /// The six characters `fold` keeps as they are: they have glyphs of their own (row 2 of the
+    /// table), so their accents must not be dropped.
+    private static let keptCharacters: Set<Character> = ["Å", "Ö", "Ä", "å", "ö", "ä"]
+
+    /// The characters `fold` replaces outright, after per-character accent folding: the ligatures
+    /// and strokes the table has no key for, and the curly quotes and the dashes. "…" is not here
+    /// — it keeps its glyph — and the spaces are caught before this table, by the tab check and
+    /// by the Unicode category.
+    private static let replacements: [Character: String] = [
+        "\u{00DF}": "ss", "\u{00C6}": "AE", "\u{00E6}": "AE", "\u{0152}": "OE", "\u{0153}": "OE",
+        "\u{00D8}": "O", "\u{00F8}": "O", "\u{0141}": "L", "\u{0142}": "L",
+        // ‘ ’ ‚ ′ and “ ” „ ″, written as escapes so that no editor straightens them.
+        "\u{2018}": "'", "\u{2019}": "'", "\u{201A}": "'", "\u{2032}": "'",
+        "\u{201C}": "\"", "\u{201D}": "\"", "\u{201E}": "\"", "\u{2033}": "\"",
+        // – — ‒ −
+        "\u{2013}": "-", "\u{2014}": "-", "\u{2012}": "-", "\u{2212}": "-",
+    ]
+
+    /// The text as TEXT.BMP can show it: every character folded to a glyph the sheet holds, or
+    /// dropped to the closest character that has one. The six characters with glyphs of their own
+    /// (Å, Ö, Ä and their lower-case forms) are kept; each other character is folded with
+    /// `[.diacriticInsensitive, .widthInsensitive]` ("é" → "e", "Ｂ" → "B"), then looked up in the
+    /// replacement table ("ß" → "ss", curly quotes and dashes → their plain forms, every space —
+    /// tab, non-breaking, the Unicode spaces — → " "). "…" is kept. The character count is kept
+    /// where possible: only the replacements that grow (ß, Æ, Œ) add one.
+    public static func fold(_ text: String) -> String {
+        var folded = String()
+        for character in text {
+            folded += foldedCharacter(character)
+        }
+        return folded
+    }
+
+    /// One character of `fold`: the kept set first, then the tab, the non-breaking space and the
+    /// other Unicode spaces, then the replacement table, then the accent folding itself.
+    private static func foldedCharacter(_ character: Character) -> String {
+        if keptCharacters.contains(character) { return String(character) }
+        if character == "\t" { return " " }
+        // The spaces: the tab and the non-breaking space above, and every character of the
+        // Unicode category .space — the ogham space mark, the various-width spaces, the narrow
+        // no-break space, the mathematical and ideographic spaces. The other control characters
+        // are not spaces and stay as they are; a character without a glyph draws a space anyway.
+        if character.unicodeScalars.count == 1,
+           character.unicodeScalars.first?.properties.generalCategory == .spaceSeparator {
+            return " "
+        }
+        if let replacement = replacements[character] { return replacement }
+        let folded = String(character).folding(options: [.diacriticInsensitive, .widthInsensitive],
+                                               locale: nil)
+        return folded.isEmpty ? String(character) : folded
+    }
+
+    /// Whether every character of `fold(text)` has a glyph, so the sheet can show the text as it
+    /// is. The empty text is covered.
+    public static func covers(_ text: String) -> Bool {
+        for character in fold(text) where cell(for: character) == nil {
+            return false
+        }
+        return true
+    }
+
+    // MARK: Colours
+
+    /// The two colours TEXT.BMP is drawn in: `paper`, the background, read as the top-left pixel
+    /// of the cell of " " (row 0, column 30); `ink`, the most frequent colour of the pixels of
+    /// the cells of "a"…"z" that is not the paper (a tie goes to the colour met first, row by
+    /// row). Nil when the skin has no TEXT.BMP, when the sheet is too short for those cells
+    /// (155 × 6 pixels at least), or when every pixel of "a"…"z" is the paper.
+    public static func colours(_ skin: ClassicSkin) -> (ink: ClassicColor, paper: ClassicColor)? {
+        guard let sheet = skin.sheets[.text],
+              sheet.width >= 155, sheet.height >= 6 else { return nil }
+        let paperStart = 4 * (0 * sheet.width + 150)
+        let paper = ClassicColor(red: sheet.pixels[paperStart], green: sheet.pixels[paperStart + 1],
+                                 blue: sheet.pixels[paperStart + 2])
+        // ClassicColor is Equatable but not Hashable, so the colours are counted under their
+        // packed RGB: red × 65536 + green × 256 + blue.
+        let paperKey = Int(paper.red) << 16 | Int(paper.green) << 8 | Int(paper.blue)
+        // The cells of "a"…"z": row 0, columns 0…25, x 0…129, row by row. The colours counted,
+        // in the order they are met; a colour already counted only gets its count raised.
+        var counted = [Int: Int]()
+        var order = [(key: Int, colour: ClassicColor)]()
+        for y in 0 ..< 6 {
+            for x in 0 ..< 130 {
+                let at = 4 * (y * sheet.width + x)
+                let colour = ClassicColor(red: sheet.pixels[at], green: sheet.pixels[at + 1],
+                                          blue: sheet.pixels[at + 2])
+                let key = Int(colour.red) << 16 | Int(colour.green) << 8 | Int(colour.blue)
+                guard key != paperKey else { continue }
+                if let count = counted[key] {
+                    counted[key] = count + 1
+                } else {
+                    counted[key] = 1
+                    order.append((key: key, colour: colour))
+                }
+            }
+        }
+        // The most frequent non-paper colour; `max(by:)` keeps the first of equally maximum
+        // elements, and `order` is in the order the colours were met, row by row.
+        guard let ink = order.max(by: { (counted[$0.key] ?? 0) < (counted[$1.key] ?? 0) })?.colour
+        else {
+            return nil
+        }
+        return (ink: ink, paper: paper)
+    }
 }

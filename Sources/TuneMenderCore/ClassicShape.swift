@@ -147,9 +147,12 @@ public enum ClassicMainShade {
         // the blink off: five spaces.
         let characters = miniTimeCharacters(state)
         for (index, cellX) in miniTimeCells.enumerated() {
-            // The character's glyph, the space glyph as the fallback, as in the main window's
-            // ticker: a character without a glyph still draws a space.
-            let source = ClassicGlyphs.source(for: characters[index]) ?? ClassicGlyphs.source(for: " ")
+            // The character folded first, as the main window's ticker does, then its glyph, the
+            // space glyph as the fallback: a character without a glyph still draws a space.
+            // (The mini time is digits, spaces and a minus, so the fold is the identity here.)
+            let folded = ClassicGlyphs.fold(String(characters[index]))
+            let character = folded.first ?? characters[index]
+            let source = ClassicGlyphs.source(for: character) ?? ClassicGlyphs.source(for: " ")
             guard let source else { continue }               // no glyph at all: nothing to draw
             drawGlyph(skin, source,
                       at: ClassicRect(x: cellX, y: 4, width: ClassicGlyphs.width,

@@ -929,4 +929,123 @@ final class ClassicPlaylistWindowTests: XCTestCase {
         let other = ClassicPlaylistWindow.compose(skin, playlistState { $0.size = state.size })
         XCTAssertNotEqual(first.pixels, other.pixels)
     }
+
+    // MARK: The strip's text (task 080)
+
+    func testComposeStripTitleAndTime() throws {
+        let skin = try positionalSkin()
+        // Shaded, the strings empty: the picture is the strip alone.
+        let bare = ClassicPlaylistWindow.compose(skin, playlistState { $0.shaded = true })
+        let withText = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = "ab"
+            $0.stripTime = "3:05"
+        })
+        // "ab" at x = 5, y = 4: "a" is the cell (0,0) of TEXT, so (5,4) reads source (0,0); the
+        // cell runs to (9,9), so (9,9) reads source (4,5). "b" is the cell (0,1) at x 10: (10,4)
+        // reads source (5,0). The blue 54 is the TEXT sheet's.
+        XCTAssertEqual(try pixel(withText, 5, 4), [0, 0, 54, 255])
+        XCTAssertEqual(try pixel(withText, 9, 9), [4, 5, 54, 255])
+        XCTAssertEqual(try pixel(withText, 10, 4), [5, 0, 54, 255])
+        // "3:05" right-aligned: its last glyph ends at x = 275 − 30 = 245, four glyphs of 5 start
+        // at 225. "3" is the cell (1,3) → source (15,6); ":" (1,12) → (60,6); "0" (1,0) → (0,6);
+        // "5" (1,5) → (25,6), its cell runs to (244,9), so (244,9) reads source (29,11).
+        XCTAssertEqual(try pixel(withText, 225, 4), [15, 6, 54, 255])
+        XCTAssertEqual(try pixel(withText, 230, 4), [60, 6, 54, 255])
+        XCTAssertEqual(try pixel(withText, 235, 4), [0, 6, 54, 255])
+        XCTAssertEqual(try pixel(withText, 240, 4), [25, 6, 54, 255])
+        XCTAssertEqual(try pixel(withText, 244, 9), [29, 11, 54, 255])
+        // The pixel just right of the last glyph is the strip's right piece, not a glyph: focused,
+        // PLAYLIST_SHADE_BACKGROUND_RIGHT_SELECTED (99,42) at x 225, so (245,4) reads source
+        // (119,46). And (4,4), left of the title, keeps the left piece: (72,42) at x 0 → (76,46).
+        XCTAssertEqual(try pixel(withText, 245, 4), [119, 46, 47, 255])
+        XCTAssertEqual(try pixel(withText, 4, 4), [76, 46, 47, 255])
+        // The text is over the strip's tiles and under the buttons: with the close pressed,
+        // (265,4) is the button, not the time (the time ends at 245 anyway).
+        let pressed = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = "ab"
+            $0.stripTime = "3:05"
+            $0.pressed = .close
+        })
+        XCTAssertEqual(try pixel(pressed, 265, 4), [53, 43, 47, 255])
+        // The strings empty draw nothing: the same pixels as the bare strip.
+        let empty = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = ""
+            $0.stripTime = ""
+        })
+        XCTAssertEqual(empty.pixels, bare.pixels)
+        // And the full form ignores both strings: the same pixels as the full form without them.
+        let fullBare = ClassicPlaylistWindow.compose(skin, playlistState())
+        let fullText = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.stripTitle = "ab"
+            $0.stripTime = "3:05"
+        })
+        XCTAssertEqual(fullText.pixels, fullBare.pixels)
+    }
+
+    func testComposeStripTitleCut() throws {
+        let skin = try positionalSkin()
+        // Zero steps: the limit is (205 + 0) / 5 = 41 characters.
+        // Exactly 41: not cut, the last "a" is at index 40, x 205…209, reading source (0,0).
+        let exact = String(repeating: "a", count: 41)
+        let atLimit = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = exact
+        })
+        XCTAssertEqual(try pixel(atLimit, 205, 4), [0, 0, 54, 255])
+        // 42: cut to 40 "a"s plus "…" — 41 cells, as the reference's slice(0, limit − 1) + "…",
+        // the ellipsis at index 40, x 205…209. "…" is the cell (1,10) → source (50,6), so (205,4)
+        // reads it and (209,9) its last pixel (54,11).
+        let over = String(repeating: "a", count: 42)
+        let cut = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = over
+        })
+        XCTAssertEqual(try pixel(cut, 205, 4), [50, 6, 54, 255])
+        XCTAssertEqual(try pixel(cut, 209, 9), [54, 11, 54, 255])
+        // The 40th cell is an "a": (200,4) reads source (0,0).
+        XCTAssertEqual(try pixel(cut, 200, 4), [0, 0, 54, 255])
+        // 45: still cut to 41 cells, the ellipsis at the same place.
+        let longer = String(repeating: "a", count: 45)
+        let cutLonger = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.stripTitle = longer
+        })
+        XCTAssertEqual(cutLonger.pixels, cut.pixels)
+    }
+
+    func testComposeStripTitleWidthSteps() throws {
+        let skin = try positionalSkin()
+        // Two steps: 325 wide, the limit is (205 + 50) / 5 = 51 characters.
+        let exact = String(repeating: "a", count: 51)
+        let atLimit = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.size = ClassicPlaylistSize(widthSteps: 2, heightSteps: 0)
+            $0.stripTitle = exact
+        })
+        XCTAssertEqual(atLimit.width, 325)
+        // The last "a" is at index 50, x 255…259, reading source (0,0).
+        XCTAssertEqual(try pixel(atLimit, 255, 4), [0, 0, 54, 255])
+        // 52: cut to 50 "a"s plus "…" at index 50, x 255…259, source (50,6).
+        let over = String(repeating: "a", count: 52)
+        let cut = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.size = ClassicPlaylistSize(widthSteps: 2, heightSteps: 0)
+            $0.stripTitle = over
+        })
+        XCTAssertEqual(try pixel(cut, 255, 4), [50, 6, 54, 255])
+        // The time of the wide strip: its last glyph ends at 325 − 30 = 295, so "3:05" starts at
+        // 275: (275,4) reads the "3" cell (1,3) → source (15,6), (294,9) the "5" cell's last
+        // pixel → source (29,11), and (295,4) is the right piece (99,42) at x 275 → (119,46).
+        let timed = ClassicPlaylistWindow.compose(skin, playlistState {
+            $0.shaded = true
+            $0.size = ClassicPlaylistSize(widthSteps: 2, heightSteps: 0)
+            $0.stripTime = "3:05"
+        })
+        XCTAssertEqual(try pixel(timed, 275, 4), [15, 6, 54, 255])
+        XCTAssertEqual(try pixel(timed, 294, 9), [29, 11, 54, 255])
+        XCTAssertEqual(try pixel(timed, 295, 4), [119, 46, 47, 255])
+    }
 }

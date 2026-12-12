@@ -243,11 +243,13 @@ public enum ClassicMainWindow {
         return [total / 600, (total / 60) % 10, (total % 60) / 10, total % 10]
     }
 
-    /// The text shown in the ticker for this step: 31 characters. Text shorter than 31 characters
-    /// is padded with spaces and never moves; longer text loops as text + "  ***  " + text, one
-    /// character per step.
+    /// The text shown in the ticker for this step: 31 characters. The input is folded first
+    /// (`ClassicGlyphs.fold`), and the scroll arithmetic runs on the folded text: "É" takes the
+    /// place of "e" in the window and in the loop. Text shorter than 31 characters is padded with
+    /// spaces and never moves; longer text loops as text + "  ***  " + text, one character per
+    /// step.
     public static func tickerWindow(_ text: String, step: Int) -> [Character] {
-        let characters = Array(text)
+        let characters = Array(ClassicGlyphs.fold(text))
         guard characters.count > 31 else {
             var window = characters
             while window.count < 31 { window.append(" ") }
