@@ -63,8 +63,8 @@ extension ClassicHDDensity {
     public static let playlistPixelCap = 4_194_304
 
     /// Part 3: the main window and the equaliser, 275 × 116 each, and the playlist when it is drawn
-    /// at `c`, each about three copies (renderer buffer, tile images, layer backing):
-    /// `3 × 4 × c² × area`.
+    /// at `c`, each about three copies (renderer buffer, the surface each layer shows and its
+    /// spare): `3 × 4 × c² × area`.
     ///
     /// The playlist term is weighed with a division and never with a multiplication:
     /// `playlistArea × c²` overflows for the areas a large playlist reaches, while

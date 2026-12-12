@@ -308,7 +308,8 @@ enum DebugScript {
                 // the budget, the switch, the prepared bytes, and every sheet's choice with its
                 // failures.
                 let state = player.visual.classicHDState
-                print("DO classic.density asked=\(state.wanted.asked) wanted=\(state.wanted.composed) shown=\(state.shown) budget=\(state.wanted.budgetLimited ? 1 : 0) hd=\(player.visual.classicHD ? "on" : "off") prepared=\(state.preparedBytes)")
+                let playlistHD = (player.visual.flyingPlayer?.queue.contentView as? ClassicPlaylistView)?.frameInHD
+                print("DO classic.density asked=\(state.wanted.asked) wanted=\(state.wanted.composed) shown=\(state.shown) budget=\(state.wanted.budgetLimited ? 1 : 0) hd=\(player.visual.classicHD ? "on" : "off") prepared=\(state.preparedBytes) playlist=\(playlistHD.map { $0 ? "c" : "1" } ?? "-")")
                 for choice in state.choices {
                     let name = choice.sheet.fileName
                     if let used = choice.used {

@@ -183,7 +183,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private var hadHDContents = false
     /// Whether the frame was drawn in HD at the last refresh: the menu follows the same choice
     /// (B2: frame, focus and menu fall back to density 1 together over the pixel cap).
-    private var frameInHD = false
+    private(set) var frameInHD = false
 
     /// The filters of the frame's layer and of the menu's for what the frame shows (B2): drawn in
     /// HD, the tiles' minification filter; at density 1 or over the pixel cap, the picture is the
