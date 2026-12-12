@@ -726,6 +726,48 @@ final class ClassicHDSourceTests: XCTestCase {
         XCTAssertTrue(archive.names.contains("MAIN.BMP"))
     }
 
+    /// The same archive with the UTF-8 flag (bit 11) set on every entry, local and central.
+    private func utf8Flagged(_ data: Data) -> Data {
+        var bytes = [UInt8](data)
+        func le16(_ at: Int) -> Int { Int(bytes[at]) | Int(bytes[at + 1]) << 8 }
+        func le32(_ at: Int) -> Int { le16(at) | le16(at + 2) << 16 }
+        var at = 0
+        while le32(at) == 0x0403_4B50 {
+            bytes[at + 7] |= 0x08
+            at += 30 + le16(at + 26) + le16(at + 28) + le32(at + 18)
+        }
+        while le32(at) == 0x0201_4B50 {
+            bytes[at + 9] |= 0x08
+            at += 46 + le16(at + 28) + le16(at + 30) + le16(at + 32)
+        }
+        return Data(bytes)
+    }
+
+    func testCanonicallyEquivalentFoldersAreOneFolder() throws {
+        // "café" written with "é" as one character, and with "e" and its accent: Swift compares
+        // them as equal, and so must the HD rule. The HD file of the second spelling is an HD file
+        // of the first's root: it never replaces the skin's MAIN.BMP, and its path finds it.
+        let composed = "caf\u{00E9}"
+        let decomposed = "cafe\u{0301}"
+        let hd = Data("hd".utf8)
+        let files: [(name: String, data: Data)] = [
+            (name: composed + "/TUNEMENDER-HD.JSON", data: manifestBytes),
+            (name: composed + "/MAIN.BMP", data: sheet(.main)),
+            (name: decomposed + "/hd/MAIN.BMP", data: hd),
+        ]
+        let archive = try read(utf8Flagged(ClassicSkinWriter.zip(files)))
+        XCTAssertEqual(archive.hdManifestPaths, [composed + "/TUNEMENDER-HD.JSON"])
+        XCTAssertEqual(try archive.data(for: "MAIN.BMP"), sheet(.main))
+        XCTAssertEqual(try archive.data(atPath: composed + "/hd/main.bmp"), hd)
+        XCTAssertEqual(try archive.data(atPath: decomposed + "/HD/MAIN.BMP"), hd)
+        let roots = ClassicSkinPath.HDRoots(manifests: [decomposed + "/TUNEMENDER-HD.JSON"])
+        XCTAssertTrue(roots.contains(key: ClassicSkinPath.key(composed + "/hd/x.png")))
+
+        let memory = ClassicMemorySource(files: Dictionary(uniqueKeysWithValues: files.map { ($0.name, $0.data) }))
+        XCTAssertEqual(try memory.data(for: "MAIN.BMP"), sheet(.main))
+        XCTAssertEqual(try memory.data(atPath: composed + "/hd/main.bmp"), hd)
+    }
+
     func testABaseFileNamedMacOSXStaysAClassicFile() throws {
         // `__MACOSX` is left out only when looking for a wrapping folder: a regular file of that
         // name is listed as it always was.

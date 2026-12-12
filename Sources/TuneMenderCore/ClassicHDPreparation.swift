@@ -135,9 +135,14 @@ extension ClassicSkin {
         // Both of the screen's numbers must be finite and positive for `t` to mean anything, and a
         // playlist has no negative area. An input that is not usable answers composed 1, with no
         // ask and no playlist area to carry.
+        // `max(scale, 1 / backing) × backing` is `max(scale × backing, 1)` for a positive backing:
+        // no reciprocal, so a tiny backing cannot make it infinite. A product that overflows is no
+        // more usable than an infinite input.
+        let product = scale * backing
         let screenUsable = scale.isFinite && backing.isFinite && scale > 0 && backing > 0
+            && product.isFinite
         let usable = screenUsable && playlistArea >= 0
-        let t = usable ? max(scale, 1 / backing) * backing : 1
+        let t = usable ? max(product, 1) : 1
         let area = usable ? playlistArea : 0
         guard enabled, let pictures = hd, usable else {
             // Disabled or no HD picture: composed 1. The ask is still what the screen said; an
@@ -152,7 +157,8 @@ extension ClassicSkin {
         } else {
             // The epsilon keeps a screen that asks exactly 3 from being rounded up by a binary
             // double that landed a hair above 3.
-            let asked = Int(ceil(t - 0.000_001))
+            // Capped at 8 as a Double first: a huge but finite t never reaches the Int conversion.
+            let asked = Int(min(ceil(t - 0.000_001), 8))
             if asked <= 1 {
                 c = 1
             } else {
@@ -214,15 +220,13 @@ public enum ClassicHD {
     public static func resample(_ source: ClassicBitmap, from r: Int, to c: Int,
                                 crop: ClassicRect,
                                 isCancelled: () -> Bool = { false }) throws -> ClassicBitmap {
-        precondition(r > 0 && c > 0, "densities must be positive")
-        // The crop in skin pixels, clamped to the picture's whole skin pixels (a side that is not a
-        // multiple of r holds no whole skin pixel there and is left out).
-        let columns = source.width / r
-        let rows = source.height / r
-        let x0 = min(max(crop.x, 0), columns)
-        let y0 = min(max(crop.y, 0), rows)
-        let x1 = min(max(crop.width, 0), columns - x0) + x0
-        let y1 = min(max(crop.height, 0), rows - y0) + y0
+        precondition((1 ... 8).contains(r) && (1 ... 8).contains(c), "densities are 1 to 8")
+        if isCancelled() { throw CancellationError() }
+        // The crop in skin pixels, intersected with the picture's whole skin pixels (a side that is
+        // not a multiple of r holds no whole skin pixel there and is left out). Its far edge is
+        // computed from its own origin, without overflow whatever the rectangle.
+        let (x0, x1) = span(crop.x, crop.width, within: source.width / r)
+        let (y0, y1) = span(crop.y, crop.height, within: source.height / r)
         let cropWidth = x1 - x0
         let cropHeight = y1 - y0
         guard cropWidth > 0, cropHeight > 0 else { throw ClassicHDPictureError.emptyCrop }
@@ -311,11 +315,23 @@ public enum ClassicHD {
         return ClassicBitmap(width: outWidth, height: outHeight, pixels: pixels)
     }
 
+    /// The part of `[origin, origin + length)` inside `[0, limit)`, as its two ends (equal when
+    /// nothing is inside). No sum can overflow: the far end saturates.
+    private static func span(_ origin: Int, _ length: Int, within limit: Int) -> (Int, Int) {
+        guard length > 0 else { return (0, 0) }
+        let (end, overflow) = origin.addingReportingOverflow(length)
+        let far = overflow ? (origin > 0 ? Int.max : Int.min) : end
+        let low = min(max(origin, 0), limit)
+        let high = min(max(far, 0), limit)
+        return high > low ? (low, high) : (0, 0)
+    }
+
     /// Nearest expansion: every pixel of `base` a c × c square. Each output row is built once, then
     /// copied to the c - 1 rows that share it; `isCancelled` is asked every 64 output rows.
     public static func expand(_ base: ClassicBitmap, by c: Int,
                               isCancelled: () -> Bool = { false }) throws -> ClassicBitmap {
-        precondition(c > 0, "the density must be positive")
+        precondition((1 ... 8).contains(c), "densities are 1 to 8")
+        if isCancelled() { throw CancellationError() }
         guard base.width > 0, base.height > 0 else { throw ClassicHDPictureError.emptyCrop }
         let outWidth = base.width * c
         let outHeight = base.height * c
@@ -325,7 +341,11 @@ public enum ClassicHD {
             try pixels.withUnsafeMutableBufferPointer { to in
                 let out = UnsafeMutableRawPointer(to.baseAddress!)
                 for y in 0 ..< base.height {
-                    if (y * c) % 64 < c, isCancelled() { throw CancellationError() }
+                    // Asked once for the c rows of this pixel row when they hold a multiple of 64.
+                    let firstRow = y * c
+                    if firstRow % 64 == 0 || firstRow / 64 != (firstRow + c - 1) / 64, isCancelled() {
+                        throw CancellationError()
+                    }
                     // The row, built once.
                     let first = y * c * outStride
                     var at = first
@@ -570,11 +590,18 @@ extension ClassicSkin {
                     for _ in 0 ..< reachWidth {
                         // Straight alpha over a common denominator of 255 × 255: with
                         // N = 255·αs + αd·(255 − αs), αo is N / 255 as a byte, half up, and the
-                        // colour is (cs·αs·255 + cd·αd·(255 − αs)) / N, half up. A fully
-                        // transparent HD pixel leaves the BMP alone, so a BMP that carries alpha
-                        // keeps its transparency and an opaque BMP stays opaque.
+                        // colour is (cs·αs·255 + cd·αd·(255 − αs)) / N, half up, and 0 when αo is
+                        // 0. A fully transparent HD pixel leaves the BMP's own colour where the BMP
+                        // has alpha, so a BMP that carries alpha keeps its transparency and an
+                        // opaque BMP stays opaque.
                         let sourceAlpha = Int(from[source + 3])
-                        if sourceAlpha == 255 {
+                        if sourceAlpha == 0 {
+                            if to[at + 3] == 0 {
+                                to[at] = 0
+                                to[at + 1] = 0
+                                to[at + 2] = 0
+                            }
+                        } else if sourceAlpha == 255 {
                             to[at] = from[source]
                             to[at + 1] = from[source + 1]
                             to[at + 2] = from[source + 2]

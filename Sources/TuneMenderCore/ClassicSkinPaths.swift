@@ -4,9 +4,13 @@ import Foundation
 /// read as "/" and ASCII lower case) a single time, and decides whether it is an HD file by reading
 /// that key once, whatever the number of manifests and the length of their paths or of the key.
 extension ClassicSkinPath {
-    /// The key a path is compared under: "\" read as "/", ASCII letters in lower case.
+    /// The key a path is compared under: "\" read as "/", ASCII letters in lower case, then in
+    /// Unicode's canonical composed form (NFC). Two spellings Swift compares as equal ("é" written
+    /// as one character or as "e" and its accent) then have the same bytes too, so a lookup by
+    /// `String` and a comparison of bytes (`HDRoots`) always agree.
     static func key(_ path: String) -> String {
-        slashified(path).lowercasedASCII()
+        let lower = slashified(path).lowercasedASCII()
+        return lower.utf8.allSatisfy { $0 < 0x80 } ? lower : lower.precomposedStringWithCanonicalMapping
     }
 
     /// The HD roots of a source's manifests: for each, the key of `<root>/hd/` ("hd/" at the top),

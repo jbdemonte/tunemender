@@ -286,13 +286,11 @@ final class ClassicHDPreparationTests: XCTestCase {
                        _ over: (red: Int, green: Int, blue: Int, alpha: Int))
         -> (red: Int, green: Int, blue: Int, alpha: Int) {
         let sourceAlpha = over.alpha
-        guard sourceAlpha > 0 else { return under }
+        guard sourceAlpha > 0 else { return under.alpha > 0 ? under : (0, 0, 0, 0) }
         let weight = 255 - sourceAlpha
         let numerator = 255 * sourceAlpha + under.alpha * weight
         let outAlpha = halfUp(255 * numerator, 65_025)
-        guard outAlpha > 0 else {
-            return (under.red, under.green, under.blue, 0)
-        }
+        guard outAlpha > 0 else { return (0, 0, 0, 0) }
         let sumRed = over.red * sourceAlpha * 255 + under.red * under.alpha * weight
         let sumGreen = over.green * sourceAlpha * 255 + under.green * under.alpha * weight
         let sumBlue = over.blue * sourceAlpha * 255 + under.blue * under.alpha * weight
@@ -479,6 +477,8 @@ final class ClassicHDPreparationTests: XCTestCase {
             (-.infinity, 2, 0), (1, -.infinity, 0),
             (0, 2, 0), (2, 0, 0), (-1, 2, 0), (2, -1, 0),
             (2, 2, -1),
+            // Finite, but the product is not.
+            (.greatestFiniteMagnitude, 2, 0),
         ]
         for (index, input) in unusable.enumerated() {
             let density = skin.hdDensity(scale: input.scale, backing: input.backing, enabled: true,
@@ -488,6 +488,16 @@ final class ClassicHDPreparationTests: XCTestCase {
             XCTAssertEqual(density.asked, 1, accuracy: 0.000_000_1, "row \(index): \(input)")
             XCTAssertEqual(density.playlistArea, 0, "row \(index): \(input)")
         }
+        // Finite and usable however extreme: never a trap, capped at 8 or floored at 1.
+        let huge = skin.hdDensity(scale: 1e20, backing: 1, enabled: true, playlistArea: 0)
+        XCTAssertEqual(huge.composed, 8)
+        XCTAssertEqual(huge.asked, 1e20)
+        let tiny = skin.hdDensity(scale: 1, backing: .leastNonzeroMagnitude, enabled: true, playlistArea: 0)
+        XCTAssertEqual(tiny.composed, 1)
+        XCTAssertEqual(tiny.asked, 1)
+        let forcedHuge = skin.hdDensity(scale: 1e300, backing: 1e10, enabled: true, playlistArea: 0, forced: 4)
+        XCTAssertEqual(forcedHuge.composed, 1, "a product that overflows is not usable, forced or not")
+        XCTAssertTrue(forcedHuge.asked.isFinite)
     }
 
     /// B2: a playlist is drawn at c when its area at c² still fits 4 194 304 pixels, and at 1 when
@@ -498,6 +508,23 @@ final class ClassicHDPreparationTests: XCTestCase {
     /// adds 12 · 64 · 65 536 = 50 331 648, so 99 330 048 — under the 192 MiB.
     func testAPlaylistJustUnderAndJustOverTheThreshold() {
         let skin = skinWithLargest(8)
+
+        // The costs themselves: 65 536 · 64 = 4 194 304 is counted, one pixel more is not.
+        XCTAssertEqual(ClassicHDDensity.presentationBytes(composed: 8, playlistArea: 65_536), 99_330_048)
+        XCTAssertEqual(ClassicHDDensity.presentationBytes(composed: 8, playlistArea: 65_537), 48_998_400)
+        // A sheet large enough that the two decisions part: 4 · 64 · 400 000 = 102 400 000 for the
+        // picture, so the counted playlist goes over the budget at 8 and the other does not.
+        let large = standInSkin(replacing: [.main: solid(800, 500, (red: 0, green: 0, blue: 0, alpha: 255))],
+                                hd: ClassicHDPictures(version: 2, candidates: [
+                                    .main: [candidate(density: 8, path: "hd/8x/main.png", logicalWidth: 800,
+                                                      logicalHeight: 500, png: Data())],
+                                ]))
+        let counted = large.hdDensity(scale: 8, backing: 1, enabled: true, playlistArea: 65_536)
+        XCTAssertEqual(counted.composed, 7)
+        XCTAssertTrue(counted.budgetLimited)
+        let notCounted = large.hdDensity(scale: 8, backing: 1, enabled: true, playlistArea: 65_537)
+        XCTAssertEqual(notCounted.composed, 8)
+        XCTAssertFalse(notCounted.budgetLimited)
 
         let under = skin.hdDensity(scale: 8, backing: 1, enabled: true, playlistArea: 65_536)
         XCTAssertEqual(under.composed, 8)
@@ -959,12 +986,33 @@ final class ClassicHDPreparationTests: XCTestCase {
                                                                        height: 4))) {
             XCTAssertEqual($0 as? ClassicHDPictureError, .emptyCrop)
         }
-        // A negative origin is clamped to the picture's corner, and a crop that reaches past the
-        // picture is cut to it.
+        // A crop that reaches past the picture is cut to it.
         let cut = try ClassicHD.resample(source, from: 8, to: 4,
                                          crop: ClassicRect(x: 0, y: 0, width: 64, height: 64))
         XCTAssertEqual(cut.width, 4)
         XCTAssertEqual(cut.height, 4)
+        // A negative origin: only the part inside the picture, measured from the origin itself.
+        let wide = solid(8, 8, (red: 0, green: 0, blue: 0, alpha: 255))
+        let inside = try ClassicHD.resample(wide, from: 2, to: 4,
+                                            crop: ClassicRect(x: -1, y: 0, width: 2, height: 1))
+        XCTAssertEqual(inside.width, 4)
+        XCTAssertEqual(inside.height, 4)
+        XCTAssertThrowsError(try ClassicHD.resample(wide, from: 2, to: 4,
+                                                    crop: ClassicRect(x: -1, y: 0, width: 1, height: 1))) {
+            XCTAssertEqual($0 as? ClassicHDPictureError, .emptyCrop)
+        }
+        // Extreme rectangles: no overflow, no trap.
+        let all = try ClassicHD.resample(wide, from: 2, to: 4,
+                                         crop: ClassicRect(x: -5, y: -5, width: Int.max, height: Int.max))
+        XCTAssertEqual(all.width, 16)
+        XCTAssertEqual(all.height, 16)
+        for crop in [ClassicRect(x: Int.max, y: 0, width: Int.max, height: 1),
+                     ClassicRect(x: Int.min, y: 0, width: Int.max, height: 1),
+                     ClassicRect(x: 0, y: Int.min, width: 1, height: Int.min)] {
+            XCTAssertThrowsError(try ClassicHD.resample(wide, from: 2, to: 4, crop: crop)) {
+                XCTAssertEqual($0 as? ClassicHDPictureError, .emptyCrop)
+            }
+        }
     }
 
     /// The pictures the reference is run over: diagonals, circles, anti-aliased text-like strokes
@@ -1507,25 +1555,90 @@ final class ClassicHDPreparationTests: XCTestCase {
                                 logicalHeight: 10, png: png(width: 40, height: 20, pixels: teal))
         let skin = standInSkin(replacing: [.monoster: sheet],
                                hd: ClassicHDPictures(version: 2, candidates: [.monoster: [picture]]))
-        let density = ClassicHDDensity(asked: 2, composed: 2, budgetLimited: false, playlistArea: 0)
+        let density = ClassicHDDensity(asked: 4, composed: 4, budgetLimited: false, playlistArea: 0)
 
-        // Asked before the first sheet: nothing is done, nothing is recorded.
-        XCTAssertThrowsError(try skin.prepared(density: density, isCancelled: { true })) { error in
-            XCTAssertTrue(error is CancellationError, "got \(error)")
-        }
-        // Asked from the second sheet on: the first sheet's picture is made and then it leaves.
-        var calls = 0
-        XCTAssertThrowsError(try skin.prepared(density: density, isCancelled: {
-            calls += 1
-            return calls > 2
-        })) { error in
-            XCTAssertTrue(error is CancellationError, "got \(error)")
-        }
-        // A cancellation that never comes prepares as usual.
-        let calm = try skin.prepared(density: density, isCancelled: { false })
-        XCTAssertEqual(calm.skin.density, 2)
-        XCTAssertEqual(calm.choices.count, 1)
+        // A first preparation counts the questions; it is never cancelled.
+        var asked = 0
+        let calm = try skin.prepared(density: density, isCancelled: { asked += 1; return false })
+        XCTAssertEqual(calm.skin.density, 4)
         XCTAssertEqual(calm.choices.first?.failures ?? [], [])
+        XCTAssertGreaterThan(asked, 5, "questions between sheets, candidates, and inside the work")
+
+        // Then a cancellation at every one of them, once and for good: each time the preparation
+        // leaves with CancellationError, never with a failure recorded or a picture made. The
+        // single answer must not be absorbed by a later question.
+        for position in 1 ... asked {
+            for lasting in [false, true] {
+                var calls = 0
+                XCTAssertThrowsError(try skin.prepared(density: density, isCancelled: {
+                    calls += 1
+                    return lasting ? calls >= position : calls == position
+                }), "cancelled at question \(position) of \(asked)") { error in
+                    XCTAssertTrue(error is CancellationError, "got \(error) at \(position)")
+                }
+            }
+        }
+    }
+
+    /// The expansion asks once for every block of c rows that holds a multiple of 64, plus once
+    /// before it allocates: every 64 output rows, whatever c.
+    func testTheExpansionAsksEverySixtyFourRows() throws {
+        for c in 1 ... 8 {
+            for height in [1, 9, 10, 64, 100] {
+                var calls = 0
+                _ = try ClassicHD.expand(solid(3, height, (red: 1, green: 2, blue: 3, alpha: 255)), by: c,
+                                         isCancelled: { calls += 1; return false })
+                let rows = height * c
+                XCTAssertEqual(calls, 1 + (rows + 63) / 64, "c = \(c), \(height) rows")
+            }
+        }
+    }
+
+    /// Source-over with two intermediate alphas, and a transparent pixel over a transparent BMP
+    /// pixel that still holds a colour: αo = 0 gives colour 0 (A6).
+    func testSourceOverWithIntermediateAndZeroAlphas() throws {
+        let blue = solid(1, 1, (red: 0, green: 0, blue: 255, alpha: 128))
+        let red = solid(1, 1, (red: 255, green: 0, blue: 0, alpha: 128))
+        XCTAssertEqual(try ClassicSkin.composited(base: blue, picture: red, at: 1).pixels, [170, 0, 85, 192])
+        let hidden = solid(1, 1, (red: 255, green: 0, blue: 0, alpha: 0))
+        let clear = solid(1, 1, (red: 0, green: 255, blue: 0, alpha: 0))
+        let clearAtTwo = solid(2, 2, (red: 0, green: 255, blue: 0, alpha: 0))
+        XCTAssertEqual(try ClassicSkin.composited(base: hidden, picture: clearAtTwo, at: 2).pixels,
+                       [UInt8](repeating: 0, count: 16))
+        // A transparent HD pixel over a BMP pixel that has alpha keeps the BMP's own colour.
+        let half = solid(1, 1, (red: 9, green: 8, blue: 7, alpha: 100))
+        XCTAssertEqual(try ClassicSkin.composited(base: half, picture: clear, at: 1).pixels, [9, 8, 7, 100])
+    }
+
+    /// The fall-back A5 lets through: a 4× whose IHDR is right and whose data is broken fails in
+    /// the decoder, keeps the decoder's reason, and the 2× is used.
+    func testAFourWithBrokenDataThenAWorkingTwo() throws {
+        let sheet = solid(20, 10, (red: 34, green: 37, blue: 43, alpha: 255))
+        var broken = [UInt8](png(width: 80, height: 40))
+        // The first IDAT's data: after the signature (8), IHDR (25) and the IDAT's length and type.
+        broken[8 + 25 + 8 + 4] ^= 0xFF
+        let four = candidate(density: 4, path: "hd/4x/monoster.png", logicalWidth: 20, logicalHeight: 10,
+                             png: Data(broken))
+        let two = candidate(density: 2, path: "hd/2x/monoster.png", logicalWidth: 20, logicalHeight: 10,
+                            png: png(width: 40, height: 20))
+        let skin = standInSkin(replacing: [.monoster: sheet],
+                               hd: ClassicHDPictures(version: 2, candidates: [.monoster: [two, four]]))
+        let density = ClassicHDDensity(asked: 4, composed: 4, budgetLimited: false, playlistArea: 0)
+        let preparation = try skin.prepared(density: density)
+        let choice = try XCTUnwrap(preparation.choices.first)
+        XCTAssertEqual(choice.used, two)
+        XCTAssertEqual(choice.failures.map(\.path), ["hd/4x/monoster.png"])
+        XCTAssertEqual(choice.failures.first?.detail, "\(try decodeError(Data(broken)))")
+        XCTAssertEqual(preparation.skin.density, 4)
+    }
+
+    private func decodeError(_ data: Data) throws -> Error {
+        do {
+            _ = try ClassicPNG.decode(data, workBudget: 1 << 30, isCancelled: { false })
+        } catch {
+            return error
+        }
+        throw XCTSkip("the broken PNG decoded")
     }
 
     /// `hdSheets[sheet]` is always `sheets[sheet]` × c, whatever the candidate's own density, and
