@@ -358,6 +358,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 })
             // The layer may have been made again with the window: compose its picture once more.
             lastState = nil
+        } else {
+            // Out of the window: the open menu closes now, its renderer let go before the window
+            // takes this view's counters, so no late task can let it go a second time.
+            dismissMenu()
         }
         refresh()
     }
@@ -547,6 +551,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     /// The window lost the keys: the open menu goes with them.
     private func menuLostKeys() {
+        guard !classicDetached else { return }
         closeMenu()
     }
 

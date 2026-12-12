@@ -1183,9 +1183,12 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         let skinID = shownSkinID
         // The "In use now" section, for this skin and only when it is the one in use; it follows
         // a preparation that ends while the report stays open.
-        panel.contentView = NSHostingView(rootView: ClassicLiveReportSheet(visual: visual, name: skinName,
-                                                                          report: skin.report,
-                                                                          skinID: skinID, close: close))
+        // The live "In use now" is made here, so the sheet never holds Visual, even in the
+        // closure that makes its state.
+        let live = ClassicLiveInUse(visual: visual, skinID: skinID)
+        panel.contentView = NSHostingView(rootView: ClassicLiveReportSheet(name: skinName, report: skin.report,
+                                                                          skinID: skinID, live: live,
+                                                                          close: close))
         panel.center()
         reportPanel?.close()
         panel.makeKeyAndOrderFront(nil)
@@ -1345,17 +1348,8 @@ private struct ClassicLiveReportSheet: View {
     let name: String
     let report: ClassicSkinReport
     let skinID: String?
+    @ObservedObject var live: ClassicLiveInUse
     let close: () -> Void
-    @StateObject private var live: ClassicLiveInUse
-
-    init(visual: Visual, name: String, report: ClassicSkinReport, skinID: String?,
-         close: @escaping () -> Void) {
-        self.name = name
-        self.report = report
-        self.skinID = skinID
-        self.close = close
-        _live = StateObject(wrappedValue: ClassicLiveInUse(visual: visual, skinID: skinID))
-    }
 
     var body: some View {
         ClassicSkinReportSheet(name: name, report: report, skinID: skinID, inUse: live.inUse, close: close)
