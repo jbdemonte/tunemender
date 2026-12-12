@@ -881,7 +881,8 @@ struct ClassicSkinSettings: View {
                 VStack(spacing: 6) {
                     Image(decorative: image, scale: 1)
                         .resizable()
-                        .interpolation(shown.density > 1 ? .high : .none)
+                        // As the windows: enlarged without smoothing, reduced with it.
+                        .interpolation(CGFloat(image.width) > width * max(1, displayScale) ? .high : .none)
                         .frame(width: width, height: height)
                         .padding(10)
                         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
@@ -899,8 +900,12 @@ struct ClassicSkinSettings: View {
     /// generation and density: at 8× it takes several buffers of about 8 MB to make, and the page
     /// is drawn again at every change of `Visual`.
     private static func classicIdlePicture(_ skin: ClassicSkin, generation: Int) -> CGImage? {
+        // REGION.TXT shapes the preview as it shapes the window.
+        let mask = ClassicShape.mask(skin, .normal)
         guard skin.density > 1 else {
-            return ClassicMainView.image(from: ClassicMainWindow.compose(skin, ClassicMainState()))
+            var bitmap = ClassicMainWindow.compose(skin, ClassicMainState())
+            if let mask { bitmap = transparentBlack(ClassicShape.apply(mask, to: bitmap)) }
+            return ClassicMainView.image(from: bitmap)
         }
         if let kept = idlePictureKept, kept.generation == generation, kept.density == skin.density {
             return kept.image
@@ -910,9 +915,29 @@ struct ClassicSkinSettings: View {
         _ = renderer.render(drawing, skin: skin, identity: 0)
         let whole = ClassicRect(x: 0, y: 0, width: drawing.width, height: drawing.height)
         let rows = renderer.rows(whole)
-        let image = ClassicHDSurface.picture(Data(rows.pixels), width: rows.width, height: rows.height)
+        var pixels = rows.pixels
+        if let mask {
+            pixels.withUnsafeMutableBytes { bytes in
+                ClassicShape.apply(mask, maskWidth: drawing.width, maskHeight: drawing.height,
+                                   to: bytes, width: rows.width, height: rows.height, density: skin.density)
+            }
+        }
+        // Straight alpha: a pixel the mask hides is transparent whatever its colour.
+        let image = ClassicHDSurface.picture(Data(pixels), width: rows.width, height: rows.height)
         idlePictureKept = image.map { (generation, skin.density, $0) }
         return image
+    }
+
+    /// The pixels the mask made transparent, made transparent black: the 1× picture is declared
+    /// premultiplied, where a colour under alpha 0 would show.
+    private static func transparentBlack(_ bitmap: ClassicBitmap) -> ClassicBitmap {
+        var pixels = bitmap.pixels
+        for index in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[index + 3] == 0 {
+            pixels[index] = 0
+            pixels[index + 1] = 0
+            pixels[index + 2] = 0
+        }
+        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
     }
 
     /// The last HD idle picture made, with the generation and the density it was made for.
