@@ -59,21 +59,31 @@ public enum ClassicVisualiser {
 
     /// The bitmap with `picture` copied over it at (x, y), clipped; pixels of `picture` whose alpha
     /// is 0 are skipped. Pure: returns a new bitmap, `bitmap` is not touched.
+    ///
+    /// At `density` d the destination is d times the size of the window in skin pixels and `picture`
+    /// is the 1× picture: `x` and `y` stay in window skin pixels and every pixel of the picture
+    /// covers a d × d square of the destination, so `place(picture, on: window, x: x, y: y,
+    /// density: d)` gives the same pixels as `expand(place(picture, on: window, x: x, y: y), by: d)`
+    /// did. `density: 1` is today's call.
     public static func place(_ picture: ClassicBitmap, on bitmap: ClassicBitmap,
-                             x: Int, y: Int) -> ClassicBitmap {
+                             x: Int, y: Int, density: Int = 1) -> ClassicBitmap {
+        let c = max(1, density)
         var pixels = bitmap.pixels
-        let left = max(x, 0)
-        let top = max(y, 0)
-        let right = min(x + picture.width, bitmap.width)
-        let bottom = min(y + picture.height, bitmap.height)
+        let left = max(x, 0) * c
+        let top = max(y, 0) * c
+        let right = min((x + picture.width) * c, bitmap.width)
+        let bottom = min((y + picture.height) * c, bitmap.height)
         guard left < right, top < bottom else { return ClassicBitmap(width: bitmap.width,
                                                                      height: bitmap.height,
                                                                      pixels: pixels) }
         for row in top ..< bottom {
-            let sourceRow = row - y
+            // The picture's row and column: a destination pixel is in the square of the skin pixel
+            // it divides by c, and the picture starts at the skin pixel (x, y).
+            let sourceRow = row / c - y
             for column in left ..< right {
-                let sourceColumn = column - x
+                let sourceColumn = column / c - x
                 let source = 4 * (sourceRow * picture.width + sourceColumn)
+                guard source + 3 < picture.pixels.count else { continue }
                 // A pixel of the picture whose alpha is 0 is skipped: the destination keeps what
                 // it had.
                 guard picture.pixels[source + 3] != 0 else { continue }

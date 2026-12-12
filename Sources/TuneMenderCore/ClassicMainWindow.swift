@@ -281,35 +281,54 @@ public enum ClassicMainWindow {
     /// the destination top-left of R, clipped to the window and to R; a missing sprite (or one
     /// that does not fit the sheet) is skipped silently.
     public static func compose(_ skin: ClassicSkin, _ state: ClassicMainState) -> ClassicBitmap {
-        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel.
-        var pixels = [UInt8](repeating: 0, count: 4 * size.width * size.height)
-        for index in 0 ..< size.width * size.height {
-            pixels[4 * index + 3] = 255
-        }
+        var canvas = ClassicCanvas(width: size.width, height: size.height, opaque: true)
+        draw(skin, state, in: &canvas)
+        return canvas.bitmap()
+    }
+
+    /// The same window as a record (A7): the operations that drew it, in order, and the 1× picture
+    /// they produced — `compose`'s bytes, every line of drawing shared with it. Only this one
+    /// records; `compose` asks the canvas for nothing and appends no operation.
+    public static func drawing(_ skin: ClassicSkin, _ state: ClassicMainState) -> ClassicDrawing {
+        var canvas = ClassicCanvas(width: size.width, height: size.height, opaque: true,
+                                   recording: true)
+        draw(skin, state, in: &canvas)
+        return ClassicDrawing(width: size.width, height: size.height, ops: canvas.ops,
+                              bitmap: canvas.bitmap())
+    }
+
+    /// The window, drawn into `canvas` — the whole of `compose`'s body, recording or not as the
+    /// canvas asks.
+    private static func draw(_ skin: ClassicSkin, _ state: ClassicMainState,
+                             in canvas: inout ClassicCanvas) {
+        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel. Recorded first, so a
+        // replay of any part of the window starts from the window's own background.
+        canvas.record(.fill(ClassicRect(x: 0, y: 0, width: size.width, height: size.height),
+                            .opaqueBlack))
 
         // 1. The background.
-        draw(skin, "MAIN_WINDOW_BACKGROUND", at: background, into: &pixels)
+        draw(skin, "MAIN_WINDOW_BACKGROUND", at: background, into: &canvas)
 
         // 2. The title bar, then the depressed window buttons.
         draw(skin, state.focused ? "MAIN_TITLE_BAR_SELECTED" : "MAIN_TITLE_BAR", at: titleBar,
-             into: &pixels)
+             into: &canvas)
         if let pressed = state.pressed {
             switch pressed {
             case .options:
-                draw(skin, "MAIN_OPTIONS_BUTTON_DEPRESSED", at: optionsButton, into: &pixels)
+                draw(skin, "MAIN_OPTIONS_BUTTON_DEPRESSED", at: optionsButton, into: &canvas)
             case .minimise:
-                draw(skin, "MAIN_MINIMIZE_BUTTON_DEPRESSED", at: minimiseButton, into: &pixels)
+                draw(skin, "MAIN_MINIMIZE_BUTTON_DEPRESSED", at: minimiseButton, into: &canvas)
             case .shade:
-                draw(skin, "MAIN_SHADE_BUTTON_DEPRESSED", at: shadeButton, into: &pixels)
+                draw(skin, "MAIN_SHADE_BUTTON_DEPRESSED", at: shadeButton, into: &canvas)
             case .close:
-                draw(skin, "MAIN_CLOSE_BUTTON_DEPRESSED", at: closeButton, into: &pixels)
+                draw(skin, "MAIN_CLOSE_BUTTON_DEPRESSED", at: closeButton, into: &canvas)
             default:
                 break
             }
         }
 
         // 3. The clutter bar.
-        draw(skin, "MAIN_CLUTTER_BAR_BACKGROUND", at: clutterBar, into: &pixels)
+        draw(skin, "MAIN_CLUTTER_BAR_BACKGROUND", at: clutterBar, into: &canvas)
 
         // 4. The indicator, and the "not working" indicator over its left while playing.
         let indicatorSprite: String
@@ -318,9 +337,9 @@ public enum ClassicMainWindow {
         case .paused: indicatorSprite = "MAIN_PAUSED_INDICATOR"
         case .stopped: indicatorSprite = "MAIN_STOPPED_INDICATOR"
         }
-        draw(skin, indicatorSprite, at: indicator, into: &pixels)
+        draw(skin, indicatorSprite, at: indicator, into: &canvas)
         if state.transport == .playing {
-            draw(skin, "MAIN_NOT_WORKING_INDICATOR", at: workIndicator, into: &pixels)
+            draw(skin, "MAIN_NOT_WORKING_INDICATOR", at: workIndicator, into: &canvas)
         }
 
         // 5. The time, except when stopped.
@@ -355,7 +374,7 @@ public enum ClassicMainWindow {
                 let shownDigits = digits(shown)
                 let places = [minuteTens, minuteUnits, secondTens, secondUnits]
                 for (index, rect) in places.enumerated() {
-                    draw(skin, digitNames[shownDigits[index]], at: rect, into: &pixels)
+                    draw(skin, digitNames[shownDigits[index]], at: rect, into: &canvas)
                 }
                 let minus: String
                 if state.showsRemaining {
@@ -364,7 +383,7 @@ public enum ClassicMainWindow {
                     minus = hasExtendedDigits ? "NO_MINUS_SIGN_EX" : "NO_MINUS_SIGN"
                 }
                 draw(skin, minus, at: hasExtendedDigits ? minusSignNumsEx : minusSignNumbers,
-                     into: &pixels)
+                     into: &canvas)
             }
         }
 
@@ -378,16 +397,16 @@ public enum ClassicMainWindow {
             let source = ClassicGlyphs.source(for: character) ?? ClassicGlyphs.source(for: " ")
             guard let source else { continue }               // no glyph at all: nothing to draw
             let rect = ClassicRect(x: x, y: ticker.y, width: width, height: ClassicGlyphs.height)
-            drawGlyph(skin, source, at: rect, into: &pixels)
+            drawGlyph(skin, source, at: rect, into: &canvas)
         }
 
         // 7. kbps and kHz, only when not stopped and when known: right-aligned numbers.
         if state.transport != .stopped {
             if let kbpsValue = state.kbps {
-                drawNumber(skin, String(kbpsValue % 1000), in: kbps, into: &pixels)
+                drawNumber(skin, String(kbpsValue % 1000), in: kbps, into: &canvas)
             }
             if let khzValue = state.khz {
-                drawNumber(skin, String(khzValue % 100), in: khz, into: &pixels)
+                drawNumber(skin, String(khzValue % 100), in: khz, into: &canvas)
             }
         }
 
@@ -406,8 +425,8 @@ public enum ClassicMainWindow {
             monoSprite = "MAIN_MONO"
             stereoSprite = "MAIN_STEREO"
         }
-        draw(skin, monoSprite, at: mono, into: &pixels)
-        draw(skin, stereoSprite, at: stereo, into: &pixels)
+        draw(skin, monoSprite, at: mono, into: &canvas)
+        draw(skin, stereoSprite, at: stereo, into: &canvas)
 
         // 9. Volume: the frame of the background column, then the thumb.
         let draggingVolume = state.dragging?.control == .volume
@@ -416,10 +435,10 @@ public enum ClassicMainWindow {
         drawSheetPatch(skin, .volume,
                        ClassicRect(x: 0, y: volumeFrame(volumeValue) * 15, width: 68, height: 13),
                        at: ClassicRect(x: volume.x, y: volume.y, width: 68, height: 13),
-                       into: &pixels)
+                       into: &canvas)
         draw(skin, draggingVolume ? "MAIN_VOLUME_THUMB_SELECTED" : "MAIN_VOLUME_THUMB",
              at: ClassicRect(x: volumeThumbX(volumeValue), y: 58, width: 14, height: 11),
-             into: &pixels)
+             into: &canvas)
 
         // 10. Balance: the same, from the balance column.
         let draggingBalance = state.dragging?.control == .balance
@@ -428,19 +447,19 @@ public enum ClassicMainWindow {
         drawSheetPatch(skin, .balance,
                        ClassicRect(x: 9, y: balanceFrame(balanceValue) * 15, width: 38, height: 13),
                        at: ClassicRect(x: balance.x, y: balance.y, width: 38, height: 13),
-                       into: &pixels)
+                       into: &canvas)
         draw(skin, draggingBalance ? "MAIN_BALANCE_THUMB_ACTIVE" : "MAIN_BALANCE_THUMB",
              at: ClassicRect(x: balanceThumbX(balanceValue), y: 58, width: 14, height: 11),
-             into: &pixels)
+             into: &canvas)
 
         // 11. The equaliser and playlist buttons.
         drawToggleButton(skin, base: "MAIN_EQ_BUTTON", shown: state.equaliserShown,
-                         pressed: state.pressed == .equaliser, at: equaliser, into: &pixels)
+                         pressed: state.pressed == .equaliser, at: equaliser, into: &canvas)
         drawToggleButton(skin, base: "MAIN_PLAYLIST_BUTTON", shown: state.playlistShown,
-                         pressed: state.pressed == .playlist, at: playlist, into: &pixels)
+                         pressed: state.pressed == .playlist, at: playlist, into: &canvas)
 
         // 12. The position slider.
-        draw(skin, "MAIN_POSITION_SLIDER_BACKGROUND", at: position, into: &pixels)
+        draw(skin, "MAIN_POSITION_SLIDER_BACKGROUND", at: position, into: &canvas)
         let draggingPosition = state.dragging?.control == .position
         var fraction: Double? = nil
         if draggingPosition {
@@ -453,30 +472,28 @@ public enum ClassicMainWindow {
                                                : "MAIN_POSITION_SLIDER_THUMB"
             draw(skin, thumbSprite,
                  at: ClassicRect(x: positionThumbX(fraction), y: position.y, width: 29, height: 10),
-                 into: &pixels)
+                 into: &canvas)
         }
 
         // 13. The transport buttons, each replaced by its _ACTIVE sprite while pressed.
         drawTransport(skin, base: "MAIN_PREVIOUS_BUTTON", active: "MAIN_PREVIOUS_BUTTON_ACTIVE",
-                      pressed: state.pressed == .previous, at: previous, into: &pixels)
+                      pressed: state.pressed == .previous, at: previous, into: &canvas)
         drawTransport(skin, base: "MAIN_PLAY_BUTTON", active: "MAIN_PLAY_BUTTON_ACTIVE",
-                      pressed: state.pressed == .play, at: play, into: &pixels)
+                      pressed: state.pressed == .play, at: play, into: &canvas)
         drawTransport(skin, base: "MAIN_PAUSE_BUTTON", active: "MAIN_PAUSE_BUTTON_ACTIVE",
-                      pressed: state.pressed == .pause, at: pause, into: &pixels)
+                      pressed: state.pressed == .pause, at: pause, into: &canvas)
         drawTransport(skin, base: "MAIN_STOP_BUTTON", active: "MAIN_STOP_BUTTON_ACTIVE",
-                      pressed: state.pressed == .stop, at: stop, into: &pixels)
+                      pressed: state.pressed == .stop, at: stop, into: &canvas)
         drawTransport(skin, base: "MAIN_NEXT_BUTTON", active: "MAIN_NEXT_BUTTON_ACTIVE",
-                      pressed: state.pressed == .next, at: next, into: &pixels)
+                      pressed: state.pressed == .next, at: next, into: &canvas)
         drawTransport(skin, base: "MAIN_EJECT_BUTTON", active: "MAIN_EJECT_BUTTON_ACTIVE",
-                      pressed: state.pressed == .eject, at: eject, into: &pixels)
+                      pressed: state.pressed == .eject, at: eject, into: &canvas)
 
         // 14. Shuffle and repeat.
         drawShuffleRepeat(skin, base: "MAIN_SHUFFLE_BUTTON", on: state.shuffle,
-                          pressed: state.pressed == .shuffle, at: shuffle, into: &pixels)
+                          pressed: state.pressed == .shuffle, at: shuffle, into: &canvas)
         drawShuffleRepeat(skin, base: "MAIN_REPEAT_BUTTON", on: state.repeating,
-                          pressed: state.pressed == .repeating, at: repeating, into: &pixels)
-
-        return ClassicBitmap(width: size.width, height: size.height, pixels: pixels)
+                          pressed: state.pressed == .repeating, at: repeating, into: &canvas)
     }
 
     // MARK: Drawing helpers (private)
@@ -486,40 +503,64 @@ public enum ClassicMainWindow {
         x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height
     }
 
+    /// The sprite S, looked up the way `skin.bitmap(for:)` does it — the catalogue, the sheet and
+    /// whether the sprite fits it — so the sheet and the source rectangle are at hand to record
+    /// (A7). Blitting the sheet at that rectangle gives the same bytes as blitting the cut sprite.
+    private static func spriteIn(_ skin: ClassicSkin, _ name: String) -> ClassicSprite? {
+        guard let sprite = ClassicSpriteCatalog.sprite(name),
+              let sheet = skin.sheets[sprite.sheet],
+              ClassicSpriteCatalog.fits(sprite, sheetWidth: sheet.width,
+                                        sheetHeight: sheet.height) else { return nil }
+        return sprite
+    }
+
     /// "Draw S at R": the sprite's pixels copied to the destination top-left of R, clipped to the
     /// window and to R's width and height; alpha copied as it is, no blending. A sprite smaller
-    /// than R leaves the rest as it was.
+    /// than R leaves the rest as it was. Recorded as one `copy` of the sprite's rectangle, cut to
+    /// R, in its sheet.
     private static func draw(_ skin: ClassicSkin, _ spriteName: String, at destination: ClassicRect,
-                             into pixels: inout [UInt8]) {
-        guard let sprite = skin.bitmap(for: spriteName) else { return }
+                             into canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet] else { return }
         // Clipped to the destination's width and height: the source patch of the sprite, cut to
         // the rectangle (the MAIN_NEXT_BUTTON sprite is one pixel wider than its rectangle).
-        let width = min(sprite.width, destination.width)
-        let height = min(sprite.height, destination.height)
+        let width = min(sprite.source.width, destination.width)
+        let height = min(sprite.source.height, destination.height)
         guard width > 0, height > 0 else { return }
-        blit(sprite, into: &pixels,
-             source: ClassicRect(x: 0, y: 0, width: width, height: height),
-             destinationX: destination.x, destinationY: destination.y)
+        let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                 width: width, height: height)
+        canvas.blit(sheet, source: source,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: sprite.sheet, source: source,
+                            x: destination.x, y: destination.y))
     }
 
     /// A glyph of TEXT.BMP drawn from the sheet itself (the catalogue has no per-character
-    /// sprites), clipped to the destination's width and height and to the window.
+    /// sprites), clipped to the destination's width and height and to the window. Recorded as one
+    /// `copy` of the glyph's cell, cut to the destination, in TEXT.
     private static func drawGlyph(_ skin: ClassicSkin, _ source: ClassicRect,
-                                  at destination: ClassicRect, into pixels: inout [UInt8]) {
+                                  at destination: ClassicRect, into canvas: inout ClassicCanvas) {
         guard let sheet = skin.sheets[.text] else { return }
         let width = min(source.width, destination.width)
         let height = min(source.height, destination.height)
-        guard width > 0, height > 0,
-              let patch = sheet.cropped(ClassicRect(x: source.x, y: source.y,
-                                                    width: width, height: height)) else { return }
-        blit(patch, into: &pixels, destinationX: destination.x, destinationY: destination.y)
+        guard width > 0, height > 0 else { return }
+        let patch = ClassicRect(x: source.x, y: source.y, width: width, height: height)
+        // A glyph that does not lie entirely in the sheet is skipped, as `cropped` skipped it: a
+        // short TEXT.BMP loses the cells below it.
+        guard patch.x >= 0, patch.y >= 0,
+              patch.x + patch.width <= sheet.width,
+              patch.y + patch.height <= sheet.height else { return }
+        canvas.blit(sheet, source: patch,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: .text, source: patch, x: destination.x, y: destination.y))
     }
 
     /// A rectangle of a sheet (a slider background frame) drawn at a destination, clipped to the
     /// sheet, to the window and to the destination; nothing when the frame lies outside the sheet.
+    /// Recorded as one `copy` of the patch that was drawn, at the destination it was drawn to.
     private static func drawSheetPatch(_ skin: ClassicSkin, _ sheetName: ClassicSheet,
                                        _ source: ClassicRect, at destination: ClassicRect,
-                                       into pixels: inout [UInt8]) {
+                                       into canvas: inout ClassicCanvas) {
         guard let sheet = skin.sheets[sheetName] else { return }
         // Clip the source to the sheet; an empty patch is skipped (a short sheet loses the
         // frames that do not fit).
@@ -529,15 +570,16 @@ public enum ClassicMainWindow {
         let y1 = min(source.y + source.height, sheet.height)
         guard x1 > x0, y1 > y0 else { return }
         let patch = ClassicRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-        blit(sheet, into: &pixels, source: patch,
-             destinationX: destination.x + (patch.x - source.x),
-             destinationY: destination.y + (patch.y - source.y))
+        let drawnX = destination.x + (patch.x - source.x)
+        let drawnY = destination.y + (patch.y - source.y)
+        canvas.blit(sheet, source: patch, destinationX: drawnX, destinationY: drawnY)
+        canvas.record(.copy(sheet: sheetName, source: patch, x: drawnX, y: drawnY))
     }
 
     /// One number of glyphs, right-aligned in its rectangle: each character 5 × 6 from TEXT.BMP,
     /// the last one at the right edge of the rectangle.
     private static func drawNumber(_ skin: ClassicSkin, _ text: String, in rect: ClassicRect,
-                                   into pixels: inout [UInt8]) {
+                                   into canvas: inout ClassicCanvas) {
         let characters = Array(text)
         guard !characters.isEmpty else { return }
         let start = rect.x + rect.width - ClassicGlyphs.width * characters.count
@@ -547,7 +589,7 @@ public enum ClassicMainWindow {
                       at: ClassicRect(x: start + ClassicGlyphs.width * index,
                                       y: rect.y, width: ClassicGlyphs.width,
                                       height: ClassicGlyphs.height),
-                      into: &pixels)
+                      into: &canvas)
         }
     }
 
@@ -557,72 +599,33 @@ public enum ClassicMainWindow {
     /// `_DEPRESSED` / `_DEPRESSED_SELECTED` variants while pressed.
     private static func drawToggleButton(_ skin: ClassicSkin, base: String, shown: Bool,
                                          pressed: Bool, at destination: ClassicRect,
-                                         into pixels: inout [UInt8]) {
+                                         into canvas: inout ClassicCanvas) {
         let name: String
         if pressed {
             name = shown ? base + "_DEPRESSED_SELECTED" : base + "_DEPRESSED"
         } else {
             name = shown ? base + "_SELECTED" : base
         }
-        draw(skin, name, at: destination, into: &pixels)
+        draw(skin, name, at: destination, into: &canvas)
     }
 
     /// A transport button: the base sprite, or its `_ACTIVE` sprite while pressed.
     private static func drawTransport(_ skin: ClassicSkin, base: String, active: String,
                                       pressed: Bool, at destination: ClassicRect,
-                                      into pixels: inout [UInt8]) {
-        draw(skin, pressed ? active : base, at: destination, into: &pixels)
+                                      into canvas: inout ClassicCanvas) {
+        draw(skin, pressed ? active : base, at: destination, into: &canvas)
     }
 
     /// Shuffle or repeat: the base sprite, `_SELECTED` when on, and the pressed variants.
     private static func drawShuffleRepeat(_ skin: ClassicSkin, base: String, on: Bool,
                                           pressed: Bool, at destination: ClassicRect,
-                                          into pixels: inout [UInt8]) {
+                                          into canvas: inout ClassicCanvas) {
         let name: String
         if pressed {
             name = on ? base + "_SELECTED_DEPRESSED" : base + "_DEPRESSED"
         } else {
             name = on ? base + "_SELECTED" : base
         }
-        draw(skin, name, at: destination, into: &pixels)
-    }
-
-    // MARK: The blit (private)
-
-    /// Copies the pixels of `source` of `sheet` into `pixels`, at the destination top-left,
-    /// clipped to the window and to the patch's size. Alpha is copied as it is; no blending.
-    private static func blit(_ sheet: ClassicBitmap, into pixels: inout [UInt8],
-                             destinationX: Int, destinationY: Int) {
-        blit(sheet, into: &pixels,
-             source: ClassicRect(x: 0, y: 0, width: sheet.width, height: sheet.height),
-             destinationX: destinationX, destinationY: destinationY)
-    }
-
-    private static func blit(_ sheet: ClassicBitmap, into pixels: inout [UInt8],
-                             source: ClassicRect, destinationX: Int, destinationY: Int) {
-        // Clip to the window.
-        let left = max(destinationX, 0)
-        let top = max(destinationY, 0)
-        let right = min(destinationX + source.width, size.width)
-        let bottom = min(destinationY + source.height, size.height)
-        guard left < right, top < bottom else { return }
-        // The part of the patch this clip takes: the window clip only shrinks the drawn area,
-        // so the source stays inside the patch (which callers keep inside the sheet).
-        let fromX = source.x + (left - destinationX)
-        let fromY = source.y + (top - destinationY)
-        let width = right - left
-        let height = bottom - top
-        guard fromX + width <= sheet.width, fromY + height <= sheet.height else { return }
-
-        // Row by row: one slice copy, no per-pixel objects.
-        for row in 0 ..< height {
-            let sourceStart = 4 * ((fromY + row) * sheet.width + fromX)
-            let sourceEnd = sourceStart + 4 * width
-            let destinationStart = 4 * ((top + row) * size.width + left)
-            let destinationEnd = destinationStart + 4 * width
-            guard sourceEnd <= sheet.pixels.count, destinationEnd <= pixels.count else { return }
-            pixels.replaceSubrange(destinationStart ..< destinationEnd,
-                                   with: sheet.pixels[sourceStart ..< sourceEnd])
-        }
+        draw(skin, name, at: destination, into: &canvas)
     }
 }

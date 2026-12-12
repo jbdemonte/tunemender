@@ -13,21 +13,33 @@ public enum ClassicFocus {
     /// alpha kept), the others left as they are. A rect of width or height 1 is a dotted line;
     /// an empty or outside rect changes nothing. The bitmap itself is not modified: a copy comes
     /// back.
-    public static func outline(_ bitmap: ClassicBitmap, _ rect: ClassicRect) -> ClassicBitmap {
+    ///
+    /// At `density` d the picture is d times the size of the window in skin pixels and `origin` is
+    /// the top-left, in skin pixels, of the picture within the window: `rect` stays in window skin
+    /// pixels, the parity is computed there (so a tile or a patch whose origin is odd inverts the
+    /// same dots as the whole window would), and every sub-pixel of a chosen square has its own RGB
+    /// inverted, alpha kept — HD detail stays visible. `density: 1, origin: (0, 0)` is the picture
+    /// of the window itself at 1×. Pixels of the picture outside its whole skin-pixel grid (its
+    /// width or height not a multiple of d) are left as they are.
+    public static func outline(_ bitmap: ClassicBitmap, _ rect: ClassicRect, density: Int = 1,
+                               origin: (x: Int, y: Int) = (0, 0)) -> ClassicBitmap {
+        let c = max(1, density)
         var pixels = bitmap.pixels
         guard rect.width > 0, rect.height > 0 else {
             return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
         }
-        // The rect clipped to the bitmap: an outside rect has no pixel to invert, a part-outside
-        // rect keeps only the pixels inside.
-        let left = max(rect.x, 0)
-        let top = max(rect.y, 0)
-        let right = min(rect.x + rect.width, bitmap.width)
-        let bottom = min(rect.y + rect.height, bitmap.height)
+        // The picture's own region, in window skin pixels: an outside rect has no pixel to invert,
+        // a part-outside rect keeps only the pixels inside.
+        let columns = bitmap.width / c
+        let rows = bitmap.height / c
+        let left = max(rect.x, origin.x)
+        let top = max(rect.y, origin.y)
+        let right = min(rect.x + rect.width, origin.x + columns)
+        let bottom = min(rect.y + rect.height, origin.y + rows)
         guard left < right, top < bottom else {
             return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
         }
-        let lastX = rect.x + rect.width - 1     // the rect's last column, even outside the bitmap
+        let lastX = rect.x + rect.width - 1     // the rect's last column, even outside the picture
         let lastY = rect.y + rect.height - 1
         for y in top ..< bottom {
             for x in left ..< right {
@@ -36,11 +48,18 @@ public enum ClassicFocus {
                 // The dots: (x + y) even is inverted, odd is left as it is. x and y are clipped
                 // to ≥ 0 here, so the parity is never of a negative sum.
                 guard (x + y) % 2 == 0 else { continue }
-                let at = 4 * (y * bitmap.width + x)
-                pixels[at] = UInt8(255 - Int(pixels[at]))
-                pixels[at + 1] = UInt8(255 - Int(pixels[at + 1]))
-                pixels[at + 2] = UInt8(255 - Int(pixels[at + 2]))
-                // The alpha (pixels[at + 3]) is kept.
+                // The c × c square of this skin pixel inside the picture.
+                let baseX = (x - origin.x) * c
+                let baseY = (y - origin.y) * c
+                for row in baseY ..< baseY + c {
+                    for column in baseX ..< baseX + c {
+                        let at = 4 * (row * bitmap.width + column)
+                        pixels[at] = UInt8(255 - Int(pixels[at]))
+                        pixels[at + 1] = UInt8(255 - Int(pixels[at + 1]))
+                        pixels[at + 2] = UInt8(255 - Int(pixels[at + 2]))
+                        // The alpha (pixels[at + 3]) is kept.
+                    }
+                }
             }
         }
         return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)

@@ -198,25 +198,44 @@ public enum ClassicEqualiserWindow {
     /// and copies its pixels to the destination top-left of R, clipped to the window and to R; a
     /// missing sprite (or one that does not fit the sheet) is skipped silently, never scaled.
     public static func compose(_ skin: ClassicSkin, _ state: ClassicEqualiserState) -> ClassicBitmap {
-        let width = size.width
-        let height = state.shaded ? shadeHeight : size.height
-        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel.
-        var pixels = [UInt8](repeating: 0, count: 4 * width * height)
-        for index in 0 ..< width * height {
-            pixels[4 * index + 3] = 255
-        }
-        var canvas = Canvas(width: width, height: height, pixels: pixels)
+        var canvas = ClassicCanvas(width: size.width, height: canvasHeight(state), opaque: true)
+        draw(skin, state, in: &canvas)
+        return canvas.bitmap()
+    }
+
+    /// The same window as a record (A7): the operations that drew it and the 1× picture, which is
+    /// `compose`'s bytes. The curve of the graph is one `points` operation.
+    public static func drawing(_ skin: ClassicSkin, _ state: ClassicEqualiserState) -> ClassicDrawing {
+        var canvas = ClassicCanvas(width: size.width, height: canvasHeight(state), opaque: true,
+                                   recording: true)
+        draw(skin, state, in: &canvas)
+        return ClassicDrawing(width: size.width, height: canvasHeight(state), ops: canvas.ops,
+                              bitmap: canvas.bitmap())
+    }
+
+    /// The height of the picture: 116 full, 14 shaded.
+    private static func canvasHeight(_ state: ClassicEqualiserState) -> Int {
+        state.shaded ? shadeHeight : size.height
+    }
+
+    /// The window, drawn into `canvas` — the whole of `compose`'s body, recording or not as the
+    /// canvas asks.
+    private static func draw(_ skin: ClassicSkin, _ state: ClassicEqualiserState,
+                             in canvas: inout ClassicCanvas) {
+        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel. Recorded first, so a
+        // replay of any part of the window starts from the window's own background.
+        canvas.record(.fill(ClassicRect(x: 0, y: 0, width: canvas.width, height: canvas.height),
+                            .opaqueBlack))
         if state.shaded {
             composeShade(skin, state, in: &canvas)
         } else {
             composeFull(skin, state, in: &canvas)
         }
-        return ClassicBitmap(width: width, height: height, pixels: canvas.pixels)
     }
 
     /// The full form, in the order of the spec.
     private static func composeFull(_ skin: ClassicSkin, _ state: ClassicEqualiserState,
-                                    in canvas: inout Canvas) {
+                                    in canvas: inout ClassicCanvas) {
         // 1. The background.
         draw(skin, "EQ_WINDOW_BACKGROUND", at: ClassicRect(x: 0, y: 0, width: size.width, height: size.height),
              in: &canvas)
@@ -270,7 +289,7 @@ public enum ClassicEqualiserWindow {
 
     /// The shade form, in the order of the spec.
     private static func composeShade(_ skin: ClassicSkin, _ state: ClassicEqualiserState,
-                                     in canvas: inout Canvas) {
+                                     in canvas: inout ClassicCanvas) {
         // The background: the whole 275 × 14 strip.
         draw(skin, state.focused ? "EQ_SHADE_BACKGROUND_SELECTED" : "EQ_SHADE_BACKGROUND",
              at: titleBar, in: &canvas)
@@ -313,14 +332,6 @@ public enum ClassicEqualiserWindow {
 
     // MARK: Drawing helpers (private)
 
-    /// The picture being composed: the pixels plus the canvas size the blit and the pixel writer
-    /// clip to (275 × 116 full, 275 × 14 shaded).
-    private struct Canvas {
-        var width: Int
-        var height: Int
-        var pixels: [UInt8]
-    }
-
     /// A value taken into 0…1 (a NaN keeps 0.5, the neutral gain).
     private static func clampedUnit(_ value: Double) -> Double {
         guard value.isFinite else { return 0.5 }
@@ -343,26 +354,43 @@ public enum ClassicEqualiserWindow {
         x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height
     }
 
+    /// The sprite of a name in the skin's sheets, or nil: the same lookup `skin.bitmap(for:)`
+    /// makes, kept here because the canvas blits the sheet directly and needs its sheet name and
+    /// its rectangle in that sheet to record.
+    private static func spriteIn(_ skin: ClassicSkin, _ name: String) -> ClassicSprite? {
+        guard let sprite = ClassicSpriteCatalog.sprite(name),
+              let sheet = skin.sheets[sprite.sheet],
+              ClassicSpriteCatalog.fits(sprite, sheetWidth: sheet.width,
+                                        sheetHeight: sheet.height) else { return nil }
+        return sprite
+    }
+
     /// "Draw S at R": the sprite's pixels copied to the destination top-left of R, clipped to the
     /// canvas and to R's width and height; alpha copied as it is, no blending. A sprite smaller
-    /// than R leaves the rest as it was.
+    /// than R leaves the rest as it was. Recorded as one `copy` of the sprite's rectangle, cut to
+    /// R, in its sheet.
     private static func draw(_ skin: ClassicSkin, _ spriteName: String, at destination: ClassicRect,
-                             in canvas: inout Canvas) {
-        guard let sprite = skin.bitmap(for: spriteName) else { return }
+                             in canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet] else { return }
         // Clipped to the destination's width and height.
-        let width = min(sprite.width, destination.width)
-        let height = min(sprite.height, destination.height)
+        let width = min(sprite.source.width, destination.width)
+        let height = min(sprite.source.height, destination.height)
         guard width > 0, height > 0 else { return }
-        blit(sprite, into: &canvas,
-             source: ClassicRect(x: 0, y: 0, width: width, height: height),
-             destinationX: destination.x, destinationY: destination.y)
+        let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                 width: width, height: height)
+        canvas.blit(sheet, source: source,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: sprite.sheet, source: source,
+                            x: destination.x, y: destination.y))
     }
 
     /// A rectangle of a sheet (a slider background frame) drawn at a destination, clipped to the
     /// sheet, to the canvas and to the destination; nothing when the frame lies outside the sheet.
+    /// Recorded as one `copy` of the patch that was drawn, at the destination it was drawn to.
     private static func drawSheetPatch(_ skin: ClassicSkin, _ sheetName: ClassicSheet,
                                        _ source: ClassicRect, at destination: ClassicRect,
-                                       in canvas: inout Canvas) {
+                                       in canvas: inout ClassicCanvas) {
         guard let sheet = skin.sheets[sheetName] else { return }
         // Clip the source to the sheet; an empty patch is skipped (a short sheet loses the
         // frames that do not fit).
@@ -372,16 +400,17 @@ public enum ClassicEqualiserWindow {
         let y1 = min(source.y + source.height, sheet.height)
         guard x1 > x0, y1 > y0 else { return }
         let patch = ClassicRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-        blit(sheet, into: &canvas, source: patch,
-             destinationX: destination.x + (patch.x - source.x),
-             destinationY: destination.y + (patch.y - source.y))
+        let drawnX = destination.x + (patch.x - source.x)
+        let drawnY = destination.y + (patch.y - source.y)
+        canvas.blit(sheet, source: patch, destinationX: drawnX, destinationY: drawnY)
+        canvas.record(.copy(sheet: sheetName, source: patch, x: drawnX, y: drawnY))
     }
 
     /// A toggle button (on, auto): the base sprite, `_SELECTED` when on, and the `_DEPRESSED` /
     /// `_SELECTED_DEPRESSED` variants while pressed.
     private static func drawToggleButton(_ skin: ClassicSkin, base: String, on: Bool,
                                          pressed: Bool, at destination: ClassicRect,
-                                         in canvas: inout Canvas) {
+                                         in canvas: inout ClassicCanvas) {
         let name: String
         if pressed {
             name = on ? base + "_SELECTED_DEPRESSED" : base + "_DEPRESSED"
@@ -394,7 +423,7 @@ public enum ClassicEqualiserWindow {
     /// One vertical slider (preamp or a band): the background frame of its value, cut from the
     /// EQMAIN sheet, then the thumb at (sliderX + 1, thumbY(value)), selected while dragged.
     private static func drawSlider(_ skin: ClassicSkin, value: Double, at rect: ClassicRect,
-                                   dragging: Bool, in canvas: inout Canvas) {
+                                   dragging: Bool, in canvas: inout ClassicCanvas) {
         let frame = sliderFrame(value)
         drawSheetPatch(skin, .eqmain,
                        ClassicRect(x: 13 + (frame % 14) * 15, y: 164 + (frame / 14) * 65,
@@ -409,9 +438,16 @@ public enum ClassicEqualiserWindow {
     /// max(y, lastY) (lastY starts at heights[0]), at graph x = 86 + 2 + x, graph y = 17 + row,
     /// each pixel taking the colour of row `row` of the 1 × 19 sprite EQ_GRAPH_LINE_COLORS (the
     /// colour (0, 255, 0) when that sprite is missing). Clipped to the graph rectangle.
-    private static func drawCurve(_ skin: ClassicSkin, _ heights: [Int], in canvas: inout Canvas) {
+    ///
+    /// Recorded as one `points` operation whose bounds are the graph rectangle, the colours read
+    /// from the 1× sheet here (A7): at a density the squares take those colours, never the ones of
+    /// a sheet at c.
+    private static func drawCurve(_ skin: ClassicSkin, _ heights: [Int],
+                                  in canvas: inout ClassicCanvas) {
         let lineColors = skin.bitmap(for: "EQ_GRAPH_LINE_COLORS")
         var lastY = heights[0]
+        // Empty, and never allocated, while the canvas does not record.
+        var recorded = [ClassicDrawPoint]()
         for x in 0..<heights.count {
             let y = heights[x]
             let low = min(y, lastY)
@@ -429,11 +465,17 @@ public enum ClassicEqualiserWindow {
                 } else {
                     color = (0, 255, 0)
                 }
-                writePixel(in: &canvas, x: destinationX, y: destinationY,
-                           red: color.red, green: color.green, blue: color.blue, alpha: 255)
+                let colour = ClassicRGBA(red: color.red, green: color.green, blue: color.blue,
+                                         alpha: 255)
+                canvas.writePixel(x: destinationX, y: destinationY, colour: colour)
+                if canvas.recording {
+                    recorded.append(ClassicDrawPoint(x: destinationX, y: destinationY,
+                                                     colour: colour))
+                }
             }
             lastY = y
         }
+        canvas.record(.points(bounds: graph, recorded))
     }
 
     /// The ten spline points (12 × i, (1 − bands[i]) × 18), band values taken at their clamp.
@@ -512,49 +554,4 @@ public enum ClassicEqualiserWindow {
                 * (h * h / 6)
     }
 
-    // MARK: The blit (private)
-
-    /// Copies the pixels of `source` of `sheet` into the canvas, at the destination top-left,
-    /// clipped to the canvas and to the patch's size. Alpha is copied as it is; no blending.
-    private static func blit(_ sheet: ClassicBitmap, into canvas: inout Canvas,
-                             source: ClassicRect, destinationX: Int, destinationY: Int) {
-        // Clip to the canvas.
-        let left = max(destinationX, 0)
-        let top = max(destinationY, 0)
-        let right = min(destinationX + source.width, canvas.width)
-        let bottom = min(destinationY + source.height, canvas.height)
-        guard left < right, top < bottom else { return }
-        // The part of the patch this clip takes: the canvas clip only shrinks the drawn area,
-        // so the source stays inside the patch (which callers keep inside the sheet).
-        let fromX = source.x + (left - destinationX)
-        let fromY = source.y + (top - destinationY)
-        let width = right - left
-        let height = bottom - top
-        guard fromX + width <= sheet.width, fromY + height <= sheet.height else { return }
-
-        // Row by row: one slice copy, no per-pixel objects.
-        for row in 0 ..< height {
-            let sourceStart = 4 * ((fromY + row) * sheet.width + fromX)
-            let sourceEnd = sourceStart + 4 * width
-            let destinationStart = 4 * ((top + row) * canvas.width + left)
-            let destinationEnd = destinationStart + 4 * width
-            guard sourceEnd <= sheet.pixels.count, destinationEnd <= canvas.pixels.count else {
-                return
-            }
-            canvas.pixels.replaceSubrange(destinationStart ..< destinationEnd,
-                                          with: sheet.pixels[sourceStart ..< sourceEnd])
-        }
-    }
-
-    /// One opaque pixel of the picture, clipped to the canvas.
-    private static func writePixel(in canvas: inout Canvas, x: Int, y: Int,
-                                   red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8) {
-        guard x >= 0, y >= 0, x < canvas.width, y < canvas.height else { return }
-        let at = 4 * (y * canvas.width + x)
-        guard at + 3 < canvas.pixels.count else { return }
-        canvas.pixels[at] = red
-        canvas.pixels[at + 1] = green
-        canvas.pixels[at + 2] = blue
-        canvas.pixels[at + 3] = alpha
-    }
 }

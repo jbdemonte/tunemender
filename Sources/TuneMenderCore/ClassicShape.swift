@@ -93,15 +93,35 @@ public enum ClassicMainShade {
     /// window.
     public static func compose(_ skin: ClassicSkin, _ state: ClassicMainState,
                                small: ClassicBitmap? = nil) -> ClassicBitmap {
-        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel.
-        var pixels = [UInt8](repeating: 0, count: 4 * size.width * size.height)
-        for index in 0 ..< size.width * size.height {
-            pixels[4 * index + 3] = 255
-        }
+        var canvas = ClassicCanvas(width: size.width, height: size.height, opaque: true)
+        draw(skin, state, small: small, in: &canvas)
+        return canvas.bitmap()
+    }
+
+    /// The same strip as a record (A7): the operations that drew it and the 1× picture, which is
+    /// `compose`'s bytes. The small visualiser is the one `picture` operation: it is not a sheet,
+    /// so it is copied as it stands at every density.
+    public static func drawing(_ skin: ClassicSkin, _ state: ClassicMainState,
+                               small: ClassicBitmap? = nil) -> ClassicDrawing {
+        var canvas = ClassicCanvas(width: size.width, height: size.height, opaque: true,
+                                   recording: true)
+        draw(skin, state, small: small, in: &canvas)
+        return ClassicDrawing(width: size.width, height: size.height, ops: canvas.ops,
+                              bitmap: canvas.bitmap())
+    }
+
+    /// The strip, drawn into `canvas` — the whole of `compose`'s body, recording or not as the
+    /// canvas asks.
+    private static func draw(_ skin: ClassicSkin, _ state: ClassicMainState, small: ClassicBitmap?,
+                             in canvas: inout ClassicCanvas) {
+        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel. Recorded first, so a
+        // replay of any part of the strip starts from the strip's own background.
+        canvas.record(.fill(ClassicRect(x: 0, y: 0, width: size.width, height: size.height),
+                            .opaqueBlack))
 
         // 1. The background.
         draw(skin, state.focused ? "MAIN_SHADE_BACKGROUND_SELECTED" : "MAIN_SHADE_BACKGROUND",
-             at: ClassicRect(x: 0, y: 0, width: size.width, height: size.height), into: &pixels)
+             at: ClassicRect(x: 0, y: 0, width: size.width, height: size.height), into: &canvas)
 
         // 2. The depressed window buttons. The shade button is drawn selected always — it is the
         // restore button of the shaded form — and selected-depressed while pressed; the options,
@@ -110,24 +130,24 @@ public enum ClassicMainShade {
         if let pressed = state.pressed {
             switch pressed {
             case .options:
-                draw(skin, "MAIN_OPTIONS_BUTTON_DEPRESSED", at: optionsButton, into: &pixels)
+                draw(skin, "MAIN_OPTIONS_BUTTON_DEPRESSED", at: optionsButton, into: &canvas)
             case .minimise:
-                draw(skin, "MAIN_MINIMIZE_BUTTON_DEPRESSED", at: minimiseButton, into: &pixels)
+                draw(skin, "MAIN_MINIMIZE_BUTTON_DEPRESSED", at: minimiseButton, into: &canvas)
             case .close:
-                draw(skin, "MAIN_CLOSE_BUTTON_DEPRESSED", at: closeButton, into: &pixels)
+                draw(skin, "MAIN_CLOSE_BUTTON_DEPRESSED", at: closeButton, into: &canvas)
             default:
                 break
             }
         }
         draw(skin, state.pressed == .shade ? "MAIN_SHADE_BUTTON_SELECTED_DEPRESSED"
                                            : "MAIN_SHADE_BUTTON_SELECTED",
-             at: shadeButton, into: &pixels)
+             at: shadeButton, into: &canvas)
 
         // 3. The position slider, only when a track is loaded — the same condition the main window
         // uses for its position thumb.
         let fraction = positionFraction(state)
         if let fraction {
-            draw(skin, "MAIN_SHADE_POSITION_BACKGROUND", at: positionSlider, into: &pixels)
+            draw(skin, "MAIN_SHADE_POSITION_BACKGROUND", at: positionSlider, into: &canvas)
             let thumbX = positionSlider.x + Int((fraction * Double(thumbTravel)).rounded())
             let thumbSprite: String
             if fraction < 1.0 / 3.0 {
@@ -139,7 +159,7 @@ public enum ClassicMainShade {
             }
             draw(skin, thumbSprite,
                  at: ClassicRect(x: thumbX, y: positionSlider.y, width: 3, height: 7),
-                 into: &pixels)
+                 into: &canvas)
         }
 
         // 4. The mini time: five glyph cells of the TEXT sheet, computed exactly as the main window
@@ -157,15 +177,15 @@ public enum ClassicMainShade {
             drawGlyph(skin, source,
                       at: ClassicRect(x: cellX, y: 4, width: ClassicGlyphs.width,
                                       height: ClassicGlyphs.height),
-                      into: &pixels)
+                      into: &canvas)
         }
 
         // 5. The small visualiser, when given.
         if let small {
-            blit(small, into: &pixels, destinationX: smallOrigin.x, destinationY: smallOrigin.y)
+            canvas.blit(small, source: ClassicRect(x: 0, y: 0, width: small.width, height: small.height),
+                        destinationX: smallOrigin.x, destinationY: smallOrigin.y)
+            canvas.record(.picture(small, x: smallOrigin.x, y: smallOrigin.y))
         }
-
-        return ClassicBitmap(width: size.width, height: size.height, pixels: pixels)
     }
 
     /// The position fraction the thumb shows, or nil when no track is loaded: the main window's own
@@ -209,67 +229,53 @@ public enum ClassicMainShade {
         x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height
     }
 
+    /// The sprite of a name in the skin's sheets, or nil: the same lookup `skin.bitmap(for:)`
+    /// makes, kept here because the canvas blits the sheet directly and needs its sheet name and
+    /// its rectangle in that sheet to record.
+    private static func spriteIn(_ skin: ClassicSkin, _ name: String) -> ClassicSprite? {
+        guard let sprite = ClassicSpriteCatalog.sprite(name),
+              let sheet = skin.sheets[sprite.sheet],
+              ClassicSpriteCatalog.fits(sprite, sheetWidth: sheet.width,
+                                        sheetHeight: sheet.height) else { return nil }
+        return sprite
+    }
+
     /// "Draw S at R", as in the main window: the sprite's pixels copied to the destination
     /// top-left of R, clipped to the strip and to R's width and height; alpha copied as it is.
+    /// Recorded as one `copy` of the sprite's rectangle, cut to R, in its sheet.
     private static func draw(_ skin: ClassicSkin, _ spriteName: String, at destination: ClassicRect,
-                             into pixels: inout [UInt8]) {
-        guard let sprite = skin.bitmap(for: spriteName) else { return }
-        let width = min(sprite.width, destination.width)
-        let height = min(sprite.height, destination.height)
+                             into canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet] else { return }
+        let width = min(sprite.source.width, destination.width)
+        let height = min(sprite.source.height, destination.height)
         guard width > 0, height > 0 else { return }
-        blit(sprite, into: &pixels,
-             source: ClassicRect(x: 0, y: 0, width: width, height: height),
-             destinationX: destination.x, destinationY: destination.y)
+        let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                 width: width, height: height)
+        canvas.blit(sheet, source: source,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: sprite.sheet, source: source,
+                            x: destination.x, y: destination.y))
     }
 
     /// A glyph of TEXT.BMP drawn from the sheet itself, clipped to the destination and the strip,
-    /// as in the main window.
+    /// as in the main window. Recorded as one `copy` of the glyph's cell, cut to the destination,
+    /// in TEXT.
     private static func drawGlyph(_ skin: ClassicSkin, _ source: ClassicRect,
-                                  at destination: ClassicRect, into pixels: inout [UInt8]) {
+                                  at destination: ClassicRect, into canvas: inout ClassicCanvas) {
         guard let sheet = skin.sheets[.text] else { return }
         let width = min(source.width, destination.width)
         let height = min(source.height, destination.height)
-        guard width > 0, height > 0,
-              let patch = sheet.cropped(ClassicRect(x: source.x, y: source.y,
-                                                    width: width, height: height)) else { return }
-        blit(patch, into: &pixels, destinationX: destination.x, destinationY: destination.y)
-    }
-
-    // MARK: The blit (private)
-
-    /// Copies the pixels of `source` of `sheet` into `pixels`, at the destination top-left, clipped
-    /// to the strip and to the patch's size. Alpha is copied as it is; no blending.
-    private static func blit(_ sheet: ClassicBitmap, into pixels: inout [UInt8],
-                             destinationX: Int, destinationY: Int) {
-        blit(sheet, into: &pixels,
-             source: ClassicRect(x: 0, y: 0, width: sheet.width, height: sheet.height),
-             destinationX: destinationX, destinationY: destinationY)
-    }
-
-    private static func blit(_ sheet: ClassicBitmap, into pixels: inout [UInt8],
-                             source: ClassicRect, destinationX: Int, destinationY: Int) {
-        // Clip to the strip.
-        let left = max(destinationX, 0)
-        let top = max(destinationY, 0)
-        let right = min(destinationX + source.width, size.width)
-        let bottom = min(destinationY + source.height, size.height)
-        guard left < right, top < bottom else { return }
-        let fromX = source.x + (left - destinationX)
-        let fromY = source.y + (top - destinationY)
-        let width = right - left
-        let height = bottom - top
-        guard fromX + width <= sheet.width, fromY + height <= sheet.height else { return }
-
-        // Row by row: one slice copy, no per-pixel objects.
-        for row in 0 ..< height {
-            let sourceStart = 4 * ((fromY + row) * sheet.width + fromX)
-            let sourceEnd = sourceStart + 4 * width
-            let destinationStart = 4 * ((top + row) * size.width + left)
-            let destinationEnd = destinationStart + 4 * width
-            guard sourceEnd <= sheet.pixels.count, destinationEnd <= pixels.count else { return }
-            pixels.replaceSubrange(destinationStart ..< destinationEnd,
-                                   with: sheet.pixels[sourceStart ..< sourceEnd])
-        }
+        guard width > 0, height > 0 else { return }
+        let patch = ClassicRect(x: source.x, y: source.y, width: width, height: height)
+        // A cell that does not lie entirely in the sheet is skipped, as `cropped` skipped it: a
+        // short TEXT.BMP loses the cells below it.
+        guard patch.x >= 0, patch.y >= 0,
+              patch.x + patch.width <= sheet.width,
+              patch.y + patch.height <= sheet.height else { return }
+        canvas.blit(sheet, source: patch,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: .text, source: patch, x: destination.x, y: destination.y))
     }
 }
 
@@ -477,6 +483,50 @@ public enum ClassicShape {
         var pixels = bitmap.pixels
         for index in 0 ..< mask.count where !mask[index] {
             pixels[4 * index + 3] = 0
+        }
+        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+    }
+
+    /// The same mask on a picture at `density`: the mask is the window's, `maskWidth × maskHeight`
+    /// cells in skin pixels, and `origin` is the top-left, in skin pixels, of the picture within
+    /// the window — so a tile or a patch takes the right part of the mask, cell
+    /// `(origin.y + y) × maskWidth + origin.x + x` for the picture's skin pixel (x, y). A cell of
+    /// the mask that is false sets the alpha of its c × c square to 0 only (the three other bytes
+    /// are kept, so HD detail stays); cells outside the mask, and the pixels of a picture whose
+    /// width or height is not a multiple of c, leave their pixels as they are.
+    ///
+    /// `density: 1, origin: (0, 0)` with `maskWidth` and `maskHeight` the picture's size gives
+    /// exactly what `apply(_:to:)` gives.
+    public static func apply(_ mask: [Bool], maskWidth: Int, maskHeight: Int,
+                             to bitmap: ClassicBitmap, density: Int = 1,
+                             origin: (x: Int, y: Int) = (0, 0)) -> ClassicBitmap {
+        let c = max(1, density)
+        var pixels = bitmap.pixels
+        let columns = bitmap.width / c
+        let rows = bitmap.height / c
+        guard columns > 0, rows > 0 else {
+            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+        }
+        for y in 0 ..< rows {
+            let windowY = origin.y + y
+            for x in 0 ..< columns {
+                let windowX = origin.x + x
+                guard windowX >= 0, windowY >= 0, windowX < maskWidth, windowY < maskHeight else {
+                    continue
+                }
+                let cell = windowY * maskWidth + windowX
+                guard cell >= 0, cell < mask.count else { continue }
+                guard !mask[cell] else { continue }
+                // The c × c square of this skin pixel: its alpha only.
+                let baseX = x * c
+                let baseY = y * c
+                for row in baseY ..< baseY + c {
+                    let lineStart = row * bitmap.width
+                    for column in baseX ..< baseX + c {
+                        pixels[4 * (lineStart + column) + 3] = 0
+                    }
+                }
+            }
         }
         return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
     }

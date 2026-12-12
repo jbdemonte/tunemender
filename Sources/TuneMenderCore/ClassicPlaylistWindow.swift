@@ -405,20 +405,42 @@ public enum ClassicPlaylistWindow {
     /// draws them from the corner sprite. The close, shade and restore buttons draw their
     /// `_SELECTED` sprite while pressed only, the resting picture being part of the frame.
     public static func compose(_ skin: ClassicSkin, _ state: ClassicPlaylistState) -> ClassicBitmap {
-        let width = state.size.width
-        let height = state.shaded ? shadeHeight : state.size.height
-        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel.
-        var pixels = [UInt8](repeating: 0, count: 4 * width * height)
-        for index in 0 ..< width * height {
-            pixels[4 * index + 3] = 255
-        }
-        var canvas = Canvas(width: width, height: height, pixels: pixels)
+        var canvas = ClassicCanvas(width: state.size.width, height: canvasHeight(state),
+                                   opaque: true)
+        draw(skin, state, in: &canvas)
+        return canvas.bitmap()
+    }
+
+    /// The same frame as a record (A7): the operations that drew it and the 1× picture, which is
+    /// `compose`'s bytes. Every sprite is one `copy` of its own rectangle of PLEDIT, and every tile
+    /// repeat one `copy` of the same rectangle cut to the gap it fills (see `tile`).
+    public static func drawing(_ skin: ClassicSkin,
+                               _ state: ClassicPlaylistState) -> ClassicDrawing {
+        var canvas = ClassicCanvas(width: state.size.width, height: canvasHeight(state),
+                                   opaque: true, recording: true)
+        draw(skin, state, in: &canvas)
+        return ClassicDrawing(width: canvas.width, height: canvas.height, ops: canvas.ops,
+                              bitmap: canvas.bitmap())
+    }
+
+    /// The height of the picture: `state.size.height`, or 14 when shaded.
+    private static func canvasHeight(_ state: ClassicPlaylistState) -> Int {
+        state.shaded ? shadeHeight : state.size.height
+    }
+
+    /// The frame, drawn into `canvas` — the whole of `compose`'s body, recording or not as the
+    /// canvas asks.
+    private static func draw(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
+                             in canvas: inout ClassicCanvas) {
+        // The picture, filled with opaque black: (0, 0, 0, 255) per pixel. Recorded first, so a
+        // replay of any part of the frame starts from the frame's own background.
+        canvas.record(.fill(ClassicRect(x: 0, y: 0, width: canvas.width, height: canvas.height),
+                            .opaqueBlack))
         if state.shaded {
             composeShade(skin, state, in: &canvas)
         } else {
             composeFull(skin, state, in: &canvas)
         }
-        return ClassicBitmap(width: width, height: height, pixels: canvas.pixels)
     }
 
     /// The menu as one picture the app shows over the window (it is not drawn by `compose`, because
@@ -428,22 +450,49 @@ public enum ClassicPlaylistWindow {
     /// sprite the skin lacks leaves its place transparent.
     public static func composeMenu(_ skin: ClassicSkin, _ menu: ClassicPlaylistMenu,
                                    highlighted: ClassicPlaylistMenuItem?) -> ClassicBitmap {
+        var canvas = menuCanvas(menu)
+        drawMenu(skin, menu, highlighted: highlighted, in: &canvas)
+        return canvas.bitmap()
+    }
+
+    /// The same menu as a record (A7): the operations that drew it and the 1× picture, which is
+    /// `composeMenu`'s bytes.
+    public static func menuDrawing(_ skin: ClassicSkin, _ menu: ClassicPlaylistMenu,
+                                   highlighted: ClassicPlaylistMenuItem?) -> ClassicDrawing {
+        var canvas = menuCanvas(menu, recording: true)
+        drawMenu(skin, menu, highlighted: highlighted, in: &canvas)
+        return ClassicDrawing(width: canvas.width, height: canvas.height, ops: canvas.ops,
+                              bitmap: canvas.bitmap())
+    }
+
+    /// The menu's picture: 25 × (18 × items), fully transparent — nothing is drawn until a sprite
+    /// lands on it.
+    private static func menuCanvas(_ menu: ClassicPlaylistMenu,
+                                   recording: Bool = false) -> ClassicCanvas {
+        ClassicCanvas(width: 25, height: 18 * menu.items.count, opaque: false,
+                      recording: recording)
+    }
+
+    /// The menu, drawn into `canvas` — the whole of `composeMenu`'s body.
+    private static func drawMenu(_ skin: ClassicSkin, _ menu: ClassicPlaylistMenu,
+                                 highlighted: ClassicPlaylistMenuItem?,
+                                 in canvas: inout ClassicCanvas) {
         let items = menu.items
-        // The picture, fully transparent: nothing is drawn until a sprite lands on it.
-        var canvas = Canvas(width: 25, height: 18 * items.count,
-                            pixels: [UInt8](repeating: 0, count: 4 * 25 * 18 * items.count))
+        // The picture, fully transparent: nothing is drawn until a sprite lands on it. Recorded
+        // first, so a replay of any part of the menu starts from the menu's own transparency.
+        canvas.record(.fill(ClassicRect(x: 0, y: 0, width: canvas.width, height: canvas.height),
+                            .transparent))
         draw(skin, menu.barSprite,
              at: ClassicRect(x: 0, y: 0, width: 3, height: 18 * items.count), in: &canvas)
         for (index, item) in items.enumerated() {
             draw(skin, item == highlighted ? item.selectedSprite : item.sprite,
                  at: ClassicRect(x: 3, y: 18 * index, width: 22, height: 18), in: &canvas)
         }
-        return ClassicBitmap(width: 25, height: 18 * items.count, pixels: canvas.pixels)
     }
 
     /// The full form, in the order of the spec: the top strip, the middle, the bottom.
     private static func composeFull(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
-                                    in canvas: inout Canvas) {
+                                    in canvas: inout ClassicCanvas) {
         let width = canvas.width
         let height = canvas.height
 
@@ -497,7 +546,7 @@ public enum ClassicPlaylistWindow {
     /// The shaded form: the three background pieces, the strip's text, the buttons, the resize
     /// button.
     private static func composeShade(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
-                                     in canvas: inout Canvas) {
+                                     in canvas: inout ClassicCanvas) {
         let width = canvas.width
         // The background: 25 at the left, 50 at the right, the 25-wide tile between.
         draw(skin, "PLAYLIST_SHADE_BACKGROUND_LEFT",
@@ -527,13 +576,13 @@ public enum ClassicPlaylistWindow {
     /// its CHARACTER_WIDTH (5). A longer title is cut to that count minus one and followed by
     /// "…". The text is folded first, as the main window's ticker is; "" draws nothing.
     private static func drawStripTitle(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
-                                       in canvas: inout Canvas) {
+                                       in canvas: inout ClassicCanvas) {
         let folded = ClassicGlyphs.fold(state.stripTitle)
         guard !folded.isEmpty else { return }
         let limit = (205 + 25 * state.size.widthSteps) / ClassicGlyphs.width
         let characters: [Character]
         if folded.count > limit {
-            characters = Array(folded.prefix(limit - 1)) + ["…"]
+            characters = Array(folded.prefix(limit - 1)) + ["\u{2026}"]
         } else {
             characters = Array(folded)
         }
@@ -543,7 +592,7 @@ public enum ClassicPlaylistWindow {
     /// The strip's time: right-aligned so its last glyph ends at x = width − 30 (the reference's
     /// `right: 30px`), at y = 4. Folded first, as the title is; "" draws nothing.
     private static func drawStripTime(_ skin: ClassicSkin, _ state: ClassicPlaylistState,
-                                      in canvas: inout Canvas) {
+                                      in canvas: inout ClassicCanvas) {
         let folded = ClassicGlyphs.fold(state.stripTime)
         guard !folded.isEmpty else { return }
         let characters = Array(folded)
@@ -555,124 +604,120 @@ public enum ClassicPlaylistWindow {
     /// TEXT.BMP; a character without a glyph draws the space glyph, as everywhere else. A glyph
     /// clipped by the canvas is drawn clipped; a missing TEXT sheet draws nothing.
     private static func drawStrip(_ skin: ClassicSkin, _ characters: [Character], firstX: Int,
-                                  in canvas: inout Canvas) {
-        guard let sheet = skin.sheets[.text] else { return }
+                                  in canvas: inout ClassicCanvas) {
+        // No TEXT sheet: no glyph at all, so nothing is drawn (drawGlyph would skip every cell).
+        guard skin.sheets[.text] != nil else { return }
         for (index, character) in characters.enumerated() {
             let source = ClassicGlyphs.source(for: character) ?? ClassicGlyphs.source(for: " ")
             guard let source else { continue }
-            drawGlyph(sheet, source,
+            drawGlyph(skin, .text, source,
                       destinationX: firstX + ClassicGlyphs.width * index, destinationY: 4,
                       in: &canvas)
         }
     }
 
-    /// One glyph cell of the TEXT sheet copied into the canvas; the sheet is expected to hold the
-    /// cell (the callers pass cells of the glyph table).
-    private static func drawGlyph(_ sheet: ClassicBitmap, _ source: ClassicRect,
-                                  destinationX: Int, destinationY: Int, in canvas: inout Canvas) {
-        guard let patch = sheet.cropped(source) else { return }
-        blit(patch, into: &canvas,
-             source: ClassicRect(x: 0, y: 0, width: patch.width, height: patch.height),
-             destinationX: destinationX, destinationY: destinationY)
+    /// One glyph cell of a sheet copied into the canvas; the sheet is expected to hold the cell (the
+    /// callers pass cells of the glyph table). A cell that runs past its sheet is skipped, as
+    /// `cropped` skipped it. Recorded as one `copy` of that cell, in its sheet.
+    private static func drawGlyph(_ skin: ClassicSkin, _ sheetName: ClassicSheet,
+                                  _ source: ClassicRect, destinationX: Int, destinationY: Int,
+                                  in canvas: inout ClassicCanvas) {
+        guard let sheet = skin.sheets[sheetName], source.x >= 0, source.y >= 0,
+              source.width > 0, source.height > 0,
+              source.x + source.width <= sheet.width,
+              source.y + source.height <= sheet.height else { return }
+        let patch = source
+        canvas.blit(sheet, source: patch,
+                    destinationX: destinationX, destinationY: destinationY)
+        canvas.record(.copy(sheet: sheetName, source: patch,
+                            x: destinationX, y: destinationY))
     }
 
     // MARK: Drawing helpers (private)
-
-    /// The picture being composed: the pixels plus the canvas size the blit and the tiling clip to.
-    private struct Canvas {
-        var width: Int
-        var height: Int
-        var pixels: [UInt8]
-    }
 
     /// Whether a point is inside a rectangle.
     private static func contains(_ rect: ClassicRect, x: Int, y: Int) -> Bool {
         x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height
     }
 
+    /// The sprite of a name in the skin's sheets, or nil: the same lookup `skin.bitmap(for:)`
+    /// makes, kept here because the canvas blits the sheet directly and needs its sheet name and
+    /// its rectangle in that sheet to record.
+    private static func spriteIn(_ skin: ClassicSkin, _ name: String) -> ClassicSprite? {
+        guard let sprite = ClassicSpriteCatalog.sprite(name),
+              let sheet = skin.sheets[sprite.sheet],
+              ClassicSpriteCatalog.fits(sprite, sheetWidth: sheet.width,
+                                        sheetHeight: sheet.height) else { return nil }
+        return sprite
+    }
+
     /// "Draw S at R": the sprite's pixels copied to the destination top-left of R, clipped to the
     /// canvas and to R's width and height; alpha copied as it is, no blending. A sprite smaller
-    /// than R leaves the rest as it was.
+    /// than R leaves the rest as it was. Recorded as one `copy` of the sprite's rectangle, cut to
+    /// R, in its sheet.
     private static func draw(_ skin: ClassicSkin, _ spriteName: String, at destination: ClassicRect,
-                             in canvas: inout Canvas) {
-        guard let sprite = skin.bitmap(for: spriteName) else { return }
+                             in canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet] else { return }
         // Clipped to the destination's width and height.
-        let width = min(sprite.width, destination.width)
-        let height = min(sprite.height, destination.height)
+        let width = min(sprite.source.width, destination.width)
+        let height = min(sprite.source.height, destination.height)
         guard width > 0, height > 0 else { return }
-        blit(sprite, into: &canvas,
-             source: ClassicRect(x: 0, y: 0, width: width, height: height),
-             destinationX: destination.x, destinationY: destination.y)
+        let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                 width: width, height: height)
+        canvas.blit(sheet, source: source,
+                    destinationX: destination.x, destinationY: destination.y)
+        canvas.record(.copy(sheet: sprite.sheet, source: source,
+                            x: destination.x, y: destination.y))
     }
 
     /// A horizontal strip of a tile: the sprite repeated from x = `from` up to (not including)
     /// x = `to` at the row `at`, each tile clipped to the gap (so the last one is a part of the
     /// sprite). `to` ≤ `from` draws nothing.
+    ///
+    /// Every repeat copies the sprite from its own left edge — what the cut sprite gave — so each
+    /// one is recorded as one `copy` of the sprite's rectangle of PLEDIT, the sprite's origin added
+    /// to the offset the copy uses inside the sprite (`dx` = 0 here), the last one cut in width to
+    /// the gap that is left of it (A7). Reading further right would read the sprite next to it in
+    /// the sheet, not the tile.
     private static func tile(_ skin: ClassicSkin, _ spriteName: String, from: Int, to: Int,
-                             at y: Int, in canvas: inout Canvas) {
-        guard let sprite = skin.bitmap(for: spriteName), sprite.width > 0, sprite.height > 0 else {
-            return
-        }
+                             at y: Int, in canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet] else { return }
         var x = from
         while x < to {
             // The tile is clipped to the gap that is left of it.
-            let width = min(sprite.width, to - x)
-            blit(sprite, into: &canvas,
-                 source: ClassicRect(x: 0, y: 0, width: width, height: sprite.height),
-                 destinationX: x, destinationY: y)
-            x += sprite.width
+            let width = min(sprite.source.width, to - x)
+            let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                     width: width, height: sprite.source.height)
+            canvas.blit(sheet, source: source, destinationX: x, destinationY: y)
+            canvas.record(.copy(sheet: sprite.sheet, source: source, x: x, y: y))
+            x += sprite.source.width
         }
     }
 
     /// A vertical strip of a tile: the sprite repeated from y = `from` down `height` pixels at the
     /// column `at`, the last tile clipped. `height` ≤ 0 draws nothing.
+    ///
+    /// Every repeat copies the sprite from its own top edge — what the cut sprite gave — so each one
+    /// is recorded as one `copy` of the sprite's rectangle of PLEDIT, the sprite's origin added to
+    /// the offset the copy uses inside the sprite (`dy` = 0 here), the last one cut in height to the
+    /// rows that are left of the strip (A7).
     private static func tileVertically(_ skin: ClassicSkin, _ spriteName: String, at x: Int,
-                                       from y: Int, height: Int, in canvas: inout Canvas) {
-        guard let sprite = skin.bitmap(for: spriteName), sprite.width > 0, sprite.height > 0,
+                                       from y: Int, height: Int, in canvas: inout ClassicCanvas) {
+        guard let sprite = spriteIn(skin, spriteName),
+              let sheet = skin.sheets[sprite.sheet],
               height > 0 else { return }
         let end = y + height
         var row = y
         while row < end {
             // The tile is clipped to the rows that are left of the strip.
-            let tileHeight = min(sprite.height, end - row)
-            blit(sprite, into: &canvas,
-                 source: ClassicRect(x: 0, y: 0, width: sprite.width, height: tileHeight),
-                 destinationX: x, destinationY: row)
-            row += sprite.height
-        }
-    }
-
-    // MARK: The blit (private)
-
-    /// Copies the pixels of `source` of `sheet` into the canvas, at the destination top-left,
-    /// clipped to the canvas and to the patch's size. Alpha is copied as it is; no blending.
-    private static func blit(_ sheet: ClassicBitmap, into canvas: inout Canvas,
-                             source: ClassicRect, destinationX: Int, destinationY: Int) {
-        // Clip to the canvas.
-        let left = max(destinationX, 0)
-        let top = max(destinationY, 0)
-        let right = min(destinationX + source.width, canvas.width)
-        let bottom = min(destinationY + source.height, canvas.height)
-        guard left < right, top < bottom else { return }
-        // The part of the patch this clip takes: the canvas clip only shrinks the drawn area,
-        // so the source stays inside the patch (which callers keep inside the sheet).
-        let fromX = source.x + (left - destinationX)
-        let fromY = source.y + (top - destinationY)
-        let width = right - left
-        let height = bottom - top
-        guard fromX + width <= sheet.width, fromY + height <= sheet.height else { return }
-
-        // Row by row: one slice copy, no per-pixel objects.
-        for row in 0 ..< height {
-            let sourceStart = 4 * ((fromY + row) * sheet.width + fromX)
-            let sourceEnd = sourceStart + 4 * width
-            let destinationStart = 4 * ((top + row) * canvas.width + left)
-            let destinationEnd = destinationStart + 4 * width
-            guard sourceEnd <= sheet.pixels.count, destinationEnd <= canvas.pixels.count else {
-                return
-            }
-            canvas.pixels.replaceSubrange(destinationStart ..< destinationEnd,
-                                          with: sheet.pixels[sourceStart ..< sourceEnd])
+            let tileHeight = min(sprite.source.height, end - row)
+            let source = ClassicRect(x: sprite.source.x, y: sprite.source.y,
+                                     width: sprite.source.width, height: tileHeight)
+            canvas.blit(sheet, source: source, destinationX: x, destinationY: row)
+            canvas.record(.copy(sheet: sprite.sheet, source: source, x: x, y: row))
+            row += sprite.source.height
         }
     }
 }
