@@ -349,10 +349,24 @@ public struct ClassicArchive: Sendable {
         }
     }()
 
-    private static func crc32(_ data: [UInt8]) -> UInt32 {
+    /// Internal, not private: `ClassicPNG` checks its chunk CRCs with the same function.
+    static func crc32(_ data: [UInt8]) -> UInt32 {
         var crc: UInt32 = 0xFFFFFFFF
         for byte in data {
             crc = crcTable[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
+        }
+        return crc ^ 0xFFFFFFFF
+    }
+
+    /// The same CRC-32 over a raw buffer, in place: `ClassicPNG` runs it over a chunk's type and
+    /// data bytes where they lie in the file, without copying (the two agree byte for byte, the
+    /// `[UInt8]` version above kept for the archive's own use).
+    static func crc32(_ buffer: UnsafeRawBufferPointer) -> UInt32 {
+        var crc: UInt32 = 0xFFFFFFFF
+        var index = 0
+        while index < buffer.count {
+            crc = crcTable[Int((crc ^ UInt32(buffer[index])) & 0xFF)] ^ (crc >> 8)
+            index += 1
         }
         return crc ^ 0xFFFFFFFF
     }
