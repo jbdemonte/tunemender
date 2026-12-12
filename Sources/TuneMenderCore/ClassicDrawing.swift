@@ -90,7 +90,9 @@ public struct ClassicDrawing: Equatable, Sendable {
     /// The 1× picture.
     public let bitmap: ClassicBitmap
 
-    public init(width: Int, height: Int, ops: [ClassicDrawOp], bitmap: ClassicBitmap) {
+    /// Internal: the composers are the only producers, and every drawing they make starts with a
+    /// fill of the whole window.
+    init(width: Int, height: Int, ops: [ClassicDrawOp], bitmap: ClassicBitmap) {
         self.width = width
         self.height = height
         self.ops = ops
@@ -189,24 +191,48 @@ struct ClassicCanvas {
 
 // MARK: - Rectangles of skin pixels
 
+/// `origin + length` for a positive length, Int.max when the sum overflows: the end of a run of
+/// pixels, which a clip can only bring back down.
+func classicEnd(_ origin: Int, _ length: Int) -> Int {
+    let (end, overflow) = origin.addingReportingOverflow(length)
+    return overflow ? Int.max : end
+}
+
+/// `[origin, origin + length)` within `[0, limit)`, without overflow, or nil when they share
+/// nothing: the part of a picture's rows or columns that lands inside a window, a mask or a sheet.
+func classicOverlap(_ origin: Int, _ length: Int, within limit: Int) -> Range<Int>? {
+    guard length > 0, limit > 0 else { return nil }
+    let low = max(origin, 0)
+    let high = min(classicEnd(origin, length), limit)
+    return low < high ? low ..< high : nil
+}
+
 extension ClassicRect {
-    /// The part two rectangles share, or nil when they share no pixel.
+    /// The part two rectangles share, or nil when they share no pixel. No sum overflows: an end
+    /// past Int.max is Int.max, and the shared part is never wider than either rectangle.
     func intersecting(_ other: ClassicRect) -> ClassicRect? {
+        guard width > 0, height > 0, other.width > 0, other.height > 0 else { return nil }
         let left = max(x, other.x)
         let top = max(y, other.y)
-        let right = min(x + width, other.x + other.width)
-        let bottom = min(y + height, other.y + other.height)
+        let right = min(classicEnd(x, width), classicEnd(other.x, other.width))
+        let bottom = min(classicEnd(y, height), classicEnd(other.y, other.height))
         guard left < right, top < bottom else { return nil }
-        return ClassicRect(x: left, y: top, width: right - left, height: bottom - top)
+        let (shownWidth, wide) = right.subtractingReportingOverflow(left)
+        let (shownHeight, tall) = bottom.subtractingReportingOverflow(top)
+        return ClassicRect(x: left, y: top, width: wide ? Int.max : shownWidth,
+                           height: tall ? Int.max : shownHeight)
     }
 
-    /// The smallest rectangle holding both.
+    /// The smallest rectangle holding both, its sides at most Int.max.
     func enclosing(_ other: ClassicRect) -> ClassicRect {
         let left = min(x, other.x)
         let top = min(y, other.y)
-        let right = max(x + width, other.x + other.width)
-        let bottom = max(y + height, other.y + other.height)
-        return ClassicRect(x: left, y: top, width: right - left, height: bottom - top)
+        let right = max(classicEnd(x, width), classicEnd(other.x, other.width))
+        let bottom = max(classicEnd(y, height), classicEnd(other.y, other.height))
+        let (shownWidth, wide) = right.subtractingReportingOverflow(left)
+        let (shownHeight, tall) = bottom.subtractingReportingOverflow(top)
+        return ClassicRect(x: left, y: top, width: wide ? Int.max : shownWidth,
+                           height: tall ? Int.max : shownHeight)
     }
 }
 
@@ -265,15 +291,28 @@ public final class ClassicHDRenderer {
         let c = min(8, max(1, skin.density))
         let width = drawing.width
         let height = drawing.height
-        guard width > 0, height > 0 else {
-            // Nothing to draw: the buffer goes empty and the record is kept.
+        let bytes = width > 0 && height > 0
+            ? [4, c, width, c, height].reduce(Int?(1)) { total, factor in
+                total.flatMap { value in
+                    let (product, overflow) = value.multipliedReportingOverflow(by: factor)
+                    return overflow ? nil : product
+                }
+            }
+            : nil
+        guard let bytes else {
+            // Nothing to draw: the buffer goes empty and the record is kept. A picture that was
+            // shown is gone, so the update says so — a view keeping its tiles on `changed ==
+            // false` would show the old one.
+            let shown = !buffer.isEmpty
+            let reason: String? = !shown ? nil
+                : lastIdentity != identity ? "new identity" : "new size"
             buffer = []
             bufferWidth = 0
             bufferHeight = 0
             bufferDensity = c
             lastIdentity = identity
             lastDrawing = drawing
-            return Update(full: false, dirty: [], changed: false, fullReason: nil)
+            return Update(full: shown, dirty: [], changed: shown, fullReason: reason)
         }
 
         // A new size, a new density, a new identity or the first call replays the whole drawing.
@@ -311,14 +350,18 @@ public final class ClassicHDRenderer {
 
         // The buffer, built once and then mutated in place.
         if bufferWidth != width || bufferHeight != height || bufferDensity != c || buffer.isEmpty {
-            buffer = [UInt8](repeating: 0, count: 4 * width * c * height * c)
+            buffer = [UInt8](repeating: 0, count: bytes)
             bufferWidth = width
             bufferHeight = height
             bufferDensity = c
         }
-        rowScratch = []
-
         let stride = bufferWidth * c * 4
+        // One row of the window at c, kept from one render to the next: no operation of a replay
+        // allocates.
+        if rowScratch.count < stride {
+            rowScratch = [UInt8](repeating: 0, count: stride)
+        }
+
         buffer.withUnsafeMutableBufferPointer { destination in
             guard let out = destination.baseAddress else { return }
             if reason != nil {
@@ -327,6 +370,17 @@ public final class ClassicHDRenderer {
                 memset(out, 0, destination.count)
             }
             for rect in dirty {
+                // A partial replay empties its rectangle first, as the whole replay does: every
+                // operation overwrites, so the pixels come out as a fresh renderer gives them
+                // whatever the first operation covers.
+                if reason == nil {
+                    for skinRow in rect.y ..< rect.y + rect.height {
+                        for copy in 0 ..< c {
+                            memset(out + (skinRow * c + copy) * stride + rect.x * c * 4, 0,
+                                   rect.width * c * 4)
+                        }
+                    }
+                }
                 replay(rect, ops: drawing.ops, skin: skin, c: c, stride: stride,
                        into: destination)
             }
@@ -345,13 +399,14 @@ public final class ClassicHDRenderer {
               !buffer.isEmpty else {
             return ClassicBitmap(width: 0, height: 0, pixels: [])
         }
-        let left = max(rect.x, 0)
-        let top = max(rect.y, 0)
-        let right = min(rect.x + rect.width, bufferWidth)
-        let bottom = min(rect.y + rect.height, bufferHeight)
-        guard left < right, top < bottom else {
+        guard let columns = classicOverlap(rect.x, rect.width, within: bufferWidth),
+              let lines = classicOverlap(rect.y, rect.height, within: bufferHeight) else {
             return ClassicBitmap(width: 0, height: 0, pixels: [])
         }
+        let left = columns.lowerBound
+        let top = lines.lowerBound
+        let right = columns.upperBound
+        let bottom = lines.upperBound
         let outWidth = (right - left) * c
         let outStride = outWidth * 4
         let stride = bufferWidth * c * 4
@@ -412,19 +467,20 @@ public final class ClassicHDRenderer {
         return merge(rects)
     }
 
-    /// Drops the empty rectangles and, above `dirtyLimit` of them, merges them into their bounding
-    /// box (again, while there are more than `dirtyLimit`).
+    /// Drops the empty rectangles and the repeated ones (an operation that changes its source but
+    /// not its destination gives the same rectangle twice) and, above `dirtyLimit` of them, merges
+    /// them into their bounding box.
     private func merge(_ rects: [ClassicRect]) -> [ClassicRect] {
         var kept = [ClassicRect]()
-        kept.reserveCapacity(min(rects.count, Self.dirtyLimit))
+        kept.reserveCapacity(Self.dirtyLimit + 1)
+        var bounding: ClassicRect? = nil
         for rect in rects where rect.width > 0 && rect.height > 0 {
-            kept.append(rect)
+            bounding = bounding?.enclosing(rect) ?? rect
+            if kept.count <= Self.dirtyLimit, !kept.contains(rect) {
+                kept.append(rect)
+            }
         }
-        while kept.count > Self.dirtyLimit {
-            var bounding = kept[0]
-            for rect in kept[1...] { bounding = bounding.enclosing(rect) }
-            kept = [bounding]
-        }
+        if kept.count > Self.dirtyLimit, let bounding { return [bounding] }
         return kept
     }
 
@@ -502,12 +558,14 @@ public final class ClassicHDRenderer {
     private func copy(_ sheet: ClassicBitmap, source: ClassicRect, x: Int, y: Int,
                       clipped: ClassicRect, scale: Int, c: Int, stride: Int,
                       into destination: UnsafeMutableBufferPointer<UInt8>) {
-        let fromX = source.x + (clipped.x - x)
-        let fromY = source.y + (clipped.y - y)
+        // `clipped` lies inside the destination, so `clipped.x - x` is between 0 and its width;
+        // only the sum with the source can overflow, and a source that far is outside any sheet.
+        let (fromX, wide) = source.x.addingReportingOverflow(clipped.x - x)
+        let (fromY, tall) = source.y.addingReportingOverflow(clipped.y - y)
         let patchWidth = clipped.width
         let patchHeight = clipped.height
-        guard fromX >= 0, fromY >= 0,
-              fromX + patchWidth <= sheet.width, fromY + patchHeight <= sheet.height else { return }
+        guard !wide, !tall, fromX >= 0, fromY >= 0,
+              fromX <= sheet.width - patchWidth, fromY <= sheet.height - patchHeight else { return }
         let outStride = patchWidth * c * 4
         guard let out = destination.baseAddress else { return }
 
@@ -515,8 +573,8 @@ public final class ClassicHDRenderer {
             // The sheet at c: the c × c square of one skin pixel is exactly one of its pixels.
             let sheetStride = sheet.width * 4
             let sourceColumn = fromX * c
-            guard sheet.height >= (fromY + patchHeight) * c,
-                  sheet.width >= (fromX + patchWidth) * c else { return }
+            guard fromY + patchHeight <= sheet.height / c,
+                  fromX + patchWidth <= sheet.width / c else { return }
             sheet.pixels.withUnsafeBufferPointer { from in
                 guard let base = from.baseAddress else { return }
                 for skinRow in 0 ..< patchHeight {

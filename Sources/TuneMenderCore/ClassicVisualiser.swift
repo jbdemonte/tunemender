@@ -69,13 +69,20 @@ public enum ClassicVisualiser {
                              x: Int, y: Int, density: Int = 1) -> ClassicBitmap {
         let c = max(1, density)
         var pixels = bitmap.pixels
-        let left = max(x, 0) * c
-        let top = max(y, 0) * c
-        let right = min((x + picture.width) * c, bitmap.width)
-        let bottom = min((y + picture.height) * c, bitmap.height)
-        guard left < right, top < bottom else { return ClassicBitmap(width: bitmap.width,
-                                                                     height: bitmap.height,
-                                                                     pixels: pixels) }
+        // The skin pixels of the destination, the last one cut when its width or height is not a
+        // multiple of c; the picture's columns and rows that land on them, without overflow.
+        let skinWidth = bitmap.width / c + (bitmap.width % c == 0 ? 0 : 1)
+        let skinHeight = bitmap.height / c + (bitmap.height % c == 0 ? 0 : 1)
+        guard let columns = classicOverlap(x, picture.width, within: skinWidth),
+              let lines = classicOverlap(y, picture.height, within: skinHeight) else {
+            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+        }
+        let left = columns.lowerBound * c
+        let top = lines.lowerBound * c
+        let right = min(columns.upperBound, bitmap.width / c) == columns.upperBound
+            ? columns.upperBound * c : bitmap.width
+        let bottom = min(lines.upperBound, bitmap.height / c) == lines.upperBound
+            ? lines.upperBound * c : bitmap.height
         for row in top ..< bottom {
             // The picture's row and column: a destination pixel is in the square of the skin pixel
             // it divides by c, and the picture starts at the skin pixel (x, y).

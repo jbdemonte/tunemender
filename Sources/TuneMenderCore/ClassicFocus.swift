@@ -32,22 +32,29 @@ public enum ClassicFocus {
         // a part-outside rect keeps only the pixels inside.
         let columns = bitmap.width / c
         let rows = bitmap.height / c
-        let left = max(rect.x, origin.x)
-        let top = max(rect.y, origin.y)
-        let right = min(rect.x + rect.width, origin.x + columns)
-        let bottom = min(rect.y + rect.height, origin.y + rows)
-        guard left < right, top < bottom else {
+        guard columns > 0, rows > 0,
+              let shared = rect.intersecting(ClassicRect(x: origin.x, y: origin.y, width: columns,
+                                                         height: rows))
+        else {
             return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
         }
-        let lastX = rect.x + rect.width - 1     // the rect's last column, even outside the picture
-        let lastY = rect.y + rect.height - 1
+        let left = shared.x
+        let top = shared.y
+        let right = shared.x + shared.width
+        let bottom = shared.y + shared.height
+        // The rect's last column and row, even outside the picture; nil when they lie past
+        // Int.max, where no pixel of the picture can be.
+        let (endX, wide) = rect.x.addingReportingOverflow(rect.width - 1)
+        let (endY, tall) = rect.y.addingReportingOverflow(rect.height - 1)
+        let lastX: Int? = wide ? nil : endX
+        let lastY: Int? = tall ? nil : endY
         for y in top ..< bottom {
             for x in left ..< right {
                 // A border pixel of the rect: on one of its four edges.
                 guard x == rect.x || x == lastX || y == rect.y || y == lastY else { continue }
-                // The dots: (x + y) even is inverted, odd is left as it is. x and y are clipped
-                // to ≥ 0 here, so the parity is never of a negative sum.
-                guard (x + y) % 2 == 0 else { continue }
+                // The dots: (x + y) even is inverted, odd is left as it is. The parity of a sum is
+                // the low bit of the exclusive or, which never overflows.
+                guard (x ^ y) & 1 == 0 else { continue }
                 // The c × c square of this skin pixel inside the picture.
                 let baseX = (x - origin.x) * c
                 let baseY = (y - origin.y) * c

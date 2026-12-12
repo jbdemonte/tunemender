@@ -495,27 +495,29 @@ public enum ClassicShape {
     /// are kept, so HD detail stays); cells outside the mask, and the pixels of a picture whose
     /// width or height is not a multiple of c, leave their pixels as they are.
     ///
-    /// `density: 1, origin: (0, 0)` with `maskWidth` and `maskHeight` the picture's size gives
-    /// exactly what `apply(_:to:)` gives.
+    /// The mask must have `maskWidth × maskHeight` entries, as `apply(_:to:)` asks for the
+    /// picture's: otherwise the picture is returned unchanged. `density: 1, origin: (0, 0)` with
+    /// `maskWidth` and `maskHeight` the picture's size gives exactly what `apply(_:to:)` gives.
     public static func apply(_ mask: [Bool], maskWidth: Int, maskHeight: Int,
                              to bitmap: ClassicBitmap, density: Int = 1,
                              origin: (x: Int, y: Int) = (0, 0)) -> ClassicBitmap {
         let c = max(1, density)
-        var pixels = bitmap.pixels
         let columns = bitmap.width / c
         let rows = bitmap.height / c
-        guard columns > 0, rows > 0 else {
-            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+        let (cells, overflow) = maskWidth.multipliedReportingOverflow(by: maskHeight)
+        guard maskWidth >= 0, maskHeight >= 0, !overflow, mask.count == cells,
+              let windowColumns = classicOverlap(origin.x, columns, within: maskWidth),
+              let windowRows = classicOverlap(origin.y, rows, within: maskHeight) else {
+            return bitmap
         }
-        for y in 0 ..< rows {
-            let windowY = origin.y + y
-            for x in 0 ..< columns {
-                let windowX = origin.x + x
-                guard windowX >= 0, windowY >= 0, windowX < maskWidth, windowY < maskHeight else {
-                    continue
-                }
+        var pixels = bitmap.pixels
+        // The window's cells the picture covers: windowX - origin.x is the picture's column, and
+        // the cell index is below mask.count.
+        for windowY in windowRows {
+            let y = windowY - origin.y
+            for windowX in windowColumns {
+                let x = windowX - origin.x
                 let cell = windowY * maskWidth + windowX
-                guard cell >= 0, cell < mask.count else { continue }
                 guard !mask[cell] else { continue }
                 // The c × c square of this skin pixel: its alpha only.
                 let baseX = x * c

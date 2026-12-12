@@ -766,8 +766,11 @@ final class ClassicDrawingTests: XCTestCase {
         let update = renderer.render(next, skin: skin, identity: 3)
         XCTAssertTrue(update.changed)
         XCTAssertFalse(update.full)
-        XCTAssertFalse(update.dirty.isEmpty)
-        XCTAssertLessThanOrEqual(update.dirty.count, 16)
+        // The common prefix and suffix are kept: the one rectangle replayed is the button's.
+        let added = next.ops.filter { !first.ops.contains($0) }
+        XCTAssertEqual(added.count, 1)
+        XCTAssertEqual(update.dirty, added.compactMap(\.destination),
+                       "the replay is not the close button alone")
         XCTAssertNil(Self.firstDifferenceOutside(before, renderer.pixels, width: next.width,
                                                  height: next.height, density: 2,
                                                  dirty: update.dirty),
@@ -881,14 +884,25 @@ final class ClassicDrawingTests: XCTestCase {
         XCTAssertEqual(resized.dirty, [ClassicRect(x: 0, y: 0, width: larger.width,
                                                    height: larger.height)])
 
-        // A drawing of nothing at all empties the buffer and changes nothing.
+        // A drawing of nothing at all empties the buffer: the picture shown is gone, so the
+        // update says it changed; a second one changes nothing.
         let empty = ClassicDrawing(width: 0, height: 0, ops: [], bitmap: ClassicBitmap(
             width: 0, height: 0, pixels: []))
-        let nothing = renderer.render(empty, skin: skin, identity: 1)
-        XCTAssertFalse(nothing.changed)
-        XCTAssertFalse(nothing.full)
+        let gone = renderer.render(empty, skin: skin, identity: 2)
+        XCTAssertTrue(gone.changed)
+        XCTAssertTrue(gone.full)
+        XCTAssertEqual(gone.fullReason, "new size")
+        XCTAssertEqual(gone.dirty, [])
         XCTAssertTrue(renderer.pixels.isEmpty)
         XCTAssertTrue(renderer.rows(ClassicRect(x: 0, y: 0, width: 10, height: 10)).pixels.isEmpty)
+        let nothing = renderer.render(empty, skin: skin, identity: 2)
+        XCTAssertFalse(nothing.changed)
+        XCTAssertFalse(nothing.full)
+        XCTAssertNil(nothing.fullReason)
+        // A renderer that never showed anything has nothing to take away.
+        let neverShown = ClassicHDRenderer().render(empty, skin: skin, identity: 1)
+        XCTAssertFalse(neverShown.changed)
+        XCTAssertFalse(neverShown.full)
     }
 
     /// A8, eighth bullet: a menu over a skin that has no PLEDIT stays transparent — the fill is
@@ -1129,6 +1143,7 @@ final class ClassicDrawingTests: XCTestCase {
                 var before: [ClassicDrawOp]? = nil
                 var width = 0
                 var height = 0
+                var partialChanges = 0
                 for step in 0 ..< steps {
                     advance(&random, picture, &states)
                     let drawing = picture.drawing(skin, states)
@@ -1153,6 +1168,7 @@ final class ClassicDrawingTests: XCTestCase {
                     } else {
                         XCTAssertTrue(update.changed,
                                       "\(label) \(picture) at \(density) step \(step): nothing changed")
+                        if !update.full { partialChanges += 1 }
                         XCTAssertLessThanOrEqual(update.dirty.count, 16,
                                                  "\(label) \(picture) at \(density) step \(step)")
                     }
@@ -1194,8 +1210,216 @@ final class ClassicDrawingTests: XCTestCase {
                     Self.assertSamePixels(tilePicture.pixels, expected.pixels,
                                           "\(label) \(picture) at \(density) step \(step): tile \(tile)")
                 }
+                // The mutations of each form change what that form draws: most steps are partial
+                // replays of a changed drawing, not repeats or whole replays.
+                XCTAssertGreaterThan(partialChanges, steps / 3,
+                                     "\(label) \(picture) at \(density): too few partial replays")
             }
         }
+    }
+
+    // MARK: - Review fixes (Codex, stage 4)
+
+    /// A drawing of 40 × 30 skin pixels: a black background, then one 1 × 1 fill per rectangle.
+    private static func fills(_ rects: [ClassicRect], colour: ClassicRGBA) -> ClassicDrawing {
+        ClassicDrawing(width: 40, height: 30,
+                       ops: [.fill(ClassicRect(x: 0, y: 0, width: 40, height: 30), .opaqueBlack)]
+                           + rects.map { .fill($0, colour) },
+                       bitmap: ClassicBitmap(width: 40, height: 30,
+                                             pixels: [UInt8](repeating: 0, count: 4 * 40 * 30)))
+    }
+
+    /// More than 16 rectangles merge into their exact bounding box; 16 stay apart; an operation
+    /// that changes but keeps its destination is replayed once.
+    func testTheDirtyRectanglesMergeAndAreKeptOnce() throws {
+        let skin = Self.skin(ClassicSkin.builtIn, density: 2)
+        let red = ClassicRGBA(red: 255, green: 0, blue: 0, alpha: 255)
+        let blue = ClassicRGBA(red: 0, green: 0, blue: 255, alpha: 255)
+        func dots(_ count: Int) -> [ClassicRect] {
+            (0 ..< count).map { ClassicRect(x: 1 + 2 * $0, y: 3 + $0, width: 1, height: 1) }
+        }
+
+        // 17 fills change colour: 17 rectangles, each once, merged into one.
+        var renderer = ClassicHDRenderer()
+        XCTAssertTrue(renderer.render(Self.fills(dots(17), colour: red), skin: skin,
+                                      identity: 1).full)
+        var next = Self.fills(dots(17), colour: blue)
+        var update = renderer.render(next, skin: skin, identity: 1)
+        XCTAssertFalse(update.full)
+        XCTAssertEqual(update.dirty, [ClassicRect(x: 1, y: 3, width: 33, height: 17)])
+        Self.assertSamePixels(renderer.pixels, Self.whole(next, skin: skin), "17 merged")
+
+        // 16 stay apart, in the order of the operations, each once.
+        renderer = ClassicHDRenderer()
+        XCTAssertTrue(renderer.render(Self.fills(dots(16), colour: red), skin: skin,
+                                      identity: 1).full)
+        next = Self.fills(dots(16), colour: blue)
+        update = renderer.render(next, skin: skin, identity: 1)
+        XCTAssertEqual(update.dirty, dots(16))
+        Self.assertSamePixels(renderer.pixels, Self.whole(next, skin: skin), "16 apart")
+    }
+
+    /// A partial replay gives what a fresh renderer gives even when the drawing does not start by
+    /// covering the window: the rectangle is emptied first.
+    func testAPartialReplayWithoutABackground() throws {
+        let skin = Self.skin(ClassicSkin.builtIn, density: 3)
+        let red = ClassicRGBA(red: 255, green: 0, blue: 0, alpha: 255)
+        let bitmap = ClassicBitmap(width: 10, height: 10,
+                                   pixels: [UInt8](repeating: 0, count: 4 * 100))
+        let square = ClassicDrawing(width: 10, height: 10,
+                                    ops: [.fill(ClassicRect(x: 2, y: 3, width: 2, height: 2), red)],
+                                    bitmap: bitmap)
+        let nothing = ClassicDrawing(width: 10, height: 10, ops: [], bitmap: bitmap)
+        let renderer = ClassicHDRenderer()
+        XCTAssertTrue(renderer.render(square, skin: skin, identity: 1).full)
+        let update = renderer.render(nothing, skin: skin, identity: 1)
+        XCTAssertTrue(update.changed)
+        XCTAssertFalse(update.full)
+        XCTAssertEqual(update.dirty, [ClassicRect(x: 2, y: 3, width: 2, height: 2)])
+        Self.assertSamePixels(renderer.pixels, Self.whole(nothing, skin: skin),
+                              "the red square was left behind")
+        XCTAssertTrue(renderer.pixels.allSatisfy { $0 == 0 })
+    }
+
+    /// The focus outline over a picture whose c × c squares are not uniform — every sub-pixel its
+    /// own colour and alpha — inverts the RGB of each sub-pixel of a chosen square on its own, and
+    /// keeps each alpha, at an odd origin, at 2, 3 and 8.
+    func testTheFocusOutlineOverADetailedPicture() throws {
+        for c in [2, 3, 8] {
+            let columns = 23
+            let rows = 17
+            var pixels = [UInt8]()
+            for y in 0 ..< rows * c {
+                for x in 0 ..< columns * c {
+                    pixels.append(UInt8((x * 37 + y * 11 + 5) % 256))
+                    pixels.append(UInt8((x * 7 + y * 53 + 9) % 256))
+                    pixels.append(UInt8((x * x + y * 3) % 256))
+                    pixels.append(UInt8((x * 13 + y * 29 + 1) % 256))
+                }
+            }
+            let picture = ClassicBitmap(width: columns * c, height: rows * c, pixels: pixels)
+            // Not uniform: the first two sub-pixels of the first square differ in every byte.
+            XCTAssertNotEqual(Array(pixels[0 ..< 4]), Array(pixels[4 ..< 8]))
+            let origin = (x: 5, y: 7)
+            // A rect that starts left of the picture and ends inside it.
+            let rect = ClassicRect(x: 3, y: 9, width: 14, height: 11)
+            var expected = pixels
+            for py in 0 ..< rows * c {
+                for px in 0 ..< columns * c {
+                    let x = origin.x + px / c
+                    let y = origin.y + py / c
+                    guard x >= rect.x, x < rect.x + rect.width, y >= rect.y,
+                          y < rect.y + rect.height else { continue }
+                    guard x == rect.x || x == rect.x + rect.width - 1 || y == rect.y
+                        || y == rect.y + rect.height - 1 else { continue }
+                    guard (x + y) % 2 == 0 else { continue }
+                    let at = 4 * (py * columns * c + px)
+                    expected[at] = 255 - pixels[at]
+                    expected[at + 1] = 255 - pixels[at + 1]
+                    expected[at + 2] = 255 - pixels[at + 2]
+                }
+            }
+            XCTAssertNotEqual(expected, pixels, "the rect chose no dot")
+            let outlined = ClassicFocus.outline(picture, rect, density: c, origin: origin)
+            Self.assertSamePixels(outlined.pixels, expected,
+                                  "the outline at \(c) is not each sub-pixel inverted")
+        }
+    }
+
+    /// Rectangles, origins and sources far out of any picture clip to nothing, or to the part
+    /// they share with it, without an overflow.
+    func testExtremeRectanglesDoNotOverflow() throws {
+        let skin = Self.skin(ClassicSkin.builtIn, density: 2)
+        let drawing = ClassicMainWindow.drawing(skin, Self.sampleMainState())
+        let renderer = ClassicHDRenderer()
+        XCTAssertTrue(renderer.render(drawing, skin: skin, identity: 1).full)
+
+        // rows(): wholly outside, then from column 10 to the end of the window.
+        XCTAssertTrue(renderer.rows(ClassicRect(x: Int.max, y: 0, width: 1, height: 1))
+            .pixels.isEmpty)
+        XCTAssertTrue(renderer.rows(ClassicRect(x: Int.min, y: 0, width: 1, height: 1))
+            .pixels.isEmpty)
+        let tail = renderer.rows(ClassicRect(x: 10, y: 0, width: Int.max, height: Int.max))
+        let expectedTail = renderer.rows(ClassicRect(x: 10, y: 0, width: drawing.width - 10,
+                                                     height: drawing.height))
+        XCTAssertEqual(tail.width, (drawing.width - 10) * 2)
+        Self.assertSameBitmaps(tail, expectedTail, "the tail of the window")
+
+        // intersecting and enclosing.
+        let window = ClassicRect(x: 0, y: 0, width: 275, height: 116)
+        XCTAssertNil(ClassicRect(x: Int.max, y: 0, width: Int.max, height: 1).intersecting(window))
+        XCTAssertEqual(ClassicRect(x: 10, y: 5, width: Int.max, height: Int.max)
+            .intersecting(window), ClassicRect(x: 10, y: 5, width: 265, height: 111))
+        XCTAssertEqual(ClassicRect(x: Int.min, y: 0, width: Int.max, height: 1)
+            .enclosing(ClassicRect(x: Int.max - 1, y: 0, width: 1, height: 1)).width, Int.max)
+
+        // A copy whose source or destination is past Int.max draws nothing and traps nothing.
+        let far: [ClassicDrawOp] = [
+            .copy(sheet: .main, source: ClassicRect(x: Int.max, y: 0, width: 5, height: 5),
+                  x: 0, y: 0),
+            .copy(sheet: .main, source: ClassicRect(x: 0, y: Int.max - 1, width: 5, height: 5),
+                  x: 3, y: 3),
+            .copy(sheet: .main, source: ClassicRect(x: 0, y: 0, width: Int.max, height: 2),
+                  x: Int.min, y: 0),
+            .copy(sheet: .main, source: ClassicRect(x: 0, y: 0, width: 4, height: 4),
+                  x: Int.max - 1, y: Int.max - 1),
+            .fill(ClassicRect(x: Int.min, y: Int.min, width: Int.max, height: Int.max), .opaqueBlack),
+            .points(bounds: ClassicRect(x: Int.max - 2, y: 0, width: Int.max, height: 1),
+                    [ClassicDrawPoint(x: Int.max - 1, y: 0, colour: .opaqueBlack)]),
+        ]
+        let extreme = ClassicDrawing(width: drawing.width, height: drawing.height,
+                                     ops: drawing.ops + far, bitmap: drawing.bitmap)
+        let update = renderer.render(extreme, skin: skin, identity: 1)
+        XCTAssertFalse(update.full)
+        Self.assertSamePixels(renderer.pixels, Self.whole(drawing, skin: skin),
+                              "an operation out of every picture drew something")
+    }
+
+    /// The overlays at extreme origins and sizes clip to nothing or to what they share with the
+    /// picture, without an overflow; a mask of the wrong length leaves the picture as it is.
+    func testTheOverlaysAtExtremeOriginsDoNotOverflow() throws {
+        let picture = ClassicBitmap(width: 4, height: 4, pixels: (0 ..< 64).map { UInt8($0 * 3) })
+        // The outline: the picture outside the rect, and a parity whose sum would overflow.
+        XCTAssertEqual(ClassicFocus.outline(picture, ClassicRect(x: 0, y: 0, width: 3, height: 3),
+                                            density: 2, origin: (Int.max, 0)), picture)
+        let parity = ClassicFocus.outline(picture, ClassicRect(x: Int.max - 1, y: 2, width: 1,
+                                                               height: 1),
+                                          density: 2, origin: (Int.max - 1, 2))
+        // (Int.max - 1) + 2 is even: the first square is inverted, alpha kept.
+        XCTAssertEqual(parity.pixels[0], 255 - picture.pixels[0])
+        XCTAssertEqual(parity.pixels[3], picture.pixels[3])
+        XCTAssertEqual(Array(parity.pixels[8 ..< 16]), Array(picture.pixels[8 ..< 16]))
+        let wide = ClassicFocus.outline(picture, ClassicRect(x: 1, y: 0, width: Int.max,
+                                                             height: Int.max),
+                                        density: 1, origin: (0, 0))
+        // Its left edge is column 1, its top edge row 0; (1, 0) is odd, (2, 0) is even.
+        XCTAssertEqual(wide.pixels[4], picture.pixels[4])
+        XCTAssertEqual(wide.pixels[8], 255 - picture.pixels[8])
+
+        // The mask.
+        let mask = [Bool](repeating: false, count: 16)
+        XCTAssertEqual(ClassicShape.apply(mask, maskWidth: 4, maskHeight: 4, to: picture,
+                                          density: 1, origin: (Int.max, 0)), picture)
+        XCTAssertEqual(ClassicShape.apply([false, false], maskWidth: Int.max, maskHeight: 3,
+                                          to: picture, density: 1, origin: (0, 2)), picture)
+        let shifted = ClassicShape.apply(mask, maskWidth: 4, maskHeight: 4, to: picture,
+                                         density: 1, origin: (Int.min, Int.min))
+        XCTAssertEqual(shifted, picture)
+        // A mask shorter than its size leaves the picture as `apply(_:to:)` does.
+        let pair = ClassicBitmap(width: 2, height: 1, pixels: [1, 2, 3, 4, 5, 6, 7, 8])
+        XCTAssertEqual(ClassicShape.apply([false], to: pair), pair)
+        XCTAssertEqual(ClassicShape.apply([false], maskWidth: 2, maskHeight: 1, to: pair), pair)
+
+        // The visualiser placed past Int.max, or half of it times 2.
+        let dot = ClassicBitmap(width: 1, height: 1, pixels: [9, 9, 9, 255])
+        XCTAssertEqual(ClassicVisualiser.place(dot, on: picture, x: Int.max / 2 + 1, y: 0,
+                                               density: 2), picture)
+        XCTAssertEqual(ClassicVisualiser.place(dot, on: picture, x: Int.min, y: Int.min,
+                                               density: 2), picture)
+        // And a picture that hangs over the last cut skin pixel: a 3 × 3 destination at 2.
+        let three = ClassicBitmap(width: 3, height: 3, pixels: [UInt8](repeating: 0, count: 36))
+        let placed = ClassicVisualiser.place(dot, on: three, x: 1, y: 1, density: 2)
+        XCTAssertEqual(placed.pixels[4 * (2 * 3 + 2)], 9, "the cut last pixel is covered")
     }
 
     // MARK: - The fixtures (recopied from ClassicReferenceTests, private to that file)
@@ -1341,7 +1565,7 @@ final class ClassicDrawingTests: XCTestCase {
         unknown.kbps = nil
         unknown.khz = nil
         unknown.channels = nil
-        unknown.ticker = "\u{e9}\u{fc}\u{f1}\u{6711}\u{672c}\u{266a}"
+        unknown.ticker = "\u{e9} \u{fc} \u{f1} \u{6771}\u{4eac} \u{266a}"
 
         return [("stopped", stopped), ("playing", playing), ("paused-shown", pausedShown),
                 ("paused-hidden", pausedHidden), ("remaining", remaining), ("pressed", pressed),
@@ -1701,19 +1925,35 @@ private struct SeededRandom {
 /// The five pictures the app keeps a renderer for (A7): the main window, its shaded form, the
 /// equaliser, the playlist frame and the playlist's menu.
 private enum ClassicTestPicture: Int, CaseIterable {
-    case main = 0, shade, equaliser, playlist, menu
+    case main = 0, mainShade, equaliser, equaliserShade, playlist, playlistShade, menu
 
-    /// The state of the picture, changed one step at a time by `advance`.
+    /// The state of the picture, changed one step at a time by `advance`. The equaliser and the
+    /// playlist have one renderer for both forms, as the app has: `flipped` draws the other form
+    /// for one step, a new size and so a whole replay, and the step after it comes back.
     func drawing(_ skin: ClassicSkin, _ states: ClassicTestStates) -> ClassicDrawing {
         switch self {
         case .main: return ClassicMainWindow.drawing(skin, states.main)
-        case .shade:
+        case .mainShade:
             let small = ClassicVisualiser.renderSmall(
                 skin.visualizer, mode: states.smallMode, bands: Self.bands(states.bands),
                 samples: Self.samples(ClassicVisualiser.smallSize.width))
-            return ClassicMainShade.drawing(skin, states.main, small: small)
-        case .equaliser: return ClassicEqualiserWindow.drawing(skin, states.equaliser)
-        case .playlist: return ClassicPlaylistWindow.drawing(skin, states.playlist)
+            return ClassicMainShade.drawing(skin, states.mainShade, small: small)
+        case .equaliser:
+            var state = states.equaliser
+            state.shaded = states.flipped
+            return ClassicEqualiserWindow.drawing(skin, state)
+        case .equaliserShade:
+            var state = states.equaliserShade
+            state.shaded = !states.flipped
+            return ClassicEqualiserWindow.drawing(skin, state)
+        case .playlist:
+            var state = states.playlist
+            state.shaded = states.flipped
+            return ClassicPlaylistWindow.drawing(skin, state)
+        case .playlistShade:
+            var state = states.playlistShade
+            state.shaded = !states.flipped
+            return ClassicPlaylistWindow.drawing(skin, state)
         case .menu:
             return ClassicPlaylistWindow.menuDrawing(skin, states.menu,
                                                      highlighted: states.highlighted)
@@ -1733,8 +1973,13 @@ private enum ClassicTestPicture: Int, CaseIterable {
 /// only the one the picture reads, so the five sequences are independent.
 private struct ClassicTestStates {
     var main = ClassicMainState()
+    var mainShade = ClassicMainState()
     var equaliser = ClassicEqualiserState()
+    var equaliserShade = ClassicEqualiserState()
     var playlist = ClassicPlaylistState()
+    var playlistShade = ClassicPlaylistState()
+    /// The equaliser or the playlist drawn in its other form for one step.
+    var flipped = false
     var menu = ClassicPlaylistMenu.allCases[0]
     var highlighted: ClassicPlaylistMenuItem? = nil
     var bands = 19
@@ -1752,6 +1997,13 @@ private struct ClassicTestStates {
         playlist.scroll = 0.3
         equaliser.on = true
         equaliser.preamp = 0.6
+        mainShade = main
+        equaliserShade = equaliser
+        equaliserShade.volume = 0.7
+        equaliserShade.balance = -0.2
+        playlistShade = playlist
+        playlistShade.stripTitle = "12. HARBOUR LIGHTS"
+        playlistShade.stripTime = "4:05"
     }
 }
 
@@ -1759,6 +2011,29 @@ private struct ClassicTestStates {
 /// a blink, a gain, a menu item under the pointer.
 private func advance(_ random: inout SeededRandom, _ picture: ClassicTestPicture,
                      _ states: inout ClassicTestStates) {
+    // The controls each form draws pressed or dragged.
+    let mainControls = ClassicMainControl.allCases
+    let shadeControls: [ClassicMainControl] = [.options, .minimise, .shade, .close, .position,
+                                               .previous, .play, .pause, .stop, .next, .eject]
+    let equaliserControls: [ClassicEqualiserControl] = [.titleBar, .shade, .close, .on, .auto,
+                                                        .presets, .preamp, .band(0), .band(4),
+                                                        .band(9)]
+    let equaliserShadeControls: [ClassicEqualiserControl] = [.titleBar, .shade, .close,
+                                                             .shadeVolume, .shadeBalance]
+    let playlistControls: [ClassicPlaylistControl] = [.titleBar, .shade, .close, .scrollBar,
+                                                      .resize, .add, .remove, .select, .misc,
+                                                      .list, .previous, .play, .pause, .stop,
+                                                      .next, .eject, .rows]
+    let playlistShadeControls: [ClassicPlaylistControl] = [.titleBar, .shade, .close, .resize]
+    func one<T>(_ values: [T]) -> T { values[random.below(values.count)] }
+    // About one step in 25 draws the equaliser or the playlist in its other form.
+    switch picture {
+    case .equaliser, .equaliserShade, .playlist, .playlistShade:
+        states.flipped = random.below(25) == 0
+    default:
+        states.flipped = false
+    }
+
     switch picture {
     case .main:
         switch random.below(9) {
@@ -1771,11 +2046,11 @@ private func advance(_ random: inout SeededRandom, _ picture: ClassicTestPicture
         case 3:
             states.main.balance = (Double(random.below(201)) - 100) / 100
         case 4:
-            states.main.pressed = random.below(2) == 0
-                ? nil : ClassicMainControl.allCases[random.below(ClassicMainControl.allCases.count)]
+            states.main.pressed = random.below(2) == 0 ? nil : one(mainControls)
         case 5:
             states.main.dragging = random.below(2) == 0
-                ? nil : (control: .position, value: Double(random.below(101)) / 100)
+                ? nil : (control: one([.position, .volume, .balance]),
+                         value: Double(random.below(101)) / 100)
         case 6:
             // The pause blink: the digits come and go with the ticker step.
             states.main.transport = states.main.transport == .paused ? .playing : .paused
@@ -1785,52 +2060,96 @@ private func advance(_ random: inout SeededRandom, _ picture: ClassicTestPicture
             states.main.ticker = random.below(2) == 0
                 ? "TuneMender" : "Harbour Lights - The Long Evening"
         }
-    case .shade:
-        switch random.below(4) {
+    case .mainShade:
+        // What the shade draws: its buttons, the position, the time and its blink, the small
+        // visualiser.
+        switch random.below(8) {
         case 0:
-            states.bands = random.below(2) == 0 ? 19 : ClassicVisualiser.thinBars
+            states.mainShade.elapsed += Double(random.below(3)) + random.fraction()
         case 1:
-            states.smallMode = ClassicVisualiserMode.allCases[random.below(
-                ClassicVisualiserMode.allCases.count)]
+            states.mainShade.tickerStep = random.below(48)
         case 2:
-            states.main.volume = Double(random.below(101)) / 100
+            states.mainShade.transport = one([.playing, .paused, .stopped])
+        case 3:
+            states.mainShade.pressed = random.below(2) == 0 ? nil : one(shadeControls)
+        case 4:
+            states.mainShade.dragging = random.below(2) == 0
+                ? nil : (control: .position, value: Double(random.below(101)) / 100)
+        case 5:
+            states.mainShade.focused.toggle()
+        case 6:
+            states.mainShade.showsRemaining.toggle()
         default:
-            states.main.elapsed += Double(random.below(3))
+            if random.below(2) == 0 {
+                states.bands = random.below(2) == 0 ? 19 : ClassicVisualiser.thinBars
+            } else {
+                states.smallMode = one(ClassicVisualiserMode.allCases)
+            }
         }
     case .equaliser:
-        switch random.below(6) {
+        switch random.below(7) {
         case 0:
             let band = random.below(states.equaliser.bands.count)
             states.equaliser.bands[band] = Double(random.below(101)) / 100
         case 1:
             states.equaliser.preamp = Double(random.below(101)) / 100
         case 2:
-            states.equaliser.pressed = random.below(2) == 0
-                ? nil : .band(random.below(states.equaliser.bands.count))
+            states.equaliser.pressed = random.below(2) == 0 ? nil : one(equaliserControls)
         case 3:
             states.equaliser.dragging = random.below(2) == 0
-                ? nil : .band(random.below(states.equaliser.bands.count))
+                ? nil : one([.preamp, .band(random.below(states.equaliser.bands.count))])
         case 4:
-            states.equaliser.shaded.toggle()
+            states.equaliser.auto.toggle()
+        case 5:
+            states.equaliser.focused.toggle()
         default:
             states.equaliser.on.toggle()
         }
+    case .equaliserShade:
+        // What the shade draws: its volume and balance sliders, its buttons, its focus.
+        switch random.below(5) {
+        case 0:
+            states.equaliserShade.volume = Double(random.below(101)) / 100
+        case 1:
+            states.equaliserShade.balance = (Double(random.below(201)) - 100) / 100
+        case 2:
+            states.equaliserShade.pressed = random.below(2) == 0 ? nil
+                : one(equaliserShadeControls)
+        case 3:
+            states.equaliserShade.dragging = random.below(2) == 0 ? nil
+                : one([.shadeVolume, .shadeBalance])
+        default:
+            states.equaliserShade.focused.toggle()
+        }
     case .playlist:
-        switch random.below(6) {
+        switch random.below(5) {
         case 0:
             states.playlist.scroll = Double(random.below(101)) / 100
         case 1:
-            states.playlist.pressed = random.below(2) == 0
-                ? nil : .close
+            states.playlist.pressed = random.below(2) == 0 ? nil : one(playlistControls)
         case 2:
             states.playlist.size = ClassicPlaylistSize(
-                widthSteps: random.below(2), heightSteps: random.below(2))
+                widthSteps: random.below(3), heightSteps: random.below(3))
         case 3:
             states.playlist.focused.toggle()
-        case 4:
-            states.playlist.shaded.toggle()
         default:
-            states.playlist.stripTitle = random.below(2) == 0 ? "" : "12. HARBOUR LIGHTS"
+            states.playlist.scroll = random.below(2) == 0 ? 0 : 1
+        }
+    case .playlistShade:
+        // What the shade draws: its width, its buttons, its focus, the title and the time.
+        switch random.below(5) {
+        case 0:
+            states.playlistShade.size = ClassicPlaylistSize(
+                widthSteps: random.below(3), heightSteps: states.playlistShade.size.heightSteps)
+        case 1:
+            states.playlistShade.pressed = random.below(2) == 0 ? nil : one(playlistShadeControls)
+        case 2:
+            states.playlistShade.focused.toggle()
+        case 3:
+            states.playlistShade.stripTitle = one(["", "12. HARBOUR LIGHTS",
+                                                   "3. A TITLE FAR TOO LONG FOR THE SHADE STRIP"])
+        default:
+            states.playlistShade.stripTime = one(["", "4:05", "12:34", "-0:07"])
         }
     case .menu:
         switch random.below(4) {
