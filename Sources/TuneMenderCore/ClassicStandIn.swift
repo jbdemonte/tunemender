@@ -1058,10 +1058,11 @@ extension ClassicSkin {
         var lines = [ClassicSkinReport.Line]()
         for sheet in ClassicSheet.allCases {
             lines.append(ClassicSkinReport.Line(resource: sheet.fileName, status: .provided,
-                                                detail: "built in"))
+                                                detail: "built in", shownDetail: L("built into TuneMender")))
         }
         for name in ["PLEDIT.TXT", "VISCOLOR.TXT"] {
-            lines.append(ClassicSkinReport.Line(resource: name, status: .provided, detail: "built in"))
+            lines.append(ClassicSkinReport.Line(resource: name, status: .provided, detail: "built in",
+                                                shownDetail: L("built into TuneMender")))
         }
         return ClassicSkin(sheets: sheets, playlist: ClassicStandIn.playlist,
                            visualizer: ClassicStandIn.visualizer, regions: [:],

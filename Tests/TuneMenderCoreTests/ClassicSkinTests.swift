@@ -599,4 +599,31 @@ final class ClassicSkinTests: XCTestCase {
         // 15 sheets, 3 text files, 3 ignored names.
         XCTAssertEqual(resources.count, 21)
     }
+
+    /// The sheet shows a reason in words, not the decoder's name for it; the JSON keeps the name.
+    func testReportLinesShowReasonsInWords() throws {
+        let skin = try ClassicSkin.parse(fullSkin(["TEXT.BMP": Data("not a picture".utf8),
+                                                   "NUMBERS.BMP": Data(),
+                                                   "GEN.BMP": Data([1])]))
+        let text = line(skin.report, "TEXT.BMP")
+        XCTAssertEqual(text.status, .invalid)
+        XCTAssertEqual(text.detail, "notABitmap")
+        XCTAssertEqual(text.shownDetail, "not a BMP picture")
+        XCTAssertEqual(text.shownText, "TEXT.BMP \u{2014} unreadable \u{2014} not a BMP picture")
+        XCTAssertEqual(line(skin.report, "GEN.BMP").shownText,
+                       "GEN.BMP \u{2014} ignored \u{2014} not used by this version")
+        // Two lines saying the same thing are equal whatever words they are shown in.
+        XCTAssertEqual(ClassicSkinReport.Line(resource: "A", status: .missing, detail: "", shownDetail: "x"),
+                       ClassicSkinReport.Line(resource: "A", status: .missing, detail: ""))
+    }
+
+    func testDecoderReasonsHaveWords() {
+        XCTAssertEqual(ClassicSkin.shownReason(ClassicBitmapError.unsupported("header 64")),
+                       "a BMP header of 64 bytes, which this player does not read")
+        XCTAssertEqual(ClassicSkin.shownReason(ClassicBitmapError.unsupported("2 bits")),
+                       "2 bits per pixel, which this player does not read")
+        XCTAssertEqual(ClassicSkin.shownReason(ClassicBitmapError.unsupported("compression 4")),
+                       "BMP compression 4, which this player does not read")
+        XCTAssertEqual(ClassicSkin.shownReason(ClassicArchiveError.badChecksum("MAIN.BMP")), "damaged in the archive")
+    }
 }

@@ -1215,14 +1215,10 @@ struct ClassicSkinReportSheet: View {
         }
     }
 
-    /// "MAIN.BMP — provided", with the detail when there is one.
-    static func lineText(_ line: ClassicSkinReport.Line) -> String {
-        var parts = [line.resource, line.status.rawValue]
-        if !line.detail.isEmpty { parts.append(line.detail) }
-        return parts.joined(separator: " — ")
-    }
+    /// "MAIN.BMP — provided", with the reason when there is one, in the reader's language.
+    static func lineText(_ line: ClassicSkinReport.Line) -> String { line.shownText }
 
     static func text(for report: ClassicSkinReport) -> String {
-        ([statusText(report.status)] + report.lines.map(lineText)).joined(separator: "\n")
+        report.text(statusWords: statusText(report.status))
     }
 }

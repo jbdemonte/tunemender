@@ -78,6 +78,17 @@ public struct ClassicPoint: Equatable, Sendable {
 /// What became of one file of a skin.
 public enum ClassicResourceStatus: String, Sendable {
     case provided, alias, missing, invalid, ignored
+
+    /// The word the report shows, in the reader's language (the raw value stays in the JSON).
+    public var shownName: String {
+        switch self {
+        case .provided: return L("provided")
+        case .alias: return L("replaced")
+        case .missing: return L("missing")
+        case .invalid: return L("unreadable")
+        case .ignored: return L("ignored")
+        }
+    }
 }
 
 /// What `ClassicSkin.parse` found: one line per file it looked at, and an overall status.
@@ -86,11 +97,21 @@ public struct ClassicSkinReport: Equatable, Sendable {
         public let resource: String          // "MAIN.BMP", "PLEDIT.TXT", "README.TXT"…
         public let status: ClassicResourceStatus
         public let detail: String            // empty, or a short English reason for diagnostics
+        /// The same reason in the reader's language, for the report sheet and the copied text;
+        /// the JSON report keeps `detail`.
+        public let shownDetail: String
 
-        public init(resource: String, status: ClassicResourceStatus, detail: String) {
+        public init(resource: String, status: ClassicResourceStatus, detail: String, shownDetail: String? = nil) {
             self.resource = resource
             self.status = status
             self.detail = detail
+            self.shownDetail = shownDetail ?? detail
+        }
+
+        /// Two lines are the same when they say the same thing: the words they are shown in follow
+        /// the language.
+        public static func == (lhs: Line, rhs: Line) -> Bool {
+            lhs.resource == rhs.resource && lhs.status == rhs.status && lhs.detail == rhs.detail
         }
     }
 
@@ -198,7 +219,8 @@ public struct ClassicSkin: Sendable {
             do {
                 data = try source.data(for: name)
             } catch {
-                lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: "\(error)"))
+                lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: "\(error)",
+                                                    shownDetail: Self.shownReason(error)))
                 continue
             }
             guard let data else {
@@ -214,7 +236,8 @@ public struct ClassicSkin: Sendable {
                 keptSheets.insert(sheet)
                 lines.append(ClassicSkinReport.Line(resource: name, status: .provided, detail: ""))
             } catch let error as ClassicBitmapError {
-                lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: "\(error)"))
+                lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: "\(error)",
+                                                    shownDetail: Self.shownReason(error)))
             }
         }
         // NUMS_EX.BMP and NUMBERS.BMP stand in for each other: when exactly one is kept, the
@@ -224,7 +247,8 @@ public struct ClassicSkin: Sendable {
         where keptSheets.contains(present) && !keptSheets.contains(absent) {
             if let index = lines.firstIndex(where: { $0.resource == absent.fileName }) {
                 lines[index] = ClassicSkinReport.Line(resource: absent.fileName, status: .alias,
-                                                      detail: present.fileName)
+                                                      detail: present.fileName,
+                                                      shownDetail: L("%@ is used instead", present.fileName))
             }
         }
         guard !sheets.isEmpty else { throw ClassicSkinError.notASkin }
@@ -243,13 +267,10 @@ public struct ClassicSkin: Sendable {
             + ["PLEDIT.TXT", "VISCOLOR.TXT", "REGION.TXT", modernMarker])
         let ignored = source.names.filter { !known.contains($0) }.sorted()
         for name in ignored {
-            let detail: String
-            if ClassicSkin.unusedBitmaps.contains(name) || name.hasSuffix(".CUR") {
-                detail = notUsedDetail
-            } else {
-                detail = ""
-            }
-            lines.append(ClassicSkinReport.Line(resource: name, status: .ignored, detail: detail))
+            let notUsed = ClassicSkin.unusedBitmaps.contains(name) || name.hasSuffix(".CUR")
+            lines.append(ClassicSkinReport.Line(resource: name, status: .ignored,
+                                                detail: notUsed ? notUsedDetail : "",
+                                                shownDetail: notUsed ? L("not used by this version") : ""))
         }
 
         // 7. The overall status.
@@ -292,8 +313,8 @@ public struct ClassicSkin: Sendable {
         case .missing:
             lines.append(ClassicSkinReport.Line(resource: name, status: .missing, detail: ""))
             return ClassicPlaylistStyle()
-        case .invalid(let reason):
-            lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: reason))
+        case .invalid(let reason, let shown):
+            lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: reason, shownDetail: shown))
             return ClassicPlaylistStyle()
         case .read(let read):
             data = read
@@ -336,7 +357,8 @@ public struct ClassicSkin: Sendable {
         }
         lines.append(ClassicSkinReport.Line(resource: name,
                                             status: anyKey ? .provided : .invalid,
-                                            detail: anyKey ? "" : "no known key"))
+                                            detail: anyKey ? "" : "no known key",
+                                            shownDetail: anyKey ? "" : L("no setting this player knows")))
         return style
     }
 
@@ -426,19 +448,23 @@ public struct ClassicSkin: Sendable {
 
         let status: ClassicResourceStatus
         let detail: String
+        let shown: String
         if regions.isEmpty && dropped == 0 {
             // Comments only, empty sections (many skins ship the commented template), or text meant for another
             // file: no shape, and nothing wrong with the skin.
             status = .ignored
             detail = "no window shape in it"
+            shown = L("no window shape in it")
         } else if dropped > 0 {
             status = .invalid
             detail = "a section was dropped"
+            shown = L("a part of it was left out")
         } else {
             status = .provided
             detail = ""
+            shown = ""
         }
-        lines.append(ClassicSkinReport.Line(resource: name, status: status, detail: detail))
+        lines.append(ClassicSkinReport.Line(resource: name, status: status, detail: detail, shownDetail: shown))
         return regions
     }
 
@@ -492,10 +518,48 @@ public struct ClassicSkin: Sendable {
     // MARK: Shared text reading
 
     /// What reading one of the three text files gave.
+    /// Why one file could not be read, in the reader's language: the errors of the BMP decoder and
+    /// of the archive, whose English names stay in the JSON report.
+    static func shownReason(_ error: Error) -> String {
+        if let error = error as? ClassicBitmapError {
+            switch error {
+            case .tooLarge: return L("too large")
+            case .notABitmap: return L("not a BMP picture")
+            case .badSize: return L("a picture size of zero, or too large")
+            case .truncated: return L("the file is cut short")
+            case .unsupported(let what):
+                // The decoder writes one of three forms: "header 40", "32 bits", "compression 3".
+                let parts = what.split(separator: " ").map(String.init)
+                if parts.count == 2, parts[0] == "header" {
+                    return L("a BMP header of %@ bytes, which this player does not read", parts[1])
+                }
+                if parts.count == 2, parts[1] == "bits" {
+                    return L("%@ bits per pixel, which this player does not read", parts[0])
+                }
+                if parts.count == 2, parts[0] == "compression" {
+                    return L("BMP compression %@, which this player does not read", parts[1])
+                }
+                return L("a kind of BMP this player does not read")
+            }
+        }
+        if let error = error as? ClassicArchiveError {
+            switch error {
+            case .encrypted: return L("encrypted in the archive")
+            case .unsupportedMethod: return L("packed in a way this player does not read")
+            case .truncated: return L("the file is cut short")
+            case .badChecksum: return L("damaged in the archive")
+            case .tooLarge, .entryTooLarge, .totalTooLarge, .tooManyEntries: return L("too large")
+            case .notAnArchive, .multiVolume, .unsafePath, .link: return L("could not be read")
+            }
+        }
+        return L("could not be read")
+    }
+
     private enum TextRead {
         case missing
-        /// A short English reason: "too large", or the error of the source.
-        case invalid(String)
+        /// A short English reason ("too large", or the error of the source), and the same in the
+        /// reader's language.
+        case invalid(String, String)
         case read(Data)
     }
 
@@ -504,10 +568,10 @@ public struct ClassicSkin: Sendable {
         do {
             data = try source.data(for: name)
         } catch {
-            return .invalid("\(error)")
+            return .invalid("\(error)", Self.shownReason(error))
         }
         guard let data else { return .missing }
-        if let limit, data.count > limit { return .invalid("too large") }
+        if let limit, data.count > limit { return .invalid("too large", L("too large")) }
         return .read(data)
     }
 
@@ -518,8 +582,8 @@ public struct ClassicSkin: Sendable {
         switch read {
         case .missing:
             lines.append(ClassicSkinReport.Line(resource: name, status: .missing, detail: ""))
-        case .invalid(let reason):
-            lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: reason))
+        case .invalid(let reason, let shown):
+            lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: reason, shownDetail: shown))
         case .read:
             break
         }

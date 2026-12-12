@@ -147,16 +147,20 @@ extension ClassicSkin {
     public static let readerVersion = 1
 }
 
+extension ClassicSkinReport.Line {
+    /// "MAIN.BMP — provided", with the reason when there is one, in the reader's language.
+    public var shownText: String {
+        var parts = [resource, status.shownName]
+        if !shownDetail.isEmpty { parts.append(shownDetail) }
+        return parts.joined(separator: " — ")
+    }
+}
+
 extension ClassicSkinReport {
-    /// One line per resource, "RESOURCE — status — detail", after a first line with the status:
-    /// what the app's Copy button already puts on the pasteboard, now in Core. The status words are
-    /// given, so Core holds no wording of its own.
+    /// One line per resource, "RESOURCE — status — detail" in the reader's language, after a first
+    /// line with the overall status, whose words are given: what the report sheet shows and copies.
     public func text(statusWords: String) -> String {
-        ([statusWords] + lines.map { line -> String in
-            var parts = [line.resource, line.status.rawValue]
-            if !line.detail.isEmpty { parts.append(line.detail) }
-            return parts.joined(separator: " — ")
-        }).joined(separator: "\n")
+        ([statusWords] + lines.map(\.shownText)).joined(separator: "\n")
     }
 
     /// A JSON object, keys sorted, pretty-printed:
