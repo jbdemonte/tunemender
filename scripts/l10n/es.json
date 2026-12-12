@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "“%@” es demasiado largo o no es texto",
   "a density this player does not use: %@": "una densidad que este reproductor no usa: %@",
   "a path this player does not accept": "una ruta que este reproductor no acepta",
-  "and %@ more remarks": "y %@ observaciones más",
   "more than one HD description": "más de una descripción HD",
   "not beside the skin's pictures": "no está junto a las imágenes de la skin",
   "its sheet %@ is not in the skin": "su hoja %@ no está en la skin",
   "missing from the skin": "falta en la skin",
-  "two files have this name": "dos archivos tienen este nombre"
+  "two files have this name": "dos archivos tienen este nombre",
+  "remarks not shown: %@": "observaciones no mostradas: %@"
  }
 }

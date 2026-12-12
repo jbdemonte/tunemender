@@ -1915,11 +1915,11 @@
   "“%@” is too long or not text": "«%@» задовге або не є текстом",
   "a density this player does not use: %@": "щільність, яку цей програвач не використовує: %@",
   "a path this player does not accept": "шлях, який цей програвач не приймає",
-  "and %@ more remarks": "і ще зауважень: %@",
   "more than one HD description": "більше одного HD-опису",
   "not beside the skin's pictures": "не поруч із зображеннями оформлення",
   "its sheet %@ is not in the skin": "його аркуша %@ немає в оформленні",
   "missing from the skin": "відсутній в оформленні",
-  "two files have this name": "два файли мають таку саму назву"
+  "two files have this name": "два файли мають таку саму назву",
+  "remarks not shown: %@": "непоказані зауваження: %@"
  }
 }

@@ -1915,11 +1915,11 @@
   "“%@” is too long or not text": "«%@» слишком длинное или не является текстом",
   "a density this player does not use: %@": "плотность, которую этот проигрыватель не использует: %@",
   "a path this player does not accept": "путь, который этот проигрыватель не принимает",
-  "and %@ more remarks": "и ещё замечаний: %@",
   "more than one HD description": "больше одного HD-описания",
   "not beside the skin's pictures": "не рядом с изображениями оформления",
   "its sheet %@ is not in the skin": "его листа %@ нет в оформлении",
   "missing from the skin": "отсутствует в оформлении",
-  "two files have this name": "два файла с таким именем"
+  "two files have this name": "два файла с таким именем",
+  "remarks not shown: %@": "непоказанные замечания: %@"
  }
 }

@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "”%@” on liian pitkä tai ei ole tekstiä",
   "a density this player does not use: %@": "tiheys, jota tämä soitin ei käytä: %@",
   "a path this player does not accept": "polku, jota tämä soitin ei hyväksy",
-  "and %@ more remarks": "ja %@ huomautusta lisää",
   "more than one HD description": "useampi kuin yksi HD-kuvaus",
   "not beside the skin's pictures": "ei skinin kuvien vieressä",
   "its sheet %@ is not in the skin": "sen arkki %@ ei ole skinissä",
   "missing from the skin": "puuttuu skinistä",
-  "two files have this name": "kahdella tiedostolla on tämä nimi"
+  "two files have this name": "kahdella tiedostolla on tämä nimi",
+  "remarks not shown: %@": "näyttämättömiä huomautuksia: %@"
  }
 }

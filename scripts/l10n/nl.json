@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "“%@” is te lang of geen tekst",
   "a density this player does not use: %@": "een dichtheid die deze speler niet gebruikt: %@",
   "a path this player does not accept": "een pad dat deze speler niet accepteert",
-  "and %@ more remarks": "en nog %@ opmerkingen",
   "more than one HD description": "meer dan één HD-beschrijving",
   "not beside the skin's pictures": "niet naast de afbeeldingen van de skin",
   "its sheet %@ is not in the skin": "het blad %@ ervan zit niet in de skin",
   "missing from the skin": "ontbreekt in de skin",
-  "two files have this name": "twee bestanden hebben deze naam"
+  "two files have this name": "twee bestanden hebben deze naam",
+  "remarks not shown: %@": "niet getoonde opmerkingen: %@"
  }
 }

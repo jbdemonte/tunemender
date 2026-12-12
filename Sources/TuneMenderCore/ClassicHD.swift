@@ -60,8 +60,31 @@ enum ClassicHDManifest {
     }
 
     /// The most lines a manifest's notes and set-aside entries give; beyond, one line
-    /// "and %@ more remarks".
+    /// "remarks not shown: %@".
     static let remarkCap = 48
+
+    /// The remarks of a manifest, in document order: the first `remarkCap` are built, the others
+    /// only counted (a hostile manifest of tens of thousands of fields builds no text for them).
+    struct Remarks {
+        private(set) var lines: [ClassicSkinReport.Line] = []
+        private(set) var dropped = 0
+
+        mutating func add(_ make: @autoclosure () -> ClassicSkinReport.Line) {
+            if lines.count < ClassicHDManifest.remarkCap {
+                lines.append(make())
+            } else {
+                dropped += 1
+            }
+        }
+
+        /// The lines kept, then one line counting the others when there are some.
+        var finished: [ClassicSkinReport.Line] {
+            guard dropped > 0 else { return lines }
+            return lines + [ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .ignored,
+                                                   detail: "remarks not shown: \(dropped)",
+                                                   shownDetail: L("remarks not shown: %@", "\(dropped)"))]
+        }
+    }
 
     /// The manifest's own line (A5 step 5), built from the version the reader found.
     static func ownLine(version: Int) -> ClassicSkinReport.Line {
@@ -144,251 +167,265 @@ enum ClassicHDManifest {
             nameCounts[sheet, default: 0] += 1
         }
 
-        // The notes and the kept variants, in one walk of the document: the root's fields in
-        // their order, `assets` where it stands (its keys in their order). `version`, `assets`
-        // and, in version 1 only, `resource_scale` have just been checked as a whole, so they
-        // are not "unknown field" lines whatever their type; everything else is.
-        var notes: [ClassicSkinReport.Line] = []
+        // One walk of the document: the root's fields in their order, `assets` where it stands
+        // (its keys in their order), each entry and each variant field by field. Every remark is
+        // made where its field stands; a required field that is missing is named at the end of its
+        // object. `version`, `assets` and, in version 1 only, `resource_scale` have just been
+        // checked as a whole, so they are not "unknown field" lines whatever their type.
+        var remarks = Remarks()
         for (key, item) in rootPairs {
             switch key {
             case "version", "assets":
                 break
             case "resource_scale" where version == 1:
-                // Only version 1 knows `resource_scale`; in version 2 it is an unknown field
-                // whatever its type.
                 break
             case "metadata" where version == 2:
-                notes.append(contentsOf: metadataNotes(item))
+                metadataNotes(item, into: &remarks)
             case "vectors" where version == 2:
-                notes.append(contentsOf: vectorsNotes(item))
+                vectorsNotes(item, into: &remarks)
             default:
                 // Unknown at the root: `resource_scale` in a version 2 manifest and `metadata` or
                 // `vectors` in a version 1 one are unknown there, whatever their type.
-                notes.append(unknownField(key))
+                remarks.add(unknownField(key))
             }
-            if key == "assets" {
-                if assetPairs.isEmpty {
-                    // `assets: {}` is accepted, with or without `vectors` (one note).
-                    notes.append(remark(ClassicSkinPath.manifestName, .ignored,
-                                        detail: "no picture in it",
-                                        shownDetail: L("no picture in it")))
-                }
-                for (assetKey, assetValue) in assetPairs {
-                    guard let sheet = namedSheet[assetKey] else {
-                        // A key naming no sheet ("mb.bmp" in the prototype).
-                        notes.append(remark(cleaned(assetKey), .ignored,
-                                            detail: "not used by this version",
-                                            shownDetail: L("not used by this version")))
-                        continue
-                    }
-                    guard nameCounts[sheet] == 1 else {
-                        // Two or more keys naming the same sheet in different cases: all set
-                        // aside, one unreadable line each, at each key's place in the document.
-                        notes.append(remark(cleaned(assetKey), .invalid,
-                                            detail: "named more than once",
-                                            shownDetail: L("named more than once")))
-                        continue
-                    }
-                    notes.append(contentsOf: entryNotes(key: assetKey, assetValue: assetValue,
-                                                        version: version))
-                    read.variants.append(contentsOf: keptVariants(key: assetKey, sheet: sheet,
-                                                                  assetValue: assetValue,
-                                                                  version: version,
-                                                                  resourceScale: resourceScale))
-                }
+            guard key == "assets" else { continue }
+            if assetPairs.isEmpty {
+                // `assets: {}` is accepted, with or without `vectors` (one note).
+                remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
+                                   detail: "no picture in it", shownDetail: L("no picture in it")))
+            }
+            for (assetKey, assetValue) in assetPairs {
+                let sheet = namedSheet[assetKey]
+                read.variants.append(contentsOf: entry(key: assetKey, value: assetValue, sheet: sheet,
+                                                       namedOnce: sheet.map { nameCounts[$0] == 1 } ?? false,
+                                                       version: version, resourceScale: resourceScale,
+                                                       into: &remarks))
             }
         }
-        read.notes = capped(notes)
+        read.notes = remarks.finished
         return read
     }
 
     // MARK: One asset entry
 
-    /// The kept variants of one asset, in the file's order. The lines a bad entry or variant gives
-    /// are added by the caller through `entryNotes`; here a variant is kept only when it is whole:
-    /// an object with a valid `path` and, version 2, a `quality` that is one of the four words or
-    /// absent.
-    private static func keptVariants(key: String, sheet: ClassicSheet, assetValue: ClassicJSONValue,
-                                     version: Int, resourceScale: Int) -> [Variant] {
-        guard case .object(_) = assetValue, let size = logicalSizeOf(assetValue) else { return [] }
+    /// One entry of `assets`, walked field by field in document order: its remarks go to
+    /// `remarks`, its whole variants are returned (none when the entry is set aside).
+    ///
+    /// The lines' resource (A3): the variant's path when it is a valid path, else the asset key. A
+    /// version 1 entry is its one variant, so all of its lines name its path when that path is
+    /// valid; a version 2 entry's own lines name the key, its variants' lines their path.
+    ///
+    /// An entry or a variant set aside gets one `unreadable` line, for its first defect in document
+    /// order (a known field of the wrong type or value where it stands, else the first required
+    /// field missing, at the end of the object); unknown fields get one `ignored` line each, wherever
+    /// they are, in an entry set aside too. An entry whose key names no sheet, or a sheet named more
+    /// than once, gets its one line and is only walked for its unknown fields.
+    private static func entry(key: String, value: ClassicJSONValue, sheet: ClassicSheet?, namedOnce: Bool,
+                              version: Int, resourceScale: Int,
+                              into remarks: inout Remarks) -> [Variant] {
+        var resource = key
+        if version == 1, case .string(let written) = field(value, "path") ?? .null, validPath(written) {
+            resource = written
+        }
+        // The key's own rules first: they stand before the entry's content.
+        let checked: Bool
+        if sheet == nil {
+            // A key naming no sheet ("mb.bmp" in the prototype).
+            remarks.add(remark(cleaned(resource), .ignored, detail: "not used by this version",
+                               shownDetail: L("not used by this version")))
+            checked = false
+        } else if !namedOnce {
+            // Two or more keys naming the same sheet in different cases: all set aside, one
+            // unreadable line each, at each key's place in the document.
+            remarks.add(remark(cleaned(resource), .invalid, detail: "named more than once",
+                               shownDetail: L("named more than once")))
+            checked = false
+        } else {
+            checked = true
+        }
+
+        // The entry must be an object: else the version's first required field is named.
+        guard case .object(let pairs) = value else {
+            if checked { remarks.add(missingField(key, version == 1 ? "path" : "logical_size")) }
+            return []
+        }
+
+        var setAside = false
+        /// The entry's one unreadable line: its first defect only.
+        func defect(_ make: @autoclosure () -> ClassicSkinReport.Line) {
+            guard !setAside else { return }
+            setAside = true
+            if checked { remarks.add(make()) }
+        }
+        var size: (Int, Int)?
+        var path: String?
+        var sawSize = false, sawPath = false, sawVariants = false
+        var whole: [(density: Int, path: String, quality: ClassicHDQuality)] = []
+        for (name, item) in pairs {
+            switch name {
+            case "logical_size":
+                // An array of exactly two integers, each 1…4096.
+                sawSize = true
+                size = logicalSize(item)
+                if size == nil { defect(missingField(resource, "logical_size")) }
+            case "path" where version == 1:
+                // A string the path rules accept.
+                sawPath = true
+                if case .string(let written) = item {
+                    if validPath(written) {
+                        path = written
+                    } else {
+                        // The line names the asset key, never the refused path.
+                        defect(remark(cleaned(key), .invalid, detail: "a path this player does not accept",
+                                      shownDetail: L("a path this player does not accept")))
+                    }
+                } else {
+                    defect(missingField(key, "path"))
+                }
+            case "variants" where version == 2:
+                // A non-empty object, its variants walked where it stands.
+                sawVariants = true
+                guard case .object(let variantPairs) = item, !variantPairs.isEmpty else {
+                    defect(missingField(key, "variants"))
+                    continue
+                }
+                for (densityKey, variantValue) in variantPairs {
+                    if let kept = variant(densityKey: densityKey, value: variantValue, key: key,
+                                          checked: checked, into: &remarks) {
+                        whole.append(kept)
+                    }
+                }
+            default:
+                remarks.add(unknownField(name, resource: resource))
+            }
+        }
+        // The required fields missing, at the end of the entry, in the version's order.
         if version == 1 {
-            guard case .some(.string(let path)) = field(assetValue, "path"), validPath(path) else { return [] }
+            if !sawPath { defect(missingField(key, "path")) }
+            if !sawSize { defect(missingField(resource, "logical_size")) }
+        } else {
+            if !sawSize { defect(missingField(key, "logical_size")) }
+            if !sawVariants { defect(missingField(key, "variants")) }
+        }
+
+        guard checked, !setAside, let sheet, let size else { return [] }
+        if version == 1 {
+            guard let path else { return [] }
             return [Variant(key: key, sheet: sheet, density: resourceScale, path: path,
                             quality: .unknown, logicalWidth: size.0, logicalHeight: size.1)]
         }
-        guard let variantsValue = field(assetValue, "variants"),
-              case .object(let variantPairs) = variantsValue else { return [] }
-        var kept = [Variant]()
-        for (densityKey, variantValue) in variantPairs {
-            guard densityKey == "2" || densityKey == "4" || densityKey == "8",
-                  let density = Int(densityKey),
-                  case .object(_) = variantValue,
-                  case .some(.string(let path)) = field(variantValue, "path"),
-                  validPath(path) else { continue }
-            var quality = ClassicHDQuality.unknown
-            if let qualityValue = field(variantValue, "quality") {
-                guard case .string(let word) = qualityValue,
-                      let parsed = ClassicHDQuality(rawValue: word) else { continue }
-                quality = parsed
-            }
-            kept.append(Variant(key: key, sheet: sheet, density: density, path: path,
-                                quality: quality, logicalWidth: size.0, logicalHeight: size.1))
+        return whole.map {
+            Variant(key: key, sheet: sheet, density: $0.density, path: $0.path, quality: $0.quality,
+                    logicalWidth: size.0, logicalHeight: size.1)
         }
-        return kept
     }
 
-    /// The lines one asset gives when it is not kept whole, or is kept with some of its variants
-    /// dropped, in document order (empty when every variant of the asset is kept).
-    private static func entryNotes(key: String, assetValue: ClassicJSONValue,
-                                   version: Int) -> [ClassicSkinReport.Line] {
-        // The entry must be an object: the first required field of the version is named.
-        guard case .object(_) = assetValue else {
-            let named = version == 1 ? "path" : "logical_size"
-            return [remark(cleaned(key), .invalid,
-                           detail: "\u{201C}\(named)\u{201D} is missing or not valid",
-                           shownDetail: L("“%@” is missing or not valid", cleaned(named)))]
+    /// One variant of a version 2 entry, walked field by field: its remarks go to `remarks`; it is
+    /// returned when it is whole (a density "2", "4" or "8", an object with a valid `path` and, if
+    /// any, one of the four `quality` words). Its lines name its path when that path is valid,
+    /// else the asset key; `checked` false (an entry whose key is set aside) leaves only the
+    /// unknown fields' lines.
+    private static func variant(densityKey: String, value: ClassicJSONValue, key: String, checked: Bool,
+                                into remarks: inout Remarks)
+        -> (density: Int, path: String, quality: ClassicHDQuality)? {
+        var resource = key
+        if case .string(let written) = field(value, "path") ?? .null, validPath(written) {
+            resource = written
         }
-        var lines = [ClassicSkinReport.Line]()
-        // The lines' resource (A3): the variant's path when it is a valid path, else the asset
-        // key. A version 1 entry is its one variant; a version 2 entry's own lines (its unknown
-        // fields, `logical_size`, `variants`) name the key, its variants' lines their path.
-        var entryResource = key
-        if version == 1, case .string(let written) = field(assetValue, "path") ?? .null, validPath(written) {
-            entryResource = written
+        var setAside = false
+        /// The variant's one unreadable line: its first defect only.
+        func defect(_ make: @autoclosure () -> ClassicSkinReport.Line) {
+            guard !setAside else { return }
+            setAside = true
+            if checked { remarks.add(make()) }
         }
-        let known = version == 1 ? Set(["path", "logical_size"]) : Set(["logical_size", "variants"])
-        for pair in objectPairs(of: assetValue) where !known.contains(pair.key) {
-            lines.append(unknownField(pair.key, resource: entryResource))
+        // The density key stands before the variant's content.
+        let density: Int? = densityKey == "2" || densityKey == "4" || densityKey == "8" ? Int(densityKey) : nil
+        if density == nil {
+            // A key of the manifest: cleaned before it is shown (A3).
+            let shown = cleaned(densityKey)
+            defect(remark(cleaned(resource), .invalid,
+                          detail: "a density this player does not use: \(shown)",
+                          shownDetail: L("a density this player does not use: %@", shown)))
         }
-        // `logical_size`: an array of exactly two integers, each 1…4096.
-        guard let sizeValue = field(assetValue, "logical_size") else {
-            lines.append(missingField(entryResource, "logical_size"))
-            return lines
-        }
-        guard logicalSize(sizeValue) != nil else {
-            lines.append(missingField(entryResource, "logical_size"))
-            return lines
-        }
-        if version == 1 {
-            // `path`: a string the path rules accept.
-            guard let pathValue = field(assetValue, "path") else {
-                lines.append(missingField(key, "path"))
-                return lines
-            }
-            guard case .string(let path) = pathValue else {
-                lines.append(missingField(key, "path"))
-                return lines
-            }
-            guard validPath(path) else {
-                lines.append(remark(cleaned(key), .invalid,
-                                    detail: "a path this player does not accept",
-                                    shownDetail: L("a path this player does not accept")))
-                return lines
-            }
-            return lines
-        }
-        // Version 2: `variants`, a non-empty object.
-        guard let variantsValue = field(assetValue, "variants"),
-              case .object(let variantPairs) = variantsValue, !variantPairs.isEmpty else {
-            lines.append(missingField(key, "variants"))
-            return lines
-        }
-        for (densityKey, variantValue) in variantPairs {
-            // The line's resource: the variant's path when it is a valid path, else the asset key
-            // (A3), cleaned before it is shown either way.
-            let resource: String
-            if case .string(let written) = field(variantValue, "path") ?? .null, validPath(written) {
-                resource = written
-            } else {
-                resource = key
-            }
-            // Unknown fields of the variant: one ignored line each.
-            for pair in objectPairs(of: variantValue) where pair.key != "path" && pair.key != "quality" {
-                lines.append(unknownField(pair.key, resource: resource))
-            }
-            guard densityKey == "2" || densityKey == "4" || densityKey == "8" else {
-                // A key of the manifest: cleaned before it is shown (A3).
-                let shown = cleaned(densityKey)
-                lines.append(remark(cleaned(resource), .invalid,
-                                    detail: "a density this player does not use: \(shown)",
-                                    shownDetail: L("a density this player does not use: %@", shown)))
-                continue
-            }
-            guard case .object(_) = variantValue else {
-                lines.append(missingField(resource, "path"))
-                continue
-            }
-            guard let pathValue = field(variantValue, "path") else {
-                lines.append(missingField(resource, "path"))
-                continue
-            }
-            guard case .string(let path) = pathValue else {
-                lines.append(missingField(resource, "path"))
-                continue
-            }
-            guard validPath(path) else {
-                lines.append(remark(cleaned(resource), .invalid,
-                                    detail: "a path this player does not accept",
-                                    shownDetail: L("a path this player does not accept")))
-                continue
-            }
-            // The optional `quality`: one of the four words.
-            if let qualityValue = field(variantValue, "quality") {
-                guard case .string(let word) = qualityValue,
-                      ClassicHDQuality(rawValue: word) != nil else {
-                    lines.append(missingField(resource, "quality"))
-                    continue
-                }
-            }
-        }
-        return lines
-    }
-
-    // MARK: metadata and vectors (version 2, kept for the report only)
-
-    private static func metadataNotes(_ value: ClassicJSONValue) -> [ClassicSkinReport.Line] {
         guard case .object(let pairs) = value else {
-            return [remark(ClassicSkinPath.manifestName, .ignored,
-                           detail: "\u{201C}metadata\u{201D} is missing or not valid",
-                           shownDetail: L("“%@” is missing or not valid", "metadata"))]
+            defect(missingField(key, "path"))
+            return nil
         }
-        var lines = [ClassicSkinReport.Line]()
+        var path: String?
+        var sawPath = false
+        var quality = ClassicHDQuality.unknown
+        for (name, item) in pairs {
+            switch name {
+            case "path":
+                sawPath = true
+                if case .string(let written) = item {
+                    if validPath(written) {
+                        path = written
+                    } else {
+                        // The line names the asset key, never the refused path.
+                        defect(remark(cleaned(key), .invalid, detail: "a path this player does not accept",
+                                      shownDetail: L("a path this player does not accept")))
+                    }
+                } else {
+                    defect(missingField(key, "path"))
+                }
+            case "quality":
+                // One of the four words; another word, a wrong type or null sets the variant aside
+                // (only leaving the field out means "no quality").
+                if case .string(let word) = item, let parsed = ClassicHDQuality(rawValue: word) {
+                    quality = parsed
+                } else {
+                    defect(missingField(resource, "quality"))
+                }
+            default:
+                remarks.add(unknownField(name, resource: resource))
+            }
+        }
+        if !sawPath { defect(missingField(key, "path")) }
+        guard !setAside, let density, let path else { return nil }
+        return (density, path, quality)
+    }
+
+    // MARK: metadata and vectors (version 2, checked for the report's remarks only)
+
+    private static func metadataNotes(_ value: ClassicJSONValue, into remarks: inout Remarks) {
+        guard case .object(let pairs) = value else {
+            remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
+                               detail: "\u{201C}metadata\u{201D} is missing or not valid",
+                               shownDetail: L("“%@” is missing or not valid", "metadata")))
+            return
+        }
         let limits = ["name": 128, "author": 128, "license": 128, "description": 512]
         for (key, item) in pairs {
             guard let limit = limits[key] else {
-                lines.append(unknownField(key))
+                remarks.add(unknownField(key))
                 continue
             }
             guard case .string(let text) = item, text.count <= limit else {
                 let shown = cleaned(key)
-                lines.append(remark(ClassicSkinPath.manifestName, .ignored,
-                                    detail: "\u{201C}\(shown)\u{201D} is too long or not text",
-                                    shownDetail: L("“%@” is too long or not text", shown)))
+                remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
+                                   detail: "\u{201C}\(shown)\u{201D} is too long or not text",
+                                   shownDetail: L("“%@” is too long or not text", shown)))
                 continue
             }
         }
-        return lines
     }
 
-    private static func vectorsNotes(_ value: ClassicJSONValue) -> [ClassicSkinReport.Line] {
+    private static func vectorsNotes(_ value: ClassicJSONValue, into remarks: inout Remarks) {
         guard case .object(let pairs) = value else {
-            return [remark(ClassicSkinPath.manifestName, .ignored,
-                           detail: "\u{201C}vectors\u{201D} is missing or not valid",
-                           shownDetail: L("“%@” is missing or not valid", "vectors"))]
+            remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
+                               detail: "\u{201C}vectors\u{201D} is missing or not valid",
+                               shownDetail: L("“%@” is missing or not valid", "vectors")))
+            return
         }
-        guard !pairs.isEmpty else { return [] }
-        return [remark(ClassicSkinPath.manifestName, .ignored,
-                       detail: "vector pictures are not used by this version",
-                       shownDetail: L("vector pictures are not used by this version"))]
+        guard !pairs.isEmpty else { return }
+        remarks.add(remark(ClassicSkinPath.manifestName, .ignored,
+                           detail: "vector pictures are not used by this version",
+                           shownDetail: L("vector pictures are not used by this version")))
     }
 
     // MARK: The shared pieces
-
-    /// The logical size of an entry's `logical_size`, or nil.
-    private static func logicalSizeOf(_ assetValue: ClassicJSONValue) -> (Int, Int)? {
-        guard let sizeValue = field(assetValue, "logical_size") else { return nil }
-        return logicalSize(sizeValue)
-    }
 
     /// An array of exactly two integers, each 1…4096.
     private static func logicalSize(_ value: ClassicJSONValue) -> (Int, Int)? {
@@ -403,12 +440,6 @@ enum ClassicHDManifest {
         guard case .object(let pairs) = value else { return nil }
         for (key, item) in pairs where key == name { return item }
         return nil
-    }
-
-    /// The pairs of an object, empty when the value is not one.
-    private static func objectPairs(of value: ClassicJSONValue) -> [(key: String, value: ClassicJSONValue)] {
-        guard case .object(let pairs) = value else { return [] }
-        return pairs
     }
 
     /// A path the manifest accepts: printable ASCII only (0x20–0x7E), 1–255 characters, no
@@ -431,12 +462,17 @@ enum ClassicHDManifest {
         return true
     }
 
-    /// A text taken from the manifest and shown: its control characters replaced by "?" and cut to
-    /// 64 characters with "\u{2026}". Internal: `ClassicSkin.parse` shows the variants' paths so.
+    /// A text taken from the manifest and shown: its control characters (C0, DEL and C1), the line
+    /// and paragraph separators and the bidirectional controls replaced by "?" (a remark stays one
+    /// line, written in its own direction), and cut to 64 characters with "\u{2026}". Internal:
+    /// `ClassicSkin.parse` shows the variants' paths so.
     static func cleaned(_ text: String) -> String {
         var out = String()
         for scalar in text.unicodeScalars {
-            if scalar.value < 0x20 || (scalar.value >= 0x7F && scalar.value <= 0x9F) {
+            let value = scalar.value
+            if value < 0x20 || (value >= 0x7F && value <= 0x9F) || value == 0x2028 || value == 0x2029
+                || value == 0x061C || value == 0x200E || value == 0x200F
+                || (value >= 0x202A && value <= 0x202E) || (value >= 0x2066 && value <= 0x2069) {
                 out.append("?")
             } else {
                 out.unicodeScalars.append(scalar)
@@ -472,17 +508,5 @@ enum ClassicHDManifest {
     private static func remark(_ resource: String, _ status: ClassicResourceStatus,
                                detail: String, shownDetail: String) -> ClassicSkinReport.Line {
         ClassicSkinReport.Line(resource: resource, status: status, detail: detail, shownDetail: shownDetail)
-    }
-
-    /// The cap: at most 48 lines come from a manifest's notes and set-aside entries; beyond, one
-    /// line "and %@ more remarks".
-    private static func capped(_ notes: [ClassicSkinReport.Line]) -> [ClassicSkinReport.Line] {
-        guard notes.count > remarkCap else { return notes }
-        let dropped = notes.count - remarkCap
-        var kept = Array(notes.prefix(remarkCap))
-        kept.append(remark(ClassicSkinPath.manifestName, .ignored,
-                           detail: "and \(dropped) more remarks",
-                           shownDetail: L("and %@ more remarks", "\(dropped)")))
-        return kept
     }
 }

@@ -179,7 +179,7 @@ public struct ClassicArchive: Sendable {
 
         // The HD root, the same rule as every source: with one manifest, its folder; with more,
         // every manifest's folder. Files under `<root>/hd/` are HD files: out of the flat table.
-        let roots = ClassicSkinPath.rootKeys(of: manifests)
+        let roots = ClassicSkinPath.HDRoots(manifests: manifests)
 
         var kept: [Record] = []
         var paths = [Record]()
@@ -242,7 +242,7 @@ public struct ClassicArchive: Sendable {
 
             // An HD file is never in the flat table: it replaces nothing and is replaced by
             // nothing. Only when the source carries a manifest, valid or not.
-            if ClassicSkinPath.isHD(key: ClassicSkinPath.key(original), roots: roots) { continue }
+            if roots.contains(key: ClassicSkinPath.key(original)) { continue }
 
             // The same file twice, in two cases or two folders: unpacked on Windows, the later one
             // overwrites the earlier, so the later one is kept, as the original player did.

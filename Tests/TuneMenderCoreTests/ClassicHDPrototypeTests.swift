@@ -14,7 +14,8 @@ import XCTest
 /// `testTheClassicLinesMatchTheFixtureRecordedBeforeStage2`: `TUNEMENDER-HD.JSON | ignored` (the
 /// old reader listed the manifest as an ignored file; the new reader knows the name and gives it
 /// the manifest's own provided HD line instead) and the flattened PNGs' `| ignored |` lines (the
-/// old reader listed them as ignored files; A8 excludes them from the comparison). The first two
+/// old reader flattened `hd/4x/*.png` into ignored files; the new reader leaves the HD files out
+/// of the flat table, so they must not appear at all, which the test checks). The first two
 /// lines of the fixture, `reader 1` and `status compatible`, are headers, not report lines: the
 /// reader number is the old build's (this build's is `ClassicSkin.readerVersion`, whatever the
 /// lead sets it to), and the status is compared against the new report's own.
@@ -68,10 +69,8 @@ final class ClassicHDPrototypeTests: XCTestCase {
         line.components(separatedBy: " | ").first ?? line
     }
 
-    /// Whether a resource is one of the lines A8 excludes from the fixture comparison: the
-    /// manifest the old reader listed as an ignored file, or a flattened PNG it listed as an
-    /// ignored file (the new reader still lists the PNGs as ignored; the exclusion is of the
-    /// comparison, on both sides).
+    /// Whether a fixture line is one A8 excludes from the comparison: the manifest the old reader
+    /// listed as an ignored file, or a flattened PNG it listed as an ignored file.
     private func excludedResource(_ resource: String) -> Bool {
         resource == ClassicSkinPath.manifestName || resource.uppercasedASCII().hasSuffix(".PNG")
     }
@@ -79,20 +78,19 @@ final class ClassicHDPrototypeTests: XCTestCase {
     /// Whether a report line is one of the HD lines (A5: the manifest's own line, the manifest's
     /// notes, the variants) rather than a Classic line.
     private func isHDLine(_ resource: String) -> Bool {
-        resource == ClassicSkinPath.manifestName
-            || resource == "mb.bmp"   // the manifest's note for the asset that names no sheet
-            || ClassicSkinPath.slashified(resource).hasPrefix("hd/")
+        resource == ClassicSkinPath.manifestName || ClassicSkinPath.slashified(resource).hasPrefix("hd/")
     }
 
     /// The HD lines the prototype's report must hold, in the report's order (A3): the manifest's
-    /// own line, the note for mb.bmp (its place in the document: last, after every sheet entry),
+    /// own line, the note for mb.bmp (its place in the document: last, after every sheet entry;
+    /// a version 1 entry is named by its valid path, hd/4x/mb.png),
     /// then the fourteen variants sheet by sheet in `ClassicSheet.allCases` order. Version 1 has
     /// no quality field, so every detail is plain "SHEET.BMP at 4×" — the redrawn TITLEBAR and
     /// TEXT are described by their pixels, not by the manifest.
     private func expectedHDLines() -> [ClassicSkinReport.Line] {
         var lines = [ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .provided,
                                             detail: "HD pictures, version 1")]
-        lines.append(ClassicSkinReport.Line(resource: "mb.bmp", status: .ignored,
+        lines.append(ClassicSkinReport.Line(resource: "hd/4x/mb.png", status: .ignored,
                                             detail: "not used by this version"))
         for (sheet, _, _) in Self.prototypeSizes {
             lines.append(ClassicSkinReport.Line(
@@ -205,13 +203,20 @@ final class ClassicHDPrototypeTests: XCTestCase {
         guard let markerIndex = fixture.firstIndex(of: marker) else {
             XCTFail("the fixture has no \(marker) line"); return
         }
-        // The same exclusions on the new side: the comparison is of the lines the two versions
-        // have in common, so a line excluded from one side is excluded from both.
+        // The new report: the Classic lines, then the HD lines, never interleaved. The flattened
+        // PNGs are gone from it (the HD files are out of the flat table), so nothing is excluded
+        // on this side: its Classic part must be the fixture's lines less the excluded ones.
+        let lines = skin.report.lines
+        let firstHD = lines.firstIndex { isHDLine($0.resource) } ?? lines.count
+        let classic = Array(lines[..<firstHD])
+        let hd = Array(lines[firstHD...])
+        XCTAssertFalse(classic.contains { isHDLine($0.resource) })
+        XCTAssertTrue(hd.allSatisfy { isHDLine($0.resource) }, "an HD line is followed by a Classic one")
+        XCTAssertFalse(lines.contains { !isHDLine($0.resource) && $0.resource.uppercasedASCII().hasSuffix(".PNG") },
+                       "a flattened PNG is back among the Classic lines")
         let expected = Array(fixture[2 ..< markerIndex].filter { !excludedResource(fixtureResource($0)) })
-        let actual = skin.report.lines
-            .filter { !isHDLine($0.resource) && !excludedResource($0.resource) }
-            .map(rendered)
-        XCTAssertEqual(actual, expected)
+        XCTAssertEqual(classic.map(rendered), expected)
+        XCTAssertEqual(hd, expectedHDLines())
 
         // And the sheets after the stand-ins: the fixture's tail, line for line (NUMS_EX is left
         // absent: the prototype has NUMBERS).

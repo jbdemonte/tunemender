@@ -1884,11 +1884,11 @@
   "“%@” is too long or not text": "„%@” este prea lung sau nu este text",
   "a density this player does not use: %@": "o densitate pe care acest player nu o folosește: %@",
   "a path this player does not accept": "o cale pe care acest player nu o acceptă",
-  "and %@ more remarks": "și încă %@ observații",
   "more than one HD description": "mai mult de o descriere HD",
   "not beside the skin's pictures": "nu se află lângă imaginile skinului",
   "its sheet %@ is not in the skin": "foaia sa %@ nu este în skin",
   "missing from the skin": "lipsește din skin",
-  "two files have this name": "două fișiere au acest nume"
+  "two files have this name": "două fișiere au acest nume",
+  "remarks not shown: %@": "observații neafișate: %@"
  }
 }

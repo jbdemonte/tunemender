@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "το «%@» είναι πολύ μεγάλο ή δεν είναι κείμενο",
   "a density this player does not use: %@": "πυκνότητα που αυτό το πρόγραμμα αναπαραγωγής δεν χρησιμοποιεί: %@",
   "a path this player does not accept": "διαδρομή που αυτό το πρόγραμμα αναπαραγωγής δεν δέχεται",
-  "and %@ more remarks": "και %@ ακόμη παρατηρήσεις",
   "more than one HD description": "περισσότερες από μία περιγραφές HD",
   "not beside the skin's pictures": "όχι δίπλα στις εικόνες του skin",
   "its sheet %@ is not in the skin": "το φύλλο του %@ δεν είναι στο skin",
   "missing from the skin": "λείπει από το skin",
-  "two files have this name": "δύο αρχεία έχουν αυτό το όνομα"
+  "two files have this name": "δύο αρχεία έχουν αυτό το όνομα",
+  "remarks not shown: %@": "παρατηρήσεις που δεν εμφανίζονται: %@"
  }
 }

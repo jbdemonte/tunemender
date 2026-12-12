@@ -871,11 +871,11 @@
   "“%@” is too long or not text": "“%@” is too long or not text",
   "a density this player does not use: %@": "a density this player does not use: %@",
   "a path this player does not accept": "a path this player does not accept",
-  "and %@ more remarks": "and %@ more remarks",
   "more than one HD description": "more than one HD description",
   "not beside the skin's pictures": "not beside the skin's pictures",
   "its sheet %@ is not in the skin": "its sheet %@ is not in the skin",
   "missing from the skin": "missing from the skin",
-  "two files have this name": "two files have this name"
+  "two files have this name": "two files have this name",
+  "remarks not shown: %@": "remarks not shown: %@"
  }
 }

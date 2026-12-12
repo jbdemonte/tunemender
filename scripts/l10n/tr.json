@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "“%@” çok uzun veya metin değil",
   "a density this player does not use: %@": "bu oynatıcının kullanmadığı bir yoğunluk: %@",
   "a path this player does not accept": "bu oynatıcının kabul etmediği bir yol",
-  "and %@ more remarks": "ve %@ not daha",
   "more than one HD description": "birden fazla HD açıklaması",
   "not beside the skin's pictures": "temanın resimlerinin yanında değil",
   "its sheet %@ is not in the skin": "%@ sayfası temada yok",
   "missing from the skin": "temada yok",
-  "two files have this name": "iki dosyanın adı aynı"
+  "two files have this name": "iki dosyanın adı aynı",
+  "remarks not shown: %@": "gösterilmeyen notlar: %@"
  }
 }

@@ -1915,11 +1915,11 @@
   "“%@” is too long or not text": "„%@” jest za długie lub nie jest tekstem",
   "a density this player does not use: %@": "gęstość, której ten odtwarzacz nie używa: %@",
   "a path this player does not accept": "ścieżka, której ten odtwarzacz nie akceptuje",
-  "and %@ more remarks": "i jeszcze %@ uwag",
   "more than one HD description": "więcej niż jeden opis HD",
   "not beside the skin's pictures": "nie obok obrazów skina",
   "its sheet %@ is not in the skin": "jego arkusza %@ nie ma w skinie",
   "missing from the skin": "brak w skinie",
-  "two files have this name": "dwa pliki mają tę nazwę"
+  "two files have this name": "dwa pliki mają tę nazwę",
+  "remarks not shown: %@": "niepokazane uwagi: %@"
  }
 }

@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "»%@« er for langt eller ikke tekst",
   "a density this player does not use: %@": "en tæthed, som denne afspiller ikke bruger: %@",
   "a path this player does not accept": "en sti, som denne afspiller ikke accepterer",
-  "and %@ more remarks": "og %@ bemærkninger mere",
   "more than one HD description": "mere end én HD-beskrivelse",
   "not beside the skin's pictures": "ikke ved siden af skinnets billeder",
   "its sheet %@ is not in the skin": "dens ark %@ findes ikke i skinnet",
   "missing from the skin": "mangler i skinnet",
-  "two files have this name": "to filer har dette navn"
+  "two files have this name": "to filer har dette navn",
+  "remarks not shown: %@": "bemærkninger, der ikke vises: %@"
  }
 }

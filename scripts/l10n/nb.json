@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "«%@» er for langt eller ikke tekst",
   "a density this player does not use: %@": "en tetthet som denne spilleren ikke bruker: %@",
   "a path this player does not accept": "en bane som denne spilleren ikke godtar",
-  "and %@ more remarks": "og %@ merknader til",
   "more than one HD description": "mer enn én HD-beskrivelse",
   "not beside the skin's pictures": "ikke ved siden av skinnets bilder",
   "its sheet %@ is not in the skin": "arket %@ finnes ikke i skinnet",
   "missing from the skin": "mangler i skinnet",
-  "two files have this name": "to filer har dette navnet"
+  "two files have this name": "to filer har dette navnet",
+  "remarks not shown: %@": "merknader som ikke vises: %@"
  }
 }

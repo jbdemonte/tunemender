@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "「%@」過長或不是文字",
   "a density this player does not use: %@": "此播放器不使用的密度：%@",
   "a path this player does not accept": "此播放器不接受的路徑",
-  "and %@ more remarks": "另有 %@ 則備註",
   "more than one HD description": "有多個 HD 描述",
   "not beside the skin's pictures": "不在皮膚圖片旁邊",
   "its sheet %@ is not in the skin": "其工作表 %@ 不在皮膚中",
   "missing from the skin": "皮膚中缺少",
-  "two files have this name": "有兩個檔案同名"
+  "two files have this name": "有兩個檔案同名",
+  "remarks not shown: %@": "未顯示的備註：%@ 則"
  }
 }

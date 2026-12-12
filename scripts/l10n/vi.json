@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "“%@” quá dài hoặc không phải văn bản",
   "a density this player does not use: %@": "mật độ mà trình phát này không dùng: %@",
   "a path this player does not accept": "đường dẫn mà trình phát này không chấp nhận",
-  "and %@ more remarks": "và %@ ghi chú nữa",
   "more than one HD description": "có nhiều hơn một mô tả HD",
   "not beside the skin's pictures": "không nằm cạnh các ảnh của giao diện",
   "its sheet %@ is not in the skin": "trang %@ của nó không có trong giao diện",
   "missing from the skin": "bị thiếu trong giao diện",
-  "two files have this name": "hai tệp có cùng tên"
+  "two files have this name": "hai tệp có cùng tên",
+  "remarks not shown: %@": "ghi chú không hiển thị: %@"
  }
 }

@@ -128,10 +128,10 @@ public struct ClassicMemorySource: ClassicSkinSource {
         }
         let manifests = prepared.filter { ClassicSkinPath.isManifest($0.path) }.map(\.path)
         manifestPaths = manifests
-        let roots = ClassicSkinPath.rootKeys(of: manifests)
+        let roots = ClassicSkinPath.HDRoots(manifests: manifests)
 
         // HD files never replace a Classic file: they are left out before the duplicates settle.
-        let flat = prepared.filter { !ClassicSkinPath.isHD(key: $0.key, roots: roots) }
+        let flat = prepared.filter { !roots.contains(key: $0.key) }
 
         // The same rules as the archive: the later entry of a duplicate replaces the earlier one.
         var lastOf = [String: Int]()
@@ -536,7 +536,7 @@ public struct ClassicSkin: Sendable {
             bySheet[variant.sheet, default: []].append(variant)
         }
         var candidates = [ClassicSheet: [ClassicHDCandidate]]()
-        var sharedData = [String: Data]()
+        var sharedData = [String: SharedRead]()
         for sheet in ClassicSheet.allCases {
             guard let variants = bySheet[sheet] else { continue }
             for variant in variants.sorted(by: { $0.density < $1.density }) {
@@ -555,7 +555,7 @@ public struct ClassicSkin: Sendable {
     private static func variantLines(source: ClassicSkinSource, sheet: ClassicSheet,
                                      variant: ClassicHDManifest.Variant,
                                      sheets: [ClassicSheet: ClassicBitmap], root: String,
-                                     sharedData: inout [String: Data],
+                                     sharedData: inout [String: SharedRead],
                                      lines: inout [ClassicSkinReport.Line],
                                      candidates: inout [ClassicSheet: [ClassicHDCandidate]]) {
         // The line's resource: the variant's path, cleaned as every text of the manifest shown.
@@ -584,34 +584,41 @@ public struct ClassicSkin: Sendable {
                                                                "\(bitmap.width)", "\(bitmap.height)", sheet.fileName)))
             return
         }
-        // The file: root + "/" + path (no slash when the root is ""), read once per path.
-        let cacheKey = ClassicSkinPath.slashified(variant.path).lowercasedASCII()
-        let data: Data
+        // The file: root + "/" + path (no slash when the root is ""), read once per path, its
+        // failure as well as its bytes (a broken file named by several variants is read once).
+        let cacheKey = ClassicSkinPath.key(variant.path)
+        let outcome: SharedRead
         if let shared = sharedData[cacheKey] {
-            data = shared
+            outcome = shared
         } else {
             let joined = root.isEmpty ? variant.path : root + "/" + variant.path
-            let found: Data?
             do {
-                found = try source.data(atPath: joined)
+                outcome = try source.data(atPath: joined).map(SharedRead.bytes) ?? .missing
             } catch ClassicSkinSourceError.ambiguous {
-                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
-                                                    detail: "two files have this name",
-                                                    shownDetail: L("two files have this name")))
-                return
+                outcome = .ambiguous
             } catch {
-                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
-                                                    detail: "\(error)", shownDetail: shownReason(error)))
-                return
+                outcome = .failed(detail: "\(error)", shownDetail: shownReason(error))
             }
-            guard let found else {
-                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
-                                                    detail: "missing from the skin",
-                                                    shownDetail: L("missing from the skin")))
-                return
-            }
-            sharedData[cacheKey] = found
-            data = found
+            sharedData[cacheKey] = outcome
+        }
+        let data: Data
+        switch outcome {
+        case .bytes(let bytes):
+            data = bytes
+        case .missing:
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: "missing from the skin",
+                                                shownDetail: L("missing from the skin")))
+            return
+        case .ambiguous:
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: "two files have this name",
+                                                shownDetail: L("two files have this name")))
+            return
+        case .failed(let detail, let shownDetail):
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: detail, shownDetail: shownDetail))
+            return
         }
         // The PNG header.
         let info: ClassicPNGInfo
@@ -658,6 +665,15 @@ public struct ClassicSkin: Sendable {
                                                                  logicalHeight: variant.logicalHeight,
                                                                  quality: variant.quality,
                                                                  info: info, png: data))
+    }
+
+    /// What reading one variant's file gave, kept by path so a file named by several variants is
+    /// read once, whether it read or failed.
+    private enum SharedRead {
+        case bytes(Data)
+        case missing
+        case ambiguous
+        case failed(detail: String, shownDetail: String)
     }
 
     /// Two folders are the same after turning "\" into "/" and dropping the ASCII case (A4).

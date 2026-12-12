@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "“%@” ยาวเกินไปหรือไม่ใช่ข้อความ",
   "a density this player does not use: %@": "ความหนาแน่นที่เครื่องเล่นนี้ไม่ใช้: %@",
   "a path this player does not accept": "พาธที่เครื่องเล่นนี้ไม่ยอมรับ",
-  "and %@ more remarks": "และอีก %@ หมายเหตุ",
   "more than one HD description": "มีคำอธิบาย HD มากกว่าหนึ่งรายการ",
   "not beside the skin's pictures": "ไม่ได้อยู่ข้างภาพของสกิน",
   "its sheet %@ is not in the skin": "ชีต %@ ของมันไม่อยู่ในสกิน",
   "missing from the skin": "ขาดหายไปจากสกิน",
-  "two files have this name": "มีไฟล์สองไฟล์ที่ชื่อนี้"
+  "two files have this name": "มีไฟล์สองไฟล์ที่ชื่อนี้",
+  "remarks not shown: %@": "หมายเหตุที่ไม่ได้แสดง: %@"
  }
 }

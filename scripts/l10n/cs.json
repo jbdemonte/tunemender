@@ -1915,11 +1915,11 @@
   "“%@” is too long or not text": "„%@“ je příliš dlouhé nebo není text",
   "a density this player does not use: %@": "hustota, kterou tento přehrávač nepoužívá: %@",
   "a path this player does not accept": "cesta, kterou tento přehrávač nepřijímá",
-  "and %@ more remarks": "a dalších poznámek: %@",
   "more than one HD description": "více než jeden popis HD",
   "not beside the skin's pictures": "není vedle obrázků skinu",
   "its sheet %@ is not in the skin": "jeho list %@ není ve skinu",
   "missing from the skin": "chybí ve skinu",
-  "two files have this name": "dva soubory mají tento název"
+  "two files have this name": "dva soubory mají tento název",
+  "remarks not shown: %@": "nezobrazené poznámky: %@"
  }
 }

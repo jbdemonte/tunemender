@@ -3,13 +3,17 @@ import Foundation
 /// A Classic skin that is already unpacked: a folder the user chose, held to the same limits as a
 /// `.wsz` and read the same way. No link is ever followed, nothing outside the folder is opened,
 /// and the store packs the files back into a `.wsz` (`files`) before it keeps them.
+///
+/// The folder is opened once, without following a link, and so is the wrapping folder a skin is
+/// often unpacked in: every listing and every read is then made relative to that open folder, one
+/// component at a time and never following a link, so a folder swapped for a link during the
+/// import changes nothing.
 public struct ClassicFolder: ClassicSkinSource {
     /// One file of the skin before its bytes are read: the normalised name, the name as written on
-    /// disk, where it is, and the size the directory gave.
+    /// disk, and the size the directory gave.
     private struct Candidate {
         let name: String
         let originalName: String
-        let url: URL
         let size: Int
         /// The path `data(atPath:)` matches and the pack names the file by: for an HD file its
         /// path relative to the base as written on disk ("hd/4x/main.png"); for a Classic file of
@@ -21,14 +25,24 @@ public struct ClassicFolder: ClassicSkinSource {
         let components: [String]
     }
 
-    /// One level of a folder, as the directory listed it.
+    /// One entry of a folder, as the directory listed it and `fstatat` saw it (a link is seen as a
+    /// link, never as what it points at).
     private struct Listing {
         let name: String
-        let url: URL
         let isDirectory: Bool
         let isSymbolicLink: Bool
         let isRegularFile: Bool
-        let size: Int?
+        /// A name starting with "." or the system's hidden flag (`UF_HIDDEN`), as the Finder hides.
+        let isHidden: Bool
+        let size: Int
+    }
+
+    /// A folder opened without following a link: listings and reads are made relative to it. It
+    /// is closed when the last reference goes.
+    private final class OpenFolder {
+        let descriptor: Int32
+        init(descriptor: Int32) { self.descriptor = descriptor }
+        deinit { close(descriptor) }
     }
 
     /// The Classic files of the skin, in name order: what the store packs, before the HD files.
@@ -38,11 +52,10 @@ public struct ClassicFolder: ClassicSkinSource {
     /// The HD files, in path order, named by their relative path ("hd/4x/main.png"): what the pack
     /// adds after the Classic files. Empty when no manifest is at the base.
     private let hdFiles: [(name: String, data: Data)]
-    /// Every file read, the copies a later duplicate replaces and the HD files included, each with
-    /// its bytes: the path table `data(atPath:)` reads, as the archive's does.
-    private let pathFiles: [(candidate: Candidate, data: Data)]
-    /// How many files each lower-cased ASCII path of the table has: more than one is ambiguous.
-    private let pathCounts: [String: Int]
+    /// The path table `data(atPath:)` reads, as the archive's does: the Classic files the folder
+    /// keeps and the HD files, by path key (ClassicSkinPath.key); more than one file under a key
+    /// is ambiguous.
+    private let byPath: [String: [Data]]
     /// The manifest paths, as written relative to the base: the base's after its usual
     /// de-duplication (0 or 1), then every file so named under the base's `hd` folder.
     private let manifestPaths: [String]
@@ -78,8 +91,8 @@ public struct ClassicFolder: ClassicSkinSource {
         }
 
         // Read, and check the size again: a file may have grown since the directory was listed.
-        // Every file is read with the bounded read (A4), which opens it without following a link
-        // and checks on the open file that it is a regular one.
+        // Every file is read with the bounded read (A4), which opens it under the open base without
+        // following a link and checks on the open file that it is a regular one.
         var read = [Candidate]()
         var readData = [Data]()
         read.reserveCapacity(candidates.count)
@@ -150,12 +163,9 @@ public struct ClassicFolder: ClassicSkinSource {
         // The path table: the Classic files the folder keeps (two at the base differing only in
         // case are one file here, as in the pack) and the HD files, with their bytes: what
         // `data(atPath:)` answers from, whatever the case and the "\" or "/" of the path asked.
-        let table = zip(files, fileData).map { (candidate: $0.0, data: $0.1) }
-            + zip(hdFiles, hdData).map { (candidate: $0.0, data: $0.1) }
-        var counts = [String: Int]()
-        for pair in table {
-            let key = ClassicSkinPath.slashified(pair.candidate.relativePath).lowercasedASCII()
-            counts[key, default: 0] += 1
+        var table = [String: [Data]]()
+        for (file, data) in Array(zip(files, fileData)) + Array(zip(hdFiles, hdData)) {
+            table[ClassicSkinPath.key(file.relativePath), default: []].append(data)
         }
         var lookup = [String: Data]()
         for (index, file) in files.enumerated() { lookup[file.name] = fileData[index] }
@@ -163,44 +173,136 @@ public struct ClassicFolder: ClassicSkinSource {
         byName = lookup
         // The HD files in path order (sorted above), named by their relative path.
         self.hdFiles = zip(hdFiles, hdData).map { (name: $0.0.relativePath, data: $0.1) }
-        pathFiles = table
-        pathCounts = counts
+        byPath = table
         self.manifestPaths = manifestPaths
     }
 
+    // MARK: Opening and reading without following a link
+
+    /// The system's error for an errno value.
+    private static func systemError(_ code: Int32) -> Error {
+        NSError(domain: NSPOSIXErrorDomain, code: Int(code))
+    }
+
+    /// The folder the user chose, opened without following a link (the store has refused a link
+    /// already; one swapped in since is refused here, never followed).
+    private static func openFolder(_ url: URL) throws -> OpenFolder {
+        let descriptor = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            let failure = errno
+            // A link is refused with ELOOP, or with ENOTDIR (with O_DIRECTORY, macOS answers that
+            // the link itself is not a folder): told apart from a plain file by `lstat`.
+            var status = stat()
+            if failure == ELOOP
+                || (failure == ENOTDIR && lstat(url.path, &status) == 0 && status.st_mode & S_IFMT == S_IFLNK) {
+                throw ClassicArchiveError.link(url.lastPathComponent)
+            }
+            throw systemError(failure)
+        }
+        return OpenFolder(descriptor: descriptor)
+    }
+
+    /// A folder inside an open folder, opened without following a link: nil when it is a link or
+    /// no longer a folder (it was swapped since it was listed).
+    private static func openSubfolder(_ name: String, in parent: OpenFolder) throws -> OpenFolder? {
+        let descriptor = openat(parent.descriptor, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else {
+            let failure = errno
+            if failure == ELOOP || failure == ENOTDIR { return nil }
+            throw systemError(failure)
+        }
+        return OpenFolder(descriptor: descriptor)
+    }
+
+    /// Every entry of an open folder, one directory entry at a time ("." and ".." left out), each
+    /// seen by `fstatat` without following a link. `body` sees the entries in the directory's
+    /// order and can stop the listing by throwing; an entry whose name is not UTF-8, or that is
+    /// gone by the time it is looked at, still reaches `body` as nil, so a cap counts it.
+    private static func forEachEntry(of folder: OpenFolder, _ body: (Listing?) throws -> Void) throws {
+        // `fdopendir` takes over the descriptor it is given: a duplicate, so ours stays open; the
+        // duplicate shares the position, so the listing starts from the beginning explicitly.
+        let duplicate = dup(folder.descriptor)
+        guard duplicate >= 0 else { throw systemError(errno) }
+        guard let stream = fdopendir(duplicate) else {
+            let failure = errno
+            close(duplicate)
+            throw systemError(failure)
+        }
+        defer { closedir(stream) }
+        rewinddir(stream)
+        while true {
+            errno = 0
+            guard let entry = readdir(stream) else {
+                let failure = errno
+                if failure != 0 { throw systemError(failure) }
+                return
+            }
+            let length = Int(entry.pointee.d_namlen)
+            let name: String? = withUnsafeBytes(of: entry.pointee.d_name) { raw in
+                String(bytes: raw.prefix(length), encoding: .utf8)
+            }
+            if name == "." || name == ".." { continue }
+            guard let name else {
+                try body(nil)
+                continue
+            }
+            var status = stat()
+            guard fstatat(folder.descriptor, name, &status, AT_SYMLINK_NOFOLLOW) == 0 else {
+                try body(nil)
+                continue
+            }
+            let type = status.st_mode & S_IFMT
+            try body(Listing(name: name,
+                             isDirectory: type == S_IFDIR,
+                             isSymbolicLink: type == S_IFLNK,
+                             isRegularFile: type == S_IFREG,
+                             isHidden: name.hasPrefix(".") || status.st_flags & UInt32(UF_HIDDEN) != 0,
+                             size: Int(clamping: status.st_size)))
+        }
+    }
+
+    /// Every visible entry of an open folder (hidden ones left out, as the Finder shows it).
+    private static func visibleEntries(of folder: OpenFolder) throws -> [Listing] {
+        var listings = [Listing]()
+        try forEachEntry(of: folder) { listing in
+            if let listing, !listing.isHidden { listings.append(listing) }
+        }
+        return listings
+    }
+
     /// The bytes of one file of the skin, read safely: `components` are opened one level at a
-    /// time under the base's descriptor, every one with `O_NOFOLLOW` (a folder or a file replaced
-    /// by a link after the listing is refused, never followed), the file non-blocking (a FIFO
-    /// swapped in cannot hold the read), and checked on the open descriptor to be a regular file.
-    /// It is read to its end or until it passes `limits.entryBytes` (a short read never passes for
-    /// the whole file); over the bound is `entryTooLarge`. A link or a file that is not regular is
+    /// time under the open base, every one with `O_NOFOLLOW` (a folder or a file replaced by a link
+    /// after the listing is refused, never followed), the file non-blocking (a FIFO swapped in
+    /// cannot hold the read), and checked on the open descriptor to be a regular file. It is read to
+    /// its end or until it passes `limits.entryBytes` (a short read never passes for the whole
+    /// file); over the bound is `entryTooLarge`. A link or a file that is not regular is
     /// `ClassicArchiveError.link(name)`; any other failure is the system's error.
-    private static func readRegular(base: URL, _ components: [String], name: String,
+    private static func readRegular(base: OpenFolder, _ components: [String], name: String,
                                     limits: ClassicArchiveLimits) throws -> Data {
-        func systemError() -> Error { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         guard let last = components.last else { throw ClassicArchiveError.notAnArchive }
-        var directory = open(base.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
-        guard directory >= 0 else { throw systemError() }
+        // The folders on the way, each opened under the one before; the base stays open (it is
+        // not ours to close), every other one is closed once the next is open.
+        var directory = base.descriptor
         for component in components.dropLast() {
             let next = openat(directory, component, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
             let failure = errno
-            close(directory)
+            if directory != base.descriptor { close(directory) }
             guard next >= 0 else {
                 if failure == ELOOP || failure == ENOTDIR { throw ClassicArchiveError.link(name) }
-                throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure))
+                throw systemError(failure)
             }
             directory = next
         }
         let file = openat(directory, last, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         let failure = errno
-        close(directory)
+        if directory != base.descriptor { close(directory) }
         guard file >= 0 else {
             if failure == ELOOP { throw ClassicArchiveError.link(name) }
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure))
+            throw systemError(failure)
         }
         defer { close(file) }
         var status = stat()
-        guard fstat(file, &status) == 0 else { throw systemError() }
+        guard fstat(file, &status) == 0 else { throw systemError(errno) }
         guard status.st_mode & S_IFMT == S_IFREG else { throw ClassicArchiveError.link(name) }
 
         // At most one byte over the limit, without overflow for a limit of Int.max.
@@ -214,7 +316,7 @@ public struct ClassicFolder: ClassicSkinSource {
             let got = chunk.withUnsafeMutableBytes { read(file, $0.baseAddress, wanted) }
             if got < 0 {
                 if errno == EINTR { continue }
-                throw systemError()
+                throw systemError(errno)
             }
             if got == 0 { break }
             data.append(contentsOf: chunk[0 ..< got])
@@ -223,22 +325,30 @@ public struct ClassicFolder: ClassicSkinSource {
         return data
     }
 
-    /// The skin's base and the files of the skin, in name order: the folder's regular files, or
-    /// those of the one folder it holds when that is all it holds (the base). Links, hidden files,
-    /// `__MACOSX`, nested archives and every other sub-folder are left out; no byte is read here.
-    private static func candidates(in folder: URL) throws -> (base: URL, candidates: [Candidate]) {
-        let top = try ClassicFolder.list(folder)
+    // MARK: The files of the skin
+
+    /// The skin's base, open, and the files of the skin, in name order: the folder's regular files,
+    /// or those of the one folder it holds when that is all it holds (the base). Links, hidden
+    /// files, `__MACOSX`, nested archives and every other sub-folder are left out; no byte is read
+    /// here.
+    private static func candidates(in folder: URL) throws -> (base: OpenFolder, candidates: [Candidate]) {
+        let top = try openFolder(folder)
         // `__MACOSX` is macOS metadata, never part of a skin: it does not count as visible content.
-        let visible = top.filter { $0.name != "__MACOSX" }
-        var base = folder
+        let visible = try visibleEntries(of: top).filter { $0.name != "__MACOSX" }
+        var base = top
+        var listing = visible
         // One folder and nothing else: the wrapping folder a skin is often unpacked in. A link is
-        // never that folder, whatever it points at.
+        // never that folder, whatever it points at; one swapped in since the listing is refused.
         if visible.count == 1, visible[0].isDirectory, !visible[0].isSymbolicLink {
-            base = visible[0].url
+            guard let inner = try openSubfolder(visible[0].name, in: top) else {
+                throw ClassicArchiveError.link(visible[0].name)
+            }
+            base = inner
+            listing = try visibleEntries(of: inner)
         }
 
         var candidates = [Candidate]()
-        for entry in try ClassicFolder.list(base) {
+        for entry in listing {
             // A link (file or folder) is never followed; a nested archive is never opened; a skin
             // is flat, so the sub-folders of the base go as well. Every file read must be a
             // regular file (A4): anything else — a FIFO, a device — is left out.
@@ -246,9 +356,8 @@ public struct ClassicFolder: ClassicSkinSource {
             let name = ClassicArchive.normalised(entry.name)
             guard !name.isEmpty else { continue }
             if ClassicArchive.isNestedArchive(name) { continue }
-            candidates.append(Candidate(name: name, originalName: entry.name, url: entry.url,
-                                        size: entry.size ?? 0, relativePath: name,
-                                        components: [entry.name]))
+            candidates.append(Candidate(name: name, originalName: entry.name, size: entry.size,
+                                        relativePath: name, components: [entry.name]))
         }
         // The later one in name order wins a collision, so the list is in name order; the name as
         // written breaks the tie, so the order never depends on the directory listing.
@@ -260,86 +369,65 @@ public struct ClassicFolder: ClassicSkinSource {
         return (base, sorted)
     }
 
-    /// One level of a folder: everything the directory lists, hidden files left out.
-    private static func list(_ folder: URL) throws -> [Listing] {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .isDirectoryKey, .fileSizeKey]
-        let urls = try FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
-        var listings = [Listing]()
-        for url in urls {
-            guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
-            listings.append(Listing(name: url.lastPathComponent, url: url,
-                                    isDirectory: values.isDirectory == true,
-                                    isSymbolicLink: values.isSymbolicLink == true,
-                                    isRegularFile: values.isRegularFile == true,
-                                    size: values.fileSize))
-        }
-        return listings
-    }
-
-    /// The HD files of the base's `hd` folders (A4), in enumeration order: every folder of the base
-    /// named "hd" in any ASCII case (two of them can sit side by side on a case-sensitive volume,
-    /// as two folders of an archive can), never a link, read down to "hd/a/b/file" with caps shared
-    /// by all of them. Regular files only; links, hidden entries, `__MACOSX`, the names the archive
-    /// skips (`ClassicArchive.isIgnored`), nested archives and names that are not printable ASCII
-    /// or hold a backslash are left out. The enumeration is lazy (`FileManager`'s enumerator reads
-    /// one directory entry at a time) and stops with `ClassicArchiveError.tooManyEntries` at the
-    /// 65th folder it would open (each `hd` folder counted) or at the 1 025th directory entry it
-    /// meets, hidden ones included. A manifest under `hd` is an HD file like any other, and is
-    /// counted as a manifest as well.
-    private static func hdCandidates(base: URL) throws -> [Candidate] {
-        let folders = try ClassicFolder.list(base).sorted { $0.name < $1.name }.filter {
+    /// The HD files of the base's `hd` folders (A4): every folder of the base named "hd" in any
+    /// ASCII case (two of them can sit side by side on a case-sensitive volume, as two folders of
+    /// an archive can), never a link nor hidden, read down to "hd/a/b/file" with caps shared by all
+    /// of them. Regular files only; links, hidden entries (a name starting with "." or the hidden
+    /// flag), `__MACOSX`, the names the archive skips (`ClassicArchive.isIgnored`), nested archives
+    /// and names that are not printable ASCII or hold a backslash are left out, and such a folder
+    /// is not opened. The enumeration reads one directory entry at a time, each folder opened under
+    /// its parent without following a link, and stops with `ClassicArchiveError.tooManyEntries` at
+    /// the 65th folder it would open (each `hd` folder counted) or at the 1 025th directory entry it
+    /// meets, hidden and unreadable ones included. A manifest under `hd` is an HD file like any
+    /// other, and is counted as a manifest as well.
+    private static func hdCandidates(base: OpenFolder) throws -> [Candidate] {
+        let folders = try visibleEntries(of: base).sorted { $0.name < $1.name }.filter {
             $0.isDirectory && !$0.isSymbolicLink && $0.name.lowercasedASCII() == "hd"
         }
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]
         var foldersOpened = 0
         var entriesMet = 0
         var found = [Candidate]()
-        for hd in folders {
-            foldersOpened += 1
-            guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
-            // Hidden entries are listed, so the cap counts them, and left out below.
-            guard let enumerator = FileManager.default.enumerator(
-                at: hd.url, includingPropertiesForKeys: keys, options: [.skipsPackageDescendants]) else { continue }
-            while let url = enumerator.nextObject() as? URL {
+
+        /// The entries of one open folder whose path under the base is `path`; `level` is the level
+        /// of its entries under `hd` (1 for "hd/file", 3 for "hd/a/b/file", the deepest file read).
+        func walk(_ folder: OpenFolder, path: [String], level: Int) throws {
+            try forEachEntry(of: folder) { listing in
                 // 1 024 directory entries in all allowed, the 1 025th stops it (A4).
                 entriesMet += 1
                 guard entriesMet <= ClassicFolder.hdEntryCap else { throw ClassicArchiveError.tooManyEntries }
-                let values = try url.resourceValues(forKeys: Set(keys))
-                let name = url.lastPathComponent
-                let isDirectory = values.isDirectory == true
-                // The level under `hd`: 1 for "hd/file", 3 for "hd/a/b/file", the deepest file read.
-                let level = enumerator.level
-                let components = [hd.name] + url.pathComponents.suffix(level)
+                guard let listing else { return }
+                let components = path + [listing.name]
                 let relative = components.joined(separator: "/")
-                // A link is never followed (the enumerator does not descend into one either); a
-                // hidden entry, `__MACOSX`, a name the archive skips, or a name that is not a path
-                // this player accepts (A4) is left out, and such a folder is not opened.
-                if values.isSymbolicLink == true || name.hasPrefix(".") || name == "__MACOSX"
-                    || ClassicArchive.isIgnored(relative) || !ClassicFolder.acceptableName(name) {
-                    if isDirectory { enumerator.skipDescendants() }
-                    continue
+                if listing.isSymbolicLink || listing.isHidden || listing.name == "__MACOSX"
+                    || ClassicArchive.isIgnored(relative) || !ClassicFolder.acceptableName(listing.name) {
+                    return
                 }
-                if isDirectory {
+                if listing.isDirectory {
                     // Down to "hd/a/b/file": folders at levels 1 and 2 are opened, deeper ones not.
-                    guard level <= 2 else {
-                        enumerator.skipDescendants()
-                        continue
-                    }
+                    guard level <= 2 else { return }
                     // 64 folders allowed, the `hd` folders counted; the 65th stops it (A4).
                     foldersOpened += 1
                     guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
-                    continue
+                    // A folder swapped for a link since it was listed is left out, never followed.
+                    guard let inner = try ClassicFolder.openSubfolder(listing.name, in: folder) else { return }
+                    try walk(inner, path: components, level: level + 1)
+                    return
                 }
-                let normalised = ClassicArchive.normalised(name)
-                if ClassicArchive.isNestedArchive(normalised) { continue }
+                let normalised = ClassicArchive.normalised(listing.name)
+                if ClassicArchive.isNestedArchive(normalised) { return }
                 // Every file read must be a regular file (A4): a FIFO or a device is left out
                 // here, and checked again on the open file when it is read.
-                guard values.isRegularFile == true else { continue }
-                found.append(Candidate(name: normalised, originalName: name, url: url,
-                                       size: values.fileSize ?? 0, relativePath: relative,
-                                       components: components))
+                guard listing.isRegularFile else { return }
+                found.append(Candidate(name: normalised, originalName: listing.name, size: listing.size,
+                                       relativePath: relative, components: components))
             }
+        }
+
+        for hd in folders {
+            foldersOpened += 1
+            guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
+            guard let opened = try openSubfolder(hd.name, in: base) else { continue }
+            try walk(opened, path: [hd.name], level: 1)
         }
         return found
     }
@@ -373,17 +461,9 @@ public struct ClassicFolder: ClassicSkinSource {
     /// ASCII case; nil when no file of the skin has it. Two files with one path (in two cases, or
     /// with "\" and "/") throw `ClassicSkinSourceError.ambiguous`, as the archive does.
     public func data(atPath path: String) throws -> Data? {
-        let key = ClassicSkinPath.slashified(path).lowercasedASCII()
-        var match: Data?
-        var seen = 0
-        for pair in pathFiles where ClassicSkinPath.slashified(pair.candidate.relativePath)
-            .lowercasedASCII() == key {
-            seen += 1
-            match = pair.data
-        }
-        guard seen > 0 else { return nil }
-        guard seen == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
-        return match
+        guard let found = byPath[ClassicSkinPath.key(path)] else { return nil }
+        guard found.count == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
+        return found[0]
     }
 
     /// The manifest paths, as written relative to the base: the base's after its usual

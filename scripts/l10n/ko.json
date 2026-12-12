@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "“%@”이(가) 너무 길거나 텍스트가 아님",
   "a density this player does not use: %@": "이 플레이어가 사용하지 않는 밀도: %@",
   "a path this player does not accept": "이 플레이어가 받아들이지 않는 경로",
-  "and %@ more remarks": "그 밖에 %@개의 의견",
   "more than one HD description": "HD 설명이 둘 이상 있음",
   "not beside the skin's pictures": "스킨의 그림과 같은 위치에 있지 않음",
   "its sheet %@ is not in the skin": "시트 %@이(가) 스킨에 없음",
   "missing from the skin": "스킨에 없음",
-  "two files have this name": "같은 이름의 파일이 두 개 있음"
+  "two files have this name": "같은 이름의 파일이 두 개 있음",
+  "remarks not shown: %@": "표시되지 않은 의견: %@개"
  }
 }

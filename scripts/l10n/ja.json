@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "「%@」が長すぎるか、テキストではありません",
   "a density this player does not use: %@": "このプレーヤーが使わない密度：%@",
   "a path this player does not accept": "このプレーヤーが受け付けないパス",
-  "and %@ more remarks": "ほか %@ 件の指摘",
   "more than one HD description": "HD記述が複数あります",
   "not beside the skin's pictures": "スキンの画像と同じ場所にありません",
   "its sheet %@ is not in the skin": "シート %@ がスキンにありません",
   "missing from the skin": "スキンにありません",
-  "two files have this name": "同じ名前のファイルが2つあります"
+  "two files have this name": "同じ名前のファイルが2つあります",
+  "remarks not shown: %@": "表示されていない指摘：%@ 件"
  }
 }

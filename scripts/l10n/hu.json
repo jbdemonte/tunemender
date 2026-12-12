@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "a(z) „%@” túl hosszú vagy nem szöveg",
   "a density this player does not use: %@": "olyan sűrűség, amelyet ez a lejátszó nem használ: %@",
   "a path this player does not accept": "olyan útvonal, amelyet ez a lejátszó nem fogad el",
-  "and %@ more remarks": "és még %@ megjegyzés",
   "more than one HD description": "több HD-leírás is van",
   "not beside the skin's pictures": "nem a skin képei mellett van",
   "its sheet %@ is not in the skin": "a(z) %@ lapja nincs a skinben",
   "missing from the skin": "hiányzik a skinből",
-  "two files have this name": "két fájlnak is ez a neve"
+  "two files have this name": "két fájlnak is ez a neve",
+  "remarks not shown: %@": "nem látható megjegyzések: %@"
  }
 }

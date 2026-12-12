@@ -1822,11 +1822,11 @@
   "“%@” is too long or not text": "“%@” terlalu panjang atau bukan teks",
   "a density this player does not use: %@": "kerapatan yang tidak dipakai pemutar ini: %@",
   "a path this player does not accept": "jalur yang tidak diterima pemutar ini",
-  "and %@ more remarks": "dan %@ catatan lagi",
   "more than one HD description": "lebih dari satu deskripsi HD",
   "not beside the skin's pictures": "tidak berada di samping gambar skin",
   "its sheet %@ is not in the skin": "lembar %@ miliknya tidak ada di skin",
   "missing from the skin": "tidak ada di skin",
-  "two files have this name": "dua berkas memiliki nama ini"
+  "two files have this name": "dua berkas memiliki nama ini",
+  "remarks not shown: %@": "catatan yang tidak ditampilkan: %@"
  }
 }

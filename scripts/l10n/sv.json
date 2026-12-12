@@ -1853,11 +1853,11 @@
   "“%@” is too long or not text": "”%@” är för långt eller inte text",
   "a density this player does not use: %@": "en densitet som den här spelaren inte använder: %@",
   "a path this player does not accept": "en sökväg som den här spelaren inte godtar",
-  "and %@ more remarks": "och %@ anmärkningar till",
   "more than one HD description": "mer än en HD-beskrivning",
   "not beside the skin's pictures": "inte bredvid skinens bilder",
   "its sheet %@ is not in the skin": "dess blad %@ finns inte i skinen",
   "missing from the skin": "saknas i skinen",
-  "two files have this name": "två filer har det här namnet"
+  "two files have this name": "två filer har det här namnet",
+  "remarks not shown: %@": "anmärkningar som inte visas: %@"
  }
 }

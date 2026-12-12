@@ -619,6 +619,100 @@ final class ClassicHDSourceTests: XCTestCase {
         expect(folder, roomy, .tooManyEntries)
     }
 
+    /// Sets the system's hidden flag on a file or folder, its name unchanged (as `chflags hidden`).
+    private func hide(_ url: URL) throws {
+        var values = URLResourceValues()
+        values.isHidden = true
+        var target = url
+        try target.setResourceValues(values)
+    }
+
+    func testEntriesHiddenByTheirFlagAreLeftOutAndCounted() throws {
+        // Hidden by the system's flag, with an ordinary name: a file and a folder under `hd`, and a
+        // file of the base. Left out like a name starting with "."; still counted in the cap.
+        let folder = try makeFolder("flagged")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        try write(manifestBytes, to: folder, "TUNEMENDER-HD.JSON")
+        try write(Data("png".utf8), to: folder, "hd/4x/main.png")
+        try hide(try write(Data("hidden".utf8), to: folder, "hd/4x/eqmain.png"))
+        try write(Data("inside".utf8), to: folder, "hd/2x/main.png")
+        try hide(folder.appendingPathComponent("hd/2x", isDirectory: true))
+        try hide(try write(Data("base".utf8), to: folder, "TEXT.BMP"))
+        let skin = try ClassicFolder(folder: folder)
+        XCTAssertEqual(skin.files.map { $0.name }, ["MAIN.BMP", "TUNEMENDER-HD.JSON", "hd/4x/main.png"])
+        XCTAssertNil(try skin.data(atPath: "hd/4x/eqmain.png"))
+        XCTAssertNil(try skin.data(atPath: "hd/2x/main.png"))
+        XCTAssertNil(try skin.data(for: "TEXT.BMP"))
+        // hd lists 4x and 2x, 4x lists main.png and eqmain.png (the hidden folder 2x is not
+        // opened): 4 entries. 1 021 more flagged files in hd make 1 025, over the 1 024 allowed.
+        for index in 0 ..< 1021 {
+            try hide(try write(Data("h".utf8), to: folder, "hd/h\(index).png"))
+        }
+        var roomy = ClassicArchiveLimits()
+        roomy.entries = 4000
+        expect(folder, roomy, .tooManyEntries)
+    }
+
+    func testAChosenFolderThatIsALinkIsRefused() throws {
+        // The store refuses a link before it reads; the folder reader refuses one too, so a folder
+        // swapped for a link in between is never followed.
+        let real = try makeFolder("real")
+        try write(sheet(.main), to: real, "MAIN.BMP")
+        let link = root.appendingPathComponent("link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        expect(link, .standard, .link("link"))
+        // The real folder reads.
+        XCTAssertEqual(try ClassicFolder(folder: real).names, ["MAIN.BMP"])
+    }
+
+    func testAWrappingFolderThatIsALinkIsNeverTheBase() throws {
+        // The only visible entry of the chosen folder is a link to a folder holding a skin: never
+        // followed, so the chosen folder holds nothing to read.
+        let real = try makeFolder("elsewhere")
+        try write(sheet(.main), to: real, "MAIN.BMP")
+        let chosen = try makeFolder("chosen")
+        try FileManager.default.createSymbolicLink(at: chosen.appendingPathComponent("Skin"),
+                                                   withDestinationURL: real)
+        expect(chosen, .standard, .notAnArchive)
+    }
+
+    func testAPathOfThousandsOfHDFoldersUnderNoRootIsReadInOnePass() throws {
+        // A manifest in "Skin/" and, under another folder, one entry whose path holds about twenty
+        // thousand "hd" folders (a ZIP name can be 65 535 bytes long). No prefix is a root: every
+        // component is looked at once, without rebuilding the prefixes before it.
+        let long = "Other/" + String(repeating: "hd/", count: 21_000) + "x.png"
+        let roots = ClassicSkinPath.HDRoots(manifests: ["Skin/TUNEMENDER-HD.JSON"])
+        let start = Date()
+        XCTAssertFalse(roots.contains(key: ClassicSkinPath.key(long)))
+        XCTAssertTrue(roots.contains(key: "skin/" + String(repeating: "hd/", count: 21_000) + "x.png"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "linear in the length of the path")
+        // And in an archive: the long entry is a Classic file (flattened), the skin loads.
+        let data = ClassicSkinWriter.zip([
+            (name: "Skin/MAIN.BMP", data: sheet(.main)),
+            (name: "Skin/TUNEMENDER-HD.JSON", data: manifestBytes),
+            (name: long, data: Data("x".utf8)),
+        ])
+        let archive = try read(data)
+        XCTAssertEqual(archive.hdManifestPaths, ["Skin/TUNEMENDER-HD.JSON"])
+        XCTAssertTrue(archive.names.contains("X.PNG"))
+    }
+
+    func testTheRootTreeAnswersAsTheRuleSays() {
+        let roots = ClassicSkinPath.HDRoots(manifests: ["TUNEMENDER-HD.JSON", "A\\B/tunemender-hd.json"])
+        // Under a root's "hd" folder, in any case of the root (keys are lower-cased).
+        XCTAssertTrue(roots.contains(key: "hd/4x/main.png"))
+        XCTAssertTrue(roots.contains(key: "a/b/hd/main.png"))
+        XCTAssertTrue(roots.contains(key: "hd/hd/main.png"))
+        // A file named "hd", a folder "hd" under a folder that is not a root, "hd" as a prefix.
+        XCTAssertFalse(roots.contains(key: "hd"))
+        XCTAssertFalse(roots.contains(key: "a/hd/main.png"))
+        XCTAssertFalse(roots.contains(key: "x/hd/main.png"))
+        XCTAssertFalse(roots.contains(key: "hdx/main.png"))
+        XCTAssertFalse(roots.contains(key: "a/b/main.png"))
+        // No manifest: nothing is HD.
+        XCTAssertFalse(ClassicSkinPath.HDRoots(manifests: []).contains(key: "hd/main.png"))
+    }
+
     func testABaseFileNamedWithABackslashIsTheManifestItIsPackedAs() throws {
         // A file of the base whose name holds a backslash normalises to its last part, as today,
         // and is packed under that name: named "other\TUNEMENDER-HD.JSON" on disk it is the base's

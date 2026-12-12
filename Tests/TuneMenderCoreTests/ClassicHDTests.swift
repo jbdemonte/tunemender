@@ -168,8 +168,9 @@ final class ClassicHDTests: XCTestCase {
             XCTAssertEqual(variant.logicalWidth, width)
             XCTAssertEqual(variant.logicalHeight, height)
         }
-        // One note, at MB.BMP's place in the document: last, after every sheet entry.
-        XCTAssertEqual(read.notes, [ClassicSkinReport.Line(resource: "mb.bmp", status: .ignored,
+        // One note, at MB.BMP's place in the document: last, after every sheet entry. A version 1
+        // entry is its one variant, so the line names its valid path (A3).
+        XCTAssertEqual(read.notes, [ClassicSkinReport.Line(resource: "hd/4x/mb.png", status: .ignored,
                                                            detail: "not used by this version")])
     }
 
@@ -207,9 +208,16 @@ final class ClassicHDTests: XCTestCase {
                        .invalid, "too large")
         // Not JSON at all.
         expectSetAside(readManifest("not JSON at all"), .invalid, "not a valid description")
-        // Too deep: 33 nested containers, the limit is 32.
-        let deep = String(repeating: "[", count: 33) + String(repeating: "]", count: 33)
-        expectSetAside(readManifest(deep), .invalid, "not a valid description")
+        // Too deep: a valid manifest whose unknown field nests 31 arrays reaches 32 containers
+        // (the root counted) and is read, with one remark; 32 arrays reach 33 and set it aside.
+        func nested(_ arrays: Int) -> String {
+            "{\"version\": 2, \"assets\": {}, \"deep\": " + String(repeating: "[", count: arrays)
+                + String(repeating: "]", count: arrays) + "}"
+        }
+        let deepest = readManifest(nested(31))
+        XCTAssertNil(deepest.setAside)
+        XCTAssertEqual(deepest.notes.map(\.detail), ["no picture in it", "unknown field \u{201C}deep\u{201D}"])
+        expectSetAside(readManifest(nested(32)), .invalid, "not a valid description")
         // A duplicate key, at the root.
         expectSetAside(readManifest("{\"version\": 1, \"version\": 2, \"assets\": {}}"),
                        .invalid, "not a valid description")
@@ -320,9 +328,10 @@ final class ClassicHDTests: XCTestCase {
         // `logical_size` missing, null, not an array of two integers, or out of 1…4096. A
         // version 1 entry is its one variant: its lines name its path when that path is valid,
         // else the asset key.
+        // An empty entry: one line, for the first required field of version 1 (`path`).
         XCTAssertEqual(entryNotes("{}"),
                        [ClassicSkinReport.Line(resource: "main.bmp", status: .invalid,
-                                               detail: "\u{201C}logical_size\u{201D} is missing or not valid")])
+                                               detail: "\u{201C}path\u{201D} is missing or not valid")])
         for size in ["{\"path\": \"hd/4x/main.png\"}",
                      "{\"path\": \"hd/4x/main.png\", \"logical_size\": null}",
                      "{\"path\": \"hd/4x/main.png\", \"logical_size\": [20]}",
@@ -472,12 +481,12 @@ final class ClassicHDTests: XCTestCase {
         {"version": 1, "resource_scale": 4, "metadata": {}, "assets": {"main.bmp": \(validMainEntryV1)}}
         """)
         XCTAssertEqual(v1.notes.map(\.detail), ["unknown field \u{201C}metadata\u{201D}"])
-        // In an entry, before its other lines.
+        // In an entry, where it stands; the required field missing comes at the end of the entry.
         XCTAssertEqual(entryNotes("{\"colour\": 1}"),
                        [ClassicSkinReport.Line(resource: "main.bmp", status: .ignored,
                                                detail: "unknown field \u{201C}colour\u{201D}"),
                         ClassicSkinReport.Line(resource: "main.bmp", status: .invalid,
-                                               detail: "\u{201C}logical_size\u{201D} is missing or not valid")])
+                                               detail: "\u{201C}path\u{201D} is missing or not valid")])
         // In a variant.
         XCTAssertEqual(entryNotes("{\"logical_size\": [20, 10], \"variants\": {\"4\": "
                                   + "{\"path\": \"hd/4x/main.png\", \"tint\": 2}}}", version: 2),
@@ -570,19 +579,19 @@ final class ClassicHDTests: XCTestCase {
         }
         let exact = readManifest("{\"version\": 2, \"assets\": {" + assets.joined(separator: ", ") + "}}")
         XCTAssertEqual(exact.notes.count, 48)
-        XCTAssertFalse(exact.notes.contains { $0.detail.hasPrefix("and ") })
-        // One key more: the first 48 lines, then one "and 1 more remarks" on the manifest.
+        XCTAssertFalse(exact.notes.contains { $0.detail.hasPrefix("remarks not shown") })
+        // One key more: the first 48 lines, then one "remarks not shown: 1" on the manifest.
         assets.append("\(jsonString("x48.bmp")): {}")
         let over = readManifest("{\"version\": 2, \"assets\": {" + assets.joined(separator: ", ") + "}}")
         XCTAssertEqual(over.notes.count, 49, "the first 48 lines and the cap line")
         XCTAssertEqual(over.notes.last,
                        ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .ignored,
-                                              detail: "and 1 more remarks"))
+                                              detail: "remarks not shown: 1"))
         XCTAssertEqual(over.notes.prefix(48).map(\.resource), (0 ..< 48).map { "x\($0).bmp" },
                        "the first 48 lines are the first 48 keys, in document order")
         // The notes and the set-aside entries' lines share the cap: 47 "not used" lines and one
         // bad `logical_size` entry make 48 lines with no cap line; one more key makes 49 with
-        // "and 1 more remarks".
+        // "remarks not shown: 1".
         var mixed = [String]()
         for index in 0 ..< 47 {
             mixed.append("\(jsonString("x\(index).bmp")): {}")
@@ -594,7 +603,150 @@ final class ClassicHDTests: XCTestCase {
         mixed.append("\(jsonString("x47.bmp")): {}")
         let overMixed = readManifest("{\"version\": 2, \"assets\": {" + mixed.joined(separator: ", ") + "}}")
         XCTAssertEqual(overMixed.notes.count, 49)
-        XCTAssertEqual(overMixed.notes.last?.detail, "and 1 more remarks")
+        XCTAssertEqual(overMixed.notes.last?.detail, "remarks not shown: 1")
+        XCTAssertEqual(overMixed.notes.last?.shownDetail, "remarks not shown: 1")
+    }
+
+    func testTheRemarksFollowTheDocumentInsideEntriesAndVariants() throws {
+        // A density "3" before an unknown field of the entry: the density's line first.
+        let entry = entryNotes("""
+        {"logical_size": [20, 10], "variants": {"3": {"path": "hd/3x/main.png"}}, "extra": true}
+        """, version: 2)
+        XCTAssertEqual(entry.map(\.detail), ["a density this player does not use: 3",
+                                             "unknown field \u{201C}extra\u{201D}"])
+        // In a variant: `quality: null` before an unknown field, then the reverse.
+        let variant = entryNotes("""
+        {"logical_size": [20, 10], "variants": {"4": {"path": "hd/4x/main.png", "quality": null, "tint": 1}}}
+        """, version: 2)
+        XCTAssertEqual(variant.map(\.detail), ["\u{201C}quality\u{201D} is missing or not valid",
+                                               "unknown field \u{201C}tint\u{201D}"])
+        let reversed = entryNotes("""
+        {"logical_size": [20, 10], "variants": {"4": {"tint": 1, "path": "hd/4x/main.png", "quality": null}}}
+        """, version: 2)
+        XCTAssertEqual(reversed.map(\.detail), ["unknown field \u{201C}tint\u{201D}",
+                                                "\u{201C}quality\u{201D} is missing or not valid"])
+        // Both lines name the variant's valid path.
+        XCTAssertEqual(Set(reversed.map(\.resource)), ["hd/4x/main.png"])
+        // A required field missing is named at the end of its object, after the unknown fields.
+        let missing = entryNotes("{\"variants\": {\"4\": {\"path\": \"hd/4x/main.png\"}}, \"zz\": 1}", version: 2)
+        XCTAssertEqual(missing.map(\.detail), ["unknown field \u{201C}zz\u{201D}",
+                                               "\u{201C}logical_size\u{201D} is missing or not valid"])
+        // An entry or a variant set aside gives one unreadable line, for its first defect.
+        let twice = entryNotes("{\"path\": 4, \"logical_size\": null}")
+        XCTAssertEqual(twice.map(\.detail), ["\u{201C}path\u{201D} is missing or not valid"])
+    }
+
+    func testUnknownFieldsAreReportedInEntriesSetAside() throws {
+        // `logical_size` null sets the entry aside; the variant's unknown field is still a line.
+        let read = readManifest("""
+        {"version": 2, "assets": {"main.bmp": {"logical_size": null, "variants": {
+          "4": {"path": "hd/4x/main.png", "tint": true}}}}}
+        """)
+        XCTAssertTrue(read.variants.isEmpty)
+        XCTAssertEqual(read.notes, [
+            ClassicSkinReport.Line(resource: "main.bmp", status: .invalid,
+                                   detail: "\u{201C}logical_size\u{201D} is missing or not valid"),
+            ClassicSkinReport.Line(resource: "hd/4x/main.png", status: .ignored,
+                                   detail: "unknown field \u{201C}tint\u{201D}"),
+        ])
+        // An entry whose key names no sheet, and a sheet named twice: their own line, then only
+        // their unknown fields (their content is not checked: they are not used).
+        let unused = readManifest("""
+        {"version": 2, "assets": {"mb.bmp": {"logical_size": "no", "odd": 1},
+          "main.bmp": {"logical_size": [20, 10], "variants": {"4": {"path": "hd/4x/a.png"}}},
+          "MAIN.BMP": {"variants": {"4": {"path": "hd/4x/b.png", "tint": 2}}}}}
+        """)
+        XCTAssertEqual(unused.notes.map(\.resource), ["mb.bmp", "mb.bmp", "main.bmp", "MAIN.BMP", "hd/4x/b.png"])
+        XCTAssertEqual(unused.notes.map(\.detail), [
+            "not used by this version", "unknown field \u{201C}odd\u{201D}",
+            "named more than once", "named more than once", "unknown field \u{201C}tint\u{201D}",
+        ])
+        XCTAssertTrue(unused.variants.isEmpty)
+    }
+
+    func testAVersionOneEntryIsNamedByItsValidPathEverywhere() throws {
+        // Two keys naming MAIN.BMP, each with a valid path, and a key naming no sheet: every line
+        // names the entry's valid path; an entry whose path is not valid names its key.
+        let read = readManifest("""
+        {"version": 1, "resource_scale": 4, "assets": {
+          "main.bmp": {"path": "hd/4x/a.png", "logical_size": [20, 10]},
+          "MAIN.BMP": {"path": "nope/b.png", "logical_size": [20, 10]},
+          "mb.bmp": {"path": "hd/4x/mb.png", "logical_size": [20, 10], "tint": 1}}}
+        """)
+        XCTAssertEqual(read.notes.map(\.resource), ["hd/4x/a.png", "MAIN.BMP", "hd/4x/mb.png", "hd/4x/mb.png"])
+        XCTAssertEqual(read.notes.map(\.detail), ["named more than once", "named more than once",
+                                                  "not used by this version", "unknown field \u{201C}tint\u{201D}"])
+    }
+
+    func testTheCapBuildsNoTextBeyondItsLines() throws {
+        // Twenty thousand unknown fields at the root: 48 lines and the count of the others.
+        var fields = ["\"version\": 2", "\"assets\": {}"]
+        for index in 0 ..< 20_000 { fields.append("\"f\(index)\": 0") }
+        let text = "{" + fields.joined(separator: ", ") + "}"
+        XCTAssertLessThan(text.utf8.count, 256 * 1024)
+        let read = readManifest(text)
+        XCTAssertEqual(read.notes.count, 49)
+        // In document order: `assets` (empty) stands before the unknown fields.
+        XCTAssertEqual(read.notes.prefix(2).map(\.detail), ["no picture in it", "unknown field \u{201C}f0\u{201D}"])
+        // 20 000 unknown fields and the "no picture in it" note: 20 001 remarks, 48 shown.
+        XCTAssertEqual(read.notes.last?.detail, "remarks not shown: 19953")
+    }
+
+    func testLineSeparatorsAndDirectionControlsAreCleaned() throws {
+        for scalar in ["\u{2028}", "\u{2029}", "\u{200E}", "\u{200F}", "\u{202A}", "\u{202E}",
+                       "\u{2066}", "\u{2069}", "\u{061C}"] {
+            let key = "a" + scalar + "b.bmp"
+            let read = readManifest("{\"version\": 2, \"assets\": {\(jsonString(key)): {}}}")
+            XCTAssertEqual(read.notes.first?.resource, "a?b.bmp", "for U+\(String(scalar.unicodeScalars.first!.value, radix: 16))")
+        }
+    }
+
+    func testEveryPNGErrorHasItsWords() {
+        let cases: [(ClassicPNGError, String)] = [
+            (.tooLarge, "too large"),
+            (.notAPNG, "not a PNG picture"),
+            (.badSize, "picture dimensions that are invalid or too large"),
+            (.truncated, "the file is cut short"),
+            (.badChecksum, "the picture is damaged"),
+            (.badData, "the picture is damaged"),
+            (.unsupported("interlaced"), "an interlaced PNG, which this player does not read"),
+            (.unsupported("animated"), "an animated PNG, which this player does not read"),
+            (.unsupported("preset dictionary"), "PNG compression this player does not read"),
+            (.unsupported("chunk abCD"), "a PNG part \u{201C}abCD\u{201D} this player does not read"),
+            (.unsupported("colour type 3, 16 bits"),
+             "PNG colour type 3 at 16 bits, which this player does not read"),
+            (.unsupported("something else"), "a kind of PNG this player does not read"),
+        ]
+        for (error, words) in cases {
+            XCTAssertEqual(ClassicSkin.shownReason(error), words, "for \(error)")
+        }
+        XCTAssertEqual(ClassicSkin.shownReason(ClassicSkinSourceError.ambiguous("x")), "two files have this name")
+    }
+
+    func testAFileNamedByTwoVariantsIsReadOnceEvenWhenItFails() throws {
+        // Two sheets whose variants name one missing file: two lines, one read.
+        final class Counting: ClassicSkinSource {
+            let inner: ClassicMemorySource
+            var reads = [String: Int]()
+            init(_ inner: ClassicMemorySource) { self.inner = inner }
+            var names: [String] { inner.names }
+            func data(for name: String) throws -> Data? { try inner.data(for: name) }
+            func folder(of name: String) -> String? { inner.folder(of: name) }
+            var hdManifestPaths: [String] { inner.hdManifestPaths }
+            func data(atPath path: String) throws -> Data? {
+                reads[ClassicSkinPath.key(path), default: 0] += 1
+                return try inner.data(atPath: path)
+            }
+        }
+        let text = """
+        {"version": 2, "assets": {
+          "main.bmp": {"logical_size": [275, 116], "variants": {"4": {"path": "hd/4x/same.png"}}},
+          "eqmain.bmp": {"logical_size": [275, 116], "variants": {"4": {"path": "hd/4x/same.png"}}}}}
+        """
+        let source = Counting(ClassicMemorySource(files: skinFiles(["TUNEMENDER-HD.JSON": manifest(text)])))
+        let skin = try ClassicSkin.parse(source)
+        XCTAssertEqual(lines(skin, "hd/4x/same.png").map(\.detail).first, "missing from the skin")
+        XCTAssertEqual(source.reads["hd/4x/same.png"], 1)
     }
 
     func testTheShownTextsAreCleaned() throws {
@@ -910,6 +1062,8 @@ final class ClassicHDTests: XCTestCase {
                        ClassicSkinReport.Line(resource: "hd/4x/main.png", status: .invalid,
                                               detail: "\(ClassicPNGError.notAPNG)",
                                               shownDetail: "not a PNG picture"))
+        // `Line`'s equality leaves `shownDetail` out: checked on its own.
+        XCTAssertEqual(line(skin, "hd/4x/main.png")?.shownDetail, "not a PNG picture")
         XCTAssertNil(skin.hd)
     }
 
@@ -993,6 +1147,13 @@ final class ClassicHDTests: XCTestCase {
         XCTAssertEqual(skin.hd?.candidates[.main]?.count, 1)
         XCTAssertEqual(skin.hd?.candidates[.main]?.first?.path, "hd/4x/main.png")
         XCTAssertEqual(line(skin, "hd/4x/main.png")?.detail, "MAIN.BMP at 4\u{00D7}")
+        // The round trip of A8: the folder packed by the writer and read back as an archive gives
+        // the same candidates, status and report lines.
+        let packed = try ClassicSkin.parse(try ClassicArchive(data: ClassicSkinWriter.zip(folder.files)))
+        XCTAssertEqual(packed.hd, skin.hd)
+        XCTAssertEqual(packed.report.status, skin.report.status)
+        XCTAssertEqual(packed.report.lines, skin.report.lines)
+        XCTAssertEqual(packed.report.lines.map(\.shownDetail), skin.report.lines.map(\.shownDetail))
     }
 
     func testACRCErrorInAnHDEntryIsALineAndTheSkinLoads() throws {
@@ -1015,6 +1176,7 @@ final class ClassicHDTests: XCTestCase {
                        ClassicSkinReport.Line(resource: "hd/4x/main.png", status: .invalid,
                                               detail: "\(ClassicArchiveError.badChecksum("MAIN.PNG"))",
                                               shownDetail: "damaged in the archive"))
+        XCTAssertEqual(line(skin, "hd/4x/main.png")?.shownDetail, "damaged in the archive")
         XCTAssertNil(skin.hd)
         // The skin loads: MAIN.BMP is provided and the status is the one without HD pictures.
         XCTAssertEqual(line(skin, "MAIN.BMP")?.status, .provided)
