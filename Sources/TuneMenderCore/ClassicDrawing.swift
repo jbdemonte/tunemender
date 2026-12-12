@@ -423,8 +423,9 @@ public final class ClassicHDRenderer {
         return (columns.count * c, lines.count * c)
     }
 
-    /// The same copy as `rows(rect)`, written into `bytes` — a tile's own storage, handed to Core
-    /// Graphics as it is (B2) — which must hold at least 4 × width × height bytes of `rowsSize`.
+    /// The same copy as `rows(rect)`, written into `bytes` — where a tile or the visualiser patch
+    /// is composed before it goes to its layer (B2) — which must hold at least 4 × width × height
+    /// bytes of `rowsSize`; every one of those bytes is written.
     /// Returns that size, or nil, writing nothing, when the rectangle shares nothing with the
     /// window or `bytes` is too small.
     @discardableResult
@@ -450,6 +451,23 @@ public final class ClassicHDRenderer {
         }
         rowsBytes += outStride * lines.count * c
         return (outWidth, lines.count * c)
+    }
+
+    /// Read access to the pixels `rows(rect, into:)` would copy, where they lie in the buffer, for
+    /// the time of `body`: the address of the top-left one, the bytes from one row to the next,
+    /// and the size of `rowsSize`. Nil, without calling `body`, when the rectangle shares nothing
+    /// with the window. `body` must not keep the address.
+    public func withRows<Result>(_ rect: ClassicRect,
+                                 _ body: (UnsafeRawPointer, Int, (width: Int, height: Int)) -> Result)
+        -> Result? {
+        guard let (columns, lines) = shared(rect) else { return nil }
+        let c = min(8, max(1, bufferDensity))
+        let stride = bufferWidth * c * 4
+        return buffer.withUnsafeBytes { from -> Result? in
+            guard let base = from.baseAddress else { return nil }
+            let start = lines.lowerBound * c * stride + columns.lowerBound * c * 4
+            return body(base + start, stride, (columns.count * c, lines.count * c))
+        }
     }
 
     /// The columns and rows of `rect` inside the window rendered last, or nil.

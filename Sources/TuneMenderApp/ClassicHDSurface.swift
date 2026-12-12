@@ -1,5 +1,7 @@
+import Accelerate
 import AppKit
 import Foundation
+import IOSurface
 import TuneMenderCore
 
 // MARK: - The counters of the HD drawing (B4)
@@ -225,6 +227,8 @@ final class ClassicHDSurface {
     var renderer = ClassicHDRenderer()
     /// The tiles, keyed by their place in the grid: `row * columns + column`.
     private var tiles: [Int: CALayer] = [:]
+    /// Where tiles and the visualiser patch are composed before they go to their surface.
+    let scratch = ClassicHDScratch()
     private var columns = 0
     private var rowsCount = 0
     /// The whole-image layer of `classic.tiles:0` (B4), and the size its picture was made at.
@@ -248,7 +252,62 @@ final class ClassicHDSurface {
         self.view = view
         self.controller = controller
         self.stats = stats
+        #if DEBUG
+        Self.live.removeAll { $0.surface == nil }
+        Self.live.append(Weak(surface: self))
+        #endif
     }
+
+    #if DEBUG
+    /// The surfaces alive, for `classic.verify` (B4).
+    private struct Weak { weak var surface: ClassicHDSurface? }
+    private static var live: [Weak] = []
+    static var alive: [ClassicHDSurface] { live.compactMap(\.surface) }
+    var windowName: String { view.window?.identifier?.rawValue ?? "-" }
+
+    /// For `classic.verify`: every tile's surface against its pixels composed afresh from the
+    /// renderer, the mask and the focus, premultiplied in BGRA as `write` puts them. The tiles
+    /// checked, those that differ, and the bytes that differ.
+    func verifyTiles() -> (checked: Int, differing: Int, bytes: Int) {
+        var checked = 0, differing = 0, bytes = 0
+        let c = density
+        for (key, tile) in tiles {
+            guard let surface = tile.contents.flatMap({ $0 as AnyObject as? IOSurface }) else { continue }
+            let rect = tileGrid(column: key % max(1, columns), row: key / max(1, columns),
+                                width: size.width, height: size.height)
+            let fresh = compose(rect, c: c, mask: mask, focus: focus) { pixels, rowBytes, w, h -> [UInt8] in
+                var out = [UInt8](repeating: 0, count: 4 * w * h)
+                out.withUnsafeMutableBytes { raw in
+                    var from = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels),
+                                             height: vImagePixelCount(h), width: vImagePixelCount(w),
+                                             rowBytes: rowBytes)
+                    var into = vImage_Buffer(data: raw.baseAddress, height: vImagePixelCount(h),
+                                             width: vImagePixelCount(w), rowBytes: 4 * w)
+                    _ = vImagePremultiplyData_RGBA8888(&from, &into, vImage_Flags(kvImageNoFlags))
+                    _ = vImagePermuteChannels_ARGB8888(&into, &into, [2, 1, 0, 3],
+                                                       vImage_Flags(kvImageNoFlags))
+                }
+                return out
+            }
+            guard let fresh else { continue }
+            let w = IOSurfaceGetWidth(surface), h = IOSurfaceGetHeight(surface)
+            guard fresh.count == 4 * w * h else { differing += 1; continue }
+            checked += 1
+            IOSurfaceLock(surface, .readOnly, nil)
+            let base = IOSurfaceGetBaseAddress(surface).assumingMemoryBound(to: UInt8.self)
+            let rowBytes = IOSurfaceGetBytesPerRow(surface)
+            var off = 0
+            for row in 0 ..< h {
+                for byte in 0 ..< 4 * w where base[row * rowBytes + byte] != fresh[row * 4 * w + byte] {
+                    off += 1
+                }
+            }
+            IOSurfaceUnlock(surface, .readOnly, nil)
+            if off > 0 { differing += 1; bytes += off }
+        }
+        return (checked, differing, bytes)
+    }
+    #endif
 
     /// Renders `drawing` with `skin` at the identity `identity` (the generation times 16 + the
     /// density), and renews what changed. The tiles to renew are those touching a dirty
@@ -380,14 +439,16 @@ final class ClassicHDSurface {
             for column in 0 ..< columns {
                 let tileRect = tileGrid(column: column, row: row, width: drawing.width,
                                         height: drawing.height)
-                let needs = allTiles
-                    || (rendered.changed
-                        && rendered.dirty.contains(where: { touches($0, tileRect) }))
+                // What changed in the tile: all of it when every tile is renewed or an overlay
+                // moved over it, else the part the dirty rectangles cover.
+                let whole = allTiles
                     || (focusChanged
                         && (focusTouches(oldFocus, tileRect) || focusTouches(focus, tileRect)))
-                guard needs else { continue }
-                renew(tile: tile(at: column, row: row), rect: tileRect, c: c, scale: scale,
-                      mask: mask, focus: focus)
+                let change = whole ? tileRect
+                    : rendered.changed ? Self.covered(rendered.dirty, in: tileRect) : nil
+                guard let change else { continue }
+                renew(tile: tile(at: column, row: row), rect: tileRect, change: change, c: c,
+                      scale: scale, mask: mask, focus: focus)
                 renewed += 1
             }
         }
@@ -427,33 +488,139 @@ final class ClassicHDSurface {
         return tile
     }
 
-    /// Rebuilds one tile whole: fresh rows from the renderer, the mask and the focus in place
-    /// over them, and a fresh picture from that `Data`, never written again.
-    private func renew(tile: CALayer, rect: ClassicRect, c: Int, scale: CGFloat,
-                       mask: [Bool]?, focus: ClassicRect?) {
+    /// Whether `mask` hides any skin pixel of `rect`: what `ClassicShape.apply` would change there.
+    /// A mask of the wrong length changes nothing, as `apply` leaves the picture then.
+    static func hides(_ mask: [Bool]?, _ maskSize: (width: Int, height: Int),
+                      _ rect: ClassicRect) -> Bool {
+        guard let mask, maskSize.width > 0, maskSize.height > 0,
+              mask.count == maskSize.width * maskSize.height else { return false }
+        let left = max(0, rect.x), right = min(maskSize.width, rect.x + rect.width)
+        let top = max(0, rect.y), bottom = min(maskSize.height, rect.y + rect.height)
+        guard left < right, top < bottom else { return false }
+        for y in top ..< bottom {
+            for x in left ..< right where !mask[y * maskSize.width + x] { return true }
+        }
+        return false
+    }
+
+    /// Whether `focus` shares a skin pixel with `rect`: a tile its outline may draw on.
+    static func meets(_ focus: ClassicRect?, _ rect: ClassicRect) -> Bool {
+        guard let focus, focus.width > 0, focus.height > 0, rect.width > 0, rect.height > 0 else {
+            return false
+        }
+        return focus.x < rect.x + rect.width && rect.x < focus.x + focus.width
+            && focus.y < rect.y + rect.height && rect.y < focus.y + focus.height
+    }
+
+    /// Renews one tile, whose pixels changed inside `change` (part of `rect`, the whole tile when
+    /// the replay was whole or an overlay moved). The tile's spare holds what it showed before its
+    /// current contents, so only the union of the last change and this one is written into it; a
+    /// fresh surface is written whole. The pixels are the renderer's rows with the mask and the
+    /// focus over them, composed in the scratch buffer; a part the mask and the focus leave alone
+    /// goes from the renderer's buffer to the surface directly, one copy fewer.
+    private func renew(tile: CALayer, rect: ClassicRect, change: ClassicRect, c: Int,
+                       scale: CGFloat, mask: [Bool]?, focus: ClassicRect?) {
         guard let size = renderer.rowsSize(rect) else { return }
         let width = size.width, height = size.height
-        var data = Data(count: 4 * width * height)
-        let wrote = data.withUnsafeMutableBytes { bytes -> Bool in
-            guard renderer.rows(rect, into: bytes) != nil else { return false }
-            if let mask {
-                ClassicShape.apply(mask, maskWidth: maskSize.width, maskHeight: maskSize.height,
-                                   to: bytes, width: width, height: height, density: c,
-                                   origin: (rect.x, rect.y))
+        let written: ClassicRect?
+        if let (surface, reused) = ClassicHDSurface.target(for: tile, width: width, height: height) {
+            let last = Self.lastChange(of: tile)
+            let part = reused && last != nil ? Self.union(last!, change) : rect
+            let wrote = compose(part, c: c, mask: mask, focus: focus) { pixels, rowBytes, w, h in
+                ClassicHDSurface.write(pixels, rowBytes: rowBytes, width: w, height: h,
+                                       into: surface, x: (part.x - rect.x) * c,
+                                       y: (part.y - rect.y) * c)
             }
-            if let focus {
-                ClassicFocus.outline(bytes, width: width, height: height, focus, density: c,
-                                     origin: (rect.x, rect.y))
+            if wrote == true {
+                ClassicHDSurface.show(surface, on: tile)
+                tile.contents = surface
+                written = part
+            } else {
+                written = nil
             }
-            return true
+        } else {
+            written = nil
         }
-        guard wrote else { return }
-        stats.countedBytesToLayers(4 * width * height)
+        if let written {
+            Self.keep(change, as: tile)
+            stats.countedBytesToLayers(4 * written.width * written.height * c * c)
+        } else {
+            // No surface: the whole tile as a picture, and no change kept, so the next renewal
+            // writes a fresh surface whole.
+            Self.keep(nil, as: tile)
+            guard let picture = compose(rect, c: c, mask: mask, focus: focus, { pixels, rowBytes, w, h in
+                ClassicHDSurface.fallback(pixels, rowBytes: rowBytes, width: w, height: h, for: tile)
+            }) ?? nil else { return }
+            tile.contents = picture
+            stats.countedBytesToLayers(4 * width * height)
+        }
         tile.frame = NSRect(x: CGFloat(rect.x) * scale, y: CGFloat(rect.y) * scale,
                             width: CGFloat(width) / CGFloat(c) * scale,
                             height: CGFloat(height) / CGFloat(c) * scale)
-        tile.contents = ClassicHDSurface.picture(data, width: width, height: height)
         tile.isHidden = false
+    }
+
+    /// The pixels of `part` at c, the mask and the focus over them, handed to `body` with the
+    /// bytes from one row to the next and their size; nil when `part` is outside the window.
+    private func compose<Result>(_ part: ClassicRect, c: Int, mask: [Bool]?, focus: ClassicRect?,
+                                 _ body: (UnsafeRawPointer, Int, Int, Int) -> Result) -> Result? {
+        if !Self.hides(mask, maskSize, part) && !Self.meets(focus, part) {
+            return renderer.withRows(part) { pixels, rowBytes, size in
+                body(pixels, rowBytes, size.width, size.height)
+            }
+        }
+        guard let size = renderer.rowsSize(part) else { return nil }
+        let width = size.width, height = size.height
+        return scratch.with(bytes: 4 * width * height) { bytes -> Result? in
+            guard renderer.rows(part, into: bytes) != nil, let base = bytes.baseAddress else {
+                return nil
+            }
+            if let mask {
+                ClassicShape.apply(mask, maskWidth: maskSize.width, maskHeight: maskSize.height,
+                                   to: bytes, width: width, height: height, density: c,
+                                   origin: (part.x, part.y))
+            }
+            if let focus {
+                ClassicFocus.outline(bytes, width: width, height: height, focus, density: c,
+                                     origin: (part.x, part.y))
+            }
+            return body(UnsafeRawPointer(base), 4 * width, width, height)
+        }
+    }
+
+    /// Where a tile keeps the part of it its last renewal changed.
+    private static let changeKey = "tunemenderLastChange"
+
+    private static func lastChange(of tile: CALayer) -> ClassicRect? {
+        guard let values = tile.value(forKey: changeKey) as? [Int], values.count == 4 else {
+            return nil
+        }
+        return ClassicRect(x: values[0], y: values[1], width: values[2], height: values[3])
+    }
+
+    private static func keep(_ change: ClassicRect?, as tile: CALayer) {
+        tile.setValue(change.map { [$0.x, $0.y, $0.width, $0.height] }, forKey: changeKey)
+    }
+
+    /// The smallest rectangle holding both.
+    static func union(_ a: ClassicRect, _ b: ClassicRect) -> ClassicRect {
+        let left = min(a.x, b.x), top = min(a.y, b.y)
+        let right = max(a.x + a.width, b.x + b.width), bottom = max(a.y + a.height, b.y + b.height)
+        return ClassicRect(x: left, y: top, width: right - left, height: bottom - top)
+    }
+
+    /// The part of `tile` the dirty rectangles cover, as one rectangle; nil when none touches it.
+    static func covered(_ dirty: [ClassicRect], in tile: ClassicRect) -> ClassicRect? {
+        var covered: ClassicRect? = nil
+        for rect in dirty {
+            let left = max(rect.x, tile.x), top = max(rect.y, tile.y)
+            let right = min(rect.x + rect.width, tile.x + tile.width)
+            let bottom = min(rect.y + rect.height, tile.y + tile.height)
+            guard left < right, top < bottom else { continue }
+            let part = ClassicRect(x: left, y: top, width: right - left, height: bottom - top)
+            covered = covered.map { union($0, part) } ?? part
+        }
+        return covered
     }
 
     /// The tiles outside the new grid go, when the size changed. The keys use the grid as it
@@ -522,7 +689,7 @@ final class ClassicHDSurface {
         stats.countedBytesToLayers(4 * width * height)
         made.frame = NSRect(x: 0, y: 0, width: CGFloat(width) / CGFloat(c) * scale,
                             height: CGFloat(height) / CGFloat(c) * scale)
-        made.contents = ClassicHDSurface.picture(data, width: width, height: height)
+        made.contents = ClassicHDSurface.contents(data, width: width, height: height, for: made)
         made.isHidden = false
         wholeSize = (drawing.width, drawing.height)
         stats.countedPictures(1)
@@ -545,8 +712,135 @@ final class ClassicHDSurface {
 
     // MARK: The pictures
 
-    /// The `Data` of rows as a picture in straight alpha, as B2 asks above density 1: the alpha
-    /// of the pixels is their own, not premultiplied.
+    /// What a layer above density 1 is given (B2): the rows, in straight alpha, copied into an
+    /// IOSurface — premultiplied, in Core Animation's own BGRA order, tagged sRGB. Core Animation
+    /// takes such a surface as it is and leaves the colour matching to the GPU; a CGImage was
+    /// redrawn and colour-matched on the main thread at every commit (measured at density 8 on a
+    /// 6K screen: 22 ms at the 95th percentile for a refresh that renews 13 tiles).
+    ///
+    /// Bounded double buffering: the layer keeps the surface it shows and one spare, the surface
+    /// it showed before (`target`, `show`). The spare is written again only when it has the same
+    /// size and no other process (the window server) still uses it; otherwise a fresh surface is
+    /// made, and the busy one is let go. A surface is never written while it is shown or in use.
+    /// A surface that cannot be made or written falls back to the CGImage, and the layer then
+    /// keeps no spare.
+    static func contents(_ data: Data, width: Int, height: Int, for layer: CALayer) -> Any? {
+        data.withUnsafeBytes { contents($0, width: width, height: height, for: layer) }
+    }
+
+    /// The same, from the rows where they are composed; they are copied, never kept.
+    static func contents(_ pixels: UnsafeRawBufferPointer, width: Int, height: Int,
+                         for layer: CALayer) -> Any? {
+        guard width > 0, height > 0, pixels.count == 4 * width * height,
+              let source = pixels.baseAddress else { return nil }
+        return contents(source, rowBytes: 4 * width, width: width, height: height, for: layer)
+    }
+
+    /// The same, from `height` rows of `width` pixels starting at `pixels`, `rowBytes` apart: read
+    /// for the time of the call, never kept. The whole surface is written.
+    static func contents(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int, height: Int,
+                         for layer: CALayer) -> Any? {
+        guard width > 0, height > 0, rowBytes >= 4 * width else { return nil }
+        guard let (surface, _) = target(for: layer, width: width, height: height),
+              write(pixels, rowBytes: rowBytes, width: width, height: height, into: surface,
+                    x: 0, y: 0) else {
+            return fallback(pixels, rowBytes: rowBytes, width: width, height: height, for: layer)
+        }
+        show(surface, on: layer)
+        return surface
+    }
+
+    /// The surface the next contents of `layer` are written into: its spare when it has the size
+    /// and no other process uses it (`reused`: it holds what the layer showed before the contents
+    /// it shows now), else a fresh one. Nil when no surface can be made.
+    static func target(for layer: CALayer, width: Int,
+                       height: Int) -> (surface: IOSurface, reused: Bool)? {
+        let shown = layer.contents.flatMap { $0 as AnyObject as? IOSurface }
+        if let spare = layer.value(forKey: Self.spareKey).flatMap({ $0 as AnyObject as? IOSurface }),
+           spare !== shown, IOSurfaceGetWidth(spare) == width, IOSurfaceGetHeight(spare) == height,
+           !IOSurfaceIsInUse(spare) {
+            surfacesReused += 1
+            return (spare, true)
+        }
+        let properties: [CFString: Any] = [
+            kIOSurfaceWidth: width, kIOSurfaceHeight: height, kIOSurfaceBytesPerElement: 4,
+            kIOSurfacePixelFormat: Self.bgra,
+        ]
+        guard let made = IOSurfaceCreate(properties as CFDictionary) else { return nil }
+        IOSurfaceSetValue(made, kIOSurfaceColorSpace, Self.sRGBPropertyList)
+        surfacesMade += 1
+        return (made, false)
+    }
+
+    /// Writes `height` rows of `width` straight-alpha pixels, `rowBytes` apart, into `surface`
+    /// with their top-left at (x, y): premultiplied, in BGRA order. False, the surface left in an
+    /// unknown state, when they do not fit or vImage fails.
+    static func write(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int, height: Int,
+                      into surface: IOSurface, x: Int, y: Int) -> Bool {
+        guard width > 0, height > 0, x >= 0, y >= 0, rowBytes >= 4 * width,
+              x + width <= IOSurfaceGetWidth(surface), y + height <= IOSurfaceGetHeight(surface)
+        else { return false }
+        IOSurfaceLock(surface, [], nil)
+        defer { IOSurfaceUnlock(surface, [], nil) }
+        let surfaceRowBytes = IOSurfaceGetBytesPerRow(surface)
+        var from = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels),
+                                 height: vImagePixelCount(height), width: vImagePixelCount(width),
+                                 rowBytes: rowBytes)
+        var into = vImage_Buffer(data: IOSurfaceGetBaseAddress(surface) + y * surfaceRowBytes + 4 * x,
+                                 height: vImagePixelCount(height), width: vImagePixelCount(width),
+                                 rowBytes: surfaceRowBytes)
+        // RGBA straight -> RGBA premultiplied -> BGRA, on this thread: a tile is too small for
+        // vImage's own threads to pay.
+        let flags = vImage_Flags(kvImageDoNotTile)
+        guard vImagePremultiplyData_RGBA8888(&from, &into, flags) == kvImageNoError else { return false }
+        let order: [UInt8] = [2, 1, 0, 3]
+        return vImagePermuteChannels_ARGB8888(&into, &into, order, flags) == kvImageNoError
+    }
+
+    /// `surface` is about to become the layer's contents: the surface shown until now becomes
+    /// the spare. The caller sets the contents.
+    static func show(_ surface: IOSurface, on layer: CALayer) {
+        let shown = layer.contents.flatMap { $0 as AnyObject as? IOSurface }
+        layer.setValue(shown === surface ? nil : shown, forKey: Self.spareKey)
+    }
+
+    /// No surface: the rows as a CGImage, and no spare kept, so the next contents start afresh.
+    static func fallback(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int, height: Int,
+                         for layer: CALayer) -> Any? {
+        layer.setValue(nil, forKey: Self.spareKey)
+        return picture(Self.packed(pixels, rowBytes: rowBytes, width: width, height: height),
+                       width: width, height: height)
+    }
+
+    /// The rows as one `Data` of `4 × width` bytes per row, for the CGImage of the fallback.
+    private static func packed(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int,
+                               height: Int) -> Data {
+        var data = Data(count: 4 * width * height)
+        data.withUnsafeMutableBytes { out in
+            guard let base = out.baseAddress else { return }
+            for row in 0 ..< height {
+                memcpy(base + row * 4 * width, pixels + row * rowBytes, 4 * width)
+            }
+        }
+        return data
+    }
+
+    /// Where a layer keeps its spare surface.
+    private static let spareKey = "tunemenderSpareSurface"
+    /// Surfaces made and spares written again since launch, for the measurements.
+    private(set) static var surfacesMade = 0
+    private(set) static var surfacesReused = 0
+
+    /// 'BGRA', the pixel format of the surfaces.
+    private static let bgra: UInt32 = 0x4247_5241
+    /// The sRGB colour space as the property list a surface carries.
+    private static let sRGBPropertyList: CFTypeRef = {
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        return space.copyPropertyList() ?? ("sRGB" as CFString)
+    }()
+
+    /// The `Data` of rows as a picture in straight alpha: the alpha of the pixels is their own,
+    /// not premultiplied. For a surface that could not be made, and for the settings' preview.
     static func picture(_ data: Data, width: Int, height: Int) -> CGImage? {
         guard width > 0, height > 0, data.count == 4 * width * height,
               let provider = CGDataProvider(data: data as CFData) else { return nil }
@@ -615,9 +909,19 @@ final class ClassicHDVisualiserPatch {
         guard !same else { return }
         guard let rows = surface.renderer.rowsSize(Self.rect) else { remove(); return }
         let width = rows.width, height = rows.height
-        var data = Data(count: 4 * width * height)
-        let wrote = data.withUnsafeMutableBytes { bytes -> Bool in
-            guard surface.renderer.rows(Self.rect, into: bytes) != nil else { return false }
+        var made: CALayer? = layer
+        var newLayer = false
+        if made == nil {
+            let fresh = CALayer()
+            fresh.magnificationFilter = .nearest
+            fresh.minificationFilter = .linear
+            fresh.contentsScale = 1
+            made = fresh
+            newLayer = true
+        }
+        guard let target = made else { return }
+        let contents = surface.scratch.with(bytes: 4 * width * height) { bytes -> Any? in
+            guard surface.renderer.rows(Self.rect, into: bytes) != nil else { return nil }
             ClassicVisualiser.place(picture, on: bytes, width: width, height: height, x: 0, y: 0,
                                     density: c)
             if let mask {
@@ -629,29 +933,25 @@ final class ClassicHDVisualiserPatch {
                 ClassicFocus.outline(bytes, width: width, height: height, focus, density: c,
                                      origin: (Self.rect.x, Self.rect.y))
             }
-            return true
+            return ClassicHDSurface.contents(UnsafeRawBufferPointer(bytes), width: width,
+                                             height: height, for: target)
         }
-        guard wrote else { remove(); return }
+        guard let contents else { remove(); return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let made = layer ?? {
-            let made = CALayer()
-            made.magnificationFilter = .nearest
-            made.minificationFilter = .linear
-            made.contentsScale = 1
+        if newLayer {
             // Above the tiles, below everything else already in the layer: the title layer is
             // added after, and tiles made later go in below the patch (B2).
-            surface.insertAboveTiles(made)
-            layer = made
-            return made
-        }()
+            surface.insertAboveTiles(target)
+            layer = target
+        }
         stats.countedBytesToPatch(4 * width * height)
         stats.countedPatches(1)
-        made.frame = NSRect(x: CGFloat(Self.rect.x) * scale, y: CGFloat(Self.rect.y) * scale,
-                            width: CGFloat(width) / CGFloat(c) * scale,
-                            height: CGFloat(height) / CGFloat(c) * scale)
-        made.contents = ClassicHDSurface.picture(data, width: width, height: height)
-        made.isHidden = false
+        target.frame = NSRect(x: CGFloat(Self.rect.x) * scale, y: CGFloat(Self.rect.y) * scale,
+                              width: CGFloat(width) / CGFloat(c) * scale,
+                              height: CGFloat(height) / CGFloat(c) * scale)
+        target.contents = contents
+        target.isHidden = false
         CATransaction.commit()
         lastPicture = picture
         lastMask = mask
@@ -670,5 +970,22 @@ final class ClassicHDVisualiserPatch {
         lastPicture = nil
         lastMask = nil
         lastFocus = nil
+    }
+}
+
+/// A buffer the tiles and the visualiser patch are composed in before they are copied into their
+/// surface (`ClassicHDSurface.contents`). It is reused from one tile to the next and never handed
+/// to Core Animation, so renewing a tile faults in no fresh pages; it grows to the largest tile
+/// and stays at that size.
+@MainActor
+final class ClassicHDScratch {
+    private var storage: [UInt8] = []
+
+    /// `body` over the first `count` bytes; what they held before is left as it was.
+    func with<Result>(bytes count: Int, _ body: (UnsafeMutableRawBufferPointer) -> Result) -> Result {
+        if storage.count < count { storage = [UInt8](repeating: 0, count: count) }
+        return storage.withUnsafeMutableBytes { all in
+            body(UnsafeMutableRawBufferPointer(rebasing: all[0 ..< count]))
+        }
     }
 }

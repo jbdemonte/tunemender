@@ -1462,6 +1462,18 @@ final class ClassicDrawingTests: XCTestCase {
             XCTAssertEqual(written?.width, copy.width)
             XCTAssertEqual(Array(data), copy.pixels, "\(tile): rows(into:) is not rows")
 
+            // withRows reads the same pixels where they lie, row by row at its own stride.
+            let read = renderer.withRows(tile) { pixels, rowBytes, size -> [UInt8] in
+                var out: [UInt8] = []
+                for row in 0 ..< size.height {
+                    let start = pixels + row * rowBytes
+                    out += UnsafeRawBufferPointer(start: start, count: 4 * size.width)
+                }
+                XCTAssertGreaterThanOrEqual(rowBytes, 4 * size.width)
+                return out
+            }
+            XCTAssertEqual(read, copy.pixels, "\(tile): withRows is not rows")
+
             let origin = (x: max(tile.x, 0), y: max(tile.y, 0))
             let expected = ClassicFocus.outline(
                 ClassicShape.apply(mask, maskWidth: 275, maskHeight: 116,
@@ -1494,6 +1506,12 @@ final class ClassicDrawingTests: XCTestCase {
         })
         XCTAssertEqual(Array(short), [UInt8](repeating: 7, count: 10))
         XCTAssertNil(renderer.rowsSize(ClassicRect(x: 300, y: 0, width: 5, height: 5)))
+        var called = false
+        XCTAssertNil(renderer.withRows(ClassicRect(x: 300, y: 0, width: 5, height: 5)) { _, _, _ in
+            called = true
+        })
+        XCTAssertFalse(called, "withRows calls nothing for a rectangle outside the window")
+        XCTAssertEqual(renderer.rowsBytes, copied + 4 * 6 * 3, "withRows copies nothing")
         short.withUnsafeMutableBytes { bytes in
             ClassicFocus.outline(bytes, width: 32, height: 32, focus, density: 3)
             ClassicShape.apply(mask, maskWidth: 275, maskHeight: 116, to: bytes, width: 32,

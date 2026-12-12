@@ -603,8 +603,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         guard wrote else { return }
         hdStats.countedBytesToLayers(4 * rows.width * rows.height)
         hdStats.countedPictures(1)
-        menuView.layer?.contents = ClassicHDSurface.picture(data, width: rows.width,
-                                                            height: rows.height)
+        if let layer = menuView.layer {
+            layer.contents = ClassicHDSurface.contents(data, width: rows.width, height: rows.height,
+                                                       for: layer)
+        }
     }
 
     /// The pointer moved while a menu is open: the item under it is the highlighted one, and

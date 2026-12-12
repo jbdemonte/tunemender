@@ -291,6 +291,13 @@ enum DebugScript {
                 // the default); the three windows are drawn again in the new mode at once.
                 if let tiles = DebugScript.flag(value) { player.visual.flyingPlayer?.classicTiles = tiles }
                 print("DO classic.tiles \(player.visual.flyingPlayer?.classicTiles == true ? 1 : 0)")
+            case "classic.verify":
+                // Every tile surface of the Classic windows against its pixels composed afresh:
+                // partial renewals must leave the same bytes as whole ones (B2).
+                for surface in ClassicHDSurface.alive {
+                    let result = surface.verifyTiles()
+                    print("DO classic.verify \(surface.windowName) tiles=\(result.checked) differing=\(result.differing) bytes=\(result.bytes)")
+                }
             case "classic.freeze":
                 // "classic.freeze:1|0": the Classic clocks stopped (1) — the ticker back at its
                 // first step — or running again (0), so two runs give the same picture.
@@ -345,6 +352,42 @@ enum DebugScript {
                     print("DO classic.hd.log \(event.serial) \(event.what) \(String(format: "%.3f", event.time))")
                 }
                 print("DO classic.hd.log most=\(report.mostRunning) running=\(report.running) held=\(report.held.map(String.init).joined(separator: ","))")
+            case "classic.drag":
+                // "classic.drag:flying-reader=150,62,110,62,2": the mouse pressed at a point of a Classic
+                // window, in skin pixels from its top left, dragged to another in 40 steps over that many
+                // seconds, then released. It runs on its own: the script goes on during the drag (to
+                // publish HD in the middle of it). The pointer of the Mac does not move.
+                let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
+                let numbers = pair.count == 2 ? pair[1].split(separator: ",").compactMap { Double($0) } : []
+                guard numbers.count == 5,
+                      let window = NSApp.windows.first(where: { $0.identifier?.rawValue == pair[0] }),
+                      let view = window.contentView else { print("DO classic.drag none"); break }
+                let scale = Double(player.visual.flyingPlayer?.classicDrawnScale() ?? 1)
+                let skinHeight = Double(view.bounds.height) / scale
+                func at(_ x: Double, _ y: Double) -> NSPoint {
+                    NSPoint(x: x * scale, y: (skinHeight - y) * scale)
+                }
+                func mouse(_ type: NSEvent.EventType, _ point: NSPoint) {
+                    if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                      timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                                      clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1) {
+                        window.sendEvent(event)
+                    }
+                }
+                let visual = player.visual
+                Task { @MainActor in
+                    mouse(.leftMouseDown, at(numbers[0], numbers[1]))
+                    for step in 1...40 {
+                        try? await Task.sleep(nanoseconds: UInt64(numbers[4] * 1_000_000_000 / 40))
+                        let t = Double(step) / 40
+                        mouse(.leftMouseDragged, at(numbers[0] + (numbers[2] - numbers[0]) * t,
+                                                    numbers[1] + (numbers[3] - numbers[1]) * t))
+                    }
+                    mouse(.leftMouseUp, at(numbers[2], numbers[3]))
+                    print("DO classic.drag done shown=\(visual.classicHDState.shown) volume=\(String(format: "%.3f", player.volume))")
+                }
+                print("DO classic.drag started volume=\(String(format: "%.3f", player.volume))")
             case "classic.report":
                 // "classic.report:1": the skin's report in its window, as the reader's menu opens it.
                 if let view = player.visual.flyingPlayer?.reader.contentView as? ClassicMainView {
@@ -363,6 +406,16 @@ enum DebugScript {
             case "classic.hd.clear":
                 ClassicHDProbe.shared.clear()
                 print("DO classic.hd.clear")
+            case "classic.perf.bg":
+                // "classic.perf.bg:<seconds>": the same measurement, on its own: the script goes on
+                // meanwhile (a skin switched during it, for the footprint's peak of a swap).
+                let seconds = Double(value) ?? 5
+                let visual = player.visual
+                Task { @MainActor in
+                    await ClassicHDMeasure.measure(seconds: seconds, visual: visual,
+                                                   controller: visual.flyingPlayer)
+                }
+                print("DO classic.perf.bg started")
             case "classic.perf":
                 // "classic.perf:<seconds>": measures while the app runs normally and prints what
                 // the three Classic views and the app did (ClassicHDMeasure.swift).

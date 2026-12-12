@@ -61,6 +61,7 @@ enum ClassicHDMeasure {
         }
         let eventsBefore = ClassicHDProbe.shared.report().events.count
         let cpuBefore = cpuSeconds()
+        let surfacesBefore = (made: ClassicHDSurface.surfacesMade, reused: ClassicHDSurface.surfacesReused)
         let wallBefore = Date().timeIntervalSinceReferenceDate
         let footprintStart = physFootprint()
 
@@ -130,11 +131,11 @@ enum ClassicHDMeasure {
         }
         let cpu = (cpuAfter - cpuBefore) / elapsed * 100
 
-        print("DO classic.perf seconds=\(String(format: "%.1f", seconds)) shown=\(visual.classicHDState.shown) tiles=\(controller?.classicTiles == true ? 1 : 0)")
+        print("DO classic.perf seconds=\(String(format: "%.1f", seconds)) shown=\(visual.classicHDState.shown) tiles=\(controller?.classicTiles == true ? 1 : 0) from=\(String(format: "%.3f", wallBefore + Date.timeIntervalBetween1970AndReferenceDate)) to=\(String(format: "%.3f", wallAfter + Date.timeIntervalBetween1970AndReferenceDate))")
         for view in numbers {
             print("DO classic.perf \(view.name) refreshes=\(view.refreshes) states=\(view.states) drawings=\(view.drawings) unchanged=\(view.unchanged) partial=\(view.partial) full=\(view.full) reasons=\(view.reasons) pixels=\(view.pixels) share=\(view.share) tiles=\(view.tiles) pictures=\(view.pictures) patches=\(view.patches) layerBytesPerSecond=\(view.layerBytesPerSecond) patchBytesPerSecond=\(view.patchBytesPerSecond) rowsBytes=\(view.rowsBytes) allocations=\(view.allocations) p50=\(view.p50) p95=\(view.p95) max=\(view.max) wakeupsPerSecond=\(view.wakeupsPerSecond)")
         }
-        print("DO classic.perf app cpu=\(String(format: "%.1f", cpu)) footprintStart=\(footprintStart) footprintEnd=\(footprintEnd) footprintPeak=\(peak) prepared=\(visual.classicHDState.preparedBytes) began=\(began) cancelled=\(cancelled) published=\(published) dropped=\(dropped)")
+        print("DO classic.perf app cpu=\(String(format: "%.1f", cpu)) footprintStart=\(footprintStart) footprintEnd=\(footprintEnd) footprintPeak=\(peak) prepared=\(visual.classicHDState.preparedBytes) began=\(began) cancelled=\(cancelled) published=\(published) dropped=\(dropped) surfacesMade=\(ClassicHDSurface.surfacesMade - surfacesBefore.made) surfacesReused=\(ClassicHDSurface.surfacesReused - surfacesBefore.reused)")
         print("DO classic.perf app times=\(times.isEmpty ? "-" : times.joined(separator: ","))")
     }
 
