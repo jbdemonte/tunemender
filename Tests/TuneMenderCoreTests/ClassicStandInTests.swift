@@ -361,6 +361,21 @@ final class ClassicStandInTests: XCTestCase {
         XCTAssertEqual(result.sheets[.balance], volume)
     }
 
+    func testWithStandInsFillsAShortVolumeUsedAsBalance() throws {
+        // A VOLUME of 68 × 420, without its thumbs, stands for the missing BALANCE: the balance
+        // keeps the skin's pixels and gets the stand-in's thumbs below them.
+        let volume = ClassicBitmap(width: 68, height: 420,
+                                   pixels: fillPixels(68, 420, 30, 60, 90))
+        let skin = ClassicSkin(sheets: [.volume: volume], playlist: ClassicPlaylistStyle(),
+                               visualizer: ClassicSkin.defaultVisualizer, regions: [:],
+                               report: ClassicSkinReport(lines: [], status: .partial))
+        let result = skin.withStandIns()
+        XCTAssertNotNil(result.bitmap(for: "MAIN_BALANCE_THUMB"))
+        XCTAssertNotNil(result.bitmap(for: "MAIN_BALANCE_THUMB_ACTIVE"))
+        let balance = try XCTUnwrap(result.sheets[.balance])
+        XCTAssertEqual(Array(balance.pixels[0 ..< 4]), [30, 60, 90, 255])
+    }
+
     func testWithStandInsLeavesTheOtherDigitsSheetMissing() throws {
         let numbers = ClassicBitmap(width: 99, height: 13,
                                     pixels: fillPixels(99, 13, 10, 14, 14))

@@ -1024,9 +1024,14 @@ extension ClassicSkin {
 
         for sheet in ClassicSheet.allCases {
             if sheet == .balance {
-                if sheets[.balance] == nil {
-                    // Historical behaviour: a skin without BALANCE shows its VOLUME sheet.
-                    sheets[.balance] = self.sheets[.volume] ?? ClassicStandIn.sheet(.balance)
+                // Historical behaviour: a skin without BALANCE shows its VOLUME sheet. Either may
+                // be too short for the balance's sprites (a VOLUME without thumbs, a narrow
+                // BALANCE): the stand-in fills what it lacks, as for any other short sheet.
+                if let base = sheets[.balance] ?? self.sheets[.volume] {
+                    sheets[.balance] = isTooShort(base, of: .balance)
+                        ? overlaid(standIn: ClassicStandIn.sheet(.balance), over: base) : base
+                } else {
+                    sheets[.balance] = ClassicStandIn.sheet(.balance)
                 }
                 continue
             }
