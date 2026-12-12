@@ -1743,6 +1743,10 @@
   "Remove selected": "선택 항목 제거",
   "Resize": "크기 조절",
   "Scroll bar": "스크롤 막대",
-  "Select none": "선택 안 함"
+  "Select none": "선택 안 함",
+  "Auto": "자동",
+  "Presets": "프리셋",
+  "Spectrum": "스펙트럼",
+  "Waveform": "파형"
  }
 }

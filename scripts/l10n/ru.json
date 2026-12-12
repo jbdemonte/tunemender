@@ -1836,6 +1836,10 @@
   "Remove selected": "Убрать выбранное",
   "Resize": "Изменить размер",
   "Scroll bar": "Полоса прокрутки",
-  "Select none": "Снять выбор"
+  "Select none": "Снять выбор",
+  "Auto": "Авто",
+  "Presets": "Пресеты",
+  "Spectrum": "Спектр",
+  "Waveform": "Волна"
  }
 }

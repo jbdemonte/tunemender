@@ -1,0 +1,515 @@
+import AppKit
+import Combine
+import Foundation
+import TuneMenderCore
+
+// MARK: - The Classic equaliser window
+
+/// The equaliser of the detached player when a Classic skin is chosen: the 275 × 116 window of the
+/// skin at an integer scale, its 275 × 14 strip when it is shaded. The picture is composed in Core
+/// and set as the view's layer contents; the mouse and the accessibility tree are routed here.
+///
+/// There is one equaliser: the ten sliders of the window drive the ten bands the player already
+/// has, through `player.setHeardEqualiser`, exactly as the native panel's do. No second setting and
+/// no change to the sound engine.
+@MainActor
+final class ClassicEqualiserView: NSView {
+    /// One skin pixel and the width of the window in pixels.
+    private static let width = 275
+
+    private unowned let player: Player
+    private unowned let visual: Visual
+    private unowned let controller: FlyingPlayerController
+    private let skin: ClassicSkin
+    private let scale: Int
+
+    /// The shape of the panel's pixels, when the skin gives a region for the form shown.
+    private let shape = ClassicShapeKeeper()
+    /// The region read for the form shown, and the form it was read for.
+    private var region: (mode: ClassicRegionMode, mask: [Bool]?)?
+    /// The button held down and redrawn as pressed, and the one the press started on.
+    private var pressed: ClassicEqualiserControl?
+    private var pressOrigin: ClassicEqualiserControl?
+    /// The slider being dragged and the value it took.
+    private var dragging: (control: ClassicEqualiserControl, value: Double)?
+    /// The title bar is moving the module through the controller.
+    private var draggingTitle = false
+    /// The last state composed.
+    private var lastState: ClassicEqualiserState?
+
+    private var windowObservers: [NSObjectProtocol] = []
+    private var subscriptions: Set<AnyCancellable> = []
+    private var controlItems: [(control: ClassicEqualiserControl, element: ClassicAccessibilityItem)] = []
+
+    init(player: Player, visual: Visual, controller: FlyingPlayerController,
+         skin: ClassicSkin, scale: Int) {
+        self.player = player
+        self.visual = visual
+        self.controller = controller
+        self.skin = skin
+        let scale = min(4, max(1, scale))
+        self.scale = scale
+        let height = visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight
+                                                   : ClassicEqualiserWindow.size.height
+        super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(Self.width * scale),
+                                 height: CGFloat(height * scale)))
+        wantsLayer = true
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = .nearest
+        layerContentsPlacement = .scaleProportionallyToFit
+        layerContentsRedrawPolicy = .never
+        focusRingType = .none
+        buildAccessibility()
+        observe()
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    deinit {
+        for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    /// The height of the window in skin pixels: 14 in the shaded form, else the whole window.
+    private var windowHeight: Int {
+        visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight
+                                      : ClassicEqualiserWindow.size.height
+    }
+
+    // MARK: The view
+
+    override var isFlipped: Bool { true }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// The clicks that fall on a pixel the shape lets through reach the windows behind. The point
+    /// comes in the view's own coordinates: flipped, y grows downwards as the skin's does.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let found = super.hitTest(point) else { return nil }
+        guard found === self else { return found }
+        // `point` is in the superview's coordinates: into the view's own, flipped as the skin's.
+        let local = convert(point, from: superview)
+        let side = CGFloat(scale)
+        let x = Int((local.x / side).rounded(.down))
+        let y = Int((local.y / side).rounded(.down))
+        return shape.inside(x: x, y: y) ? self : nil
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // The backing layer may be made only once the view has a window.
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = .nearest
+        for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
+        windowObservers.removeAll()
+        if let window {
+            let names: [Notification.Name] = [NSWindow.didBecomeKeyNotification,
+                                              NSWindow.didResignKeyNotification,
+                                              NSWindow.didBecomeMainNotification,
+                                              NSWindow.didResignMainNotification]
+            windowObservers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    Task { @MainActor in self?.refresh() }
+                }
+            }
+        } else {
+            // The view is out of the panel: the panel goes back to what it was, so that the native
+            // player or another skin takes over an opaque, shadowed window.
+            shape.restore()
+        }
+        refresh()
+    }
+
+    // MARK: The picture
+
+    private func currentState() -> ClassicEqualiserState {
+        var state = ClassicEqualiserState()
+        let heard = player.heardEqualiser
+        state.focused = window?.isKeyWindow == true || window?.isMainWindow == true
+        state.shaded = visual.classicEqualiserShaded
+        state.on = heard.enabled
+        // TuneMender has no "auto": the window is always drawn as if it were off.
+        state.auto = false
+        state.preamp = Self.unit(heard.preamp)
+        state.bands = heard.gains.map { Self.unit($0) }
+        state.volume = Double(player.volume)
+        state.balance = player.shaping.balance
+        state.pressed = pressed
+        state.dragging = dragging?.control
+        return state
+    }
+
+    /// A gain in decibels as the 0…1 value a slider takes: −12 dB is 0, +12 dB is 1, 0 dB is 0.5.
+    private static func unit(_ decibels: Double) -> Double {
+        guard decibels.isFinite else { return 0.5 }
+        return min(1, max(0, (decibels / Equaliser.range + 1) / 2))
+    }
+
+    /// The gain a slider value stands for, in decibels, rounded to a tenth of a decibel.
+    private static func decibels(_ value: Double) -> Double {
+        let gain = (min(1, max(0, value)) * 2 - 1) * Equaliser.range
+        return (gain * 10).rounded() / 10
+    }
+
+    /// Reads the player, composes the window again when its state changed, keeps the shape of the
+    /// panel in step, and keeps the accessibility tree in step with it.
+    private func refresh() {
+        let state = currentState()
+        updateAccessibility(state)
+        updateShape()
+        guard state != lastState else { return }
+        lastState = state
+        var bitmap = ClassicEqualiserWindow.compose(skin, state)
+        // The pixels the skin's region leaves out are gone from the picture as well as from the
+        // clicks, so the shape of the window is the shape of its pixels.
+        if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
+        layer?.contents = ClassicMainView.image(from: bitmap)
+    }
+
+    /// The player, its settings and the visualisations: their changes redraw the window. The values
+    /// are read on the next turn of the main loop, once the change has been made.
+    private func observe() {
+        let soon: () -> Void = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.refresh() } }
+        }
+        player.objectWillChange.sink { _ in soon() }.store(in: &subscriptions)
+        visual.objectWillChange.sink { _ in soon() }.store(in: &subscriptions)
+    }
+
+    /// The region the skin gives for the form shown, read once per form: while there is one the
+    /// panel is transparent and shadowless and the clicks outside it go through.
+    private func updateShape() {
+        let mode: ClassicRegionMode = visual.classicEqualiserShaded ? .equalizerShade : .equalizer
+        if let region, region.mode == mode {
+            shape.update(region.mask, width: Self.width, height: windowHeight, in: window)
+            return
+        }
+        let mask = ClassicShape.mask(skin, mode)
+        region = (mode: mode, mask: mask)
+        shape.update(mask, width: Self.width, height: windowHeight, in: window)
+    }
+
+    // MARK: The mouse
+
+    /// The event in skin pixels: the view is flipped, so y grows downwards as the skin's does.
+    private func skinPoint(_ event: NSEvent) -> (x: Int, y: Int) {
+        ClassicMainView.skinPoint(event, in: self, scale: scale)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard !controller.isBlocked else { return }
+        let point = skinPoint(event)
+        guard let control = ClassicEqualiserWindow.control(at: point.x, point.y,
+                                                           shaded: visual.classicEqualiserShaded) else { return }
+        switch control {
+        case .titleBar:
+            // A double click shades the window, or gives it back, where it stands.
+            if event.clickCount == 2 {
+                visual.classicEqualiserShaded.toggle()
+                return
+            }
+            // The native equaliser's own path, so that the magnet and the docking keep working.
+            controller.equaliserDragBegan()
+            draggingTitle = true
+        case .preamp:
+            startDrag(.preamp, at: point)
+        case .band(let band):
+            startDrag(.band(band), at: point)
+        case .shadeVolume:
+            startDrag(.shadeVolume, at: point)
+        case .shadeBalance:
+            startDrag(.shadeBalance, at: point)
+        case .auto:
+            break                     // nothing to do: TuneMender has no auto
+        default:
+            pressed = control
+            pressOrigin = control
+        }
+        refresh()
+    }
+
+    private func startDrag(_ control: ClassicEqualiserControl, at point: (x: Int, y: Int)) {
+        guard let value = ClassicEqualiserWindow.sliderValue(control, x: point.x, y: point.y) else { return }
+        dragging = (control: control, value: value)
+        applyLive(control, value)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard !controller.isBlocked else { return }
+        let point = skinPoint(event)
+        if draggingTitle {
+            controller.equaliserDragged()
+            return
+        }
+        if let dragging {
+            guard let value = ClassicEqualiserWindow.sliderValue(dragging.control, x: point.x, y: point.y) else { return }
+            self.dragging = (control: dragging.control, value: value)
+            applyLive(dragging.control, value)
+            refresh()
+            return
+        }
+        guard let origin = pressOrigin else { return }
+        // A pressed button comes back while the pointer is over it, as in the main window.
+        let over = ClassicEqualiserWindow.control(at: point.x, point.y, shaded: visual.classicEqualiserShaded)
+        let next: ClassicEqualiserControl? = over == origin ? origin : nil
+        if next != pressed {
+            pressed = next
+            refresh()
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let point = skinPoint(event)
+        let startedTitle = draggingTitle
+        draggingTitle = false
+        if startedTitle { controller.equaliserDragEnded() }
+        dragging = nil
+        guard let origin = pressOrigin else { return }
+        pressOrigin = nil
+        pressed = nil
+        refresh()
+        let control = ClassicEqualiserWindow.control(at: point.x, point.y, shaded: visual.classicEqualiserShaded)
+        if control == origin { act(origin) }
+    }
+
+    /// Volume and balance of the strip are heard as they are dragged; a band or the preamp is heard
+    /// at once too.
+    private func applyLive(_ control: ClassicEqualiserControl, _ value: Double) {
+        switch control {
+        case .preamp:
+            let gain = Self.decibels(value)
+            change { equaliser in equaliser.setPreamp(gain) }
+        case .band(let band):
+            let gain = Self.decibels(value)
+            change { equaliser in equaliser.set(gain, band: band) }
+        case .shadeVolume:
+            player.volume = Float(min(1, max(0, value)))
+        case .shadeBalance:
+            var shaped = player.shaping
+            shaped.balance = min(1, max(-1, value))
+            player.setShaping(shaped)
+        default:
+            break
+        }
+    }
+
+    /// A copy of the setting being heard, changed by `change`, and turned on: a hand on a slider
+    /// wants to hear it, as it does in the native panel.
+    private func change(_ edit: (inout Equaliser) -> Void) {
+        guard !controller.isBlocked else { return }
+        var changed = player.heardEqualiser
+        edit(&changed)
+        changed.enabled = true
+        player.setHeardEqualiser(changed)
+    }
+
+    // MARK: The actions
+
+    private func act(_ control: ClassicEqualiserControl) {
+        guard !controller.isBlocked else { return }
+        switch control {
+        case .close:
+            controller.hideEqualiser()
+        case .shade:
+            visual.classicEqualiserShaded.toggle()
+        case .on:
+            var changed = player.heardEqualiser
+            changed.enabled.toggle()
+            player.setHeardEqualiser(changed)
+        case .presets:
+            showPresets()
+        case .auto, .titleBar, .preamp, .band(_), .shadeVolume, .shadeBalance:
+            break
+        }
+    }
+
+    /// The presets at the button: the twelve of origin under their names, the listener's own, and
+    /// the flat reset. Choosing one turns the equaliser on, as the native popover does.
+    private func showPresets() {
+        let heard = player.heardEqualiser
+        let shaded = visual.classicEqualiserShaded
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for preset in Equaliser.Preset.allCases {
+            let item = NSMenuItem(title: preset.title, action: #selector(menuPreset(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = preset.rawValue
+            item.state = heard.preset == preset ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let saved = player.equaliserPresets.all
+        if !saved.isEmpty {
+            let mine = heard.preset == nil ? player.equaliserPresets.matching(heard.gains).first : nil
+            for preset in saved {
+                let item = NSMenuItem(title: preset.name, action: #selector(menuSaved(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = preset.id
+                item.state = mine?.id == preset.id ? .on : .off
+                menu.addItem(item)
+            }
+            menu.addItem(.separator())
+        }
+        let reset = NSMenuItem(title: L("Reset"), action: #selector(menuReset), keyEquivalent: "")
+        reset.target = self
+        menu.addItem(reset)
+        // The setting of the album being played, as the native panel offers it.
+        if player.currentAlbumKey != nil {
+            menu.addItem(.separator())
+            let album = NSMenuItem(title: L("Keep this setting for this album"),
+                                   action: #selector(menuAlbum), keyEquivalent: "")
+            album.target = self
+            album.state = player.albumSettingActive ? .on : .off
+            menu.addItem(album)
+        }
+        // The menu comes up under the button it was pressed on.
+        let side = CGFloat(scale)
+        var at = NSPoint(x: 0, y: 0)
+        if let button = ClassicEqualiserWindow.frame(of: .presets, shaded: shaded) {
+            at = NSPoint(x: CGFloat(button.x) * side,
+                         y: CGFloat(button.y + button.height) * side)
+        }
+        _ = menu.popUp(positioning: nil, at: at, in: self)
+    }
+
+    @objc private func menuPreset(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let preset = Equaliser.Preset(rawValue: raw) else { return }
+        choose(preset.gains)
+    }
+
+    @objc private func menuSaved(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        guard let preset = player.equaliserPresets.all.first(where: { $0.id == id }) else { return }
+        choose(preset.gains)
+    }
+
+    @objc private func menuReset() {
+        // Flat, and the preamp back to no gain at all; on or off as it was, as the native panel's
+        // reset leaves it.
+        var changed = player.heardEqualiser
+        changed.gains = Array(repeating: 0, count: Equaliser.frequencies.count)
+        changed.setPreamp(0)
+        player.setHeardEqualiser(changed)
+    }
+
+    @objc private func menuAlbum() {
+        player.setAlbumSetting(!player.albumSettingActive)
+    }
+
+    private func choose(_ gains: [Double]) {
+        var changed = player.heardEqualiser
+        changed.gains = gains
+        // A preset is chosen to be heard: the equaliser turns itself on.
+        changed.enabled = true
+        player.setHeardEqualiser(changed)
+    }
+
+    // MARK: Accessibility
+
+    /// One element per control of the window, each pressing as the mouse would. The elements of the
+    /// other form are there and unavailable, as `ClassicPlaylistView` does for what it has no room for.
+    private func buildAccessibility() {
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(L("Equaliser"))
+        var controls: [ClassicEqualiserControl] = [.shade, .close, .on, .auto, .presets, .preamp]
+        for band in 0..<Equaliser.frequencies.count { controls.append(.band(band)) }
+        controls.append(contentsOf: [.shadeVolume, .shadeBalance])
+        var items: [(control: ClassicEqualiserControl, element: ClassicAccessibilityItem)] = []
+        var elements: [NSAccessibilityElement] = []
+        for control in controls {
+            let element = ClassicAccessibilityItem()
+            element.setAccessibilityRole(Self.role(for: control))
+            element.setAccessibilityLabel(Self.label(for: control))
+            element.setAccessibilityParent(self)
+            element.press = { [weak self] in
+                MainActor.assumeIsolated { self?.act(control) }
+            }
+            if control == .auto {
+                element.setAccessibilityValue(L("Not available"))
+                element.setAccessibilityEnabled(false)
+            }
+            items.append((control, element))
+            elements.append(element)
+        }
+        controlItems = items
+        setAccessibilityChildren(elements)
+    }
+
+    private func updateAccessibility(_ state: ClassicEqualiserState) {
+        let side = CGFloat(scale)
+        for (control, element) in controlItems {
+            guard let rect = ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) else {
+                element.setAccessibilityFrame(.zero)
+                if control != .auto { element.setAccessibilityEnabled(false) }
+                continue
+            }
+            let inView = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
+                                width: CGFloat(rect.width) * side, height: CGFloat(rect.height) * side)
+            let inWindow = convert(inView, to: nil)
+            element.setAccessibilityFrame(window.map { $0.convertToScreen(inWindow) } ?? inWindow)
+            element.setAccessibilityValue(value(for: control, state: state))
+            if control != .auto { element.setAccessibilityEnabled(true) }
+        }
+    }
+
+    /// What a control says of itself: a gain in decibels for a slider, the frequency it works on as
+    /// its label, On or Off for the button.
+    private func value(for control: ClassicEqualiserControl, state: ClassicEqualiserState) -> Any? {
+        switch control {
+        case .preamp:
+            return Self.gain(state.preamp)
+        case .band(let band):
+            guard state.bands.indices.contains(band) else { return nil }
+            return Self.gain(state.bands[band])
+        case .on:
+            return state.on ? L("On") : L("Off")
+        default:
+            return nil
+        }
+    }
+
+    /// "+3.5 dB", "0.0 dB", "−3.5 dB": the gain a slider value stands for.
+    private static func gain(_ value: Double) -> String {
+        let decibels = (min(1, max(0, value.isFinite ? value : 0.5)) * 2 - 1) * Equaliser.range
+        let rounded = (decibels * 10).rounded() / 10
+        let text = String(format: "%+.1f", rounded)
+        return text + " dB"
+    }
+
+    private static func role(for control: ClassicEqualiserControl) -> NSAccessibility.Role {
+        switch control {
+        case .preamp, .band(_), .shadeVolume, .shadeBalance:
+            return .slider
+        default:
+            return .button
+        }
+    }
+
+    private static func label(for control: ClassicEqualiserControl) -> String {
+        switch control {
+        case .shade: return L("Window shade")
+        case .close: return L("Close")
+        case .on: return L("On")
+        case .auto: return L("Auto")
+        case .presets: return L("Presets")
+        case .preamp: return L("Preamp")
+        case .band(let band): return frequency(band)
+        case .shadeVolume: return L("Volume")
+        case .shadeBalance: return L("Balance")
+        case .titleBar: return L("Equaliser")
+        }
+    }
+
+    /// "31 Hz" … "16 kHz": the centre of a band, as the listener reads it.
+    private static func frequency(_ band: Int) -> String {
+        // There is one element per band of the equaliser, so the guard never fails; a band outside
+        // the list would be a bug, and 0 Hz says so.
+        let hertz = Equaliser.frequencies.indices.contains(band) ? Equaliser.frequencies[band] : 0
+        if hertz < 1000 { return "\(Int(hertz)) Hz" }
+        let kilo = hertz / 1000
+        let text = kilo == kilo.rounded() ? String(Int(kilo)) : String(format: "%.1f", kilo)
+        return text + " kHz"
+    }
+}

@@ -1743,6 +1743,10 @@
   "Remove selected": "เอาที่เลือกออก",
   "Resize": "ปรับขนาด",
   "Scroll bar": "แถบเลื่อน",
-  "Select none": "ไม่เลือกเลย"
+  "Select none": "ไม่เลือกเลย",
+  "Auto": "อัตโนมัติ",
+  "Presets": "ค่าที่ตั้งไว้",
+  "Spectrum": "สเปกตรัม",
+  "Waveform": "คลื่นเสียง"
  }
 }

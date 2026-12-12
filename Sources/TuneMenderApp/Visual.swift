@@ -390,6 +390,23 @@ final class Visual: ObservableObject {
             if loadedClassic != nil { flyingPlayer?.playlistPresentationChanged() }
         }
     }
+    /// The Classic main window is shaded to its 14-pixel strip.
+    @Published var classicShaded: Bool = UserDefaults.standard.bool(forKey: "playerClassicShade") {
+        didSet {
+            UserDefaults.standard.set(classicShaded, forKey: "playerClassicShade")
+            // The strip is 275 × 14 at the scale: the reader takes its other picture and its other
+            // size, its top-left corner staying, and the docked modules follow.
+            if loadedClassic != nil { flyingPlayer?.presentationChanged() }
+        }
+    }
+    /// The Classic equaliser window is shaded to its 14-pixel strip.
+    @Published var classicEqualiserShaded: Bool = UserDefaults.standard.bool(forKey: "playerClassicEqualiserShade") {
+        didSet {
+            UserDefaults.standard.set(classicEqualiserShaded, forKey: "playerClassicEqualiserShade")
+            // Only the equaliser module changes: the reader and the queue stay as they are.
+            if loadedClassic != nil { flyingPlayer?.equaliserPresentationChanged() }
+        }
+    }
     /// The skin read and ready, or nil: the reader is the native one.
     private(set) var loadedClassic: ClassicSkin? {
         didSet {

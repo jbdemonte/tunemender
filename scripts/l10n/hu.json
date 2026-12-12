@@ -1774,6 +1774,10 @@
   "Remove selected": "Kijelöltek eltávolítása",
   "Resize": "Átméretezés",
   "Scroll bar": "Görgetősáv",
-  "Select none": "Kijelölés megszüntetése"
+  "Select none": "Kijelölés megszüntetése",
+  "Auto": "Auto",
+  "Presets": "Előbeállítások",
+  "Spectrum": "Spektrum",
+  "Waveform": "Hullámforma"
  }
 }

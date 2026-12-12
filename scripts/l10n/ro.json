@@ -1805,6 +1805,10 @@
   "Remove selected": "Elimină selecția",
   "Resize": "Redimensionează",
   "Scroll bar": "Bară de derulare",
-  "Select none": "Nu selecta nimic"
+  "Select none": "Nu selecta nimic",
+  "Auto": "Auto",
+  "Presets": "Presetări",
+  "Spectrum": "Spectru",
+  "Waveform": "Formă de undă"
  }
 }

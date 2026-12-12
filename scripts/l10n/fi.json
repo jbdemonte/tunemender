@@ -1774,6 +1774,10 @@
   "Remove selected": "Poista valitut",
   "Resize": "Muuta kokoa",
   "Scroll bar": "Vierityspalkki",
-  "Select none": "Älä valitse mitään"
+  "Select none": "Älä valitse mitään",
+  "Auto": "Auto",
+  "Presets": "Esiasetukset",
+  "Spectrum": "Spektri",
+  "Waveform": "Aaltomuoto"
  }
 }

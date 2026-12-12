@@ -161,6 +161,7 @@ enum DebugScript {
                         }
                     }
                 } else { print("DO panel \(pair.first ?? "-") none") }
+            case "classic.seen": ClassicMainView.assumeSeen = value != "0"
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }

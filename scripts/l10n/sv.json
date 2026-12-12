@@ -1774,6 +1774,10 @@
   "Remove selected": "Ta bort markerade",
   "Resize": "Ändra storlek",
   "Scroll bar": "Rullningslist",
-  "Select none": "Avmarkera alla"
+  "Select none": "Avmarkera alla",
+  "Auto": "Auto",
+  "Presets": "Förinställningar",
+  "Spectrum": "Spektrum",
+  "Waveform": "Vågform"
  }
 }

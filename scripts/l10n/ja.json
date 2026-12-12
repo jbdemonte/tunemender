@@ -1743,6 +1743,10 @@
   "Remove selected": "選択項目を削除",
   "Resize": "サイズを変更",
   "Scroll bar": "スクロールバー",
-  "Select none": "すべての選択を解除"
+  "Select none": "すべての選択を解除",
+  "Auto": "オート",
+  "Presets": "プリセット",
+  "Spectrum": "スペクトラム",
+  "Waveform": "波形"
  }
 }

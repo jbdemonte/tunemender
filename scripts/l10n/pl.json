@@ -1836,6 +1836,10 @@
   "Remove selected": "Usuń zaznaczone",
   "Resize": "Zmień rozmiar",
   "Scroll bar": "Pasek przewijania",
-  "Select none": "Nie zaznaczaj nic"
+  "Select none": "Nie zaznaczaj nic",
+  "Auto": "Auto",
+  "Presets": "Ustawienia",
+  "Spectrum": "Widmo",
+  "Waveform": "Przebieg"
  }
 }

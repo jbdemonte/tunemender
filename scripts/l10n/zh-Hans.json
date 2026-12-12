@@ -1743,6 +1743,10 @@
   "Remove selected": "移除所选项",
   "Resize": "调整大小",
   "Scroll bar": "滚动条",
-  "Select none": "不选"
+  "Select none": "不选",
+  "Auto": "自动",
+  "Presets": "预设",
+  "Spectrum": "频谱",
+  "Waveform": "波形"
  }
 }

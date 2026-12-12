@@ -1774,6 +1774,10 @@
   "Remove selected": "Selectie verwijderen",
   "Resize": "Formaat wijzigen",
   "Scroll bar": "Schuifbalk",
-  "Select none": "Niets selecteren"
+  "Select none": "Niets selecteren",
+  "Auto": "Auto",
+  "Presets": "Voorinstellingen",
+  "Spectrum": "Spectrum",
+  "Waveform": "Golfvorm"
  }
 }

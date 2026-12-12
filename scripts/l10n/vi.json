@@ -1743,6 +1743,10 @@
   "Remove selected": "Gỡ bỏ mục đã chọn",
   "Resize": "Đổi kích thước",
   "Scroll bar": "Thanh cuộn",
-  "Select none": "Bỏ chọn tất cả"
+  "Select none": "Bỏ chọn tất cả",
+  "Auto": "Tự động",
+  "Presets": "Thiết lập sẵn",
+  "Spectrum": "Phổ tần",
+  "Waveform": "Dạng sóng"
  }
 }

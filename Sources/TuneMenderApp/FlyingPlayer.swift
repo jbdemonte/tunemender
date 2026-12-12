@@ -21,17 +21,32 @@ final class FlyingPlayerController {
     let equaliser: FlyingPanel
     let keyboard = QueueKeyboard()
 
-    /// The size of the equaliser module, the same docked and free. Its height follows its content.
-    static let equaliserSize = NSSize(width: 470, height: 312)
+    /// The size of the native equaliser module, the same docked and free. Its height follows its
+    /// content.
+    static let nativeEqualiserSize = NSSize(width: 470, height: 312)
 
-    /// The size of the reader: the Classic window at its scale when a skin is in use, else the
-    /// native reader.
+    /// The size of the reader: the Classic window at its scale when a skin is in use — 14 pixels of
+    /// height when it is shaded — else the native reader.
     var readerSize: NSSize { Self.readerSize(for: visual) }
 
     private static func readerSize(for visual: Visual) -> NSSize {
         guard visual.loadedClassic != nil else { return NSSize(width: 470, height: 180) }
         let scale = CGFloat(min(4, max(1, visual.classicScale)))
-        return NSSize(width: 275 * scale, height: 116 * scale)
+        let window = ClassicMainWindow.size
+        let height = visual.classicShaded ? ClassicMainShade.size.height : window.height
+        return NSSize(width: CGFloat(window.width) * scale, height: CGFloat(height) * scale)
+    }
+
+    /// The size of the equaliser module: the Classic window at its scale — 14 pixels of height when
+    /// it is shaded — when a skin is in use, else the native module's own.
+    var equaliserSize: NSSize { Self.equaliserSize(for: visual) }
+
+    private static func equaliserSize(for visual: Visual) -> NSSize {
+        guard visual.loadedClassic != nil else { return nativeEqualiserSize }
+        let scale = CGFloat(min(4, max(1, visual.classicScale)))
+        let window = ClassicEqualiserWindow.size
+        let height = visual.classicEqualiserShaded ? ClassicEqualiserWindow.shadeHeight : window.height
+        return NSSize(width: CGFloat(window.width) * scale, height: CGFloat(height) * scale)
     }
 
     /// The size of the queue module: the Classic playlist's when a skin is read (its kept steps,
@@ -89,14 +104,15 @@ final class FlyingPlayerController {
         self.visual = visual
         self.model = model
         let size = FlyingPlayerController.readerSize(for: visual)
+        let equaliserFrame = Self.equaliserSize(for: visual)
         reader = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: size.width, height: size.height),
                              styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         queue = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: 470, height: 270),
                             styleMask: [.borderless, .nonactivatingPanel, .resizable],
                             backing: .buffered, defer: false)
-        equaliser = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: FlyingPlayerController.equaliserSize.width,
-                                                    height: FlyingPlayerController.equaliserSize.height),
+        equaliser = FlyingPanel(contentRect: NSRect(x: 0, y: 0, width: equaliserFrame.width,
+                                                    height: equaliserFrame.height),
                                 styleMask: [.borderless, .nonactivatingPanel],
                                 backing: .buffered, defer: false)
         configure(reader, identifier: "flying-reader", takesKeys: false)
@@ -104,8 +120,8 @@ final class FlyingPlayerController {
         configure(equaliser, identifier: "flying-equaliser", takesKeys: true)
         reader.minSize = size
         reader.maxSize = size
-        equaliser.minSize = FlyingPlayerController.equaliserSize
-        equaliser.maxSize = FlyingPlayerController.equaliserSize
+        equaliser.minSize = equaliserFrame
+        equaliser.maxSize = equaliserFrame
         restoreFrames()
         installContent()
         watchWindows()
@@ -134,6 +150,20 @@ final class FlyingPlayerController {
     }
 
     private func installContent() {
+        reader.contentView = readerContent()
+        queue.contentView = queueContent()
+        equaliser.contentView = equaliserContent()
+    }
+
+    /// The equaliser's picture: the skin's equaliser window when one is read, the native panel
+    /// otherwise.
+    private func equaliserContent() -> NSView {
+        if let skin = visual.loadedClassic {
+            let view = ClassicEqualiserView(player: player, visual: visual, controller: self, skin: skin,
+                                            scale: visual.classicScale)
+            view.autoresizingMask = [.width, .height]
+            return view
+        }
         let equaliserRoot = FlyingEqualiserView(controller: self)
             .environmentObject(model)
             .environmentObject(player)
@@ -146,11 +176,9 @@ final class FlyingPlayerController {
             .buttonStyle(.pill)
             // No ring around the button that has the keyboard, here as in the main window.
             .focusEffectDisabled()
-        reader.contentView = readerContent()
-        queue.contentView = queueContent()
         let equaliserHost = FlyingHostingView(rootView: equaliserRoot)
         equaliserHost.autoresizingMask = [.width, .height]
-        equaliser.contentView = equaliserHost
+        return equaliserHost
     }
 
     /// The queue's picture: the skin's playlist when one is read, the native queue otherwise.
@@ -212,9 +240,22 @@ final class FlyingPlayerController {
         reader.maxSize = size
         reader.contentView = readerContent()
         queue.contentView = queueContent()
+        equaliser.contentView = equaliserContent()
+        equaliser.minSize = equaliserSize
+        equaliser.maxSize = equaliserSize
         reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
                                width: size.width, height: size.height), display: true)
         applyQueueState(resize: true)
+        applyEqualiserState()
+        keepGroupOnScreen()
+    }
+
+    /// The Classic equaliser's form changed (the strip): the module takes its other picture and
+    /// its other size, the reader and the queue staying as they are.
+    func equaliserPresentationChanged() {
+        equaliser.contentView = equaliserContent()
+        equaliser.minSize = equaliserSize
+        equaliser.maxSize = equaliserSize
         applyEqualiserState()
         keepGroupOnScreen()
     }
@@ -368,7 +409,7 @@ final class FlyingPlayerController {
             showEqualiserWindow()
             detachEqualiser()
             var frame = equaliser.frame
-            frame.size = Self.equaliserSize
+            frame.size = equaliserSize
             equaliser.setFrame(frame, display: true)
             keepWindowOnScreen(equaliser)
         }
@@ -391,7 +432,7 @@ final class FlyingPlayerController {
 
     private func snapEqualiser() {
         var frame = equaliser.frame
-        frame.size = Self.equaliserSize
+        frame.size = equaliserSize
         frame.origin.x = reader.frame.minX
         frame.origin.y = reader.frame.minY - frame.height
         if frame != equaliser.frame { equaliser.setFrame(frame, display: true) }
@@ -441,7 +482,7 @@ final class FlyingPlayerController {
             return
         }
         let proposed = NSRect(x: equaliserDrag.startFrame.origin.x + dx, y: equaliserDrag.startFrame.origin.y + dy,
-                              width: Self.equaliserSize.width, height: Self.equaliserSize.height)
+                              width: equaliserSize.width, height: equaliserSize.height)
         let target = equaliserMagnetTarget(for: proposed)
         if let target, equaliserDrag.armed {
             if visual.flyingEqualiser != target { visual.flyingEqualiser = target }
@@ -768,7 +809,7 @@ final class FlyingPlayerController {
         readerFrame.size = readerSize
         reader.setFrame(readerFrame, display: false)
         var equaliserFrame = Self.frame(forKey: Defaults.equaliser) ?? defaultEqualiserFrame()
-        equaliserFrame.size = Self.equaliserSize
+        equaliserFrame.size = equaliserSize
         equaliser.setFrame(equaliserFrame, display: false)
         var queueFrame = Self.frame(forKey: Defaults.queue) ?? defaultQueueFrame()
         if visual.loadedClassic != nil {
@@ -830,8 +871,9 @@ final class FlyingPlayerController {
     }
 
     private func defaultEqualiserFrame() -> NSRect {
-        NSRect(x: reader.frame.minX, y: reader.frame.minY - Self.equaliserSize.height,
-               width: Self.equaliserSize.width, height: Self.equaliserSize.height)
+        let size = equaliserSize
+        return NSRect(x: reader.frame.minX, y: reader.frame.minY - size.height,
+                      width: size.width, height: size.height)
     }
 
     private func saveFrames() {
@@ -1497,8 +1539,8 @@ struct FlyingEqualiserView: View {
                 .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 12)
             Spacer(minLength: 0)
         }
-        .frame(width: FlyingPlayerController.equaliserSize.width,
-               height: FlyingPlayerController.equaliserSize.height)
+        .frame(width: FlyingPlayerController.nativeEqualiserSize.width,
+               height: FlyingPlayerController.nativeEqualiserSize.height)
         .background(FlyingBackdrop())
         .clipShape(shape)
         .overlay(alignment: .bottom) {

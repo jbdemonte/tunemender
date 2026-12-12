@@ -1743,6 +1743,10 @@
   "Remove selected": "Hapus yang dipilih",
   "Resize": "Ubah ukuran",
   "Scroll bar": "Bilah gulir",
-  "Select none": "Jangan pilih apa pun"
+  "Select none": "Jangan pilih apa pun",
+  "Auto": "Otomatis",
+  "Presets": "Preset",
+  "Spectrum": "Spektrum",
+  "Waveform": "Gelombang suara"
  }
 }

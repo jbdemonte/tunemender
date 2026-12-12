@@ -1774,6 +1774,10 @@
   "Remove selected": "Fjern valgte",
   "Resize": "Endre størrelse",
   "Scroll bar": "Rullefelt",
-  "Select none": "Fjern alle valg"
+  "Select none": "Fjern alle valg",
+  "Auto": "Auto",
+  "Presets": "Forhåndsinnstillinger",
+  "Spectrum": "Spektrum",
+  "Waveform": "Bølgeform"
  }
 }

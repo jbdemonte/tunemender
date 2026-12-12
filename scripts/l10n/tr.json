@@ -1774,6 +1774,10 @@
   "Remove selected": "Seçilenleri kaldır",
   "Resize": "Yeniden boyutlandır",
   "Scroll bar": "Kaydırma çubuğu",
-  "Select none": "Hiçbirini seçme"
+  "Select none": "Hiçbirini seçme",
+  "Auto": "Otomatik",
+  "Presets": "Ön ayarlar",
+  "Spectrum": "Spektrum",
+  "Waveform": "Dalga biçimi"
  }
 }

@@ -1774,6 +1774,10 @@
   "Remove selected": "Auswahl entfernen",
   "Resize": "Größe ändern",
   "Scroll bar": "Bildlaufleiste",
-  "Select none": "Nichts auswählen"
+  "Select none": "Nichts auswählen",
+  "Auto": "Auto",
+  "Presets": "Voreinstellungen",
+  "Spectrum": "Spektrum",
+  "Waveform": "Wellenform"
  }
 }

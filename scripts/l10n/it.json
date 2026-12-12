@@ -1774,6 +1774,10 @@
   "Remove selected": "Rimuovi selezionati",
   "Resize": "Ridimensiona",
   "Scroll bar": "Barra di scorrimento",
-  "Select none": "Deseleziona tutto"
+  "Select none": "Deseleziona tutto",
+  "Auto": "Auto",
+  "Presets": "Preimpostazioni",
+  "Spectrum": "Spettro",
+  "Waveform": "Forma d'onda"
  }
 }

@@ -787,6 +787,10 @@
   "Remove selected": "Remove selected",
   "Resize": "Resize",
   "Scroll bar": "Scroll bar",
-  "Select none": "Select none"
+  "Select none": "Select none",
+  "Auto": "Auto",
+  "Presets": "Presets",
+  "Spectrum": "Spectrum",
+  "Waveform": "Waveform"
  }
 }

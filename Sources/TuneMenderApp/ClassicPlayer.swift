@@ -13,6 +13,63 @@ enum ClassicScale {
     static func title(_ scale: Int) -> String { "\(scale)×" }
 }
 
+// MARK: - The shape of a window
+
+/// The shape of a Classic panel: the mask of its pixels, and the values the panel had before it
+/// became transparent. The skin gives a region for a window form or it gives none; with a region the
+/// panel is transparent, has no shadow, and the clicks that fall outside its pixels go to the
+/// windows behind. Without one nothing changes, and the panel is given back what it had.
+///
+/// Shared by the reader and the equaliser: each keeps its own, so that the two panels of the flying
+/// player can be shaped or plain at the same time.
+@MainActor
+final class ClassicShapeKeeper {
+    private var mask: [Bool]?
+    private var width = 0
+    private var height = 0
+    private weak var panel: NSWindow?
+    /// What the panel was before the shape: given back when the shape goes away.
+    private var before: (opaque: Bool, colour: NSColor?, shadow: Bool)?
+
+    /// The shape to keep, for a panel of `width` × `height` skin pixels. A nil mask means the skin
+    /// gives no region for the form shown, and the panel goes back to what it was.
+    func update(_ mask: [Bool]?, width: Int, height: Int, in panel: NSWindow?) {
+        if panel !== self.panel {
+            // Another panel: the one before is given back, and this one is taken as it is.
+            restore()
+            self.panel = panel
+        }
+        self.mask = mask
+        self.width = width
+        self.height = height
+        guard let panel, let mask else {
+            restore()
+            return
+        }
+        if before == nil { before = (panel.isOpaque, panel.backgroundColor, panel.hasShadow) }
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+    }
+
+    /// Gives the panel back the values it had before the shape.
+    func restore() {
+        guard let before, let panel else { return }
+        panel.isOpaque = before.opaque
+        panel.backgroundColor = before.colour
+        panel.hasShadow = before.shadow
+        self.before = nil
+    }
+
+    /// Whether a point of the window in skin pixels is on a pixel of the window. Without a mask
+    /// every point is inside, and the view takes every click as it did before.
+    func inside(x: Int, y: Int) -> Bool {
+        guard let mask else { return true }
+        guard x >= 0, y >= 0, x < width, y < height else { return false }
+        return mask[y * width + x]
+    }
+}
+
 // MARK: - The Classic main window
 
 /// The reader of the detached player when a Classic skin is chosen: the 275 × 116 window of the
@@ -23,6 +80,13 @@ enum ClassicScale {
 final class ClassicMainView: NSView {
     /// One skin pixel and the width of the window in pixels.
     private static let width = 275, height = 116
+    /// Where the visualiser mode is kept, and the rate of the one timer of the window.
+    private static let visKey = "playerClassicVis"
+    private static let visTick = DispatchTimeInterval.microseconds(33_333)
+    /// How long the ticker waits between two steps, however often the timer runs.
+    private static let tickerEvery = 0.22
+    /// How many samples the oscilloscope draws: the first of the 1024 read.
+    private static let visTrace = 576
 
     private unowned let player: Player
     private unowned let visual: Visual
@@ -40,7 +104,29 @@ final class ClassicMainView: NSView {
     /// Stop was pressed: the window stays stopped until the music starts again.
     private var stoppedByHand = false
     private var lastState: ClassicMainState?
-    private var timer: Timer?
+
+    /// One timer at 30 Hz: the frames of the visualiser, and the ticker's step every 0.22 s. It runs
+    /// only while the window is seen and something of it moves.
+    private var clock: DispatchSourceTimer?
+    /// When the ticker last stepped, and when the visualiser last looked at what is being heard.
+    private var lastStep = Date()
+    private var lastVis = Date()
+    /// What the visualiser shows, from `UserDefaults`: the spectrum, the oscilloscope, or nothing.
+    private var visMode: ClassicVisualiserMode = .spectrum
+    /// The analysis of what is being heard: 19 bands through the smoother, and the samples the
+    /// oscilloscope draws. Empty while the music does not play, so the background shows.
+    private let spectrum = Spectrum(size: 1024)
+    private var smoother = Spectrum.Smoother(count: ClassicVisualiser.wideBars)
+    private var visBands: [Float] = []
+    private var visPeaks: [Float] = []
+    private var visSamples: [Float] = []
+    /// The window as it was composed, without the visualiser: one picture per state change, and per
+    /// frame of the visualiser only the 76 × 16 picture is drawn on a copy of it.
+    private var kept: ClassicBitmap?
+    /// The shape of the window, when the skin gives a region for the form shown.
+    private let shape = ClassicShapeKeeper()
+    private var region: (mode: ClassicRegionMode, mask: [Bool]?)?
+
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
     private var accessibilityItems: [(control: ClassicMainControl, element: ClassicAccessibilityItem)] = []
@@ -54,8 +140,15 @@ final class ClassicMainView: NSView {
         self.skin = skin
         let scale = min(4, max(1, scale))
         self.scale = scale
+        // Shaded, the reader is the 275 × 14 strip of its skin.
+        let height = visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height
         super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(ClassicMainView.width * scale),
-                                 height: CGFloat(ClassicMainView.height * scale)))
+                                 height: CGFloat(height * scale)))
+        visMode = ClassicVisualiserMode(rawValue: UserDefaults.standard.string(forKey: Self.visKey) ?? "") ?? .spectrum
+        // The bars of the classic visualiser fall slower than the app's own, and hold their peaks a
+        // little longer: 2.2 and 0.6 per second, as the reference draws them.
+        smoother.fall = 2.2
+        smoother.peakFall = 0.6
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest
@@ -69,7 +162,7 @@ final class ClassicMainView: NSView {
     required init?(coder: NSCoder) { return nil }
 
     deinit {
-        timer?.invalidate()
+        clock?.cancel()
         for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
     }
 
@@ -78,6 +171,19 @@ final class ClassicMainView: NSView {
     override var isFlipped: Bool { true }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// The clicks that fall on a pixel the shape lets through reach the windows behind. The point
+    /// comes in the view's own coordinates: flipped, y grows downwards as the skin's does.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let found = super.hitTest(point) else { return nil }
+        guard found === self else { return found }
+        // `point` is in the superview's coordinates: into the view's own, flipped as the skin's.
+        let local = convert(point, from: superview)
+        let side = CGFloat(scale)
+        let x = Int((local.x / side).rounded(.down))
+        let y = Int((local.y / side).rounded(.down))
+        return shape.inside(x: x, y: y) ? self : nil
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -104,22 +210,123 @@ final class ClassicMainView: NSView {
             updateTimer()
             refresh()
         } else {
+            // The view is out of the panel: the panel goes back to what it was, so that the
+            // playlist or the native player takes over an opaque, shadowed window.
+            shape.restore()
             updateTimer()
         }
     }
 
     // MARK: The picture
 
-    /// Reads the player, composes the window again when anything of what it shows has changed, and
-    /// keeps the accessibility tree in step with it.
+    /// Reads the player, composes the window again when anything of what it shows has changed, draws
+    /// the visualiser over it, and keeps the accessibility tree in step with it.
     private func refresh() {
         let state = currentState()
+        let shaded = visual.classicShaded
         updateAccessibility(state)
         // The music may have started or stopped since the window was last looked at.
         updateTimer()
-        guard state != lastState else { return }
-        lastState = state
-        layer?.contents = Self.image(from: ClassicMainWindow.compose(skin, state))
+        updateShape()
+        if state != lastState {
+            lastState = state
+            // The window without its visualiser: kept, so that a frame of the visualiser draws the
+            // 76 × 16 picture on a copy of it and composes nothing else. The shade form composes its
+            // own picture every time: it is 275 × 14, and its small visualiser is part of it.
+            kept = shaded ? nil : ClassicMainWindow.compose(skin, state)
+        }
+        draw(state: state, shaded: shaded)
+    }
+
+    /// The picture on the layer: the window kept from the last state change, the visualiser drawn on
+    /// a copy of it, and the pixels the skin's region leaves out taken away.
+    private func draw(state: ClassicMainState, shaded: Bool) {
+        if !player.isPlaying {
+            // Nothing is being heard: the last frame shows the background and the dots, and the
+            // bars and the trace are gone.
+            visBands = []
+            visPeaks = []
+            visSamples = []
+        }
+        var bitmap: ClassicBitmap
+        if shaded {
+            let small = visMode == .off ? nil
+                : ClassicVisualiser.renderSmall(skin.visualizer, mode: visMode, bands: visBands,
+                                               samples: visSamples)
+            bitmap = ClassicMainShade.compose(skin, state, small: small)
+        } else {
+            guard let kept else { return }
+            bitmap = kept
+            if visMode != .off {
+                let picture = ClassicVisualiser.render(skin.visualizer, mode: visMode, bands: visBands,
+                                                       peaks: visPeaks, samples: visSamples)
+                bitmap = ClassicVisualiser.place(picture, on: bitmap, x: ClassicVisualiser.origin.x,
+                                                 y: ClassicVisualiser.origin.y)
+            }
+        }
+        // The pixels the skin's region leaves out are gone from the picture as well as from the
+        // clicks, so the shape of the window is the shape of its pixels.
+        if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
+        layer?.contents = Self.image(from: bitmap)
+    }
+
+    /// What the visualiser draws from what is being heard: the 1024 samples played in the last
+    /// second, in mono, 19 bands through the smoother, and the first 576 samples for the
+    /// oscilloscope. When there is nothing to read the bands keep falling.
+    private func takeVis(now: Date) {
+        let elapsed = Float(max(0, min(0.5, now.timeIntervalSince(lastVis))))
+        lastVis = now
+        var bands: [Float] = []
+        var samples: [Float] = []
+        if let heard = visual.analyser.window(at: player.currentTime, count: spectrum.size) {
+            // Mono: the mean of the two channels, as the classic visualiser draws one trace.
+            let count = min(heard.left.count, heard.right.count)
+            var mono = [Float](repeating: 0, count: count)
+            for index in 0..<count { mono[index] = (heard.left[index] + heard.right[index]) / 2 }
+            bands = spectrum.bands(mono, sampleRate: heard.rate, count: ClassicVisualiser.wideBars)
+            samples = Array(mono.prefix(Self.visTrace))
+        }
+        smoother.update(bands, elapsed: elapsed)
+        visBands = smoother.values
+        visPeaks = smoother.peaks
+        visSamples = samples
+    }
+
+    /// The region the skin gives for the form shown, read once per form: while there is one the
+    /// window is transparent and shadowless and the clicks outside it go through.
+    private func updateShape() {
+        let mode: ClassicRegionMode = visual.classicShaded ? .windowShade : .normal
+        if let region, region.mode == mode {
+            shape.update(region.mask, width: ClassicMainView.width,
+                         height: visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height,
+                         in: window)
+            return
+        }
+        let mask = ClassicShape.mask(skin, mode)
+        region = (mode: mode, mask: mask)
+        shape.update(mask, width: ClassicMainView.width,
+                     height: visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height,
+                     in: window)
+    }
+
+    /// The rectangle the visualiser takes in the form shown, in skin pixels: the 76 × 16 of the
+    /// window, the 38 × 5 of its strip. A click there changes what the visualiser shows.
+    private var visRect: (x: Int, y: Int, width: Int, height: Int) {
+        if visual.classicShaded {
+            let small = ClassicVisualiser.smallSize
+            return (79, 5, small.width, small.height)
+        }
+        return (ClassicVisualiser.origin.x, ClassicVisualiser.origin.y,
+                ClassicVisualiser.size.width, ClassicVisualiser.size.height)
+    }
+
+    /// The next thing the visualiser shows: the spectrum, the oscilloscope, then nothing.
+    private func cycleVis() {
+        let all = ClassicVisualiserMode.allCases
+        let next = all[(all.firstIndex(of: visMode).map { $0 + 1 } ?? 0) % all.count]
+        visMode = next
+        UserDefaults.standard.set(next.rawValue, forKey: Self.visKey)
+        refresh()
     }
 
     private func currentState() -> ClassicMainState {
@@ -190,28 +397,60 @@ final class ClassicMainView: NSView {
     }
 
     /// One timer, only while the window is seen and something of it moves: the paused digits blink,
-    /// a long ticker scrolls, and a playing window keeps its time in step.
+    /// a long ticker scrolls, a playing window keeps its time in step, and the visualiser draws its
+    /// 30 frames a second while the music plays. One timer does all of it: the ticker steps every
+    /// 0.22 s, counted from the time that has gone by.
     private func updateTimer() {
-        guard window?.occlusionState.contains(.visible) == true else { stopTimer(); return }
-        if currentTransport() != .stopped || tickerText().count >= 31 { startTimer() } else { stopTimer() }
+        guard seen else { stopClock(); return }
+        let transport = currentTransport()
+        // The digits blink while the music is paused and a long ticker scrolls; the visualiser draws
+        // while the music plays and the mode is not off. While the music plays and neither of those
+        // holds, the player's own quarter-second tick is enough and no clock of this view runs.
+        let moving = transport == .paused || tickerText().count >= 31
+        let watching = player.isPlaying && visMode != .off
+        if moving || watching { startClock() } else { stopClock() }
     }
 
-    private func startTimer() {
-        guard timer == nil else { return }
-        let timer = Timer(timeInterval: 0.22, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+    private func startClock() {
+        guard clock == nil else { return }
+        let now = Date()
+        lastStep = now
+        lastVis = now
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + Self.visTick, repeating: Self.visTick)
+        timer.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
                 guard let self else { return }
-                self.tickerStep += 1
-                self.refresh()
+                let now = Date()
+                let due = now.timeIntervalSince(self.lastStep) >= Self.tickerEvery
+                if due {
+                    self.lastStep = now
+                    self.tickerStep += 1
+                }
+                // The visualiser only while the music plays and the window is seen.
+                let watching = self.player.isPlaying && self.visMode != .off
+                    && self.seen
+                if watching { self.takeVis(now: now) }
+                // Between two steps of the ticker, with nothing to draw, the frame is skipped.
+                if due || watching { self.refresh() }
             }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        timer.resume()
+        clock = timer
     }
 
-    private func stopTimer() {
-        timer?.invalidate()
-        timer = nil
+    /// For the debug script only: the window counts as seen while the screen is locked, so that a
+    /// run without a screen can check what the timer draws.
+    static var assumeSeen = false
+
+    /// The window is on screen and not hidden behind others: only then does anything of it move.
+    private var seen: Bool {
+        Self.assumeSeen || window?.occlusionState.contains(.visible) == true
+    }
+
+    private func stopClock() {
+        clock?.cancel()
+        clock = nil
     }
 
     // MARK: The mouse
@@ -228,21 +467,47 @@ final class ClassicMainView: NSView {
                 Int((point.y / CGFloat(scale)).rounded(.down)))
     }
 
+    /// The control under a point of the window in skin pixels, for the form shown.
+    private func control(at point: (x: Int, y: Int)) -> ClassicMainControl? {
+        if visual.classicShaded { return ClassicMainShade.control(at: point.x, point.y) }
+        return ClassicMainWindow.control(at: point.x, point.y)
+    }
+
+    /// The value of a slider under a point, for the form shown. The position slider of the strip is
+    /// 17 wide and its thumb 3, so the thumb travels 14 pixels: the fraction is the one the strip's
+    /// own thumb is drawn at.
+    private func sliderValue(_ control: ClassicMainControl, x: Int) -> Double? {
+        if visual.classicShaded, control == .position {
+            guard let rect = ClassicMainShade.frame(of: .position) else { return nil }
+            let travel = max(1, rect.width - 3)
+            return min(1, max(0, Double(x - rect.x) / Double(travel)))
+        }
+        return ClassicMainWindow.sliderValue(control, x: x)
+    }
+
     override func mouseDown(with event: NSEvent) {
         let point = windowPoint(event)
-        guard let control = ClassicMainWindow.control(at: point.x, point.y), control != .titleBar else {
-            window?.performDrag(with: event)
+        // The visualiser is not a control of the window: a click there changes what it shows, and
+        // does not move the window.
+        let vis = visRect
+        if point.x >= vis.x, point.x < vis.x + vis.width, point.y >= vis.y, point.y < vis.y + vis.height {
+            cycleVis()
+            return
+        }
+        let control = self.control(at: point)
+        guard let control, control != .titleBar else {
+            // A double click on the title bar shades the window and leaves it where it is.
+            if event.clickCount == 2 { visual.classicShaded.toggle() } else { window?.performDrag(with: event) }
             return
         }
         switch control {
         case .position:
             // The position is only known once the duration is.
-            guard player.playhead.duration > 0,
-                  let value = ClassicMainWindow.sliderValue(control, x: point.x) else { return }
+            guard player.playhead.duration > 0, let value = sliderValue(control, x: point.x) else { return }
             dragTrack = player.current?.id
             dragging = (control: control, value: value)
         case .volume, .balance:
-            guard let value = ClassicMainWindow.sliderValue(control, x: point.x) else { return }
+            guard let value = sliderValue(control, x: point.x) else { return }
             dragging = (control: control, value: value)
             applyLive(control, value)
         case .ticker:
@@ -257,14 +522,14 @@ final class ClassicMainView: NSView {
     override func mouseDragged(with event: NSEvent) {
         let point = windowPoint(event)
         if let dragging {
-            guard let value = ClassicMainWindow.sliderValue(dragging.control, x: point.x) else { return }
+            guard let value = sliderValue(dragging.control, x: point.x) else { return }
             self.dragging = (control: dragging.control, value: value)
             if dragging.control == .volume || dragging.control == .balance { applyLive(dragging.control, value) }
             refresh()
             return
         }
         guard let heldButton else { return }
-        let over = ClassicMainWindow.control(at: point.x, point.y) == heldButton ? heldButton : nil
+        let over = self.control(at: point) == heldButton ? heldButton : nil
         if over != pressed {
             pressed = over
             refresh()
@@ -282,7 +547,7 @@ final class ClassicMainView: NSView {
             dragTrack = nil
             refresh()
         }
-        if let pressed, let control = ClassicMainWindow.control(at: point.x, point.y), control == pressed {
+        if let pressed, let control = self.control(at: point), control == pressed {
             self.pressed = nil
             heldButton = nil
             refresh()
@@ -336,7 +601,11 @@ final class ClassicMainView: NSView {
         case .time: toggleRemaining()
         case .close, .minimise: closeReader()
         case .options: showOptionsMenu()
-        case .shade, .ticker, .titleBar, .volume, .balance, .position:
+        case .shade:
+            // The window is shaded to its strip, or back to the whole window; the controller takes
+            // the new size and the modules docked to it follow.
+            visual.classicShaded.toggle()
+        case .ticker, .titleBar, .volume, .balance, .position:
             break
         }
     }
@@ -400,6 +669,20 @@ final class ClassicMainView: NSView {
         remaining.state = UserDefaults.standard.bool(forKey: "playerClassicRemaining") ? .on : .off
         menu.addItem(remaining)
 
+        // The word the app already uses for what it draws of the music: the same menu, in the skin.
+        let vis = NSMenuItem(title: L("Visualization"), action: nil, keyEquivalent: "")
+        let visMenu = NSMenu()
+        visMenu.autoenablesItems = false
+        for mode in ClassicVisualiserMode.allCases {
+            let item = NSMenuItem(title: Self.visTitle(mode), action: #selector(menuVis(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = mode.rawValue
+            item.state = visMode == mode ? .on : .off
+            visMenu.addItem(item)
+        }
+        vis.submenu = visMenu
+        menu.addItem(vis)
+
         let size = NSMenuItem(title: L("Size"), action: nil, keyEquivalent: "")
         let sizes = NSMenu()
         sizes.autoenablesItems = false
@@ -435,6 +718,23 @@ final class ClassicMainView: NSView {
 
     @objc private func menuTimeRemaining() {
         toggleRemaining()
+    }
+
+    /// "Spectrum", "Waveform", "Off": the three things the visualiser of a Classic window shows.
+    private static func visTitle(_ mode: ClassicVisualiserMode) -> String {
+        switch mode {
+        case .spectrum: return L("Spectrum")
+        case .oscilloscope: return L("Waveform")
+        case .off: return L("Off")
+        }
+    }
+
+    @objc private func menuVis(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let mode = ClassicVisualiserMode(rawValue: raw) else { return }
+        visMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: Self.visKey)
+        refresh()
     }
 
     @objc private func menuSetScale(_ sender: NSMenuItem) {
@@ -503,8 +803,6 @@ final class ClassicMainView: NSView {
             element.press = { [weak self] in
                 MainActor.assumeIsolated { self?.act(control) }
             }
-            // The window shade comes in the lot C2: until then it is there and unavailable.
-            if control == .shade { element.setAccessibilityEnabled(false) }
             items.append((control, element))
             elements.append(element)
         }
@@ -515,12 +813,21 @@ final class ClassicMainView: NSView {
     private func updateAccessibility(_ state: ClassicMainState) {
         let side = CGFloat(scale)
         for (control, element) in accessibilityItems {
-            let rect = ClassicMainWindow.frame(of: control)
+            // The strip has no room for most of the controls: their elements are there and
+            // unavailable, as in the playlist window.
+            let rect = visual.classicShaded ? ClassicMainShade.frame(of: control)
+                                            : ClassicMainWindow.frame(of: control)
+            guard let rect else {
+                element.setAccessibilityFrame(.zero)
+                element.setAccessibilityEnabled(false)
+                continue
+            }
             let inView = NSRect(x: CGFloat(rect.x) * side, y: CGFloat(rect.y) * side,
                                 width: CGFloat(rect.width) * side, height: CGFloat(rect.height) * side)
             let inWindow = convert(inView, to: nil)
             element.setAccessibilityFrame(window.map { $0.convertToScreen(inWindow) } ?? inWindow)
             element.setAccessibilityValue(value(for: control, state: state))
+            element.setAccessibilityEnabled(true)
         }
     }
 
