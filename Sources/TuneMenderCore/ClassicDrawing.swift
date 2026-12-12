@@ -191,6 +191,15 @@ struct ClassicCanvas {
 
 // MARK: - Rectangles of skin pixels
 
+/// Whether `bytes` holds a picture of `width` × `height` pixels of four bytes, without overflow:
+/// what the overlays drawn in place ask before they touch a byte.
+func classicHolds(_ bytes: UnsafeMutableRawBufferPointer, width: Int, height: Int) -> Bool {
+    guard width >= 0, height >= 0 else { return false }
+    let (area, wide) = width.multipliedReportingOverflow(by: height)
+    let (count, big) = area.multipliedReportingOverflow(by: 4)
+    return !wide && !big && bytes.count >= count
+}
+
 /// `origin + length` for a positive length, Int.max when the sum overflows: the end of a run of
 /// pixels, which a clip can only bring back down.
 func classicEnd(_ origin: Int, _ length: Int) -> Int {
@@ -282,6 +291,11 @@ public final class ClassicHDRenderer {
     /// One expanded row, built once per source row and copied to the c rows that share it.
     private var rowScratch: [UInt8] = []
 
+    /// For the measuring commands (B4): how many times the buffer was allocated — once per size
+    /// and density, never again while they stay — and the bytes `rows` copied out of it.
+    public private(set) var bufferAllocations = 0
+    public private(set) var rowsBytes = 0
+
     public init() {}
 
     // MARK: Rendering
@@ -351,6 +365,7 @@ public final class ClassicHDRenderer {
         // The buffer, built once and then mutated in place.
         if bufferWidth != width || bufferHeight != height || bufferDensity != c || buffer.isEmpty {
             buffer = [UInt8](repeating: 0, count: bytes)
+            bufferAllocations += 1
             bufferWidth = width
             bufferHeight = height
             bufferDensity = c
@@ -394,38 +409,57 @@ public final class ClassicHDRenderer {
     /// A copy of `rect` of the buffer at c, in its own array: what the tiles and the visualiser
     /// patch are built from (A7, B2).
     public func rows(_ rect: ClassicRect) -> ClassicBitmap {
+        guard let size = rowsSize(rect) else { return ClassicBitmap(width: 0, height: 0, pixels: []) }
+        var pixels = [UInt8](repeating: 0, count: 4 * size.width * size.height)
+        _ = pixels.withUnsafeMutableBytes { rows(rect, into: $0) }
+        return ClassicBitmap(width: size.width, height: size.height, pixels: pixels)
+    }
+
+    /// The size, in pixels at c, of what `rows(rect)` gives: the part of `rect` inside the window,
+    /// times c; nil when they share nothing or nothing has been rendered.
+    public func rowsSize(_ rect: ClassicRect) -> (width: Int, height: Int)? {
+        guard let (columns, lines) = shared(rect) else { return nil }
         let c = min(8, max(1, bufferDensity))
-        guard bufferWidth > 0, bufferHeight > 0, rect.width > 0, rect.height > 0,
-              !buffer.isEmpty else {
-            return ClassicBitmap(width: 0, height: 0, pixels: [])
-        }
-        guard let columns = classicOverlap(rect.x, rect.width, within: bufferWidth),
-              let lines = classicOverlap(rect.y, rect.height, within: bufferHeight) else {
-            return ClassicBitmap(width: 0, height: 0, pixels: [])
-        }
-        let left = columns.lowerBound
-        let top = lines.lowerBound
-        let right = columns.upperBound
-        let bottom = lines.upperBound
-        let outWidth = (right - left) * c
+        return (columns.count * c, lines.count * c)
+    }
+
+    /// The same copy as `rows(rect)`, written into `bytes` — a tile's own storage, handed to Core
+    /// Graphics as it is (B2) — which must hold at least 4 × width × height bytes of `rowsSize`.
+    /// Returns that size, or nil, writing nothing, when the rectangle shares nothing with the
+    /// window or `bytes` is too small.
+    @discardableResult
+    public func rows(_ rect: ClassicRect,
+                     into bytes: UnsafeMutableRawBufferPointer) -> (width: Int, height: Int)? {
+        guard let (columns, lines) = shared(rect), let out = bytes.baseAddress else { return nil }
+        let c = min(8, max(1, bufferDensity))
+        let outWidth = columns.count * c
         let outStride = outWidth * 4
+        guard bytes.count >= outStride * lines.count * c else { return nil }
         let stride = bufferWidth * c * 4
-        var pixels = [UInt8](repeating: 0, count: outStride * (bottom - top) * c)
         buffer.withUnsafeBufferPointer { from in
-            pixels.withUnsafeMutableBufferPointer { to in
-                guard let base = from.baseAddress, let out = to.baseAddress else { return }
-                for row in top ..< bottom {
-                    // The c rows this skin pixel row holds, copied whole.
-                    let sourceStart = row * c * stride + left * c * 4
-                    let destinationStart = (row - top) * c * outStride
-                    for copy in 0 ..< c {
-                        memcpy(out + destinationStart + copy * outStride,
-                               base + sourceStart + copy * stride, outStride)
-                    }
+            guard let base = from.baseAddress else { return }
+            for row in lines {
+                // The c rows this skin pixel row holds, copied whole.
+                let sourceStart = row * c * stride + columns.lowerBound * c * 4
+                let destinationStart = (row - lines.lowerBound) * c * outStride
+                for copy in 0 ..< c {
+                    memcpy(out + destinationStart + copy * outStride,
+                           base + sourceStart + copy * stride, outStride)
                 }
             }
         }
-        return ClassicBitmap(width: outWidth, height: (bottom - top) * c, pixels: pixels)
+        rowsBytes += outStride * lines.count * c
+        return (outWidth, lines.count * c)
+    }
+
+    /// The columns and rows of `rect` inside the window rendered last, or nil.
+    private func shared(_ rect: ClassicRect) -> (Range<Int>, Range<Int>)? {
+        guard bufferWidth > 0, bufferHeight > 0, !buffer.isEmpty,
+              let columns = classicOverlap(rect.x, rect.width, within: bufferWidth),
+              let lines = classicOverlap(rect.y, rect.height, within: bufferHeight) else {
+            return nil
+        }
+        return (columns, lines)
     }
 
     /// The buffer, for tests only: the app never holds it.

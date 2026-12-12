@@ -23,21 +23,31 @@ public enum ClassicFocus {
     /// width or height not a multiple of d) are left as they are.
     public static func outline(_ bitmap: ClassicBitmap, _ rect: ClassicRect, density: Int = 1,
                                origin: (x: Int, y: Int) = (0, 0)) -> ClassicBitmap {
-        let c = max(1, density)
         var pixels = bitmap.pixels
-        guard rect.width > 0, rect.height > 0 else {
-            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+        pixels.withUnsafeMutableBytes { bytes in
+            outline(bytes, width: bitmap.width, height: bitmap.height, rect, density: density,
+                    origin: origin)
         }
+        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+    }
+
+    /// The same outline drawn in place over `bytes`, a picture of `width` × `height` pixels of four
+    /// bytes, row by row from the top: a tile's or a patch's own storage, so nothing is copied
+    /// (task 084, B2). Bytes too few for the picture are left as they are.
+    public static func outline(_ bytes: UnsafeMutableRawBufferPointer, width: Int, height: Int,
+                               _ rect: ClassicRect, density: Int = 1,
+                               origin: (x: Int, y: Int) = (0, 0)) {
+        let c = max(1, density)
+        guard rect.width > 0, rect.height > 0,
+              classicHolds(bytes, width: width, height: height) else { return }
         // The picture's own region, in window skin pixels: an outside rect has no pixel to invert,
         // a part-outside rect keeps only the pixels inside.
-        let columns = bitmap.width / c
-        let rows = bitmap.height / c
+        let columns = width / c
+        let rows = height / c
         guard columns > 0, rows > 0,
               let shared = rect.intersecting(ClassicRect(x: origin.x, y: origin.y, width: columns,
                                                          height: rows))
-        else {
-            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
-        }
+        else { return }
         let left = shared.x
         let top = shared.y
         let right = shared.x + shared.width
@@ -60,15 +70,14 @@ public enum ClassicFocus {
                 let baseY = (y - origin.y) * c
                 for row in baseY ..< baseY + c {
                     for column in baseX ..< baseX + c {
-                        let at = 4 * (row * bitmap.width + column)
-                        pixels[at] = UInt8(255 - Int(pixels[at]))
-                        pixels[at + 1] = UInt8(255 - Int(pixels[at + 1]))
-                        pixels[at + 2] = UInt8(255 - Int(pixels[at + 2]))
-                        // The alpha (pixels[at + 3]) is kept.
+                        let at = 4 * (row * width + column)
+                        bytes[at] = 255 - bytes[at]
+                        bytes[at + 1] = 255 - bytes[at + 1]
+                        bytes[at + 2] = 255 - bytes[at + 2]
+                        // The alpha (bytes[at + 3]) is kept.
                     }
                 }
             }
         }
-        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
     }
 }

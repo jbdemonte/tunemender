@@ -502,15 +502,37 @@ public enum ClassicShape {
                              to bitmap: ClassicBitmap, density: Int = 1,
                              origin: (x: Int, y: Int) = (0, 0)) -> ClassicBitmap {
         let c = max(1, density)
-        let columns = bitmap.width / c
-        let rows = bitmap.height / c
         let (cells, overflow) = maskWidth.multipliedReportingOverflow(by: maskHeight)
         guard maskWidth >= 0, maskHeight >= 0, !overflow, mask.count == cells,
-              let windowColumns = classicOverlap(origin.x, columns, within: maskWidth),
-              let windowRows = classicOverlap(origin.y, rows, within: maskHeight) else {
+              classicOverlap(origin.x, bitmap.width / c, within: maskWidth) != nil,
+              classicOverlap(origin.y, bitmap.height / c, within: maskHeight) != nil else {
             return bitmap
         }
         var pixels = bitmap.pixels
+        pixels.withUnsafeMutableBytes { bytes in
+            apply(mask, maskWidth: maskWidth, maskHeight: maskHeight, to: bytes,
+                  width: bitmap.width, height: bitmap.height, density: density, origin: origin)
+        }
+        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+    }
+
+    /// The same mask applied in place over `bytes`, a picture of `width` × `height` pixels of four
+    /// bytes, row by row from the top: a tile's or a patch's own storage, so nothing is copied
+    /// (task 084, B2). A mask of the wrong length, or bytes too few for the picture, leave it as
+    /// it is.
+    public static func apply(_ mask: [Bool], maskWidth: Int, maskHeight: Int,
+                             to bytes: UnsafeMutableRawBufferPointer, width: Int, height: Int,
+                             density: Int = 1, origin: (x: Int, y: Int) = (0, 0)) {
+        let c = max(1, density)
+        let columns = width / c
+        let rows = height / c
+        let (cells, overflow) = maskWidth.multipliedReportingOverflow(by: maskHeight)
+        guard maskWidth >= 0, maskHeight >= 0, !overflow, mask.count == cells,
+              classicHolds(bytes, width: width, height: height),
+              let windowColumns = classicOverlap(origin.x, columns, within: maskWidth),
+              let windowRows = classicOverlap(origin.y, rows, within: maskHeight) else {
+            return
+        }
         // The window's cells the picture covers: windowX - origin.x is the picture's column, and
         // the cell index is below mask.count.
         for windowY in windowRows {
@@ -523,14 +545,13 @@ public enum ClassicShape {
                 let baseX = x * c
                 let baseY = y * c
                 for row in baseY ..< baseY + c {
-                    let lineStart = row * bitmap.width
+                    let lineStart = row * width
                     for column in baseX ..< baseX + c {
-                        pixels[4 * (lineStart + column) + 3] = 0
+                        bytes[4 * (lineStart + column) + 3] = 0
                     }
                 }
             }
         }
-        return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
     }
 
     /// The mask of a skin for a window: `.normal` 275 × 116, `.windowShade` 275 × 14,

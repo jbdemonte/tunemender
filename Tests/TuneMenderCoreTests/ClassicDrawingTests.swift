@@ -726,6 +726,7 @@ final class ClassicDrawingTests: XCTestCase {
         drawing = ClassicMainWindow.drawing(skin, main)
         _ = renderer.render(drawing, skin: skin, identity: 2)
         XCTAssertEqual(Self.bufferAddress(of: renderer), first, "a new identity moved the buffer")
+        XCTAssertEqual(renderer.bufferAllocations, 1, "the buffer was allocated again")
 
         // A new size replays everything and says why. Whether the allocator hands back the same
         // storage afterwards is not something a test can ask for, so only the buffer's size is
@@ -743,6 +744,7 @@ final class ClassicDrawingTests: XCTestCase {
         XCTAssertGreaterThan(grown.width, frame.width)
         XCTAssertEqual(playlistRenderer.pixels.count, 4 * grown.width * 2 * grown.height * 2)
         XCTAssertNotEqual(Self.bufferAddress(of: playlistRenderer), 0)
+        XCTAssertEqual(playlistRenderer.bufferAllocations, 2, "one allocation per size")
     }
 
     /// A8, eighth bullet: a partial replay in the middle of a large background. Only the rectangle
@@ -1420,6 +1422,85 @@ final class ClassicDrawingTests: XCTestCase {
         let three = ClassicBitmap(width: 3, height: 3, pixels: [UInt8](repeating: 0, count: 36))
         let placed = ClassicVisualiser.place(dot, on: three, x: 1, y: 1, density: 2)
         XCTAssertEqual(placed.pixels[4 * (2 * 3 + 2)], 9, "the cut last pixel is covered")
+    }
+
+    // MARK: - Tiles written where the caller wants them (B2)
+
+    /// rows(_:into:) writes exactly what rows(_:) gives, into the caller's storage, and nothing at
+    /// all into storage too small or for a rectangle outside the window; the overlays drawn in
+    /// place give exactly what the bitmap ones give.
+    func testATileWrittenInPlaceEqualsTheCopy() throws {
+        let base = try Self.positionalSkin(region: true)
+        var hdSheets = [ClassicSheet: ClassicBitmap]()
+        for (index, entry) in base.sheets.sorted(by: { $0.key.rawValue < $1.key.rawValue })
+            .enumerated() {
+            hdSheets[entry.key] = Self.pattern(entry.value.width * 3, entry.value.height * 3,
+                                               offset: 11 * index + 2)
+        }
+        let skin = Self.skin(base, density: 3, hdSheets: hdSheets)
+        let drawing = ClassicMainWindow.drawing(skin, Self.sampleMainState())
+        let renderer = ClassicHDRenderer()
+        XCTAssertTrue(renderer.render(drawing, skin: skin, identity: 1).full)
+        var mask = try XCTUnwrap(ClassicShape.mask(skin, .normal))
+        for index in mask.indices where index % 5 == 0 { mask[index] = false }
+        let focus = ClassicRect(x: 20, y: 40, width: 50, height: 20)
+        let small = ClassicVisualiser.render(skin.visualizer, mode: .spectrum,
+                                             bands: (0 ..< 19).map { Float($0) / 19 },
+                                             peaks: (0 ..< 19).map { Float($0) / 19 },
+                                             samples: (0 ..< 76).map { Float(sin(Double($0))) })
+
+        for tile in [ClassicRect(x: 0, y: 0, width: 32, height: 32),
+                     ClassicRect(x: 256, y: 96, width: 32, height: 32),      // cut at the edges
+                     ClassicRect(x: 24, y: 43, width: 76, height: 16),       // the visualiser
+                     ClassicRect(x: -5, y: 100, width: 20, height: 40)] {
+            let copy = renderer.rows(tile)
+            let size = try XCTUnwrap(renderer.rowsSize(tile))
+            XCTAssertEqual(size.width, copy.width)
+            XCTAssertEqual(size.height, copy.height)
+            var data = Data(count: 4 * size.width * size.height)
+            let written = data.withUnsafeMutableBytes { renderer.rows(tile, into: $0) }
+            XCTAssertEqual(written?.width, copy.width)
+            XCTAssertEqual(Array(data), copy.pixels, "\(tile): rows(into:) is not rows")
+
+            let origin = (x: max(tile.x, 0), y: max(tile.y, 0))
+            let expected = ClassicFocus.outline(
+                ClassicShape.apply(mask, maskWidth: 275, maskHeight: 116,
+                                   to: ClassicVisualiser.place(small, on: copy, x: 0, y: 0,
+                                                               density: 3),
+                                   density: 3, origin: origin),
+                focus, density: 3, origin: origin)
+            data.withUnsafeMutableBytes { bytes in
+                ClassicVisualiser.place(small, on: bytes, width: size.width, height: size.height,
+                                        x: 0, y: 0, density: 3)
+                ClassicShape.apply(mask, maskWidth: 275, maskHeight: 116, to: bytes,
+                                   width: size.width, height: size.height, density: 3,
+                                   origin: origin)
+                ClassicFocus.outline(bytes, width: size.width, height: size.height, focus,
+                                     density: 3, origin: origin)
+            }
+            XCTAssertEqual(Array(data), expected.pixels, "\(tile): the overlays in place differ")
+        }
+
+        // One allocation for the one size and density; every byte rows copied is counted.
+        XCTAssertEqual(renderer.bufferAllocations, 1)
+        let copied = renderer.rowsBytes
+        _ = renderer.rows(ClassicRect(x: 0, y: 0, width: 2, height: 1))
+        XCTAssertEqual(renderer.rowsBytes, copied + 4 * 6 * 3)
+
+        // Storage too small, and a rectangle outside the window: nothing is written.
+        var short = Data(repeating: 7, count: 10)
+        XCTAssertNil(short.withUnsafeMutableBytes {
+            renderer.rows(ClassicRect(x: 0, y: 0, width: 32, height: 32), into: $0)
+        })
+        XCTAssertEqual(Array(short), [UInt8](repeating: 7, count: 10))
+        XCTAssertNil(renderer.rowsSize(ClassicRect(x: 300, y: 0, width: 5, height: 5)))
+        short.withUnsafeMutableBytes { bytes in
+            ClassicFocus.outline(bytes, width: 32, height: 32, focus, density: 3)
+            ClassicShape.apply(mask, maskWidth: 275, maskHeight: 116, to: bytes, width: 32,
+                               height: 32, density: 3)
+            ClassicVisualiser.place(small, on: bytes, width: 32, height: 32, x: 0, y: 0)
+        }
+        XCTAssertEqual(Array(short), [UInt8](repeating: 7, count: 10))
     }
 
     // MARK: - The fixtures (recopied from ClassicReferenceTests, private to that file)

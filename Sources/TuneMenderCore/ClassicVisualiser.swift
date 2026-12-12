@@ -67,41 +67,53 @@ public enum ClassicVisualiser {
     /// did. `density: 1` is today's call.
     public static func place(_ picture: ClassicBitmap, on bitmap: ClassicBitmap,
                              x: Int, y: Int, density: Int = 1) -> ClassicBitmap {
-        let c = max(1, density)
         var pixels = bitmap.pixels
-        // The skin pixels of the destination, the last one cut when its width or height is not a
-        // multiple of c; the picture's columns and rows that land on them, without overflow.
-        let skinWidth = bitmap.width / c + (bitmap.width % c == 0 ? 0 : 1)
-        let skinHeight = bitmap.height / c + (bitmap.height % c == 0 ? 0 : 1)
-        guard let columns = classicOverlap(x, picture.width, within: skinWidth),
-              let lines = classicOverlap(y, picture.height, within: skinHeight) else {
-            return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
-        }
-        let left = columns.lowerBound * c
-        let top = lines.lowerBound * c
-        let right = min(columns.upperBound, bitmap.width / c) == columns.upperBound
-            ? columns.upperBound * c : bitmap.width
-        let bottom = min(lines.upperBound, bitmap.height / c) == lines.upperBound
-            ? lines.upperBound * c : bitmap.height
-        for row in top ..< bottom {
-            // The picture's row and column: a destination pixel is in the square of the skin pixel
-            // it divides by c, and the picture starts at the skin pixel (x, y).
-            let sourceRow = row / c - y
-            for column in left ..< right {
-                let sourceColumn = column / c - x
-                let source = 4 * (sourceRow * picture.width + sourceColumn)
-                guard source + 3 < picture.pixels.count else { continue }
-                // A pixel of the picture whose alpha is 0 is skipped: the destination keeps what
-                // it had.
-                guard picture.pixels[source + 3] != 0 else { continue }
-                let destination = 4 * (row * bitmap.width + column)
-                pixels[destination] = picture.pixels[source]
-                pixels[destination + 1] = picture.pixels[source + 1]
-                pixels[destination + 2] = picture.pixels[source + 2]
-                pixels[destination + 3] = picture.pixels[source + 3]
-            }
+        pixels.withUnsafeMutableBytes { bytes in
+            place(picture, on: bytes, width: bitmap.width, height: bitmap.height, x: x, y: y,
+                  density: density)
         }
         return ClassicBitmap(width: bitmap.width, height: bitmap.height, pixels: pixels)
+    }
+
+    /// The same placing done in place over `bytes`, a picture of `width` × `height` pixels of four
+    /// bytes, row by row from the top: the visualiser patch's own storage, so nothing is copied
+    /// (task 084, B2). Bytes too few for the picture are left as they are.
+    public static func place(_ picture: ClassicBitmap, on bytes: UnsafeMutableRawBufferPointer,
+                             width: Int, height: Int, x: Int, y: Int, density: Int = 1) {
+        let c = max(1, density)
+        guard classicHolds(bytes, width: width, height: height) else { return }
+        // The skin pixels of the destination, the last one cut when its width or height is not a
+        // multiple of c; the picture's columns and rows that land on them, without overflow.
+        let skinWidth = width / c + (width % c == 0 ? 0 : 1)
+        let skinHeight = height / c + (height % c == 0 ? 0 : 1)
+        guard let columns = classicOverlap(x, picture.width, within: skinWidth),
+              let lines = classicOverlap(y, picture.height, within: skinHeight) else { return }
+        let left = columns.lowerBound * c
+        let top = lines.lowerBound * c
+        let right = min(columns.upperBound, width / c) == columns.upperBound
+            ? columns.upperBound * c : width
+        let bottom = min(lines.upperBound, height / c) == lines.upperBound
+            ? lines.upperBound * c : height
+        picture.pixels.withUnsafeBufferPointer { from in
+            for row in top ..< bottom {
+                // The picture's row and column: a destination pixel is in the square of the skin
+                // pixel it divides by c, and the picture starts at the skin pixel (x, y).
+                let sourceRow = row / c - y
+                for column in left ..< right {
+                    let sourceColumn = column / c - x
+                    let source = 4 * (sourceRow * picture.width + sourceColumn)
+                    guard source + 3 < from.count else { continue }
+                    // A pixel of the picture whose alpha is 0 is skipped: the destination keeps
+                    // what it had.
+                    guard from[source + 3] != 0 else { continue }
+                    let destination = 4 * (row * width + column)
+                    bytes[destination] = from[source]
+                    bytes[destination + 1] = from[source + 1]
+                    bytes[destination + 2] = from[source + 2]
+                    bytes[destination + 3] = from[source + 3]
+                }
+            }
+        }
     }
 
     // MARK: The background
