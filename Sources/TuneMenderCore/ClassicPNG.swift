@@ -64,13 +64,16 @@ public enum ClassicPNG {
             for index in 0 ..< 8 where raw[index] != signature[index] {
                 throw ClassicPNGError.notAPNG
             }
-            // The first chunk: a 4-byte big-endian length, then a 4-byte type.
-            guard raw.count >= 12 else { throw ClassicPNGError.notAPNG }
-            let length = ClassicPNG.be32(raw, 8)
-            guard length == 13 else { throw ClassicPNGError.notAPNG }
-            guard ClassicPNG.fourcc(raw, 12) == "IHDR" else { throw ClassicPNGError.notAPNG }
+            // The first chunk, in the order of `decode`'s walk: its length and type must be there
+            // (a file cut before them is cut short), then they must say a 13-byte IHDR, then the
+            // fields and the CRC must be there. Every read below is inside the 33 bytes checked.
+            guard raw.count >= 16 else { throw ClassicPNGError.truncated }
+            guard ClassicPNG.be32(raw, 8) == 13,
+                  ClassicPNGDecoder.tag(raw, 12) == ClassicPNGDecoder.Tag.ihdr else {
+                throw ClassicPNGError.notAPNG
+            }
             // The fields: 13 bytes of data at 16, then the 4 CRC bytes at 29; the head ends at 33.
-            guard raw.count >= 33 else { throw ClassicPNGError.notAPNG }
+            guard raw.count >= 33 else { throw ClassicPNGError.truncated }
             let width = ClassicPNG.be32(raw, 16)
             let height = ClassicPNG.be32(raw, 20)
             let depth = Int(raw[24])
@@ -86,20 +89,12 @@ public enum ClassicPNG {
             try ClassicPNGDecoder.checkHeader(width: width, height: height, depth: depth,
                                               colourType: colourType, compression: compression,
                                               filter: filter, interlace: interlace, limits: limits)
-            // The costs, from the IHDR alone: the channels of the colour type, the stride, the
-            // inflated size and the decoded size. `checkHeader` bounded width, height and their
-            // product, so nothing overflows here.
-            let channels: Int
-            switch colourType {
-            case 0, 3: channels = 1
-            case 2: channels = 3
-            case 4: channels = 2
-            default: channels = 4
-            }
-            let stride = (width * channels * depth + 7) / 8
+            // The costs, from the IHDR alone, by the function `decode` uses: every product checked.
+            let sizes = try ClassicPNGDecoder.sizes(
+                width: width, height: height,
+                channels: ClassicPNGDecoder.channels(of: colourType), depth: depth)
             return ClassicPNGInfo(width: width, height: height, colourType: colourType, depth: depth,
-                                  inflatedBytes: height * (1 + stride),
-                                  decodedBytes: 4 * width * height)
+                                  inflatedBytes: sizes.inflated, decodedBytes: sizes.decoded)
         }
     }
 
@@ -121,12 +116,6 @@ public enum ClassicPNG {
     private static func be32(_ raw: UnsafeRawBufferPointer, _ offset: Int) -> Int {
         Int(raw[offset]) << 24 | Int(raw[offset + 1]) << 16
             | Int(raw[offset + 2]) << 8 | Int(raw[offset + 3])
-    }
-
-    /// The 4-byte chunk type at `offset`, as written; the caller has checked the range.
-    private static func fourcc(_ raw: UnsafeRawBufferPointer, _ offset: Int) -> String {
-        String(decoding: [raw[offset], raw[offset + 1], raw[offset + 2], raw[offset + 3]],
-               as: UTF8.self)
     }
 }
 
@@ -207,36 +196,33 @@ private struct ClassicPNGDecoder {
             let walk = try walk(raw, isCancelled: isCancelled)
             guard walk.sawIEND else { throw ClassicPNGError.truncated }
             let header = walk.header
-            // 5. The sizes, before any allocation: bits per pixel, the stride of a row, the
-            // filter distance, the raw inflated size, and the work of the whole decode. Every
-            // product is bounded by the limits, so nothing overflows and nothing huge is
-            // allocated for a file that will be refused.
-            let bits = header.channels * header.depth
-            let stride = (header.width * bits + 7) / 8
-            let filterBytes = max(1, (bits + 7) / 8)
-            // width and height are each at most limits.side and their product at most
-            // limits.pixels (checked in `checkHeader` by division), so height × (1 + stride) is
-            // at most limits.pixels × (1 + 8 × limits.side): it fits an Int on every platform
-            // this runs on.
-            let rawBytes = header.height * (1 + stride)
-            // The work (rule 5): the joined IDAT data (summed during the walk, before anything
-            // is allocated), the inflated size plus one, the decoded size and one row. Exactly
-            // the budget is accepted.
-            guard walk.idatTotal + (rawBytes + 1) + 4 * header.width * header.height + stride
-                <= workBudget else { throw ClassicPNGError.tooLarge }
-            // Rule 4: colour type 3 needs a PLTE; the walk kept its range, and a missing one is
-            // structural.
-            if header.colourType == 3 {
-                guard walk.paletteLength > 0 else { throw ClassicPNGError.badData }
+            // 5. The sizes, before any allocation: the stride of a row, the filter distance, the
+            // raw inflated size and the decoded size, every product checked (`sizes`), then the
+            // work of the whole decode: the joined IDAT data (summed during the walk, before
+            // anything is allocated), the inflated size plus one, the decoded size and one row,
+            // the sum checked too. Exactly the budget is accepted.
+            let sizes = try Self.sizes(width: header.width, height: header.height,
+                                       channels: header.channels, depth: header.depth)
+            let stride = sizes.stride
+            let rawBytes = sizes.inflated
+            var work = walk.idatTotal
+            for part in [rawBytes, 1, sizes.decoded, stride] {
+                let (sum, overflow) = work.addingReportingOverflow(part)
+                guard !overflow else { throw ClassicPNGError.tooLarge }
+                work = sum
             }
+            guard work <= workBudget else { throw ClassicPNGError.tooLarge }
             // 6. The zlib stream: the IDAT data joined into one array — the only copy of the
             // file's picture data anywhere — inflated into a buffer of `rawBytes + 1`, never
-            // grown, then checked against its Adler-32.
+            // grown, then checked against its Adler-32. A cancellation already asked is met
+            // before each large allocation.
+            if isCancelled() { throw CancellationError() }
             let joined = try joinedIDAT(raw, walk: walk, isCancelled: isCancelled)
+            if isCancelled() { throw CancellationError() }
             var inflated = try inflate(joined, rawBytes: rawBytes, isCancelled: isCancelled)
             // 7. Unfilter in place, row by row, in that buffer.
             try unfilter(&inflated, height: header.height, stride: stride,
-                         filterBytes: filterBytes, isCancelled: isCancelled)
+                         filterBytes: sizes.filterBytes, isCancelled: isCancelled)
             // 8. To straight RGBA 8 bits, top row first, from the unfiltered buffer.
             let pixels = try toRGBA(inflated, file: raw, width: header.width,
                                     height: header.height, stride: stride, header: header,
@@ -260,16 +246,20 @@ private struct ClassicPNGDecoder {
         var offset = 8
         var walked = 0
         while offset < raw.count {
-            // A chunk needs 12 bytes plus its data from its offset: the length, the type, the
-            // data and the CRC. The guard keeps the whole chunk — the CRC included — inside the
-            // file, so no read below can run past the end (a file cut inside the last chunk's
-            // CRC is `truncated`, never a trap).
-            guard raw.count - offset >= 12 else { throw ClassicPNGError.truncated }
-            // The length: four bytes big-endian, at most 0x7FFFFFFF (a larger value would not fit
-            // the file anyway; read as UInt32 so nothing can trap).
+            // The length and the type must be there: a file cut before them is cut short.
+            guard raw.count - offset >= 8 else { throw ClassicPNGError.truncated }
+            // The length: four bytes big-endian, read as UInt32 so nothing can trap.
             let length = UInt32(raw[offset]) << 24 | UInt32(raw[offset + 1]) << 16
                 | UInt32(raw[offset + 2]) << 8 | UInt32(raw[offset + 3])
+            // The type as one UInt32, big-endian: no array or String per chunk.
+            let type = Self.tag(raw, offset + 4)
+            // Rule 3 first for the first chunk, as `info` does: a file whose first chunk is not a
+            // 13-byte IHDR is not a PNG, whatever the rest of its bytes say.
+            if !walk.header.saw, type != Tag.ihdr || length != 13 { throw ClassicPNGError.notAPNG }
+            // At most 0x7FFFFFFF (a larger value would not fit the file anyway).
             guard length <= 0x7FFF_FFFF else { throw ClassicPNGError.badData }
+            // The whole chunk — the CRC included — inside the file, so no read below can run past
+            // the end (a file cut inside the last chunk's CRC is `truncated`, never a trap).
             let remaining = raw.count - offset
             guard Int(length) <= remaining - 12 else { throw ClassicPNGError.truncated }
             let typeStart = offset + 4
@@ -280,13 +270,8 @@ private struct ClassicPNGDecoder {
                     throw ClassicPNGError.badData
                 }
             }
-            let type = String(decoding: [raw[typeStart], raw[typeStart + 1],
-                                         raw[typeStart + 2], raw[typeStart + 3]], as: UTF8.self)
             let dataStart = offset + 8
             let dataEnd = dataStart + Int(length)
-            // Rule 3 before the CRC for the first chunk, as `info` does: a file whose first chunk
-            // is not a 13-byte IHDR is not a PNG, whatever its bytes say.
-            if !walk.header.saw, type != "IHDR" || length != 13 { throw ClassicPNGError.notAPNG }
             // The CRC covers the type and the data — contiguous, the bytes at typeStart through
             // dataEnd — computed over the file in place, the function of `ClassicArchive` shared.
             // The declared value is read as UInt32 so a CRC over 0x7FFFFFFF still compares right.
@@ -295,12 +280,11 @@ private struct ClassicPNGDecoder {
             guard ClassicArchive.crc32(UnsafeRawBufferPointer(rebasing: raw[typeStart ..< dataEnd])) == declared else {
                 throw ClassicPNGError.badChecksum
             }
-            if type == "acTL" { throw ClassicPNGError.unsupported("animated") }
+            if type == Tag.actl { throw ClassicPNGError.unsupported("animated") }
             // Rule 3: the first chunk is a 13-byte IHDR and nothing else; its fields are checked
             // here, in file order, so a file whose first chunk is not IHDR is `notAPNG` before
             // any later rule is met.
             if !walk.header.saw {
-                guard type == "IHDR", length == 13 else { throw ClassicPNGError.notAPNG }
                 let width = Self.chunkLength(raw, dataStart)
                 let height = Self.chunkLength(raw, dataStart + 4)
                 let depth = Int(raw[dataStart + 8])
@@ -311,15 +295,9 @@ private struct ClassicPNGDecoder {
                 try Self.checkHeader(width: width, height: height, depth: depth,
                                      colourType: colourType, compression: compression,
                                      filter: filter, interlace: interlace, limits: limits)
-                let channels: Int
-                switch colourType {
-                case 0, 3: channels = 1
-                case 2: channels = 3
-                case 4: channels = 2
-                default: channels = 4
-                }
                 walk.header = Header(width: width, height: height, depth: depth,
-                                     colourType: colourType, channels: channels, saw: true)
+                                     colourType: colourType, channels: Self.channels(of: colourType),
+                                     saw: true)
             } else {
                 try applyRule(raw, type: type, dataStart: dataStart, length: Int(length),
                               walk: &walk)
@@ -334,15 +312,15 @@ private struct ClassicPNGDecoder {
 
     /// Rule 4 for one chunk after the IHDR, applied during the walk in file order: the order and
     /// the counts, and the PLTE and tRNS ranges. `acTL` was refused in `walk` itself.
-    private func applyRule(_ raw: UnsafeRawBufferPointer, type: String, dataStart: Int,
+    private func applyRule(_ raw: UnsafeRawBufferPointer, type: UInt32, dataStart: Int,
                            length: Int, walk: inout Walk) throws {
         let header = walk.header
         switch type {
-        case "IHDR":
+        case Tag.ihdr:
             // A second IHDR: structural.
             throw ClassicPNGError.badData
 
-        case "PLTE":
+        case Tag.plte:
             // PLTE twice; after the first IDAT; after tRNS; for colour types 0 and 4; of a
             // length not a multiple of 3, with 0 entries, more than 256, or more than 2^depth
             // for colour type 3.
@@ -362,7 +340,7 @@ private struct ClassicPNGDecoder {
             walk.paletteStart = dataStart
             walk.paletteLength = length
 
-        case "tRNS":
+        case Tag.trns:
             // tRNS twice; after the first IDAT; before PLTE for colour type 3; for colour types
             // 4 and 6 never; of a wrong length — type 0: exactly 2 bytes (one 16-bit value at
             // every depth, the PNG spec), type 2: exactly 6 (three 16-bit values), type 3: at
@@ -395,32 +373,101 @@ private struct ClassicPNGDecoder {
             walk.trnsLength = length
             walk.sawTRNS = true
 
-        case "IDAT":
+        case Tag.idat:
             // The IDAT chunks of a picture must be consecutive: an IDAT after a chunk other
             // than IDAT is `badData`.
             if walk.sawIDAT {
                 guard walk.idatRun else { throw ClassicPNGError.badData }
             } else {
+                // Colour type 3 without a PLTE is certain at the first IDAT (a PLTE after it is
+                // refused): the error is met here, in file order.
+                if header.colourType == 3, walk.paletteLength == 0 { throw ClassicPNGError.badData }
                 walk.firstIDAT = dataStart
                 walk.sawIDAT = true
             }
             walk.idatTotal += length
             walk.idatRun = true
 
-        case "IEND":
+        case Tag.iend:
             guard length == 0 else { throw ClassicPNGError.badData }
+            // No IDAT before IEND: met here, before the budget is weighed.
+            guard walk.sawIDAT else { throw ClassicPNGError.badData }
             walk.sawIEND = true
             walk.idatRun = false
 
         default:
-            // An unknown critical chunk: a first letter upper-case.
-            if let first = type.utf8.first, first >= UInt8(ascii: "A"), first <= UInt8(ascii: "Z") {
-                throw ClassicPNGError.unsupported("chunk \(type)")
+            // An unknown critical chunk: a first letter upper-case (bit 5 of an ASCII letter is
+            // clear in upper case; the walk checked the four bytes are letters). Its name is made
+            // into a String here only, for the error.
+            if (type >> 24) & 0x20 == 0 {
+                let name = String(decoding: [UInt8(truncatingIfNeeded: type >> 24),
+                                             UInt8(truncatingIfNeeded: type >> 16),
+                                             UInt8(truncatingIfNeeded: type >> 8),
+                                             UInt8(truncatingIfNeeded: type)], as: UTF8.self)
+                throw ClassicPNGError.unsupported("chunk \(name)")
             }
             // Ancillary: skipped (gAMA, cHRM, sRGB, iCCP and the rest), and it breaks the IDAT
             // sequence (rule 4: IDAT chunks not consecutive).
             walk.idatRun = false
         }
+    }
+
+    /// The chunk types the decoder names, each as its four ASCII bytes big-endian in one UInt32.
+    enum Tag {
+        static let ihdr: UInt32 = 0x4948_4452   // "IHDR"
+        static let plte: UInt32 = 0x504C_5445   // "PLTE"
+        static let trns: UInt32 = 0x7452_4E53   // "tRNS"
+        static let idat: UInt32 = 0x4944_4154   // "IDAT"
+        static let iend: UInt32 = 0x4945_4E44   // "IEND"
+        static let actl: UInt32 = 0x6163_544C   // "acTL"
+    }
+
+    /// The four bytes at `offset` big-endian in one UInt32; the caller has checked the range.
+    static func tag(_ raw: UnsafeRawBufferPointer, _ offset: Int) -> UInt32 {
+        UInt32(raw[offset]) << 24 | UInt32(raw[offset + 1]) << 16
+            | UInt32(raw[offset + 2]) << 8 | UInt32(raw[offset + 3])
+    }
+
+    /// The channels of a colour type `checkHeader` accepted: 1 grey or indexed, 2 grey+alpha,
+    /// 3 RGB, 4 RGBA.
+    static func channels(of colourType: Int) -> Int {
+        switch colourType {
+        case 0, 3: return 1
+        case 2: return 3
+        case 4: return 2
+        default: return 4
+        }
+    }
+
+    /// The sizes of rule 5, shared with `info`.
+    struct Sizes {
+        /// ⌈width × channels × depth / 8⌉: one row without its filter byte.
+        let stride: Int
+        /// max(1, ⌈channels × depth / 8⌉): the filter distance.
+        let filterBytes: Int
+        /// height × (1 + stride).
+        let inflated: Int
+        /// 4 × width × height.
+        let decoded: Int
+    }
+
+    /// Rule 5's sizes with every product checked: one that does not fit an Int is `tooLarge`.
+    /// The standard limits keep them far below that; only larger custom limits could reach it.
+    static func sizes(width: Int, height: Int, channels: Int, depth: Int) throws -> Sizes {
+        func product(_ a: Int, _ b: Int) throws -> Int {
+            let (value, overflow) = a.multipliedReportingOverflow(by: b)
+            guard !overflow else { throw ClassicPNGError.tooLarge }
+            return value
+        }
+        let bits = channels * depth
+        let rowBits = try product(width, bits)
+        // ⌈rowBits / 8⌉ without adding 7 to a value that may be Int.max.
+        let stride = rowBits / 8 + (rowBits % 8 == 0 ? 0 : 1)
+        let (strideAndFilter, overflow) = stride.addingReportingOverflow(1)
+        guard !overflow else { throw ClassicPNGError.tooLarge }
+        return Sizes(stride: stride, filterBytes: max(1, (bits + 7) / 8),
+                     inflated: try product(height, strideAndFilter),
+                     decoded: try product(try product(4, width), height))
     }
 
     /// The checks of rule 3, shared with `info`, which reads the same 13 bytes without walking
@@ -584,9 +631,11 @@ private struct ClassicPNGDecoder {
             }
         }
         // The end checks, in the order of rule 6. The framework takes every input byte when it
-        // meets the end of the deflate data, extra bytes included: bytes between the end of the
-        // deflate data and the trailer cannot be seen here, they shift the trailer instead, so
-        // such a file fails the Adler-32 check below (`badChecksum`).
+        // meets the end of the deflate data, extra bytes included, with or without FINALIZE
+        // (measured), so where the deflate data really ends cannot be known here. Bytes added
+        // after the trailer move it and fail the Adler-32 check (`badChecksum`); bytes slipped
+        // between the end of the deflate data and an intact trailer are tolerated: the output is
+        // still bounded by the buffer and still checked against the trailer.
         guard produced < rawBytes + 1 else { throw ClassicPNGError.badData }
         guard status != COMPRESSION_STATUS_ERROR else { throw ClassicPNGError.badData }
         if status == COMPRESSION_STATUS_END {
@@ -607,11 +656,25 @@ private struct ClassicPNGDecoder {
         let trailer = (UInt32(stream[stream.count - 4]) << 24)
             | (UInt32(stream[stream.count - 3]) << 16)
             | (UInt32(stream[stream.count - 2]) << 8) | UInt32(stream[stream.count - 1])
+        // Blocks of 5 552 bytes, the largest run whose sums cannot overflow a UInt32 before the
+        // modulo (zlib's NMAX); `isCancelled` about every 64 KiB.
         var s1: UInt32 = 1
         var s2: UInt32 = 0
-        for byte in out[0 ..< rawBytes] {
-            s1 = (s1 + UInt32(byte)) % 65_521
-            s2 = (s2 + s1) % 65_521
+        try out.withUnsafeBufferPointer { buffer in
+            var index = 0
+            var blocks = 0
+            while index < rawBytes {
+                let end = min(index + 5_552, rawBytes)
+                while index < end {
+                    s1 &+= UInt32(buffer[index])
+                    s2 &+= s1
+                    index += 1
+                }
+                s1 %= 65_521
+                s2 %= 65_521
+                blocks += 1
+                if blocks % 12 == 0, isCancelled() { throw CancellationError() }
+            }
         }
         guard (s2 << 16) | s1 == trailer else { throw ClassicPNGError.badChecksum }
         // The spare byte goes: the buffer returned holds exactly the picture's rows.

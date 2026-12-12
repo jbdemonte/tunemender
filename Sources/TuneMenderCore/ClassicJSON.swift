@@ -39,14 +39,17 @@ public indirect enum ClassicJSONValue: Sendable {
 public enum ClassicJSON {
     /// Parses `data` as one JSON value. `maxBytes` bounds the document (over it is `tooLarge`);
     /// `maxDepth` bounds container nesting — a scalar at the root is depth 0, the root object or
-    /// array depth 1, each nested container one more, and more than `maxDepth` is `tooDeep`.
+    /// array depth 1, each nested container one more, and more than `maxDepth` is `tooDeep`. A
+    /// `maxDepth` over 256 counts as 256: the parser is recursive and the stack stays safe.
     /// Anything else in the grammar or the UTF-8 is `malformed`.
     public static func parse(_ data: Data, maxBytes: Int = 256 * 1024, maxDepth: Int = 32) throws -> ClassicJSONValue {
         guard data.count <= maxBytes else { throw ClassicJSONError.tooLarge }
         // The copy is bounded by `maxBytes` and keeps indexing simple and slice-safe, the way
         // the BMP and PNG readers copy.
         var parser = ClassicJSONParser(bytes: [UInt8](data))
-        return try parser.parse(maxDepth: maxDepth)
+        // The parser is recursive: whatever the caller asks, nesting stays within 256 so the stack
+        // cannot run out (the manifest asks 32).
+        return try parser.parse(maxDepth: min(maxDepth, 256))
     }
 }
 

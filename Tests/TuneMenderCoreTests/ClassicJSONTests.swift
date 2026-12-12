@@ -258,6 +258,19 @@ final class ClassicJSONTests: XCTestCase {
         expect(Data([0xEF, 0xBB, 0xBF, 0x22, 0xFF, 0x22]), .malformed)
     }
 
+    func testDepthAskedOverTheCeilingIsCapped() throws {
+        // The parser is recursive: whatever depth is asked, more than 256 nested containers is
+        // too deep, and 256 is still read.
+        let deep = Data(String(repeating: "[", count: 300).utf8) + Data("0".utf8)
+            + Data(String(repeating: "]", count: 300).utf8)
+        XCTAssertThrowsError(try ClassicJSON.parse(deep, maxDepth: 100_000)) { thrown in
+            XCTAssertEqual(thrown as? ClassicJSONError, .tooDeep)
+        }
+        let ceiling = Data(String(repeating: "[", count: 256).utf8) + Data("0".utf8)
+            + Data(String(repeating: "]", count: 256).utf8)
+        XCTAssertNoThrow(try ClassicJSON.parse(ceiling, maxDepth: 100_000))
+    }
+
     func testBOMIsSkipped() throws {
         let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
         XCTAssertEqual(try ClassicJSON.parse(Data(bom + Array("{\"a\": 1}".utf8))),

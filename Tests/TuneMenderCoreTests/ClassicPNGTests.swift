@@ -684,6 +684,56 @@ final class ClassicPNGTests: XCTestCase {
         XCTAssertEqual(row(bitmap, 2), [200, 200, 200, 255, 250, 250, 250, 255, 200, 200, 200, 255])
     }
 
+    func testFilterSubAndPaethOverThreeBytes() throws {
+        // RGB 8 bits: the filter distance is 3 bytes. Sub, 2 x 1: stored 10, 20, 30 then 5, 6, 7;
+        // the second pixel adds the first: 15, 26, 37 (a distance of 1 would give 65, 71, 78).
+        var sub = PNGBuilder()
+        sub.width = 2
+        sub.height = 1
+        sub.colourType = 2
+        sub.rows = [[0x01, 10, 20, 30, 5, 6, 7]]
+        XCTAssertEqual(row(try decode(sub.build()), 0), [10, 20, 30, 255, 15, 26, 37, 255])
+        // Paeth, 2 x 2: row 0 (None) is the pixel 50, 60, 70 twice. Row 1 stores 10, 20, 30 then
+        // 1, 2, 3. First pixel: left and above-left 0, the predictor is the byte above: 60, 80,
+        // 100. Second pixel: above equals above-left, so p = left and the predictor is the left
+        // byte: 1 + 60, 2 + 80, 3 + 100 (a distance of 1 would give 110 for the third byte).
+        var paeth = PNGBuilder()
+        paeth.width = 2
+        paeth.height = 2
+        paeth.colourType = 2
+        paeth.rows = [[0x00, 50, 60, 70, 50, 60, 70], [0x04, 10, 20, 30, 1, 2, 3]]
+        let bitmap = try decode(paeth.build())
+        XCTAssertEqual(row(bitmap, 0), [50, 60, 70, 255, 50, 60, 70, 255])
+        XCTAssertEqual(row(bitmap, 1), [60, 80, 100, 255, 61, 82, 103, 255])
+    }
+
+    func testFilterSubAndPaethOverEightBytes() throws {
+        // RGBA 16 bits: the filter distance is 8 bytes, and the output keeps each high byte.
+        // Sub, 2 x 1: the second pixel's bytes add the first's: 0x11, 0x22, 0x33, 0x44.
+        var sub = PNGBuilder()
+        sub.width = 2
+        sub.height = 1
+        sub.colourType = 6
+        sub.depth = 16
+        sub.rows = [[0x01, 0x10, 0, 0x20, 0, 0x30, 0, 0x40, 0, 0x01, 0, 0x02, 0, 0x03, 0, 0x04, 0]]
+        XCTAssertEqual(row(try decode(sub.build()), 0),
+                       [0x10, 0x20, 0x30, 0x40, 0x11, 0x22, 0x33, 0x44])
+        // Paeth, 2 x 2: row 0 is the same pixel twice; row 1's first pixel adds the bytes above
+        // (0x15, 0x26, 0x37, 0x48), its second the bytes to the left, 8 bytes back, since above
+        // equals above-left there (0x16, 0x27, 0x38, 0x49; a distance of 1 gives 0x11 first).
+        var paeth = PNGBuilder()
+        paeth.width = 2
+        paeth.height = 2
+        paeth.colourType = 6
+        paeth.depth = 16
+        let pixel: [UInt8] = [0x10, 0, 0x20, 0, 0x30, 0, 0x40, 0]
+        paeth.rows = [[0x00] + pixel + pixel,
+                      [0x04, 0x05, 0, 0x06, 0, 0x07, 0, 0x08, 0, 0x01, 0, 0x01, 0, 0x01, 0, 0x01, 0]]
+        let bitmap = try decode(paeth.build())
+        XCTAssertEqual(row(bitmap, 0), [0x10, 0x20, 0x30, 0x40, 0x10, 0x20, 0x30, 0x40])
+        XCTAssertEqual(row(bitmap, 1), [0x15, 0x26, 0x37, 0x48, 0x16, 0x27, 0x38, 0x49])
+    }
+
     func testFilterByteAboveFourIsRefused() {
         var builder = PNGBuilder()
         builder.width = 2
@@ -865,6 +915,62 @@ final class ClassicPNGTests: XCTestCase {
         XCTAssertEqual(file.count, 8 + 25 + 12 + 17 + 12)
     }
 
+    func testFinalEmptyBlockAfterEveryUsefulByte() throws {
+        // A stored block that is not final holds every byte of the picture; an empty final block
+        // follows. The decoder must go on past the last useful byte to meet the end.
+        let raw: [UInt8] = [0x00, 0x01, 0x02, 0x00, 0x03, 0x04]
+        var stream: [UInt8] = [0x78, 0x9C, 0x00, 0x06, 0x00, 0xF9, 0xFF]
+        stream += raw
+        stream += [0x01, 0x00, 0x00, 0xFF, 0xFF]
+        let adler = PNGBuilderAdler.adler32(raw)
+        stream += [UInt8(truncatingIfNeeded: adler >> 24), UInt8(truncatingIfNeeded: adler >> 16),
+                   UInt8(truncatingIfNeeded: adler >> 8), UInt8(truncatingIfNeeded: adler)]
+        var file: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        file += chunkBytes("IHDR", headerBytes(width: 2, height: 2, depth: 8, colourType: 0))
+        file += chunkBytes("IDAT", stream)
+        file += chunkBytes("IEND", [])
+        let bitmap = try decode(Data(file))
+        XCTAssertEqual(row(bitmap, 0), [1, 1, 1, 255, 2, 2, 2, 255])
+        XCTAssertEqual(row(bitmap, 1), [3, 3, 3, 255, 4, 4, 4, 255])
+    }
+
+    /// 255 x 256 grey 8 bits: 256 rows of 1 + 255 bytes, exactly 65 536 inflated bytes — one
+    /// whole 64 KiB output slice, then a call for the spare byte. Pixel (x, y) is (x + y) mod 256.
+    private func sliceBoundaryPicture() -> Data {
+        var builder = PNGBuilder()
+        builder.width = 255
+        builder.height = 256
+        builder.depth = 8
+        builder.colourType = 0
+        builder.rows = (0 ..< 256).map { y in [0x00] + (0 ..< 255).map { x in UInt8(truncatingIfNeeded: x + y) } }
+        return builder.build()
+    }
+
+    func testExactlyOneOutputSliceDecodes() throws {
+        let bitmap = try decode(sliceBoundaryPicture())
+        XCTAssertEqual(bitmap.width, 255)
+        XCTAssertEqual(bitmap.height, 256)
+        XCTAssertEqual(Array(row(bitmap, 0).prefix(8)), [0, 0, 0, 255, 1, 1, 1, 255])
+        XCTAssertEqual(Array(row(bitmap, 255).suffix(4)), [253, 253, 253, 255])
+        XCTAssertEqual(Array(row(bitmap, 1).suffix(4)), [255, 255, 255, 255])
+    }
+
+    func testCancellationAtEveryCheckStopsTheDecode() {
+        // Count the checks of a decode that is never cancelled, then cancel at each of them in
+        // turn — between the inflate's calls among them: every one stops the decode with a
+        // CancellationError, nothing else.
+        let file = sliceBoundaryPicture()
+        var checks = 0
+        XCTAssertNoThrow(try decode(file, isCancelled: { checks += 1; return false }))
+        XCTAssertGreaterThanOrEqual(checks, 4)
+        for stop in 1 ... checks {
+            var calls = 0
+            XCTAssertThrowsError(try decode(file, isCancelled: { calls += 1; return calls >= stop })) { thrown in
+                XCTAssertTrue(thrown is CancellationError, "cancelled at check \(stop): \(thrown)")
+            }
+        }
+    }
+
     func testBytesAfterIendAreIgnored() throws {
         var builder = PNGBuilder()
         builder.width = 1
@@ -939,13 +1045,40 @@ final class ClassicPNGTests: XCTestCase {
         tooWide.height = 1
         tooWide.rows = [[0x00]]
         expect(tooWide.build(), .badSize)
-        var tooManyPixels = PNGBuilder()
-        tooManyPixels.width = 4096
-        tooManyPixels.height = 4097
-        tooManyPixels.rows = []
+        // The pixel limit alone: 33 x 32 = 1 056 is within the side limit and over a pixel limit
+        // of 1 024, while 32 x 32 = 1 024 is exactly the limit and decodes.
         var limits = ClassicBitmapLimits()
         limits.pixels = 1024
+        var tooManyPixels = PNGBuilder()
+        tooManyPixels.width = 33
+        tooManyPixels.height = 32
+        tooManyPixels.rows = [[UInt8]](repeating: [0x00] + [UInt8](repeating: 0, count: 99), count: 32)
         expect(tooManyPixels.build(), limits: limits, .badSize)
+        var exactly = PNGBuilder()
+        exactly.width = 32
+        exactly.height = 32
+        exactly.rows = [[UInt8]](repeating: [0x00] + [UInt8](repeating: 0, count: 96), count: 32)
+        XCTAssertNoThrow(try decode(exactly.build(), limits: limits))
+    }
+
+    func testSizesThatDoNotFitAnIntAreTooLarge() {
+        // Custom limits far over the standard ones: 2^30 x 2^30 RGBA 16 bits has 2^60 pixels,
+        // within these limits, but its inflated size, 2^30 x (1 + 2^33), does not fit an Int.
+        // info and decode both refuse it as too large instead of trapping.
+        var limits = ClassicBitmapLimits()
+        limits.side = Int.max
+        limits.pixels = Int.max
+        var builder = PNGBuilder()
+        builder.width = 1 << 30
+        builder.height = 1 << 30
+        builder.colourType = 6
+        builder.depth = 16
+        builder.rows = []
+        let file = builder.build()
+        XCTAssertThrowsError(try ClassicPNG.info(file, limits: limits)) { thrown in
+            XCTAssertEqual(thrown as? ClassicPNGError, .tooLarge)
+        }
+        expect(file, limits: limits, .tooLarge)
     }
 
     func testBadCompressionAndFilterMethods() {
@@ -1027,22 +1160,39 @@ final class ClassicPNGTests: XCTestCase {
     func testChunkLengthOverTheMaximum() {
         var builder = PNGBuilder()
         builder.rows = [[0x00, 0x00]]
-        var file = [UInt8](builder.build())
-        // The IHDR length becomes 0x8000_0000.
-        file[8] = 0x80
-        file[9] = 0x00
-        file[10] = 0x00
-        file[11] = 0x00
-        expect(Data(file), .badData)
+        let file = [UInt8](builder.build())
+        // The IDAT length (at 33, after the signature and the IHDR) becomes 0x8000_0000.
+        var idat = file
+        idat[33] = 0x80
+        idat[34] = 0x00
+        idat[35] = 0x00
+        idat[36] = 0x00
+        expect(Data(idat), .badData)
+        // The same on the first chunk: it is not a 13-byte IHDR, so the file is not a PNG, for
+        // decode and info alike.
+        var ihdr = file
+        ihdr[8] = 0x80
+        ihdr[9] = 0x00
+        ihdr[10] = 0x00
+        ihdr[11] = 0x00
+        expect(Data(ihdr), .notAPNG)
+        XCTAssertThrowsError(try ClassicPNG.info(Data(ihdr))) { thrown in
+            XCTAssertEqual(thrown as? ClassicPNGError, .notAPNG)
+        }
     }
 
     func testChunkTypeMustBeLetters() {
         var builder = PNGBuilder()
         builder.rows = [[0x00, 0x00]]
-        var file = [UInt8](builder.build())
-        // The IHDR type becomes "IHD1": a digit is not a letter.
-        file[15] = UInt8(ascii: "1")
-        expect(Data(file), .badData)
+        let file = [UInt8](builder.build())
+        // The IDAT type (at 37) becomes "IDA1": a digit is not a letter.
+        var idat = file
+        idat[40] = UInt8(ascii: "1")
+        expect(Data(idat), .badData)
+        // "IHD1" as the first chunk is not an IHDR: not a PNG.
+        var ihdr = file
+        ihdr[15] = UInt8(ascii: "1")
+        expect(Data(ihdr), .notAPNG)
     }
 
     func testChunkPastTheEndOfTheFile() {
@@ -1178,6 +1328,25 @@ final class ClassicPNGTests: XCTestCase {
         expect(Data(repairingIDATCRC(of: Data(grown), dataLength: 14)), .badChecksum)
     }
 
+    func testBytesBetweenTheDeflateEndAndAnIntactTrailerAreTolerated() {
+        // The framework takes every byte after the end of the deflate data, so where that data
+        // ends cannot be known: one byte slipped in before an intact trailer leaves the output
+        // and its Adler-32 unchanged, and the file decodes (the tolerance is stated in the spec).
+        // The stream is 2 + 5 + 2 + 4 = 13 bytes; the deflate data ends at stream offset 9, file
+        // offset 41 + 9.
+        var builder = PNGBuilder()
+        builder.width = 1
+        builder.height = 1
+        builder.depth = 8
+        builder.colourType = 0
+        builder.rows = [[0x00, 0x2A]]
+        var grown = [UInt8](builder.build())
+        grown.insert(0x00, at: 41 + 9)
+        let repaired = repairingIDATCRC(of: Data(grown), dataLength: 14)
+        XCTAssertNotEqual(repaired, Data(grown))
+        XCTAssertEqual(row(try decode(repaired), 0), [42, 42, 42, 255])
+    }
+
     func testIendMissingOrNotEmpty() {
         var builder = PNGBuilder()
         builder.rows = [[0x00, 0x00]]
@@ -1263,6 +1432,24 @@ final class ClassicPNGTests: XCTestCase {
         missing.depth = 8
         missing.rows = [[0x00, 0x00]]
         expect(missing.build(), .badData)
+        // The missing PLTE is certain at the first IDAT: it wins over a bad CRC further on, and
+        // over a budget of 0.
+        missing.breakCRCOf = "IEND"
+        expect(missing.build(), .badData)
+        expect(missing.build(), workBudget: 0, .badData)
+    }
+
+    func testPlteAfterTrnsIsRefused() {
+        // Colour type 2 allows a suggested palette and a 6-byte tRNS: in that order the file
+        // decodes, the other way round the PLTE comes after tRNS and is refused.
+        var rightOrder = PNGBuilder()
+        rightOrder.colourType = 2
+        rightOrder.rows = [[0x00, 0x01, 0x02, 0x03]]
+        rightOrder.extras = [("PLTE", [0x00, 0x00, 0x00]), ("tRNS", [0x00, 0x09, 0x00, 0x09, 0x00, 0x09])]
+        XCTAssertNoThrow(try decode(rightOrder.build()))
+        var wrongOrder = rightOrder
+        wrongOrder.extras = [("tRNS", [0x00, 0x09, 0x00, 0x09, 0x00, 0x09]), ("PLTE", [0x00, 0x00, 0x00])]
+        expect(wrongOrder.build(), .badData)
     }
 
     func testPlteAfterIdatIsRefused() {
@@ -1395,11 +1582,13 @@ final class ClassicPNGTests: XCTestCase {
     }
 
     func testIdatMissingOrSplit() {
-        // No IDAT at all.
+        // No IDAT at all: met at IEND, before the budget is weighed, so even a budget of 0
+        // answers the structural error.
         var file: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         file += chunkBytes("IHDR", headerBytes(width: 1, height: 1, depth: 8, colourType: 0))
         file += chunkBytes("IEND", [])
         expect(Data(file), .badData)
+        expect(Data(file), workBudget: 0, .badData)
         // Two IDATs with a chunk between them.
         var builder = PNGBuilder()
         builder.width = 1
@@ -1467,11 +1656,14 @@ final class ClassicPNGTests: XCTestCase {
         builder.height = 2
         builder.depth = 8
         builder.colourType = 6
+        // Two rows of a filter byte and 5 x 4 = 20 bytes.
         builder.rows = [
-            [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A],
-            [0x00, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14],
+            [0x00] + (1 ... 20).map { UInt8($0) },
+            [0x00] + (21 ... 40).map { UInt8($0) },
         ]
         var file = [UInt8](builder.build())
+        // The intact file decodes: its first pixel is 1, 2, 3, 4.
+        XCTAssertEqual(Array(try decode(Data(file)).pixels.prefix(4)), [1, 2, 3, 4])
         // Break the IDAT data: the header still answers. A byte of the stored block changes,
         // the chunk's CRC is recomputed so the walk passes, and the stream then completes with
         // its Adler-32 no longer matching the trailer: the inflate refuses it with the
@@ -1479,7 +1671,11 @@ final class ClassicPNGTests: XCTestCase {
         // offset 41 (signature and IHDR).
         file[48] ^= 0xFF
         // The stream is 2 + 5 + 42 + 4 = 53 bytes and stays so.
-        let broken = Data(repairingIDATCRC(of: Data(file), dataLength: 53))
+        let flipped = Data(file)
+        let broken = Data(repairingIDATCRC(of: flipped, dataLength: 53))
+        // The CRC was really recomputed (the helper returns the file unchanged when the length
+        // it is given does not fit).
+        XCTAssertNotEqual(broken, flipped)
         let info = try ClassicPNG.info(broken)
         XCTAssertEqual(info.width, 5)
         XCTAssertEqual(info.height, 2)
@@ -1510,6 +1706,30 @@ final class ClassicPNGTests: XCTestCase {
         XCTAssertThrowsError(try ClassicPNG.info(Data())) { thrown in
             XCTAssertEqual(thrown as? ClassicPNGError, .notAPNG)
         }
+    }
+
+    func testEveryPrefixOfTheHeadIsRefusedWithoutReadingPastIt() {
+        // Each prefix of 0 to 32 bytes of a valid file, given to info and to decode as its own
+        // Data (so a read past it would leave the buffer): under 8 bytes there is no signature,
+        // from 8 on the file is cut short. Both functions say the same.
+        var builder = PNGBuilder()
+        builder.rows = [[0x00, 0x01, 0x02, 0x03]]
+        let file = [UInt8](builder.build())
+        for count in 0 ... 32 {
+            let prefix = Data(file.prefix(count))
+            let expected: ClassicPNGError = count < 8 ? .notAPNG : .truncated
+            XCTAssertThrowsError(try ClassicPNG.info(prefix), "info of \(count) bytes") { thrown in
+                XCTAssertEqual(thrown as? ClassicPNGError, expected, "info of \(count) bytes")
+            }
+            expect(prefix, expected)
+        }
+        // 16 bytes whose first chunk is not a 13-byte IHDR: not a PNG, for both.
+        var other = [UInt8](file.prefix(16))
+        other[12] = UInt8(ascii: "P")
+        XCTAssertThrowsError(try ClassicPNG.info(Data(other))) { thrown in
+            XCTAssertEqual(thrown as? ClassicPNGError, .notAPNG)
+        }
+        expect(Data(other), .notAPNG)
     }
 
     // MARK: Slices and cancellation
