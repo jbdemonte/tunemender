@@ -1845,6 +1845,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab przechodzi między przyciskami i suwakami okna Classic, które ma klawiaturę; spacja naciska, strzałki przesuwają suwak.",
   "Titles in the system font": "Tytuły w czcionce systemowej",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Tytuł głównego okna jest pisany czcionką Maca zamiast czcionką skina. Tytuły, których czcionka skina nie potrafi zapisać, są tak pisane zawsze.",
-  "Put the detached player back in place": "Przywróć odpięty odtwarzacz na miejsce"
+  "Put the detached player back in place": "Przywróć odpięty odtwarzacz na miejsce",
+  "Pictures the skin lacks are taken from the built-in skin.": "Obrazy, których brakuje skinowi, są brane z wbudowanego skina.",
+  "TuneMender Classic (built in)": "TuneMender Classic (wbudowany)",
+  "Use this skin": "Użyj tego skina",
+  "Not now": "Nie teraz",
+  "Save as JSON…": "Zapisz jako JSON…",
+  "Save the author kit…": "Zapisz zestaw autora…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Szablony każdego obrazu skina Classic wraz z ich współrzędnymi oraz wbudowany skin jako .wsz na początek.",
+  "Copy the report": "Kopiuj raport",
+  "The report could not be written: %@": "Nie udało się zapisać raportu: %@",
+  "The author kit could not be written: %@": "Nie udało się zapisać zestawu dla autorów: %@"
  }
 }

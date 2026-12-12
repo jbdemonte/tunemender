@@ -287,6 +287,15 @@ enum SceneCycle: String, CaseIterable {
     }
 }
 
+/// A Classic skin just imported from the Finder, waiting for the settings to offer it: the
+/// identifier it was kept under in the store, the name the list shows, and the report of the
+/// import. The settings show its report with "Use this skin" and "Not now", then clear it.
+struct ClassicSkinOffer: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let report: ClassicSkinReport
+}
+
 /// The visualisations: the scenes found, the one shown, and what the music looks like at this instant.
 /// Nothing here is published sixty times a second: views of the scenes draw on their own clock.
 @MainActor
@@ -431,6 +440,9 @@ final class Visual: ObservableObject {
     }
     /// Why the chosen skin could not be read, in words; nil when there is nothing to say.
     @Published private(set) var classicProblem: String?
+    /// A skin imported from the Finder, waiting for the settings to offer it: its report is shown
+    /// with "Use this skin" and "Not now", and this goes back to nil when the sheet is answered.
+    @Published var classicImported: ClassicSkinOffer?
     /// What the column of the queue takes of the right of the window, so that nothing is laid over it.
     @Published var queueWidth: CGFloat = 0
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
@@ -461,6 +473,10 @@ final class Visual: ObservableObject {
 
     // MARK: The Classic skin
 
+    /// The identifier of the built-in skin: the one the app draws itself, never a file of the
+    /// store. Chosen like an imported skin, and never removed.
+    static let builtInClassicID = "builtin"
+
     /// The Classic skins imported, in the support folder; the same folder on every launch.
     var classicStore: ClassicSkinStore {
         ClassicSkinStore(folder: LibraryIndex.supportDirectory.appendingPathComponent("ClassicSkins", isDirectory: true))
@@ -471,6 +487,8 @@ final class Visual: ObservableObject {
 
     /// Reads the chosen skin away from the main actor, then gives the reader its picture. A late
     /// answer for an older choice is dropped; a skin that cannot be read leaves the native reader.
+    /// The built-in skin is read from the code; any other is read from the store, and its missing
+    /// pictures are taken from the built-in skin before the reader sees it.
     func loadClassicSkin() {
         classicLoad += 1
         let ticket = classicLoad
@@ -483,7 +501,12 @@ final class Visual: ObservableObject {
         let id = classicSkin
         Task { @MainActor [weak self] in
             let read = await Task.detached(priority: .userInitiated) { () -> Result<ClassicSkin, Error> in
-                Result { try store.load(id) }
+                do {
+                    if id == Visual.builtInClassicID { return .success(ClassicSkin.builtIn) }
+                    return .success(try store.load(id).withStandIns())
+                } catch {
+                    return .failure(error)
+                }
             }.value
             guard let self, ticket == self.classicLoad else { return }
             switch read {
@@ -495,6 +518,44 @@ final class Visual: ObservableObject {
                 self.classicProblem = L("This skin could not be read: %@", "\(error)")
             }
         }
+    }
+
+    /// Imports a `.wsz` the Finder handed over, away from the main actor: on success the skin is
+    /// offered in the settings, on the page of the visualisations, with its report; on failure the
+    /// settings say why. The skin in use never changes here: the offer is what chooses it.
+    func importClassicSkin(from url: URL) {
+        let store = classicStore
+        Task { @MainActor [weak self] in
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<ClassicSkinOffer, Error> in
+                do {
+                    let imported = try store.importSkin(from: url)
+                    return .success(ClassicSkinOffer(id: imported.item.id, name: imported.item.name,
+                                                     report: imported.report))
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+            guard let self else { return }
+            switch outcome {
+            case .success(let offer):
+                self.classicImported = offer
+            case .failure(let error):
+                self.classicProblem = classicSkinImportMessage(error)
+            }
+            self.openClassicSettings()
+        }
+    }
+
+    /// The settings window, on the page of the visualisations, the way the Classic player's menu
+    /// opens them: macOS 14 ignores `showSettingsWindow:` sent by an app, so the Settings item of
+    /// the application menu (⌘,) is pressed instead.
+    private func openClassicSettings() {
+        UserDefaults.standard.set(SettingsPane.visual.rawValue, forKey: SettingsPane.key)
+        NSApp.activate(ignoringOtherApps: true)
+        guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
+              let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command })
+        else { return }
+        appMenu.performActionForItem(at: index)
     }
 
     weak var player: Player?

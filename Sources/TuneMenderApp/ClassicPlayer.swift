@@ -945,7 +945,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         panel.isReleasedWhenClosed = false
         panel.level = window?.level ?? .normal
         let close: () -> Void = { [weak panel] in panel?.close() }
-        panel.contentView = NSHostingView(rootView: ClassicSkinReportSheet(name: skinName, report: skin.report, close: close))
+        // The identifier the JSON report carries: the skin in use, unless it is the built-in one,
+        // which the store knows nothing about, or the native player, which has none at all.
+        let skinID = (visual.classicSkin.isEmpty || visual.classicSkin == Visual.builtInClassicID) ? nil : visual.classicSkin
+        panel.contentView = NSHostingView(rootView: ClassicSkinReportSheet(name: skinName, report: skin.report,
+                                                                          skinID: skinID, close: close))
         panel.center()
         reportPanel?.close()
         panel.makeKeyAndOrderFront(nil)
@@ -1083,16 +1087,29 @@ final class ClassicAccessibilityItem: NSAccessibilityElement {
 // MARK: - The report
 
 /// What a skin holds, in words and one line per file, shown in Settings and from the window's own
-/// menu. Copy puts the same text on the pasteboard: no path and no music is in it.
+/// menu. Copy puts the same text on the pasteboard and Save as JSON writes the report of the
+/// catalogue: no path and no music is in either. Set after an import, `onUse` turns the sheet into
+/// the choice — "Use this skin" and "Not now" — instead of the three buttons below.
 struct ClassicSkinReportSheet: View {
     let name: String
     let report: ClassicSkinReport
+    /// The identifier of the skin in the store, when it has one: the JSON report carries it.
+    /// The built-in skin has none.
+    var skinID: String? = nil
+    /// The "Use this skin" button of the choice after an import, when the sheet offers the skin.
+    var onUse: (() -> Void)? = nil
     var close: () -> Void = {}
+    /// Why the last "Save as JSON…" failed, in red under the report.
+    @State private var writeProblem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(name).font(.headline).lineLimit(1)
             Text(Self.statusText(report.status)).font(.callout).foregroundStyle(.secondary)
+            if report.status != .compatible {
+                Text(L("Pictures the skin lacks are taken from the built-in skin."))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(report.lines.enumerated()), id: \.offset) { _, line in
@@ -1105,10 +1122,24 @@ struct ClassicSkinReportSheet: View {
                 .padding(8)
             }
             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            if let writeProblem {
+                Text(writeProblem)
+                    .font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
             HStack {
                 Spacer()
-                Button(L("Copy")) { copy() }
-                Button(L("Close")) { close() }
+                if let onUse {
+                    Button(L("Use this skin")) { onUse() }
+                        .keyboardShortcut(.defaultAction)
+                    Button(L("Not now")) { close() }
+                        .keyboardShortcut(.cancelAction)
+                } else {
+                    Button(L("Copy the report")) { copy() }
+                    Button(L("Save as JSON…")) { saveJSON() }
+                    Button(L("Close")) { close() }
+                }
             }
         }
         .padding(20)
@@ -1120,6 +1151,24 @@ struct ClassicSkinReportSheet: View {
         let pasteboard = NSPasteboard.general
         _ = pasteboard.clearContents()
         _ = pasteboard.setString(Self.text(for: report), forType: .string)
+    }
+
+    /// The report as the catalogue writes it, into a file the reader chooses; a write that fails
+    /// says why, in the sheet, in red.
+    private func saveJSON() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(name) \u{2013} report.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let data = report.json(id: skinID)
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try data.write(to: url, options: .atomic)
+                DispatchQueue.main.async { writeProblem = nil }
+            } catch {
+                let text = L("The report could not be written: %@", error.localizedDescription)
+                DispatchQueue.main.async { writeProblem = text }
+            }
+        }
     }
 
     /// The overall verdict in the words of the catalogue.

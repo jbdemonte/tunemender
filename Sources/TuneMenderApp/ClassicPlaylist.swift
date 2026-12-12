@@ -685,8 +685,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             let ink = color(occurrence == current ? style.current : style.normal)
             let y = rowRect.minY + max(0, (rowHeight - height) / 2)
 
-            // The duration is read first: the text never draws over it.
-            let duration = Player.clock(max(0, Double(track.lengthMilliseconds) / 1000))
+            // The duration is read first: the text never draws over it. A length not known yet
+            // shows nothing rather than a false 0:00.
+            let duration = track.lengthMilliseconds > 0
+                ? Player.clock(Double(track.lengthMilliseconds) / 1000) : ""
             let durationAttributes = attributes(font: rowFont, color: ink, truncating: false)
             let durationSize = (duration as NSString).size(withAttributes: durationAttributes)
             let durationRect = NSRect(x: rowRect.maxX - inset - durationSize.width, y: y,

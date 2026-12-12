@@ -1814,6 +1814,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab trece de la un buton sau cursor la altul într-o fereastră Classic care are tastatura; Spațiu apasă, săgețile mută un cursor.",
   "Titles in the system font": "Titluri în fontul sistemului",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Titlul ferestrei principale este scris cu fontul Mac-ului în loc de cel al skin-ului. Titlurile pe care fontul skin-ului nu le poate scrie sunt scrise întotdeauna așa.",
-  "Put the detached player back in place": "Pune la loc playerul detașat"
+  "Put the detached player back in place": "Pune la loc playerul detașat",
+  "Pictures the skin lacks are taken from the built-in skin.": "Imaginile care lipsesc skin-ului sunt luate din skin-ul integrat.",
+  "TuneMender Classic (built in)": "TuneMender Classic (integrat)",
+  "Use this skin": "Folosește acest skin",
+  "Not now": "Nu acum",
+  "Save as JSON…": "Salvează ca JSON…",
+  "Save the author kit…": "Salvează kitul de autor…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Șabloane pentru fiecare imagine a unui skin Classic, cu coordonatele lor, și skin-ul integrat ca .wsz de la care să pornești.",
+  "Copy the report": "Copiază raportul",
+  "The report could not be written: %@": "Raportul nu a putut fi salvat: %@",
+  "The author kit could not be written: %@": "Kitul de autor nu a putut fi salvat: %@"
  }
 }

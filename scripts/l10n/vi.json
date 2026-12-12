@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab chuyển giữa các nút và thanh trượt của cửa sổ Classic đang giữ bàn phím; Dấu cách để nhấn, các phím mũi tên di chuyển thanh trượt.",
   "Titles in the system font": "Tiêu đề bằng phông chữ hệ thống",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Tiêu đề của cửa sổ chính được viết bằng phông chữ của máy Mac thay vì phông chữ của giao diện bàn. Những tiêu đề mà phông chữ của giao diện bàn không viết được luôn được viết như vậy.",
-  "Put the detached player back in place": "Đặt lại trình phát đã tách về đúng chỗ"
+  "Put the detached player back in place": "Đặt lại trình phát đã tách về đúng chỗ",
+  "Pictures the skin lacks are taken from the built-in skin.": "Những hình ảnh giao diện bàn còn thiếu được lấy từ giao diện bàn tích hợp.",
+  "TuneMender Classic (built in)": "TuneMender Classic (tích hợp)",
+  "Use this skin": "Dùng giao diện bàn này",
+  "Not now": "Không phải bây giờ",
+  "Save as JSON…": "Lưu dưới dạng JSON…",
+  "Save the author kit…": "Lưu bộ công cụ tác giả…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Mẫu cho mọi hình ảnh của một giao diện bàn Classic cùng tọa độ của chúng, và giao diện bàn tích hợp dạng .wsz để bắt đầu.",
+  "Copy the report": "Sao chép báo cáo",
+  "The report could not be written: %@": "Không thể ghi báo cáo: %@",
+  "The author kit could not be written: %@": "Không thể ghi bộ công cụ tác giả: %@"
  }
 }

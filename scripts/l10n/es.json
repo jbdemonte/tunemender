@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab pasa de un botón o control deslizante al otro en una ventana Classic que tiene el teclado; Espacio pulsa y las flechas mueven un control deslizante.",
   "Titles in the system font": "Títulos con la tipografía del sistema",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "El título de la ventana principal se escribe con la tipografía del Mac en lugar de la de la skin. Los títulos que la tipografía de la skin no puede escribir siempre se escriben así.",
-  "Put the detached player back in place": "Volver a colocar el reproductor separado"
+  "Put the detached player back in place": "Volver a colocar el reproductor separado",
+  "Pictures the skin lacks are taken from the built-in skin.": "Las imágenes que le faltan a la skin se toman de la skin integrada.",
+  "TuneMender Classic (built in)": "TuneMender Classic (integrada)",
+  "Use this skin": "Usar esta skin",
+  "Not now": "Ahora no",
+  "Save as JSON…": "Guardar como JSON…",
+  "Save the author kit…": "Guardar el kit de autor…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Plantillas de cada imagen de una skin Classic con sus coordenadas, y la skin integrada como .wsz para empezar.",
+  "Copy the report": "Copiar el informe",
+  "The report could not be written: %@": "No se pudo guardar el informe: %@",
+  "The author kit could not be written: %@": "No se pudo guardar el kit de autor: %@"
  }
 }

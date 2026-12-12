@@ -651,11 +651,16 @@ struct SoundSettings: View {
 
 // MARK: - Classic skins
 
-/// A skin imported and read: what the report sheet shows.
+/// A skin imported and read: what the report sheet shows. `skinID` is the identifier the JSON
+/// report carries — nil for the built-in skin, which the store knows nothing about; `offered`
+/// says the sheet also offers the skin, as it does after an import: "Use this skin" chooses it,
+/// "Not now" only closes.
 private struct ClassicSkinReported: Identifiable {
     let id = UUID()
     let name: String
     let report: ClassicSkinReport
+    var skinID: String?
+    var offered: Bool = false
 }
 
 /// A line said in an alert.
@@ -689,6 +694,7 @@ struct ClassicSkinSettings: View {
     var body: some View {
         Section {
             nativeRow
+            builtInRow
             ForEach(items, id: \.id) { item in
                 row(item)
             }
@@ -705,6 +711,10 @@ struct ClassicSkinSettings: View {
                 .disabled(importing)
                 Spacer()
             }
+            Button { saveAuthorKit() } label: {
+                Label(L("Save the author kit…"), systemImage: "paintbrush")
+            }
+            note(L("Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from."))
             Picker(L("Size of the Classic player"), selection: $visual.classicScale) {
                 ForEach(ClassicScale.range, id: \.self) { value in
                     Text(ClassicScale.title(value)).tag(value)
@@ -724,8 +734,33 @@ struct ClassicSkinSettings: View {
             note(L("Skins made for the classic players of the late 1990s (.wsz files) dress the detached player. TuneMender reads their pictures only: nothing in a skin is ever run."))
         }
         .onAppear { reload() }
+        // A skin dropped on the section goes through the same import as the button, one at a
+        // time; the report of the last one is offered.
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            Drops.urls(from: providers) { urls in importDropped(urls) }
+            return true
+        }
         .sheet(item: $reported) { shownReport in
-            ClassicSkinReportSheet(name: shownReport.name, report: shownReport.report) { reported = nil }
+            ClassicSkinReportSheet(name: shownReport.name, report: shownReport.report, skinID: shownReport.skinID,
+                                   onUse: shownReport.offered ? ({
+                                       // "Use this skin": the imported skin becomes the one in use.
+                                       if let skinID = shownReport.skinID { visual.classicSkin = skinID }
+                                       reported = nil
+                                   }) : nil) {
+                                       // "Not now" or "Close": the report only goes away.
+                                       reported = nil
+                                   }
+        }
+        // The skin the Finder handed over: the same choice, and the offer goes away with it.
+        .sheet(item: $visual.classicImported) { offer in
+            ClassicSkinReportSheet(name: offer.name, report: offer.report, skinID: offer.id,
+                                   onUse: {
+                                       visual.classicSkin = offer.id
+                                       visual.classicImported = nil
+                                   }) {
+                                       // "Not now": the offer goes away, the skin in use stays.
+                                       visual.classicImported = nil
+                                   }
         }
         .confirmationDialog(removing.map { L("Remove the skin “%@”?", $0.name) } ?? "",
                             isPresented: isSet($removing), titleVisibility: .visible) {
@@ -755,6 +790,18 @@ struct ClassicSkinSettings: View {
             Text(L("TuneMender player"))
             Spacer(minLength: 8)
             Button(L("Use")) { visual.classicSkin = "" }
+        }
+    }
+
+    /// The skin the app draws itself: chosen like an imported one, its report shown like theirs,
+    /// and never removed — there is no file to take away.
+    private var builtInRow: some View {
+        HStack(spacing: 10) {
+            mark(visual.classicSkin == Visual.builtInClassicID)
+            Text(L("TuneMender Classic (built in)"))
+            Spacer(minLength: 8)
+            Button(L("Use")) { visual.classicSkin = Visual.builtInClassicID }
+            Button(L("Report…")) { showBuiltInReport() }
         }
     }
 
@@ -793,31 +840,78 @@ struct ClassicSkinSettings: View {
         if let wsz = UTType(filenameExtension: "wsz") { types.append(wsz) }
         panel.allowedContentTypes = types
         panel.canChooseFiles = true
-        panel.canChooseDirectories = false
+        // A folder unpacked like a skin is taken too: the store packs it into the .wsz it is.
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        importOne(url)
+    }
 
+    /// Imports one `.wsz` or folder away from the main actor, then offers its report: the skin is
+    /// not chosen at once — "Use this skin" in the sheet chooses it, "Not now" keeps the skin in
+    /// use. A refused import shows its message, and the skin in use never changes.
+    private func importOne(_ url: URL) {
         let store = visual.classicStore
         importing = true
         Task {
-            let outcome = await Task.detached(priority: .userInitiated) { () -> ClassicSkinImport in
-                do {
-                    let imported = try store.importSkin(from: url)
-                    return .imported(ClassicSkinImported(item: imported.item, report: imported.report))
-                } catch {
-                    return .refused(classicSkinImportMessage(error))
-                }
-            }.value
+            let outcome = await Self.importOutcome(store, url)
             importing = false
             switch outcome {
             case .imported(let imported):
                 reload()
-                visual.classicSkin = imported.item.id
-                reported = ClassicSkinReported(name: imported.item.name, report: imported.report)
+                reported = ClassicSkinReported(name: imported.item.name, report: imported.report,
+                                               skinID: imported.item.id, offered: true)
             case .refused(let text):
                 message = ClassicSkinMessage(text: text)
             }
         }
+    }
+
+    /// The skins dropped on the section: each `.wsz`, `.zip` or folder goes through the same
+    /// import path, one at a time, and the report of the last one is the one offered.
+    private func importDropped(_ urls: [URL]) {
+        let candidates = urls.filter { url in
+            let kind = url.pathExtension.lowercased()
+            let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+            return kind == "wsz" || kind == "zip" || folder
+        }
+        guard !candidates.isEmpty else { return }
+        let store = visual.classicStore
+        importing = true
+        Task {
+            var last: ClassicSkinReported?
+            for url in candidates {
+                switch await Self.importOutcome(store, url) {
+                case .imported(let imported):
+                    reload()
+                    last = ClassicSkinReported(name: imported.item.name, report: imported.report,
+                                               skinID: imported.item.id, offered: true)
+                case .refused(let text):
+                    message = ClassicSkinMessage(text: text)
+                }
+            }
+            importing = false
+            if let last { reported = last }
+        }
+    }
+
+    /// One import, away from the main actor: the store checks the file or the folder fully before
+    /// it keeps anything, so a refusal comes back with nothing half-kept.
+    private static func importOutcome(_ store: ClassicSkinStore, _ url: URL) async -> ClassicSkinImport {
+        await Task.detached(priority: .userInitiated) { () -> ClassicSkinImport in
+            do {
+                let imported = try store.importSkin(from: url)
+                return .imported(ClassicSkinImported(item: imported.item, report: imported.report))
+            } catch {
+                return .refused(classicSkinImportMessage(error))
+            }
+        }.value
+    }
+
+    /// The report of the built-in skin, read from the code: every picture is there, so the sheet
+    /// says the skin is compatible.
+    private func showBuiltInReport() {
+        reported = ClassicSkinReported(name: L("TuneMender Classic (built in)"), report: ClassicSkin.builtIn.report)
     }
 
     /// The report of a skin of the list, read again through the same checks as an import.
@@ -830,7 +924,8 @@ struct ClassicSkinSettings: View {
                 message = ClassicSkinMessage(text: L("This file could not be read as a Classic skin."))
                 return
             }
-            reported = ClassicSkinReported(name: item.name, report: skin.report)
+            // The report only closes: the skin is already in the list and already chosen or not.
+            reported = ClassicSkinReported(name: item.name, report: skin.report, skinID: item.id)
         }
     }
 
@@ -847,10 +942,48 @@ struct ClassicSkinSettings: View {
             message = ClassicSkinMessage(text: L("The skin could not be removed."))
         }
     }
+
+    // MARK: The author kit
+
+    /// Writes every file of the kit under "TuneMender Classic kit" in a folder the user chooses,
+    /// away from the main actor, then shows the folder in the Finder. A file already there is
+    /// replaced; nothing is written outside the folder chosen.
+    private func saveAuthorKit() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = L("Save")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        let base = folder.appendingPathComponent("TuneMender Classic kit", isDirectory: true)
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Error? in
+                do {
+                    // The kit is drawn here, away from the main actor: its pictures take a moment.
+                    let kit = ClassicAuthorKit.files()
+                    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+                    for file in kit {
+                        let place = base.appendingPathComponent(file.path)
+                        try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        try file.data.write(to: place, options: .atomic)
+                    }
+                    return nil
+                } catch {
+                    return error
+                }
+            }.value
+            if let error = outcome {
+                message = ClassicSkinMessage(text: L("The author kit could not be written: %@", error.localizedDescription))
+                return
+            }
+            NSWorkspace.shared.activateFileViewerSelecting([base])
+        }
+    }
 }
 
-/// Why a skin was not imported, in words that say what to do about it.
-private func classicSkinImportMessage(_ error: Error) -> String {
+/// Why a skin was not imported, in words that say what to do about it. Used by the section below
+/// and by `Visual.importClassicSkin(from:)`, for the skins the Finder hands over.
+func classicSkinImportMessage(_ error: Error) -> String {
     if let skin = error as? ClassicSkinError {
         switch skin {
         case .modern: return L("This is a Modern skin: TuneMender reads only Classic skins.")

@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab, klavyeyi tutan bir Classic penceresinin düğmeleri ve kaydırıcıları arasında geçer; Boşluk basar, oklar bir kaydırıcıyı hareket ettirir.",
   "Titles in the system font": "Başlıklar sistem yazı tipiyle",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Ana pencerenin başlığı temanın yazı tipi yerine Mac'in yazı tipiyle yazılır. Temanın yazı tipinin yazamadığı başlıklar her zaman bu şekilde yazılır.",
-  "Put the detached player back in place": "Ayrılmış oynatıcıyı yerine koy"
+  "Put the detached player back in place": "Ayrılmış oynatıcıyı yerine koy",
+  "Pictures the skin lacks are taken from the built-in skin.": "Temada eksik olan resimler yerleşik temadan alınır.",
+  "TuneMender Classic (built in)": "TuneMender Classic (yerleşik)",
+  "Use this skin": "Bu temayı kullan",
+  "Not now": "Şimdi değil",
+  "Save as JSON…": "JSON olarak kaydet…",
+  "Save the author kit…": "Yazar kitini kaydet…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Bir Classic temasının her resmi için koordinatlarıyla şablonlar ve başlangıç için .wsz olarak yerleşik tema.",
+  "Copy the report": "Raporu kopyala",
+  "The report could not be written: %@": "Rapor yazılamadı: %@",
+  "The author kit could not be written: %@": "Yazar kiti yazılamadı: %@"
  }
 }

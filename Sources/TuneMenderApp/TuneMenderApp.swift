@@ -63,10 +63,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Files opened from the Finder, now or while the application was starting.
+    /// Files opened from the Finder, now or while the application was starting. The Classic skins
+    /// among them are taken out of the list: they go to the skin importer, which imports one away
+    /// from the main actor and then offers its report in the settings; the rest goes on as today.
     func application(_ application: NSApplication, open urls: [URL]) {
         // AppKit calls this on the main thread.
-        MainActor.assumeIsolated { enqueue(urls) }
+        MainActor.assumeIsolated {
+            let skins = urls.filter { $0.pathExtension.lowercased() == "wsz" }
+            let rest = urls.filter { $0.pathExtension.lowercased() != "wsz" }
+            let visual = AppModel.shared.player.visual
+            for url in skins {
+                visual.importClassicSkin(from: url)
+            }
+            if !rest.isEmpty { enqueue(rest) }
+        }
     }
 
     @MainActor

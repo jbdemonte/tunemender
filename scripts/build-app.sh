@@ -152,6 +152,15 @@ cat > "$app/Contents/Info.plist" <<PLIST
                 <string>umx</string>
             </array>
         </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Classic skin</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>wsz</string>
+            </array>
+        </dict>
     </array>
 </dict>
 </plist>

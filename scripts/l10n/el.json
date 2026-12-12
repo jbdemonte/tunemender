@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Το Tab μετακινείται ανάμεσα στα κουμπιά και τους ολισθητές ενός παραθύρου Classic που έχει το πληκτρολόγιο· το Διάστημα πατά, τα βέλη μετακινούν έναν ολισθητή.",
   "Titles in the system font": "Τίτλοι με τη γραμματοσειρά του συστήματος",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Ο τίτλος του κύριου παραθύρου γράφεται με τη γραμματοσειρά του Mac αντί για αυτήν του skin. Οι τίτλοι που η γραμματοσειρά του skin δεν μπορεί να γράψει γράφονται πάντα έτσι.",
-  "Put the detached player back in place": "Επαναφορά του αποσυνδεδεμένου player στη θέση του"
+  "Put the detached player back in place": "Επαναφορά του αποσυνδεδεμένου player στη θέση του",
+  "Pictures the skin lacks are taken from the built-in skin.": "Οι εικόνες που λείπουν από το skin λαμβάνονται από το ενσωματωμένο skin.",
+  "TuneMender Classic (built in)": "TuneMender Classic (ενσωματωμένο)",
+  "Use this skin": "Χρήση αυτού του skin",
+  "Not now": "Όχι τώρα",
+  "Save as JSON…": "Αποθήκευση ως JSON…",
+  "Save the author kit…": "Αποθήκευση του κιτ δημιουργού…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Πρότυπα για κάθε εικόνα ενός skin Classic με τις συντεταγμένες τους, και το ενσωματωμένο skin ως .wsz για αρχή.",
+  "Copy the report": "Αντιγραφή της αναφοράς",
+  "The report could not be written: %@": "Δεν ήταν δυνατή η αποθήκευση της αναφοράς: %@",
+  "The author kit could not be written: %@": "Δεν ήταν δυνατή η αποθήκευση του κιτ δημιουργού: %@"
  }
 }

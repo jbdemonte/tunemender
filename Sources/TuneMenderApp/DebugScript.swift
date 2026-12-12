@@ -95,7 +95,7 @@ enum DebugScript {
             case "play": if !player.isPlaying { player.toggle() }
             case "lib.refresh": model.library.refresh()
             case "lib.print": print("DO lib " + model.library.albums.map { "\($0.title)(\($0.tracks.count))" }.joined(separator: ", ") + " decoder \(RetroMusic.decoder?.path ?? "-")")
-            case "now.print": print("DO now “\(player.current?.title ?? "-")” \(String(format: "%.1f", player.currentTime))/\(String(format: "%.1f", player.duration)) playing \(player.isPlaying)")
+            case "now.print": print("DO now “\(player.current?.title ?? "-")” \(String(format: "%.1f", player.currentTime))/\(String(format: "%.1f", player.duration)) playing \(player.isPlaying) index \(player.index) current \(player.lineup.currentID.flatMap { player.lineup.ids.firstIndex(of: $0) }.map(String.init) ?? "-") of \(player.queue.count): \(player.queue.map(\.title).joined(separator: " | "))")
             case "resume.print": print("DO resume " + player.debugResume)
             case "q.remove": if let first = numbers.first { player.remove(at: first, byHand: true) }
             case "q.clear": player.clearRest()
@@ -149,6 +149,8 @@ enum DebugScript {
                 let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
                 if pair.count == 2, let panel = NSApp.windows.first(where: { $0.identifier?.rawValue == pair[0] }),
                    let view = panel.contentView, let layer = view.layer {
+                    // An occluded window (a locked screen) skips its display cycles: draw what waits.
+                    view.displayIfNeeded()
                     print("DO panel \(pair[0]) \(panel.frame) visible \(panel.isVisible)")
                     let width = Int(view.bounds.width), height = Int(view.bounds.height)
                     if width > 0, height > 0, let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,

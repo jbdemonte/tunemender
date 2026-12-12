@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab skifter mellem knapperne og skyderne i et Classic-vindue, der har tastaturet; mellemrum trykker, piletasterne flytter en skyder.",
   "Titles in the system font": "Titler i systemskrifttypen",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Titlen i hovedvinduet skrives med Macens skrifttype i stedet for skinnets. Titler, som skinnets skrifttype ikke kan skrive, skrives altid sådan.",
-  "Put the detached player back in place": "Sæt den frigjorte afspiller tilbage på plads"
+  "Put the detached player back in place": "Sæt den frigjorte afspiller tilbage på plads",
+  "Pictures the skin lacks are taken from the built-in skin.": "Billeder, som skinnet mangler, hentes fra det indbyggede skin.",
+  "TuneMender Classic (built in)": "TuneMender Classic (indbygget)",
+  "Use this skin": "Brug dette skin",
+  "Not now": "Ikke nu",
+  "Save as JSON…": "Gem som JSON…",
+  "Save the author kit…": "Gem forfatterpakken…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Skabeloner til hvert billede i et Classic-skin med deres koordinater, og det indbyggede skin som .wsz at starte fra.",
+  "Copy the report": "Kopiér rapporten",
+  "The report could not be written: %@": "Rapporten kunne ikke gemmes: %@",
+  "The author kit could not be written: %@": "Forfatterkittet kunne ikke gemmes: %@"
  }
 }

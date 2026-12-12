@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tabキーでキーボードを持つClassicウインドウのボタンとスライダーの間を移動します。スペースキーで押し、矢印キーでスライダーを動かします。",
   "Titles in the system font": "タイトルをシステムフォントで表示",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "メインウインドウのタイトルは、スキンのフォントではなくMacのフォントで表示されます。スキンのフォントで表示できないタイトルは常にMacのフォントで表示されます。",
-  "Put the detached player back in place": "切り離したプレーヤーを元の位置に戻す"
+  "Put the detached player back in place": "切り離したプレーヤーを元の位置に戻す",
+  "Pictures the skin lacks are taken from the built-in skin.": "スキンに足りない画像は内蔵スキンから補われます。",
+  "TuneMender Classic (built in)": "TuneMender Classic（内蔵）",
+  "Use this skin": "このスキンを使う",
+  "Not now": "今はしない",
+  "Save as JSON…": "JSONとして保存…",
+  "Save the author kit…": "制作者キットを保存…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classicスキンのすべての画像のテンプレート（座標付き）と、出発点となる.wsz形式の内蔵スキンです。",
+  "Copy the report": "レポートをコピー",
+  "The report could not be written: %@": "レポートを書き込めませんでした: %@",
+  "The author kit could not be written: %@": "作者向けキットを書き込めませんでした: %@"
  }
 }

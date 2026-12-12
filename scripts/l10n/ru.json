@@ -1845,6 +1845,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab переходит между кнопками и ползунками окна Classic, у которого есть клавиатура; пробел нажимает, стрелки двигают ползунок.",
   "Titles in the system font": "Заголовки системным шрифтом",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Заголовок главного окна пишется шрифтом Mac вместо шрифта оформления. Заголовки, которые шрифт оформления написать не может, пишутся так всегда.",
-  "Put the detached player back in place": "Вернуть открепленный плеер на место"
+  "Put the detached player back in place": "Вернуть открепленный плеер на место",
+  "Pictures the skin lacks are taken from the built-in skin.": "Недостающие оформлению картинки берутся из встроенного оформления.",
+  "TuneMender Classic (built in)": "TuneMender Classic (встроенное)",
+  "Use this skin": "Использовать это оформление",
+  "Not now": "Не сейчас",
+  "Save as JSON…": "Сохранить как JSON…",
+  "Save the author kit…": "Сохранить набор автора…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Шаблоны каждой картинки оформления Classic с их координатами и встроенное оформление в виде .wsz, чтобы начать с него.",
+  "Copy the report": "Скопировать отчёт",
+  "The report could not be written: %@": "Не удалось сохранить отчёт: %@",
+  "The author kit could not be written: %@": "Не удалось сохранить набор автора: %@"
  }
 }

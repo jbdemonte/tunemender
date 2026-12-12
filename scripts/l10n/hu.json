@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "A Tab a billentyűzetet birtokló Classic ablak gombjai és csúszkái között lép; a szóköz megnyom, a nyilak elmozdítanak egy csúszkát.",
   "Titles in the system font": "Címek a rendszerbetűtípussal",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "A főablak címe a Mac betűtípusával íródik a skin betűtípusa helyett. Azok a címek, amelyeket a skin betűtípusa nem tud leírni, mindig így íródnak.",
-  "Put the detached player back in place": "A leválasztott lejátszó visszahelyezése"
+  "Put the detached player back in place": "A leválasztott lejátszó visszahelyezése",
+  "Pictures the skin lacks are taken from the built-in skin.": "A skinből hiányzó képeket a beépített skinből veszi.",
+  "TuneMender Classic (built in)": "TuneMender Classic (beépített)",
+  "Use this skin": "Skin használata",
+  "Not now": "Most nem",
+  "Save as JSON…": "Mentés JSON-ként…",
+  "Save the author kit…": "Szerzői csomag mentése…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Sablonok a Classic skin minden képéhez a koordinátáikkal, és a beépített skin .wsz-ként a kiinduláshoz.",
+  "Copy the report": "Jelentés másolása",
+  "The report could not be written: %@": "A jelentést nem sikerült elmenteni: %@",
+  "The author kit could not be written: %@": "A készítői csomagot nem sikerült elmenteni: %@"
  }
 }

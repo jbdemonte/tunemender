@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab 키는 키보드를 가진 Classic 윈도우의 버튼과 슬라이더 사이를 이동하고, 스페이스 바는 누르며, 화살표 키는 슬라이더를 움직입니다.",
   "Titles in the system font": "시스템 글꼴로 제목 표시",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "메인 윈도우의 제목은 스킨의 글꼴 대신 Mac의 글꼴로 표시됩니다. 스킨의 글꼴로 쓸 수 없는 제목은 항상 Mac의 글꼴로 표시됩니다.",
-  "Put the detached player back in place": "분리된 플레이어를 제자리로 되돌리기"
+  "Put the detached player back in place": "분리된 플레이어를 제자리로 되돌리기",
+  "Pictures the skin lacks are taken from the built-in skin.": "스킨에 없는 이미지는 내장 스킨에서 가져옵니다.",
+  "TuneMender Classic (built in)": "TuneMender Classic(내장)",
+  "Use this skin": "이 스킨 사용",
+  "Not now": "나중에",
+  "Save as JSON…": "JSON으로 저장…",
+  "Save the author kit…": "제작자 키트 저장…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classic 스킨의 모든 이미지에 대한 템플릿과 좌표, 그리고 시작점으로 쓸 .wsz 형식의 내장 스킨입니다.",
+  "Copy the report": "보고서 복사",
+  "The report could not be written: %@": "보고서를 저장할 수 없습니다: %@",
+  "The author kit could not be written: %@": "제작자 키트를 저장할 수 없습니다: %@"
  }
 }

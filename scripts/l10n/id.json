@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab berpindah di antara tombol dan penggeser pada jendela Classic yang memegang papan ketik; Spasi menekan, tombol panah menggeser penggeser.",
   "Titles in the system font": "Judul dengan fon sistem",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Judul jendela utama ditulis dengan fon Mac, bukan fon skin. Judul yang tidak bisa ditulis oleh fon skin selalu ditulis dengan cara ini.",
-  "Put the detached player back in place": "Kembalikan pemutar yang dilepas ke tempatnya"
+  "Put the detached player back in place": "Kembalikan pemutar yang dilepas ke tempatnya",
+  "Pictures the skin lacks are taken from the built-in skin.": "Gambar yang tidak dimiliki skin diambil dari skin bawaan.",
+  "TuneMender Classic (built in)": "TuneMender Classic (bawaan)",
+  "Use this skin": "Gunakan skin ini",
+  "Not now": "Nanti saja",
+  "Save as JSON…": "Simpan sebagai JSON…",
+  "Save the author kit…": "Simpan kit pembuat…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Templat untuk setiap gambar skin Classic beserta koordinatnya, dan skin bawaan sebagai .wsz untuk memulai.",
+  "Copy the report": "Salin laporan",
+  "The report could not be written: %@": "Laporan tidak dapat disimpan: %@",
+  "The author kit could not be written: %@": "Kit penulis tidak dapat disimpan: %@"
  }
 }

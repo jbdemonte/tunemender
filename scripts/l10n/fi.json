@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab siirtyy painikkeiden ja liukusäädinten välillä Classic-ikkunassa, jolla on näppäimistö; välilyönti painaa, nuolet siirtävät liukusäädintä.",
   "Titles in the system font": "Otsikot järjestelmän fontilla",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Pääikkunan otsikko kirjoitetaan Macin fontilla skinin fontin sijaan. Otsikot, joita skinin fontti ei osaa kirjoittaa, kirjoitetaan aina näin.",
-  "Put the detached player back in place": "Palauta irrotettu soitin paikalleen"
+  "Put the detached player back in place": "Palauta irrotettu soitin paikalleen",
+  "Pictures the skin lacks are taken from the built-in skin.": "Skinin puuttuvat kuvat otetaan sisäänrakennetusta skinistä.",
+  "TuneMender Classic (built in)": "TuneMender Classic (sisäänrakennettu)",
+  "Use this skin": "Käytä tätä skiniä",
+  "Not now": "Ei nyt",
+  "Save as JSON…": "Tallenna JSON-muodossa…",
+  "Save the author kit…": "Tallenna tekijän paketti…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Mallit jokaiselle Classic-skinin kuvalle koordinaatteineen sekä sisäänrakennettu skini .wsz-tiedostona lähtökohdaksi.",
+  "Copy the report": "Kopioi raportti",
+  "The report could not be written: %@": "Raporttia ei voitu tallentaa: %@",
+  "The author kit could not be written: %@": "Tekijän työkalupakkia ei voitu tallentaa: %@"
  }
 }

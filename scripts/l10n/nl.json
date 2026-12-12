@@ -1783,6 +1783,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab springt tussen de knoppen en schuifregelaars van een Classic-venster dat het toetsenbord heeft; spatie drukt, de pijltjes verplaatsen een schuifregelaar.",
   "Titles in the system font": "Titels in het systeemlettertype",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "De titel van het hoofdvenster wordt geschreven met het lettertype van de Mac in plaats van dat van de skin. Titels die het lettertype van de skin niet kan schrijven, worden altijd zo geschreven.",
-  "Put the detached player back in place": "Losgekoppelde speler weer op zijn plaats zetten"
+  "Put the detached player back in place": "Losgekoppelde speler weer op zijn plaats zetten",
+  "Pictures the skin lacks are taken from the built-in skin.": "Afbeeldingen die de skin mist, worden overgenomen uit de ingebouwde skin.",
+  "TuneMender Classic (built in)": "TuneMender Classic (ingebouwd)",
+  "Use this skin": "Deze skin gebruiken",
+  "Not now": "Niet nu",
+  "Save as JSON…": "Bewaar als JSON…",
+  "Save the author kit…": "Bewaar de auteurskit…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Sjablonen van elke afbeelding van een Classic-skin met hun coördinaten, en de ingebouwde skin als .wsz om mee te beginnen.",
+  "Copy the report": "Kopieer het rapport",
+  "The report could not be written: %@": "Het rapport kon niet worden opgeslagen: %@",
+  "The author kit could not be written: %@": "De auteurskit kon niet worden opgeslagen: %@"
  }
 }

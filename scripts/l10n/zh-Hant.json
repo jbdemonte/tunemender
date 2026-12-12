@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab 鍵會在擁有鍵盤的 Classic 視窗的按鈕與滑桿之間移動；空白鍵按下，方向鍵移動滑桿。",
   "Titles in the system font": "標題使用系統字體",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "主視窗的標題使用 Mac 的字體書寫，而不是皮膚的字體。皮膚字體無法書寫的標題一律如此。",
-  "Put the detached player back in place": "將分離的播放器放回原位"
+  "Put the detached player back in place": "將分離的播放器放回原位",
+  "Pictures the skin lacks are taken from the built-in skin.": "皮膚缺少的圖片取自內建皮膚。",
+  "TuneMender Classic (built in)": "TuneMender Classic（內建）",
+  "Use this skin": "使用此皮膚",
+  "Not now": "暫不",
+  "Save as JSON…": "儲存為 JSON…",
+  "Save the author kit…": "儲存作者工具包…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Classic 皮膚每張圖片的範本及其座標，以及作為起點的 .wsz 格式內建皮膚。",
+  "Copy the report": "拷貝報告",
+  "The report could not be written: %@": "無法寫入報告:%@",
+  "The author kit could not be written: %@": "無法寫入作者工具包:%@"
  }
 }

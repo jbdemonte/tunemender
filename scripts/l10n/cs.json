@@ -1845,6 +1845,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab přechází mezi tlačítky a posuvníky okna Classic, které má klávesnici; mezerník stiskne, šipky posunou posuvník.",
   "Titles in the system font": "Názvy v systémovém písmu",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "Název hlavního okna je napsán písmem Macu místo písma skinu. Názvy, které písmo skinu neumí napsat, se tak píší vždy.",
-  "Put the detached player back in place": "Vrátit odpojený přehrávač na místo"
+  "Put the detached player back in place": "Vrátit odpojený přehrávač na místo",
+  "Pictures the skin lacks are taken from the built-in skin.": "Obrázky, které skinu chybí, se berou z vestavěného skinu.",
+  "TuneMender Classic (built in)": "TuneMender Classic (vestavěný)",
+  "Use this skin": "Použít tento skin",
+  "Not now": "Teď ne",
+  "Save as JSON…": "Uložit jako JSON…",
+  "Save the author kit…": "Uložit sadu pro autory…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "Šablony každého obrázku skinu Classic s jejich souřadnicemi a vestavěný skin jako .wsz, od kterého začít.",
+  "Copy the report": "Kopírovat zprávu",
+  "The report could not be written: %@": "Zprávu se nepodařilo uložit: %@",
+  "The author kit could not be written: %@": "Autorský balíček se nepodařilo uložit: %@"
  }
 }

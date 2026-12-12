@@ -1752,6 +1752,16 @@
   "Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider.": "Tab ย้ายระหว่างปุ่มและแถบเลื่อนของหน้าต่าง Classic ที่ใช้แป้นพิมพ์อยู่ Space กด และปุ่มลูกศรเลื่อนแถบเลื่อน",
   "Titles in the system font": "ชื่อเรื่องด้วยฟอนต์ระบบ",
   "The title of the main window is written with the font of the Mac instead of the skin's. Titles the skin's font cannot write always are.": "ชื่อเรื่องของหน้าต่างหลักเขียนด้วยฟอนต์ของ Mac แทนฟอนต์ของสกิน ชื่อเรื่องที่ฟอนต์ของสกินเขียนไม่ได้จะเขียนแบบนี้เสมอ",
-  "Put the detached player back in place": "วางตัวเล่นที่แยกออกกลับที่เดิม"
+  "Put the detached player back in place": "วางตัวเล่นที่แยกออกกลับที่เดิม",
+  "Pictures the skin lacks are taken from the built-in skin.": "รูปภาพที่สกินขาดจะถูกนำมาจากสกินในตัว",
+  "TuneMender Classic (built in)": "TuneMender Classic (ในตัว)",
+  "Use this skin": "ใช้สกินนี้",
+  "Not now": "ไม่ใช่ตอนนี้",
+  "Save as JSON…": "บันทึกเป็น JSON…",
+  "Save the author kit…": "บันทึกชุดเครื่องมือผู้สร้าง…",
+  "Templates of every picture of a Classic skin with their coordinates, and the built-in skin as a .wsz to start from.": "แม่แบบของทุกรูปภาพของสกิน Classic พร้อมพิกัด และสกินในตัวเป็นไฟล์ .wsz เพื่อใช้เป็นจุดเริ่มต้น",
+  "Copy the report": "คัดลอกรายงาน",
+  "The report could not be written: %@": "ไม่สามารถบันทึกรายงานได้: %@",
+  "The author kit could not be written: %@": "ไม่สามารถบันทึกชุดเครื่องมือผู้สร้างได้: %@"
  }
 }
