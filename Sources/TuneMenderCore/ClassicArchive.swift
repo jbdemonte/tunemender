@@ -78,6 +78,11 @@ public struct ClassicArchive: Sendable {
 
     private let bytes: [UInt8]
     private let records: [Record]
+    /// Every entry that passed the name rules, the copies a later duplicate replaces in the flat
+    /// table included, and the HD files of a manifest's root: what `data(atPath:)` reads.
+    private let paths: [Record]
+    /// The manifest paths, as written, in the directory's order.
+    private let manifestPaths: [String]
 
     /// Reads the directory and checks every rule; no entry is inflated yet.
     public init(data: Data, limits: ClassicArchiveLimits = .standard) throws {
@@ -86,6 +91,8 @@ public struct ClassicArchive: Sendable {
         records = parsed.records
         entries = parsed.entries
         ignored = parsed.ignored
+        paths = parsed.paths
+        manifestPaths = parsed.manifests
     }
 
     /// What a successful parse produced: the copy of the file and what the directory gave.
@@ -94,6 +101,23 @@ public struct ClassicArchive: Sendable {
         let records: [Record]
         let entries: [Entry]
         let ignored: [String]
+        let paths: [Record]
+        let manifests: [String]
+    }
+
+    /// One central-directory header, read but not yet judged: pass one keeps these, pass two
+    /// applies the name rules and the per-entry refusals to them.
+    private struct Header {
+        let original: String
+        let flags: UInt16
+        let method: UInt16
+        let crc: UInt32
+        let compressedSize: Int
+        let uncompressedSize: Int
+        let diskStart: UInt16
+        let madeBy: UInt16
+        let externalAttributes: UInt32
+        let localOffset: Int
     }
 
     private static func parse(data: Data, limits: ClassicArchiveLimits) throws -> Parsed {
@@ -128,13 +152,133 @@ public struct ClassicArchive: Sendable {
             throw ClassicArchiveError.notAnArchive
         }
 
+        // Pass one over the central directory: the names only, to find the HD manifests and their
+        // folders. Nothing is refused here: a name the rules refuse is refused by pass two at its
+        // own place in the directory, so the error an archive gets is the one it got before.
+        let headers = try ClassicArchive.directoryHeaders(bytes, directoryOffset: Int(directoryOffset),
+                                                          directorySize: Int(directorySize),
+                                                          count: Int(totalEntries))
+        var manifests = [String]()
+        for header in headers {
+            guard (try? ClassicArchive.checkUnsafe(header.original)) != nil else { continue }
+            if ClassicArchive.isIgnored(header.original) { continue }
+            if ClassicSkinPath.isManifest(header.original) { manifests.append(header.original) }
+        }
+
+        // The HD root, the same rule as every source: with one manifest, its folder; with more,
+        // every manifest's folder. Files under `<root>/hd/` are HD files: out of the flat table.
+        let roots: [String]
+        if manifests.count == 1 {
+            roots = [ClassicSkinPath.folder(of: manifests[0])]
+        } else if manifests.count > 1 {
+            roots = manifests.map { ClassicSkinPath.folder(of: $0) }
+        } else {
+            roots = []
+        }
+
         var kept: [Record] = []
+        var paths = [Record]()
         var skipped: [String] = []
         var total = 0
-        var cursor = Int(directoryOffset)
-        let directoryEnd = Int(directoryOffset) + Int(directorySize)
+        // With one or more manifests, every entry of the path table counts, replaced copies and HD
+        // files included; without one, exactly as today: a replaced entry no longer counts.
+        var counted = 0
 
-        for _ in 0..<Int(totalEntries) {
+        for header in headers {
+            let original = header.original
+            // The name rules, in order: unsafe, ignored, normalised, nested.
+            try ClassicArchive.checkUnsafe(original)
+            // Directories and macOS metadata are skipped without error; they still count in the
+            // directory's entry count, but they are not kept and not counted in the total.
+            if ClassicArchive.isIgnored(original) {
+                skipped.append(original)
+                continue
+            }
+            let name = ClassicArchive.normalised(original)
+            // An archive inside the skin (a readme, an older version) is never opened: skipped.
+            if name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL") {
+                skipped.append(original)
+                continue
+            }
+
+            // Refusals per entry, after the name rules, in this order: every entry of the path
+            // table gets them, HD files included (without a manifest this is exactly today's
+            // order, since every entry was kept or replaced a kept one).
+            if header.flags & 0x0001 != 0 || header.flags & 0x0040 != 0 {
+                throw ClassicArchiveError.encrypted(original)
+            }
+            if header.diskStart != 0 { throw ClassicArchiveError.multiVolume }
+            if header.madeBy >> 8 == 3 {
+                // Unix: the file type must be regular (0) or a regular file (0x8000), never a link.
+                let fileType = (header.externalAttributes >> 16) & 0xF000
+                if fileType != 0 && fileType != 0x8000 { throw ClassicArchiveError.link(original) }
+            }
+            if header.method != 0 && header.method != 8 {
+                throw ClassicArchiveError.unsupportedMethod(original)
+            }
+            // UInt32 widened to Int: the sum cannot overflow, and the limits bound it anyway.
+            guard header.uncompressedSize <= limits.entryBytes else {
+                throw ClassicArchiveError.entryTooLarge(original)
+            }
+            // The path table: every entry that passes the name rules, the replaced copies of a
+            // later duplicate included. It is built with or without manifests; `data(atPath:)`
+            // reads from it. With one or more manifests, every entry of it counts towards the
+            // total; without one, the total stays exactly as today (checked below).
+            if !roots.isEmpty {
+                guard counted + header.uncompressedSize <= limits.totalBytes else {
+                    throw ClassicArchiveError.totalTooLarge
+                }
+                counted += header.uncompressedSize
+            }
+            paths.append(Record(name: name, originalName: original, size: header.uncompressedSize,
+                                offset: header.localOffset, method: header.method,
+                                compressedSize: header.compressedSize,
+                                uncompressedSize: header.uncompressedSize, crc: header.crc))
+
+            // An HD file is never in the flat table: it replaces nothing and is replaced by
+            // nothing. Only when the source carries a manifest, valid or not.
+            if roots.contains(where: { ClassicSkinPath.isHDPath(original, root: $0) }) { continue }
+
+            // The same file twice, in two cases or two folders: unpacked on Windows, the later one
+            // overwrites the earlier, so the later one is kept, as the original player did.
+            let earlier = kept.firstIndex { $0.name == name }
+            let replaced = earlier.map { kept[$0].size } ?? 0
+
+            // Without a manifest, exactly as today: a replaced entry no longer counts, so the
+            // running total loses it and gains the new one. With one or more, every entry of the
+            // path table counts, and `counted` above has already been checked against the limit.
+            if roots.isEmpty {
+                guard total - replaced + header.uncompressedSize <= limits.totalBytes else {
+                    throw ClassicArchiveError.totalTooLarge
+                }
+            }
+            if let earlier {
+                skipped.append(kept[earlier].originalName)
+                kept.remove(at: earlier)
+            }
+
+            total += header.uncompressedSize - replaced
+            kept.append(Record(name: name, originalName: original, size: header.uncompressedSize,
+                               offset: header.localOffset, method: header.method,
+                               compressedSize: header.compressedSize,
+                               uncompressedSize: header.uncompressedSize, crc: header.crc))
+        }
+
+        return Parsed(bytes: bytes, records: kept,
+                      entries: kept.map { Entry(name: $0.name, originalName: $0.originalName, size: $0.size) },
+                      ignored: skipped, paths: paths, manifests: manifests)
+    }
+
+    /// Pass one of the directory: every central header read raw, in order, with the name decoded.
+    /// Nothing else is judged here; the per-entry refusals wait for pass two.
+    private static func directoryHeaders(_ bytes: [UInt8], directoryOffset: Int, directorySize: Int,
+                                         count: Int) throws -> [Header] {
+        var headers = [Header]()
+        headers.reserveCapacity(count)
+        var cursor = directoryOffset
+        let directoryEnd = directoryOffset + directorySize
+
+        for _ in 0..<count {
             // A central header: 46 bytes, then the name, the extra field and the comment.
             guard let signature = try? ClassicArchive.le32(bytes, cursor), signature == 0x02014b50,
                   cursor + 46 <= directoryEnd else {
@@ -160,54 +304,12 @@ public struct ClassicArchive: Sendable {
             let original = ClassicArchive.decodeName(nameBytes, utf8: flags & 0x0800 != 0)
             cursor += 46 + Int(nameLength) + Int(extraLength) + Int(commentEntryLength)
 
-            // The name rules, in order: unsafe, ignored, normalised, nested, duplicate.
-            try ClassicArchive.checkUnsafe(original)
-            // Directories and macOS metadata are skipped without error; they still count in the
-            // directory's entry count, but they are not kept and not counted in the total.
-            if ClassicArchive.isIgnored(original) {
-                skipped.append(original)
-                continue
-            }
-            let name = ClassicArchive.normalised(original)
-            // An archive inside the skin (a readme, an older version) is never opened: skipped.
-            if name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL") {
-                skipped.append(original)
-                continue
-            }
-            // The same file twice, in two cases or two folders: unpacked on Windows, the later one
-            // overwrites the earlier, so the later one is kept, as the original player did.
-            let earlier = kept.firstIndex { $0.name == name }
-            let replaced = earlier.map { kept[$0].size } ?? 0
-
-            // Refusals per entry, after the name rules, in this order.
-            if flags & 0x0001 != 0 || flags & 0x0040 != 0 { throw ClassicArchiveError.encrypted(original) }
-            if diskStart != 0 { throw ClassicArchiveError.multiVolume }
-            if madeBy >> 8 == 3 {
-                // Unix: the file type must be regular (0) or a regular file (0x8000), never a link.
-                let fileType = (externalAttributes >> 16) & 0xF000
-                if fileType != 0 && fileType != 0x8000 { throw ClassicArchiveError.link(original) }
-            }
-            if method != 0 && method != 8 { throw ClassicArchiveError.unsupportedMethod(original) }
-            // UInt32 widened to Int: the sum cannot overflow, and the limits bound it anyway.
-            guard Int(uncompressedSize) <= limits.entryBytes else { throw ClassicArchiveError.entryTooLarge(original) }
-            guard total - replaced + Int(uncompressedSize) <= limits.totalBytes else {
-                throw ClassicArchiveError.totalTooLarge
-            }
-            if let earlier {
-                skipped.append(kept[earlier].originalName)
-                kept.remove(at: earlier)
-            }
-
-            total += Int(uncompressedSize) - replaced
-            kept.append(Record(name: name, originalName: original, size: Int(uncompressedSize),
-                               offset: Int(localOffset), method: method,
-                               compressedSize: Int(compressedSize), uncompressedSize: Int(uncompressedSize),
-                               crc: crc))
+            headers.append(Header(original: original, flags: flags, method: method, crc: crc,
+                                  compressedSize: Int(compressedSize), uncompressedSize: Int(uncompressedSize),
+                                  diskStart: diskStart, madeBy: madeBy,
+                                  externalAttributes: externalAttributes, localOffset: Int(localOffset)))
         }
-
-        return Parsed(bytes: bytes, records: kept,
-                      entries: kept.map { Entry(name: $0.name, originalName: $0.originalName, size: $0.size) },
-                      ignored: skipped)
+        return headers
     }
 
     /// The bytes of an entry by its normalised name, inflated and checked; nil when no such entry.
@@ -215,7 +317,40 @@ public struct ClassicArchive: Sendable {
     public func data(for name: String) throws -> Data? {
         let wanted = ClassicArchive.normalised(name)
         guard let record = records.first(where: { $0.name == wanted }) else { return nil }
+        return try ClassicArchive.read(record, from: bytes)
+    }
 
+    /// The bytes of the file at a path inside the skin ("Blue Slate/hd/4x/main.png"), "\" read as
+    /// "/" and compared without ASCII case; nil when no entry has that path. The path table holds
+    /// every entry that passed the name rules, replaced copies and HD files included, so a path
+    /// found twice (two folders, or two cases) throws `ClassicSkinSourceError.ambiguous`. The same
+    /// inflate and CRC checks as `data(for:)` run here.
+    public func data(atPath path: String) throws -> Data? {
+        let wanted = ClassicSkinPath.slashified(path).lowercasedASCII()
+        var matches = [Record]()
+        for record in paths where ClassicSkinPath.slashified(record.originalName).lowercasedASCII() == wanted {
+            matches.append(record)
+        }
+        guard let record = matches.first else { return nil }
+        guard matches.count == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
+        return try ClassicArchive.read(record, from: bytes)
+    }
+
+    /// The folder, inside the skin, of the file kept under that normalised name: "" at the top,
+    /// else the folders as written, "/"-separated; nil when no file is kept under it.
+    public func folder(of name: String) -> String? {
+        let wanted = ClassicArchive.normalised(name)
+        guard let record = records.first(where: { $0.name == wanted }) else { return nil }
+        return ClassicSkinPath.folder(of: record.originalName)
+    }
+
+    /// The paths, as written, of every entry whose last component is TUNEMENDER-HD.JSON.
+    public var hdManifestPaths: [String] { manifestPaths }
+
+    /// The bytes of one record, inflated and checked: the local header's name and extra fields are
+    /// skipped, the data read between them and the end of the compressed size, and the result
+    /// checked against the central header's size and CRC-32.
+    private static func read(_ record: Record, from bytes: [UInt8]) throws -> Data {
         // The local header: 30 bytes, then the name and the extra field; the data follows.
         guard let signature = try? ClassicArchive.le32(bytes, record.offset), signature == 0x04034b50 else {
             throw ClassicArchiveError.truncated(record.name)
@@ -372,14 +507,3 @@ public struct ClassicArchive: Sendable {
     }
 }
 
-private extension String {
-    /// Upper-cases ASCII letters only; non-ASCII characters are left as they are. Done on the
-    /// UTF-8 bytes: only `a`...`z` (0x61...0x7A) change, and no multi-byte sequence contains
-    /// such a byte, so the rest of the text passes through untouched.
-    func uppercasedASCII() -> String {
-        let upper = utf8.map { byte -> UInt8 in
-            byte >= UInt8(ascii: "a") && byte <= UInt8(ascii: "z") ? byte - 32 : byte
-        }
-        return String(decoding: upper, as: UTF8.self)
-    }
-}

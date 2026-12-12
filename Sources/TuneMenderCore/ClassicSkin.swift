@@ -6,6 +6,94 @@ import Foundation
 public protocol ClassicSkinSource {
     var names: [String] { get }
     func data(for name: String) throws -> Data?
+    /// The folder, inside the skin, of the file kept under a normalised name: "" at the top, else
+    /// the folders as written, "/"-separated ("Blue Slate"); nil when there is no such file.
+    func folder(of name: String) -> String?
+    /// The bytes of the file at a path inside the skin ("Blue Slate/hd/4x/main.png"), "\" read as
+    /// "/", compared without ASCII case; nil when none. Two files with that path → throws
+    /// ClassicSkinSourceError.ambiguous(path).
+    func data(atPath path: String) throws -> Data?
+    /// The paths, as written, of every file of the skin whose last component is TUNEMENDER-HD.JSON
+    /// (ASCII case-insensitive), wherever it is.
+    var hdManifestPaths: [String] { get }
+}
+
+extension ClassicSkinSource {
+    /// The sources without folders (a flat in-memory table) answer nil, nil and []: nothing changes
+    /// for them. `ClassicArchive`, `ClassicFolder` and `ClassicMemorySource` answer for themselves.
+    public func folder(of name: String) -> String? { nil }
+    public func data(atPath path: String) throws -> Data? { nil }
+    public var hdManifestPaths: [String] { [] }
+}
+
+/// Why a lookup by path found more than one file.
+public enum ClassicSkinSourceError: Error, Equatable {
+    /// Two files have that path: the path as given.
+    case ambiguous(String)
+}
+
+/// Path rules shared by the sources: a path is read with "\" as "/" and compared without ASCII
+/// case; the manifest's name is TUNEMENDER-HD.JSON in any case.
+enum ClassicSkinPath {
+    /// The name file: the manifest of the HD pictures.
+    static let manifestName = "TUNEMENDER-HD.JSON"
+
+    /// A path with every "\" turned into a "/", for the comparisons the rules ask for.
+    static func slashified(_ path: String) -> String {
+        path.replacingOccurrences(of: "\\", with: "/")
+    }
+
+    /// The folder of a path, as written, "/"-separated: "" at the top.
+    static func folder(of path: String) -> String {
+        let slashes = slashified(path)
+        guard let last = slashes.lastIndex(of: "/") else { return "" }
+        return String(slashes[slashes.startIndex..<last])
+    }
+
+    /// The last component of a path.
+    static func lastComponent(of path: String) -> String {
+        let slashes = slashified(path)
+        guard let last = slashes.lastIndex(of: "/") else { return slashes }
+        return String(slashes[slashes.index(after: last)...])
+    }
+
+    /// Whether a path names the manifest, whatever its case and its folder.
+    static func isManifest(_ path: String) -> Bool {
+        lastComponent(of: path).uppercasedASCII() == manifestName
+    }
+
+    /// Whether a path is an HD file of `root`: its path relative to the root starts with "hd/".
+    /// A file of the root's base is not one.
+    static func isHDPath(_ path: String, root: String) -> Bool {
+        let slashes = slashified(path)
+        if root.isEmpty {
+            return slashes.lowercasedASCII().hasPrefix("hd/")
+        }
+        let prefix = slashified(root) + "/"
+        guard slashes.lowercasedASCII().hasPrefix(prefix.lowercasedASCII()) else { return false }
+        let relative = String(slashes.dropFirst(prefix.count))
+        return relative.lowercasedASCII().hasPrefix("hd/")
+    }
+}
+
+extension String {
+    /// Upper-cases ASCII letters only; non-ASCII characters are left as they are (the same rule
+    /// `ClassicArchive.normalised` applies to names). Internal, not private: the archive and the
+    /// folder compare paths with the same rule, in their own files.
+    func uppercasedASCII() -> String {
+        let upper = utf8.map { byte -> UInt8 in
+            byte >= UInt8(ascii: "a") && byte <= UInt8(ascii: "z") ? byte - 32 : byte
+        }
+        return String(decoding: upper, as: UTF8.self)
+    }
+
+    /// Lower-cases ASCII letters only; non-ASCII characters are left as they are.
+    func lowercasedASCII() -> String {
+        let lower = utf8.map { byte -> UInt8 in
+            byte >= UInt8(ascii: "A") && byte <= UInt8(ascii: "Z") ? byte + 32 : byte
+        }
+        return String(decoding: lower, as: UTF8.self)
+    }
 }
 
 extension ClassicArchive: ClassicSkinSource {
@@ -13,28 +101,113 @@ extension ClassicArchive: ClassicSkinSource {
     public var names: [String] { entries.map(\.name) }
 }
 
-/// Files already in memory: a folder read by the app, or a test.
+/// Files already in memory: a folder read by the app, or a test. The keys are paths inside the
+/// skin ("/"-separated, as `ClassicArchive` reads them); the flat table is built from them exactly
+/// as the archive builds it.
 public struct ClassicMemorySource: ClassicSkinSource {
-    private let files: [String: Data]
+    /// One file: the path it was given under, the name its last component normalises to, and its
+    /// bytes.
+    private struct File {
+        let path: String
+        let name: String
+        let data: Data
+    }
 
-    /// The keys are normalised (ClassicArchive.normalised). When two keys normalise to the same
-    /// name, the later of the two (in normalised order) wins, so the result never depends on the
-    /// iteration order of the dictionary.
+    /// The files of the flat table, in path order.
+    private let files: [File]
+    /// Every file, HD files and the copies a later duplicate replaces included, by the lower-cased
+    /// ASCII path it was given under: the path table `data(atPath:)` reads, as the archive's does.
+    private let pathFiles: [File]
+    /// How many files each lower-cased ASCII path of the table has: more than one is ambiguous.
+    private let pathCounts: [String: Int]
+    /// The manifest paths, as written, in the order the keys sorted in.
+    private let manifestPaths: [String]
+    /// The lookup for `data(for:)`: the kept file by normalised name.
+    private let byName: [String: File]
+
+    /// The keys are paths ("/"-separated; "\" is read as "/"). When two keys normalise to the same
+    /// name, the later of the two (in path order) wins, as the archive does, so the result never
+    /// depends on the iteration order of the dictionary. HD files are left out of the flat table
+    /// when a manifest exists: the root is the manifest's folder (one manifest), or every
+    /// manifest's folder (more than one), exactly as the archive and the folder answer.
     public init(files: [String: Data]) {
-        var normalised = [String: Data]()
+        var prepared = [File]()
         for key in files.keys.sorted() {
             if let value = files[key] {
-                normalised[ClassicArchive.normalised(key)] = value
+                prepared.append(File(path: ClassicSkinPath.slashified(key),
+                                     name: ClassicArchive.normalised(key), data: value))
             }
         }
-        self.files = normalised
+        self.manifestPaths = prepared.filter { ClassicSkinPath.isManifest($0.path) }.map(\.path)
+
+        let roots: [String]
+        if manifestPaths.count == 1 {
+            roots = [ClassicSkinPath.folder(of: manifestPaths[0])]
+        } else if manifestPaths.count > 1 {
+            roots = manifestPaths.map { ClassicSkinPath.folder(of: $0) }
+        } else {
+            roots = []
+        }
+
+        // HD files never replace a Classic file: they are left out before the duplicates settle.
+        let flat = prepared.filter { file in
+            !roots.contains { ClassicSkinPath.isHDPath(file.path, root: $0) }
+        }
+
+        // The same rules as the archive: the later entry of a duplicate replaces the earlier one.
+        var lastOf = [String: Int]()
+        for (index, file) in flat.enumerated() { lastOf[file.name] = index }
+        var kept = [File]()
+        for (index, file) in flat.enumerated() where lastOf[file.name] == index {
+            kept.append(file)
+        }
+
+        var lookup = [String: File]()
+        for file in kept { lookup[ClassicArchive.normalised(file.path)] = file }
+        self.files = kept
+        byName = lookup
+        // The path table: every file, HD files and replaced copies included, as the archive's is.
+        // Two keys can name the same path (in two cases, or with "\" and "/"): `data(atPath:)`
+        // throws `ClassicSkinSourceError.ambiguous` when one does, as the archive does when two of
+        // its entries share a path.
+        var counts = [String: Int]()
+        for file in prepared {
+            let key = ClassicSkinPath.slashified(file.path).lowercasedASCII()
+            counts[key, default: 0] += 1
+        }
+        pathFiles = prepared
+        pathCounts = counts
     }
 
-    public var names: [String] { files.keys.sorted() }
+    /// The kept names in name order, as before paths were kept.
+    public var names: [String] { files.map(\.name).sorted() }
 
     public func data(for name: String) throws -> Data? {
-        files[ClassicArchive.normalised(name)]
+        byName[ClassicArchive.normalised(name)]?.data
     }
+
+    /// The folder of the file kept under that name, as written, "/"-separated; "" at the top; nil
+    /// when no file is kept under it.
+    public func folder(of name: String) -> String? {
+        guard let file = byName[ClassicArchive.normalised(name)] else { return nil }
+        return ClassicSkinPath.folder(of: file.path)
+    }
+
+    /// The bytes of the file at that path, "\" read as "/" and compared without ASCII case; nil
+    /// when no file of the skin has it. HD files are reachable here only: the flat table leaves
+    /// them out when a manifest exists. Two keys naming the same path (in two cases, or with "\"
+    /// and "/") throw `ClassicSkinSourceError.ambiguous`, as the archive does for two entries with
+    /// one path.
+    public func data(atPath path: String) throws -> Data? {
+        let key = ClassicSkinPath.slashified(path).lowercasedASCII()
+        guard pathCounts[key, default: 0] > 0 else { return nil }
+        guard pathCounts[key] == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
+        return pathFiles.first {
+            ClassicSkinPath.slashified($0.path).lowercasedASCII() == key
+        }?.data
+    }
+
+    public var hdManifestPaths: [String] { manifestPaths }
 }
 
 // MARK: - The model
@@ -262,9 +435,10 @@ public struct ClassicSkin: Sendable {
         // 5. REGION.TXT.
         let regions = Self.parseRegions(source, limits: limits, lines: &lines)
 
-        // 6. Every other file: ignored, nothing executed, opened or followed.
+        // 6. Every other file: ignored, nothing executed, opened or followed. TUNEMENDER-HD.JSON
+        // is a known name (the HD pictures' description): never an "ignored" line of this step.
         let known = Set(ClassicSheet.allCases.map(\.fileName)
-            + ["PLEDIT.TXT", "VISCOLOR.TXT", "REGION.TXT", modernMarker])
+            + ["PLEDIT.TXT", "VISCOLOR.TXT", "REGION.TXT", modernMarker, ClassicSkinPath.manifestName])
         let ignored = source.names.filter { !known.contains($0) }.sorted()
         for name in ignored {
             let notUsed = ClassicSkin.unusedBitmaps.contains(name) || name.hasSuffix(".CUR")
