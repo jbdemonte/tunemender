@@ -533,8 +533,14 @@ public struct ClassicSkin: Sendable {
 
     /// The lines of a text, split on `\n` and `\r` (a `\r\n` pair gives one empty line between,
     /// which the readers skip).
+    /// The lines of a text: "\r\n" (the files of Windows, most skins), "\n" and "\r" each end one
+    /// line. Splitting on either character alone made an empty line of every "\r\n", which
+    /// shifted VISCOLOR.TXT's colours by one line in two.
     private static func splitLines(_ data: Data) -> [String] {
-        decodeText(data).components(separatedBy: CharacterSet(charactersIn: "\r\n"))
+        decodeText(data)
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .components(separatedBy: "\n")
     }
 
     private static func trim(_ string: String) -> String {

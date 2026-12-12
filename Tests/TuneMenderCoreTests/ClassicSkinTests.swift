@@ -384,6 +384,16 @@ final class ClassicSkinTests: XCTestCase {
         XCTAssertEqual(skin.visualizer[2], ClassicColor(red: 7, green: 8, blue: 9))
     }
 
+    func testViscolorWindowsLineEndsAreOneLineEach() throws {
+        // Most skins were written on Windows: "\r\n" ends one line, not two.
+        let text = "1,2,3\r\n4,5,6\r\n7,8,9\r\n"
+        let skin = try ClassicSkin.parse(fullSkin(["VISCOLOR.TXT": Data(text.utf8)]))
+        XCTAssertEqual(skin.visualizer[0], ClassicColor(red: 1, green: 2, blue: 3))
+        XCTAssertEqual(skin.visualizer[1], ClassicColor(red: 4, green: 5, blue: 6))
+        XCTAssertEqual(skin.visualizer[2], ClassicColor(red: 7, green: 8, blue: 9))
+        XCTAssertEqual(skin.visualizer[3], ClassicSkin.defaultVisualizer[3])
+    }
+
     func testViscolorValuesOver255AreBad() throws {
         let text = """
         300,2,3
