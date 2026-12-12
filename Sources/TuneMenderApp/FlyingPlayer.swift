@@ -75,6 +75,16 @@ final class FlyingPlayerController {
     /// pictures still gives 1.
     var classicForcedDensity: Int?
 
+    /// Measurement only (`classic.freeze`, B4): the Classic clocks stopped and the ticker at its
+    /// first step. Kept here, not by a view, so a main window made again while it holds (a size
+    /// change) starts frozen too.
+    var classicFrozen = false {
+        didSet {
+            guard classicFrozen != oldValue else { return }
+            (reader.contentView as? ClassicMainView)?.classicFreezeChanged()
+        }
+    }
+
     /// Whether the HD pictures are shown as tiles of 32-by-32 skin pixels (the rule of B2) or as
     /// one whole picture in a single layer (`classic.tiles:0`, B4). The surfaces read it at every
     /// update; the debug commands of step 6 write it, and the three windows are drawn again in
@@ -126,21 +136,24 @@ final class FlyingPlayerController {
     /// The density is the one asked last, not asked again: a result published during a playlist
     /// resize must not start a preparation for a size the drag only passes through (B2).
     func classicPicturesChanged() {
-        let density = visual.classicHDState.wanted
-        guard visual.loadedClassic != nil, let skin = visual.classicSkin(for: density) else {
-            classicShown = nil
-            return
+        // One publication of the HD state, once the three views have the skin (B1).
+        visual.holdingClassicHDState {
+            let density = visual.classicHDWantedNow
+            guard visual.loadedClassic != nil, let skin = visual.classicSkin(for: density) else {
+                classicShown = nil
+                return
+            }
+            if let view = reader.contentView as? ClassicMainView {
+                view.classicSkinChanged(to: skin, density: density)
+            }
+            if let view = equaliser.contentView as? ClassicEqualiserView {
+                view.classicSkinChanged(to: skin, density: density)
+            }
+            if let view = queue.contentView as? ClassicPlaylistView {
+                view.classicSkinChanged(to: skin, density: density)
+            }
+            classicShown = (skin: skin, density: density)
         }
-        if let view = reader.contentView as? ClassicMainView {
-            view.classicSkinChanged(to: skin, density: density)
-        }
-        if let view = equaliser.contentView as? ClassicEqualiserView {
-            view.classicSkinChanged(to: skin, density: density)
-        }
-        if let view = queue.contentView as? ClassicPlaylistView {
-            view.classicSkinChanged(to: skin, density: density)
-        }
-        classicShown = (skin: skin, density: density)
     }
 
     /// The density is asked again (B2): after the reader is first installed, when `classicHD`
@@ -150,18 +163,23 @@ final class FlyingPlayerController {
     /// and gives the views their new skin when the skin to show changed.
     func classicDensityChanged() {
         guard visual.loadedClassic != nil else { return }
-        let density = classicDensity()
-        // One ask: it records the density, starts or keeps the preparation and gives the skin.
-        guard let skin = visual.classicSkin(for: density) else { classicShown = nil; return }
-        // The skin to show changed: the density the views' skin carries, against the composed
-        // density asked. A prepared skin and the loaded one carry different densities, and two
-        // published results for the same request are the same skin (B1 keeps one per generation
-        // and composed density); the density value alone does not tell them apart.
-        if let shown = classicShown, shown.skin.density == skin.density,
-           shown.density.composed == density.composed {
-            return
+        // One publication of the HD state, once the views have the skin to show (B1).
+        visual.holdingClassicHDState {
+            let density = classicDensity()
+            // One ask: it records the density, starts or keeps the preparation and gives the
+            // skin.
+            guard let skin = visual.classicSkin(for: density) else { classicShown = nil; return }
+            // The skin to show changed: the density the views' skin carries, against the
+            // composed density asked. A prepared skin and the loaded one carry different
+            // densities, and two published results for the same request are the same skin (B1
+            // keeps one per generation and composed density); the density value alone does not
+            // tell them apart.
+            if let shown = classicShown, shown.skin.density == skin.density,
+               shown.density.composed == density.composed {
+                return
+            }
+            classicPicturesChanged()
         }
-        classicPicturesChanged()
     }
 
     /// The next value up or down in `ClassicScale.values` for the ⌘+ and ⌘− keys; at an end of the
@@ -280,10 +298,13 @@ final class FlyingPlayerController {
     }
 
     private func installContent() {
-        let presentation = classicPresentation(fresh: true)
-        reader.contentView = readerContent(presentation)
-        queue.contentView = queueContent(presentation)
-        equaliser.contentView = equaliserContent(presentation)
+        // One publication of the HD state, once the three windows are made (B1).
+        visual.holdingClassicHDState {
+            let presentation = classicPresentation(fresh: true)
+            reader.contentView = readerContent(presentation)
+            queue.contentView = queueContent(presentation)
+            equaliser.contentView = equaliserContent(presentation)
+        }
     }
 
     /// The skin and the density the three Classic windows show together (B2), or nil when no skin
@@ -397,10 +418,13 @@ final class FlyingPlayerController {
         let topLeft = NSPoint(x: reader.frame.minX, y: reader.frame.maxY)
         reader.minSize = size
         reader.maxSize = size
-        let presentation = classicPresentation(fresh: true)
-        reader.contentView = readerContent(presentation)
-        queue.contentView = queueContent(presentation)
-        equaliser.contentView = equaliserContent(presentation)
+        // One publication of the HD state, once the three windows are made (B1).
+        visual.holdingClassicHDState {
+            let presentation = classicPresentation(fresh: true)
+            reader.contentView = readerContent(presentation)
+            queue.contentView = queueContent(presentation)
+            equaliser.contentView = equaliserContent(presentation)
+        }
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
         reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,

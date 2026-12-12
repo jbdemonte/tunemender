@@ -492,12 +492,15 @@ final class Visual: ObservableObject {
         didSet {
             UserDefaults.standard.set(classicHD, forKey: "playerClassicHD")
             guard classicHD != oldValue else { return }
-            if !classicHD {
-                // Off: the request is cancelled and the prepared pictures released, so the windows
-                // show the density-1 skin at once.
-                classicHDRelease()
+            // One publication, once the windows have the skin they show (B1).
+            holdingClassicHDState {
+                if !classicHD {
+                    // Off: the request is cancelled and the prepared pictures released, so the
+                    // windows show the density-1 skin at once.
+                    classicHDRelease()
+                }
+                if loadedClassic != nil { flyingPlayer?.classicDensityChanged() }
             }
-            if loadedClassic != nil { flyingPlayer?.classicDensityChanged() }
         }
     }
     /// The state of the HD pictures, read-only for the settings and the debug commands (B1).
@@ -514,14 +517,16 @@ final class Visual: ObservableObject {
             // A new generation: the running preparation is cancelled and forgotten, and the kept
             // pictures released, before the reader is refreshed (B1). The cancelled task is still
             // waited for by the next one.
-            classicHDGeneration += 1
-            cancelClassicHDRequest()
-            classicHDKept = nil
-            classicHDShowsKept = false
-            updateClassicHDState()
-            // The reader is up: its picture and its size change with the skin.
-            if flyingPlayer != nil, loadedClassic != nil || oldValue != nil {
-                flyingPlayer?.presentationChanged()
+            // One publication, once the windows have the new skin (B1).
+            holdingClassicHDState {
+                classicHDGeneration += 1
+                cancelClassicHDRequest()
+                classicHDKept = nil
+                classicHDShowsKept = false
+                // The reader is up: its picture and its size change with the skin.
+                if flyingPlayer != nil, loadedClassic != nil || oldValue != nil {
+                    flyingPlayer?.presentationChanged()
+                }
             }
         }
     }
@@ -643,8 +648,21 @@ final class Visual: ObservableObject {
     /// subscriber sees a half-done state.
     private var classicHDStateHeld = 0
 
-    /// Runs `body` with the state held, then publishes it once.
-    private func holdingClassicHDState<T>(_ body: () -> T) -> T {
+    /// The density asked last, as recorded now: during a held transition the published state
+    /// may still carry the one before.
+    var classicHDWantedNow: ClassicHDDensity { classicHDWanted }
+
+    #if DEBUG
+    /// Measurement and tests only (`classic.hd.wait`, B4): the preparation tasks started and not
+    /// yet returned, cancelled ones included (a cancelled request is forgotten at once, its task
+    /// is not).
+    private(set) var classicHDTasksAlive = 0
+    #endif
+
+    /// Runs `body` with the state held, then publishes it once: a whole transition (a request,
+    /// the skin given to the windows, the windows made again) shows no subscriber a half-done
+    /// state. Holds nest; the outermost publishes.
+    func holdingClassicHDState<T>(_ body: () -> T) -> T {
         classicHDStateHeld += 1
         let result = body()
         classicHDStateHeld -= 1
@@ -711,15 +729,43 @@ final class Visual: ObservableObject {
         let serial = classicHDSerial
         classicHDRunning = (serial: serial, generation: generation, composed: wanted.composed)
         let previous = classicHDDone
+        #if DEBUG
+        ClassicHDProbe.shared.note(serial, "requested composed \(wanted.composed) generation \(generation)")
+        #endif
         let task = Task.detached(priority: .userInitiated) { () async throws -> ClassicHDPreparation in
             // The one started before has returned, cancelled or not.
             await previous?.value
+            #if DEBUG
+            // Measurement and tests only: held here while `classic.hd.hold` says so (B4).
+            await ClassicHDProbe.shared.gate(serial: serial, at: .start)
+            ClassicHDProbe.shared.began(serial)
+            do {
+                try Task.checkCancellation()
+                let prepared = try base.prepared(density: wanted, isCancelled: { Task.isCancelled })
+                // A finished result held before it returns, to play a late success (B4).
+                await ClassicHDProbe.shared.gate(serial: serial, at: .end)
+                ClassicHDProbe.shared.ended(serial, "prepared")
+                return prepared
+            } catch {
+                ClassicHDProbe.shared.ended(serial, error is CancellationError ? "cancelled" : "failed")
+                throw error
+            }
+            #else
             try Task.checkCancellation()
             return try base.prepared(density: wanted, isCancelled: { Task.isCancelled })
+            #endif
         }
         classicHDTask = task
         // The barrier for the next one: it ends with this task and keeps none of its pictures.
-        classicHDDone = Task.detached { _ = try? await task.value }
+        let done = Task.detached { _ = try? await task.value }
+        classicHDDone = done
+        #if DEBUG
+        classicHDTasksAlive += 1
+        Task { @MainActor [weak self] in
+            await done.value
+            self?.classicHDTasksAlive -= 1
+        }
+        #endif
         Task { @MainActor [weak self] in
             // Cancelled, or the skin could not be prepared: no result.
             let result = try? await task.value
@@ -738,7 +784,15 @@ final class Visual: ObservableObject {
             classicHDTask = nil
             classicHDRunning = nil
             guard let result, running.generation == classicHDGeneration, classicHD,
-                  classicHDWanted.composed == running.composed else { return }
+                  classicHDWanted.composed == running.composed else {
+                #if DEBUG
+                ClassicHDProbe.shared.note(serial, "dropped")
+                #endif
+                return
+            }
+            #if DEBUG
+            ClassicHDProbe.shared.note(serial, "published")
+            #endif
             classicHDKept = (generation: running.generation, composed: running.composed,
                              preparation: result)
             // The windows take it before the state says so: one publication, with what they
@@ -749,6 +803,9 @@ final class Visual: ObservableObject {
 
     /// Cancels the request: its task is told to stop and forgotten; the barrier still waits for it.
     private func cancelClassicHDRequest() {
+        #if DEBUG
+        if let running = classicHDRunning { ClassicHDProbe.shared.note(running.serial, "cancel asked") }
+        #endif
         classicHDTask?.cancel()
         classicHDTask = nil
         classicHDRunning = nil

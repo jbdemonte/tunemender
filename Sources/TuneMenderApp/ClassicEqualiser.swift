@@ -294,6 +294,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         if let mask = region?.mask { bitmap = ClassicShape.apply(mask, to: bitmap) }
         if let rect = focusRect { bitmap = ClassicFocus.outline(bitmap, rect) }
         layer?.contents = ClassicMainView.image(from: bitmap)
+        hdStats.countedBytesToLayers(4 * bitmap.width * bitmap.height)
         // Back at density 1: the HD side of the layer goes (the tiles would cover the picture).
         if hadHDContents {
             hadHDContents = false

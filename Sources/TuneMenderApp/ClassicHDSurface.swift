@@ -58,14 +58,18 @@ final class ClassicHDStats {
     /// dirty rectangles' areas times c squared. The renderer does not count them; the surface computes
     /// them from what the render returned.
     private(set) var pixelsReplayed = 0
+    /// The whole window's pixels at the density c, summed over the renders that changed it (whole
+    /// or partial): the share of the window replayed is `pixelsReplayed / renderedArea`.
+    private(set) var renderedArea = 0
     /// Tiles renewed; whole pictures renewed (the whole-image mode of `classic.tiles:0` and the
     /// playlist's menu); visualiser patches renewed. A visualiser that moves alone renews patches,
     /// never tiles.
     private(set) var tilesRenewed = 0
     private(set) var picturesRenewed = 0
     private(set) var patchesRenewed = 0
-    /// Bytes handed to the layer contents and to the tiles, and to the visualiser patch: the
-    /// per-second rates of B4 are computed from these by the reader.
+    /// Bytes handed to the layer contents and to the tiles (the density-1 pictures included, as
+    /// the reference), and to the visualiser patch: the per-second rates of B4 are computed from
+    /// these by the reader.
     private(set) var bytesToLayers = 0
     private(set) var bytesToPatch = 0
     /// The renderers' own counters (bytes copied out of their buffers by `rows`, buffer
@@ -86,12 +90,17 @@ final class ClassicHDStats {
         measuring = true
     }
 
-    /// The measurement ends: the counters stay as they are, to be read.
-    func stop() { measuring = false }
+    /// What the renderers did during the last measurement, fixed when it stopped.
+    private(set) var renderers = RendererCounters()
 
-    /// What the renderers did since `start`, given the counters of those alive now.
-    func rendererCounters(live: RendererCounters) -> RendererCounters {
-        absorbed + live - liveAtStart
+    /// The measurement ends: given the counters of the renderers alive now, read in the same run
+    /// of the main actor, what the renderers did since `start` is fixed in `renderers` and
+    /// returned; every counter stays as it is, to be read.
+    @discardableResult
+    func stop(live: RendererCounters) -> RendererCounters {
+        if measuring { renderers = absorbed + live - liveAtStart }
+        measuring = false
+        return renderers
     }
 
     /// A renderer is being replaced (`reset` of the surface, the menu's): what it counted is kept
@@ -112,6 +121,9 @@ final class ClassicHDStats {
         durations.append((CACurrentMediaTime() - began) * 1000)
     }
     func countedStateChange() { if measuring { stateChanges += 1 } }
+    /// The wake-ups of the view's clocks (the main window's ticker, blink and visualiser clock).
+    private(set) var wakeUps = 0
+    func countedWake() { if measuring { wakeUps += 1 } }
     func countedDrawing() { if measuring { drawings += 1 } }
     func countedUnchanged() { if measuring { unchangedRenders += 1 } }
     func countedPartial() { if measuring { partialRenders += 1 } }
@@ -121,6 +133,7 @@ final class ClassicHDStats {
     /// the playlist's menu renderer.
     func countedRender(_ rendered: ClassicHDRenderer.Update, width: Int, height: Int, c: Int) {
         guard measuring else { return }
+        if rendered.full || rendered.changed { renderedArea += width * c * height * c }
         if rendered.full {
             countedFull(rendered.fullReason)
             countedPixels(width * c * height * c)
@@ -155,13 +168,16 @@ final class ClassicHDStats {
         fullRenders = 0
         fullReasons = [:]
         pixelsReplayed = 0
+        renderedArea = 0
         tilesRenewed = 0
         picturesRenewed = 0
         patchesRenewed = 0
+        wakeUps = 0
         bytesToLayers = 0
         bytesToPatch = 0
         absorbed = RendererCounters()
         liveAtStart = RendererCounters()
+        renderers = RendererCounters()
         durations = []
     }
 

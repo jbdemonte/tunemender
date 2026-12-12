@@ -267,6 +267,15 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         refresh()
     }
 
+    /// `classic.freeze` (B4) changed: frozen, the ticker goes back to its first step (the time is
+    /// shown, the title at its start) and the clocks stop, so two runs give the same picture;
+    /// thawed, they run again as the state asks.
+    func classicFreezeChanged() {
+        if controller.classicFrozen { tickerStep = 0 }
+        updateTimer()
+        refresh()
+    }
+
     /// The counters of `classic.perf` (B4), and those of the renderer alive now.
     var hdPerfStats: ClassicHDStats { hdStats }
     var hdLiveCounters: ClassicHDStats.RendererCounters {
@@ -438,6 +447,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         // a dotted outline around that control, over the composed picture.
         if let rect = focusRect(shaded: shaded) { bitmap = ClassicFocus.outline(bitmap, rect) }
         layer?.contents = Self.image(from: bitmap)
+        hdStats.countedBytesToLayers(4 * bitmap.width * bitmap.height)
         // Back at density 1: the HD side of the layer goes (the tiles would cover the picture),
         // and with them the visualiser's patch.
         if hadHDContents {
@@ -679,7 +689,8 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// 30 frames a second while the music plays. One timer does all of it: the ticker steps every
     /// 0.22 s, counted from the time that has gone by.
     private func updateTimer() {
-        guard seen else { stopClock(); return }
+        // `classic.freeze` (B4) holds every clock of the window, kept by the controller.
+        guard seen, !controller.classicFrozen else { stopClock(); return }
         let transport = currentTransport()
         // The digits blink while the music is paused and a long ticker scrolls; the visualiser draws
         // while the music plays and the mode is not off. While the music plays and neither of those
@@ -714,6 +725,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         timer.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                self.hdStats.countedWake()
                 let now = Date()
                 // The slow clock fires every 0.22 s give or take its leeway: a step a hair early
                 // still counts, or the ticker would move every other tick.

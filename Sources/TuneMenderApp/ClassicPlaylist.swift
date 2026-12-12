@@ -416,6 +416,14 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         // change of either composes again, even when the state did not move.
         let focus = visual.classicFocusRing && ClassicMainView.hasKeys(window) ? focusIndex : nil
         let stateChanged = state != lastState
+        // In HD, and when coming back from it, the layers change without animation (B2), the
+        // frame's and the menu's together; at density 1 the path of before stays as it was.
+        let transitional = skin.density > 1 || hadHDContents || menuRendererUsed
+        if transitional {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+        }
+        defer { if transitional { CATransaction.commit() } }
         if stateChanged || focus != lastFocus {
             if stateChanged { hdStats.countedStateChange() }
             lastState = state
@@ -428,14 +436,6 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             }
             let c = skin.density
             let inHD = c > 1 && hdFits(state, c: c)
-            // In HD, and when coming back from it, the layers change without animation (B2); at
-            // density 1 the path of before stays as it was.
-            let transitional = inHD || hadHDContents
-            if transitional {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-            }
-            defer { if transitional { CATransaction.commit() } }
             if inHD != frameInHD {
                 // The choice changed: the filters follow it, and an open menu is drawn again
                 // with it.
@@ -459,6 +459,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 var bitmap = ClassicPlaylistWindow.compose(skin, state)
                 if let rect = focusRect { bitmap = ClassicFocus.outline(bitmap, rect) }
                 layer?.contents = ClassicMainView.image(from: bitmap)
+                hdStats.countedBytesToLayers(4 * bitmap.width * bitmap.height)
                 // At density 1, or over the cap: the picture is the layer's contents again, and
                 // the HD side goes, or the tiles would cover it.
                 if hadHDContents {
@@ -520,6 +521,15 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         leftButton = false
         lastMenuDraw = nil
         menuView.isHidden = true
+        if menuRendererUsed {
+            // The HD picture goes with its renderer; the next menu is composed again (B2). A
+            // menu drawn at density 1 keeps its picture, as before.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            menuView.layer?.contents = nil
+            CATransaction.commit()
+            releaseMenuRenderer()
+        }
     }
 
     private func closeMenu() {
@@ -536,6 +546,14 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// the composed picture of the menu and its highlighted item, and nothing else. The shaded
     /// form has no menu, and neither has a window without a skin: the open menu closes then.
     private func updateMenuView() {
+        // In HD the menu's layer moves and changes without animation (B2), also when the layout
+        // moves it; at density 1 the path of before stays as it was.
+        let transitional = skin.density > 1 || menuRendererUsed
+        if transitional {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+        }
+        defer { if transitional { CATransaction.commit() } }
         guard let open else {
             menuView.isHidden = true
             releaseMenuRenderer()
@@ -564,13 +582,11 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         guard c > 1, frameInHD else {
             let bitmap = ClassicPlaylistWindow.composeMenu(skin, menu, highlighted: highlighted)
             menuView.layer?.contents = ClassicMainView.image(from: bitmap)
+            hdStats.countedBytesToLayers(4 * bitmap.width * bitmap.height)
             // A later HD picture starts whole: the 1x one replaced what the renderer last gave.
             releaseMenuRenderer()
             return
         }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
         menuRendererUsed = true
         let drawing = ClassicPlaylistWindow.menuDrawing(skin, menu, highlighted: highlighted)
         hdStats.countedDrawing()
