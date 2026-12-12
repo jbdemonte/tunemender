@@ -403,6 +403,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// where that window is hidden — the native queue's own rule; saving needs a queue. "Add an
     /// address" never runs.
     private func available(_ item: ClassicPlaylistMenuItem) -> Bool {
+        // A blocking job stops the whole window: nothing runs, and VoiceOver hears it refused.
+        guard !controller.isBlocked else { return false }
         let model = controller.model
         switch item {
         case .addURL:
@@ -1328,8 +1330,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// items to highlight. False when the playlist has no such button or menu, or is shaded.
     @discardableResult
     func debugOpenMenu(named name: String, item: String?) -> Bool {
-        // The menu open before goes first, whatever the arguments: a snapshot never shows it.
-        dismissMenu()
+        // The menu open before goes first, whatever the arguments, its elements with it.
+        closeMenu()
         let menu: ClassicPlaylistMenu
         switch name {
         case "add": menu = .add

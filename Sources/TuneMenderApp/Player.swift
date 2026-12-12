@@ -704,7 +704,9 @@ final class Player: NSObject, ObservableObject {
         lineup.refresh(merged)
         if isCurrent(track) {
             refreshAlbum()
-            updateHeardEqualiser()
+            // The album, known only now, may have a setting that needs the other player (the
+            // engine for an equaliser on): it is made again, in pause when it was paused.
+            if updateHeardEqualiser() { engineChanged() }
         }
     }
 
@@ -798,7 +800,9 @@ final class Player: NSObject, ObservableObject {
             // the first one is made ready, in pause, as a queue built in silence is: its album,
             // cover, length and the album's equaliser setting are known.
             if empty, !startsPlaying, AppModel.current?.booth.onAir != true {
-                start(at: first, playing: false)
+                // The queue chose its first playable track: a sheet of a format that cannot be
+                // played may come first.
+                start(at: index, playing: false)
             } else {
                 updateSuccessor()
             }
