@@ -81,6 +81,9 @@ public struct ClassicArchive: Sendable {
     /// Every entry that passed the name rules, the copies a later duplicate replaces in the flat
     /// table included, and the HD files of a manifest's root: what `data(atPath:)` reads.
     private let paths: [Record]
+    /// The indices in `paths` of each path key (ClassicSkinPath.key), built once: a lookup by path
+    /// costs one key, whatever the number of entries and the length of their names.
+    private let pathIndex: [String: [Int]]
     /// The manifest paths, as written, in the directory's order.
     private let manifestPaths: [String]
 
@@ -92,6 +95,11 @@ public struct ClassicArchive: Sendable {
         entries = parsed.entries
         ignored = parsed.ignored
         paths = parsed.paths
+        var index = [String: [Int]]()
+        for (position, record) in parsed.paths.enumerated() {
+            index[ClassicSkinPath.key(record.originalName), default: []].append(position)
+        }
+        pathIndex = index
         manifestPaths = parsed.manifests
     }
 
@@ -155,9 +163,13 @@ public struct ClassicArchive: Sendable {
         // Pass one over the central directory: the names only, to find the HD manifests and their
         // folders. Nothing is refused here: a name the rules refuse is refused by pass two at its
         // own place in the directory, so the error an archive gets is the one it got before.
-        let headers = try ClassicArchive.directoryHeaders(bytes, directoryOffset: Int(directoryOffset),
-                                                          directorySize: Int(directorySize),
-                                                          count: Int(totalEntries))
+        // A structural error of the directory is kept with its place: pass two judges the entries
+        // before it first, so an archive gets the error it got when the directory was read and
+        // judged entry by entry.
+        let scan = ClassicArchive.directoryHeaders(bytes, directoryOffset: Int(directoryOffset),
+                                                   directorySize: Int(directorySize),
+                                                   count: Int(totalEntries))
+        let headers = scan.headers
         var manifests = [String]()
         for header in headers {
             guard (try? ClassicArchive.checkUnsafe(header.original)) != nil else { continue }
@@ -167,14 +179,7 @@ public struct ClassicArchive: Sendable {
 
         // The HD root, the same rule as every source: with one manifest, its folder; with more,
         // every manifest's folder. Files under `<root>/hd/` are HD files: out of the flat table.
-        let roots: [String]
-        if manifests.count == 1 {
-            roots = [ClassicSkinPath.folder(of: manifests[0])]
-        } else if manifests.count > 1 {
-            roots = manifests.map { ClassicSkinPath.folder(of: $0) }
-        } else {
-            roots = []
-        }
+        let roots = ClassicSkinPath.rootKeys(of: manifests)
 
         var kept: [Record] = []
         var paths = [Record]()
@@ -196,7 +201,7 @@ public struct ClassicArchive: Sendable {
             }
             let name = ClassicArchive.normalised(original)
             // An archive inside the skin (a readme, an older version) is never opened: skipped.
-            if name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL") {
+            if ClassicArchive.isNestedArchive(name) {
                 skipped.append(original)
                 continue
             }
@@ -237,7 +242,7 @@ public struct ClassicArchive: Sendable {
 
             // An HD file is never in the flat table: it replaces nothing and is replaced by
             // nothing. Only when the source carries a manifest, valid or not.
-            if roots.contains(where: { ClassicSkinPath.isHDPath(original, root: $0) }) { continue }
+            if ClassicSkinPath.isHD(key: ClassicSkinPath.key(original), roots: roots) { continue }
 
             // The same file twice, in two cases or two folders: unpacked on Windows, the later one
             // overwrites the earlier, so the later one is kept, as the original player did.
@@ -263,6 +268,8 @@ public struct ClassicArchive: Sendable {
                                compressedSize: header.compressedSize,
                                uncompressedSize: header.uncompressedSize, crc: header.crc))
         }
+        // The entries before a broken header were judged; now the directory's own error.
+        if let failure = scan.failure { throw failure }
 
         return Parsed(bytes: bytes, records: kept,
                       entries: kept.map { Entry(name: $0.name, originalName: $0.originalName, size: $0.size) },
@@ -270,10 +277,23 @@ public struct ClassicArchive: Sendable {
     }
 
     /// Pass one of the directory: every central header read raw, in order, with the name decoded.
-    /// Nothing else is judged here; the per-entry refusals wait for pass two.
+    /// Nothing else is judged here; the per-entry refusals wait for pass two. A header that cannot
+    /// be read stops the scan: the headers before it are returned with the error, which pass two
+    /// throws after judging them.
     private static func directoryHeaders(_ bytes: [UInt8], directoryOffset: Int, directorySize: Int,
-                                         count: Int) throws -> [Header] {
+                                         count: Int) -> (headers: [Header], failure: Error?) {
         var headers = [Header]()
+        do {
+            try ClassicArchive.readHeaders(bytes, directoryOffset: directoryOffset,
+                                           directorySize: directorySize, count: count, into: &headers)
+            return (headers, nil)
+        } catch {
+            return (headers, error)
+        }
+    }
+
+    private static func readHeaders(_ bytes: [UInt8], directoryOffset: Int, directorySize: Int,
+                                    count: Int, into headers: inout [Header]) throws {
         headers.reserveCapacity(count)
         var cursor = directoryOffset
         let directoryEnd = directoryOffset + directorySize
@@ -309,7 +329,6 @@ public struct ClassicArchive: Sendable {
                                   diskStart: diskStart, madeBy: madeBy,
                                   externalAttributes: externalAttributes, localOffset: Int(localOffset)))
         }
-        return headers
     }
 
     /// The bytes of an entry by its normalised name, inflated and checked; nil when no such entry.
@@ -326,14 +345,11 @@ public struct ClassicArchive: Sendable {
     /// found twice (two folders, or two cases) throws `ClassicSkinSourceError.ambiguous`. The same
     /// inflate and CRC checks as `data(for:)` run here.
     public func data(atPath path: String) throws -> Data? {
-        let wanted = ClassicSkinPath.slashified(path).lowercasedASCII()
-        var matches = [Record]()
-        for record in paths where ClassicSkinPath.slashified(record.originalName).lowercasedASCII() == wanted {
-            matches.append(record)
+        guard let matches = pathIndex[ClassicSkinPath.key(path)], let first = matches.first else {
+            return nil
         }
-        guard let record = matches.first else { return nil }
         guard matches.count == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
-        return try ClassicArchive.read(record, from: bytes)
+        return try ClassicArchive.read(paths[first], from: bytes)
     }
 
     /// The folder, inside the skin, of the file kept under that normalised name: "" at the top,
@@ -458,9 +474,16 @@ public struct ClassicArchive: Sendable {
         }
     }
 
+    /// An archive inside the skin (a readme, an older version), by its normalised name: never
+    /// opened, left out by every source.
+    static func isNestedArchive(_ name: String) -> Bool {
+        name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL")
+    }
+
     /// Directories, macOS metadata and the other files a skin never needs: skipped without error.
     /// The name as written is checked, before normalisation drops the folders.
-    private static func isIgnored(_ original: String) -> Bool {
+    /// Internal, not private: `ClassicFolder` leaves out the same names inside a skin's `hd` folder.
+    static func isIgnored(_ original: String) -> Bool {
         let slashes = original.replacingOccurrences(of: "\\", with: "/")
         if slashes.hasSuffix("/") { return true }
         let components = slashes.components(separatedBy: "/")

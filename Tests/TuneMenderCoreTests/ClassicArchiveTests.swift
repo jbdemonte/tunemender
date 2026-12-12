@@ -259,6 +259,72 @@ final class ClassicArchiveTests: XCTestCase {
         expect(data, .link("evil.bmp"))
     }
 
+    func testHDEntriesGetThePerEntryRefusalsToo() throws {
+        // A manifest at "s", so "s/hd/..." holds HD files, out of the flat table: they still get
+        // every refusal an entry gets, and the archive is refused as for any other entry.
+        func skin(_ add: (inout ZipBuilder) -> Void) throws -> Data {
+            try archive { builder in
+                builder.add(name: "s/MAIN.BMP", data: Data("m".utf8))
+                builder.add(name: "s/TUNEMENDER-HD.JSON", data: Data("{}".utf8))
+                add(&builder)
+            }
+        }
+        expect(try skin { $0.add(name: "s/hd/4x/a.png", data: Data("x".utf8), flags: 0x0001) },
+               .encrypted("s/hd/4x/a.png"))
+        expect(try skin { $0.add(name: "s/hd/4x/b.png", data: Data("x".utf8), method: 12) },
+               .unsupportedMethod("s/hd/4x/b.png"))
+        expect(try skin {
+            $0.add(name: "s/hd/4x/c.png", data: Data("x".utf8), madeBy: 0x0314, externalAttributes: 0xA1FF0000)
+        }, .link("s/hd/4x/c.png"))
+        var limits = ClassicArchiveLimits()
+        limits.entryBytes = 10
+        expect(try skin { $0.add(name: "s/hd/4x/d.png", data: Data(repeating: 1, count: 20)) },
+               limits: limits, .entryTooLarge("s/hd/4x/d.png"))
+        // And the same entry, fine, is read by its path only.
+        let fine = try read(try skin { $0.add(name: "s/hd/4x/e.png", data: Data("png".utf8)) })
+        XCTAssertEqual(fine.names, ["MAIN.BMP", "TUNEMENDER-HD.JSON"])
+        XCTAssertEqual(try fine.data(atPath: "S/HD/4X/E.PNG"), Data("png".utf8))
+    }
+
+    func testABrokenHeaderAfterARefusedEntryKeepsThatEntrysError() throws {
+        // No manifest. The first entry is encrypted, the second entry's central header is broken:
+        // the entries are judged in the directory's order, so the first error met is the
+        // encryption, as it was when the directory was read and judged in one pass.
+        var data = try archive { builder in
+            builder.add(name: "secret.bmp", data: Data("x".utf8), flags: 0x0001)
+            builder.add(name: "b.bmp", data: Data("y".utf8))
+        }
+        let signature: [UInt8] = [0x50, 0x4B, 0x01, 0x02]
+        var headers = [Int]()
+        var offset = 0
+        while offset + 4 <= data.count {
+            if Array(data[data.startIndex + offset ..< data.startIndex + offset + 4]) == signature {
+                headers.append(offset)
+            }
+            offset += 1
+        }
+        XCTAssertEqual(headers.count, 2)
+        data.replacingBytes(at: headers[1], with: [0x00, 0x00, 0x00, 0x00])
+        expect(data, .encrypted("secret.bmp"))
+        // The same broken header after a sound entry: the directory's own error.
+        var plain = try archive { builder in
+            builder.add(name: "a.bmp", data: Data("x".utf8))
+            builder.add(name: "b.bmp", data: Data("y".utf8))
+        }
+        var second = 0
+        var seen = 0
+        offset = 0
+        while offset + 4 <= plain.count {
+            if Array(plain[plain.startIndex + offset ..< plain.startIndex + offset + 4]) == signature {
+                seen += 1
+                if seen == 2 { second = offset }
+            }
+            offset += 1
+        }
+        plain.replacingBytes(at: second, with: [0x00, 0x00, 0x00, 0x00])
+        expect(plain, .notAnArchive)
+    }
+
     func testOfTwoEntriesWithTheSameNormalisedNameTheLaterIsKept() throws {
         let data = try archive { builder in
             builder.add(name: "a/MAIN.BMP", data: Data("one".utf8))

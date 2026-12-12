@@ -61,19 +61,6 @@ enum ClassicSkinPath {
     static func isManifest(_ path: String) -> Bool {
         lastComponent(of: path).uppercasedASCII() == manifestName
     }
-
-    /// Whether a path is an HD file of `root`: its path relative to the root starts with "hd/".
-    /// A file of the root's base is not one.
-    static func isHDPath(_ path: String, root: String) -> Bool {
-        let slashes = slashified(path)
-        if root.isEmpty {
-            return slashes.lowercasedASCII().hasPrefix("hd/")
-        }
-        let prefix = slashified(root) + "/"
-        guard slashes.lowercasedASCII().hasPrefix(prefix.lowercasedASCII()) else { return false }
-        let relative = String(slashes.dropFirst(prefix.count))
-        return relative.lowercasedASCII().hasPrefix("hd/")
-    }
 }
 
 extension String {
@@ -102,81 +89,64 @@ extension ClassicArchive: ClassicSkinSource {
 }
 
 /// Files already in memory: a folder read by the app, or a test. The keys are paths inside the
-/// skin ("/"-separated, as `ClassicArchive` reads them); the flat table is built from them exactly
-/// as the archive builds it.
+/// skin ("/"-separated, "\\" read as "/"), kept as written; the flat table is built from them
+/// exactly as the archive builds it, with the archive's name rules.
 public struct ClassicMemorySource: ClassicSkinSource {
-    /// One file: the path it was given under, the name its last component normalises to, and its
-    /// bytes.
+    /// One file: the path it was given under (as written), that path's key, the name its last
+    /// component normalises to, and its bytes.
     private struct File {
         let path: String
+        let key: String
         let name: String
         let data: Data
     }
 
     /// The files of the flat table, in path order.
     private let files: [File]
-    /// Every file, HD files and the copies a later duplicate replaces included, by the lower-cased
-    /// ASCII path it was given under: the path table `data(atPath:)` reads, as the archive's does.
-    private let pathFiles: [File]
-    /// How many files each lower-cased ASCII path of the table has: more than one is ambiguous.
-    private let pathCounts: [String: Int]
+    /// Every file the name rules keep, HD files and the copies a later duplicate replaces
+    /// included, by key: the path table `data(atPath:)` reads, as the archive's does. More than
+    /// one file under a key is ambiguous.
+    private let byPath: [String: [File]]
     /// The manifest paths, as written, in the order the keys sorted in.
     private let manifestPaths: [String]
     /// The lookup for `data(for:)`: the kept file by normalised name.
     private let byName: [String: File]
 
-    /// The keys are paths ("/"-separated; "\" is read as "/"). When two keys normalise to the same
-    /// name, the later of the two (in path order) wins, as the archive does, so the result never
-    /// depends on the iteration order of the dictionary. HD files are left out of the flat table
-    /// when a manifest exists: the root is the manifest's folder (one manifest), or every
-    /// manifest's folder (more than one), exactly as the archive and the folder answer.
+    /// When two keys normalise to the same name, the later of the two (in path order) wins, as the
+    /// archive does, so the result never depends on the iteration order of the dictionary. The
+    /// archive's name rules apply first: directories, macOS metadata and the other ignored names,
+    /// and archives nested in the skin, are left out of every table. HD files are left out of the
+    /// flat table when a manifest exists: under the folder of any manifest, as the archive and the
+    /// folder answer.
     public init(files: [String: Data]) {
         var prepared = [File]()
-        for key in files.keys.sorted() {
-            if let value = files[key] {
-                prepared.append(File(path: ClassicSkinPath.slashified(key),
-                                     name: ClassicArchive.normalised(key), data: value))
-            }
+        for path in files.keys.sorted() {
+            guard let value = files[path], !ClassicArchive.isIgnored(path) else { continue }
+            let name = ClassicArchive.normalised(path)
+            if ClassicArchive.isNestedArchive(name) { continue }
+            prepared.append(File(path: path, key: ClassicSkinPath.key(path), name: name, data: value))
         }
-        self.manifestPaths = prepared.filter { ClassicSkinPath.isManifest($0.path) }.map(\.path)
-
-        let roots: [String]
-        if manifestPaths.count == 1 {
-            roots = [ClassicSkinPath.folder(of: manifestPaths[0])]
-        } else if manifestPaths.count > 1 {
-            roots = manifestPaths.map { ClassicSkinPath.folder(of: $0) }
-        } else {
-            roots = []
-        }
+        let manifests = prepared.filter { ClassicSkinPath.isManifest($0.path) }.map(\.path)
+        manifestPaths = manifests
+        let roots = ClassicSkinPath.rootKeys(of: manifests)
 
         // HD files never replace a Classic file: they are left out before the duplicates settle.
-        let flat = prepared.filter { file in
-            !roots.contains { ClassicSkinPath.isHDPath(file.path, root: $0) }
-        }
+        let flat = prepared.filter { !ClassicSkinPath.isHD(key: $0.key, roots: roots) }
 
         // The same rules as the archive: the later entry of a duplicate replaces the earlier one.
         var lastOf = [String: Int]()
         for (index, file) in flat.enumerated() { lastOf[file.name] = index }
         var kept = [File]()
+        var lookup = [String: File]()
         for (index, file) in flat.enumerated() where lastOf[file.name] == index {
             kept.append(file)
+            lookup[file.name] = file
         }
-
-        var lookup = [String: File]()
-        for file in kept { lookup[ClassicArchive.normalised(file.path)] = file }
         self.files = kept
         byName = lookup
-        // The path table: every file, HD files and replaced copies included, as the archive's is.
-        // Two keys can name the same path (in two cases, or with "\" and "/"): `data(atPath:)`
-        // throws `ClassicSkinSourceError.ambiguous` when one does, as the archive does when two of
-        // its entries share a path.
-        var counts = [String: Int]()
-        for file in prepared {
-            let key = ClassicSkinPath.slashified(file.path).lowercasedASCII()
-            counts[key, default: 0] += 1
-        }
-        pathFiles = prepared
-        pathCounts = counts
+        // The path table: every file the name rules keep. Two keys can name the same path (in two
+        // cases, or with "\\" and "/"): `data(atPath:)` then throws, as the archive does.
+        byPath = Dictionary(grouping: prepared, by: \.key)
     }
 
     /// The kept names in name order, as before paths were kept.
@@ -186,25 +156,21 @@ public struct ClassicMemorySource: ClassicSkinSource {
         byName[ClassicArchive.normalised(name)]?.data
     }
 
-    /// The folder of the file kept under that name, as written, "/"-separated; "" at the top; nil
-    /// when no file is kept under it.
+    /// The folder of the file kept under that name, "/"-separated; "" at the top; nil when no file
+    /// is kept under it.
     public func folder(of name: String) -> String? {
         guard let file = byName[ClassicArchive.normalised(name)] else { return nil }
         return ClassicSkinPath.folder(of: file.path)
     }
 
-    /// The bytes of the file at that path, "\" read as "/" and compared without ASCII case; nil
+    /// The bytes of the file at that path, "\\" read as "/" and compared without ASCII case; nil
     /// when no file of the skin has it. HD files are reachable here only: the flat table leaves
-    /// them out when a manifest exists. Two keys naming the same path (in two cases, or with "\"
-    /// and "/") throw `ClassicSkinSourceError.ambiguous`, as the archive does for two entries with
-    /// one path.
+    /// them out when a manifest exists. Two keys naming the same path throw
+    /// `ClassicSkinSourceError.ambiguous`, as the archive does for two entries with one path.
     public func data(atPath path: String) throws -> Data? {
-        let key = ClassicSkinPath.slashified(path).lowercasedASCII()
-        guard pathCounts[key, default: 0] > 0 else { return nil }
-        guard pathCounts[key] == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
-        return pathFiles.first {
-            ClassicSkinPath.slashified($0.path).lowercasedASCII() == key
-        }?.data
+        guard let found = byPath[ClassicSkinPath.key(path)] else { return nil }
+        guard found.count == 1 else { throw ClassicSkinSourceError.ambiguous(path) }
+        return found[0].data
     }
 
     public var hdManifestPaths: [String] { manifestPaths }
@@ -337,6 +303,28 @@ public struct ClassicSkin: Sendable {
     public let visualizer: [ClassicColor]
     public let regions: [ClassicRegionMode: [[ClassicPoint]]]
     public let report: ClassicSkinReport
+    /// The HD pictures that can be used with this skin (A5): nil when there is none.
+    public let hd: ClassicHDPictures?
+    /// The density `hdSheets` holds: 1 for a parsed skin (A6 prepares the higher ones).
+    public let density: Int
+    /// The pictures at `density` (A6); empty at density 1.
+    public let hdSheets: [ClassicSheet: ClassicBitmap]
+
+    /// The defaults keep every existing call compiling: a skin without HD pictures.
+    public init(sheets: [ClassicSheet: ClassicBitmap], playlist: ClassicPlaylistStyle,
+                visualizer: [ClassicColor], regions: [ClassicRegionMode: [[ClassicPoint]]],
+                report: ClassicSkinReport,
+                hd: ClassicHDPictures? = nil, density: Int = 1,
+                hdSheets: [ClassicSheet: ClassicBitmap] = [:]) {
+        self.sheets = sheets
+        self.playlist = playlist
+        self.visualizer = visualizer
+        self.regions = regions
+        self.report = report
+        self.hd = hd
+        self.density = density
+        self.hdSheets = hdSheets
+    }
 
     /// The 24 visualizer colours a skin without VISCOLOR.TXT gets.
     public static let defaultVisualizer: [ClassicColor] = [
@@ -462,9 +450,219 @@ public struct ClassicSkin: Sendable {
             status = .compatibleWithFallback
         }
 
+        // 8. The HD pictures (A5): after everything else. The overall status above is computed
+        // first and HD never changes it; the HD lines come last, the manifest's own line first
+        // among them (A3's order).
+        let hd = Self.readHD(source, sheets: sheets, lines: &lines)
+
         return ClassicSkin(sheets: sheets, playlist: playlist, visualizer: visualizer,
                            regions: regions,
-                           report: ClassicSkinReport(lines: lines, status: status))
+                           report: ClassicSkinReport(lines: lines, status: status),
+                           hd: hd)
+    }
+
+    // MARK: HD (A5)
+
+    /// The HD pictures of a parsed skin: the lines they add go to `lines`, after every other line,
+    /// in A3's order (the manifest's own line, the manifest's notes, the variants). `density`
+    /// stays 1 and `hdSheets` stays empty: A6 prepares those.
+    private static func readHD(_ source: ClassicSkinSource, sheets: [ClassicSheet: ClassicBitmap],
+                               lines: inout [ClassicSkinReport.Line]) -> ClassicHDPictures? {
+        // 1. No manifest: nothing changes. Two or more: HD is not read, and the exclusion still
+        // applies to each manifest's folder (the sources answer that).
+        let manifestPaths = source.hdManifestPaths
+        switch manifestPaths.count {
+        case 0:
+            return nil
+        case 1:
+            break
+        default:
+            lines.append(ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .ignored,
+                                                detail: "more than one HD description",
+                                                shownDetail: L("more than one HD description")))
+            return nil
+        }
+        let manifestPath = manifestPaths[0]
+        let root = ClassicSkinPath.folder(of: manifestPath)
+
+        // 2. The manifest must sit beside the skin's pictures: MAIN.BMP decoded, and its folder
+        // the manifest's folder. A source without folders keeps everything at the root.
+        guard sheets[.main] != nil else {
+            lines.append(ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .ignored,
+                                                detail: "not beside the skin's pictures",
+                                                shownDetail: L("not beside the skin's pictures")))
+            return nil
+        }
+        let mainFolder = source.folder(of: ClassicSheet.main.fileName) ?? ""
+        guard sameFolder(mainFolder, root) else {
+            lines.append(ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .ignored,
+                                                detail: "not beside the skin's pictures",
+                                                shownDetail: L("not beside the skin's pictures")))
+            return nil
+        }
+
+        // 3. Read the manifest. An error of the source (CRC, inflate, ambiguity) is a line, never
+        // a failure of the skin.
+        let data: Data?
+        do {
+            data = try source.data(atPath: manifestPath)
+        } catch {
+            lines.append(ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .invalid,
+                                                detail: "\(error)", shownDetail: shownReason(error)))
+            return nil
+        }
+        guard let data else {
+            // A path the source listed is a path it can read: this cannot happen, and a skin never
+            // fails on it.
+            lines.append(ClassicSkinReport.Line(resource: ClassicSkinPath.manifestName, status: .invalid,
+                                                detail: "could not be read", shownDetail: L("could not be read")))
+            return nil
+        }
+        let read = ClassicHDManifest.read(data)
+        if let setAside = read.setAside {
+            lines.append(setAside)
+            return nil
+        }
+
+        // 5. The manifest's own line, first among the HD lines.
+        lines.append(ClassicHDManifest.ownLine(version: read.version))
+        // A3's notes, in document order.
+        lines.append(contentsOf: read.notes)
+
+        // 4. The variants, sheet by sheet in ClassicSheet.allCases order, each in ascending
+        // density. The same path read twice shares one Data.
+        var bySheet = [ClassicSheet: [ClassicHDManifest.Variant]]()
+        for variant in read.variants {
+            bySheet[variant.sheet, default: []].append(variant)
+        }
+        var candidates = [ClassicSheet: [ClassicHDCandidate]]()
+        var sharedData = [String: Data]()
+        for sheet in ClassicSheet.allCases {
+            guard let variants = bySheet[sheet] else { continue }
+            for variant in variants.sorted(by: { $0.density < $1.density }) {
+                variantLines(source: source, sheet: sheet, variant: variant, sheets: sheets,
+                             root: root, sharedData: &sharedData,
+                             lines: &lines, candidates: &candidates)
+            }
+        }
+
+        // 6. `hd` holds the sheets with at least one candidate; none → nil.
+        guard !candidates.isEmpty else { return nil }
+        return ClassicHDPictures(version: read.version, candidates: candidates)
+    }
+
+    /// The lines one variant gives, and its candidate when it is provided (A5 step 4).
+    private static func variantLines(source: ClassicSkinSource, sheet: ClassicSheet,
+                                     variant: ClassicHDManifest.Variant,
+                                     sheets: [ClassicSheet: ClassicBitmap], root: String,
+                                     sharedData: inout [String: Data],
+                                     lines: inout [ClassicSkinReport.Line],
+                                     candidates: inout [ClassicSheet: [ClassicHDCandidate]]) {
+        // The line's resource: the variant's path, cleaned as every text of the manifest shown.
+        let shownPath = ClassicHDManifest.cleaned(variant.path)
+        // The sheet must be decoded from its own BMP, and that BMP's folder must be the root.
+        guard let bitmap = sheets[sheet] else {
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .ignored,
+                                                detail: "its sheet \(sheet.fileName) is not in the skin",
+                                                shownDetail: L("its sheet %@ is not in the skin", sheet.fileName)))
+            return
+        }
+        let bmpFolder = source.folder(of: sheet.fileName) ?? ""
+        guard sameFolder(bmpFolder, root) else {
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .ignored,
+                                                detail: "not beside the skin's pictures",
+                                                shownDetail: L("not beside the skin's pictures")))
+            return
+        }
+        // The manifest's logical size must be the BMP's.
+        guard bitmap.width == variant.logicalWidth, bitmap.height == variant.logicalHeight else {
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: "\(variant.logicalWidth) \u{00D7} \(variant.logicalHeight) instead of "
+                                                    + "\(bitmap.width) \u{00D7} \(bitmap.height), the size of \(sheet.fileName)",
+                                                shownDetail: L("%1$@ × %2$@ instead of %3$@ × %4$@, the size of %5$@",
+                                                               "\(variant.logicalWidth)", "\(variant.logicalHeight)",
+                                                               "\(bitmap.width)", "\(bitmap.height)", sheet.fileName)))
+            return
+        }
+        // The file: root + "/" + path (no slash when the root is ""), read once per path.
+        let cacheKey = ClassicSkinPath.slashified(variant.path).lowercasedASCII()
+        let data: Data
+        if let shared = sharedData[cacheKey] {
+            data = shared
+        } else {
+            let joined = root.isEmpty ? variant.path : root + "/" + variant.path
+            let found: Data?
+            do {
+                found = try source.data(atPath: joined)
+            } catch ClassicSkinSourceError.ambiguous {
+                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                    detail: "two files have this name",
+                                                    shownDetail: L("two files have this name")))
+                return
+            } catch {
+                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                    detail: "\(error)", shownDetail: shownReason(error)))
+                return
+            }
+            guard let found else {
+                lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                    detail: "missing from the skin",
+                                                    shownDetail: L("missing from the skin")))
+                return
+            }
+            sharedData[cacheKey] = found
+            data = found
+        }
+        // The PNG header.
+        let info: ClassicPNGInfo
+        do {
+            info = try ClassicPNG.info(data)
+        } catch {
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: "\(error)", shownDetail: shownReason(error)))
+            return
+        }
+        let width = variant.logicalWidth * variant.density
+        let height = variant.logicalHeight * variant.density
+        guard info.width == width, info.height == height else {
+            lines.append(ClassicSkinReport.Line(resource: shownPath, status: .invalid,
+                                                detail: "\(info.width) \u{00D7} \(info.height) pixels instead of "
+                                                    + "\(width) \u{00D7} \(height)",
+                                                shownDetail: L("%1$@ × %2$@ pixels instead of %3$@ × %4$@",
+                                                               "\(info.width)", "\(info.height)",
+                                                               "\(width)", "\(height)")))
+            return
+        }
+        // Provided: the sheet's file name and the density, with the declared quality when there is
+        // one ("unknown" has no suffix).
+        let shown: String
+        let detail: String
+        switch variant.quality {
+        case .unknown:
+            detail = "\(sheet.fileName) at \(variant.density)\u{00D7}"
+            shown = L("%1$@ at %2$@×", sheet.fileName, "\(variant.density)")
+        case .redrawn:
+            detail = "\(sheet.fileName) at \(variant.density)\u{00D7}, redrawn"
+            shown = L("%1$@ at %2$@×, redrawn", sheet.fileName, "\(variant.density)")
+        case .upscaled:
+            detail = "\(sheet.fileName) at \(variant.density)\u{00D7}, enlarged"
+            shown = L("%1$@ at %2$@×, enlarged", sheet.fileName, "\(variant.density)")
+        case .mixed:
+            detail = "\(sheet.fileName) at \(variant.density)\u{00D7}, partly redrawn"
+            shown = L("%1$@ at %2$@×, partly redrawn", sheet.fileName, "\(variant.density)")
+        }
+        lines.append(ClassicSkinReport.Line(resource: shownPath, status: .provided,
+                                            detail: detail, shownDetail: shown))
+        candidates[sheet, default: []].append(ClassicHDCandidate(density: variant.density, path: variant.path,
+                                                                 logicalWidth: variant.logicalWidth,
+                                                                 logicalHeight: variant.logicalHeight,
+                                                                 quality: variant.quality,
+                                                                 info: info, png: data))
+    }
+
+    /// Two folders are the same after turning "\" into "/" and dropping the ASCII case (A4).
+    private static func sameFolder(_ left: String, _ right: String) -> Bool {
+        ClassicSkinPath.slashified(left).lowercasedASCII() == ClassicSkinPath.slashified(right).lowercasedASCII()
     }
 
     /// The part of a sheet a sprite names; nil when the sheet is missing or too short for it.
@@ -724,6 +922,41 @@ public struct ClassicSkin: Sendable {
             case .badChecksum: return L("damaged in the archive")
             case .tooLarge, .entryTooLarge, .totalTooLarge, .tooManyEntries: return L("too large")
             case .notAnArchive, .multiVolume, .unsafePath, .link: return L("could not be read")
+            }
+        }
+        if let error = error as? ClassicPNGError {
+            switch error {
+            case .tooLarge: return L("too large")
+            case .notAPNG: return L("not a PNG picture")
+            case .badSize: return L("picture dimensions that are invalid or too large")
+            case .truncated: return L("the file is cut short")
+            case .badChecksum, .badData: return L("the picture is damaged")
+            case .unsupported(let what):
+                // The reader writes five forms: "interlaced", "animated", "preset dictionary",
+                // "chunk XXXX" and "colour type C, D bits".
+                switch what {
+                case "interlaced": return L("an interlaced PNG, which this player does not read")
+                case "animated": return L("an animated PNG, which this player does not read")
+                case "preset dictionary": return L("PNG compression this player does not read")
+                default: break
+                }
+                let parts = what.split(separator: " ").map(String.init)
+                if parts.count == 2, parts[0] == "chunk" {
+                    return L("a PNG part “%@” this player does not read", parts[1])
+                }
+                // "colour type C, D bits": five space-separated parts, the third with its comma.
+                if parts.count == 5, parts[0] == "colour", parts[1] == "type",
+                   parts[2].hasSuffix(","), parts[4] == "bits" {
+                    let colour = String(parts[2].dropLast())
+                    return L("PNG colour type %1$@ at %2$@ bits, which this player does not read",
+                             colour, parts[3])
+                }
+                return L("a kind of PNG this player does not read")
+            }
+        }
+        if let error = error as? ClassicSkinSourceError {
+            switch error {
+            case .ambiguous: return L("two files have this name")
             }
         }
         return L("could not be read")

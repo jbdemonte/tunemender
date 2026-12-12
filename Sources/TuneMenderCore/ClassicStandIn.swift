@@ -1008,39 +1008,67 @@ extension ClassicSkin {
     /// NUMBERS / NUMS_EX: when one is present the other is not filled. BALANCE missing: the skin's
     /// own VOLUME sheet when it is present, else the stand-in. The playlist style, the visualiser
     /// colours, the regions and the report are kept as they are.
+    ///
+    /// The HD pictures follow the sheets (A5): a sheet replaced by the stand-in has no candidate
+    /// (it had none: no BMP); a completed sheet keeps its candidates; BALANCE taken from VOLUME
+    /// (as is, or completed) gets VOLUME's candidates, under the same rule; NUMBERS / NUMS_EX keep
+    /// their own. When no candidate is left, `hd` becomes nil.
     public func withStandIns() -> ClassicSkin {
         var sheets = self.sheets
         let digitsPresent = sheets[.numbers] != nil || sheets[.numsEx] != nil
+        // The HD candidates that follow the sheets, by sheet (never empty arrays).
+        var kept = self.hd?.candidates ?? [:]
 
         for sheet in ClassicSheet.allCases {
             if sheet == .balance {
                 // Historical behaviour: a skin without BALANCE shows its VOLUME sheet. Either may
                 // be too short for the balance's sprites (a VOLUME without thumbs, a narrow
                 // BALANCE): the stand-in fills what it lacks, as for any other short sheet.
-                if let base = sheets[.balance] ?? self.sheets[.volume] {
-                    sheets[.balance] = isTooShort(base, of: .balance)
-                        ? overlaid(standIn: ClassicStandIn.sheet(.balance), over: base) : base
+                if let own = self.sheets[.balance] {
+                    // Its own sheet: completed or as it was, it keeps its own candidates.
+                    sheets[.balance] = isTooShort(own, of: .balance)
+                        ? overlaid(standIn: ClassicStandIn.sheet(.balance), over: own) : own
+                } else if let volume = self.sheets[.volume] {
+                    // BALANCE taken from VOLUME (as is, or completed) gets VOLUME's candidates,
+                    // under the same rule: they cover the sheet they came with.
+                    sheets[.balance] = isTooShort(volume, of: .balance)
+                        ? overlaid(standIn: ClassicStandIn.sheet(.balance), over: volume) : volume
+                    if let volumeCandidates = kept[.volume] {
+                        kept[.balance] = volumeCandidates
+                    }
                 } else {
+                    // A pure stand-in: no BMP, no candidates.
                     sheets[.balance] = ClassicStandIn.sheet(.balance)
+                    kept[.balance] = nil
                 }
                 continue
             }
             if sheet == .numbers || sheet == .numsEx {
                 if digitsPresent { continue }
                 sheets[sheet] = ClassicStandIn.sheet(sheet)
+                // A pure stand-in: it had no BMP, so it has no candidates (and never had any).
+                kept[sheet] = nil
                 continue
             }
             if let existing = sheets[sheet] {
                 if isTooShort(existing, of: sheet) {
                     sheets[sheet] = overlaid(standIn: ClassicStandIn.sheet(sheet), over: existing)
                 }
+                // Completed or as it was: the sheet keeps its candidates.
                 continue
             }
             sheets[sheet] = ClassicStandIn.sheet(sheet)
+            // Replaced by the stand-in: no candidate (it had none: no BMP).
+            kept[sheet] = nil
         }
 
+        // The sheets with at least one candidate; none → nil.
+        kept = kept.filter { !$0.value.isEmpty }
+        let hd = kept.isEmpty ? nil : ClassicHDPictures(version: self.hd?.version ?? 1, candidates: kept)
+
         return ClassicSkin(sheets: sheets, playlist: playlist, visualizer: visualizer,
-                           regions: regions, report: report)
+                           regions: regions, report: report,
+                           hd: hd, density: density, hdSheets: hdSheets)
     }
 
     /// The original skin alone: every sheet a stand-in, `ClassicStandIn.playlist`,

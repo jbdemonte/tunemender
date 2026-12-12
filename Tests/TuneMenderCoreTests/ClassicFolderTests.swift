@@ -284,7 +284,8 @@ final class ClassicFolderTests: XCTestCase {
         XCTAssertTrue(id is NSNull)
     }
 
-    func testTheReaderVersionIsOne() {
-        XCTAssertEqual(ClassicSkin.readerVersion, 1)
+    func testTheReaderVersionIsTwo() {
+        // 2 since task 084: the reader that knows the HD pictures.
+        XCTAssertEqual(ClassicSkin.readerVersion, 2)
     }
 }

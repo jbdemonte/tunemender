@@ -11,10 +11,14 @@ public struct ClassicFolder: ClassicSkinSource {
         let originalName: String
         let url: URL
         let size: Int
-        /// The path relative to the skin's base, as written on disk, "/"-separated: what the pack
-        /// names an HD file ("hd/4x/main.png") and what `data(atPath:)` matches. For a Classic
-        /// file it is the name on disk.
+        /// The path `data(atPath:)` matches and the pack names the file by: for an HD file its
+        /// path relative to the base as written on disk ("hd/4x/main.png"); for a Classic file of
+        /// the base its normalised name, the name it is packed under, so the folder and its pack
+        /// answer alike (a name holding "\" on disk included).
         let relativePath: String
+        /// The components of its path under the base, as on disk: what the reader opens one level
+        /// at a time.
+        let components: [String]
     }
 
     /// One level of a folder, as the directory listed it.
@@ -74,23 +78,16 @@ public struct ClassicFolder: ClassicSkinSource {
         }
 
         // Read, and check the size again: a file may have grown since the directory was listed.
-        // A Classic file is read whole, as today; a manifest is read with the bounded read (A4),
-        // so that a huge one is refused by its size before its bytes are read.
+        // Every file is read with the bounded read (A4), which opens it without following a link
+        // and checks on the open file that it is a regular one.
         var read = [Candidate]()
         var readData = [Data]()
         read.reserveCapacity(candidates.count)
         readData.reserveCapacity(candidates.count)
         var readTotal = 0
         for candidate in candidates {
-            let data: Data
-            if candidate.name == ClassicSkinPath.manifestName {
-                data = try ClassicFolder.readBounded(candidate.url, name: candidate.name, limits: limits)
-            } else {
-                data = try Data(contentsOf: candidate.url)
-                guard data.count <= limits.entryBytes else {
-                    throw ClassicArchiveError.entryTooLarge(candidate.name)
-                }
-            }
+            let data = try ClassicFolder.readRegular(base: found.base, candidate.components,
+                                                     name: candidate.name, limits: limits)
             // The total too: a size the directory could not give counted as nothing above.
             readTotal += data.count
             guard readTotal <= limits.totalBytes else { throw ClassicArchiveError.totalTooLarge }
@@ -124,7 +121,13 @@ public struct ClassicFolder: ClassicSkinSource {
         var hdFiles = [Candidate]()
         var hdData = [Data]()
         if !manifestPaths.isEmpty {
-            let enumerated = try ClassicFolder.hdCandidates(base: found.base)
+            // In path order before anything is read, so the errors, the manifests and the pack
+            // never depend on the order the volume lists them in.
+            let enumerated = try ClassicFolder.hdCandidates(base: found.base).sorted { left, right in
+                let l = left.relativePath.lowercasedASCII()
+                let r = right.relativePath.lowercasedASCII()
+                return l == r ? left.relativePath < right.relativePath : l < r
+            }
             // The HD files count in the same limits as the others: the entries check above counted
             // every Classic candidate, replaced copies included, so the HD ones join that count.
             guard candidates.count + enumerated.count <= limits.entries else {
@@ -133,7 +136,8 @@ public struct ClassicFolder: ClassicSkinSource {
             var hdTotal = readTotal
             for file in enumerated {
                 // An HD file is named by its path in errors, as the archive names its entries.
-                let data = try ClassicFolder.readBounded(file.url, name: file.relativePath, limits: limits)
+                let data = try ClassicFolder.readRegular(base: found.base, file.components,
+                                                         name: file.relativePath, limits: limits)
                 hdTotal += data.count
                 guard hdTotal <= limits.totalBytes else { throw ClassicArchiveError.totalTooLarge }
                 hdFiles.append(file)
@@ -143,10 +147,10 @@ public struct ClassicFolder: ClassicSkinSource {
                                                         .map(\.relativePath))
         }
 
-        // The path table: every file read, the replaced copies and the HD files included, with
-        // their bytes: what `data(atPath:)` answers from, whatever the case and the "\" or "/" of
-        // the path asked.
-        let table = zip(read, readData).map { (candidate: $0.0, data: $0.1) }
+        // The path table: the Classic files the folder keeps (two at the base differing only in
+        // case are one file here, as in the pack) and the HD files, with their bytes: what
+        // `data(atPath:)` answers from, whatever the case and the "\" or "/" of the path asked.
+        let table = zip(files, fileData).map { (candidate: $0.0, data: $0.1) }
             + zip(hdFiles, hdData).map { (candidate: $0.0, data: $0.1) }
         var counts = [String: Int]()
         for pair in table {
@@ -157,28 +161,64 @@ public struct ClassicFolder: ClassicSkinSource {
         for (index, file) in files.enumerated() { lookup[file.name] = fileData[index] }
         kept = zip(files, fileData).map { (name: $0.0.name, data: $0.1) }
         byName = lookup
-        // The HD files in path order: by the relative path as written, compared without ASCII
-        // case, so the order never depends on the directory listing.
-        self.hdFiles = zip(hdFiles, hdData)
-            .map { (name: $0.0.relativePath, data: $0.1) }
-            .sorted { left, right in
-                let l = left.name.lowercasedASCII()
-                let r = right.name.lowercasedASCII()
-                return l == r ? left.name < right.name : l < r
-            }
+        // The HD files in path order (sorted above), named by their relative path.
+        self.hdFiles = zip(hdFiles, hdData).map { (name: $0.0.relativePath, data: $0.1) }
         pathFiles = table
         pathCounts = counts
         self.manifestPaths = manifestPaths
     }
 
-    /// The bytes of one file, read with a bound: at most `limits.entryBytes + 1` bytes are read,
-    /// and a file over the bound is refused before its bytes are kept (A4). The throwing read is
-    /// used (`readData(ofLength:)` raises an Objective-C exception on an I/O error); an error to
-    /// open or read is thrown as it is, as `Data(contentsOf:)` does for the Classic files.
-    private static func readBounded(_ url: URL, name: String, limits: ClassicArchiveLimits) throws -> Data {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        let data = try handle.read(upToCount: limits.entryBytes + 1) ?? Data()
+    /// The bytes of one file of the skin, read safely: `components` are opened one level at a
+    /// time under the base's descriptor, every one with `O_NOFOLLOW` (a folder or a file replaced
+    /// by a link after the listing is refused, never followed), the file non-blocking (a FIFO
+    /// swapped in cannot hold the read), and checked on the open descriptor to be a regular file.
+    /// It is read to its end or until it passes `limits.entryBytes` (a short read never passes for
+    /// the whole file); over the bound is `entryTooLarge`. A link or a file that is not regular is
+    /// `ClassicArchiveError.link(name)`; any other failure is the system's error.
+    private static func readRegular(base: URL, _ components: [String], name: String,
+                                    limits: ClassicArchiveLimits) throws -> Data {
+        func systemError() -> Error { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        guard let last = components.last else { throw ClassicArchiveError.notAnArchive }
+        var directory = open(base.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard directory >= 0 else { throw systemError() }
+        for component in components.dropLast() {
+            let next = openat(directory, component, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            let failure = errno
+            close(directory)
+            guard next >= 0 else {
+                if failure == ELOOP || failure == ENOTDIR { throw ClassicArchiveError.link(name) }
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure))
+            }
+            directory = next
+        }
+        let file = openat(directory, last, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        let failure = errno
+        close(directory)
+        guard file >= 0 else {
+            if failure == ELOOP { throw ClassicArchiveError.link(name) }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(failure))
+        }
+        defer { close(file) }
+        var status = stat()
+        guard fstat(file, &status) == 0 else { throw systemError() }
+        guard status.st_mode & S_IFMT == S_IFREG else { throw ClassicArchiveError.link(name) }
+
+        // At most one byte over the limit, without overflow for a limit of Int.max.
+        let (over, overflow) = limits.entryBytes.addingReportingOverflow(1)
+        let bound = overflow ? Int.max : over
+        var data = Data()
+        data.reserveCapacity(min(bound, max(0, Int(status.st_size))))
+        var chunk = [UInt8](repeating: 0, count: 65_536)
+        while data.count < bound {
+            let wanted = min(chunk.count, bound - data.count)
+            let got = chunk.withUnsafeMutableBytes { read(file, $0.baseAddress, wanted) }
+            if got < 0 {
+                if errno == EINTR { continue }
+                throw systemError()
+            }
+            if got == 0 { break }
+            data.append(contentsOf: chunk[0 ..< got])
+        }
         guard data.count <= limits.entryBytes else { throw ClassicArchiveError.entryTooLarge(name) }
         return data
     }
@@ -205,10 +245,10 @@ public struct ClassicFolder: ClassicSkinSource {
             guard entry.isRegularFile, !entry.isSymbolicLink, !entry.isDirectory else { continue }
             let name = ClassicArchive.normalised(entry.name)
             guard !name.isEmpty else { continue }
-            if name.hasSuffix(".ZIP") || name.hasSuffix(".WSZ") || name.hasSuffix(".WAL") { continue }
-            // The base is flat, so the path of a Classic file relative to it is its name on disk.
+            if ClassicArchive.isNestedArchive(name) { continue }
             candidates.append(Candidate(name: name, originalName: entry.name, url: entry.url,
-                                        size: entry.size ?? 0, relativePath: entry.name))
+                                        size: entry.size ?? 0, relativePath: name,
+                                        components: [entry.name]))
         }
         // The later one in name order wins a collision, so the list is in name order; the name as
         // written breaks the tie, so the order never depends on the directory listing.
@@ -237,66 +277,69 @@ public struct ClassicFolder: ClassicSkinSource {
         return listings
     }
 
-    /// The HD files of the base's `hd` folder (A4), in enumeration order: regular files only, down
-    /// to "hd/a/b/file", links, hidden files, `__MACOSX`, nested archives and names that are not
-    /// printable ASCII or hold a backslash left out. The enumeration is lazy (`FileManager`'s
-    /// enumerator reads one directory entry at a time) and stops with
-    /// `ClassicArchiveError.tooManyEntries` at the 65th folder it would open (`hd` itself is the
-    /// first) or the 1 025th directory entry it meets. A manifest under `hd` is an HD file like any
-    /// other, and is counted here as well (its name is one of the manifest paths A4 asks for).
+    /// The HD files of the base's `hd` folders (A4), in enumeration order: every folder of the base
+    /// named "hd" in any ASCII case (two of them can sit side by side on a case-sensitive volume,
+    /// as two folders of an archive can), never a link, read down to "hd/a/b/file" with caps shared
+    /// by all of them. Regular files only; links, hidden entries, `__MACOSX`, the names the archive
+    /// skips (`ClassicArchive.isIgnored`), nested archives and names that are not printable ASCII
+    /// or hold a backslash are left out. The enumeration is lazy (`FileManager`'s enumerator reads
+    /// one directory entry at a time) and stops with `ClassicArchiveError.tooManyEntries` at the
+    /// 65th folder it would open (each `hd` folder counted) or at the 1 025th directory entry it
+    /// meets, hidden ones included. A manifest under `hd` is an HD file like any other, and is
+    /// counted as a manifest as well.
     private static func hdCandidates(base: URL) throws -> [Candidate] {
-        // The base's folder named "hd", ASCII case-insensitive, never a link, hidden folders
-        // already skipped by the listing; in name order, so two of them on a case-sensitive volume
-        // give the same answer whatever the listing order. No such folder: no HD files.
-        let baseList = try ClassicFolder.list(base).sorted { $0.name < $1.name }
-        guard let hd = baseList.first(where: {
+        let folders = try ClassicFolder.list(base).sorted { $0.name < $1.name }.filter {
             $0.isDirectory && !$0.isSymbolicLink && $0.name.lowercasedASCII() == "hd"
-        }) else { return [] }
+        }
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey]
-        guard let enumerator = FileManager.default.enumerator(
-            at: hd.url, includingPropertiesForKeys: keys,
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
-
-        var foldersOpened = 1          // `hd` itself, already opened by the enumerator.
+        var foldersOpened = 0
         var entriesMet = 0
         var found = [Candidate]()
-        while let url = enumerator.nextObject() as? URL {
-            // 1 024 directory entries in all allowed, the 1 025th stops it (A4).
-            entriesMet += 1
-            guard entriesMet <= ClassicFolder.hdEntryCap else { throw ClassicArchiveError.tooManyEntries }
-            let values = try url.resourceValues(forKeys: Set(keys))
-            let name = url.lastPathComponent
-            // The level under `hd`: 1 for "hd/file", 3 for "hd/a/b/file", the deepest file read.
-            let level = enumerator.level
-            let isDirectory = values.isDirectory == true
-            // A link is never followed (the enumerator does not descend into one either);
-            // `__MACOSX` is macOS metadata; a name that is not printable ASCII, or holds a
-            // backslash, is not a path this player accepts (A4): such a folder is not opened.
-            if values.isSymbolicLink == true || name == "__MACOSX" || !ClassicFolder.acceptableName(name) {
-                if isDirectory { enumerator.skipDescendants() }
-                continue
-            }
-            if isDirectory {
-                // Down to "hd/a/b/file": folders at levels 1 and 2 are opened, deeper ones are not.
-                guard level <= 2 else {
-                    enumerator.skipDescendants()
+        for hd in folders {
+            foldersOpened += 1
+            guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
+            // Hidden entries are listed, so the cap counts them, and left out below.
+            guard let enumerator = FileManager.default.enumerator(
+                at: hd.url, includingPropertiesForKeys: keys, options: [.skipsPackageDescendants]) else { continue }
+            while let url = enumerator.nextObject() as? URL {
+                // 1 024 directory entries in all allowed, the 1 025th stops it (A4).
+                entriesMet += 1
+                guard entriesMet <= ClassicFolder.hdEntryCap else { throw ClassicArchiveError.tooManyEntries }
+                let values = try url.resourceValues(forKeys: Set(keys))
+                let name = url.lastPathComponent
+                let isDirectory = values.isDirectory == true
+                // The level under `hd`: 1 for "hd/file", 3 for "hd/a/b/file", the deepest file read.
+                let level = enumerator.level
+                let components = [hd.name] + url.pathComponents.suffix(level)
+                let relative = components.joined(separator: "/")
+                // A link is never followed (the enumerator does not descend into one either); a
+                // hidden entry, `__MACOSX`, a name the archive skips, or a name that is not a path
+                // this player accepts (A4) is left out, and such a folder is not opened.
+                if values.isSymbolicLink == true || name.hasPrefix(".") || name == "__MACOSX"
+                    || ClassicArchive.isIgnored(relative) || !ClassicFolder.acceptableName(name) {
+                    if isDirectory { enumerator.skipDescendants() }
                     continue
                 }
-                // 64 folders allowed, `hd` counted; the 65th stops the enumeration (A4).
-                foldersOpened += 1
-                guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
-                continue
+                if isDirectory {
+                    // Down to "hd/a/b/file": folders at levels 1 and 2 are opened, deeper ones not.
+                    guard level <= 2 else {
+                        enumerator.skipDescendants()
+                        continue
+                    }
+                    // 64 folders allowed, the `hd` folders counted; the 65th stops it (A4).
+                    foldersOpened += 1
+                    guard foldersOpened <= ClassicFolder.hdFolderCap else { throw ClassicArchiveError.tooManyEntries }
+                    continue
+                }
+                let normalised = ClassicArchive.normalised(name)
+                if ClassicArchive.isNestedArchive(normalised) { continue }
+                // Every file read must be a regular file (A4): a FIFO or a device is left out
+                // here, and checked again on the open file when it is read.
+                guard values.isRegularFile == true else { continue }
+                found.append(Candidate(name: normalised, originalName: name, url: url,
+                                       size: values.fileSize ?? 0, relativePath: relative,
+                                       components: components))
             }
-            let normalised = ClassicArchive.normalised(name)
-            if normalised.hasSuffix(".ZIP") || normalised.hasSuffix(".WSZ") || normalised.hasSuffix(".WAL") { continue }
-            // Every file read must be a regular file (A4): a FIFO or a device is left out.
-            guard values.isRegularFile == true else { continue }
-            // The path relative to the base: the `hd` folder as written, then the last `level`
-            // components of the file's URL (the enumerator's own, so a base reached through
-            // /private or a link above it changes nothing).
-            let relative = ([hd.name] + url.pathComponents.suffix(level)).joined(separator: "/")
-            found.append(Candidate(name: normalised, originalName: name, url: url,
-                                   size: values.fileSize ?? 0, relativePath: relative))
         }
         return found
     }
@@ -356,8 +399,8 @@ public struct ClassicFolder: ClassicSkinSource {
 
 extension ClassicSkin {
     /// The version of the Classic reader this build is: the number a report carries, so a report
-    /// can be told apart from one another version wrote.
-    public static let readerVersion = 1
+    /// can be told apart from one another version wrote. 2 since task 084 (the HD pictures).
+    public static let readerVersion = 2
 }
 
 extension ClassicSkinReport.Line {

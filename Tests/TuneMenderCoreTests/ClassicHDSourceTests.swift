@@ -14,7 +14,11 @@ final class ClassicHDSourceTests: XCTestCase {
     private let manifestBytes = Data("not JSON at all".utf8)
 
     override func setUpWithError() throws {
-        let base = FileManager.default.temporaryDirectory
+        // TUNEMENDER_TEST_DIR, when set, names the folder the tests work in: a case-sensitive
+        // volume runs the tests that need two names differing only in case (they skip elsewhere).
+        let parent = ProcessInfo.processInfo.environment["TUNEMENDER_TEST_DIR"]
+            .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? FileManager.default.temporaryDirectory
+        let base = parent
             .appendingPathComponent("ClassicHDSourceTests-" + UUID().uuidString, isDirectory: true)
         root = base
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -280,8 +284,11 @@ final class ClassicHDSourceTests: XCTestCase {
         // Without a manifest, exactly as today: the replaced copy does not count (the existing
         // archive test, unchanged, says the same).
         XCTAssertEqual(try read(withoutManifest, limits).entries.count, 1)
-        // With one, every entry of the path table counts: 8 + 8 = 16 > 10.
+        // With one, every entry of the path table counts: 8 + 8 + 15 = 31. A ceiling of 23 is
+        // exactly what the kept copy and the manifest need (8 + 15) — enough under today's rule,
+        // one copy short under this one — so it tells the two rules apart.
         let withManifest = ClassicSkinWriter.zip(entries + [(name: "a/TUNEMENDER-HD.JSON", data: manifestBytes)])
+        limits.totalBytes = 23
         XCTAssertThrowsError(try read(withManifest, limits)) { thrown in
             XCTAssertEqual(thrown as? ClassicArchiveError, .totalTooLarge)
         }
@@ -516,28 +523,42 @@ final class ClassicHDSourceTests: XCTestCase {
         // manifests differing in case (below), count the same on both sides.
     }
 
-    func testAManifestInsideHDDoublesTheCountAndCaseOnlyDuplicatesCollapseToOne() throws {
-        // On a case-sensitive volume, two files whose names differ only in case can sit side by
-        // side; the folder de-duplicates them as today, and the pack gives the archive the same
-        // count (A4). The test is skipped where the volume cannot hold both.
+    /// Whether the volume under the test root holds two names differing only in case side by side.
+    private func volumeIsCaseSensitive() throws -> Bool {
+        let probe = try makeFolder("caseprobe")
+        try Data("a".utf8).write(to: probe.appendingPathComponent("probe"))
+        try Data("b".utf8).write(to: probe.appendingPathComponent("PROBE"))
+        return try FileManager.default.contentsOfDirectory(atPath: probe.path).count == 2
+    }
+
+    func testCaseOnlyDuplicateManifestsAreOneFileInTheFolderAsInItsPack() throws {
+        // On a case-sensitive volume two manifests differing only in case sit side by side; the
+        // folder keeps one, as today (the later in name order: "tunemender-hd.json"), and must
+        // answer for it exactly as the archive it packs into does: one manifest, at the name it is
+        // packed under, readable by path — never ambiguous on one side only.
+        try XCTSkipUnless(try volumeIsCaseSensitive(), "the volume is case-insensitive")
         let folder = try makeFolder("casedup")
         try write(sheet(.main), to: folder, "MAIN.BMP")
-        let lower = try write(manifestBytes, to: folder, "tunemender-hd.json")
-        let upper = try write(manifestBytes, to: folder, "TUNEMENDER-HD.JSON")
-        try XCTSkipIf(lower.path == upper.path, "the volume is case-insensitive")
+        try write(Data("upper".utf8), to: folder, "TUNEMENDER-HD.JSON")
+        try write(Data("lower".utf8), to: folder, "tunemender-hd.json")
+        try write(Data("png".utf8), to: folder, "hd/4x/main.png")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path)
+                        .filter { $0.lowercased() == "tunemender-hd.json" }.count, 2)
 
         let unpacked = try ClassicFolder(folder: folder)
-        // One manifest counted, the base's after its usual de-duplication: the later of the two in
-        // name order wins, so the path kept is the one as written, "tunemender-hd.json". The pack
-        // names its Classic files by their normalised name, as today, so the archive answers with
-        // "TUNEMENDER-HD.JSON" — the same count, one on both sides.
-        XCTAssertEqual(unpacked.hdManifestPaths, ["tunemender-hd.json"])
+        XCTAssertEqual(unpacked.hdManifestPaths, ["TUNEMENDER-HD.JSON"])
         XCTAssertEqual(unpacked.names, ["MAIN.BMP", "TUNEMENDER-HD.JSON"])
+        XCTAssertEqual(try unpacked.data(atPath: "TUNEMENDER-HD.JSON"), Data("lower".utf8))
 
         let archive = try read(ClassicSkinWriter.zip(unpacked.files))
-        XCTAssertEqual(archive.hdManifestPaths, ["TUNEMENDER-HD.JSON"])
+        XCTAssertEqual(archive.hdManifestPaths, unpacked.hdManifestPaths)
+        XCTAssertEqual(try archive.data(atPath: "TUNEMENDER-HD.JSON"), Data("lower".utf8))
+        XCTAssertEqual(try archive.data(atPath: "hd/4x/main.png"), Data("png".utf8))
+    }
 
-        // A manifest inside `hd/` counts as well: the folder's count is the base's plus that one.
+    func testAManifestInsideHDCountsOnBothSides() throws {
+        // A manifest inside `hd/` counts as well: the folder's count is the base's plus that one,
+        // and the pack gives the archive the same paths and names.
         let inside = try makeFolder("manifestinsidehd")
         try write(sheet(.main), to: inside, "MAIN.BMP")
         try write(manifestBytes, to: inside, "TUNEMENDER-HD.JSON")
@@ -551,6 +572,113 @@ final class ClassicHDSourceTests: XCTestCase {
         let insideArchive = try read(ClassicSkinWriter.zip(insideUnpacked.files))
         XCTAssertEqual(insideArchive.hdManifestPaths, insideUnpacked.hdManifestPaths)
         XCTAssertEqual(insideArchive.names, insideUnpacked.names)
+    }
+
+    func testTwoHDFoldersDifferingInCaseAreBothRead() throws {
+        // "HD" and "hd" side by side on a case-sensitive volume: both are the HD folder, as two
+        // such folders of an archive are; the same relative path in both is ambiguous on both
+        // sides of the pack.
+        try XCTSkipUnless(try volumeIsCaseSensitive(), "the volume is case-insensitive")
+        let folder = try makeFolder("twohd")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        try write(manifestBytes, to: folder, "TUNEMENDER-HD.JSON")
+        try write(Data("two".utf8), to: folder, "HD/2x/main.png")
+        try write(Data("four".utf8), to: folder, "hd/4x/main.png")
+        try write(Data("a".utf8), to: folder, "HD/8x/main.png")
+        try write(Data("b".utf8), to: folder, "hd/8x/main.png")
+        let unpacked = try ClassicFolder(folder: folder)
+        XCTAssertEqual(try unpacked.data(atPath: "hd/2x/main.png"), Data("two".utf8))
+        XCTAssertEqual(try unpacked.data(atPath: "hd/4x/main.png"), Data("four".utf8))
+        XCTAssertThrowsError(try unpacked.data(atPath: "hd/8x/main.png"))
+        let archive = try read(ClassicSkinWriter.zip(unpacked.files))
+        XCTAssertEqual(try archive.data(atPath: "hd/2x/main.png"), Data("two".utf8))
+        XCTAssertEqual(try archive.data(atPath: "hd/4x/main.png"), Data("four".utf8))
+        XCTAssertThrowsError(try archive.data(atPath: "hd/8x/main.png"))
+    }
+
+    func testHiddenEntriesCountInTheCapAndTheArchivesSkippedNamesAreLeftOut() throws {
+        // Hidden entries are met by the enumeration, so they count towards the 1 024 entries,
+        // and are left out; Thumbs.db and desktop.ini are left out as the archive skips them.
+        let folder = try makeFolder("hidden")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        try write(manifestBytes, to: folder, "TUNEMENDER-HD.JSON")
+        try write(Data("png".utf8), to: folder, "hd/4x/main.png")
+        try write(Data("t".utf8), to: folder, "hd/Thumbs.db")
+        try write(Data("d".utf8), to: folder, "hd/4x/desktop.ini")
+        try write(Data("h".utf8), to: folder, "hd/.hidden.png")
+        let skin = try ClassicFolder(folder: folder)
+        XCTAssertEqual(skin.files.map { $0.name }, ["MAIN.BMP", "TUNEMENDER-HD.JSON", "hd/4x/main.png"])
+        XCTAssertNil(try skin.data(atPath: "hd/Thumbs.db"))
+        // 1 021 more hidden files: hd now lists 4x, Thumbs.db, .hidden.png and those 1 021 (1 024),
+        // and 4x lists main.png and desktop.ini: 1 026 in all, over the 1 024 allowed.
+        for index in 0 ..< 1021 {
+            try write(Data("h".utf8), to: folder, "hd/.h\(index)")
+        }
+        var roomy = ClassicArchiveLimits()
+        roomy.entries = 4000
+        expect(folder, roomy, .tooManyEntries)
+    }
+
+    func testABaseFileNamedWithABackslashIsTheManifestItIsPackedAs() throws {
+        // A file of the base whose name holds a backslash normalises to its last part, as today,
+        // and is packed under that name: named "other\TUNEMENDER-HD.JSON" on disk it is the base's
+        // manifest, at the path it is packed under, on both sides of the pack.
+        let folder = try makeFolder("backslash")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        do {
+            try manifestBytes.write(to: folder.appendingPathComponent("other\\TUNEMENDER-HD.JSON"))
+        } catch {
+            throw XCTSkip("the volume refused the name")
+        }
+        try write(Data("png".utf8), to: folder, "hd/4x/main.png")
+        let unpacked = try ClassicFolder(folder: folder)
+        XCTAssertEqual(unpacked.hdManifestPaths, ["TUNEMENDER-HD.JSON"])
+        XCTAssertEqual(unpacked.folder(of: "TUNEMENDER-HD.JSON"), "")
+        XCTAssertEqual(try unpacked.data(atPath: "TUNEMENDER-HD.JSON"), manifestBytes)
+        let archive = try read(ClassicSkinWriter.zip(unpacked.files))
+        XCTAssertEqual(archive.hdManifestPaths, unpacked.hdManifestPaths)
+        XCTAssertEqual(archive.names, unpacked.names)
+        XCTAssertEqual(try archive.data(atPath: "hd/4x/main.png"), Data("png".utf8))
+    }
+
+    func testTheMemorySourceAppliesTheArchivesNameRulesAndKeepsPathsAsWritten() throws {
+        let main = sheet(.main)
+        let png4 = Data("png four".utf8)
+        let files: [(name: String, data: Data)] = [
+            (name: "Slate\\TUNEMENDER-HD.JSON", data: manifestBytes),
+            (name: "Slate\\MAIN.BMP", data: main),
+            (name: "Slate\\hd\\4x\\main.png", data: png4),
+            // The archive leaves these out: macOS metadata (a manifest in it is no manifest), the
+            // other ignored names, and archives nested in the skin.
+            (name: "__MACOSX/Slate/TUNEMENDER-HD.JSON", data: manifestBytes),
+            (name: "Slate/Thumbs.db", data: Data("thumbs".utf8)),
+            (name: "Slate/old.wsz", data: Data("nested".utf8)),
+        ]
+        let archive = try read(ClassicSkinWriter.zip(files))
+        let memory = ClassicMemorySource(files: Dictionary(uniqueKeysWithValues: files.map { ($0.name, $0.data) }))
+        for source in [archive as ClassicSkinSource, memory] {
+            // One manifest, as written (backslashes kept); its root takes the HD file.
+            XCTAssertEqual(source.hdManifestPaths, ["Slate\\TUNEMENDER-HD.JSON"], "\(type(of: source))")
+            XCTAssertEqual(source.names.sorted(), ["MAIN.BMP", "TUNEMENDER-HD.JSON"], "\(type(of: source))")
+            XCTAssertEqual(source.folder(of: "MAIN.BMP"), "Slate", "\(type(of: source))")
+            XCTAssertEqual(try source.data(atPath: "slate/HD/4x/main.png"), png4, "\(type(of: source))")
+            // The left-out files are not in the path table either.
+            XCTAssertNil(try source.data(atPath: "__MACOSX/Slate/TUNEMENDER-HD.JSON"), "\(type(of: source))")
+            XCTAssertNil(try source.data(atPath: "Slate/Thumbs.db"), "\(type(of: source))")
+            XCTAssertNil(try source.data(atPath: "Slate/old.wsz"), "\(type(of: source))")
+        }
+    }
+
+    func testAnEntryLimitOfIntMaxDoesNotOverflow() throws {
+        let folder = try makeFolder("intmax")
+        try write(sheet(.main), to: folder, "MAIN.BMP")
+        try write(manifestBytes, to: folder, "TUNEMENDER-HD.JSON")
+        try write(Data("png".utf8), to: folder, "hd/4x/main.png")
+        var limits = ClassicArchiveLimits()
+        limits.entryBytes = Int.max
+        limits.totalBytes = Int.max
+        let skin = try ClassicFolder(folder: folder, limits: limits)
+        XCTAssertEqual(try skin.data(atPath: "hd/4x/main.png"), Data("png".utf8))
     }
 
     func testAFolderWithoutAManifestPacksIntoTheSameBytesAsBefore() throws {
