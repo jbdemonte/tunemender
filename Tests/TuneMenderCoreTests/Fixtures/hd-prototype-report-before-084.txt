@@ -1,0 +1,52 @@
+reader 1
+status compatible
+BALANCE.BMP | provided | 
+CBUTTONS.BMP | provided | 
+MAIN.BMP | provided | 
+MONOSTER.BMP | provided | 
+NUMBERS.BMP | provided | 
+NUMS_EX.BMP | alias | NUMBERS.BMP
+PLAYPAUS.BMP | provided | 
+PLEDIT.BMP | provided | 
+EQ_EX.BMP | provided | 
+EQMAIN.BMP | provided | 
+POSBAR.BMP | provided | 
+SHUFREP.BMP | provided | 
+TITLEBAR.BMP | provided | 
+VOLUME.BMP | provided | 
+TEXT.BMP | provided | 
+PLEDIT.TXT | provided | 
+VISCOLOR.TXT | provided | 
+REGION.TXT | missing | 
+BALANCE.PNG | ignored | 
+CBUTTONS.PNG | ignored | 
+EQMAIN.PNG | ignored | 
+EQ_EX.PNG | ignored | 
+MAIN.PNG | ignored | 
+MB.BMP | ignored | not used by this version
+MB.PNG | ignored | 
+MONOSTER.PNG | ignored | 
+NUMBERS.PNG | ignored | 
+PLAYPAUS.PNG | ignored | 
+PLEDIT.PNG | ignored | 
+POSBAR.PNG | ignored | 
+SHUFREP.PNG | ignored | 
+TEXT.PNG | ignored | 
+TITLEBAR.PNG | ignored | 
+TUNEMENDER-HD.JSON | ignored | 
+VOLUME.PNG | ignored | 
+sheets after stand-ins 14
+BALANCE.BMP 68x433
+CBUTTONS.BMP 136x36
+MAIN.BMP 275x116
+MONOSTER.BMP 58x24
+NUMBERS.BMP 99x13
+PLAYPAUS.BMP 48x9
+PLEDIT.BMP 280x186
+EQ_EX.BMP 275x56
+EQMAIN.BMP 275x315
+POSBAR.BMP 307x10
+SHUFREP.BMP 92x85
+TITLEBAR.BMP 344x87
+VOLUME.BMP 68x433
+TEXT.BMP 155x74
