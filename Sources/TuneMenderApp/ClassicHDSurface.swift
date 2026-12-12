@@ -5,10 +5,39 @@ import TuneMenderCore
 // MARK: - The counters of the HD drawing (B4)
 
 /// What `classic.perf` measures (tasks/084 B4): one of these per Classic view, owned by the view,
-/// read and reset by the controller. Every counter counts since the last reset; the durations
-/// keep their samples until the reset, for the p50, the p95 and the max.
+/// started and read by the controller. Nothing is counted and no clock is read outside a
+/// measurement: the counters cost nothing and keep nothing while the app runs normally. Every
+/// counter counts since `start`; the durations keep their samples until the next `start`, for the
+/// p50, the p95 and the max.
 @MainActor
 final class ClassicHDStats {
+    /// The counters a renderer keeps itself: bytes copied out of its buffer and its buffer
+    /// allocations.
+    struct RendererCounters: Equatable {
+        var rowsBytes = 0
+        var bufferAllocations = 0
+
+        init() {}
+        init(_ renderer: ClassicHDRenderer) {
+            rowsBytes = renderer.rowsBytes
+            bufferAllocations = renderer.bufferAllocations
+        }
+        static func + (a: Self, b: Self) -> Self {
+            var sum = a
+            sum.rowsBytes += b.rowsBytes
+            sum.bufferAllocations += b.bufferAllocations
+            return sum
+        }
+        static func - (a: Self, b: Self) -> Self {
+            var difference = a
+            difference.rowsBytes -= b.rowsBytes
+            difference.bufferAllocations -= b.bufferAllocations
+            return difference
+        }
+    }
+
+    /// Whether a measurement runs.
+    private(set) var measuring = false
     /// Calls of the view's `refresh()`.
     private(set) var refreshes = 0
     /// Changes of the Core state: states composed again because they differed from the last.
@@ -29,37 +58,69 @@ final class ClassicHDStats {
     /// dirty rectangles' areas times c squared. The renderer does not count them; the surface computes
     /// them from what the render returned.
     private(set) var pixelsReplayed = 0
-    /// Tiles renewed, whole-image pictures renewed and visualiser patches renewed.
+    /// Tiles renewed; whole pictures renewed (the whole-image mode of `classic.tiles:0` and the
+    /// playlist's menu); visualiser patches renewed. A visualiser that moves alone renews patches,
+    /// never tiles.
     private(set) var tilesRenewed = 0
+    private(set) var picturesRenewed = 0
+    private(set) var patchesRenewed = 0
     /// Bytes handed to the layer contents and to the tiles, and to the visualiser patch: the
     /// per-second rates of B4 are computed from these by the reader.
     private(set) var bytesToLayers = 0
     private(set) var bytesToPatch = 0
-    /// Bytes the renderers copied out of their buffers (`rows`), and their buffer allocations:
-    /// after the first render of a size and density, the allocations stay.
-    private(set) var rowsBytes = 0
-    private(set) var bufferAllocations = 0
+    /// The renderers' own counters (bytes copied out of their buffers by `rows`, buffer
+    /// allocations) are read by difference: those of the renderers replaced since `start`, plus
+    /// those of the renderers alive now, minus those of the renderers alive at `start`. After the
+    /// first render of a size and density, the allocations stay.
+    private var absorbed = RendererCounters()
+    private var liveAtStart = RendererCounters()
 
     /// The durations of the `refresh()` calls, in milliseconds.
     private var durations: [Double] = []
 
-    /// The counters of a renderer are folded in when it is replaced (`reset` of the surface).
-    func absorb(_ renderer: ClassicHDRenderer) {
-        rowsBytes += renderer.rowsBytes
-        bufferAllocations += renderer.bufferAllocations
+    /// A measurement starts: every counter and duration goes back to zero, and the counters of the
+    /// renderers alive now (`live`) are noted, to be taken off at the end.
+    func start(live: RendererCounters) {
+        reset()
+        liveAtStart = live
+        measuring = true
     }
 
-    func refreshBegan() { refreshes += 1 }
-    func refreshEnded(_ milliseconds: Double) { durations.append(milliseconds) }
-    func countedStateChange() { stateChanges += 1 }
-    func countedDrawing() { drawings += 1 }
-    func countedUnchanged() { unchangedRenders += 1 }
-    func countedPartial() { partialRenders += 1 }
+    /// The measurement ends: the counters stay as they are, to be read.
+    func stop() { measuring = false }
+
+    /// What the renderers did since `start`, given the counters of those alive now.
+    func rendererCounters(live: RendererCounters) -> RendererCounters {
+        absorbed + live - liveAtStart
+    }
+
+    /// A renderer is being replaced (`reset` of the surface, the menu's): what it counted is kept
+    /// while a measurement runs.
+    func absorb(_ renderer: ClassicHDRenderer) {
+        guard measuring else { return }
+        absorbed = absorbed + RendererCounters(renderer)
+    }
+
+    /// A refresh begins: the time it began while a measurement runs, else nil and no clock read.
+    func refreshBegan() -> CFTimeInterval? {
+        guard measuring else { return nil }
+        refreshes += 1
+        return CACurrentMediaTime()
+    }
+    func refreshEnded(_ began: CFTimeInterval?) {
+        guard let began, measuring else { return }
+        durations.append((CACurrentMediaTime() - began) * 1000)
+    }
+    func countedStateChange() { if measuring { stateChanges += 1 } }
+    func countedDrawing() { if measuring { drawings += 1 } }
+    func countedUnchanged() { if measuring { unchangedRenders += 1 } }
+    func countedPartial() { if measuring { partialRenders += 1 } }
 
     /// Counts one render of a drawing of `width` by `height` skin pixels at the density c: whole,
     /// partial (the dirty rectangles' areas times c squared) or unchanged. Shared by the surfaces and by
     /// the playlist's menu renderer.
     func countedRender(_ rendered: ClassicHDRenderer.Update, width: Int, height: Int, c: Int) {
+        guard measuring else { return }
         if rendered.full {
             countedFull(rendered.fullReason)
             countedPixels(width * c * height * c)
@@ -73,16 +134,19 @@ final class ClassicHDStats {
         }
     }
     func countedFull(_ reason: String?) {
+        guard measuring else { return }
         fullRenders += 1
         fullReasons[reason ?? "unexplained", default: 0] += 1
     }
-    func countedPixels(_ pixels: Int) { pixelsReplayed += pixels }
-    func countedTiles(_ tiles: Int) { tilesRenewed += tiles }
-    func countedBytesToLayers(_ bytes: Int) { bytesToLayers += bytes }
-    func countedBytesToPatch(_ bytes: Int) { bytesToPatch += bytes }
+    func countedPixels(_ pixels: Int) { if measuring { pixelsReplayed += pixels } }
+    func countedTiles(_ tiles: Int) { if measuring { tilesRenewed += tiles } }
+    func countedPictures(_ pictures: Int) { if measuring { picturesRenewed += pictures } }
+    func countedPatches(_ patches: Int) { if measuring { patchesRenewed += patches } }
+    func countedBytesToLayers(_ bytes: Int) { if measuring { bytesToLayers += bytes } }
+    func countedBytesToPatch(_ bytes: Int) { if measuring { bytesToPatch += bytes } }
 
     /// Everything goes: the counters and the durations.
-    func reset() {
+    private func reset() {
         refreshes = 0
         stateChanges = 0
         drawings = 0
@@ -92,10 +156,12 @@ final class ClassicHDStats {
         fullReasons = [:]
         pixelsReplayed = 0
         tilesRenewed = 0
+        picturesRenewed = 0
+        patchesRenewed = 0
         bytesToLayers = 0
         bytesToPatch = 0
-        rowsBytes = 0
-        bufferAllocations = 0
+        absorbed = RendererCounters()
+        liveAtStart = RendererCounters()
         durations = []
     }
 
@@ -158,6 +224,9 @@ final class ClassicHDSurface {
     private var size = (width: 0, height: 0)
     /// Set by `reset()`: the next update rebuilds every tile, whatever the renderer says.
     private var forceAll = false
+    /// The mode of the last update: the whole image (`classic.tiles:0`) or tiles; nil before the
+    /// first. A change rebuilds the whole picture in the new mode, whatever the renderer says.
+    private var shownWhole: Bool?
 
     init(view: NSView, controller: FlyingPlayerController, stats: ClassicHDStats) {
         self.view = view
@@ -185,12 +254,15 @@ final class ClassicHDSurface {
         let maskChanged = mask != self.mask
             || (mask != nil && maskSize != (drawing.width, drawing.height))
         let sizeChanged = size.width != drawing.width || size.height != drawing.height
-        // All the tiles go when the replay was whole, when the skin was reset, or when the
-        // mask, the density or the size changed; a focus change alone rebuilds only the tiles
-        // around the two focus rectangles.
-        let allTiles = rendered.full || forceAll || maskChanged || density != c || sizeChanged
         // `classic.tiles:0` (B4) shows the whole picture in one layer; tiles are the default.
         let whole = !controller.classicTiles
+        // All the tiles go when the replay was whole, when the skin was reset, when the mode
+        // changed (the other mode's layers are gone), or when the mask, the density or the size
+        // changed; a focus change alone rebuilds only the tiles touching the two focus
+        // rectangles.
+        let allTiles = rendered.full || forceAll || maskChanged || density != c || sizeChanged
+            || shownWhole != whole
+        shownWhole = whole
 
         let oldFocus = self.focus
         if mask != nil { maskSize = (drawing.width, drawing.height) }
@@ -247,6 +319,7 @@ final class ClassicHDSurface {
         columns = 0
         rowsCount = 0
         forceAll = true
+        shownWhole = nil
     }
 
     private func emptyUpdate() -> ClassicHDRenderer.Update {
@@ -318,12 +391,10 @@ final class ClassicHDSurface {
         a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     }
 
-    /// Whether a focus rectangle touches a tile, expanded by a pixel on every side.
+    /// Whether a focus rectangle touches a tile: the outline is drawn inside its rectangle.
     private func focusTouches(_ rect: ClassicRect?, _ tile: ClassicRect) -> Bool {
         guard let rect else { return false }
-        let grown = ClassicRect(x: rect.x - 1, y: rect.y - 1, width: rect.width + 2,
-                                height: rect.height + 2)
-        return touches(grown, tile)
+        return touches(rect, tile)
     }
 
     /// The tile's layer, made when it is first needed: under the view's other sublayers, so the
@@ -438,7 +509,7 @@ final class ClassicHDSurface {
         made.contents = ClassicHDSurface.picture(data, width: width, height: height)
         made.isHidden = false
         wholeSize = (drawing.width, drawing.height)
-        stats.countedTiles(1)
+        stats.countedPictures(1)
     }
 
     /// Inserts `layer` just above the tiles the surface owns and below everything else already
@@ -559,7 +630,7 @@ final class ClassicHDVisualiserPatch {
             return made
         }()
         stats.countedBytesToPatch(4 * width * height)
-        stats.countedTiles(1)
+        stats.countedPatches(1)
         made.frame = NSRect(x: CGFloat(Self.rect.x) * scale, y: CGFloat(Self.rect.y) * scale,
                             width: CGFloat(width) / CGFloat(c) * scale,
                             height: CGFloat(height) / CGFloat(c) * scale)

@@ -242,6 +242,10 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// press, the drag, the held button, the focus, the visualiser's mode and analysis. The view
     /// itself is not replaced.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        // One change of the layers, without animation (B2).
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         self.skin = skin
         self.hdDensity = density
         kept = nil
@@ -254,6 +258,19 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         hd?.reset()
         visPatch?.remove()
         refresh()
+    }
+
+    /// Everything drawn again, as after a state change: when the HD picture changes how it is
+    /// shown (`classic.tiles`, B4).
+    func classicRedraw() {
+        lastState = nil
+        refresh()
+    }
+
+    /// The counters of `classic.perf` (B4), and those of the renderer alive now.
+    var hdPerfStats: ClassicHDStats { hdStats }
+    var hdLiveCounters: ClassicHDStats.RendererCounters {
+        hd.map { ClassicHDStats.RendererCounters($0.renderer) } ?? ClassicHDStats.RendererCounters()
     }
 
     /// The HD surface of this window, made on first use (tasks/084 B2). It owns the renderer and
@@ -331,9 +348,8 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// the visualiser over it, and keeps the accessibility tree in step with it. The call and the
     /// state change are counted for `classic.perf` (B4).
     private func refresh() {
-        let started = Date()
-        hdStats.refreshBegan()
-        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
+        let began = hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(began) }
         let state = currentState()
         let shaded = visual.classicShaded
         // The form changed (shade or unshade): the controls are not the same, and the focus goes.
@@ -350,6 +366,13 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         if changed {
             lastState = state
             hdStats.countedStateChange()
+        }
+        if !player.isPlaying {
+            // Nothing is being heard: the last frame shows the background and the dots, and the
+            // bars and the trace are gone — before anything is composed or recorded with them.
+            visBands = []
+            visPeaks = []
+            visSamples = []
         }
         if skin.density > 1 {
             if shaded {
@@ -373,19 +396,20 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
             // its own picture every time: it is 275 × 14, and its small visualiser is part of it.
             kept = shaded ? nil : ClassicMainWindow.compose(skin, state)
         }
+        // Above density 1, and when coming back from it, the layers change without animation
+        // (B2); at density 1 the path of before stays as it was.
+        let transitional = skin.density > 1 || hadHDContents
+        if transitional {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+        }
         draw(state: state, shaded: shaded)
+        if transitional { CATransaction.commit() }
     }
 
     /// The picture on the layer: the window kept from the last state change, the visualiser drawn on
     /// a copy of it, and the pixels the skin's region leaves out taken away.
     private func draw(state: ClassicMainState, shaded: Bool) {
-        if !player.isPlaying {
-            // Nothing is being heard: the last frame shows the background and the dots, and the
-            // bars and the trace are gone.
-            visBands = []
-            visPeaks = []
-            visSamples = []
-        }
         if skin.density > 1 {
             drawHD(state: state, shaded: shaded)
             updateTickerLayer()
@@ -418,7 +442,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         // and with them the visualiser's patch.
         if hadHDContents {
             hadHDContents = false
-            hd?.removeAll()
+            hd?.reset()
             visPatch?.remove()
         }
         updateTickerLayer()

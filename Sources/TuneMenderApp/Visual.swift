@@ -638,6 +638,19 @@ final class Visual: ObservableObject {
     private var classicHDShowsKept = false
     /// The last density asked.
     private var classicHDWanted = ClassicHDDensity.one
+    /// While above 0, the state is not published: a transition (a request and the skin given to
+    /// the windows, a result and the windows taking it) publishes once, at its end, so no
+    /// subscriber sees a half-done state.
+    private var classicHDStateHeld = 0
+
+    /// Runs `body` with the state held, then publishes it once.
+    private func holdingClassicHDState<T>(_ body: () -> T) -> T {
+        classicHDStateHeld += 1
+        let result = body()
+        classicHDStateHeld -= 1
+        updateClassicHDState()
+        return result
+    }
 
     /// The skin the windows should show for the density asked (B1): nil without a loaded skin;
     /// composed 1 gives the loaded skin and cancels any running preparation; the kept result when
@@ -646,18 +659,16 @@ final class Visual: ObservableObject {
     /// windows at once: the state reports it as shown.
     func classicSkin(for density: ClassicHDDensity) -> ClassicSkin? {
         guard let base = loadedClassic else { return nil }
-        refreshClassicHD(wanted: density, base: base)
-        let skin: ClassicSkin
-        if density.composed > 1, classicHD, let kept = classicHDKept,
-           kept.generation == classicHDGeneration, kept.composed == density.composed {
-            skin = kept.preparation.skin
-            classicHDShowsKept = true
-        } else {
-            skin = base
+        return holdingClassicHDState {
+            refreshClassicHD(wanted: density, base: base)
+            if density.composed > 1, classicHD, let kept = classicHDKept,
+               kept.generation == classicHDGeneration, kept.composed == density.composed {
+                classicHDShowsKept = true
+                return kept.preparation.skin
+            }
             classicHDShowsKept = false
+            return base
         }
-        updateClassicHDState()
-        return skin
     }
 
     /// Records the density asked and keeps one preparation at a time (B1): the same generation and
@@ -723,17 +734,17 @@ final class Visual: ObservableObject {
     /// result is released then.
     private func endClassicHDPreparation(serial: Int, result: ClassicHDPreparation?) {
         guard let running = classicHDRunning, running.serial == serial else { return }
-        classicHDTask = nil
-        classicHDRunning = nil
-        guard let result, running.generation == classicHDGeneration, classicHD,
-              classicHDWanted.composed == running.composed else {
-            updateClassicHDState()
-            return
+        holdingClassicHDState {
+            classicHDTask = nil
+            classicHDRunning = nil
+            guard let result, running.generation == classicHDGeneration, classicHD,
+                  classicHDWanted.composed == running.composed else { return }
+            classicHDKept = (generation: running.generation, composed: running.composed,
+                             preparation: result)
+            // The windows take it before the state says so: one publication, with what they
+            // show.
+            flyingPlayer?.classicPicturesChanged()
         }
-        classicHDKept = (generation: running.generation, composed: running.composed,
-                         preparation: result)
-        updateClassicHDState()
-        flyingPlayer?.classicPicturesChanged()
     }
 
     /// Cancels the request: its task is told to stop and forgotten; the barrier still waits for it.
@@ -756,6 +767,7 @@ final class Visual: ObservableObject {
     /// asked for, what the windows show and the choices and bytes of that, the skin loaded and the
     /// generation.
     private func updateClassicHDState() {
+        guard classicHDStateHeld == 0 else { return }
         let shown = classicHDShowsKept ? classicHDKept?.preparation : nil
         let state = ClassicHDState(
             preparing: classicHDRunning != nil,

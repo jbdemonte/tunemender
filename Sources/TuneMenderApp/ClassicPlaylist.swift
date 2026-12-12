@@ -175,6 +175,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private let hdStats = ClassicHDStats()
     private var hd: ClassicHDSurface?
     private var menuRenderer = ClassicHDRenderer()
+    /// The menu's renderer drew since it was made: it holds a buffer, released when the menu
+    /// closes, the frame falls back to density 1 or the skin changes.
+    private var menuRendererUsed = false
     /// The HD side of the layer was left with a picture at the last refresh: it goes when the
     /// window draws at density 1 again, or when the composed area crosses the playlist's cap.
     private var hadHDContents = false
@@ -182,12 +185,23 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// (B2: frame, focus and menu fall back to density 1 together over the pixel cap).
     private var frameInHD = false
 
-    /// The layer's filters for the density shown: at density 1 the picture is the layer's
-    /// contents and stays sharp; above it the tiles carry the picture and the layer's own
-    /// contents go, with the tiles' minification filter (B2).
+    /// The filters of the frame's layer and of the menu's for what the frame shows (B2): drawn in
+    /// HD, the tiles' minification filter; at density 1 or over the pixel cap, the picture is the
+    /// layer's contents and stays sharp. Set again whenever that choice changes.
     private func applyFilters() {
+        let minification: CALayerContentsFilter = frameInHD ? .linear : .nearest
         layer?.magnificationFilter = .nearest
-        layer?.minificationFilter = skin.density > 1 ? .linear : .nearest
+        layer?.minificationFilter = minification
+        menuView.layer?.magnificationFilter = .nearest
+        menuView.layer?.minificationFilter = minification
+    }
+
+    /// The menu's renderer goes with its buffer, its counters kept for `classic.perf`.
+    private func releaseMenuRenderer() {
+        guard menuRendererUsed else { return }
+        hdStats.absorb(menuRenderer)
+        menuRenderer = ClassicHDRenderer()
+        menuRendererUsed = false
     }
 
     /// The HD surface of the frame, made on first use (tasks/084 B2). The rows view and the menu
@@ -265,6 +279,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// stays: the scroll, the open menu and its highlighted item, the drags, the press, the focus,
     /// the rows seen. The view itself is not replaced, and the size is not touched.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        // One change of the layers, without animation (B2).
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         self.skin = skin
         self.hdDensity = density
         lastState = nil
@@ -272,11 +290,26 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         lastMenuDraw = nil
         hadHDContents = false
         layer?.contents = nil
-        applyFilters()
         hd?.reset()
-        hdStats.absorb(menuRenderer)
-        menuRenderer = ClassicHDRenderer()
+        releaseMenuRenderer()
         refresh()
+    }
+
+    /// Everything drawn again, as after a state change: when the HD picture changes how it is
+    /// shown (`classic.tiles`, B4).
+    func classicRedraw() {
+        lastState = nil
+        lastMenuDraw = nil
+        refresh()
+    }
+
+    /// The counters of `classic.perf` (B4), and those of the renderers alive now: the frame's
+    /// and the menu's.
+    var hdPerfStats: ClassicHDStats { hdStats }
+    var hdLiveCounters: ClassicHDStats.RendererCounters {
+        let frame = hd.map { ClassicHDStats.RendererCounters($0.renderer) }
+            ?? ClassicHDStats.RendererCounters()
+        return frame + ClassicHDStats.RendererCounters(menuRenderer)
     }
 
     // MARK: The view
@@ -360,9 +393,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// redraws the rows, and keeps the accessibility tree in step. The call and the state change
     /// are counted for `classic.perf` (B4).
     private func refresh() {
-        let started = Date()
-        hdStats.refreshBegan()
-        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
+        let began = hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(began) }
         let ids = player.lineup.ids
         if ids != lastIDs {
             controller.keyboard.reconcile(old: lastIDs, ids: ids)
@@ -396,10 +428,20 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             }
             let c = skin.density
             let inHD = c > 1 && hdFits(state, c: c)
+            // In HD, and when coming back from it, the layers change without animation (B2); at
+            // density 1 the path of before stays as it was.
+            let transitional = inHD || hadHDContents
+            if transitional {
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+            }
+            defer { if transitional { CATransaction.commit() } }
             if inHD != frameInHD {
-                // The choice changed: an open menu is drawn again with it.
+                // The choice changed: the filters follow it, and an open menu is drawn again
+                // with it.
                 frameInHD = inHD
                 lastMenuDraw = nil
+                applyFilters()
             }
             if inHD {
                 // Above density 1 and under the playlist's pixel cap: the frame is recorded for
@@ -420,8 +462,11 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 // At density 1, or over the cap: the picture is the layer's contents again, and
                 // the HD side goes, or the tiles would cover it.
                 if hadHDContents {
+                    // The renderer goes with its buffer: the frame costs what it cost before
+                    // (tasks/084 A6).
                     hadHDContents = false
-                    hd?.removeAll()
+                    hd?.reset()
+                    releaseMenuRenderer()
                 }
             }
         }
@@ -493,6 +538,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private func updateMenuView() {
         guard let open else {
             menuView.isHidden = true
+            releaseMenuRenderer()
             return
         }
         guard visual.loadedClassic != nil else { dismissMenu(); return }
@@ -515,16 +561,17 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private func composeMenuPicture(_ menu: ClassicPlaylistMenu,
                                     highlighted: ClassicPlaylistMenuItem?) {
         let c = skin.density
-        // The filters follow the choice: sharp at density 1, the tiles' minification above it.
-        menuView.layer?.minificationFilter = frameInHD ? .linear : .nearest
         guard c > 1, frameInHD else {
             let bitmap = ClassicPlaylistWindow.composeMenu(skin, menu, highlighted: highlighted)
             menuView.layer?.contents = ClassicMainView.image(from: bitmap)
             // A later HD picture starts whole: the 1x one replaced what the renderer last gave.
-            hdStats.absorb(menuRenderer)
-            menuRenderer = ClassicHDRenderer()
+            releaseMenuRenderer()
             return
         }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        menuRendererUsed = true
         let drawing = ClassicPlaylistWindow.menuDrawing(skin, menu, highlighted: highlighted)
         hdStats.countedDrawing()
         let identity = visual.classicHDState.generation * 16 + c
@@ -539,7 +586,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         }
         guard wrote else { return }
         hdStats.countedBytesToLayers(4 * rows.width * rows.height)
-        hdStats.countedTiles(1)
+        hdStats.countedPictures(1)
         menuView.layer?.contents = ClassicHDSurface.picture(data, width: rows.width,
                                                             height: rows.height)
     }

@@ -121,6 +121,10 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// everything at the new density. Everything the user is doing stays: the press, the drag of a
     /// slider or of the title bar, the focus. The view itself is not replaced.
     func classicSkinChanged(to skin: ClassicSkin, density: ClassicHDDensity) {
+        // One change of the layers, without animation (B2).
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         self.skin = skin
         self.hdDensity = density
         lastState = nil
@@ -131,6 +135,19 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         applyFilters()
         hd?.reset()
         refresh()
+    }
+
+    /// Everything drawn again, as after a state change: when the HD picture changes how it is
+    /// shown (`classic.tiles`, B4).
+    func classicRedraw() {
+        lastState = nil
+        refresh()
+    }
+
+    /// The counters of `classic.perf` (B4), and those of the renderer alive now.
+    var hdPerfStats: ClassicHDStats { hdStats }
+    var hdLiveCounters: ClassicHDStats.RendererCounters {
+        hd.map { ClassicHDStats.RendererCounters($0.renderer) } ?? ClassicHDStats.RendererCounters()
     }
 
     /// The height of the window in skin pixels: 14 in the shaded form, else the whole window.
@@ -218,9 +235,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// panel in step, and keeps the accessibility tree in step with it. The call and the state
     /// change are counted for `classic.perf` (B4).
     private func refresh() {
-        let started = Date()
-        hdStats.refreshBegan()
-        defer { hdStats.refreshEnded(Date().timeIntervalSince(started) * 1000) }
+        let began = hdStats.refreshBegan()
+        defer { hdStats.refreshEnded(began) }
         let state = currentState()
         // The form changed (shade or unshade): the controls are not the same, and the focus goes.
         if state.shaded != lastShaded {
@@ -251,6 +267,14 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         if let focus, let controls = focusableControls(state), controls.indices.contains(focus) {
             focusRect = ClassicEqualiserWindow.frame(of: controls[focus], shaded: state.shaded)
         }
+        // Above density 1, and when coming back from it, the layers change without animation
+        // (B2); at density 1 the path of before stays as it was.
+        let transitional = skin.density > 1 || hadHDContents
+        if transitional {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+        }
+        defer { if transitional { CATransaction.commit() } }
         if skin.density > 1 {
             // Above density 1 the window is recorded for the renderer and the surface renews the
             // tiles that changed, the mask and the focus in place over them (B2).
@@ -273,7 +297,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         // Back at density 1: the HD side of the layer goes (the tiles would cover the picture).
         if hadHDContents {
             hadHDContents = false
-            hd?.removeAll()
+            hd?.reset()
         }
     }
 

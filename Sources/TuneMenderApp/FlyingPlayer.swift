@@ -77,15 +77,25 @@ final class FlyingPlayerController {
 
     /// Whether the HD pictures are shown as tiles of 32-by-32 skin pixels (the rule of B2) or as
     /// one whole picture in a single layer (`classic.tiles:0`, B4). The surfaces read it at every
-    /// update; the debug commands of step 6 write it.
-    var classicTiles: Bool = true
+    /// update; the debug commands of step 6 write it, and the three windows are drawn again in
+    /// the new mode at once, whatever their state.
+    var classicTiles: Bool = true {
+        didSet {
+            guard classicTiles != oldValue else { return }
+            (reader.contentView as? ClassicMainView)?.classicRedraw()
+            (equaliser.contentView as? ClassicEqualiserView)?.classicRedraw()
+            (queue.contentView as? ClassicPlaylistView)?.classicRedraw()
+        }
+    }
 
     /// The skin and density the three views were last made or published with (B2), so a density
     /// change knows whether the skin to show changed. Nil when no Classic view is up.
     private var classicShown: (skin: ClassicSkin, density: ClassicHDDensity)?
 
-    /// The drawn scale the Classic views were last made at (B2): a backing change presents the
-    /// windows again only when it changed their size in points, which is to say the drawn scale.
+    /// The drawn scale the Classic main window was last made at (B2): a backing change presents
+    /// the windows again only when it changed their size in points, which is to say the drawn
+    /// scale. Only the main window writes it: a partial rebuild of the equaliser or the playlist
+    /// never hides a change the main window has not taken yet.
     private var classicShownScale: CGFloat = 1
 
     /// The queue panel's delegate, held here: the window keeps it weakly.
@@ -304,7 +314,6 @@ final class FlyingPlayerController {
                                             skin: presentation.skin, density: presentation.density,
                                             scale: scale)
             view.autoresizingMask = [.width, .height]
-            classicShownScale = scale
             return view
         }
         let equaliserRoot = FlyingEqualiserView(controller: self)
@@ -333,7 +342,6 @@ final class FlyingPlayerController {
                                            skin: presentation.skin, density: presentation.density,
                                            scale: scale)
             view.autoresizingMask = [.width, .height]
-            classicShownScale = scale
             return view
         }
         let queueRoot = FlyingQueueView(controller: self, keyboard: keyboard)
@@ -929,6 +937,23 @@ final class FlyingPlayerController {
         return NSSize(width: CGFloat(size.width) * scale, height: CGFloat(size.height) * scale)
     }
 
+    /// A system resize of the Classic playlist is happening: the composed size follows the frame
+    /// by whole steps within the cap, so the picture and the choice between HD and 1x follow it
+    /// at once (B2); the density is asked again only when it ends (`queueResized`).
+    func classicQueueLiveResized() {
+        guard queue.inLiveResize, visual.loadedClassic != nil,
+              !visual.classicPlaylistShaded else { return }
+        let scale = classicDrawnScale()
+        let width = Int((queue.frame.width / scale).rounded())
+        let height = Int((queue.frame.height / scale).rounded())
+        let size = ClassicPlaylistDefaults.grown(
+            from: ClassicPlaylistDefaults.size,
+            towards: ClassicPlaylistSize.nearest(width: width, height: height))
+        guard size != ClassicPlaylistDefaults.size else { return }
+        ClassicPlaylistDefaults.size = size
+        (queue.contentView as? ClassicPlaylistView)?.playlistSizeChanged()
+    }
+
     /// The playlist's corner was let go: the density is asked again with the new composed area
     /// (B2). During the drag only the playlist itself falls back to density 1 when it crosses its
     /// threshold; the preparation waits for this.
@@ -1272,10 +1297,8 @@ extension Visual {
 
 // MARK: - The panels
 
-/// A borderless panel of the detached player. The queue module may always become key, when it is
-/// clicked; the reader only in solo, where it is the only window of the application.
-/// The queue panel's delegate: it only keeps a system resize of the Classic playlist within the
-/// composed area cap (B2).
+/// The queue panel's delegate: it keeps a system resize of the Classic playlist within the
+/// composed area cap, and the composed size following the frame while it happens (B2).
 @MainActor
 final class ClassicQueueResizeGuard: NSObject, NSWindowDelegate {
     weak var controller: FlyingPlayerController?
@@ -1283,8 +1306,14 @@ final class ClassicQueueResizeGuard: NSObject, NSWindowDelegate {
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
         controller?.classicQueueSize(proposed: frameSize) ?? frameSize
     }
+
+    func windowDidResize(_ notification: Notification) {
+        controller?.classicQueueLiveResized()
+    }
 }
 
+/// A borderless panel of the detached player. The queue module may always become key, when it is
+/// clicked; the reader only in solo, where it is the only window of the application.
 final class FlyingPanel: NSPanel {
     var takesKeys = false
 
