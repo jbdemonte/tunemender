@@ -2,7 +2,8 @@ import Foundation
 
 /// Why a skin of the folder was refused, or why it cannot be named.
 public enum ClassicSkinStoreError: Error, Equatable {
-    /// A folder: importing an unpacked skin comes in a later lot.
+    /// Kept because the app may still name it: an unpacked folder imports now, so nothing here
+    /// throws it any more.
     case folderNotYet
     /// The file is over the size a Classic skin may take.
     case tooLarge
@@ -19,7 +20,7 @@ public struct ClassicSkinStore {
     public struct Item: Equatable, Sendable {
         /// The file name in the folder: "<first 16 hex of SHA-256>.wsz".
         public let id: String
-        /// The original file name without its extension, for display.
+        /// The original file name without its extension, or the folder's name, for display.
         public let name: String
         /// The size of the file, in bytes.
         public let size: Int
@@ -57,31 +58,52 @@ public struct ClassicSkinStore {
 
     // MARK: Importing
 
-    /// Reads `url`, checks it fully as a Classic skin, and only then keeps its bytes unchanged under
-    /// their SHA-256 name. The same bytes twice give the same identifier, and one item.
+    /// Reads `url` — a `.wsz`, or a folder unpacked like one — checks it fully as a Classic skin,
+    /// and only then keeps its bytes unchanged under their SHA-256 name. The same bytes twice give
+    /// the same identifier, and one item. A folder is kept as the `.wsz` its files pack into.
     public func importSkin(from url: URL) throws -> (item: Item, report: ClassicSkinReport) {
-        // The size first, from the attributes: a huge file is never read into memory.
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        if (attributes[.type] as? FileAttributeType) == .typeDirectory {
-            throw ClassicSkinStoreError.folderNotYet
-        }
-        guard let bytes = attributes[.size] as? NSNumber else { throw ClassicSkinStoreError.tooLarge }
-        guard bytes.intValue <= ClassicArchiveLimits.standard.archiveBytes else {
-            throw ClassicSkinStoreError.tooLarge
-        }
-
-        let data = try Data(contentsOf: url)
-        // Checked once more: the file may have grown since its attributes were read.
-        guard data.count <= ClassicArchiveLimits.standard.archiveBytes else {
-            throw ClassicSkinStoreError.tooLarge
+        // What was chosen, and its size, from the attributes: a huge file is never read into
+        // memory. A link is never followed, whatever it points at.
+        let values = try url.resourceValues(
+            forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey])
+        guard values.isSymbolicLink != true else { throw ClassicArchiveError.link(url.lastPathComponent) }
+        guard values.isDirectory == true || values.isRegularFile == true else {
+            throw ClassicArchiveError.notAnArchive
         }
 
-        // Nothing is kept before the whole archive and the skin itself have been read.
-        let archive = try ClassicArchive(data: data)
-        let skin = try ClassicSkin.parse(archive)
+        let skin: ClassicSkin
+        let data: Data
+        let name: String
+        if values.isDirectory == true {
+            // An unpacked skin: read under the archive's own limits, checked with the same rules
+            // as an archive, and kept as the `.wsz` its files pack into, every byte unchanged.
+            let unpacked = try ClassicFolder(folder: url)
+            skin = try ClassicSkin.parse(unpacked)
+            data = ClassicSkinWriter.zip(unpacked.files)
+            // The pack is what is kept and what `load` reads back, so it must stay within the size
+            // a skin may take: nothing is kept that the store could never load again.
+            guard data.count <= ClassicArchiveLimits.standard.archiveBytes else {
+                throw ClassicSkinStoreError.tooLarge
+            }
+            name = ClassicSkinStore.displayName(ofFolder: url)
+        } else {
+            guard let size = values.fileSize, size <= ClassicArchiveLimits.standard.archiveBytes else {
+                throw ClassicSkinStoreError.tooLarge
+            }
+
+            data = try Data(contentsOf: url)
+            // Checked once more: the file may have grown since its attributes were read.
+            guard data.count <= ClassicArchiveLimits.standard.archiveBytes else {
+                throw ClassicSkinStoreError.tooLarge
+            }
+
+            // Nothing is kept before the whole archive and the skin itself have been read.
+            let archive = try ClassicArchive(data: data)
+            skin = try ClassicSkin.parse(archive)
+            name = ClassicSkinStore.displayName(of: url)
+        }
 
         let id = String(ImageInspector.sha256(data).prefix(16)) + ".wsz"
-        let name = ClassicSkinStore.displayName(of: url)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(id)
         try data.write(to: file, options: .atomic)
@@ -150,6 +172,14 @@ public struct ClassicSkinStore {
     private static func displayName(of url: URL) -> String {
         let name = url.deletingPathExtension().lastPathComponent
         let shown = name.isEmpty ? url.lastPathComponent : name
+        return String(shown.prefix(200))
+    }
+
+    /// The name of an unpacked folder: its own name, a folder has no extension to drop, at most
+    /// 200 characters.
+    private static func displayName(ofFolder url: URL) -> String {
+        let name = url.lastPathComponent
+        let shown = name.isEmpty ? url.path : name
         return String(shown.prefix(200))
     }
 }

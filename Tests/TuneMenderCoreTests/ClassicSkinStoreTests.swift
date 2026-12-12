@@ -186,6 +186,19 @@ final class ClassicSkinStoreTests: XCTestCase {
         (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
     }
 
+    /// The sheet the folder of an unpacked skin is built from: the same one `skinArchive()` holds.
+    private func sheetData() -> Data {
+        SkinBMP.solid(width: 275, height: 116, color: (red: 10, green: 20, blue: 30))
+    }
+
+    /// An unpacked skin: a folder holding that sheet, and nothing else.
+    private func skinFolder(_ name: String) throws -> URL {
+        let url = sources.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try sheetData().write(to: url.appendingPathComponent("MAIN.BMP"))
+        return url
+    }
+
     // MARK: Importing
 
     func testImportKeepsTheBytesAndTheName() throws {
@@ -221,11 +234,53 @@ final class ClassicSkinStoreTests: XCTestCase {
         XCTAssertEqual(store.items().first?.id, first.item.id)
     }
 
-    func testAFolderIsRefusedForNow() throws {
+    func testAFolderImportsAsASkin() throws {
         let store = ClassicSkinStore(folder: folder)
-        XCTAssertThrowsError(try store.importSkin(from: sources)) { thrown in
-            XCTAssertEqual(thrown as? ClassicSkinStoreError, .folderNotYet)
+        let unpacked = try skinFolder("My Skin")
+        let imported = try store.importSkin(from: unpacked)
+
+        XCTAssertEqual(imported.item.name, "My Skin")
+        XCTAssertEqual(imported.item.id.count, 20)
+        XCTAssertTrue(imported.item.id.hasSuffix(".wsz"))
+        XCTAssertEqual(imported.report.status, .compatibleWithFallback)
+
+        // One item, the file is there, and its size is the archive the folder was packed into.
+        let items = store.items()
+        XCTAssertEqual(items, [imported.item])
+        let file = folder.appendingPathComponent(imported.item.id)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(try Data(contentsOf: file).count, imported.item.size)
+        let sidecar = folder.appendingPathComponent(String(imported.item.id.dropLast(4)) + ".name")
+        let savedName = (try? Data(contentsOf: sidecar)).flatMap { String(data: $0, encoding: .utf8) }
+        XCTAssertEqual(savedName, "My Skin")
+
+        // The skin loads back, and its sheet is the folder's.
+        let skin = try store.load(imported.item.id)
+        let expected = try ClassicBitmap(bmp: sheetData())
+        XCTAssertEqual(skin.sheets[.main], expected)
+        XCTAssertEqual(skin.sheets.count, 1)
+        XCTAssertEqual(skin.report.status, .compatibleWithFallback)
+    }
+
+    func testTheSameFolderTwiceGivesOneItem() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let first = try store.importSkin(from: try skinFolder("one"))
+        let second = try store.importSkin(from: try skinFolder("two"))
+
+        XCTAssertEqual(first.item.id, second.item.id)
+        XCTAssertEqual(store.items().count, 1)
+        XCTAssertEqual(store.items().first?.id, first.item.id)
+    }
+
+    func testAFolderThatIsNoSkinLeavesNothing() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let empty = sources.appendingPathComponent("Empty", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+
+        XCTAssertThrowsError(try store.importSkin(from: empty)) { thrown in
+            XCTAssertEqual(thrown as? ClassicArchiveError, .notAnArchive)
         }
+        XCTAssertEqual(contents(), [])
     }
 
     func testANonSkinZipLeavesNothing() throws {
