@@ -89,10 +89,10 @@ Version 2, one or more densities per picture, and optional information:
 
 ### Where the files go and their sizes
 
-- Every path starts with `hd/`, is written in plain ASCII, has at most four parts (`hd/a/b/file.png`) and ends with `.png`. For example, `hd/2x/main.png` and `hd/4x/main.png`.
+- Every path starts with `hd/`, is written in printable ASCII without `:` or `\`, is at most 255 characters long, has at most four parts (`hd/a/b/file.png`), none of them empty, `.` or `..`, and ends with `.png`. For example, `hd/2x/main.png` and `hd/4x/main.png`.
 - A picture of density d measures exactly the BMP's size times d: `MAIN.BMP` is 275 × 116, so its 2× picture is 550 × 232 and its 4× picture 1100 × 464.
 - The files in `hd/` never replace a BMP: a skin that carries the description file reserves its `hd` folder for them.
-- A picture of the description may be missing: the BMP is drawn for it, and the report says so.
+- A picture of the description may be missing: when the description gives the same picture at another density, that one is tried; when none can be read, the BMP is drawn for it. The report says so.
 
 ### Kinds of PNG
 
@@ -108,11 +108,11 @@ Three densities count; the note under **HD pictures** in the settings says the o
 - **drawn**: the density the windows are drawn at, at most 8;
 - **used**, for each picture: the density of the HD picture it was taken from.
 
-When the size and the screen ask for no more than one pixel per skin pixel, the BMPs are drawn. Otherwise the windows are drawn at the asked density, rounded up. When the skin's largest density is lower and divides it, it is drawn at that density and the screen enlarges it exactly. Each picture takes the smallest of its HD pictures that is dense enough, else the largest it has; a picture made at another density is reduced or enlarged to the one drawn. When the pictures would take too much memory (192 MiB in all), the density drawn goes down, and the settings say so. A playlist made very large is drawn at 1× rather than at a high density.
+When the size and the screen ask for no more than one pixel per skin pixel, the BMPs are drawn. Otherwise the windows are drawn at the asked density, rounded up. When the skin's largest density is lower and divides it, it is drawn at that density and the screen enlarges it exactly. Each picture takes the smallest of its HD pictures that is dense enough, else the largest it has; a picture made at another density is reduced or enlarged to the one drawn. When the pictures would take too much memory (192 MiB in all for the prepared pictures and what the windows show of them — a limit on the HD pictures, not on the app), the density drawn goes down, and the settings say so. Reading one picture may use up to 128 MiB more while the windows are prepared: a picture that needs more is set aside ("too large to prepare"). A playlist whose size in skin pixels times the density squared passes 4 194 304 pixels is drawn at 1× rather than at a high density.
 
 ### The report
 
-The skin's report has one line for the description file, then one per HD picture: provided, with its density, or unreadable with the reason (missing, wrong size, a kind of PNG refused…). Under **In use now**, the report of the skin in use says what each picture was drawn from.
+The skin's report has one line for the description file, then one per HD picture: provided, with its density, or unreadable with the reason (missing, wrong size, a kind of PNG refused…). A picture marked provided has had its PNG header read: it can still fail when it is read whole, as the windows are prepared. Under **In use now**, the report of the skin in use says what each picture was drawn from, and such failures.
 
 Vector pictures (SVG) are not read yet: a `vectors` entry is noted and set aside.
 

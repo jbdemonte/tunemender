@@ -226,8 +226,9 @@ enum DebugScript {
                 print("DO classic.hd \(player.visual.classicHD ? 1 : 0)")
             case "classic.import":
                 // "classic.import:/path.wsz" or an unpacked folder: imported away from the main
-                // actor, selected as the skin in use, and waited for until the windows draw with
-                // it; its report's lines follow.
+                // actor, selected as the skin in use, and waited for until it is read; its
+                // report's lines follow. The skin's status when it was read, "unreadable" and the
+                // problem when the read failed, "timeout" after 30 seconds.
                 let visual = player.visual
                 let url = URL(fileURLWithPath: value)
                 let store = visual.classicStore
@@ -242,15 +243,30 @@ enum DebugScript {
                 }.value
                 switch outcome {
                 case .success(let imported):
-                    visual.classicSkin = imported.id
-                    // The load reads the skin away from the main actor (B1): polled every 50 ms,
-                    // at most 30 seconds.
+                    if visual.classicSkin != imported.id {
+                        visual.classicSkin = imported.id
+                    } else if visual.loadedClassicID != imported.id,
+                              visual.classicLoadAnswered >= visual.classicLoad {
+                        // Chosen already but not read (an earlier read failed): read again.
+                        visual.loadClassicSkin()
+                    }
+                    // The load reads the skin away from the main actor (B1): its answer polled
+                    // every 50 ms, at most 30 seconds.
+                    let ticket = visual.classicLoad
                     var waited = 0.0
-                    while visual.loadedClassicID != imported.id, waited < 30 {
+                    while visual.classicLoadAnswered < ticket, waited < 30 {
                         try? await Task.sleep(nanoseconds: 50_000_000)
                         waited += 0.05
                     }
-                    print("DO classic.import \(imported.id) \(imported.report.status.rawValue)")
+                    let outcome: String
+                    if visual.classicLoadAnswered < ticket {
+                        outcome = "timeout"
+                    } else if visual.loadedClassicID == imported.id {
+                        outcome = imported.report.status.rawValue
+                    } else {
+                        outcome = "unreadable \(visual.classicProblem ?? "-")"
+                    }
+                    print("DO classic.import \(imported.id) \(outcome)")
                     for line in imported.report.lines {
                         print("DO classic.import line \(line.shownText)")
                     }
@@ -296,7 +312,7 @@ enum DebugScript {
                 // partial renewals must leave the same bytes as whole ones (B2).
                 for surface in ClassicHDSurface.alive {
                     let result = surface.verifyTiles()
-                    print("DO classic.verify \(surface.windowName) tiles=\(result.checked) differing=\(result.differing) bytes=\(result.bytes)")
+                    print("DO classic.verify \(surface.windowName) tiles=\(result.checked) differing=\(result.differing) bytes=\(result.bytes) unreadable=\(result.unreadable)")
                 }
             case "classic.freeze":
                 // "classic.freeze:1|0": the Classic clocks stopped (1) — the ticker back at its
@@ -310,17 +326,13 @@ enum DebugScript {
                 let state = player.visual.classicHDState
                 let playlistHD = (player.visual.flyingPlayer?.queue.contentView as? ClassicPlaylistView)?.frameInHD
                 print("DO classic.density asked=\(state.wanted.asked) wanted=\(state.wanted.composed) shown=\(state.shown) budget=\(state.wanted.budgetLimited ? 1 : 0) hd=\(player.visual.classicHD ? "on" : "off") prepared=\(state.preparedBytes) playlist=\(playlistHD.map { $0 ? "c" : "1" } ?? "-")")
+                // One line per choice, its failures at the end of it.
                 for choice in state.choices {
                     let name = choice.sheet.fileName
-                    if let used = choice.used {
-                        print("DO classic.density \(name) used \(used.density) \(used.path)")
-                    } else {
-                        print("DO classic.density \(name) used none")
-                    }
-                    if !choice.failures.isEmpty {
-                        print("DO classic.density \(name) failures=\(choice.failures.count)" +
-                              choice.failures.map { " \($0.path)@\($0.density): \($0.detail)" }.joined())
-                    }
+                    let used = choice.used.map { "\($0.density) \($0.path)" } ?? "none"
+                    let failures = choice.failures.isEmpty ? "" : " failures=\(choice.failures.count)" +
+                        choice.failures.map { " \($0.path)@\($0.density): \($0.detail)" }.joined()
+                    print("DO classic.density \(name) used \(used)\(failures)")
                 }
             case "classic.hd.hold", "classic.hd.release":
                 // The probe's gates (B4): "classic.hd.hold:start|end|off" holds the preparations
@@ -360,7 +372,7 @@ enum DebugScript {
                 // publish HD in the middle of it). The pointer of the Mac does not move.
                 let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
                 let numbers = pair.count == 2 ? pair[1].split(separator: ",").compactMap { Double($0) } : []
-                guard numbers.count == 5,
+                guard numbers.count == 5, numbers[4].isFinite, numbers[4] >= 0, numbers[4] <= 600,
                       let window = NSApp.windows.first(where: { $0.identifier?.rawValue == pair[0] }),
                       let view = window.contentView else { print("DO classic.drag none"); break }
                 let scale = Double(player.visual.flyingPlayer?.classicDrawnScale() ?? 1)
@@ -395,9 +407,9 @@ enum DebugScript {
                     view.debugShowReport()
                     print("DO classic.report")
                     // The "In use now" lines the sheet shows under the report, for a screenless run.
-                    let visual = player.visual
-                    let skinID = (visual.classicSkin.isEmpty || visual.classicSkin == Visual.builtInClassicID) ? nil : visual.classicSkin
-                    if let inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID) {
+                    // As the sheet shows them: the skin drawn, and no heading without a choice.
+                    if let inUse = ClassicSkinReportSheet.inUse(player.visual, skinID: view.shownSkinID),
+                       !inUse.choices.isEmpty {
                         print("DO classic.report \(L("In use now"))")
                         for line in ClassicSkinReportSheet.inUseChoiceLines(inUse) {
                             print("DO classic.report \(line)")
@@ -413,16 +425,14 @@ enum DebugScript {
                 let seconds = Double(value) ?? 5
                 let visual = player.visual
                 Task { @MainActor in
-                    await ClassicHDMeasure.measure(seconds: seconds, visual: visual,
-                                                   controller: visual.flyingPlayer)
+                    await ClassicHDMeasure.measure(seconds: seconds, visual: visual)
                 }
                 print("DO classic.perf.bg started")
             case "classic.perf":
                 // "classic.perf:<seconds>": measures while the app runs normally and prints what
                 // the three Classic views and the app did (ClassicHDMeasure.swift).
                 let seconds = Double(value) ?? 5
-                await ClassicHDMeasure.measure(seconds: seconds, visual: player.visual,
-                                               controller: player.visual.flyingPlayer)
+                await ClassicHDMeasure.measure(seconds: seconds, visual: player.visual)
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }

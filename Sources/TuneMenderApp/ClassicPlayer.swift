@@ -180,7 +180,9 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     private var region: (mode: ClassicRegionMode, mask: [Bool]?)?
     /// The counters `classic.perf` reads (B4), the HD surface of this window, and the visualiser's
     /// patch layer above density 1. All three are made on the first refresh that needs them.
-    private let hdStats = ClassicHDStats()
+    /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
+    /// view made again during a measurement goes on counting in the same place.
+    private let hdStats: ClassicHDStats
     private var hd: ClassicHDSurface?
     private var visPatch: ClassicHDVisualiserPatch?
     /// The HD side of the layer was left with a picture at the last refresh: it goes when the
@@ -205,6 +207,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         self.player = player
         self.visual = visual
         self.controller = controller
+        self.hdStats = controller.classicStats.reader
         self.skin = skin
         self.hdDensity = density
         self.scale = scale
@@ -1169,27 +1172,37 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         panel.isReleasedWhenClosed = false
         panel.level = window?.level ?? .normal
         let close: () -> Void = { [weak panel] in panel?.close() }
-        // The identifier the JSON report carries: the skin in use, unless it is the built-in one,
-        // which the store knows nothing about, or the native player, which has none at all.
-        let skinID = (visual.classicSkin.isEmpty || visual.classicSkin == Visual.builtInClassicID) ? nil : visual.classicSkin
-        // The "In use now" section, for this skin and only when it is the one in use: the menu's
-        // report is about the skin the window draws with.
-        let inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
-        panel.contentView = NSHostingView(rootView: ClassicSkinReportSheet(name: skinName, report: skin.report,
-                                                                          skinID: skinID, inUse: inUse,
-                                                                          close: close))
+        // The identifier the JSON report carries: the skin the window draws with (the one loaded,
+        // not a choice still being read), unless it is the built-in one, which the store knows
+        // nothing about.
+        let skinID = shownSkinID
+        // The "In use now" section, for this skin and only when it is the one in use; it follows
+        // a preparation that ends while the report stays open.
+        panel.contentView = NSHostingView(rootView: ClassicLiveReportSheet(visual: visual, name: skinName,
+                                                                          report: skin.report,
+                                                                          skinID: skinID, close: close))
         panel.center()
         reportPanel?.close()
         panel.makeKeyAndOrderFront(nil)
         reportPanel = panel
     }
 
-    /// The name the list of skins shows, else the identifier without its extension.
+    /// The skin the window draws with, as the store knows it: the one loaded, nil for the
+    /// built-in skin and the native player. While another choice is being read, the window still
+    /// shows the loaded one, and so does its report.
+    var shownSkinID: String? {
+        guard let id = visual.loadedClassicID, id != Visual.builtInClassicID else { return nil }
+        return id
+    }
+
+    /// The name the list of skins shows for the skin drawn, else its identifier without its
+    /// extension.
     private var skinName: String {
-        if let item = visual.classicStore.items().first(where: { $0.id == visual.classicSkin }) {
+        let id = visual.loadedClassicID ?? visual.classicSkin
+        if let item = visual.classicStore.items().first(where: { $0.id == id }) {
             return item.name
         }
-        return (visual.classicSkin as NSString).deletingPathExtension
+        return (id as NSString).deletingPathExtension
     }
 
     // MARK: Accessibility
@@ -1321,6 +1334,35 @@ final class ClassicAccessibilityItem: NSAccessibilityElement {
 /// menu. Copy puts the same text on the pasteboard and Save as JSON writes the report of the
 /// catalogue: no path and no music is in either. Set after an import, `onUse` turns the sheet into
 /// the choice — "Use this skin" and "Not now" — instead of the three buttons below.
+/// The reader menu's report of the skin drawn (B3): its "In use now" section follows the HD state
+/// while the report stays open, a preparation ending in the meantime included.
+private struct ClassicLiveReportSheet: View {
+    let visual: Visual
+    let name: String
+    let report: ClassicSkinReport
+    let skinID: String?
+    let close: () -> Void
+    @State private var inUse: ClassicHDInUse?
+
+    init(visual: Visual, name: String, report: ClassicSkinReport, skinID: String?,
+         close: @escaping () -> Void) {
+        self.visual = visual
+        self.name = name
+        self.report = report
+        self.skinID = skinID
+        self.close = close
+        _inUse = State(initialValue: ClassicSkinReportSheet.inUse(visual, skinID: skinID))
+    }
+
+    var body: some View {
+        ClassicSkinReportSheet(name: name, report: report, skinID: skinID, inUse: inUse, close: close)
+            // The publisher speaks before the state changes: read it on the next turn.
+            .onReceive(visual.$classicHDState.receive(on: DispatchQueue.main)) { _ in
+                inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
+            }
+    }
+}
+
 struct ClassicSkinReportSheet: View {
     let name: String
     let report: ClassicSkinReport

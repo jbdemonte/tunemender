@@ -98,6 +98,30 @@ final class FlyingPlayerController {
         }
     }
 
+    /// The counters of `classic.perf` (B4), one per window and not per view: a view made again
+    /// during a measurement (a skin, size or form change) counts in the same place as the one it
+    /// replaces, which hands over what its renderers counted (`setClassicContent`), and the
+    /// measurement keeps no view alive.
+    let classicStats = (reader: ClassicHDStats(), equaliser: ClassicHDStats(), queue: ClassicHDStats())
+
+    /// What the renderers of a window's Classic view counted until now (B4), zero when the
+    /// window shows no Classic view.
+    static func classicLiveCounters(_ view: NSView?) -> ClassicHDStats.RendererCounters {
+        switch view {
+        case let main as ClassicMainView: return main.hdLiveCounters
+        case let equaliser as ClassicEqualiserView: return equaliser.hdLiveCounters
+        case let playlist as ClassicPlaylistView: return playlist.hdLiveCounters
+        default: return ClassicHDStats.RendererCounters()
+        }
+    }
+
+    /// A window takes a new content view; while a measurement runs, what the old view's renderers
+    /// counted stays in the window's counters.
+    private func setClassicContent(_ window: NSWindow, _ view: NSView?, stats: ClassicHDStats) {
+        stats.absorb(Self.classicLiveCounters(window.contentView))
+        window.contentView = view
+    }
+
     /// The skin and density the three views were last made or published with (B2), so a density
     /// change knows whether the skin to show changed. Nil when no Classic view is up.
     private var classicShown: (skin: ClassicSkin, density: ClassicHDDensity)?
@@ -301,9 +325,9 @@ final class FlyingPlayerController {
         // One publication of the HD state, once the three windows are made (B1).
         visual.holdingClassicHDState {
             let presentation = classicPresentation(fresh: true)
-            reader.contentView = readerContent(presentation)
-            queue.contentView = queueContent(presentation)
-            equaliser.contentView = equaliserContent(presentation)
+            setClassicContent(reader, readerContent(presentation), stats: classicStats.reader)
+            setClassicContent(queue, queueContent(presentation), stats: classicStats.queue)
+            setClassicContent(equaliser, equaliserContent(presentation), stats: classicStats.equaliser)
         }
     }
 
@@ -421,9 +445,9 @@ final class FlyingPlayerController {
         // One publication of the HD state, once the three windows are made (B1).
         visual.holdingClassicHDState {
             let presentation = classicPresentation(fresh: true)
-            reader.contentView = readerContent(presentation)
-            queue.contentView = queueContent(presentation)
-            equaliser.contentView = equaliserContent(presentation)
+            setClassicContent(reader, readerContent(presentation), stats: classicStats.reader)
+            setClassicContent(queue, queueContent(presentation), stats: classicStats.queue)
+            setClassicContent(equaliser, equaliserContent(presentation), stats: classicStats.equaliser)
         }
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
@@ -437,7 +461,8 @@ final class FlyingPlayerController {
     /// The Classic equaliser's form changed (the strip): the module takes its other picture and
     /// its other size, the reader and the queue staying as they are.
     func equaliserPresentationChanged() {
-        equaliser.contentView = equaliserContent(classicPresentation(fresh: false))
+        setClassicContent(equaliser, equaliserContent(classicPresentation(fresh: false)),
+                          stats: classicStats.equaliser)
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
         applyEqualiserState()
@@ -447,7 +472,7 @@ final class FlyingPlayerController {
     /// The Classic playlist's form changed (the strip): the queue takes its other picture and
     /// size, the reader and the equaliser staying as they are.
     func playlistPresentationChanged() {
-        queue.contentView = queueContent(classicPresentation(fresh: false))
+        setClassicContent(queue, queueContent(classicPresentation(fresh: false)), stats: classicStats.queue)
         applyQueueState(resize: true)
         keepGroupOnScreen()
     }
@@ -479,9 +504,9 @@ final class FlyingPlayerController {
         equaliser.orderOut(nil)
         queue.orderOut(nil)
         reader.orderOut(nil)
-        equaliser.contentView = nil
-        queue.contentView = nil
-        reader.contentView = nil
+        setClassicContent(equaliser, nil, stats: classicStats.equaliser)
+        setClassicContent(queue, nil, stats: classicStats.queue)
+        setClassicContent(reader, nil, stats: classicStats.reader)
         equaliser.close()
         queue.close()
         reader.close()

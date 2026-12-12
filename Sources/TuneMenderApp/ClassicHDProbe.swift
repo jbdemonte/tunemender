@@ -112,6 +112,12 @@ final class ClassicHDProbe: @unchecked Sendable {
         return (events, mostRunning, running, waiting.map(\.serial))
     }
 
+    /// Now, on the clock of the events: a measurement takes the events from this time on, so a
+    /// `clear` in the middle of it loses none of them.
+    func now() -> Double {
+        CFAbsoluteTimeGetCurrent() - origin
+    }
+
     /// Forgets the events; the most running starts again from those running now.
     func clear() {
         lock.lock()

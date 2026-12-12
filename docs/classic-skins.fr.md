@@ -89,10 +89,10 @@ Version 2, une ou plusieurs densités par image, et des informations facultative
 
 ### Où vont les fichiers, et leurs tailles
 
-- Chaque chemin commence par `hd/`, est écrit en ASCII simple, a au plus quatre parties (`hd/a/b/fichier.png`) et finit par `.png`. Par exemple `hd/2x/main.png` et `hd/4x/main.png`.
+- Chaque chemin commence par `hd/`, est écrit en ASCII imprimable sans `:` ni `\`, compte au plus 255 caractères, a au plus quatre parties (`hd/a/b/fichier.png`), dont aucune n'est vide, `.` ou `..`, et finit par `.png`. Par exemple `hd/2x/main.png` et `hd/4x/main.png`.
 - Une image de densité d mesure exactement la taille du BMP fois d : `MAIN.BMP` fait 275 × 116, son image 2× fait donc 550 × 232 et son image 4× 1100 × 464.
 - Les fichiers de `hd/` ne remplacent jamais un BMP : un habillage qui porte le fichier de description réserve son dossier `hd` à ses images HD.
-- Une image de la description peut manquer : le BMP est dessiné à sa place, et le rapport le dit.
+- Une image de la description peut manquer : quand la description donne la même image à une autre densité, celle-ci est essayée ; quand aucune ne peut être lue, le BMP est dessiné à sa place. Le rapport le dit.
 
 ### Sortes de PNG
 
@@ -108,11 +108,11 @@ Trois densités comptent ; la note sous **Images HD**, dans les réglages, donne
 - **dessinée** : la densité à laquelle les fenêtres sont dessinées, 8 au plus ;
 - **utilisée**, pour chaque image : la densité de l'image HD d'où elle vient.
 
-Quand la taille et l'écran ne demandent pas plus d'un pixel par pixel de l'habillage, les BMP sont dessinés. Sinon les fenêtres sont dessinées à la densité demandée, arrondie au-dessus. Quand la plus grande densité de l'habillage est plus faible et la divise, elles sont dessinées à cette densité et l'écran les agrandit exactement. Chaque image prend la plus petite de ses images HD assez dense, sinon la plus grande qu'elle a ; une image faite à une autre densité est réduite ou agrandie à celle qui est dessinée. Quand les images prendraient trop de mémoire (192 Mio en tout), la densité dessinée baisse, et les réglages le disent. Une playlist très agrandie est dessinée à 1× plutôt qu'à une forte densité.
+Quand la taille et l'écran ne demandent pas plus d'un pixel par pixel de l'habillage, les BMP sont dessinés. Sinon les fenêtres sont dessinées à la densité demandée, arrondie au-dessus. Quand la plus grande densité de l'habillage est plus faible et la divise, elles sont dessinées à cette densité et l'écran les agrandit exactement. Chaque image prend la plus petite de ses images HD assez dense, sinon la plus grande qu'elle a ; une image faite à une autre densité est réduite ou agrandie à celle qui est dessinée. Quand les images prendraient trop de mémoire (192 Mio en tout pour les images préparées et ce que les fenêtres en montrent — une limite des images HD, pas de l'app), la densité dessinée baisse, et les réglages le disent. La lecture d'une image peut prendre jusqu'à 128 Mio de plus pendant la préparation des fenêtres : une image qui en demande davantage est écartée (« trop volumineux pour être préparé »). Une playlist dont la taille en pixels de l'habillage multipliée par le carré de la densité dépasse 4 194 304 pixels est dessinée à 1× plutôt qu'à une forte densité.
 
 ### Le rapport
 
-Le rapport de l'habillage a une ligne pour le fichier de description, puis une par image HD : fournie, avec sa densité, ou illisible avec la raison (absente, de mauvaise taille, sorte de PNG refusée…). Sous **En usage**, le rapport de l'habillage en usage dit d'où chaque image a été dessinée.
+Le rapport de l'habillage a une ligne pour le fichier de description, puis une par image HD : fournie, avec sa densité, ou illisible avec la raison (absente, de mauvaise taille, sorte de PNG refusée…). Une image indiquée comme fournie a eu son en-tête PNG lu : elle peut encore échouer quand elle est lue en entier, pendant la préparation des fenêtres. Sous **En usage**, le rapport de l'habillage en usage dit d'où chaque image a été dessinée, et ces échecs.
 
 Les images vectorielles (SVG) ne sont pas encore lues : une entrée `vectors` est signalée et mise de côté.
 

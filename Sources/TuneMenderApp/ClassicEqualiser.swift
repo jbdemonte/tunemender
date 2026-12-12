@@ -59,7 +59,9 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// The counters `classic.perf` reads (B4), and the HD surface of this window, made on the
     /// first refresh above density 1. One surface serves both forms: the shade is the same window,
     /// 275 by 14.
-    private let hdStats = ClassicHDStats()
+    /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
+    /// view made again during a measurement goes on counting in the same place.
+    private let hdStats: ClassicHDStats
     private var hd: ClassicHDSurface?
     /// The HD side of the layer was left with a picture at the last refresh: it goes when the
     /// window draws at density 1 again.
@@ -90,6 +92,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         self.player = player
         self.visual = visual
         self.controller = controller
+        self.hdStats = controller.classicStats.equaliser
         self.skin = skin
         self.hdDensity = density
         self.scale = scale

@@ -108,9 +108,18 @@ final class ClassicHDStats {
     /// A renderer is being replaced (`reset` of the surface, the menu's): what it counted is kept
     /// while a measurement runs.
     func absorb(_ renderer: ClassicHDRenderer) {
-        guard measuring else { return }
-        absorbed = absorbed + RendererCounters(renderer)
+        absorb(RendererCounters(renderer))
     }
+
+    /// A view is being replaced in its window (`FlyingPlayerController.setClassicContent`): what
+    /// its renderers counted is kept while a measurement runs.
+    func absorb(_ counters: RendererCounters) {
+        guard measuring else { return }
+        absorbed = absorbed + counters
+    }
+
+    /// Whether a measurement may start: one at a time, as `start` puts the counters back to zero.
+    static var measurementRunning = false
 
     /// A refresh begins: the time it began while a measurement runs, else nil and no clock read.
     func refreshBegan() -> CFTimeInterval? {
@@ -268,8 +277,8 @@ final class ClassicHDSurface {
     /// For `classic.verify`: every tile's surface against its pixels composed afresh from the
     /// renderer, the mask and the focus, premultiplied in BGRA as `write` puts them. The tiles
     /// checked, those that differ, and the bytes that differ.
-    func verifyTiles() -> (checked: Int, differing: Int, bytes: Int) {
-        var checked = 0, differing = 0, bytes = 0
+    func verifyTiles() -> (checked: Int, differing: Int, bytes: Int, unreadable: Int) {
+        var checked = 0, differing = 0, bytes = 0, unreadable = 0
         let c = density
         for (key, tile) in tiles {
             guard let surface = tile.contents.flatMap({ $0 as AnyObject as? IOSurface }) else { continue }
@@ -292,8 +301,9 @@ final class ClassicHDSurface {
             guard let fresh else { continue }
             let w = IOSurfaceGetWidth(surface), h = IOSurfaceGetHeight(surface)
             guard fresh.count == 4 * w * h else { differing += 1; continue }
+            // A surface that cannot be locked is not read, and said.
+            guard IOSurfaceLock(surface, .readOnly, nil) == KERN_SUCCESS else { unreadable += 1; continue }
             checked += 1
-            IOSurfaceLock(surface, .readOnly, nil)
             let base = IOSurfaceGetBaseAddress(surface).assumingMemoryBound(to: UInt8.self)
             let rowBytes = IOSurfaceGetBytesPerRow(surface)
             var off = 0
@@ -302,10 +312,10 @@ final class ClassicHDSurface {
                     off += 1
                 }
             }
-            IOSurfaceUnlock(surface, .readOnly, nil)
+            if IOSurfaceUnlock(surface, .readOnly, nil) != KERN_SUCCESS { unreadable += 1 }
             if off > 0 { differing += 1; bytes += off }
         }
-        return (checked, differing, bytes)
+        return (checked, differing, bytes, unreadable)
     }
     #endif
 
@@ -774,14 +784,25 @@ final class ClassicHDSurface {
 
     /// Writes `height` rows of `width` straight-alpha pixels, `rowBytes` apart, into `surface`
     /// with their top-left at (x, y): premultiplied, in BGRA order. False, the surface left in an
-    /// unknown state, when they do not fit or vImage fails.
+    /// unknown state, when they do not fit, the surface cannot be locked or unlocked, or vImage
+    /// fails: the caller then falls back to a picture and forgets the spare.
     static func write(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int, height: Int,
                       into surface: IOSurface, x: Int, y: Int) -> Bool {
         guard width > 0, height > 0, x >= 0, y >= 0, rowBytes >= 4 * width,
               x + width <= IOSurfaceGetWidth(surface), y + height <= IOSurfaceGetHeight(surface)
         else { return false }
-        IOSurfaceLock(surface, [], nil)
-        defer { IOSurfaceUnlock(surface, [], nil) }
+        // No byte is touched without the lock.
+        guard IOSurfaceLock(surface, [], nil) == KERN_SUCCESS else { return false }
+        let converted = convert(pixels, rowBytes: rowBytes, width: width, height: height,
+                                into: surface, x: x, y: y)
+        // Unlocked whatever happened; a surface whose unlock failed is not shown either.
+        let unlocked = IOSurfaceUnlock(surface, [], nil) == KERN_SUCCESS
+        return converted && unlocked
+    }
+
+    /// The conversion of `write`, the surface locked.
+    private static func convert(_ pixels: UnsafeRawPointer, rowBytes: Int, width: Int, height: Int,
+                                into surface: IOSurface, x: Int, y: Int) -> Bool {
         let surfaceRowBytes = IOSurfaceGetBytesPerRow(surface)
         var from = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: pixels),
                                  height: vImagePixelCount(height), width: vImagePixelCount(width),

@@ -575,7 +575,10 @@ final class Visual: ObservableObject {
     }
 
     /// A number that discards the answer of a load for a choice that has been replaced since.
-    private var classicLoad = 0
+    private(set) var classicLoad = 0
+    /// The number of the last load that answered, read or failed: a debug script waits for its
+    /// own load with it (`classic.import`).
+    private(set) var classicLoadAnswered = 0
 
     /// Reads the chosen skin away from the main actor, then gives the reader its picture. A late
     /// answer for an older choice is dropped; a skin that cannot be read leaves the native reader.
@@ -588,6 +591,7 @@ final class Visual: ObservableObject {
             loadedClassicID = nil
             loadedClassic = nil
             classicProblem = nil
+            classicLoadAnswered = ticket
             return
         }
         let store = classicStore
@@ -602,6 +606,7 @@ final class Visual: ObservableObject {
                 }
             }.value
             guard let self, ticket == self.classicLoad else { return }
+            self.classicLoadAnswered = ticket
             switch read {
             case .success(let skin):
                 self.loadedClassicID = id

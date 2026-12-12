@@ -172,7 +172,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// The counters `classic.perf` reads (B4), the HD surface of the frame, and the renderer of
     /// the menu's picture, which is its own: the menu shows in one layer whatever `classic.tiles`
     /// says of the frame. All made on first use.
-    private let hdStats = ClassicHDStats()
+    /// The counters of `classic.perf` (B4): those of the window, kept by the controller, so a
+    /// view made again during a measurement goes on counting in the same place.
+    private let hdStats: ClassicHDStats
     private var hd: ClassicHDSurface?
     private var menuRenderer = ClassicHDRenderer()
     /// The menu's renderer drew since it was made: it holds a buffer, released when the menu
@@ -234,6 +236,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         self.player = player
         self.visual = visual
         self.controller = controller
+        self.hdStats = controller.classicStats.queue
         self.skin = skin
         self.hdDensity = density
         self.scale = scale

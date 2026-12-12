@@ -877,7 +877,7 @@ struct ClassicSkinSettings: View {
         let height = width * CGFloat(ClassicMainWindow.size.height) / CGFloat(ClassicMainWindow.size.width)
         let shown = visual.classicShownSkin ?? skin
         return Group {
-            if let image = Self.classicIdlePicture(shown) {
+            if let image = Self.classicIdlePicture(shown, generation: visual.classicHDState.generation) {
                 VStack(spacing: 6) {
                     Image(decorative: image, scale: 1)
                         .resizable()
@@ -895,18 +895,28 @@ struct ClassicSkinSettings: View {
     }
 
     /// The idle main window of `skin`: composed at 1×, or replayed at the skin's density when it
-    /// carries prepared HD pictures, as the window's own renderer does.
-    private static func classicIdlePicture(_ skin: ClassicSkin) -> CGImage? {
+    /// carries prepared HD pictures, as the window's own renderer does. The HD one is kept for its
+    /// generation and density: at 8× it takes several buffers of about 8 MB to make, and the page
+    /// is drawn again at every change of `Visual`.
+    private static func classicIdlePicture(_ skin: ClassicSkin, generation: Int) -> CGImage? {
         guard skin.density > 1 else {
             return ClassicMainView.image(from: ClassicMainWindow.compose(skin, ClassicMainState()))
+        }
+        if let kept = idlePictureKept, kept.generation == generation, kept.density == skin.density {
+            return kept.image
         }
         let drawing = ClassicMainWindow.drawing(skin, ClassicMainState())
         let renderer = ClassicHDRenderer()
         _ = renderer.render(drawing, skin: skin, identity: 0)
         let whole = ClassicRect(x: 0, y: 0, width: drawing.width, height: drawing.height)
         let rows = renderer.rows(whole)
-        return ClassicHDSurface.picture(Data(rows.pixels), width: rows.width, height: rows.height)
+        let image = ClassicHDSurface.picture(Data(rows.pixels), width: rows.width, height: rows.height)
+        idlePictureKept = image.map { (generation, skin.density, $0) }
+        return image
     }
+
+    /// The last HD idle picture made, with the generation and the density it was made for.
+    @MainActor private static var idlePictureKept: (generation: Int, density: Int, image: CGImage)?
 
     /// A switch and the line that says what it does, as the profile toggles of `CarSettings`.
     private func explained(_ title: String, _ text: String) -> some View {
@@ -942,8 +952,6 @@ struct ClassicSkinSettings: View {
         let ceilT = Int((state.wanted.asked - 0.000001).rounded(.up))
         let shown = state.shown
         let choices = state.choices
-        var failuresSaid = false
-        var unreadableStateSaid = false
 
         // The state group: the first matching row, in the table's order.
         if state.preparing {
@@ -952,7 +960,6 @@ struct ClassicSkinSettings: View {
             sentences.append(L("At this size on this screen, its original pictures are enough."))
         } else if shown == 1 && choices.contains(where: { !$0.failures.isEmpty }) {
             sentences.append(L("Its HD pictures could not be read: the original pictures are drawn."))
-            unreadableStateSaid = true
         } else if shown > 1 {
             sentences.append(L("Drawn now at %@×.", "\(shown)"))
         }
@@ -974,13 +981,13 @@ struct ClassicSkinSettings: View {
         if shown > 1 {
             if choices.contains(where: { $0.used == nil && !$0.failures.isEmpty }) {
                 sentences.append(L("Some HD pictures could not be read: the original pictures are drawn for them."))
-                failuresSaid = true
             } else if choices.contains(where: { $0.used != nil && !$0.failures.isEmpty }) {
                 sentences.append(L("Some HD pictures could not be read: another size of them is used."))
-                failuresSaid = true
             }
         }
-        if failuresSaid || unreadableStateSaid {
+        // Whenever a variant failed, whichever row spoke (or none, at a size the original
+        // pictures suit): the report names them.
+        if choices.contains(where: { !$0.failures.isEmpty }) {
             sentences.append(L("The skin's report says which."))
         }
         return sentences.joined(separator: " ")
