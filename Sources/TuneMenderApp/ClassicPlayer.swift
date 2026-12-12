@@ -1108,9 +1108,12 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
 /// control. Shared with the playlist window.
 final class ClassicAccessibilityItem: NSAccessibilityElement {
     var press: (() -> Void)?
+    /// Asked before pressing, when set: false refuses the press, and VoiceOver hears it refused.
+    var canPress: (() -> Bool)?
 
     override func accessibilityPerformPress() -> Bool {
         guard let press else { return false }
+        if let canPress, !canPress() { return false }
         press()
         return true
     }

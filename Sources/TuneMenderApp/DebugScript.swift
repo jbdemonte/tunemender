@@ -183,7 +183,7 @@ enum DebugScript {
                     }
                 } else { print("DO key \(pair.first ?? "-") none") }
             case "classic.menu":
-                // "classic.menu:select=removeSelected" opens that menu of the playlist window in
+                // "classic.menu:remove=removeSelected" opens that menu of the playlist window in
                 // click mode, the item highlighted, so a screenless run can snapshot it with
                 // "panel.snap:flying-queue=/path.png"; "classic.menu:close" closes it again.
                 if value == "close" {
@@ -205,7 +205,8 @@ enum DebugScript {
             case "classic.addfolder":
                 // "classic.addfolder:/path": what the playlist's "Add a folder" does with that folder.
                 let model = player.visual.flyingPlayer?.model
-                let files = OpenedBatch.withFolderContents([URL(fileURLWithPath: value)])
+                let folder = URL(fileURLWithPath: value)
+                let files = await Task.detached { OpenedBatch.withFolderContents([folder]) }.value
                 print("DO classic.addfolder \(files.map(\.lastPathComponent).joined(separator: " | "))")
                 if let model { model.receive(await OpenedBatch.expand(files), startsPlaying: false) }
             case "classic.settings":

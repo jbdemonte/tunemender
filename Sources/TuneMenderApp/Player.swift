@@ -569,7 +569,7 @@ final class Player: NSObject, ObservableObject {
             if plays, model.booth.onAir { return true }
             guard current != nil else { return false }
             if code == 49, modifiers.isEmpty {
-                toggle()
+                if !repeating { toggle() }
                 return true
             }
             if modifiers == .command, typed.lowercased() == "p" {
@@ -794,8 +794,14 @@ final class Player: NSObject, ObservableObject {
         finderURLs.formUnion(tracks.map(\.url))
         guard startsPlaying, AppModel.current?.booth.onAir != true else {
             // The booth has the sound, or the files were only added: they wait in the queue, and
-            // nothing is started for later.
-            updateSuccessor()
+            // nothing is started for later. Added to an empty queue and out of the booth's way,
+            // the first one is made ready, in pause, as a queue built in silence is: its album,
+            // cover, length and the album's equaliser setting are known.
+            if empty, !startsPlaying, AppModel.current?.booth.onAir != true {
+                start(at: first, playing: false)
+            } else {
+                updateSuccessor()
+            }
             return
         }
         start(at: first)

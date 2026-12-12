@@ -23,11 +23,9 @@ struct OpenedBatch: Sendable {
     }
 
     /// The files a choice names, a folder standing for the music inside it: every track and CUE
-    /// sheet under it (hidden files and packages left out), in the order of their paths. A sheet
-    /// stands for the file it cuts, which is then not added on its own as well, nor by a second
-    /// sheet; the playlists of a folder are left out, as they would add their files a second time.
-    /// A file chosen by itself is kept as it is. (The sheets are read again by `expand`: a few
-    /// lines of text each.)
+    /// sheet under it (hidden files and packages left out), in the order of their paths; the
+    /// playlists of a folder are left out, as they would add their files a second time. A file
+    /// chosen by itself is kept as it is. What a sheet cuts is sorted out by `expand`.
     static func withFolderContents(_ urls: [URL]) -> [URL] {
         var result: [URL] = []
         for url in urls {
@@ -47,24 +45,8 @@ struct OpenedBatch: Sendable {
                 }
             }
             found.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-            // A sheet stands for the file it cuts: that file is not added on its own as well, and a
-            // later sheet of files already cut (another edition of the same sheet) is left out.
-            // Paths are compared without case: a sheet may write "Album.flac" for "album.flac".
-            func key(_ url: URL) -> String { url.standardizedFileURL.path.lowercased() }
-            var cut = Set<String>()
-            var repeated = Set<URL>()
-            for sheet in found where OpenedFiles.sort(sheet) == .cue {
-                let targets = Set(LibraryIndex.cueTracks(at: sheet, covers: nil).compactMap(\.asTrack).map { key($0.url) })
-                if !targets.isEmpty, targets.isSubset(of: cut) {
-                    repeated.insert(sheet)
-                } else {
-                    cut.formUnion(targets)
-                }
-            }
-            result += found.filter { file in
-                if OpenedFiles.sort(file) == .cue { return !repeated.contains(file) }
-                return !cut.contains(key(file))
-            }
+            // The files a sheet cuts are left out by `expand`, which reads each sheet once.
+            result += found
         }
         return result
     }
@@ -131,18 +113,43 @@ struct OpenedBatch: Sendable {
             }
             if let track = made.first { byFile[file.standardizedFileURL.path] = track }
         }
+        // A CUE sheet stands for the files it cuts: such a file opened as well is left out, and so
+        // are the tracks a later sheet gives of a file already cut (two editions of a sheet, or two
+        // sheets that overlap). Files are compared by what they are on the disk, whatever the case
+        // or the path a sheet names them by.
+        var covered = Set<AnyHashable>()
+        var pieces: [Input] = []
+        for input in inputs {
+            guard case .tracks(let list) = input else {
+                pieces.append(input)
+                continue
+            }
+            let kept = list.filter { !covered.contains(Self.identity(of: $0.url)) }
+            covered.formUnion(kept.map { Self.identity(of: $0.url) })
+            if !kept.isEmpty { pieces.append(.tracks(kept)) }
+        }
         var result: [Track] = []
         var seen: Set<String> = []
-        for input in inputs {
+        for input in pieces {
             switch input {
             case .file(let url):
                 let path = url.standardizedFileURL.path
+                guard !covered.contains(Self.identity(of: url)) else { continue }
                 if seen.insert(path).inserted, let track = byFile[path] { result.append(track) }
             case .tracks(let list): result += list
             }
         }
         batch.tracks = result
         return batch
+    }
+
+    /// A file as the disk knows it: its resource identifier, the same whatever the case or the
+    /// path that names it; its standardised path when the disk gives none.
+    private static func identity(of url: URL) -> AnyHashable {
+        if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
+            return AnyHashable(id)
+        }
+        return AnyHashable(url.standardizedFileURL.path)
     }
 
     /// What the tags of one opened file say, read off the main thread.

@@ -111,6 +111,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// The elements of the open menu's items, while it is open, and the menu they were made for.
     private var menuItems: [ClassicAccessibilityItem] = []
     private var menuItemsMenu: ClassicPlaylistMenu?
+    /// Counts the openings of a menu: an element of an earlier opening, kept by VoiceOver, runs
+    /// nothing, even once the same menu is open again.
+    private var menuOpening = 0
+    private var menuItemsOpening = -1
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
          skin: ClassicSkin, scale: CGFloat) {
@@ -293,6 +297,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                                                                 state) ?? menu.items.last
         }
         open = opened
+        menuOpening += 1
         let area = NSTrackingArea(rect: .zero,
                                   options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect],
                                   owner: self, userInfo: nil)
@@ -1098,6 +1103,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         player.objectWillChange.sink { _ in soon() }.store(in: &subscriptions)
         visual.objectWillChange.sink { _ in soon() }.store(in: &subscriptions)
         controller.keyboard.objectWillChange.sink { _ in soon() }.store(in: &subscriptions)
+        // A job or a question of the main window makes Save and Import unavailable in an open menu.
+        controller.model.$confirmation.sink { _ in soon() }.store(in: &subscriptions)
+        controller.model.$progress.sink { _ in soon() }.store(in: &subscriptions)
     }
 
     // MARK: Accessibility
@@ -1209,8 +1217,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             menuItemsMenu = nil
             return
         }
-        if menuItemsMenu != open.menu || menuItems.count != open.menu.items.count {
+        if menuItemsMenu != open.menu || menuItemsOpening != menuOpening
+            || menuItems.count != open.menu.items.count {
             menuItemsMenu = open.menu
+            menuItemsOpening = menuOpening
             menuItems = open.menu.items.map { item in
                 let element = ClassicAccessibilityItem()
                 element.setAccessibilityRole(NSAccessibility.Role.button)
@@ -1219,11 +1229,18 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 if item == .addURL {
                     element.setAccessibilityValue(L("Not available"))
                 } else {
-                    let menu = open.menu
+                    let opening = menuOpening
+                    // An element kept by VoiceOver after its menu closed runs nothing, and says so.
+                    element.canPress = { [weak self] in
+                        MainActor.assumeIsolated {
+                            guard let self else { return false }
+                            return self.open != nil && self.menuOpening == opening && self.available(item)
+                        }
+                    }
                     element.press = { [weak self] in
                         MainActor.assumeIsolated {
-                            // An element kept by VoiceOver after its menu closed runs nothing.
-                            guard let self, self.open?.menu == menu, self.available(item) else { return }
+                            guard let self, self.open != nil, self.menuOpening == opening,
+                                  self.available(item) else { return }
                             self.runMenu(item)
                         }
                     }
@@ -1311,6 +1328,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// items to highlight. False when the playlist has no such button or menu, or is shaded.
     @discardableResult
     func debugOpenMenu(named name: String, item: String?) -> Bool {
+        // The menu open before goes first, whatever the arguments: a snapshot never shows it.
+        dismissMenu()
         let menu: ClassicPlaylistMenu
         switch name {
         case "add": menu = .add
@@ -1325,7 +1344,6 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             guard let found = ClassicPlaylistMenuItem(rawValue: item), menu.items.contains(found) else { return false }
             chosen = found
         }
-        dismissMenu()
         guard !controller.isBlocked, visual.loadedClassic != nil,
               !visual.classicPlaylistShaded else { return false }
         openMenu(menu)

@@ -41,6 +41,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// The place of the focused control in `focusableControls(_:)`, when the focus setting is on.
     /// Kept over the redraws, cleared when the form changes (the shade).
     private var focusIndex: Int?
+    /// Whether Auto was in the keyboard's list at the last refresh (only with an album playing).
+    private var lastAutoReached: Bool?
     /// The form shown at the last refresh, to know when the focus has to go.
     private var lastShaded = false
     /// The focus drawn at the last refresh: nil when no outline was drawn.
@@ -167,6 +169,14 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
         if state.shaded != lastShaded {
             lastShaded = state.shaded
             focusIndex = nil
+        }
+        // Auto came or went with the album: the list of focused controls changed under the index.
+        let autoReached = player.currentAlbumKey != nil
+        if autoReached != lastAutoReached {
+            lastAutoReached = autoReached
+            focusIndex = nil
+            lastFocus = nil
+            lastState = nil
         }
         updateAccessibility(state)
         updateShape()
