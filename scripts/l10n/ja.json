@@ -1828,6 +1828,22 @@
   "missing from the skin": "スキンにありません",
   "two files have this name": "同じ名前のファイルが2つあります",
   "remarks not shown: %@": "表示されていない指摘：%@ 件",
-  "too large to prepare": "大きすぎて準備できません"
+  "too large to prepare": "大きすぎて準備できません",
+  "HD pictures": "HD画像",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "一部のスキンには、大きなサイズやRetinaディスプレイ向けのより鮮明な画像が含まれています。サイズと画面が元の画像以上の精細さを必要とするとき、TuneMenderはそれらを使います。",
+  "This skin has no HD pictures.": "このスキンにはHD画像がありません。",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "このスキンには%1$@枚の画像にHD画像があり、最大%2$@×です。",
+  "Preparing them…": "準備しています…",
+  "At this size on this screen, its original pictures are enough.": "このサイズとこの画面では、元の画像で十分です。",
+  "Its HD pictures could not be read: the original pictures are drawn.": "HD画像を読み込めませんでした。元の画像を描画しています。",
+  "Drawn now at %@×.": "現在%@×で描画しています。",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "一部のHD画像は拡大されています。サイズと画面が画像の精細さ以上を必要としています。",
+  "Drawn at a lower density to save memory.": "メモリを節約するため、低い密度で描画しています。",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "一部のHD画像を読み込めませんでした。それらの代わりに元の画像を描画しています。",
+  "Some HD pictures could not be read: another size of them is used.": "一部のHD画像を読み込めませんでした。別のサイズを使っています。",
+  "The skin's report says which.": "どれかはスキンレポートに記載されています。",
+  "In use now": "現在使用中",
+  "drawn at %1$@× from %2$@": "%2$@から%1$@×で描画",
+  "original picture": "元の画像"
  }
 }

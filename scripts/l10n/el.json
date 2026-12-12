@@ -1859,6 +1859,22 @@
   "missing from the skin": "λείπει από το skin",
   "two files have this name": "δύο αρχεία έχουν αυτό το όνομα",
   "remarks not shown: %@": "παρατηρήσεις που δεν εμφανίζονται: %@",
-  "too large to prepare": "πολύ μεγάλο για προετοιμασία"
+  "too large to prepare": "πολύ μεγάλο για προετοιμασία",
+  "HD pictures": "Εικόνες HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Ορισμένα skin περιέχουν πιο καθαρές εικόνες για μεγάλα μεγέθη και οθόνες Retina. Το TuneMender τις χρησιμοποιεί όταν το μέγεθος και η οθόνη ζητούν περισσότερη λεπτομέρεια από όση περιέχουν οι αρχικές εικόνες.",
+  "This skin has no HD pictures.": "Αυτό το skin δεν έχει εικόνες HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Αυτό το skin έχει εικόνες HD για %1$@ από τις εικόνες του, έως %2$@×.",
+  "Preparing them…": "Προετοιμασία…",
+  "At this size on this screen, its original pictures are enough.": "Σε αυτό το μέγεθος, σε αυτή την οθόνη, οι αρχικές εικόνες του αρκούν.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Οι εικόνες HD του δεν μπόρεσαν να διαβαστούν: σχεδιάζονται οι αρχικές εικόνες.",
+  "Drawn now at %@×.": "Σχεδιάζεται τώρα στα %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Ορισμένες από τις εικόνες HD του μεγεθύνονται: το μέγεθος και η οθόνη ζητούν περισσότερα από όσα περιέχουν.",
+  "Drawn at a lower density to save memory.": "Σχεδιάζεται σε χαμηλότερη πυκνότητα για εξοικονόμηση μνήμης.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Ορισμένες εικόνες HD δεν μπόρεσαν να διαβαστούν: στη θέση τους σχεδιάζονται οι αρχικές εικόνες.",
+  "Some HD pictures could not be read: another size of them is used.": "Ορισμένες εικόνες HD δεν μπόρεσαν να διαβαστούν: χρησιμοποιείται άλλο μέγεθός τους.",
+  "The skin's report says which.": "Η αναφορά του skin λέει ποιες.",
+  "In use now": "Σε χρήση τώρα",
+  "drawn at %1$@× from %2$@": "σχεδιασμένη στα %1$@× από %2$@",
+  "original picture": "αρχική εικόνα"
  }
 }

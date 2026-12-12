@@ -1859,6 +1859,22 @@
   "missing from the skin": "ausente da skin",
   "two files have this name": "dois arquivos têm este nome",
   "remarks not shown: %@": "observações não exibidas: %@",
-  "too large to prepare": "grande demais para ser preparado"
+  "too large to prepare": "grande demais para ser preparado",
+  "HD pictures": "Imagens HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Algumas skins trazem imagens mais nítidas para tamanhos grandes e telas Retina. O TuneMender as usa quando o tamanho e a tela pedem mais detalhe do que as imagens originais contêm.",
+  "This skin has no HD pictures.": "Esta skin não tem imagens HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Esta skin tem imagens HD para %1$@ de suas imagens, até %2$@×.",
+  "Preparing them…": "Preparando…",
+  "At this size on this screen, its original pictures are enough.": "Neste tamanho e nesta tela, as imagens originais bastam.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Não foi possível ler as imagens HD: as imagens originais são desenhadas.",
+  "Drawn now at %@×.": "Desenhada agora em %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Algumas das imagens HD são ampliadas: o tamanho e a tela pedem mais do que elas contêm.",
+  "Drawn at a lower density to save memory.": "Desenhada em uma densidade menor para economizar memória.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Não foi possível ler algumas imagens HD: as imagens originais são desenhadas no lugar delas.",
+  "Some HD pictures could not be read: another size of them is used.": "Não foi possível ler algumas imagens HD: outro tamanho delas é usado.",
+  "The skin's report says which.": "O relatório da skin diz quais.",
+  "In use now": "Em uso agora",
+  "drawn at %1$@× from %2$@": "desenhada em %1$@× a partir de %2$@",
+  "original picture": "imagem original"
  }
 }

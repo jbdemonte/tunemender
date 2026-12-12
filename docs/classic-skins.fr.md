@@ -19,7 +19,7 @@ Des collections publiques en rassemblent des dizaines de milliers, par exemple [
 L'habillage habille les trois modules du lecteur détaché : la **fenêtre principale**, l'**égaliseur** et la **playlist** (la file). Ils restent collés et se déplacent ensemble comme les modules habituels ; **Fenêtre › Remettre le lecteur détaché en place** les ramène côte à côte sur l'écran.
 
 - **Fenêtre principale** : précédent, lecture, pause, stop (pause et retour au début du morceau ; la file reste), suivant, éjecter (ouvre des fichiers). La longue barre se déplace dans le morceau, les petites règlent le volume et la balance. **Aléatoire** et **Répéter** sont ceux du lecteur ; Répéter passe de désactivé à tout, et *répéter un morceau* est dans le menu d'options. **EQ** et **PL** affichent ou masquent l'égaliseur et la playlist. Un clic sur le temps affiche le temps restant. Un clic sur le petit visualiseur passe du spectre à la forme d'onde, puis à rien ; il ne bouge que pendant la lecture et quand la fenêtre est visible.
-- **Menu d'options** (le petit bouton en haut à gauche, ou un clic droit) : répétition, temps restant, visualisation, **Taille** (1× à 4× : chaque pixel de l'habillage devient un carré de 1 à 4 points), le rapport, le lecteur TuneMender, les réglages.
+- **Menu d'options** (le petit bouton en haut à gauche, ou un clic droit) : répétition, temps restant, visualisation, **Taille** (0,5× à 4× par demi-pas : chaque pixel de l'habillage devient un carré d'un demi-point à 4 points), le rapport, le lecteur TuneMender, les réglages.
 - **Égaliseur** : ses dix curseurs et son préampli déplacent l'égaliseur de TuneMender, bandes de 31 Hz à 16 kHz. Les anciens habillages impriment 60 Hz … 16 kHz sous les curseurs : ce qu'on entend, ce sont les dix bandes de TuneMender. **ON** allume ou éteint l'égaliseur ; **PRESETS** ouvre les préréglages, les vôtres, une remise à zéro et **Garder ce réglage pour cet album**. **AUTO** ne fait rien dans TuneMender.
 - **Playlist** : un double clic lit un morceau ; un clic, ⇧ et ⌘ sélectionnent ; les boutons du bas ouvrent les menus **Ajouter**, **Retirer**, **Sélectionner**, **Divers** et **Liste**. Son coin en bas à droite la redimensionne par pas de l'habillage.
 - Un double clic sur une barre de titre, ou son petit bouton, replie une fenêtre en bandeau ; une seconde fois la déplie.
@@ -54,6 +54,67 @@ Un habillage est lu, jamais exécuté : TuneMender prend ses images (BMP) et tro
 - `TuneMender Classic.wsz` : l'habillage intégré, à modifier à volonté.
 
 Peignez par-dessus les gabarits, gardez les noms de fichiers, mettez-les dans un ZIP dont l'extension est `.wsz`, et importez-le. Les coordonnées viennent du projet [webamp](https://github.com/captbaritone/webamp) (licence MIT).
+
+## Images HD
+
+Un habillage Classic est dessiné à un pixel par pixel de l'habillage : aux grandes tailles et sur un écran Retina, chacun de ses pixels devient un carré visible. Un habillage peut aussi porter des **images HD** : les mêmes images, **redessinées** avec plus de pixels, que TuneMender utilise quand la taille et l'écran demandent plus de détail que les BMP n'en contiennent. Une copie agrandie d'un BMP n'apporte rien : seules des images redessinées rendent un habillage plus net. **Images HD**, dans les réglages, active ou coupe leur usage.
+
+Un habillage avec images HD reste un habillage Classic ordinaire : ses BMP sont tous là, et les lecteurs qui ignorent les images HD le lisent comme avant.
+
+### Le fichier de description
+
+À côté de `MAIN.BMP` (dans le même dossier de l'archive), un fichier nommé `TUNEMENDER-HD.JSON` liste les images HD. Deux versions sont lues.
+
+Version 1, une densité pour toutes les images :
+
+```json
+{ "version": 1, "resource_scale": 4,
+  "assets": { "main.bmp": { "path": "hd/4x/main.png", "logical_size": [275, 116] } } }
+```
+
+Version 2, une ou plusieurs densités par image, et des informations facultatives :
+
+```json
+{ "version": 2,
+  "metadata": { "name": "Example HD", "author": "Artist", "license": "See credits", "description": "…" },
+  "assets": { "main.bmp": { "logical_size": [275, 116],
+      "variants": { "2": { "path": "hd/2x/main.png", "quality": "redrawn" },
+                    "4": { "path": "hd/4x/main.png" } } } } }
+```
+
+- Les clés de `assets` sont les noms des BMP de l'habillage (`main.bmp`, `cbuttons.bmp`, `eqmain.bmp`, `pledit.bmp`…), en majuscules ou en minuscules. `logical_size` est la taille de ce BMP, en ses pixels.
+- Les densités sont 2, 4 et 8. `quality` est facultatif : `redrawn` (redessinée), `upscaled` (agrandie), `mixed` (en partie redessinée) ou `unknown`.
+- Les nombres sont des entiers écrits sans décimale ni exposant : `4`, pas `4.0` ni `4e0`.
+- Le fichier fait au plus 256 Ko.
+
+### Où vont les fichiers, et leurs tailles
+
+- Chaque chemin commence par `hd/`, est écrit en ASCII simple, a au plus quatre parties (`hd/a/b/fichier.png`) et finit par `.png`. Par exemple `hd/2x/main.png` et `hd/4x/main.png`.
+- Une image de densité d mesure exactement la taille du BMP fois d : `MAIN.BMP` fait 275 × 116, son image 2× fait donc 550 × 232 et son image 4× 1100 × 464.
+- Les fichiers de `hd/` ne remplacent jamais un BMP : un habillage qui porte le fichier de description réserve son dossier `hd` à ses images HD.
+- Une image de la description peut manquer : le BMP est dessiné à sa place, et le rapport le dit.
+
+### Sortes de PNG
+
+Acceptés : les PNG fixes, en gris, RVB, palette, gris avec alpha et RVBA, aux profondeurs que PNG permet. Refusés : les PNG entrelacés et animés, les fichiers qui ont une partie obligatoire inconnue, et ceux qui dépassent les limites de l'habillage (au plus 4096 × 4096 pixels). Les profils de couleur et le gamma sont ignorés : les images sont lues comme du sRGB.
+
+La transparence n'ouvre jamais une fenêtre : là où le BMP est opaque, la fenêtre reste opaque. Seul `REGION.TXT` donne sa forme à une fenêtre, comme pour tout habillage Classic.
+
+### Ce qui est dessiné
+
+Trois densités comptent ; la note sous **Images HD**, dans les réglages, donne celle qui est dessinée, et le rapport de l'habillage en usage celle que chaque image a utilisée :
+
+- **demandée** : les pixels d'écran par pixel de l'habillage, selon la taille et l'écran (2× sur un écran Retina donne 4) ;
+- **dessinée** : la densité à laquelle les fenêtres sont dessinées, 8 au plus ;
+- **utilisée**, pour chaque image : la densité de l'image HD d'où elle vient.
+
+Quand la taille et l'écran ne demandent pas plus d'un pixel par pixel de l'habillage, les BMP sont dessinés. Sinon les fenêtres sont dessinées à la densité demandée, arrondie au-dessus. Quand la plus grande densité de l'habillage est plus faible et la divise, elles sont dessinées à cette densité et l'écran les agrandit exactement. Chaque image prend la plus petite de ses images HD assez dense, sinon la plus grande qu'elle a ; une image faite à une autre densité est réduite ou agrandie à celle qui est dessinée. Quand les images prendraient trop de mémoire (192 Mio en tout), la densité dessinée baisse, et les réglages le disent. Une playlist très agrandie est dessinée à 1× plutôt qu'à une forte densité.
+
+### Le rapport
+
+Le rapport de l'habillage a une ligne pour le fichier de description, puis une par image HD : fournie, avec sa densité, ou illisible avec la raison (absente, de mauvaise taille, sorte de PNG refusée…). Sous **En usage**, le rapport de l'habillage en usage dit d'où chaque image a été dessinée.
+
+Les images vectorielles (SVG) ne sont pas encore lues : une entrée `vectors` est signalée et mise de côté.
 
 ## Limites
 

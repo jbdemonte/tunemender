@@ -1921,6 +1921,22 @@
   "missing from the skin": "brak w skinie",
   "two files have this name": "dwa pliki mają tę nazwę",
   "remarks not shown: %@": "niepokazane uwagi: %@",
-  "too large to prepare": "za duży, by go przygotować"
+  "too large to prepare": "za duży, by go przygotować",
+  "HD pictures": "Obrazy HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Niektóre skiny zawierają ostrzejsze obrazy dla dużych rozmiarów i ekranów Retina. TuneMender używa ich, gdy rozmiar i ekran wymagają więcej szczegółów, niż mają oryginalne obrazy.",
+  "This skin has no HD pictures.": "Ten skin nie ma obrazów HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Ten skin ma obrazy HD dla %1$@ swoich obrazów, do %2$@×.",
+  "Preparing them…": "Przygotowywanie…",
+  "At this size on this screen, its original pictures are enough.": "W tym rozmiarze na tym ekranie oryginalne obrazy wystarczają.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Nie udało się odczytać jego obrazów HD: rysowane są oryginalne obrazy.",
+  "Drawn now at %@×.": "Rysowany teraz w %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Niektóre jego obrazy HD są powiększane: rozmiar i ekran wymagają więcej, niż zawierają.",
+  "Drawn at a lower density to save memory.": "Rysowany w niższej gęstości, aby oszczędzić pamięć.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Nie udało się odczytać niektórych obrazów HD: zamiast nich rysowane są oryginalne obrazy.",
+  "Some HD pictures could not be read: another size of them is used.": "Nie udało się odczytać niektórych obrazów HD: używany jest inny ich rozmiar.",
+  "The skin's report says which.": "Raport o skinie mówi, które.",
+  "In use now": "Teraz w użyciu",
+  "drawn at %1$@× from %2$@": "rysowany w %1$@× z %2$@",
+  "original picture": "oryginalny obraz"
  }
 }

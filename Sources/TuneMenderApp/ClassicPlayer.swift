@@ -1155,6 +1155,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         visual.openClassicSettings()
     }
 
+    /// The skin's report, opened as the menu opens it, for the debug script.
+    func debugShowReport() {
+        showReport()
+    }
+
     /// The report of the skin in a window of its own: a borderless panel takes a sheet poorly, and
     /// the reader may float above the other applications.
     private func showReport() {
@@ -1167,8 +1172,12 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         // The identifier the JSON report carries: the skin in use, unless it is the built-in one,
         // which the store knows nothing about, or the native player, which has none at all.
         let skinID = (visual.classicSkin.isEmpty || visual.classicSkin == Visual.builtInClassicID) ? nil : visual.classicSkin
+        // The "In use now" section, for this skin and only when it is the one in use: the menu's
+        // report is about the skin the window draws with.
+        let inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID)
         panel.contentView = NSHostingView(rootView: ClassicSkinReportSheet(name: skinName, report: skin.report,
-                                                                          skinID: skinID, close: close))
+                                                                          skinID: skinID, inUse: inUse,
+                                                                          close: close))
         panel.center()
         reportPanel?.close()
         panel.makeKeyAndOrderFront(nil)
@@ -1318,6 +1327,10 @@ struct ClassicSkinReportSheet: View {
     /// The identifier of the skin in the store, when it has one: the JSON report carries it.
     /// The built-in skin has none.
     var skinID: String? = nil
+    /// What the HD preparation made of the skin in use now (B3), when the sheet is about the skin
+    /// the windows draw with: the "In use now" section, and the JSON's "in_use" object. Nil for the
+    /// built-in skin, for import offers, and for any other skin.
+    var inUse: ClassicHDInUse? = nil
     /// The "Use this skin" button of the choice after an import, when the sheet offers the skin.
     var onUse: (() -> Void)? = nil
     var close: () -> Void = {}
@@ -1339,6 +1352,19 @@ struct ClassicSkinReportSheet: View {
                             .font(.system(.caption, design: .monospaced))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.enabled)
+                    }
+                    // The skin in use now (B3): under the report's lines, a heading and one line
+                    // per choice, each failure under its sheet.
+                    if let inUse = inUse, !inUse.choices.isEmpty {
+                        Text(L("In use now"))
+                            .font(.headline)
+                            .padding(.top, 6)
+                        ForEach(Array(Self.inUseChoiceLines(inUse).enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(.caption, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
                 .padding(8)
@@ -1372,7 +1398,15 @@ struct ClassicSkinReportSheet: View {
     private func copy() {
         let pasteboard = NSPasteboard.general
         _ = pasteboard.clearContents()
-        _ = pasteboard.setString(Self.text(for: report), forType: .string)
+        // The report's text, then — for the skin in use — the "In use now" heading and its lines.
+        var text = Self.text(for: report)
+        if let inUse = inUse, !inUse.choices.isEmpty {
+            text += "\n" + L("In use now")
+            for line in Self.inUseChoiceLines(inUse) {
+                text += "\n" + line
+            }
+        }
+        _ = pasteboard.setString(text, forType: .string)
     }
 
     /// The report as the catalogue writes it, into a file the reader chooses; a write that fails
@@ -1381,7 +1415,7 @@ struct ClassicSkinReportSheet: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(name) \u{2013} report.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let data = report.json(id: skinID)
+        let data = report.json(id: skinID, inUse: inUse)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try data.write(to: url, options: .atomic)
@@ -1407,5 +1441,41 @@ struct ClassicSkinReportSheet: View {
 
     static func text(for report: ClassicSkinReport) -> String {
         report.text(statusWords: statusText(report.status))
+    }
+
+    /// What the HD preparation made of the skin in use now (B3), for the report sheet: nil unless
+    /// `skinID` is the skin the windows draw with — the one loaded, and the one the state
+    /// describes. The built-in skin, an import offer and any other skin get nil.
+    static func inUse(_ visual: Visual, skinID: String?) -> ClassicHDInUse? {
+        guard let skinID = skinID,
+              skinID == visual.classicHDState.skinID,
+              skinID == visual.loadedClassicID
+        else { return nil }
+        let state = visual.classicHDState
+        return ClassicHDInUse(asked: state.wanted.asked, wanted: state.wanted.composed,
+                              composed: state.shown, budgetLimited: state.wanted.budgetLimited,
+                              choices: state.choices)
+    }
+
+    /// One line per choice — the sheet's file name, then what it got — and one line per failure
+    /// under its sheet (B3). The failures are report lines of their own: "hd/4x/x.png —
+    /// unreadable — reason", in the reader's language.
+    static func inUseChoiceLines(_ inUse: ClassicHDInUse) -> [String] {
+        var lines: [String] = []
+        for choice in inUse.choices {
+            let name = choice.sheet.fileName
+            if let used = choice.used {
+                lines.append(name + " \u{2014} "
+                             + L("drawn at %1$@× from %2$@", "\(used.density)", used.path))
+            } else {
+                lines.append(name + " \u{2014} " + L("original picture"))
+            }
+            for failure in choice.failures {
+                lines.append(ClassicSkinReport.Line(resource: failure.path, status: .invalid,
+                                                    detail: failure.detail,
+                                                    shownDetail: failure.shownDetail).shownText)
+            }
+        }
+        return lines
     }
 }

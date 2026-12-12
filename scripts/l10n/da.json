@@ -1859,6 +1859,22 @@
   "missing from the skin": "mangler i skinnet",
   "two files have this name": "to filer har dette navn",
   "remarks not shown: %@": "bemærkninger, der ikke vises: %@",
-  "too large to prepare": "for stor til at blive klargjort"
+  "too large to prepare": "for stor til at blive klargjort",
+  "HD pictures": "HD-billeder",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Nogle skins har skarpere billeder til store størrelser og Retina-skærme. TuneMender bruger dem, når størrelsen og skærmen kræver flere detaljer, end de originale billeder har.",
+  "This skin has no HD pictures.": "Dette skin har ingen HD-billeder.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Dette skin har HD-billeder til %1$@ af sine billeder, op til %2$@×.",
+  "Preparing them…": "Klargør dem…",
+  "At this size on this screen, its original pictures are enough.": "I denne størrelse på denne skærm er de originale billeder nok.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Dets HD-billeder kunne ikke læses: de originale billeder tegnes.",
+  "Drawn now at %@×.": "Tegnes nu i %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Nogle af dets HD-billeder forstørres: størrelsen og skærmen kræver mere, end de har.",
+  "Drawn at a lower density to save memory.": "Tegnes med lavere tæthed for at spare hukommelse.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Nogle HD-billeder kunne ikke læses: de originale billeder tegnes i stedet.",
+  "Some HD pictures could not be read: another size of them is used.": "Nogle HD-billeder kunne ikke læses: en anden størrelse af dem bruges.",
+  "The skin's report says which.": "Skin-rapporten siger hvilke.",
+  "In use now": "I brug nu",
+  "drawn at %1$@× from %2$@": "tegnet i %1$@× fra %2$@",
+  "original picture": "originalt billede"
  }
 }

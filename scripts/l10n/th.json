@@ -1828,6 +1828,22 @@
   "missing from the skin": "ขาดหายไปจากสกิน",
   "two files have this name": "มีไฟล์สองไฟล์ที่ชื่อนี้",
   "remarks not shown: %@": "หมายเหตุที่ไม่ได้แสดง: %@",
-  "too large to prepare": "ใหญ่เกินกว่าจะเตรียมได้"
+  "too large to prepare": "ใหญ่เกินกว่าจะเตรียมได้",
+  "HD pictures": "ภาพ HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "สกินบางชุดมีภาพที่คมชัดกว่าสำหรับขนาดใหญ่และหน้าจอ Retina TuneMender จะใช้ภาพเหล่านั้นเมื่อขนาดและหน้าจอต้องการรายละเอียดมากกว่าที่ภาพต้นฉบับมี",
+  "This skin has no HD pictures.": "สกินนี้ไม่มีภาพ HD",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "สกินนี้มีภาพ HD สำหรับภาพ %1$@ ภาพ สูงสุด %2$@×",
+  "Preparing them…": "กำลังเตรียม…",
+  "At this size on this screen, its original pictures are enough.": "ที่ขนาดนี้บนหน้าจอนี้ ภาพต้นฉบับก็เพียงพอแล้ว",
+  "Its HD pictures could not be read: the original pictures are drawn.": "อ่านภาพ HD ไม่ได้: จึงวาดภาพต้นฉบับแทน",
+  "Drawn now at %@×.": "ขณะนี้วาดที่ %@×",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "ภาพ HD บางภาพถูกขยาย: ขนาดและหน้าจอต้องการมากกว่าที่ภาพมี",
+  "Drawn at a lower density to save memory.": "วาดที่ความหนาแน่นต่ำลงเพื่อประหยัดหน่วยความจำ",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "อ่านภาพ HD บางภาพไม่ได้: จึงวาดภาพต้นฉบับแทน",
+  "Some HD pictures could not be read: another size of them is used.": "อ่านภาพ HD บางภาพไม่ได้: จึงใช้ภาพขนาดอื่นแทน",
+  "The skin's report says which.": "รายงานสกินจะบอกว่าเป็นภาพใดบ้าง",
+  "In use now": "กำลังใช้งานอยู่",
+  "drawn at %1$@× from %2$@": "วาดที่ %1$@× จาก %2$@",
+  "original picture": "ภาพต้นฉบับ"
  }
 }

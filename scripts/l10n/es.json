@@ -1859,6 +1859,22 @@
   "missing from the skin": "falta en la skin",
   "two files have this name": "dos archivos tienen este nombre",
   "remarks not shown: %@": "observaciones no mostradas: %@",
-  "too large to prepare": "demasiado grande para prepararlo"
+  "too large to prepare": "demasiado grande para prepararlo",
+  "HD pictures": "Imágenes HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Algunas skins traen imágenes más nítidas para tamaños grandes y pantallas Retina. TuneMender las usa cuando el tamaño y la pantalla piden más detalle del que tienen las imágenes originales.",
+  "This skin has no HD pictures.": "Esta skin no tiene imágenes HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Esta skin tiene imágenes HD para %1$@ de sus imágenes, hasta %2$@×.",
+  "Preparing them…": "Preparándolas…",
+  "At this size on this screen, its original pictures are enough.": "A este tamaño y en esta pantalla, sus imágenes originales bastan.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "No se pudieron leer sus imágenes HD: se dibujan las imágenes originales.",
+  "Drawn now at %@×.": "Dibujada ahora a %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Algunas de sus imágenes HD se amplían: el tamaño y la pantalla piden más de lo que contienen.",
+  "Drawn at a lower density to save memory.": "Dibujada a una densidad menor para ahorrar memoria.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "No se pudieron leer algunas imágenes HD: se dibujan las imágenes originales en su lugar.",
+  "Some HD pictures could not be read: another size of them is used.": "No se pudieron leer algunas imágenes HD: se usa otro tamaño de ellas.",
+  "The skin's report says which.": "El informe de la skin dice cuáles.",
+  "In use now": "En uso ahora",
+  "drawn at %1$@× from %2$@": "dibujada a %1$@× a partir de %2$@",
+  "original picture": "imagen original"
  }
 }

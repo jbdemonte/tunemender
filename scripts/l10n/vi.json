@@ -1828,6 +1828,22 @@
   "missing from the skin": "bị thiếu trong giao diện",
   "two files have this name": "hai tệp có cùng tên",
   "remarks not shown: %@": "ghi chú không hiển thị: %@",
-  "too large to prepare": "quá lớn để chuẩn bị"
+  "too large to prepare": "quá lớn để chuẩn bị",
+  "HD pictures": "Ảnh HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Một số giao diện bàn có ảnh sắc nét hơn cho kích thước lớn và màn hình Retina. TuneMender dùng chúng khi kích thước và màn hình cần nhiều chi tiết hơn ảnh gốc có.",
+  "This skin has no HD pictures.": "Giao diện bàn này không có ảnh HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Giao diện bàn này có ảnh HD cho %1$@ ảnh của nó, tối đa %2$@×.",
+  "Preparing them…": "Đang chuẩn bị…",
+  "At this size on this screen, its original pictures are enough.": "Ở kích thước này trên màn hình này, ảnh gốc là đủ.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Không đọc được ảnh HD: đang vẽ ảnh gốc.",
+  "Drawn now at %@×.": "Hiện được vẽ ở %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Một số ảnh HD được phóng to: kích thước và màn hình cần nhiều hơn những gì ảnh có.",
+  "Drawn at a lower density to save memory.": "Được vẽ ở mật độ thấp hơn để tiết kiệm bộ nhớ.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Không đọc được một số ảnh HD: ảnh gốc được vẽ thay cho chúng.",
+  "Some HD pictures could not be read: another size of them is used.": "Không đọc được một số ảnh HD: một kích thước khác của chúng được dùng.",
+  "The skin's report says which.": "Báo cáo giao diện bàn cho biết là những ảnh nào.",
+  "In use now": "Đang dùng",
+  "drawn at %1$@× from %2$@": "vẽ ở %1$@× từ %2$@",
+  "original picture": "ảnh gốc"
  }
 }

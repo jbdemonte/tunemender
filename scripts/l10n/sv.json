@@ -1859,6 +1859,22 @@
   "missing from the skin": "saknas i skinen",
   "two files have this name": "två filer har det här namnet",
   "remarks not shown: %@": "anmärkningar som inte visas: %@",
-  "too large to prepare": "för stor för att förberedas"
+  "too large to prepare": "för stor för att förberedas",
+  "HD pictures": "HD-bilder",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Vissa skin har skarpare bilder för stora storlekar och Retina-skärmar. TuneMender använder dem när storleken och skärmen kräver mer detaljer än originalbilderna innehåller.",
+  "This skin has no HD pictures.": "Det här skinnet har inga HD-bilder.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Det här skinnet har HD-bilder för %1$@ av sina bilder, upp till %2$@×.",
+  "Preparing them…": "Förbereder dem…",
+  "At this size on this screen, its original pictures are enough.": "I den här storleken på den här skärmen räcker originalbilderna.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Dess HD-bilder kunde inte läsas: originalbilderna ritas.",
+  "Drawn now at %@×.": "Ritas nu i %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Några av dess HD-bilder förstoras: storleken och skärmen kräver mer än de innehåller.",
+  "Drawn at a lower density to save memory.": "Ritas med lägre täthet för att spara minne.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Några HD-bilder kunde inte läsas: originalbilderna ritas i stället.",
+  "Some HD pictures could not be read: another size of them is used.": "Några HD-bilder kunde inte läsas: en annan storlek av dem används.",
+  "The skin's report says which.": "Skinrapporten säger vilka.",
+  "In use now": "Används nu",
+  "drawn at %1$@× from %2$@": "ritad i %1$@× från %2$@",
+  "original picture": "originalbild"
  }
 }

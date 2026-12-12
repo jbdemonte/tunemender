@@ -1921,6 +1921,22 @@
   "missing from the skin": "отсутствует в оформлении",
   "two files have this name": "два файла с таким именем",
   "remarks not shown: %@": "непоказанные замечания: %@",
-  "too large to prepare": "слишком большой для подготовки"
+  "too large to prepare": "слишком большой для подготовки",
+  "HD pictures": "HD-изображения",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Некоторые оформления содержат более чёткие изображения для больших размеров и экранов Retina. TuneMender использует их, когда размер и экран требуют больше деталей, чем есть в исходных изображениях.",
+  "This skin has no HD pictures.": "У этого оформления нет HD-изображений.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "У этого оформления есть HD-изображения для %1$@ его изображений, до %2$@×.",
+  "Preparing them…": "Подготовка…",
+  "At this size on this screen, its original pictures are enough.": "При этом размере на этом экране исходных изображений достаточно.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Не удалось прочитать его HD-изображения: рисуются исходные изображения.",
+  "Drawn now at %@×.": "Сейчас рисуется в %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Некоторые его HD-изображения увеличиваются: размер и экран требуют больше, чем в них есть.",
+  "Drawn at a lower density to save memory.": "Рисуется с меньшей плотностью для экономии памяти.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Не удалось прочитать некоторые HD-изображения: вместо них рисуются исходные изображения.",
+  "Some HD pictures could not be read: another size of them is used.": "Не удалось прочитать некоторые HD-изображения: используется другой их размер.",
+  "The skin's report says which.": "Какие именно — сказано в отчёте об оформлении.",
+  "In use now": "Сейчас используется",
+  "drawn at %1$@× from %2$@": "нарисовано в %1$@× из %2$@",
+  "original picture": "исходное изображение"
  }
 }

@@ -1921,6 +1921,22 @@
   "missing from the skin": "chybí ve skinu",
   "two files have this name": "dva soubory mají tento název",
   "remarks not shown: %@": "nezobrazené poznámky: %@",
-  "too large to prepare": "příliš velký na přípravu"
+  "too large to prepare": "příliš velký na přípravu",
+  "HD pictures": "HD obrázky",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Některé skiny obsahují ostřejší obrázky pro velké velikosti a obrazovky Retina. TuneMender je použije, když velikost a obrazovka vyžadují více detailů, než obsahují původní obrázky.",
+  "This skin has no HD pictures.": "Tento skin nemá HD obrázky.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Tento skin má HD obrázky pro %1$@ svých obrázků, až %2$@×.",
+  "Preparing them…": "Připravují se…",
+  "At this size on this screen, its original pictures are enough.": "Při této velikosti na této obrazovce stačí jeho původní obrázky.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Jeho HD obrázky nešlo přečíst: kreslí se původní obrázky.",
+  "Drawn now at %@×.": "Nyní kresleno v %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Některé jeho HD obrázky se zvětšují: velikost a obrazovka vyžadují víc, než obsahují.",
+  "Drawn at a lower density to save memory.": "Kresleno v nižší hustotě kvůli úspoře paměti.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Některé HD obrázky nešlo přečíst: místo nich se kreslí původní obrázky.",
+  "Some HD pictures could not be read: another size of them is used.": "Některé HD obrázky nešlo přečíst: používá se jejich jiná velikost.",
+  "The skin's report says which.": "Které to jsou, uvádí zpráva o motivu.",
+  "In use now": "Nyní používáno",
+  "drawn at %1$@× from %2$@": "kresleno v %1$@× z %2$@",
+  "original picture": "původní obrázek"
  }
 }

@@ -1859,6 +1859,22 @@
   "missing from the skin": "hiányzik a skinből",
   "two files have this name": "két fájlnak is ez a neve",
   "remarks not shown: %@": "nem látható megjegyzések: %@",
-  "too large to prepare": "túl nagy az előkészítéshez"
+  "too large to prepare": "túl nagy az előkészítéshez",
+  "HD pictures": "HD képek",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Egyes skinek élesebb képeket tartalmaznak nagy méretekhez és Retina-kijelzőkhöz. A TuneMender akkor használja őket, ha a méret és a kijelző több részletet kíván, mint amennyit az eredeti képek tartalmaznak.",
+  "This skin has no HD pictures.": "Ennek a skinnek nincsenek HD képei.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Ennek a skinnek %1$@ képéhez vannak HD képek, legfeljebb %2$@×-es felbontásban.",
+  "Preparing them…": "Előkészítés…",
+  "At this size on this screen, its original pictures are enough.": "Ezen a méreten ezen a kijelzőn az eredeti képei elegendők.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "A HD képei nem olvashatók: az eredeti képek jelennek meg.",
+  "Drawn now at %@×.": "Most %@×-es felbontásban rajzolva.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Néhány HD képe nagyítva jelenik meg: a méret és a kijelző többet kíván, mint amennyit tartalmaznak.",
+  "Drawn at a lower density to save memory.": "Kisebb sűrűséggel rajzolva a memória kímélése érdekében.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Néhány HD kép nem olvasható: helyettük az eredeti képek jelennek meg.",
+  "Some HD pictures could not be read: another size of them is used.": "Néhány HD kép nem olvasható: egy másik méretük kerül használatra.",
+  "The skin's report says which.": "A skinjelentés megmondja, melyek.",
+  "In use now": "Most használatban",
+  "drawn at %1$@× from %2$@": "%1$@×-es felbontásban rajzolva innen: %2$@",
+  "original picture": "eredeti kép"
  }
 }

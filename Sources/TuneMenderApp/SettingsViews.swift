@@ -770,6 +770,13 @@ struct ClassicSkinSettings: View {
                 classicScalePreview(skin)
             }
             note(L("At 0.5×, one pixel of the skin is one pixel of a Retina screen: the size the players of the time had. Every half step is sharp on a Retina screen; on a screen whose resolution is scaled, the pictures are a little blurred whatever the size."))
+            Toggle(isOn: $visual.classicHD) {
+                explained(L("HD pictures"),
+                          L("Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold."))
+            }
+            if let hdNote = classicHDNote {
+                note(hdNote)
+            }
             Toggle(isOn: $visual.classicFocusRing) {
                 explained(L("Show keyboard focus in Classic windows"),
                           L("Tab moves between the buttons and sliders of a Classic window that has the keyboard; Space presses, the arrows move a slider."))
@@ -792,6 +799,10 @@ struct ClassicSkinSettings: View {
         }
         .sheet(item: $reported) { shownReport in
             ClassicSkinReportSheet(name: shownReport.name, report: shownReport.report, skinID: shownReport.skinID,
+                                   // The "In use now" section, for the skin in use and only for
+                                   // it: an import offer shows what was read, not what is drawn.
+                                   inUse: shownReport.offered ? nil
+                                       : ClassicSkinReportSheet.inUse(visual, skinID: shownReport.skinID),
                                    onUse: shownReport.offered ? ({
                                        // "Use this skin": the imported skin becomes the one in use.
                                        if let skinID = shownReport.skinID { visual.classicSkin = skinID }
@@ -857,18 +868,20 @@ struct ClassicSkinSettings: View {
     }
 
     /// The idle window of the loaded skin at the chosen size: its real size on this screen in
-    /// points, kept sharp with no interpolation, and never wider than 550 points — then it says
-    /// so under it.
+    /// points, never wider than 550 points — then it says so under it. Drawn as the windows draw
+    /// it now: with the skin's HD pictures once they are prepared (task 084), else its original
+    /// pictures, kept sharp with no interpolation.
     private func classicScalePreview(_ skin: ClassicSkin) -> some View {
         let real = CGFloat(ClassicMainWindow.size.width) * max(visual.classicScale, 1 / max(1, displayScale))
         let width = min(real, 550)
         let height = width * CGFloat(ClassicMainWindow.size.height) / CGFloat(ClassicMainWindow.size.width)
+        let shown = visual.classicShownSkin ?? skin
         return Group {
-            if let image = ClassicMainView.image(from: ClassicMainWindow.compose(skin, ClassicMainState())) {
+            if let image = Self.classicIdlePicture(shown) {
                 VStack(spacing: 6) {
                     Image(decorative: image, scale: 1)
                         .resizable()
-                        .interpolation(.none)
+                        .interpolation(shown.density > 1 ? .high : .none)
                         .frame(width: width, height: height)
                         .padding(10)
                         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
@@ -881,12 +894,96 @@ struct ClassicSkinSettings: View {
         }
     }
 
+    /// The idle main window of `skin`: composed at 1×, or replayed at the skin's density when it
+    /// carries prepared HD pictures, as the window's own renderer does.
+    private static func classicIdlePicture(_ skin: ClassicSkin) -> CGImage? {
+        guard skin.density > 1 else {
+            return ClassicMainView.image(from: ClassicMainWindow.compose(skin, ClassicMainState()))
+        }
+        let drawing = ClassicMainWindow.drawing(skin, ClassicMainState())
+        let renderer = ClassicHDRenderer()
+        _ = renderer.render(drawing, skin: skin, identity: 0)
+        let whole = ClassicRect(x: 0, y: 0, width: drawing.width, height: drawing.height)
+        let rows = renderer.rows(whole)
+        return ClassicHDSurface.picture(Data(rows.pixels), width: rows.width, height: rows.height)
+    }
+
     /// A switch and the line that says what it does, as the profile toggles of `CarSettings`.
     private func explained(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
             Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// The note under the HD toggle (B3): what the skin in use holds, and what the windows show of
+    /// it now. Nil when the skin in use is the built-in one, the native player, or a skin that is
+    /// not the one loaded — the note is only ever about the skin the windows draw with.
+    private var classicHDNote: String? {
+        guard !visual.classicSkin.isEmpty,
+              visual.classicSkin != Visual.builtInClassicID,
+              visual.loadedClassicID == visual.classicSkin,
+              let skin = visual.loadedClassic
+        else { return nil }
+        var sentences: [String]
+        if let hd = skin.hd, !hd.candidates.isEmpty {
+            sentences = [L("This skin has HD pictures for %1$@ of its pictures, up to %2$@×.",
+                           "\(hd.candidates.count)", "\(hd.largestDensity)")]
+        } else {
+            sentences = [L("This skin has no HD pictures.")]
+        }
+        guard visual.classicHD else {
+            return sentences.joined(separator: " ")
+        }
+
+        let state = visual.classicHDState
+        // ⌈t⌉: the ask rounded up, with a hair's breadth taken off first so that an ask of exactly
+        // 2.0 — a Retina screen at size 1 — reads as 2, not 3.
+        let ceilT = Int((state.wanted.asked - 0.000001).rounded(.up))
+        let shown = state.shown
+        let choices = state.choices
+        var failuresSaid = false
+        var unreadableStateSaid = false
+
+        // The state group: the first matching row, in the table's order.
+        if state.preparing {
+            sentences.append(L("Preparing them…"))
+        } else if ceilT <= 1 {
+            sentences.append(L("At this size on this screen, its original pictures are enough."))
+        } else if shown == 1 && choices.contains(where: { !$0.failures.isEmpty }) {
+            sentences.append(L("Its HD pictures could not be read: the original pictures are drawn."))
+            unreadableStateSaid = true
+        } else if shown > 1 {
+            sentences.append(L("Drawn now at %@×.", "\(shown)"))
+        }
+
+        // The enlarged group: some sheet got a picture smaller than the ask.
+        if shown > 1, choices.contains(where: { choice in
+            guard let used = choice.used else { return false }
+            return used.density < ceilT
+        }) {
+            sentences.append(L("Some of its HD pictures are enlarged: the size and the screen ask for more than they hold."))
+        }
+
+        // The budget group.
+        if state.wanted.budgetLimited {
+            sentences.append(L("Drawn at a lower density to save memory."))
+        }
+
+        // The failures group: the first matching row, in the table's order.
+        if shown > 1 {
+            if choices.contains(where: { $0.used == nil && !$0.failures.isEmpty }) {
+                sentences.append(L("Some HD pictures could not be read: the original pictures are drawn for them."))
+                failuresSaid = true
+            } else if choices.contains(where: { $0.used != nil && !$0.failures.isEmpty }) {
+                sentences.append(L("Some HD pictures could not be read: another size of them is used."))
+                failuresSaid = true
+            }
+        }
+        if failuresSaid || unreadableStateSaid {
+            sentences.append(L("The skin's report says which."))
+        }
+        return sentences.joined(separator: " ")
     }
 
     // MARK: Rows

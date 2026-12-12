@@ -220,6 +220,155 @@ enum DebugScript {
                 // anything else to the nearest of the eight values.
                 if let scale = Double(value) { player.visual.classicScale = scale }
                 print("DO classic.scale \(player.visual.classicScale)")
+            case "classic.hd":
+                // "classic.hd:0|1": the HD pictures switch.
+                if let hd = DebugScript.flag(value) { player.visual.classicHD = hd }
+                print("DO classic.hd \(player.visual.classicHD ? 1 : 0)")
+            case "classic.import":
+                // "classic.import:/path.wsz" or an unpacked folder: imported away from the main
+                // actor, selected as the skin in use, and waited for until the windows draw with
+                // it; its report's lines follow.
+                let visual = player.visual
+                let url = URL(fileURLWithPath: value)
+                let store = visual.classicStore
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    () -> Result<(id: String, report: ClassicSkinReport), Error> in
+                    do {
+                        let imported = try store.importSkin(from: url)
+                        return .success((id: imported.item.id, report: imported.report))
+                    } catch {
+                        return .failure(error)
+                    }
+                }.value
+                switch outcome {
+                case .success(let imported):
+                    visual.classicSkin = imported.id
+                    // The load reads the skin away from the main actor (B1): polled every 50 ms,
+                    // at most 30 seconds.
+                    var waited = 0.0
+                    while visual.loadedClassicID != imported.id, waited < 30 {
+                        try? await Task.sleep(nanoseconds: 50_000_000)
+                        waited += 0.05
+                    }
+                    print("DO classic.import \(imported.id) \(imported.report.status.rawValue)")
+                    for line in imported.report.lines {
+                        print("DO classic.import line \(line.shownText)")
+                    }
+                case .failure(let error):
+                    print("DO classic.import error \(classicSkinImportMessage(error))")
+                }
+            case "classic.hd.wait":
+                // "classic.hd.wait:<seconds>": waits until no preparation is running and the last
+                // result is published, or the time is up. A cancelled request is forgotten at
+                // once, its task is not: a preparation held by the probe keeps the wait from ever
+                // being ready.
+                let seconds = Double(value) ?? 0
+                let began = CFAbsoluteTimeGetCurrent()
+                while CFAbsoluteTimeGetCurrent() - began < seconds {
+                    if !player.visual.classicHDState.preparing, player.visual.classicHDTasksAlive == 0 { break }
+                    try? await Task.sleep(nanoseconds: 20_000_000)
+                }
+                let ready = !player.visual.classicHDState.preparing && player.visual.classicHDTasksAlive == 0
+                print("DO classic.hd.wait \(ready ? "ready" : "timeout")")
+            case "classic.density":
+                // "classic.density:<c>|auto": the composed density forced through the budget (1 to
+                // 8), or the automatic choice again; the density is asked again at once, so the
+                // three windows are drawn again in the new mode.
+                if value == "auto" {
+                    player.visual.flyingPlayer?.classicForcedDensity = nil
+                    player.visual.flyingPlayer?.classicDensityChanged()
+                    print("DO classic.density auto")
+                } else if let forced = Int(value) {
+                    let clamped = min(8, max(1, forced))
+                    player.visual.flyingPlayer?.classicForcedDensity = clamped
+                    player.visual.flyingPlayer?.classicDensityChanged()
+                    print("DO classic.density \(clamped)")
+                } else {
+                    print("DO unknown step \(step)")
+                }
+            case "classic.tiles":
+                // "classic.tiles:0|1": the HD picture as one whole image (0) instead of tiles (1,
+                // the default); the three windows are drawn again in the new mode at once.
+                if let tiles = DebugScript.flag(value) { player.visual.flyingPlayer?.classicTiles = tiles }
+                print("DO classic.tiles \(player.visual.flyingPlayer?.classicTiles == true ? 1 : 0)")
+            case "classic.freeze":
+                // "classic.freeze:1|0": the Classic clocks stopped (1) — the ticker back at its
+                // first step — or running again (0), so two runs give the same picture.
+                if let frozen = DebugScript.flag(value) { player.visual.flyingPlayer?.classicFrozen = frozen }
+                print("DO classic.freeze \(player.visual.flyingPlayer?.classicFrozen == true ? 1 : 0)")
+            case "classic.density.print":
+                // What the windows draw with: the ask, the composed density, the shown density,
+                // the budget, the switch, the prepared bytes, and every sheet's choice with its
+                // failures.
+                let state = player.visual.classicHDState
+                print("DO classic.density asked=\(state.wanted.asked) wanted=\(state.wanted.composed) shown=\(state.shown) budget=\(state.wanted.budgetLimited ? 1 : 0) hd=\(player.visual.classicHD ? "on" : "off") prepared=\(state.preparedBytes)")
+                for choice in state.choices {
+                    let name = choice.sheet.fileName
+                    if let used = choice.used {
+                        print("DO classic.density \(name) used \(used.density) \(used.path)")
+                    } else {
+                        print("DO classic.density \(name) used none")
+                    }
+                    if !choice.failures.isEmpty {
+                        print("DO classic.density \(name) failures=\(choice.failures.count)" +
+                              choice.failures.map { " \($0.path)@\($0.density): \($0.detail)" }.joined())
+                    }
+                }
+            case "classic.hd.hold", "classic.hd.release":
+                // The probe's gates (B4): "classic.hd.hold:start|end|off" holds the preparations
+                // reaching that gate from now on ("off" lets every held one go);
+                // "classic.hd.release" lets the oldest held one go and prints its serial.
+                if name == "classic.hd.hold" {
+                    switch value.lowercased() {
+                    case "start":
+                        ClassicHDProbe.shared.hold(.start)
+                        print("DO classic.hd.hold start")
+                    case "end":
+                        ClassicHDProbe.shared.hold(.end)
+                        print("DO classic.hd.hold end")
+                    case "off":
+                        ClassicHDProbe.shared.hold(nil)
+                        print("DO classic.hd.hold off")
+                    default:
+                        print("DO unknown step \(step)")
+                    }
+                } else {
+                    let serial = ClassicHDProbe.shared.releaseNext()
+                    print("DO classic.hd.release \(serial.map(String.init) ?? "none")")
+                }
+            case "classic.hd.log":
+                // One line per event the probe recorded, then the most preparations ever past the
+                // start gate at once (it must stay at most 1), those running now and the serials
+                // held.
+                let report = ClassicHDProbe.shared.report()
+                for event in report.events {
+                    print("DO classic.hd.log \(event.serial) \(event.what) \(String(format: "%.3f", event.time))")
+                }
+                print("DO classic.hd.log most=\(report.mostRunning) running=\(report.running) held=\(report.held.map(String.init).joined(separator: ","))")
+            case "classic.report":
+                // "classic.report:1": the skin's report in its window, as the reader's menu opens it.
+                if let view = player.visual.flyingPlayer?.reader.contentView as? ClassicMainView {
+                    view.debugShowReport()
+                    print("DO classic.report")
+                    // The "In use now" lines the sheet shows under the report, for a screenless run.
+                    let visual = player.visual
+                    let skinID = (visual.classicSkin.isEmpty || visual.classicSkin == Visual.builtInClassicID) ? nil : visual.classicSkin
+                    if let inUse = ClassicSkinReportSheet.inUse(visual, skinID: skinID) {
+                        print("DO classic.report \(L("In use now"))")
+                        for line in ClassicSkinReportSheet.inUseChoiceLines(inUse) {
+                            print("DO classic.report \(line)")
+                        }
+                    }
+                } else { print("DO classic.report none") }
+            case "classic.hd.clear":
+                ClassicHDProbe.shared.clear()
+                print("DO classic.hd.clear")
+            case "classic.perf":
+                // "classic.perf:<seconds>": measures while the app runs normally and prints what
+                // the three Classic views and the app did (ClassicHDMeasure.swift).
+                let seconds = Double(value) ?? 5
+                await ClassicHDMeasure.measure(seconds: seconds, visual: player.visual,
+                                               controller: player.visual.flyingPlayer)
             case "reader.snap":
                 // "reader.snap:/path.png": the reader's frame, and its picture when it is a layer's (the Classic window).
                 let reader = NSApp.windows.first { $0.identifier?.rawValue == "flying-reader" }

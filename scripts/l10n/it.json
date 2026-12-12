@@ -1859,6 +1859,22 @@
   "missing from the skin": "mancante nella skin",
   "two files have this name": "due file hanno questo nome",
   "remarks not shown: %@": "segnalazioni non mostrate: %@",
-  "too large to prepare": "troppo grande per essere preparato"
+  "too large to prepare": "troppo grande per essere preparato",
+  "HD pictures": "Immagini HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Alcune skin contengono immagini più nitide per le dimensioni grandi e gli schermi Retina. TuneMender le usa quando la dimensione e lo schermo chiedono più dettaglio di quello contenuto nelle immagini originali.",
+  "This skin has no HD pictures.": "Questa skin non ha immagini HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Questa skin ha immagini HD per %1$@ delle sue immagini, fino a %2$@×.",
+  "Preparing them…": "Preparazione in corso…",
+  "At this size on this screen, its original pictures are enough.": "A questa dimensione su questo schermo, le sue immagini originali bastano.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Non è stato possibile leggere le sue immagini HD: vengono disegnate le immagini originali.",
+  "Drawn now at %@×.": "Disegnata ora a %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Alcune delle sue immagini HD vengono ingrandite: la dimensione e lo schermo chiedono più di quanto contengano.",
+  "Drawn at a lower density to save memory.": "Disegnata a una densità inferiore per risparmiare memoria.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Non è stato possibile leggere alcune immagini HD: al loro posto vengono disegnate le immagini originali.",
+  "Some HD pictures could not be read: another size of them is used.": "Non è stato possibile leggere alcune immagini HD: ne viene usata un'altra dimensione.",
+  "The skin's report says which.": "Il rapporto sulla skin dice quali.",
+  "In use now": "In uso ora",
+  "drawn at %1$@× from %2$@": "disegnata a %1$@× da %2$@",
+  "original picture": "immagine originale"
  }
 }

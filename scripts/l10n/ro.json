@@ -1890,6 +1890,22 @@
   "missing from the skin": "lipsește din skin",
   "two files have this name": "două fișiere au acest nume",
   "remarks not shown: %@": "observații neafișate: %@",
-  "too large to prepare": "prea mare pentru a fi pregătit"
+  "too large to prepare": "prea mare pentru a fi pregătit",
+  "HD pictures": "Imagini HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Unele skin-uri au imagini mai clare pentru dimensiuni mari și ecrane Retina. TuneMender le folosește când dimensiunea și ecranul cer mai mult detaliu decât conțin imaginile originale.",
+  "This skin has no HD pictures.": "Acest skin nu are imagini HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Acest skin are imagini HD pentru %1$@ dintre imaginile sale, până la %2$@×.",
+  "Preparing them…": "Se pregătesc…",
+  "At this size on this screen, its original pictures are enough.": "La această dimensiune, pe acest ecran, imaginile sale originale sunt suficiente.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Imaginile sale HD nu au putut fi citite: se desenează imaginile originale.",
+  "Drawn now at %@×.": "Desenat acum la %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Unele dintre imaginile sale HD sunt mărite: dimensiunea și ecranul cer mai mult decât conțin.",
+  "Drawn at a lower density to save memory.": "Desenat la o densitate mai mică pentru a economisi memoria.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Unele imagini HD nu au putut fi citite: în locul lor se desenează imaginile originale.",
+  "Some HD pictures could not be read: another size of them is used.": "Unele imagini HD nu au putut fi citite: se folosește o altă dimensiune a lor.",
+  "The skin's report says which.": "Raportul skinului spune care.",
+  "In use now": "În uz acum",
+  "drawn at %1$@× from %2$@": "desenată la %1$@× din %2$@",
+  "original picture": "imagine originală"
  }
 }

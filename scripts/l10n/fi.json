@@ -1859,6 +1859,22 @@
   "missing from the skin": "puuttuu skinistä",
   "two files have this name": "kahdella tiedostolla on tämä nimi",
   "remarks not shown: %@": "näyttämättömiä huomautuksia: %@",
-  "too large to prepare": "liian suuri valmisteltavaksi"
+  "too large to prepare": "liian suuri valmisteltavaksi",
+  "HD pictures": "HD-kuvat",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Joissakin skineissä on tarkemmat kuvat suuriin kokoihin ja Retina-näytöille. TuneMender käyttää niitä, kun koko ja näyttö vaativat enemmän yksityiskohtia kuin alkuperäisissä kuvissa on.",
+  "This skin has no HD pictures.": "Tässä skinissä ei ole HD-kuvia.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Tässä skinissä on HD-kuvat %1$@ kuvalle, enintään %2$@×.",
+  "Preparing them…": "Valmistellaan…",
+  "At this size on this screen, its original pictures are enough.": "Tässä koossa ja tällä näytöllä alkuperäiset kuvat riittävät.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Sen HD-kuvia ei voitu lukea: piirretään alkuperäiset kuvat.",
+  "Drawn now at %@×.": "Piirretään nyt tarkkuudella %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Osa sen HD-kuvista suurennetaan: koko ja näyttö vaativat enemmän kuin niissä on.",
+  "Drawn at a lower density to save memory.": "Piirretään pienemmällä tarkkuudella muistin säästämiseksi.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Joitakin HD-kuvia ei voitu lukea: niiden sijaan piirretään alkuperäiset kuvat.",
+  "Some HD pictures could not be read: another size of them is used.": "Joitakin HD-kuvia ei voitu lukea: niistä käytetään toista kokoa.",
+  "The skin's report says which.": "Skinin raportti kertoo mitkä.",
+  "In use now": "Nyt käytössä",
+  "drawn at %1$@× from %2$@": "piirretty tarkkuudella %1$@× tiedostosta %2$@",
+  "original picture": "alkuperäinen kuva"
  }
 }

@@ -1828,6 +1828,22 @@
   "missing from the skin": "tidak ada di skin",
   "two files have this name": "dua berkas memiliki nama ini",
   "remarks not shown: %@": "catatan yang tidak ditampilkan: %@",
-  "too large to prepare": "terlalu besar untuk disiapkan"
+  "too large to prepare": "terlalu besar untuk disiapkan",
+  "HD pictures": "Gambar HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Beberapa skin membawa gambar yang lebih tajam untuk ukuran besar dan layar Retina. TuneMender menggunakannya saat ukuran dan layar meminta detail lebih banyak daripada yang dimiliki gambar aslinya.",
+  "This skin has no HD pictures.": "Skin ini tidak memiliki gambar HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Skin ini memiliki gambar HD untuk %1$@ gambarnya, hingga %2$@×.",
+  "Preparing them…": "Sedang disiapkan…",
+  "At this size on this screen, its original pictures are enough.": "Pada ukuran ini di layar ini, gambar aslinya sudah cukup.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Gambar HD-nya tidak dapat dibaca: gambar asli yang digambar.",
+  "Drawn now at %@×.": "Saat ini digambar pada %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Beberapa gambar HD-nya diperbesar: ukuran dan layar meminta lebih dari yang dimilikinya.",
+  "Drawn at a lower density to save memory.": "Digambar dengan kepadatan lebih rendah untuk menghemat memori.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Beberapa gambar HD tidak dapat dibaca: gambar asli digambar sebagai gantinya.",
+  "Some HD pictures could not be read: another size of them is used.": "Beberapa gambar HD tidak dapat dibaca: ukuran lainnya yang digunakan.",
+  "The skin's report says which.": "Laporan skin menyebutkan yang mana.",
+  "In use now": "Sedang digunakan",
+  "drawn at %1$@× from %2$@": "digambar pada %1$@× dari %2$@",
+  "original picture": "gambar asli"
  }
 }

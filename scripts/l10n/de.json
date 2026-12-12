@@ -1859,6 +1859,22 @@
   "missing from the skin": "fehlt im Skin",
   "two files have this name": "zwei Dateien haben diesen Namen",
   "remarks not shown: %@": "nicht angezeigte Hinweise: %@",
-  "too large to prepare": "zu groß zum Vorbereiten"
+  "too large to prepare": "zu groß zum Vorbereiten",
+  "HD pictures": "HD-Bilder",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Manche Skins enthalten schärfere Bilder für große Größen und Retina-Bildschirme. TuneMender verwendet sie, wenn Größe und Bildschirm mehr Details verlangen, als die Originalbilder enthalten.",
+  "This skin has no HD pictures.": "Dieser Skin hat keine HD-Bilder.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Dieser Skin hat HD-Bilder für %1$@ seiner Bilder, bis %2$@×.",
+  "Preparing them…": "Werden vorbereitet…",
+  "At this size on this screen, its original pictures are enough.": "In dieser Größe auf diesem Bildschirm reichen seine Originalbilder.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Seine HD-Bilder konnten nicht gelesen werden: Die Originalbilder werden gezeichnet.",
+  "Drawn now at %@×.": "Jetzt in %@× gezeichnet.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Einige seiner HD-Bilder werden vergrößert: Größe und Bildschirm verlangen mehr, als sie enthalten.",
+  "Drawn at a lower density to save memory.": "Mit geringerer Dichte gezeichnet, um Speicher zu sparen.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Einige HD-Bilder konnten nicht gelesen werden: Stattdessen werden die Originalbilder gezeichnet.",
+  "Some HD pictures could not be read: another size of them is used.": "Einige HD-Bilder konnten nicht gelesen werden: Eine andere Größe davon wird verwendet.",
+  "The skin's report says which.": "Welche, steht im Skin-Bericht.",
+  "In use now": "Jetzt in Verwendung",
+  "drawn at %1$@× from %2$@": "in %1$@× gezeichnet aus %2$@",
+  "original picture": "Originalbild"
  }
 }

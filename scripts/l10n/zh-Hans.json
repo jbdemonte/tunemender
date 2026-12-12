@@ -1828,6 +1828,22 @@
   "missing from the skin": "皮肤中缺失",
   "two files have this name": "有两个文件同名",
   "remarks not shown: %@": "未显示的备注：%@ 条",
-  "too large to prepare": "太大，无法准备"
+  "too large to prepare": "太大，无法准备",
+  "HD pictures": "HD 图片",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "有些皮肤带有适合大尺寸和 Retina 屏幕的更清晰图片。当尺寸和屏幕需要比原始图片更多的细节时，TuneMender 会使用它们。",
+  "This skin has no HD pictures.": "此皮肤没有 HD 图片。",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "此皮肤为其中 %1$@ 张图片提供 HD 图片，最高 %2$@×。",
+  "Preparing them…": "正在准备…",
+  "At this size on this screen, its original pictures are enough.": "在此尺寸和此屏幕上，原始图片已足够。",
+  "Its HD pictures could not be read: the original pictures are drawn.": "无法读取其 HD 图片：正在绘制原始图片。",
+  "Drawn now at %@×.": "当前以 %@× 绘制。",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "其部分 HD 图片被放大：尺寸和屏幕所需超出了图片所含。",
+  "Drawn at a lower density to save memory.": "以较低密度绘制以节省内存。",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "部分 HD 图片无法读取：改为绘制原始图片。",
+  "Some HD pictures could not be read: another size of them is used.": "部分 HD 图片无法读取：改用其另一尺寸。",
+  "The skin's report says which.": "皮肤报告列出了是哪些。",
+  "In use now": "当前使用中",
+  "drawn at %1$@× from %2$@": "以 %1$@× 绘制，来自 %2$@",
+  "original picture": "原始图片"
  }
 }

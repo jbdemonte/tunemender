@@ -1921,6 +1921,22 @@
   "missing from the skin": "відсутній в оформленні",
   "two files have this name": "два файли мають таку саму назву",
   "remarks not shown: %@": "непоказані зауваження: %@",
-  "too large to prepare": "завеликий для підготовки"
+  "too large to prepare": "завеликий для підготовки",
+  "HD pictures": "HD-зображення",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Деякі оформлення містять чіткіші зображення для великих розмірів та екранів Retina. TuneMender використовує їх, коли розмір і екран потребують більше деталей, ніж є в початкових зображеннях.",
+  "This skin has no HD pictures.": "У цього оформлення немає HD-зображень.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "У цього оформлення є HD-зображення для %1$@ його зображень, до %2$@×.",
+  "Preparing them…": "Підготовка…",
+  "At this size on this screen, its original pictures are enough.": "За цього розміру на цьому екрані початкових зображень достатньо.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Не вдалося прочитати його HD-зображення: малюються початкові зображення.",
+  "Drawn now at %@×.": "Зараз малюється в %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Деякі його HD-зображення збільшуються: розмір і екран потребують більше, ніж у них є.",
+  "Drawn at a lower density to save memory.": "Малюється з меншою щільністю для економії пам’яті.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Не вдалося прочитати деякі HD-зображення: замість них малюються початкові зображення.",
+  "Some HD pictures could not be read: another size of them is used.": "Не вдалося прочитати деякі HD-зображення: використовується інший їхній розмір.",
+  "The skin's report says which.": "Які саме — сказано у звіті про оформлення.",
+  "In use now": "Зараз використовується",
+  "drawn at %1$@× from %2$@": "намальовано в %1$@× з %2$@",
+  "original picture": "початкове зображення"
  }
 }

@@ -877,6 +877,22 @@
   "missing from the skin": "missing from the skin",
   "two files have this name": "two files have this name",
   "remarks not shown: %@": "remarks not shown: %@",
-  "too large to prepare": "too large to prepare"
+  "too large to prepare": "too large to prepare",
+  "HD pictures": "HD pictures",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.",
+  "This skin has no HD pictures.": "This skin has no HD pictures.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.",
+  "Preparing them…": "Preparing them…",
+  "At this size on this screen, its original pictures are enough.": "At this size on this screen, its original pictures are enough.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Its HD pictures could not be read: the original pictures are drawn.",
+  "Drawn now at %@×.": "Drawn now at %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.",
+  "Drawn at a lower density to save memory.": "Drawn at a lower density to save memory.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Some HD pictures could not be read: the original pictures are drawn for them.",
+  "Some HD pictures could not be read: another size of them is used.": "Some HD pictures could not be read: another size of them is used.",
+  "The skin's report says which.": "The skin's report says which.",
+  "In use now": "In use now",
+  "drawn at %1$@× from %2$@": "drawn at %1$@× from %2$@",
+  "original picture": "original picture"
  }
 }

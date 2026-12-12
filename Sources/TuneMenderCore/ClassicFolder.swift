@@ -507,31 +507,10 @@ extension ClassicSkinReport {
     /// {"format": "classic", "version": 1, "id": <id or null>, "status": "compatible" |
     ///  "compatibleWithFallback" | "partial", "resources": [{"name", "status", "detail"}...]}.
     /// No path, no user name, no music data: only what the report holds and the id given.
+    ///
+    /// The shared helper is `json(id:inUse:)` (ClassicHDInUse.swift): with a nil `inUse` the object
+    /// has no "in_use" key and the bytes are exactly the ones this has always written.
     public func json(id: String?) -> Data {
-        let resources: [[String: String]] = lines.map { line -> [String: String] in
-            ["name": line.resource, "status": line.status.rawValue, "detail": line.detail]
-        }
-        // NSNull, not a Swift nil: it is the one value JSONSerialization writes as a JSON null, and
-        // the one a nil boxed in Any cannot stand for.
-        let identifier: Any
-        if let given = id {
-            identifier = given
-        } else {
-            identifier = NSNull()
-        }
-        let report: [String: Any] = [
-            "format": "classic",
-            "version": ClassicSkin.readerVersion,
-            "id": identifier,
-            "status": status.rawValue,
-            "resources": resources,
-        ]
-        guard let data = try? JSONSerialization.data(withJSONObject: report,
-                                                     options: [.sortedKeys, .prettyPrinted]) else {
-            // Every value here is a String, an Int, an NSNull or an array of those: nothing
-            // JSONSerialization can refuse.
-            return Data()
-        }
-        return data
+        return json(id: id, inUse: nil)
     }
 }

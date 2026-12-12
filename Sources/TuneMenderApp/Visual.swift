@@ -670,6 +670,17 @@ final class Visual: ObservableObject {
         return result
     }
 
+    /// The skin the windows show now: the kept preparation while they show it, else the loaded
+    /// skin; nil without one. Unlike `classicSkin(for:)` it asks for nothing: the size preview of
+    /// the settings reads it.
+    var classicShownSkin: ClassicSkin? {
+        if classicHD, classicHDShowsKept, let kept = classicHDKept,
+           kept.generation == classicHDGeneration {
+            return kept.preparation.skin
+        }
+        return loadedClassic
+    }
+
     /// The skin the windows should show for the density asked (B1): nil without a loaded skin;
     /// composed 1 gives the loaded skin and cancels any running preparation; the kept result when
     /// its generation and composed density match; otherwise the preparation is asked for and the

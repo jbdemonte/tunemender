@@ -1828,6 +1828,22 @@
   "missing from the skin": "스킨에 없음",
   "two files have this name": "같은 이름의 파일이 두 개 있음",
   "remarks not shown: %@": "표시되지 않은 의견: %@개",
-  "too large to prepare": "너무 커서 준비할 수 없음"
+  "too large to prepare": "너무 커서 준비할 수 없음",
+  "HD pictures": "HD 그림",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "일부 스킨에는 큰 크기와 Retina 화면을 위한 더 선명한 그림이 들어 있습니다. TuneMender는 크기와 화면이 원본 그림보다 더 많은 세부 정보를 필요로 할 때 이를 사용합니다.",
+  "This skin has no HD pictures.": "이 스킨에는 HD 그림이 없습니다.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "이 스킨에는 그림 %1$@개에 대한 HD 그림이 있으며, 최대 %2$@×입니다.",
+  "Preparing them…": "준비 중…",
+  "At this size on this screen, its original pictures are enough.": "이 크기와 이 화면에서는 원본 그림으로 충분합니다.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "HD 그림을 읽을 수 없습니다: 원본 그림을 그립니다.",
+  "Drawn now at %@×.": "현재 %@×로 그리는 중입니다.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "일부 HD 그림이 확대됩니다: 크기와 화면이 그림에 담긴 것보다 더 많이 요구합니다.",
+  "Drawn at a lower density to save memory.": "메모리를 절약하기 위해 더 낮은 밀도로 그립니다.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "일부 HD 그림을 읽을 수 없습니다: 대신 원본 그림을 그립니다.",
+  "Some HD pictures could not be read: another size of them is used.": "일부 HD 그림을 읽을 수 없습니다: 다른 크기를 사용합니다.",
+  "The skin's report says which.": "어떤 그림인지는 스킨 보고서에 나와 있습니다.",
+  "In use now": "현재 사용 중",
+  "drawn at %1$@× from %2$@": "%2$@에서 %1$@×로 그림",
+  "original picture": "원본 그림"
  }
 }

@@ -1859,6 +1859,22 @@
   "missing from the skin": "temada yok",
   "two files have this name": "iki dosyanın adı aynı",
   "remarks not shown: %@": "gösterilmeyen notlar: %@",
-  "too large to prepare": "hazırlanamayacak kadar büyük"
+  "too large to prepare": "hazırlanamayacak kadar büyük",
+  "HD pictures": "HD resimler",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Bazı temalar büyük boyutlar ve Retina ekranlar için daha keskin resimler içerir. TuneMender, boyut ve ekran özgün resimlerin içerdiğinden fazla ayrıntı istediğinde bunları kullanır.",
+  "This skin has no HD pictures.": "Bu temanın HD resimleri yok.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Bu tema, resimlerinden %1$@ tanesi için en fazla %2$@× HD resim içeriyor.",
+  "Preparing them…": "Hazırlanıyor…",
+  "At this size on this screen, its original pictures are enough.": "Bu boyutta ve bu ekranda özgün resimleri yeterli.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "HD resimleri okunamadı: özgün resimler çiziliyor.",
+  "Drawn now at %@×.": "Şu anda %@× olarak çiziliyor.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "HD resimlerinden bazıları büyütülüyor: boyut ve ekran, içerdiklerinden fazlasını istiyor.",
+  "Drawn at a lower density to save memory.": "Bellekten tasarruf için daha düşük yoğunlukta çiziliyor.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Bazı HD resimler okunamadı: onların yerine özgün resimler çiziliyor.",
+  "Some HD pictures could not be read: another size of them is used.": "Bazı HD resimler okunamadı: bunların başka bir boyutu kullanılıyor.",
+  "The skin's report says which.": "Hangileri olduğunu tema raporu söylüyor.",
+  "In use now": "Şu anda kullanımda",
+  "drawn at %1$@× from %2$@": "%2$@ dosyasından %1$@× olarak çizildi",
+  "original picture": "özgün resim"
  }
 }

@@ -1859,6 +1859,22 @@
   "missing from the skin": "absente de l’habillage",
   "two files have this name": "deux fichiers portent ce nom",
   "remarks not shown: %@": "remarques non affichées : %@",
-  "too large to prepare": "trop volumineux pour être préparé"
+  "too large to prepare": "trop volumineux pour être préparé",
+  "HD pictures": "Images HD",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Certains habillages portent des images plus nettes pour les grandes tailles et les écrans Retina. TuneMender les utilise quand la taille et l'écran demandent plus de détail que les images d'origine n'en contiennent.",
+  "This skin has no HD pictures.": "Cet habillage n'a pas d'images HD.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Cet habillage a des images HD pour %1$@ de ses images, jusqu'à %2$@×.",
+  "Preparing them…": "Préparation en cours…",
+  "At this size on this screen, its original pictures are enough.": "À cette taille sur cet écran, ses images d'origine suffisent.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "Ses images HD n'ont pas pu être lues : les images d'origine sont dessinées.",
+  "Drawn now at %@×.": "Dessiné en ce moment en %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Certaines de ses images HD sont agrandies : la taille et l'écran demandent plus qu'elles ne contiennent.",
+  "Drawn at a lower density to save memory.": "Dessiné à une densité plus basse pour économiser la mémoire.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Certaines images HD n'ont pas pu être lues : les images d'origine sont dessinées à leur place.",
+  "Some HD pictures could not be read: another size of them is used.": "Certaines images HD n'ont pas pu être lues : une autre taille de ces images est utilisée.",
+  "The skin's report says which.": "Le rapport sur l'habillage dit lesquelles.",
+  "In use now": "En usage",
+  "drawn at %1$@× from %2$@": "dessinée en %1$@× à partir de %2$@",
+  "original picture": "image d'origine"
  }
 }

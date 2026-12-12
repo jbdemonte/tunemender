@@ -1859,6 +1859,22 @@
   "missing from the skin": "ontbreekt in de skin",
   "two files have this name": "twee bestanden hebben deze naam",
   "remarks not shown: %@": "niet getoonde opmerkingen: %@",
-  "too large to prepare": "te groot om voor te bereiden"
+  "too large to prepare": "te groot om voor te bereiden",
+  "HD pictures": "HD-afbeeldingen",
+  "Some skins carry sharper pictures for large sizes and Retina screens. TuneMender uses them when the size and the screen ask for more detail than the original pictures hold.": "Sommige skins bevatten scherpere afbeeldingen voor grote formaten en Retina-schermen. TuneMender gebruikt ze wanneer het formaat en het scherm om meer detail vragen dan de originele afbeeldingen bevatten.",
+  "This skin has no HD pictures.": "Deze skin heeft geen HD-afbeeldingen.",
+  "This skin has HD pictures for %1$@ of its pictures, up to %2$@×.": "Deze skin heeft HD-afbeeldingen voor %1$@ van zijn afbeeldingen, tot %2$@×.",
+  "Preparing them…": "Ze worden voorbereid…",
+  "At this size on this screen, its original pictures are enough.": "Op dit formaat en dit scherm zijn de originele afbeeldingen genoeg.",
+  "Its HD pictures could not be read: the original pictures are drawn.": "De HD-afbeeldingen konden niet worden gelezen: de originele afbeeldingen worden getekend.",
+  "Drawn now at %@×.": "Nu getekend op %@×.",
+  "Some of its HD pictures are enlarged: the size and the screen ask for more than they hold.": "Sommige HD-afbeeldingen worden vergroot: het formaat en het scherm vragen meer dan ze bevatten.",
+  "Drawn at a lower density to save memory.": "Getekend op een lagere dichtheid om geheugen te sparen.",
+  "Some HD pictures could not be read: the original pictures are drawn for them.": "Sommige HD-afbeeldingen konden niet worden gelezen: daarvoor worden de originele afbeeldingen getekend.",
+  "Some HD pictures could not be read: another size of them is used.": "Sommige HD-afbeeldingen konden niet worden gelezen: er wordt een ander formaat van gebruikt.",
+  "The skin's report says which.": "Het skinrapport zegt welke.",
+  "In use now": "Nu in gebruik",
+  "drawn at %1$@× from %2$@": "getekend op %1$@× uit %2$@",
+  "original picture": "originele afbeelding"
  }
 }
