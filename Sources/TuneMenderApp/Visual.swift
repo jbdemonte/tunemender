@@ -380,8 +380,9 @@ final class Visual: ObservableObject {
             loadClassicSkin()
         }
     }
-    /// The scale of that window: one skin pixel for one point at 1×, up to 4×.
-    @Published var classicScale: Int = 2 {
+    /// The scale of that window: one skin pixel for one point at 1×, up to 4×. 1× by default: the
+    /// size the skin was drawn for.
+    @Published var classicScale: Int = 1 {
         didSet {
             let fitted = min(4, max(1, classicScale))
             if fitted != classicScale { classicScale = fitted; return }
@@ -613,7 +614,7 @@ final class Visual: ObservableObject {
         flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         classicSkin = defaults.string(forKey: "playerClassicSkin") ?? ""
-        classicScale = min(4, max(1, defaults.object(forKey: "playerClassicScale") as? Int ?? 2))
+        classicScale = min(4, max(1, defaults.object(forKey: "playerClassicScale") as? Int ?? 1))
         Analyser.sweep()
         // The copies ffmpeg made for an older version: that folder is not used any more.
         let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
