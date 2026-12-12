@@ -782,6 +782,8 @@ private struct ClassicPNGDecoder {
                         isCancelled: () -> Bool) throws -> [UInt8] {
         let depth = header.depth
         let colourType = header.colourType
+        // A cancellation already asked is met before the output, the largest allocation.
+        if isCancelled() { throw CancellationError() }
         var pixels = [UInt8](repeating: 0, count: 4 * width * height)
         try buffer.withUnsafeBufferPointer { source in
             // The tRNS keys of grey (one value) and RGB (three), read from the file: 16-bit
