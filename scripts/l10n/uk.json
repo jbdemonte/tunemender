@@ -1875,20 +1875,20 @@
   "%@ is used instead": "замість нього використовується %@",
   "not used by this version": "не використовується цією версією",
   "built into TuneMender": "вбудовано в TuneMender",
-  "no setting this player knows": "немає жодного налаштування, відомого цьому програвачу",
   "no window shape in it": "у ньому немає форми вікна",
   "a part of it was left out": "частину було пропущено",
   "too large": "завеликий",
   "not a BMP picture": "це не зображення BMP",
-  "a picture size of zero, or too large": "нульовий розмір зображення або завеликий",
   "the file is cut short": "файл обрізано",
   "a BMP header of %@ bytes, which this player does not read": "заголовок BMP у %@ байт, який цей програвач не читає",
   "%@ bits per pixel, which this player does not read": "%@ біт на піксель, що цей програвач не читає",
-  "BMP compression %@, which this player does not read": "стиснення BMP %@, яке цей програвач не читає",
   "a kind of BMP this player does not read": "тип BMP, який цей програвач не читає",
   "encrypted in the archive": "зашифровано в архіві",
   "packed in a way this player does not read": "запаковано способом, який цей програвач не читає",
   "damaged in the archive": "пошкоджено в архіві",
-  "could not be read": "не вдалося прочитати"
+  "could not be read": "не вдалося прочитати",
+  "no setting this player can use": "немає жодного налаштування, яке цей програвач міг би використати",
+  "picture dimensions that are invalid or too large": "недійсні або завеликі розміри зображення",
+  "BMP compression %@, which this player does not read for this picture": "стиснення BMP %@, яке цей програвач не читає для цього зображення"
  }
 }

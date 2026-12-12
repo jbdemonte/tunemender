@@ -1782,20 +1782,20 @@
   "%@ is used instead": "%@ dipakai sebagai gantinya",
   "not used by this version": "tidak dipakai oleh versi ini",
   "built into TuneMender": "bawaan di dalam TuneMender",
-  "no setting this player knows": "tidak ada pengaturan yang dikenal pemutar ini",
   "no window shape in it": "tidak ada bentuk jendela di dalamnya",
   "a part of it was left out": "sebagian dilewati",
   "too large": "terlalu besar",
   "not a BMP picture": "bukan gambar BMP",
-  "a picture size of zero, or too large": "ukuran gambar nol atau terlalu besar",
   "the file is cut short": "file terpotong",
   "a BMP header of %@ bytes, which this player does not read": "header BMP %@ byte, yang tidak dibaca pemutar ini",
   "%@ bits per pixel, which this player does not read": "%@ bit per piksel, yang tidak dibaca pemutar ini",
-  "BMP compression %@, which this player does not read": "kompresi BMP %@, yang tidak dibaca pemutar ini",
   "a kind of BMP this player does not read": "jenis BMP yang tidak dibaca pemutar ini",
   "encrypted in the archive": "dienkripsi di dalam arsip",
   "packed in a way this player does not read": "dikemas dengan cara yang tidak dibaca pemutar ini",
   "damaged in the archive": "rusak di dalam arsip",
-  "could not be read": "tidak dapat dibaca"
+  "could not be read": "tidak dapat dibaca",
+  "no setting this player can use": "tidak ada pengaturan yang dapat digunakan pemutar ini",
+  "picture dimensions that are invalid or too large": "dimensi gambar tidak valid atau terlalu besar",
+  "BMP compression %@, which this player does not read for this picture": "kompresi BMP %@, yang tidak dibaca pemutar ini untuk gambar ini"
  }
 }

@@ -1813,20 +1813,20 @@
   "%@ is used instead": "χρησιμοποιείται το %@ στη θέση του",
   "not used by this version": "δεν χρησιμοποιείται από αυτή την έκδοση",
   "built into TuneMender": "ενσωματωμένο στο TuneMender",
-  "no setting this player knows": "καμία ρύθμιση που να γνωρίζει αυτό το πρόγραμμα αναπαραγωγής",
   "no window shape in it": "κανένα σχήμα παραθύρου μέσα του",
   "a part of it was left out": "ένα μέρος του παραλείφθηκε",
   "too large": "πολύ μεγάλο",
   "not a BMP picture": "δεν είναι εικόνα BMP",
-  "a picture size of zero, or too large": "μέγεθος εικόνας μηδέν ή πολύ μεγάλο",
   "the file is cut short": "το αρχείο είναι κομμένο",
   "a BMP header of %@ bytes, which this player does not read": "κεφαλίδα BMP %@ byte, που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει",
   "%@ bits per pixel, which this player does not read": "%@ bit ανά εικονοστοιχείο, που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει",
-  "BMP compression %@, which this player does not read": "συμπίεση BMP %@, που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει",
   "a kind of BMP this player does not read": "ένα είδος BMP που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει",
   "encrypted in the archive": "κρυπτογραφημένο στο αρχείο",
   "packed in a way this player does not read": "συμπιεσμένο με τρόπο που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει",
   "damaged in the archive": "κατεστραμμένο στο αρχείο",
-  "could not be read": "δεν ήταν δυνατή η ανάγνωση"
+  "could not be read": "δεν ήταν δυνατή η ανάγνωση",
+  "no setting this player can use": "καμία ρύθμιση που μπορεί να χρησιμοποιήσει αυτό το πρόγραμμα αναπαραγωγής",
+  "picture dimensions that are invalid or too large": "μη έγκυρες ή πολύ μεγάλες διαστάσεις εικόνας",
+  "BMP compression %@, which this player does not read for this picture": "συμπίεση BMP %@, που αυτό το πρόγραμμα αναπαραγωγής δεν διαβάζει για αυτήν την εικόνα"
  }
 }

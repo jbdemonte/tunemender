@@ -623,7 +623,7 @@ final class ClassicSkinTests: XCTestCase {
         XCTAssertEqual(ClassicSkin.shownReason(ClassicBitmapError.unsupported("2 bits")),
                        "2 bits per pixel, which this player does not read")
         XCTAssertEqual(ClassicSkin.shownReason(ClassicBitmapError.unsupported("compression 4")),
-                       "BMP compression 4, which this player does not read")
+                       "BMP compression 4, which this player does not read for this picture")
         XCTAssertEqual(ClassicSkin.shownReason(ClassicArchiveError.badChecksum("MAIN.BMP")), "damaged in the archive")
     }
 }

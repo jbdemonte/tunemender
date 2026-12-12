@@ -842,6 +842,9 @@
   "encrypted in the archive": "encrypted in the archive",
   "packed in a way this player does not read": "packed in a way this player does not read",
   "damaged in the archive": "damaged in the archive",
-  "could not be read": "could not be read"
+  "could not be read": "could not be read",
+  "no setting this player can use": "no setting this player can use",
+  "picture dimensions that are invalid or too large": "picture dimensions that are invalid or too large",
+  "BMP compression %@, which this player does not read for this picture": "BMP compression %@, which this player does not read for this picture"
  }
 }

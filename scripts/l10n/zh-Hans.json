@@ -1782,20 +1782,20 @@
   "%@ is used instead": "改用 %@",
   "not used by this version": "此版本未使用",
   "built into TuneMender": "内置于 TuneMender",
-  "no setting this player knows": "没有此播放器认识的设置",
   "no window shape in it": "其中没有窗口形状",
   "a part of it was left out": "有一部分被略去",
   "too large": "太大",
   "not a BMP picture": "不是 BMP 图片",
-  "a picture size of zero, or too large": "图片尺寸为零或太大",
   "the file is cut short": "文件被截断",
   "a BMP header of %@ bytes, which this player does not read": "%@ 字节的 BMP 文件头，此播放器无法读取",
   "%@ bits per pixel, which this player does not read": "每像素 %@ 位，此播放器无法读取",
-  "BMP compression %@, which this player does not read": "BMP 压缩方式 %@，此播放器无法读取",
   "a kind of BMP this player does not read": "此播放器无法读取的 BMP 类型",
   "encrypted in the archive": "在压缩包中已加密",
   "packed in a way this player does not read": "采用了此播放器无法读取的压缩方式",
   "damaged in the archive": "在压缩包中已损坏",
-  "could not be read": "无法读取"
+  "could not be read": "无法读取",
+  "no setting this player can use": "没有此播放器可以使用的设置",
+  "picture dimensions that are invalid or too large": "图片尺寸无效或太大",
+  "BMP compression %@, which this player does not read for this picture": "BMP 压缩方式 %@，此播放器无法读取这张图片"
  }
 }

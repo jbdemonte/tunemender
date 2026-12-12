@@ -1782,20 +1782,20 @@
   "%@ is used instead": "대신 %@ 사용",
   "not used by this version": "이 버전에서는 사용하지 않음",
   "built into TuneMender": "TuneMender에 내장됨",
-  "no setting this player knows": "이 플레이어가 아는 설정이 없음",
   "no window shape in it": "창 모양이 들어 있지 않음",
   "a part of it was left out": "일부가 빠짐",
   "too large": "너무 큼",
   "not a BMP picture": "BMP 그림이 아님",
-  "a picture size of zero, or too large": "그림 크기가 0이거나 너무 큼",
   "the file is cut short": "파일이 중간에 끊김",
   "a BMP header of %@ bytes, which this player does not read": "%@바이트 BMP 헤더(이 플레이어가 읽을 수 없음)",
   "%@ bits per pixel, which this player does not read": "픽셀당 %@비트(이 플레이어가 읽을 수 없음)",
-  "BMP compression %@, which this player does not read": "BMP 압축 %@(이 플레이어가 읽을 수 없음)",
   "a kind of BMP this player does not read": "이 플레이어가 읽을 수 없는 종류의 BMP",
   "encrypted in the archive": "압축 파일 안에서 암호화됨",
   "packed in a way this player does not read": "이 플레이어가 읽을 수 없는 방식으로 압축됨",
   "damaged in the archive": "압축 파일 안에서 손상됨",
-  "could not be read": "읽을 수 없었음"
+  "could not be read": "읽을 수 없었음",
+  "no setting this player can use": "이 플레이어가 사용할 수 있는 설정이 없음",
+  "picture dimensions that are invalid or too large": "그림 크기가 올바르지 않거나 너무 큼",
+  "BMP compression %@, which this player does not read for this picture": "BMP 압축 %@(이 플레이어는 이 그림에서 읽을 수 없음)"
  }
 }

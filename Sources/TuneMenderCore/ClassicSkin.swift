@@ -358,7 +358,7 @@ public struct ClassicSkin: Sendable {
         lines.append(ClassicSkinReport.Line(resource: name,
                                             status: anyKey ? .provided : .invalid,
                                             detail: anyKey ? "" : "no known key",
-                                            shownDetail: anyKey ? "" : L("no setting this player knows")))
+                                            shownDetail: anyKey ? "" : L("no setting this player can use")))
         return style
     }
 
@@ -525,7 +525,7 @@ public struct ClassicSkin: Sendable {
             switch error {
             case .tooLarge: return L("too large")
             case .notABitmap: return L("not a BMP picture")
-            case .badSize: return L("a picture size of zero, or too large")
+            case .badSize: return L("picture dimensions that are invalid or too large")
             case .truncated: return L("the file is cut short")
             case .unsupported(let what):
                 // The decoder writes one of three forms: "header 40", "32 bits", "compression 3".
@@ -537,7 +537,7 @@ public struct ClassicSkin: Sendable {
                     return L("%@ bits per pixel, which this player does not read", parts[0])
                 }
                 if parts.count == 2, parts[0] == "compression" {
-                    return L("BMP compression %@, which this player does not read", parts[1])
+                    return L("BMP compression %@, which this player does not read for this picture", parts[1])
                 }
                 return L("a kind of BMP this player does not read")
             }

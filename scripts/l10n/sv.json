@@ -1813,20 +1813,20 @@
   "%@ is used instead": "%@ används i stället",
   "not used by this version": "används inte av den här versionen",
   "built into TuneMender": "inbyggd i TuneMender",
-  "no setting this player knows": "ingen inställning som den här spelaren känner till",
   "no window shape in it": "ingen fönsterform i den",
   "a part of it was left out": "en del har utelämnats",
   "too large": "för stor",
   "not a BMP picture": "ingen BMP-bild",
-  "a picture size of zero, or too large": "en bildstorlek på noll eller för stor",
   "the file is cut short": "filen är avkortad",
   "a BMP header of %@ bytes, which this player does not read": "ett BMP-huvud på %@ byte, som den här spelaren inte läser",
   "%@ bits per pixel, which this player does not read": "%@ bitar per pixel, vilket den här spelaren inte läser",
-  "BMP compression %@, which this player does not read": "BMP-komprimering %@, som den här spelaren inte läser",
   "a kind of BMP this player does not read": "en sorts BMP som den här spelaren inte läser",
   "encrypted in the archive": "krypterad i arkivet",
   "packed in a way this player does not read": "packad på ett sätt som den här spelaren inte läser",
   "damaged in the archive": "skadad i arkivet",
-  "could not be read": "kunde inte läsas"
+  "could not be read": "kunde inte läsas",
+  "no setting this player can use": "ingen inställning som den här spelaren kan använda",
+  "picture dimensions that are invalid or too large": "bildmått som är ogiltiga eller för stora",
+  "BMP compression %@, which this player does not read for this picture": "BMP-komprimering %@, som den här spelaren inte läser för den här bilden"
  }
 }

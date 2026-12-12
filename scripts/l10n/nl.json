@@ -1813,20 +1813,20 @@
   "%@ is used instead": "%@ wordt in plaats daarvan gebruikt",
   "not used by this version": "niet gebruikt door deze versie",
   "built into TuneMender": "ingebouwd in TuneMender",
-  "no setting this player knows": "geen instelling die deze speler kent",
   "no window shape in it": "geen venstervorm erin",
   "a part of it was left out": "een deel is weggelaten",
   "too large": "te groot",
   "not a BMP picture": "geen BMP-afbeelding",
-  "a picture size of zero, or too large": "een afbeeldingsgrootte van nul of te groot",
   "the file is cut short": "het bestand is afgekapt",
   "a BMP header of %@ bytes, which this player does not read": "een BMP-header van %@ bytes, die deze speler niet kan lezen",
   "%@ bits per pixel, which this player does not read": "%@ bits per pixel, wat deze speler niet kan lezen",
-  "BMP compression %@, which this player does not read": "BMP-compressie %@, die deze speler niet kan lezen",
   "a kind of BMP this player does not read": "een soort BMP die deze speler niet kan lezen",
   "encrypted in the archive": "versleuteld in het archief",
   "packed in a way this player does not read": "ingepakt op een manier die deze speler niet kan lezen",
   "damaged in the archive": "beschadigd in het archief",
-  "could not be read": "kon niet worden gelezen"
+  "could not be read": "kon niet worden gelezen",
+  "no setting this player can use": "geen instelling die deze speler kan gebruiken",
+  "picture dimensions that are invalid or too large": "afbeeldingsafmetingen die ongeldig of te groot zijn",
+  "BMP compression %@, which this player does not read for this picture": "BMP-compressie %@, die deze speler voor deze afbeelding niet kan lezen"
  }
 }
