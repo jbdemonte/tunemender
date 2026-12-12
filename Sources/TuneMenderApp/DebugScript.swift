@@ -202,6 +202,12 @@ enum DebugScript {
                         print("DO classic.menu \(name)\(item.map { "=\($0)" } ?? "") opened \(opened)")
                     } else { print("DO classic.menu none") }
                 }
+            case "classic.addfolder":
+                // "classic.addfolder:/path": what the playlist's "Add a folder" does with that folder.
+                let model = player.visual.flyingPlayer?.model
+                let files = OpenedBatch.withFolderContents([URL(fileURLWithPath: value)])
+                print("DO classic.addfolder \(files.map(\.lastPathComponent).joined(separator: " | "))")
+                if let model { model.receive(await OpenedBatch.expand(files), startsPlaying: false) }
             case "classic.settings":
                 // "classic.settings:1": the settings window on the page of the Classic skins;
                 // "classic.settings:size" scrolls to the size gauge.

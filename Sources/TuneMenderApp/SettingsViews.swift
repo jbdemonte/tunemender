@@ -66,6 +66,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 /// The settings window: sections on the left, the chosen one on the right.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject private var visual: Visual
     @AppStorage(SettingsPane.key) private var pane = SettingsPane.car
 
     var body: some View {
@@ -113,6 +114,10 @@ struct SettingsView: View {
         .tint(Color.brand)
         .buttonStyle(.pill)
         .focusEffectDisabled()
+        // A Classic window or an import asked for the skins: their page, even when this window was
+        // already open on another one, or came up before the stored page was read again.
+        .onAppear { if visual.classicSettingsAsked > visual.classicSettingsShown { pane = .visual } }
+        .onChange(of: visual.classicSettingsAsked) { _, _ in pane = .visual }
     }
 }
 

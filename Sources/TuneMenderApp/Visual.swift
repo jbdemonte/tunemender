@@ -387,6 +387,12 @@ final class Visual: ObservableObject {
     var classicSettingsShown = 0
     /// Where the page scrolls to: the section of the skins, or its size gauge (a debug script).
     var classicSettingsAnchor = "classic-skins"
+
+    /// The place asked for, once: the next request goes back to the section of the skins.
+    func takeClassicSettingsAnchor() -> String {
+        defer { classicSettingsAnchor = "classic-skins" }
+        return classicSettingsAnchor
+    }
     /// The scale of that window, in half steps from 0.5× to 4×: one skin pixel for one point at 1×,
     /// half a skin pixel for one point at 0.5× (a skin pixel then covers a whole Retina screen
     /// pixel). 1× by default: the size the skin was drawn for.

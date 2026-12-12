@@ -1020,10 +1020,15 @@ final class FlyingPlayerController {
         // The name of a preset is being typed: space, L, E and the arrows belong to the field.
         if visual.presetNaming { return false }
         // The Classic playlist's own menu is open: the arrows, Return, Space and Escape are its
-        // own, whether the keyboard focus setting is on or not.
-        if event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
-           let view = window.contentView as? ClassicPlaylistView, view.menuIsOpen,
-           view.handleMenuKey(event) { return true }
+        // own, whether the keyboard focus setting is on or not, and the other plain keys do
+        // nothing behind it (Delete would remove the rows it covers). A shortcut closes it first.
+        if let view = window.contentView as? ClassicPlaylistView, view.menuIsOpen {
+            if event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+                _ = view.handleMenuKey(event)
+                return true
+            }
+            view.closeMenuForShortcut()
+        }
         // Keyboard focus in the Classic windows: while the setting is on, Tab, the arrows, Space,
         // Return and Escape belong to the view of the window that has the keys. With ⌘, ⌥ or ⌃
         // held they keep their usual meaning.

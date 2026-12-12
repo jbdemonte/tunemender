@@ -194,8 +194,10 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
     /// The controls the keyboard reaches in the form shown, in the order of the accessibility
     /// list: those with a frame in this form. The title bar is not in the list at all.
     private func focusableControls(_ state: ClassicEqualiserState) -> [ClassicEqualiserControl]? {
+        // Auto keeps the setting of the album playing: with no album, it is not reached.
         let controls = controlItems.map { $0.control }.filter { control in
             ClassicEqualiserWindow.frame(of: control, shaded: state.shaded) != nil
+                && (control != .auto || player.currentAlbumKey != nil)
         }
         return controls.isEmpty ? nil : controls
     }
@@ -221,6 +223,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             refresh()
             return true
         case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            // A key held down presses once: its repeats are taken and do nothing.
+            if event.isARepeat { return focusIndex != nil }
             guard let index = focusIndex, controls.indices.contains(index),
                   Self.role(for: controls[index]) == .button else { return false }
             act(controls[index])
@@ -311,6 +315,8 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
             startDrag(.shadeVolume, at: point)
         case .shadeBalance:
             startDrag(.shadeBalance, at: point)
+        case .auto where player.currentAlbumKey == nil:
+            break                     // no album playing: nothing to keep, the button stays up
         default:
             pressed = control
             pressOrigin = control

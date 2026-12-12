@@ -966,14 +966,15 @@ final class AppModel: ObservableObject {
 
     /// A lot of files handed over by the Finder: those that can be played join the end of the queue and
     /// the first of them starts. Their tags are read behind the window, one file at a time.
-    func receive(_ batch: OpenedBatch) {
+    /// `startsPlaying` false: the files only join the end of the queue (the Classic playlist's Add).
+    func receive(_ batch: OpenedBatch, startsPlaying: Bool = true) {
         // A job that rewrites files blocks everything, the queue included.
         guard !(isBusy && progress?.keepsPlaying != true) else {
             message = L("A job is running: open the files again once it is done.")
             return
         }
         let tracks = batch.tracks
-        player.openFiles(tracks)
+        player.openFiles(tracks, startsPlaying: startsPlaying)
         if !tracks.isEmpty {
             Task.detached(priority: .utility) {
                 for track in tracks where track.retro == nil && track.cue == nil {

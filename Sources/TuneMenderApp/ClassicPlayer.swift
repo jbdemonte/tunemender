@@ -740,6 +740,8 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
             refresh()
             return true
         case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            // A key held down presses once: its repeats are taken and do nothing.
+            if event.isARepeat { return focusIndex != nil }
             guard let index = focusIndex, controls.indices.contains(index),
                   Self.role(for: controls[index]) == .button else { return false }
             act(controls[index])
@@ -825,7 +827,10 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// them starts. Shared with the playlist window's "Add files…".
     /// A folder chosen here stands for the music inside it (`OpenedBatch.withFolderContents`),
     /// walked away from the main thread. `foldersOnly`: the playlist's "Add a folder" item.
-    static func openFiles(controller: FlyingPlayerController, prompt: String, foldersOnly: Bool = false) {
+    /// `startsPlaying`: Eject plays what it opens; the playlist's Add items only add to the end of
+    /// the queue, the music going on.
+    static func openFiles(controller: FlyingPlayerController, prompt: String, foldersOnly: Bool = false,
+                          startsPlaying: Bool = true) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = !foldersOnly
         panel.canChooseDirectories = true
@@ -838,7 +843,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         Task {
             let files = await Task.detached { OpenedBatch.withFolderContents(urls) }.value
             let batch = await OpenedBatch.expand(files)
-            model.receive(batch)
+            model.receive(batch, startsPlaying: startsPlaying)
         }
     }
 

@@ -101,7 +101,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     private var open: OpenMenu?
     /// When the press that opened the menu started, and whether the pointer has left the bottom
     /// item since: a release over an item runs it only after that, or after a pause of 0.4 s.
-    private var menuPress = Date.distantPast
+    private var menuPress: TimeInterval = 0
     private var leftButton = false
     /// The tracking area following the pointer while a menu is open: it highlights the item under
     /// the pointer, and the view's mouse handlers own the clicks.
@@ -277,14 +277,15 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// point is the highlighted one (the bottom item, which lies over the button), and a release
     /// over an item then waits for the pointer to have left the bottom item, or for a pause of
     /// 0.4 s, before running it — otherwise the menu stays open (click mode).
-    private func openMenu(_ menu: ClassicPlaylistMenu, at point: (x: Int, y: Int)? = nil) {
+    private func openMenu(_ menu: ClassicPlaylistMenu, at point: (x: Int, y: Int)? = nil,
+                          time: TimeInterval = 0) {
         guard open == nil, !controller.isBlocked, visual.loadedClassic != nil,
               !visual.classicPlaylistShaded else { return }
         let state = currentState()
         dismissMenu()
         var opened = OpenMenu(menu: menu, highlighted: menu.items.last)
         if let point {
-            menuPress = Date()
+            menuPress = time
             leftButton = false
             // The bottom item lies over the button: the press highlights it, unless the pointer
             // is elsewhere in the menu already (the shade, a rebuilt frame).
@@ -308,7 +309,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         if let menuTracking { removeTrackingArea(menuTracking) }
         menuTracking = nil
         open = nil
-        menuPress = Date.distantPast
+        menuPress = 0
         leftButton = false
         lastMenuDraw = nil
         menuView.isHidden = true
@@ -375,18 +376,38 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     /// A release over a menu item runs it — but only once the pointer has left the bottom item at
     /// least once, or more than 0.4 s passed since the press that opened the menu; then a release
     /// off the items closes the menu. A quick click leaves it open, in click mode.
-    private func menuReleased(at point: (x: Int, y: Int)) {
+    private func menuReleased(at point: (x: Int, y: Int), time: TimeInterval) {
         guard let open else { return }
-        let held = Date().timeIntervalSince(menuPress)
+        // Measured on the events' own clock, the press's and the release's.
+        let held = time - menuPress
+        let item = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: open.menu, currentState())
+        // A release away from the bottom item is a drag, even when no move came in between.
+        if item != open.menu.items.last { leftButton = true }
         // A quick click on the button: the menu stays open, in click mode.
         guard leftButton || held > 0.4 else { return }
         // After a drag or a long press, a release off the items closes it, as the reference's does.
-        guard let item = ClassicPlaylistWindow.menuItem(at: point.x, point.y, in: open.menu,
-                                                        currentState()) else {
+        guard let item else {
             closeMenu()
             return
         }
         runMenu(item)
+    }
+
+    /// Whether an item can run now. Saving and importing a playlist may ask a question in the main
+    /// window: not over a question or a sheet it is still waiting on, nor during a job, nor in solo
+    /// where that window is hidden — the native queue's own rule; saving needs a queue. "Add an
+    /// address" never runs.
+    private func available(_ item: ClassicPlaylistMenuItem) -> Bool {
+        let model = controller.model
+        switch item {
+        case .addURL:
+            return false
+        case .saveList, .loadList:
+            if item == .saveList, player.queue.isEmpty { return false }
+            return !model.isBusy && model.confirmation == nil && !controller.mainHasSheet && !visual.solo
+        default:
+            return true
+        }
     }
 
     /// The item runs: the menu closes before it does, so an item that opens a panel finds no menu
@@ -400,7 +421,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             // The address the reference asks for has no place here: the item says so.
             break
         case .addDirectory:
-            ClassicMainView.openFiles(controller: controller, prompt: L("Add"), foldersOnly: true)
+            ClassicMainView.openFiles(controller: controller, prompt: L("Add"), foldersOnly: true,
+                                      startsPlaying: false)
         case .addFile:
             menuAddFiles()
         case .removeMisc:
@@ -426,8 +448,10 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         case .newList:
             player.clearRest()
         case .saveList:
+            guard available(item) else { return }
             controller.model.playlists.saveQueue(player.queue)
         case .loadList:
+            guard available(item) else { return }
             controller.model.playlists.importList()
         }
     }
@@ -469,6 +493,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             refresh()
             return true
         case 36, 76, 49:                                // Return, Enter, Space: press a focused button.
+            // A key held down presses once: its repeats would open a menu and run its item.
+            if event.isARepeat { return focusIndex != nil }
             guard let index = focusIndex, controls.indices.contains(index),
                   controls[index] != .scrollBar else { return false }
             // The five buttons of the menu open their menu in click mode, the bottom item lit.
@@ -492,6 +518,9 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
 
     /// Whether one of the playlist's own menus is open: its keys come first, focus ring or not.
     var menuIsOpen: Bool { open != nil }
+
+    /// A shortcut (⌘, ⌃ or ⌥) closes the open menu, then works as usual.
+    func closeMenuForShortcut() { closeMenu() }
 
     /// The keys while the playlist's menu is open, called by the controller whatever the focus
     /// setting: the arrows, Return, Space and Escape.
@@ -519,8 +548,8 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             updateAccessibility(currentState())
             return true
         case 36, 76, 49:                                // Return, Enter, Space: run the item.
-            guard !controller.isBlocked else { return false }
-            guard let item = open.highlighted ?? open.menu.items.last else { return false }
+            // Held down, or nothing lit (the pointer left the items): the key does nothing.
+            guard !event.isARepeat, !controller.isBlocked, let item = open.highlighted else { return true }
             runMenu(item)
             return true
         default:
@@ -608,7 +637,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
             // The button's own menu opens over the rows, the press point highlighting the item
             // under it — the bottom one, which lies over the button.
             guard let menu = ClassicPlaylistMenu(control: control) else { break }
-            openMenu(menu, at: point)
+            openMenu(menu, at: point, time: event.timestamp)
         case .previous, .play, .pause, .stop, .next, .eject:
             pressed = control
             pressOrigin = control
@@ -671,7 +700,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         // A menu is open: a release over an item runs it once the pointer has left the bottom
         // item, or after a pause; anywhere else the menu stays open, in click mode.
         if open != nil {
-            menuReleased(at: point)
+            menuReleased(at: point, time: event.timestamp)
             return
         }
         let state = currentState()
@@ -860,7 +889,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
     }
 
     @objc private func menuAddFiles() {
-        ClassicMainView.openFiles(controller: controller, prompt: L("Add"))
+        ClassicMainView.openFiles(controller: controller, prompt: L("Add"), startsPlaying: false)
     }
 
     @objc private func menuRemoveSelected() {
@@ -1190,9 +1219,11 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                 if item == .addURL {
                     element.setAccessibilityValue(L("Not available"))
                 } else {
+                    let menu = open.menu
                     element.press = { [weak self] in
                         MainActor.assumeIsolated {
-                            guard let self else { return }
+                            // An element kept by VoiceOver after its menu closed runs nothing.
+                            guard let self, self.open?.menu == menu, self.available(item) else { return }
                             self.runMenu(item)
                         }
                     }
@@ -1207,7 +1238,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
                                     width: CGFloat(rect.width) * side,
                                     height: CGFloat(rect.height) * side)
                 element.setAccessibilityFrame(screenFrame(inView))
-                element.setAccessibilityEnabled(item != .addURL)
+                element.setAccessibilityEnabled(available(item))
             } else {
                 element.setAccessibilityFrame(.zero)
                 element.setAccessibilityEnabled(false)
@@ -1289,16 +1320,21 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         case "list": menu = .list
         default: return false
         }
-        guard open == nil, !controller.isBlocked, visual.loadedClassic != nil,
+        var chosen: ClassicPlaylistMenuItem?
+        if let item {
+            guard let found = ClassicPlaylistMenuItem(rawValue: item), menu.items.contains(found) else { return false }
+            chosen = found
+        }
+        dismissMenu()
+        guard !controller.isBlocked, visual.loadedClassic != nil,
               !visual.classicPlaylistShaded else { return false }
         openMenu(menu)
-        if let item, let chosen = ClassicPlaylistMenuItem(rawValue: item),
-           menu.items.contains(chosen) {
+        if let chosen {
             open?.highlighted = chosen
             updateMenuView()
             updateAccessibility(currentState())
         }
-        return true
+        return open != nil
     }
 
     /// The open menu closes, for the debug script.

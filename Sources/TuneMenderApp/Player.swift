@@ -773,7 +773,8 @@ final class Player: NSObject, ObservableObject {
 
     /// Adds files opened from the Finder at the end of the queue, then starts the first of them.
     /// Nothing already queued is moved, and the booth on air keeps the sound: the files then wait.
-    func openFiles(_ tracks: [Track]) {
+    /// `startsPlaying` false: they only join the queue, as the Classic playlist's Add items ask.
+    func openFiles(_ tracks: [Track], startsPlaying: Bool = true) {
         guard !tracks.isEmpty else { return }
         let empty = queue.isEmpty
         let first = empty ? 0 : queue.count
@@ -791,8 +792,9 @@ final class Player: NSObject, ObservableObject {
             albumFolder = nil
         }
         finderURLs.formUnion(tracks.map(\.url))
-        guard AppModel.current?.booth.onAir != true else {
-            // The booth has the sound: the files wait in the queue, and nothing is started for later.
+        guard startsPlaying, AppModel.current?.booth.onAir != true else {
+            // The booth has the sound, or the files were only added: they wait in the queue, and
+            // nothing is started for later.
             updateSuccessor()
             return
         }

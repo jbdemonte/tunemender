@@ -24,9 +24,10 @@ struct OpenedBatch: Sendable {
 
     /// The files a choice names, a folder standing for the music inside it: every track and CUE
     /// sheet under it (hidden files and packages left out), in the order of their paths. A sheet
-    /// stands for the file it cuts, which is then not added on its own as well; the playlists of a
-    /// folder are left out, as they would add their files a second time. A file chosen by itself
-    /// is kept as it is.
+    /// stands for the file it cuts, which is then not added on its own as well, nor by a second
+    /// sheet; the playlists of a folder are left out, as they would add their files a second time.
+    /// A file chosen by itself is kept as it is. (The sheets are read again by `expand`: a few
+    /// lines of text each.)
     static func withFolderContents(_ urls: [URL]) -> [URL] {
         var result: [URL] = []
         for url in urls {
@@ -46,10 +47,24 @@ struct OpenedBatch: Sendable {
                 }
             }
             found.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-            let cut = Set(found.filter { OpenedFiles.sort($0) == .cue }
-                .flatMap { LibraryIndex.cueTracks(at: $0, covers: nil).compactMap(\.asTrack) }
-                .map { $0.url.standardizedFileURL.path })
-            result += found.filter { !cut.contains($0.standardizedFileURL.path) }
+            // A sheet stands for the file it cuts: that file is not added on its own as well, and a
+            // later sheet of files already cut (another edition of the same sheet) is left out.
+            // Paths are compared without case: a sheet may write "Album.flac" for "album.flac".
+            func key(_ url: URL) -> String { url.standardizedFileURL.path.lowercased() }
+            var cut = Set<String>()
+            var repeated = Set<URL>()
+            for sheet in found where OpenedFiles.sort(sheet) == .cue {
+                let targets = Set(LibraryIndex.cueTracks(at: sheet, covers: nil).compactMap(\.asTrack).map { key($0.url) })
+                if !targets.isEmpty, targets.isSubset(of: cut) {
+                    repeated.insert(sheet)
+                } else {
+                    cut.formUnion(targets)
+                }
+            }
+            result += found.filter { file in
+                if OpenedFiles.sort(file) == .cue { return !repeated.contains(file) }
+                return !cut.contains(key(file))
+            }
         }
         return result
     }

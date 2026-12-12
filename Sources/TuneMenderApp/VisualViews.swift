@@ -575,12 +575,14 @@ struct VisualSettings: View {
             // Opened from a Classic window or after an import: straight to the skins.
             if visual.classicSettingsAsked > visual.classicSettingsShown {
                 visual.classicSettingsShown = visual.classicSettingsAsked
-                DispatchQueue.main.async { proxy.scrollTo(visual.classicSettingsAnchor, anchor: .top) }
+                let anchor = visual.takeClassicSettingsAnchor()
+                DispatchQueue.main.async { proxy.scrollTo(anchor, anchor: .top) }
             }
         }
         .onChange(of: visual.classicSettingsAsked) { _, asked in
             visual.classicSettingsShown = asked
-            withAnimation { proxy.scrollTo(visual.classicSettingsAnchor, anchor: .top) }
+            let anchor = visual.takeClassicSettingsAnchor()
+            withAnimation { proxy.scrollTo(anchor, anchor: .top) }
         }
         .onDisappear { visual.watch(false) }
         }
