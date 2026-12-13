@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Cette collection n'a pas encore été lue.",
   "This folder is not on “%@”.": "Ce dossier n'est pas sur « %@ ».",
   "This image cannot be read.": "Cette image est illisible.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Cette question n'est posée qu'une fois ; l'option se coupe dans Réglages → Recherche en ligne.",
   "This visualization has an error and is not offered:": "Cette visualisation contient une erreur et n'est pas proposée :",
   "Title": "Titre",
   "Title or artist missing on %@": "Titre ou artiste manquant sur %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Habillages Classic : TuneMender lit les habillages conçus pour Winamp. Winamp est une marque de son propriétaire ; TuneMender est un projet indépendant, sans lien avec lui et sans son approbation.",
   "Services": "Services",
   "Album title and artist, then the identifier of the album found": "Titre et artiste de l'album, puis l'identifiant de l'album trouvé",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Aucun fichier ni historique d'écoute n'est envoyé. Une recherche que vous lancez part tout de suite ; le complément des albums avant leur envoi sur un support attend que vous l'ayez accepté une fois. Les services sont gratuits et limités à une demande par seconde : une recherche sur beaucoup d'albums prend du temps, et un envoi sur le support passe devant.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz demande aux applications de s'identifier. Ce contact accompagne chaque demande à MusicBrainz et au Cover Art Archive ; laissé vide, seuls le nom et la version de l'application sont envoyés."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz demande aux applications de s'identifier. Ce contact accompagne chaque demande à MusicBrainz et au Cover Art Archive ; laissé vide, seuls le nom et la version de l'application sont envoyés.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Aucun fichier ni historique d'écoute n'est envoyé. Une recherche que vous lancez part tout de suite ; le complément des albums avant leur envoi sur un support attend que vous l'ayez accepté une fois. Les services sont gratuits, et MusicBrainz accepte une demande par seconde : une recherche sur beaucoup d'albums prend du temps, et un envoi sur le support passe devant.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Cette question n'est posée qu'une fois ; l'option se coupe dans Réglages → Envoi sur le support."
  }
 }

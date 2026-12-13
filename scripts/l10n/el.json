@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Αυτή η συλλογή δεν έχει διαβαστεί ακόμη.",
   "This folder is not on “%@”.": "Αυτός ο φάκελος δεν βρίσκεται στη «%@».",
   "This image cannot be read.": "Αυτή η εικόνα δεν διαβάζεται.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Αυτό ερωτάται μόνο μία φορά· η επιλογή απενεργοποιείται στις Ρυθμίσεις → Αναζήτηση online.",
   "This visualization has an error and is not offered:": "Αυτή η οπτικοποίηση έχει σφάλμα και δεν προτείνεται:",
   "Title": "Τίτλος",
   "Title or artist missing on %@": "Λείπει τίτλος ή καλλιτέχνης από το %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: το TuneMender διαβάζει τα skin που φτιάχτηκαν για το Winamp. Το Winamp είναι εμπορικό σήμα του κατόχου του· το TuneMender είναι ανεξάρτητο έργο, χωρίς σχέση ή έγκριση από αυτόν.",
   "Services": "Υπηρεσίες",
   "Album title and artist, then the identifier of the album found": "Τίτλος και καλλιτέχνης άλμπουμ, έπειτα το αναγνωριστικό του άλμπουμ που βρέθηκε",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Δεν αποστέλλεται κανένα αρχείο ούτε ιστορικό ακρόασης. Μια αναζήτηση που ξεκινάτε φεύγει αμέσως· η συμπλήρωση των άλμπουμ πριν από την αποστολή τους σε μονάδα περιμένει να τη δεχτείτε μία φορά. Οι υπηρεσίες είναι δωρεάν και περιορίζονται σε ένα αίτημα ανά δευτερόλεπτο: μια αναζήτηση σε πολλά άλμπουμ διαρκεί, και η αποστολή στη μονάδα έχει προτεραιότητα.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "Το MusicBrainz ζητά από τις εφαρμογές να ταυτοποιούνται. Αυτή η επαφή συνοδεύει κάθε αίτημα προς το MusicBrainz και το Cover Art Archive· αν μείνει κενή, αποστέλλονται μόνο το όνομα και η έκδοση της εφαρμογής."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "Το MusicBrainz ζητά από τις εφαρμογές να ταυτοποιούνται. Αυτή η επαφή συνοδεύει κάθε αίτημα προς το MusicBrainz και το Cover Art Archive· αν μείνει κενή, αποστέλλονται μόνο το όνομα και η έκδοση της εφαρμογής.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Δεν αποστέλλεται κανένα αρχείο ούτε ιστορικό ακρόασης. Μια αναζήτηση που ξεκινάτε φεύγει αμέσως· η συμπλήρωση των άλμπουμ πριν από την αποστολή τους σε μονάδα περιμένει να τη δεχτείτε μία φορά. Οι υπηρεσίες είναι δωρεάν, και το MusicBrainz δέχεται ένα αίτημα ανά δευτερόλεπτο: μια αναζήτηση σε πολλά άλμπουμ διαρκεί, και η αποστολή στη μονάδα έχει προτεραιότητα.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Αυτό ερωτάται μόνο μία φορά· η επιλογή απενεργοποιείται στις Ρυθμίσεις → Αποστολή στη μονάδα."
  }
 }

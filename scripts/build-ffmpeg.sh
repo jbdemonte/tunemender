@@ -1,4 +1,9 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Jean-Baptiste DEMONTE. Unlike the rest of TuneMender, this script is under the
+# MIT License, so that it can go with the sources it builds: its text is third-party/
+# build-scripts-LICENSE.txt in TuneMender's repository, LICENSE.txt beside it in the sources archive.
+#
 # Builds the ffmpeg shipped inside TuneMender: one static executable that reads the audio
 # formats the application handles, writes MP3, and decodes for the player, as it plays, the
 # formats macOS does not read (Ogg, Opus, WMA, Monkey's Audio, WavPack, Musepack, DSD…).
@@ -6,7 +11,10 @@
 # rebuilt only when a version or an option below changes.
 #   FORCE=1          builds again even when vendor/ffmpeg/ is up to date
 #   SOURCES=<folder> only downloads the four source archives there, checked, and stops
+#   ARCHIVES=<folder> takes the four source archives from that folder, as SOURCES= leaves them,
+#                    instead of downloading them: nothing then goes to the network
 set -eu
+if [ -n "${ARCHIVES:-}" ]; then ARCHIVES=$(cd "$ARCHIVES" && pwd); fi
 cd "$(dirname "$0")/.."
 root=$(pwd)
 
@@ -43,7 +51,11 @@ options=$(echo $options)
 link="--extra-cflags=-I../prefix/include --extra-ldflags=-L../prefix/lib --extra-libs=-lc++"
 
 fetch() { # url sha256 file
-    curl -fsSL -o "$3" "$1"
+    if [ -n "${ARCHIVES:-}" ]; then
+        cp "$ARCHIVES/${1##*/}" "$3" || { echo "Missing in $ARCHIVES: ${1##*/}" >&2; exit 1; }
+    else
+        curl -fsSL -o "$3" "$1"
+    fi
     got=$(shasum -a 256 "$3" | cut -d' ' -f1)
     [ "$got" = "$2" ] || { echo "Wrong checksum for $1: $got" >&2; exit 1; }
 }

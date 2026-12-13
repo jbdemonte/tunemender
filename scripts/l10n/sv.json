@@ -621,7 +621,7 @@
   "Sending finished": "Skickandet är klart",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Sändning pågår: inget kan raderas från samlingen förrän den är klar.",
   "Sending in progress: the drive is locked until it ends.": "Sändning pågår: enheten är låst tills den är klar.",
-  "Sending to the drive": "Skickar till minnet",
+  "Sending to the drive": "Överföring till minnet",
   "Sending to “%@”…": "Skickar till ”%@” …",
   "Sending… %1$@ of %2$@": "Skickar… %1$@ av %2$@",
   "Separate collections": "Separata samlingar",
@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Den här samlingen har inte lästs ännu.",
   "This folder is not on “%@”.": "Den här mappen finns inte på ”%@”.",
   "This image cannot be read.": "Den här bilden går inte att läsa.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Detta frågas bara en gång; alternativet stängs av i Inställningar → Onlinesökning.",
   "This visualization has an error and is not offered:": "Den här visualiseringen har ett fel och erbjuds inte:",
   "Title": "Titel",
   "Title or artist missing on %@": "Titel eller artist saknas på %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender läser de skins som gjorts för Winamp. Winamp är ett varumärke som tillhör sin ägare; TuneMender är ett oberoende projekt, varken anslutet till eller godkänt av ägaren.",
   "Services": "Tjänster",
   "Album title and artist, then the identifier of the album found": "Albumtitel och artist, sedan id för det album som hittats",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Inga filer och ingen lyssningshistorik skickas. En sökning du själv startar skickas direkt; komplettering av album innan de skickas till ett minne väntar tills du har godkänt det en gång. Tjänsterna är gratis och begränsade till en förfrågan per sekund: en sökning över många album tar tid, och skickande till minnet går först.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ber appar att identifiera sig. Den här kontakten följer med varje förfrågan till MusicBrainz och Cover Art Archive; om den lämnas tom skickas bara appens namn och version."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ber appar att identifiera sig. Den här kontakten följer med varje förfrågan till MusicBrainz och Cover Art Archive; om den lämnas tom skickas bara appens namn och version.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Inga filer och ingen lyssningshistorik skickas. En sökning du själv startar skickas direkt; komplettering av album innan de skickas till ett minne väntar tills du har godkänt det en gång. Tjänsterna är gratis, och MusicBrainz tar emot en förfrågan per sekund: en sökning över många album tar tid, och överföring till minnet går först.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Detta frågas bara en gång; alternativet stängs av i Inställningar → Överföring till minnet."
  }
 }

@@ -590,7 +590,7 @@
   "Sending finished": "보내기 완료",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "보내는 중: 끝날 때까지 컬렉션에서 아무것도 삭제할 수 없습니다.",
   "Sending in progress: the drive is locked until it ends.": "보내는 중: 끝날 때까지 드라이브가 잠깁니다.",
-  "Sending to the drive": "드라이브로 보내는 중",
+  "Sending to the drive": "드라이브로 보내기",
   "Sending to “%@”…": "“%@”(으)로 보내는 중…",
   "Sending… %1$@ of %2$@": "보내는 중… %1$@ / %2$@",
   "Separate collections": "별도 컬렉션",
@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "이 컬렉션은 아직 읽지 않았습니다.",
   "This folder is not on “%@”.": "이 폴더는 “%@”에 없습니다.",
   "This image cannot be read.": "이 이미지를 읽을 수 없습니다.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "이 질문은 한 번만 표시됩니다. 이 옵션은 설정 → 온라인 검색에서 끌 수 있습니다.",
   "This visualization has an error and is not offered:": "이 시각화에는 오류가 있어 제공되지 않습니다:",
   "Title": "제목",
   "Title or artist missing on %@": "%@ 항목에 제목 또는 아티스트 없음",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic 스킨: TuneMender는 Winamp용으로 만든 스킨을 읽습니다. Winamp는 해당 소유자의 상표이며, TuneMender는 독립 프로젝트로 소유자와 제휴하거나 승인을 받지 않았습니다.",
   "Services": "서비스",
   "Album title and artist, then the identifier of the album found": "앨범 제목 및 아티스트, 그다음 찾은 앨범의 식별자",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "파일이나 청취 기록은 전송되지 않습니다. 직접 시작한 검색은 바로 전송되며, 드라이브로 보내기 전에 앨범 정보를 보완하는 작업은 한 번 동의한 후에만 이루어집니다. 이 서비스는 무료이며 초당 한 번의 요청으로 제한됩니다. 많은 앨범을 검색하면 시간이 걸리며, 드라이브로 보내기가 우선합니다.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz는 앱이 자신을 밝히도록 요구합니다. 이 연락처는 MusicBrainz와 Cover Art Archive로 보내는 모든 요청에 포함되며, 비워 두면 앱 이름과 버전만 전송됩니다."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz는 앱이 자신을 밝히도록 요구합니다. 이 연락처는 MusicBrainz와 Cover Art Archive로 보내는 모든 요청에 포함되며, 비워 두면 앱 이름과 버전만 전송됩니다.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "파일이나 청취 기록은 전송되지 않습니다. 직접 시작한 검색은 바로 전송되며, 드라이브로 보내기 전에 앨범 정보를 보완하는 작업은 한 번 동의한 후에만 이루어집니다. 이 서비스들은 무료이며, MusicBrainz는 초당 한 번의 요청을 받습니다. 많은 앨범을 검색하면 시간이 걸리며, 드라이브로 보내기가 우선합니다.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "이 질문은 한 번만 표시됩니다. 이 옵션은 설정 → 드라이브로 보내기에서 끌 수 있습니다."
  }
 }

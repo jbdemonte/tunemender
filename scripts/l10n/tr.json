@@ -621,7 +621,7 @@
   "Sending finished": "Gönderim bitti",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Gönderme sürüyor: bitene kadar koleksiyondan hiçbir şey silinemez.",
   "Sending in progress: the drive is locked until it ends.": "Gönderme sürüyor: sürücü bitene kadar kilitli.",
-  "Sending to the drive": "Sürücüye gönderiliyor",
+  "Sending to the drive": "Sürücüye gönderim",
   "Sending to “%@”…": "“%@” öğesine gönderiliyor…",
   "Sending… %1$@ of %2$@": "Gönderiliyor… %1$@ / %2$@",
   "Separate collections": "Ayrı koleksiyonlar",
@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Bu koleksiyon henüz okunmadı.",
   "This folder is not on “%@”.": "Bu klasör “%@” üzerinde değil.",
   "This image cannot be read.": "Bu görüntü okunamıyor.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Bu yalnızca bir kez sorulur; seçenek Ayarlar → Çevrimiçi arama bölümünden kapatılır.",
   "This visualization has an error and is not offered:": "Bu görselleştirmede hata var ve sunulmuyor:",
   "Title": "Başlık",
   "Title or artist missing on %@": "%@ için başlık veya sanatçı eksik",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic temalar: TuneMender, Winamp için yapılmış temaları okur. Winamp, sahibinin ticari markasıdır; TuneMender bağımsız bir projedir, onunla bağlantılı değildir ve onun tarafından onaylanmamıştır.",
   "Services": "Hizmetler",
   "Album title and artist, then the identifier of the album found": "Albüm başlığı ve sanatçısı, ardından bulunan albümün kimliği",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Hiçbir dosya ve dinleme geçmişi gönderilmez. Sizin başlattığınız bir arama hemen gönderilir; albümlerin bir sürücüye gönderilmeden önce tamamlanması, bir kez onay vermenizi bekler. Hizmetler ücretsizdir ve saniyede bir istekle sınırlıdır: çok sayıda albümde arama zaman alır ve sürücüye gönderim önceliklidir.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz, uygulamalardan kendilerini tanıtmalarını ister. Bu iletişim bilgisi MusicBrainz ve Cover Art Archive’a yapılan her isteğe eklenir; boş bırakılırsa yalnızca uygulamanın adı ve sürümü gönderilir."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz, uygulamalardan kendilerini tanıtmalarını ister. Bu iletişim bilgisi MusicBrainz ve Cover Art Archive’a yapılan her isteğe eklenir; boş bırakılırsa yalnızca uygulamanın adı ve sürümü gönderilir.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Hiçbir dosya ve dinleme geçmişi gönderilmez. Sizin başlattığınız bir arama hemen gönderilir; albümlerin bir sürücüye gönderilmeden önce tamamlanması, bir kez onay vermenizi bekler. Hizmetler ücretsizdir ve MusicBrainz saniyede bir istek kabul eder: çok sayıda albümde arama zaman alır ve sürücüye gönderim önceliklidir.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Bu yalnızca bir kez sorulur; seçenek Ayarlar → Sürücüye gönderim bölümünden kapatılır."
  }
 }

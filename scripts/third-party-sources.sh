@@ -13,6 +13,7 @@ mkdir -p "$dir/sources" "$dir/scripts"
 SOURCES="$dir/sources" ./scripts/build-ffmpeg.sh
 SOURCES="$dir/sources" ./scripts/build-taglib.sh
 cp scripts/build-ffmpeg.sh scripts/build-taglib.sh "$dir/scripts/"
+cp third-party/build-scripts-LICENSE.txt "$dir/scripts/LICENSE.txt"
 {
     cat <<'TEXT'
 The source of the free software inside TuneMender
@@ -26,9 +27,15 @@ TuneMender ships, beside its own code:
 
 sources/ holds their source archives exactly as their projects publish them: TuneMender builds
 them unmodified. scripts/ holds the two scripts that build them for TuneMender's release, with
-every option used; run them from this folder (they need Xcode's command line tools, CMake and
-pkg-config) and they write vendor/ffmpeg and vendor/taglib beside scripts/. Their licences are in
-TuneMender.app/Contents/Resources/licenses.
+every option used, under the MIT License (scripts/LICENSE.txt). From this folder, with Xcode's
+command line tools, CMake and pkg-config, and without the network:
+
+  ARCHIVES=sources ./scripts/build-ffmpeg.sh
+  ARCHIVES=sources ./scripts/build-taglib.sh
+
+check the archives against the SHA-256 below and write vendor/ffmpeg and vendor/taglib beside
+scripts/. Without ARCHIVES=, they download the same archives from their projects. The licences
+of the software itself are in TuneMender.app/Contents/Resources/licenses.
 
 Replacing Contents/Helpers/ffmpeg or Contents/Frameworks/libtag.2.dylib with another build of the
 same version, then signing the application again (codesign --force --deep --sign - TuneMender.app),

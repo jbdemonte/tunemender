@@ -757,7 +757,6 @@
   "This collection has not been read yet.": "Цю колекцію ще не прочитано.",
   "This folder is not on “%@”.": "Цієї папки немає на «%@».",
   "This image cannot be read.": "Це зображення неможливо прочитати.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Це запитується лише один раз; параметр вимикається в Налаштування → Пошук в інтернеті.",
   "This visualization has an error and is not offered:": "У цій візуалізації помилка, тож її не пропонують:",
   "Title": "Назва",
   "Title or artist missing on %@": "Немає назви або виконавця на %@",
@@ -1949,7 +1948,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Оформлення Classic: TuneMender читає оформлення, створені для Winamp. Winamp — торговельна марка її власника; TuneMender — незалежний проєкт, не пов’язаний із ним і не схвалений ним.",
   "Services": "Сервіси",
   "Album title and artist, then the identifier of the album found": "Назва й виконавець альбому, потім ідентифікатор знайденого альбому",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Жодні файли та історія прослуховування не надсилаються. Пошук, який ви запускаєте самі, надсилається одразу; доповнення альбомів перед надсиланням на накопичувач чекає, доки ви один раз не погодитеся. Сервіси безкоштовні й обмежені одним запитом на секунду: пошук по багатьох альбомах займає час, а надсилання на накопичувач має пріоритет.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz просить програми ідентифікувати себе. Цей контакт додається до кожного запиту до MusicBrainz і Cover Art Archive; якщо його не вказано, надсилаються лише назва й версія програми."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz просить програми ідентифікувати себе. Цей контакт додається до кожного запиту до MusicBrainz і Cover Art Archive; якщо його не вказано, надсилаються лише назва й версія програми.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Жодні файли та історія прослуховування не надсилаються. Пошук, який ви запускаєте самі, надсилається одразу; доповнення альбомів перед надсиланням на накопичувач чекає, доки ви один раз не погодитеся. Сервіси безкоштовні; MusicBrainz приймає один запит на секунду: пошук по багатьох альбомах займає час, а надсилання на накопичувач має пріоритет.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Це запитується лише один раз; параметр вимикається в Налаштування → Надсилання на накопичувач."
  }
 }

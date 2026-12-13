@@ -590,7 +590,7 @@
   "Sending finished": "Đã gửi xong",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Đang gửi: không thể xóa gì khỏi bộ sưu tập cho đến khi xong.",
   "Sending in progress: the drive is locked until it ends.": "Đang gửi: ổ đĩa bị khóa cho đến khi xong.",
-  "Sending to the drive": "Đang gửi vào ổ đĩa",
+  "Sending to the drive": "Gửi vào ổ đĩa",
   "Sending to “%@”…": "Đang gửi vào “%@”…",
   "Sending… %1$@ of %2$@": "Đang gửi… %1$@ trên %2$@",
   "Separate collections": "Bộ sưu tập riêng biệt",
@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "Bộ sưu tập này chưa được đọc.",
   "This folder is not on “%@”.": "Thư mục này không nằm trên “%@”.",
   "This image cannot be read.": "Không thể đọc hình ảnh này.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Câu hỏi này chỉ được đặt ra một lần; tùy chọn được tắt trong Cài đặt → Tìm kiếm trực tuyến.",
   "This visualization has an error and is not offered:": "Hiệu ứng hình ảnh này có lỗi và không được đưa ra:",
   "Title": "Tên bài hát",
   "Title or artist missing on %@": "Thiếu tên bài hát hoặc nghệ sĩ trên %@",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Giao diện Classic: TuneMender đọc các giao diện được tạo cho Winamp. Winamp là nhãn hiệu của chủ sở hữu; TuneMender là dự án độc lập, không liên kết và không được chủ sở hữu chứng thực.",
   "Services": "Dịch vụ",
   "Album title and artist, then the identifier of the album found": "Tên album và nghệ sĩ, sau đó là mã định danh của album tìm được",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Không có tệp nào và không có lịch sử nghe nào được gửi đi. Tìm kiếm do bạn bắt đầu được gửi ngay; việc bổ sung thông tin album trước khi gửi vào ổ đĩa sẽ chờ đến khi bạn đồng ý một lần. Các dịch vụ miễn phí và giới hạn một yêu cầu mỗi giây: tìm kiếm trên nhiều album sẽ mất thời gian, và việc gửi vào ổ đĩa được ưu tiên trước.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz yêu cầu các ứng dụng tự định danh. Thông tin liên hệ này đi kèm mọi yêu cầu gửi đến MusicBrainz và Cover Art Archive; nếu để trống, chỉ tên và phiên bản của ứng dụng được gửi đi."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz yêu cầu các ứng dụng tự định danh. Thông tin liên hệ này đi kèm mọi yêu cầu gửi đến MusicBrainz và Cover Art Archive; nếu để trống, chỉ tên và phiên bản của ứng dụng được gửi đi.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Không có tệp nào và không có lịch sử nghe nào được gửi đi. Tìm kiếm do bạn bắt đầu được gửi ngay; việc bổ sung thông tin album trước khi gửi vào ổ đĩa sẽ chờ đến khi bạn đồng ý một lần. Các dịch vụ miễn phí, và MusicBrainz nhận một yêu cầu mỗi giây: tìm kiếm trên nhiều album sẽ mất thời gian, và việc gửi vào ổ đĩa được ưu tiên trước.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Câu hỏi này chỉ được đặt ra một lần; tùy chọn được tắt trong Cài đặt → Gửi vào ổ đĩa."
  }
 }

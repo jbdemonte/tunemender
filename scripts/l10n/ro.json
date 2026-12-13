@@ -726,7 +726,6 @@
   "This collection has not been read yet.": "Această colecție nu a fost încă citită.",
   "This folder is not on “%@”.": "Acest folder nu se află pe „%@”.",
   "This image cannot be read.": "Această imagine nu poate fi citită.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Această întrebare se pune o singură dată; opțiunea se dezactivează din Setări → Căutare online.",
   "This visualization has an error and is not offered:": "Această vizualizare are o eroare și nu este propusă:",
   "Title": "Titlu",
   "Title or artist missing on %@": "Titlu sau artist lipsă pe %@",
@@ -1918,7 +1917,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin-uri Classic: TuneMender citește skin-urile create pentru Winamp. Winamp este o marcă a proprietarului său; TuneMender este un proiect independent, neafiliat și neaprobat de acesta.",
   "Services": "Servicii",
   "Album title and artist, then the identifier of the album found": "Titlul și artistul albumului, apoi identificatorul albumului găsit",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Nu se trimite niciun fișier și niciun istoric de ascultare. O căutare pornită de dvs. pleacă imediat; completarea albumelor înainte de trimiterea pe o unitate așteaptă să o acceptați o dată. Serviciile sunt gratuite și limitate la o cerere pe secundă: o căutare pe multe albume durează, iar trimiterea pe unitate are prioritate.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz cere aplicațiilor să se identifice. Acest contact însoțește fiecare cerere către MusicBrainz și Cover Art Archive; dacă rămâne gol, se trimit doar numele și versiunea aplicației."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz cere aplicațiilor să se identifice. Acest contact însoțește fiecare cerere către MusicBrainz și Cover Art Archive; dacă rămâne gol, se trimit doar numele și versiunea aplicației.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Nu se trimite niciun fișier și niciun istoric de ascultare. O căutare pornită de dvs. pleacă imediat; completarea albumelor înainte de trimiterea pe o unitate așteaptă să o acceptați o dată. Serviciile sunt gratuite, iar MusicBrainz acceptă o cerere pe secundă: o căutare pe multe albume durează, iar trimiterea pe unitate are prioritate.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Această întrebare se pune o singură dată; opțiunea se dezactivează din Setări → Trimitere pe unitate."
  }
 }

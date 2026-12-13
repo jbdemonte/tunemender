@@ -621,7 +621,7 @@
   "Sending finished": "Senden abgeschlossen",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Senden läuft: Bis zum Ende kann nichts aus der Sammlung gelöscht werden.",
   "Sending in progress: the drive is locked until it ends.": "Senden läuft: Der Datenträger ist bis zum Ende gesperrt.",
-  "Sending to the drive": "Senden an den Datenträger",
+  "Sending to the drive": "Senden auf das Laufwerk",
   "Sending to “%@”…": "Senden an „%@“ …",
   "Sending… %1$@ of %2$@": "Senden… %1$@ von %2$@",
   "Separate collections": "Getrennte Sammlungen",
@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Diese Sammlung wurde noch nicht gelesen.",
   "This folder is not on “%@”.": "Dieser Ordner liegt nicht auf „%@“.",
   "This image cannot be read.": "Dieses Bild kann nicht gelesen werden.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Dies wird nur einmal gefragt; die Option wird unter Einstellungen → Online-Suche ausgeschaltet.",
   "This visualization has an error and is not offered:": "Diese Visualisierung enthält einen Fehler und wird nicht angeboten:",
   "Title": "Titel",
   "Title or artist missing on %@": "Titel oder Interpret fehlt auf %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-Skins: TuneMender liest die für Winamp gestalteten Skins. Winamp ist eine Marke ihres Inhabers; TuneMender ist ein unabhängiges Projekt, weder mit ihm verbunden noch von ihm unterstützt.",
   "Services": "Dienste",
   "Album title and artist, then the identifier of the album found": "Albumtitel und Interpret, dann die Kennung des gefundenen Albums",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Es werden keine Dateien und kein Wiedergabeverlauf gesendet. Eine selbst gestartete Suche wird sofort gesendet; das Ergänzen von Alben vor dem Senden auf ein Laufwerk wartet auf eine einmalige Zustimmung. Die Dienste sind kostenlos und auf eine Anfrage pro Sekunde begrenzt: Eine Suche über viele Alben dauert, und das Senden auf das Laufwerk hat Vorrang.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz bittet Apps, sich zu identifizieren. Dieser Kontakt wird bei jeder Anfrage an MusicBrainz und das Cover Art Archive mitgesendet; bleibt das Feld leer, werden nur Name und Version der App gesendet."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz bittet Apps, sich zu identifizieren. Dieser Kontakt wird bei jeder Anfrage an MusicBrainz und das Cover Art Archive mitgesendet; bleibt das Feld leer, werden nur Name und Version der App gesendet.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Es werden keine Dateien und kein Wiedergabeverlauf gesendet. Eine selbst gestartete Suche wird sofort gesendet; das Ergänzen von Alben vor dem Senden auf ein Laufwerk wartet auf eine einmalige Zustimmung. Die Dienste sind kostenlos, und MusicBrainz nimmt eine Anfrage pro Sekunde an: Eine Suche über viele Alben dauert, und das Senden auf das Laufwerk hat Vorrang.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Diese Frage wird nur einmal gestellt; die Option wird unter Einstellungen → Senden auf das Laufwerk ausgeschaltet."
  }
 }

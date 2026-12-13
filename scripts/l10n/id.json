@@ -590,7 +590,7 @@
   "Sending finished": "Pengiriman selesai",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Pengiriman berlangsung: tidak ada yang dapat dihapus dari koleksi sampai selesai.",
   "Sending in progress: the drive is locked until it ends.": "Pengiriman berlangsung: drive dikunci sampai selesai.",
-  "Sending to the drive": "Mengirim ke drive",
+  "Sending to the drive": "Pengiriman ke drive",
   "Sending to “%@”…": "Mengirim ke “%@”…",
   "Sending… %1$@ of %2$@": "Mengirim… %1$@ dari %2$@",
   "Separate collections": "Koleksi terpisah",
@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "Koleksi ini belum dibaca.",
   "This folder is not on “%@”.": "Folder ini tidak ada di “%@”.",
   "This image cannot be read.": "Gambar ini tidak dapat dibaca.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Ini hanya ditanyakan sekali; opsi dimatikan di Pengaturan → Pencarian daring.",
   "This visualization has an error and is not offered:": "Visualisasi ini mengandung galat dan tidak ditawarkan:",
   "Title": "Judul",
   "Title or artist missing on %@": "Judul atau artis hilang di %@",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: TuneMender membaca skin yang dibuat untuk Winamp. Winamp adalah merek dagang pemiliknya; TuneMender adalah proyek independen, tidak berafiliasi dengan maupun didukung olehnya.",
   "Services": "Layanan",
   "Album title and artist, then the identifier of the album found": "Judul dan artis album, lalu pengenal album yang ditemukan",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tidak ada file maupun riwayat mendengarkan yang dikirim. Pencarian yang Anda mulai langsung dikirim; pelengkapan album sebelum dikirim ke drive menunggu hingga Anda menyetujuinya sekali. Layanan ini gratis dan dibatasi satu permintaan per detik: pencarian untuk banyak album membutuhkan waktu, dan pengiriman ke drive didahulukan.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz meminta aplikasi mengidentifikasi diri. Kontak ini menyertai setiap permintaan ke MusicBrainz dan Cover Art Archive; jika dikosongkan, hanya nama dan versi aplikasi yang dikirim."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz meminta aplikasi mengidentifikasi diri. Kontak ini menyertai setiap permintaan ke MusicBrainz dan Cover Art Archive; jika dikosongkan, hanya nama dan versi aplikasi yang dikirim.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tidak ada file maupun riwayat mendengarkan yang dikirim. Pencarian yang Anda mulai langsung dikirim; pelengkapan album sebelum dikirim ke drive menunggu hingga Anda menyetujuinya sekali. Layanan ini gratis, dan MusicBrainz menerima satu permintaan per detik: pencarian untuk banyak album membutuhkan waktu, dan pengiriman ke drive didahulukan.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Ini hanya ditanyakan sekali; opsi dimatikan di Pengaturan → Pengiriman ke drive."
  }
 }

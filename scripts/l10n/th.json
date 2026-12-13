@@ -590,7 +590,7 @@
   "Sending finished": "ส่งเสร็จแล้ว",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "กำลังส่ง: ลบสิ่งใดออกจากคอลเลกชันไม่ได้จนกว่าจะเสร็จ",
   "Sending in progress: the drive is locked until it ends.": "กำลังส่ง: ไดรฟ์ถูกล็อกจนกว่าจะเสร็จ",
-  "Sending to the drive": "กำลังส่งไปยังไดรฟ์",
+  "Sending to the drive": "การส่งไปยังไดรฟ์",
   "Sending to “%@”…": "กำลังส่งไปยัง “%@”…",
   "Sending… %1$@ of %2$@": "กำลังส่ง… %1$@ จาก %2$@",
   "Separate collections": "แยกคอลเลกชัน",
@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "ยังไม่ได้อ่านคอลเลกชันนี้",
   "This folder is not on “%@”.": "โฟลเดอร์นี้ไม่ได้อยู่บน “%@”",
   "This image cannot be read.": "อ่านภาพนี้ไม่ได้",
-  "This is only asked once; the option is turned off in Settings → Online search.": "จะถามเพียงครั้งเดียว ปิดตัวเลือกได้ที่การตั้งค่า → การค้นหาออนไลน์",
   "This visualization has an error and is not offered:": "ภาพประกอบเสียงนี้มีข้อผิดพลาดและไม่ถูกเสนอให้เลือก:",
   "Title": "ชื่อเพลง",
   "Title or artist missing on %@": "%@ ขาดชื่อเพลงหรือศิลปิน",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "สกิน Classic: TuneMender อ่านสกินที่สร้างขึ้นสำหรับ Winamp ได้ Winamp เป็นเครื่องหมายการค้าของเจ้าของ TuneMender เป็นโครงการอิสระ ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจากเจ้าของ",
   "Services": "บริการ",
   "Album title and artist, then the identifier of the album found": "ชื่ออัลบั้มและศิลปิน แล้วตามด้วยรหัสของอัลบั้มที่พบ",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "ไม่มีการส่งไฟล์หรือประวัติการฟังใดๆ การค้นหาที่คุณเริ่มเองจะถูกส่งทันที ส่วนการเติมข้อมูลอัลบั้มก่อนส่งไปยังไดรฟ์จะรอจนกว่าคุณจะยินยอมหนึ่งครั้ง บริการเหล่านี้ใช้ฟรีและจำกัดหนึ่งคำขอต่อวินาที การค้นหาอัลบั้มจำนวนมากจึงใช้เวลา และการส่งไปยังไดรฟ์จะมาก่อน",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ขอให้แอประบุตัวตน ข้อมูลติดต่อนี้จะส่งไปพร้อมกับทุกคำขอถึง MusicBrainz และ Cover Art Archive หากเว้นว่างไว้ จะส่งเฉพาะชื่อและเวอร์ชันของแอป"
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ขอให้แอประบุตัวตน ข้อมูลติดต่อนี้จะส่งไปพร้อมกับทุกคำขอถึง MusicBrainz และ Cover Art Archive หากเว้นว่างไว้ จะส่งเฉพาะชื่อและเวอร์ชันของแอป",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "ไม่มีการส่งไฟล์หรือประวัติการฟังใดๆ การค้นหาที่คุณเริ่มเองจะถูกส่งทันที ส่วนการเติมข้อมูลอัลบั้มก่อนส่งไปยังไดรฟ์จะรอจนกว่าคุณจะยินยอมหนึ่งครั้ง บริการเหล่านี้ใช้ฟรี และ MusicBrainz รับหนึ่งคำขอต่อวินาที การค้นหาอัลบั้มจำนวนมากจึงใช้เวลา และการส่งไปยังไดรฟ์จะมาก่อน",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "จะถามเพียงครั้งเดียว ปิดตัวเลือกได้ที่การตั้งค่า → การส่งไปยังไดรฟ์"
  }
 }

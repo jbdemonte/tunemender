@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "このコレクションはまだ読み込まれていません。",
   "This folder is not on “%@”.": "このフォルダは「%@」上にありません。",
   "This image cannot be read.": "この画像は読み取れません。",
-  "This is only asked once; the option is turned off in Settings → Online search.": "この確認は一度だけ表示されます。オプションは「設定」→「オンライン検索」でオフにできます。",
   "This visualization has an error and is not offered:": "このビジュアライザにはエラーがあるため選べません：",
   "Title": "タイトル",
   "Title or artist missing on %@": "%@のタイトルまたはアーティストがありません",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classicスキン: TuneMender は Winamp 用に作られたスキンを読み込みます。Winamp はその所有者の商標です。TuneMender は独立したプロジェクトであり、所有者との提携や承認はありません。",
   "Services": "サービス",
   "Album title and artist, then the identifier of the album found": "アルバムのタイトルとアーティスト、次に見つかったアルバムの識別子",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "ファイルや再生履歴が送信されることはありません。自分で開始した検索はすぐに送信されます。ドライブへ送る前のアルバムの補完は、一度許可するまで行われません。サービスは無料で、1秒に1回のリクエストに制限されています。多くのアルバムを検索すると時間がかかり、ドライブへの送信が優先されます。",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainzはアプリケーションに身元の明示を求めています。この連絡先はMusicBrainzとCover Art Archiveへのすべてのリクエストに添えられます。空欄の場合は、アプリケーションの名前とバージョンのみが送信されます。"
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainzはアプリケーションに身元の明示を求めています。この連絡先はMusicBrainzとCover Art Archiveへのすべてのリクエストに添えられます。空欄の場合は、アプリケーションの名前とバージョンのみが送信されます。",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "ファイルや再生履歴が送信されることはありません。自分で開始した検索はすぐに送信されます。ドライブへ送る前のアルバムの補完は、一度許可するまで行われません。サービスは無料で、MusicBrainzは1秒に1回のリクエストを受け付けます。多くのアルバムを検索すると時間がかかり、ドライブへの送信が優先されます。",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "この確認は一度だけ表示されます。オプションは「設定」→「ドライブへの送信」でオフにできます。"
  }
 }

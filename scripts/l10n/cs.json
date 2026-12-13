@@ -683,7 +683,7 @@
   "Sending finished": "Odesílání dokončeno",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Probíhá odesílání: do jeho konce nelze ze sbírky nic smazat.",
   "Sending in progress: the drive is locked until it ends.": "Probíhá odesílání: disk je do jeho konce zamčený.",
-  "Sending to the drive": "Odesílání na médium",
+  "Sending to the drive": "Odesílání na disk",
   "Sending to “%@”…": "Odesílání na „%@“…",
   "Sending… %1$@ of %2$@": "Odesílání… %1$@ z %2$@",
   "Separate collections": "Oddělené sbírky",
@@ -757,7 +757,6 @@
   "This collection has not been read yet.": "Tato sbírka ještě nebyla načtena.",
   "This folder is not on “%@”.": "Tato složka není na „%@“.",
   "This image cannot be read.": "Tento obrázek nelze přečíst.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Na toto se ptáme jen jednou; volba se vypíná v Nastavení → Hledání online.",
   "This visualization has an error and is not offered:": "Tato vizualizace obsahuje chybu a není nabízena:",
   "Title": "Název",
   "Title or artist missing on %@": "Chybí název nebo interpret u %@",
@@ -1949,7 +1948,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Vzhledy Classic: TuneMender čte vzhledy vytvořené pro Winamp. Winamp je ochranná známka svého vlastníka; TuneMender je nezávislý projekt, který s ním není spojen ani jím schválen.",
   "Services": "Služby",
   "Album title and artist, then the identifier of the album found": "Název a interpret alba, poté identifikátor nalezeného alba",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Neodesílají se žádné soubory ani historie poslechu. Ručně spuštěné vyhledávání se odešle hned; doplnění alb před odesláním na disk čeká na jednorázový souhlas. Služby jsou zdarma a omezené na jeden požadavek za sekundu: vyhledávání u mnoha alb trvá déle a odesílání na disk má přednost.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz žádá aplikace, aby se identifikovaly. Tento kontakt se připojuje ke každému požadavku na MusicBrainz a Cover Art Archive; pokud zůstane prázdný, odešle se jen název a verze aplikace."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz žádá aplikace, aby se identifikovaly. Tento kontakt se připojuje ke každému požadavku na MusicBrainz a Cover Art Archive; pokud zůstane prázdný, odešle se jen název a verze aplikace.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Neodesílají se žádné soubory ani historie poslechu. Ručně spuštěné vyhledávání se odešle hned; doplnění alb před odesláním na disk čeká na jednorázový souhlas. Služby jsou zdarma a MusicBrainz přijímá jeden požadavek za sekundu: vyhledávání u mnoha alb trvá déle a odesílání na disk má přednost.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Tato otázka se klade jen jednou; volbu lze vypnout v Nastavení → Odesílání na disk."
  }
 }

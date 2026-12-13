@@ -621,7 +621,7 @@
   "Sending finished": "Envío terminado",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "Envío en curso: no se puede eliminar nada de la colección hasta que termine.",
   "Sending in progress: the drive is locked until it ends.": "Envío en curso: la unidad está bloqueada hasta que termine.",
-  "Sending to the drive": "Enviando a la unidad",
+  "Sending to the drive": "Envío a la unidad",
   "Sending to “%@”…": "Enviando a “%@”…",
   "Sending… %1$@ of %2$@": "Enviando… %1$@ de %2$@",
   "Separate collections": "Colecciones separadas",
@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Esta colección aún no se ha leído.",
   "This folder is not on “%@”.": "Esta carpeta no está en “%@”.",
   "This image cannot be read.": "Esta imagen no se puede leer.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Esto solo se pregunta una vez; la opción se desactiva en Ajustes → Búsqueda en línea.",
   "This visualization has an error and is not offered:": "Esta visualización tiene un error y no se ofrece:",
   "Title": "Título",
   "Title or artist missing on %@": "Falta el título o el artista en %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skins Classic: TuneMender lee los skins creados para Winamp. Winamp es una marca de su titular; TuneMender es un proyecto independiente, sin afiliación ni respaldo por su parte.",
   "Services": "Servicios",
   "Album title and artist, then the identifier of the album found": "Título y artista del álbum, y luego el identificador del álbum encontrado",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "No se envía ningún archivo ni historial de escucha. Una búsqueda que inicias sale de inmediato; completar los álbumes antes de enviarlos a una unidad espera a que lo aceptes una vez. Los servicios son gratuitos y están limitados a una solicitud por segundo: una búsqueda sobre muchos álbumes lleva tiempo, y el envío a la unidad tiene prioridad.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz pide a las aplicaciones que se identifiquen. Este contacto acompaña cada solicitud a MusicBrainz y a Cover Art Archive; si lo dejas vacío, solo se envían el nombre y la versión de la aplicación."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz pide a las aplicaciones que se identifiquen. Este contacto acompaña cada solicitud a MusicBrainz y a Cover Art Archive; si lo dejas vacío, solo se envían el nombre y la versión de la aplicación.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "No se envía ningún archivo ni historial de escucha. Una búsqueda que inicias sale de inmediato; completar los álbumes antes de enviarlos a una unidad espera a que lo aceptes una vez. Los servicios son gratuitos, y MusicBrainz admite una solicitud por segundo: una búsqueda sobre muchos álbumes lleva tiempo, y el envío a la unidad tiene prioridad.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Esto solo se pregunta una vez; la opción se desactiva en Ajustes → Envío a la unidad."
  }
 }

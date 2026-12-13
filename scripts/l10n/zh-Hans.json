@@ -590,7 +590,7 @@
   "Sending finished": "发送完成",
   "Sending in progress: nothing can be deleted from the collection until it ends.": "正在发送：结束前无法从收藏中删除任何内容。",
   "Sending in progress: the drive is locked until it ends.": "正在发送：驱动器在结束前被锁定。",
-  "Sending to the drive": "正在发送到存储设备",
+  "Sending to the drive": "发送到存储设备",
   "Sending to “%@”…": "正在发送到“%@”…",
   "Sending… %1$@ of %2$@": "正在发送… %1$@ / %2$@",
   "Separate collections": "分开的收藏",
@@ -664,7 +664,6 @@
   "This collection has not been read yet.": "此收藏尚未被读取。",
   "This folder is not on “%@”.": "此文件夹不在“%@”上。",
   "This image cannot be read.": "无法读取此图像。",
-  "This is only asked once; the option is turned off in Settings → Online search.": "此问题只会询问一次；可在“设置”→“在线搜索”中关闭该选项。",
   "This visualization has an error and is not offered:": "此可视化有错误，未列入可选：",
   "Title": "标题",
   "Title or artist missing on %@": "%@ 缺少标题或艺人",
@@ -1856,7 +1855,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic 皮肤：TuneMender 可读取为 Winamp 制作的皮肤。Winamp 是其所有者的商标；TuneMender 是独立项目，与其所有者无关，也未获其认可。",
   "Services": "服务",
   "Album title and artist, then the identifier of the album found": "专辑标题和艺人，然后是找到的专辑的标识符",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "不会发送任何文件或收听记录。您自己发起的搜索会立即发出；在发送到存储设备之前补全专辑信息，需要您同意一次后才会进行。这些服务免费，且每秒限一次请求：搜索大量专辑需要一些时间，而发送到存储设备会优先进行。",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz 要求 App 表明身份。此联系方式会随每个发往 MusicBrainz 和 Cover Art Archive 的请求一起发送；若留空，则只发送 App 的名称和版本。"
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz 要求 App 表明身份。此联系方式会随每个发往 MusicBrainz 和 Cover Art Archive 的请求一起发送；若留空，则只发送 App 的名称和版本。",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "不会发送任何文件或收听记录。您自己发起的搜索会立即发出；在发送到存储设备之前补全专辑信息，需要您同意一次后才会进行。这些服务免费，MusicBrainz 每秒接受一次请求：搜索大量专辑需要一些时间，而发送到存储设备会优先进行。",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "此问题只会询问一次；可在“设置”→“发送到存储设备”中关闭该选项。"
  }
 }

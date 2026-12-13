@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Tätä kokoelmaa ei ole vielä luettu.",
   "This folder is not on “%@”.": "Tämä kansio ei ole kohteessa ”%@”.",
   "This image cannot be read.": "Tätä kuvaa ei voi lukea.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Tämä kysytään vain kerran; asetuksen voi poistaa käytöstä kohdassa Asetukset → Verkkohaku.",
   "This visualization has an error and is not offered:": "Tässä visualisoinnissa on virhe, eikä sitä tarjota:",
   "Title": "Nimike",
   "Title or artist missing on %@": "Nimike tai artisti puuttuu kohteesta %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skinit: TuneMender lukee Winampille tehtyjä skinejä. Winamp on omistajansa tavaramerkki; TuneMender on itsenäinen projekti, joka ei ole sidoksissa omistajaan eikä tämän hyväksymä.",
   "Services": "Palvelut",
   "Album title and artist, then the identifier of the album found": "Albumin nimi ja artisti, sitten löydetyn albumin tunniste",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tiedostoja tai kuunteluhistoriaa ei lähetetä. Itse aloittamasi haku lähtee heti; albumien täydentäminen ennen niiden lähettämistä tallennusvälineelle odottaa, kunnes olet hyväksynyt sen kerran. Palvelut ovat ilmaisia ja rajoitettuja yhteen pyyntöön sekunnissa: haku useille albumeille vie aikaa, ja lähetys tallennusvälineelle menee edelle.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz pyytää sovelluksia tunnistautumaan. Tämä yhteystieto lähetetään jokaisen MusicBrainzille ja Cover Art Archiveen tehtävän pyynnön mukana; jos kenttä jätetään tyhjäksi, lähetetään vain sovelluksen nimi ja versio."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz pyytää sovelluksia tunnistautumaan. Tämä yhteystieto lähetetään jokaisen MusicBrainzille ja Cover Art Archiveen tehtävän pyynnön mukana; jos kenttä jätetään tyhjäksi, lähetetään vain sovelluksen nimi ja versio.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tiedostoja tai kuunteluhistoriaa ei lähetetä. Itse aloittamasi haku lähtee heti; albumien täydentäminen ennen niiden lähettämistä tallennusvälineelle odottaa, kunnes olet hyväksynyt sen kerran. Palvelut ovat ilmaisia, ja MusicBrainz ottaa vastaan yhden pyynnön sekunnissa: haku useille albumeille vie aikaa, ja lähetys tallennusvälineelle menee edelle.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Tämä kysytään vain kerran; asetuksen voi poistaa käytöstä kohdassa Asetukset → Lähetys tallennusvälineelle."
  }
 }

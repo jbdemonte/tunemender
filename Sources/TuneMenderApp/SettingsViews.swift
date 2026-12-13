@@ -431,7 +431,7 @@ struct OnlineSettings: View {
                 LabeledContent(L("Services"), value: "MusicBrainz, Cover Art Archive")
                 LabeledContent(L("What is sent"), value: L("Album title and artist, then the identifier of the album found"))
             } header: { Text(L("Covers and information")) } footer: {
-                note(L("No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first."))
+                note(L("No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first."))
             }
             Section {
                 TextField(L("Contact"), text: model.$contact, prompt: Text(L("address or website, optional")))

@@ -51,7 +51,7 @@ It works on the files you already have: playing them and sending them leave them
 
 - **Send albums to an SD card, a USB stick or a portable player**, as a plain copy or prepared for what will play them.
 - **A profile per drive** for picky players (a car stereo, an old portable player): formats they do not read are converted to MP3, covers are resized and embedded, tags are completed, folders and files are renamed (`01 - Title.mp3`), junk files are removed. Each step can be turned off, and each drive keeps its own choice.
-- **Check a drive** album by album: TuneMender reports what its player will get wrong (a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play) and fixes what it can in one click, after you confirm; an album for which no cover can be found is left for you to complete by hand. Missing data is looked up online through MusicBrainz and the Cover Art Archive.
+- **Check a drive** album by album: TuneMender reports what its player will get wrong (a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play) and fixes what it can in one click, after you confirm; an album for which no cover can be found is left for you to complete by hand. You can look up missing information and covers through MusicBrainz and the Cover Art Archive.
 - **It stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it.
 
 <p align="center"><img src="assets/screenshots/drive.png" alt="A drive opened for the first time: what will play it is asked once" width="820"></p>
@@ -156,7 +156,7 @@ A release also ships free software, unmodified, each under its own license; thei
 - inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause);
 - [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
 
-Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`).
+Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`). Those two scripts, [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh) and [`scripts/build-taglib.sh`](scripts/build-taglib.sh), are under the [MIT License](third-party/build-scripts-LICENSE.txt), unlike the rest of TuneMender.
 
 The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too, with TuneMender's own license and notice.
 

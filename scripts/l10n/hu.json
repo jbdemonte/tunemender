@@ -695,7 +695,6 @@
   "This collection has not been read yet.": "Ez a gyűjtemény még nincs beolvasva.",
   "This folder is not on “%@”.": "Ez a mappa nem a(z) „%@” meghajtón van.",
   "This image cannot be read.": "Ez a kép nem olvasható.",
-  "This is only asked once; the option is turned off in Settings → Online search.": "Ez csak egyszer kérdez rá; a beállítás kikapcsolható itt: Beállítások → Keresés az interneten.",
   "This visualization has an error and is not offered:": "Ez a vizualizáció hibás, ezért nem választható:",
   "Title": "Cím",
   "Title or artist missing on %@": "Hiányzó cím vagy előadó itt: %@",
@@ -1887,7 +1886,8 @@
   "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic skinek: a TuneMender a Winamphez készült skineket olvassa. A Winamp a tulajdonosa védjegye; a TuneMender független projekt, amely nem áll kapcsolatban vele, és nem élvezi a támogatását.",
   "Services": "Szolgáltatások",
   "Album title and artist, then the identifier of the album found": "Album címe és előadója, majd a megtalált album azonosítója",
-  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Semmilyen fájl és lejátszási előzmény nem kerül elküldésre. Az Ön által indított keresés azonnal elindul; az albumok kiegészítése a meghajtóra küldés előtt megvárja, hogy egyszer jóváhagyja. A szolgáltatások ingyenesek, és másodpercenként egy kérésre korlátozottak: sok albumnál a keresés időt vesz igénybe, a meghajtóra küldés pedig elsőbbséget élvez.",
-  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "A MusicBrainz azt kéri az alkalmazásoktól, hogy azonosítsák magukat. Ez a kapcsolati adat minden, a MusicBrainz és a Cover Art Archive felé küldött kéréshez csatolódik; ha üresen hagyja, csak az alkalmazás neve és verziója kerül elküldésre."
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "A MusicBrainz azt kéri az alkalmazásoktól, hogy azonosítsák magukat. Ez a kapcsolati adat minden, a MusicBrainz és a Cover Art Archive felé küldött kéréshez csatolódik; ha üresen hagyja, csak az alkalmazás neve és verziója kerül elküldésre.",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free, and MusicBrainz takes one request per second: a search over many albums takes time, and sending to the drive goes first.": "Semmilyen fájl és lejátszási előzmény nem kerül elküldésre. Az Ön által indított keresés azonnal elindul; az albumok kiegészítése a meghajtóra küldés előtt megvárja, hogy egyszer jóváhagyja. A szolgáltatások ingyenesek, és a MusicBrainz másodpercenként egy kérést fogad: sok albumnál a keresés időt vesz igénybe, a meghajtóra küldés pedig elsőbbséget élvez.",
+  "This is only asked once; the option is turned off in Settings → Sending to the drive.": "Ez csak egyszer kérdez rá; a beállítás kikapcsolható itt: Beállítások → Küldés a meghajtóra."
  }
 }

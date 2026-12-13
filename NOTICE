@@ -8,3 +8,7 @@ free to use, change and share for any noncommercial purpose, as long as anyone w
 gets a copy from you also gets the terms of the license (or their URL) and the
 Required Notice line above. Commercial use is not allowed without a written
 agreement from the author.
+
+scripts/build-ffmpeg.sh and scripts/build-taglib.sh, which build the free software
+shipped inside TuneMender, are under the MIT License instead
+(third-party/build-scripts-LICENSE.txt), so that they can go with its source.

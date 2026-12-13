@@ -442,7 +442,7 @@ extension AppModel {
             summary: (incomplete.count == 1 ? L("Titles, the year or the cover are missing on this album.") : L("Titles, the year or the cover are missing on ") + counted(incomplete.count, "album", "albums") + "."),
             lines: [L("The title and artist of these albums are sent to musicbrainz.org; the cover comes from coverartarchive.org."),
                     L("What is found goes into the copy on the drive. The collection's files are not modified."),
-                    L("This is only asked once; the option is turned off in Settings → Online search.")],
+                    L("This is only asked once; the option is turned off in Settings → Sending to the drive.")],
             warning: nil, confirmLabel: L("Search and continue"), subjects: incomplete.map { subject($0) }, symbol: "globe",
             drive: place.drive) {
             UserDefaults.standard.set(true, forKey: "completeOnlineAccepted")
