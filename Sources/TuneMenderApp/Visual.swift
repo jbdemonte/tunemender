@@ -363,6 +363,9 @@ final class Visual: ObservableObject {
         /// The names typed in place of those the scenes came with, by scene.
         var names: [String: String] = [:]
     }
+    private var offers: [[URL]] = []
+    // If cancelled before SwiftUI even displays the sheet, there will be no onDismiss.
+    private var presentedOffer: UUID?
     @Published var incoming: Incoming?
     /// What the graphics card said of the scenes dropped that it refused.
     @Published private(set) var incomingRefused: [String: String] = [:]
@@ -1315,6 +1318,25 @@ final class Visual: ObservableObject {
     func offer(_ urls: [URL]) -> Bool {
         let mine = urls.filter(SceneImport.reads)
         guard !mine.isEmpty else { return false }
+        offers.append(mine)
+        showNextOffer()
+        return true
+    }
+
+    func offerPresented(_ id: UUID) {
+        if incoming?.id == id { presentedOffer = id }
+    }
+
+    func offerDismissed() {
+        presentedOffer = nil
+        showNextOffer()
+    }
+
+    private func showNextOffer() {
+        guard incoming == nil, presentedOffer == nil, !offers.isEmpty else { return }
+        AppModel.current?.revealForOpen(needsSheet: true)
+        let mine = offers.removeFirst()
+        OpenJournal.log("offer \(mine.map(\.path))")
         // Shown at once: a large archive takes a moment to read.
         let waiting = Incoming(candidates: [], failures: [], chosen: [], reading: mine.count == 1 ? mine[0].lastPathComponent : "…")
         incoming = waiting
@@ -1331,13 +1353,12 @@ final class Visual: ObservableObject {
             incoming?.reading = nil
             for dropped in found.candidates {
                 graphics.prepare(dropped.scene) { id, error in
-                    guard let error, self.incoming?.candidates.contains(where: { $0.id == id }) == true else { return }
+                    guard let error, self.incoming?.id == waiting.id, self.incoming?.candidates.contains(where: { $0.id == id }) == true else { return }
                     self.incomingRefused[id] = error
                     self.incoming?.chosen.remove(id)
                 }
             }
         }
-        return true
     }
 
     /// The scene in place that a dropped one would take the place of.
@@ -1377,12 +1398,15 @@ final class Visual: ObservableObject {
         incomingRefused = [:]
         reload()
         if let first { hidden.remove(first); show(first) }
+        showNextOffer()
     }
 
     func dropIncoming() {
+        guard incoming != nil else { return }
         incoming = nil
         incomingRefused = [:]
         graphics.forget(keeping: scenes)
+        showNextOffer()
     }
 
     // MARK: Files

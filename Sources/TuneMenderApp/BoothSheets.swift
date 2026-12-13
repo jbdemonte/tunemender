@@ -1189,7 +1189,10 @@ struct BoothSettings: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        if let id = skins.importFile(url) { booth.skinID = id }
+        switch skins.importFile(url) {
+        case .added(let id), .replaced(let id), .alreadyThere(let id): booth.skinID = id
+        case .cancelled, .failed: break
+        }
     }
 
     /// Puts the supplied skins back. When some files of the folder differ from them, one

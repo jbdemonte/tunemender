@@ -6,6 +6,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LITERAL = r'"((?:[^"\\]|\\.)*)"'
 
 
+SERVICES = {
+    'playWithTuneMender': 'Play with TuneMender',
+    'addToTuneMenderQueue': "Add to TuneMender's Queue",
+}
+FOLDER = 'Folder of music'
+DOCUMENTS = {
+    'tmviz': ('visualization', 'TuneMender Visualization', 'public.plain-text'),
+    'tmskin': ('booth-skin', 'TuneMender Booth Skin', 'public.json'),
+}
+SYSTEM = {
+    'ServicesMenu.strings': list(SERVICES.values()),
+    'InfoPlist.strings': [FOLDER] + [item[1] for item in DOCUMENTS.values()],
+}
+
+
 def unescape(text):
     return text.replace('\\n', '\n').replace('\\"', '"').replace('\\\\', '\\')
 
@@ -18,6 +33,8 @@ def scan():
             keys.add(unescape(match.group(1)))
         for match in re.finditer(r'\bcounted\((?:[^()"]|\((?:[^()"]|\([^()]*\))*\))*,\s*' + LITERAL + r',\s*' + LITERAL + r'\)', source):
             plurals['%lld ' + unescape(match.group(2))] = '%lld ' + unescape(match.group(1))
+    for group in SYSTEM.values():
+        keys.update(group)
     return keys, plurals
 
 

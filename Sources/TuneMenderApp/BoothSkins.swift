@@ -188,37 +188,145 @@ final class BoothSkins: ObservableObject {
         }
     }
 
-    /// Copies a .tmskin into the folder. A file of the same name is replaced after confirmation.
-    @discardableResult
-    func importFile(_ source: URL) -> String? {
-        guard source.pathExtension.lowercased() == SkinFile.fileExtension else {
-            notice = L("This is not a skin file.")
-            return nil
+    enum ImportResult {
+        case added(String), replaced(String), alreadyThere(String), cancelled, failed(String)
+
+        var message: String? {
+            switch self {
+            case .added(let id): return L("Skin added: %@", id)
+            case .replaced(let id): return L("Skin replaced: %@", id)
+            case .alreadyThere(let id): return L("A skin named “%@” is already there.", id)
+            case .failed(let reason): return reason
+            case .cancelled: return nil
+            }
         }
-        try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        notice = nil
-        let destination = Self.folder.appendingPathComponent(source.lastPathComponent)
-        if source.standardizedFileURL != destination.standardizedFileURL, FileManager.default.fileExists(atPath: destination.path) {
+
+        var kind: ReportSheet.Kind {
+            if case .failed = self { return .warning }
+            return .success
+        }
+    }
+
+    func importFile(_ source: URL) -> ImportResult {
+        let result: ImportResult
+        do {
+            result = try install(source)
+        } catch let failure as SkinFile.Failure {
+            result = .failed(failure.message)
+        } catch {
+            result = .failed(error.localizedDescription)
+        }
+        notice = result.message
+        return result
+    }
+
+    private func install(_ source: URL) throws -> ImportResult {
+        let fm = FileManager.default
+        guard source.pathExtension.lowercased() == SkinFile.fileExtension else { return .failed(L("This is not a skin file.")) }
+        try fm.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        var destination = Self.folder.appendingPathComponent(source.lastPathComponent)
+        let replacing = fm.fileExists(atPath: destination.path)
+        if replacing {
+            let existing = try destination.resourceValues(forKeys: [.nameKey, .isRegularFileKey, .isSymbolicLinkKey, .fileResourceIdentifierKey])
+            guard existing.isRegularFile == true, existing.isSymbolicLink != true else { return .failed(L("This is not a skin file.")) }
+            // Even on a case-insensitive volume a base skin's id is case-sensitive.
+            if let name = existing.name { destination = Self.folder.appendingPathComponent(name) }
+            if let identifier = existing.fileResourceIdentifier,
+               identifier.isEqual(try source.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier) {
+                return .alreadyThere(destination.deletingPathExtension().lastPathComponent)
+            }
+        }
+        let id = destination.deletingPathExtension().lastPathComponent
+        let input = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard input.isRegularFile == true else { return .failed(L("This is not a skin file.")) }
+        guard (input.fileSize ?? 0) <= SkinFile.heaviestFile else { return .failed(L("The file is too large (at most 256 KB).")) }
+        let data = try Data(contentsOf: source)
+        try SkinFile.validateImport(data, at: destination)
+        if replacing {
+            let previous = try destination.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
             let alert = NSAlert()
             alert.messageText = L("Replace “%@”?", source.lastPathComponent)
             alert.informativeText = L("A skin of the same name is already in the folder.")
             alert.addButton(withTitle: L("Replace"))
             alert.addButton(withTitle: L("Cancel"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+            guard alert.runModal() == .alertFirstButtonReturn else { return .cancelled }
+            // The folder may have changed while the question was up.
+            let now = try URL(fileURLWithPath: destination.path).resourceValues(
+                forKeys: [.fileResourceIdentifierKey, .isRegularFileKey, .isSymbolicLinkKey])
+            guard now.isRegularFile == true, now.isSymbolicLink != true,
+                  previous?.isEqual(now.fileResourceIdentifier) == true else { throw CocoaError(.fileWriteUnknown) }
+            try SkinFile.validateImport(data, at: destination)
         }
+
+        let temp = Self.folder.appendingPathComponent(".import-\(UUID())")
+        let backup = Self.folder.appendingPathComponent(".backup-\(UUID())")
+        defer { try? fm.removeItem(at: temp) }
+        try data.write(to: temp, options: .withoutOverwriting)
+        if replacing {
+            do { try fm.copyItem(at: destination, to: backup) }
+            catch { try? fm.removeItem(at: backup); throw error }
+        }
+        var installed = false
         do {
-            if FileManager.default.fileExists(atPath: destination.path), source.standardizedFileURL != destination.standardizedFileURL {
-                try FileManager.default.removeItem(at: destination)
-            }
-            if source.standardizedFileURL != destination.standardizedFileURL {
-                try FileManager.default.copyItem(at: source, to: destination)
-            }
+            if replacing { _ = try fm.replaceItemAt(destination, withItemAt: temp) }
+            else { try fm.moveItem(at: temp, to: destination) }
+            installed = true
             reload(force: true)
-            return source.deletingPathExtension().lastPathComponent
+            #if DEBUG
+            if failCheck { failCheck = false; throw CocoaError(.fileReadCorruptFile) }
+            #endif
+            let item = items.first { $0.id == id }
+            guard item?.skin != nil else {
+                throw SkinFile.Failure(url: destination, message: item?.error ?? L("The file cannot be read."))
+            }
         } catch {
-            notice = error.localizedDescription
-            return nil
+            defer { reload(force: true) }
+            if replacing {
+                do { try restoreBackup(backup, to: destination) }
+                catch { return .failed(L("Your previous skin is kept here: %@", backup.path)) }
+            } else if installed {
+                let reason = (error as? SkinFile.Failure)?.message ?? error.localizedDescription
+                do { try fm.removeItem(at: destination) }
+                catch let cleanup {
+                    // Get the failed import out of the list and retry cleanup in defer.
+                    do { try fm.moveItem(at: destination, to: temp) }
+                    catch {
+                        let left = L("Could not remove the rejected skin: %@", destination.path)
+                        return .failed([left, reason, cleanup.localizedDescription].joined(separator: "\n"))
+                    }
+                }
+            }
+            throw error
         }
+        // A cleanup error cannot invalidate an installation that passed reload.
+        if replacing { try? fm.removeItem(at: backup) }
+        return replacing ? .replaced(id) : .added(id)
+    }
+
+    #if DEBUG
+    private var failCheck = ["1", "true", "YES"].contains(OpenJournal.setting("FailSkinCheck", "FAIL_SKIN_CHECK"))
+    private var failRestore = OpenJournal.setting("FailSkinRestore", "FAIL_SKIN_RESTORE")
+    #endif
+
+    /// A failed replace may consume its source. Only give it a copy, and keep the original
+    /// backup until the bytes at the destination have been checked.
+    private func restoreBackup(_ backup: URL, to destination: URL) throws {
+        let fm = FileManager.default
+        let copy = Self.folder.appendingPathComponent(".restore-\(UUID())")
+        defer { try? fm.removeItem(at: copy) }
+        try fm.copyItem(at: backup, to: copy)
+        #if DEBUG
+        let failure = failRestore
+        failRestore = nil
+        if let failure, !["check", "0", "false", "NO"].contains(failure) { throw CocoaError(.fileWriteUnknown) }
+        #endif
+        if fm.fileExists(atPath: destination.path) { _ = try fm.replaceItemAt(destination, withItemAt: copy) }
+        else { try fm.moveItem(at: copy, to: destination) }
+        #if DEBUG
+        if failure == "check" { throw CocoaError(.fileReadCorruptFile) }
+        #endif
+        guard fm.contentsEqual(atPath: destination.path, andPath: backup.path) else { throw CocoaError(.fileReadCorruptFile) }
+        try fm.removeItem(at: backup)
     }
 
     /// Takes a skin of the folder away, after confirmation. True when it was moved to the Trash.

@@ -16,68 +16,50 @@ struct OpenedBatch: Sendable {
     /// The name of the first CUE sheet that could not be read or named no playable file.
     var unreadableCue: String?
 
-    /// One entry of the lot, in the order the Finder gave it.
-    private enum Input {
-        case file(URL)
-        case tracks([Track])
+    var walkTruncated = false
+    var tracksTruncated = false
+    var playlistTruncated: String?
+    var emptyFolder: String?
+    var leftOut: [URL] = []
+    var includesImports = false
+
+    static func withFolderContents(_ urls: [URL]) -> FolderWalk {
+        FolderWalk(urls)
     }
 
-    /// The files a choice names, a folder standing for the music inside it: every track and CUE
-    /// sheet under it (hidden files and packages left out), in the order of their paths; the
-    /// playlists of a folder are left out, as they would add their files a second time. A file
-    /// chosen by itself is kept as it is. What a sheet cuts is sorted out by `expand`.
-    static func withFolderContents(_ urls: [URL]) -> [URL] {
-        var result: [URL] = []
-        for url in urls {
-            guard (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else {
-                result.append(url)
-                continue
-            }
-            guard let walk = FileManager.default.enumerator(
-                at: url, includingPropertiesForKeys: [.isRegularFileKey],
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
-            var found: [URL] = []
-            for case let file as URL in walk {
-                guard (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
-                switch OpenedFiles.sort(file) {
-                case .track, .cue: found.append(file)
-                case .playlist, .unplayed, .other: continue
-                }
-            }
-            found.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-            // The files a sheet cuts are left out by `expand`, which reads each sheet once.
-            result += found
-        }
-        return result
-    }
-
-    /// Develops one lot: folders are left out, playlists are replaced by the files they name,
-    /// and a CUE sheet by the tracks it describes.
     static func expand(_ urls: [URL]) async -> OpenedBatch {
+        await expand(withFolderContents(urls))
+    }
+
+    static func expand(_ walk: FolderWalk) async -> OpenedBatch {
         var batch = OpenedBatch()
-        var inputs: [Input] = []
+        batch.walkTruncated = walk.walkTruncated
+        batch.emptyFolder = walk.emptyFolder
+        var inputs: [OpenedLot.Input] = []
         var files: [URL] = []
         func addFile(_ url: URL) {
             files.append(url)
             inputs.append(.file(url))
         }
-        for url in urls {
-            // A folder holds nothing to play; an error while looking is not a reason to leave the file out.
-            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true { continue }
+        for url in walk.urls {
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                batch.leftOut.append(url)
+                continue
+            }
             switch OpenedFiles.sort(url) {
             case .track:
                 addFile(url)
             case .unplayed:
                 if batch.unplayed == nil { batch.unplayed = url.pathExtension.lowercased() }
             case .other:
-                continue
+                batch.leftOut.append(url)
             case .cue:
-                // The sheet names files of its folder: they are read here, before the first one plays.
+                // A sheet found on a walk can name files outside the folder, just like a sheet opened directly.
                 let tracks = LibraryIndex.cueTracks(at: url, covers: nil).compactMap(\.asTrack)
                 if tracks.isEmpty {
                     if batch.unreadableCue == nil { batch.unreadableCue = url.lastPathComponent }
                 } else {
-                    inputs.append(.tracks(tracks))
+                    inputs.append(.sheet(tracks))
                 }
             case .playlist:
                 // The size is checked before anything is read: 2 MB of text is not a playlist to wait for.
@@ -87,6 +69,7 @@ struct OpenedBatch: Sendable {
                     continue
                 }
                 let listing = OpenedFiles.entries(ofPlaylist: OpenedFiles.text(ofPlaylist: data), at: url)
+                if listing.playlistTruncated, batch.playlistTruncated == nil { batch.playlistTruncated = url.lastPathComponent }
                 var kept = 0
                 for entry in listing.tracks {
                     var isDirectory: ObjCBool = false
@@ -113,43 +96,10 @@ struct OpenedBatch: Sendable {
             }
             if let track = made.first { byFile[file.standardizedFileURL.path] = track }
         }
-        // A CUE sheet stands for the files it cuts: such a file opened as well is left out, and so
-        // are the tracks a later sheet gives of a file already cut (two editions of a sheet, or two
-        // sheets that overlap). Files are compared by what they are on the disk, whatever the case
-        // or the path a sheet names them by.
-        var covered = Set<AnyHashable>()
-        var pieces: [Input] = []
-        for input in inputs {
-            guard case .tracks(let list) = input else {
-                pieces.append(input)
-                continue
-            }
-            let kept = list.filter { !covered.contains(Self.identity(of: $0.url)) }
-            covered.formUnion(kept.map { Self.identity(of: $0.url) })
-            if !kept.isEmpty { pieces.append(.tracks(kept)) }
-        }
-        var result: [Track] = []
-        var seen: Set<String> = []
-        for input in pieces {
-            switch input {
-            case .file(let url):
-                let path = url.standardizedFileURL.path
-                guard !covered.contains(Self.identity(of: url)) else { continue }
-                if seen.insert(path).inserted, let track = byFile[path] { result.append(track) }
-            case .tracks(let list): result += list
-            }
-        }
-        batch.tracks = result
+        let lot = OpenedLot(inputs, byFile: byFile)
+        batch.tracks = lot.tracks
+        batch.tracksTruncated = lot.tracksTruncated
         return batch
-    }
-
-    /// A file as the disk knows it: its resource identifier, the same whatever the case or the
-    /// path that names it; its standardised path when the disk gives none.
-    private static func identity(of url: URL) -> AnyHashable {
-        if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
-            return AnyHashable(id)
-        }
-        return AnyHashable(url.standardizedFileURL.path)
     }
 
     /// What the tags of one opened file say, read off the main thread.

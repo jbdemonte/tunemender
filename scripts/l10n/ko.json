@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "TuneMender를 열 때",
   "Not chosen yet: TuneMender will ask at its next launch.": "아직 선택하지 않았습니다. 다음 실행 시 다시 묻습니다.",
   "Answer the welcome window first.": "먼저 환영 윈도우에서 응답하세요.",
-  "Keep above other windows": "다른 윈도우 위에 유지"
+  "Keep above other windows": "다른 윈도우 위에 유지",
+  "Play with TuneMender": "TuneMender로 재생",
+  "Add to TuneMender's Queue": "TuneMender 대기열에 추가",
+  "Folder of music": "음악 폴더",
+  "TuneMender Visualization": "TuneMender 시각화",
+  "TuneMender Booth Skin": "TuneMender 부스 스킨",
+  "Left out: %@": "제외됨: %@",
+  "Nothing TuneMender can open was selected.": "선택한 항목 중 TuneMender에서 열 수 있는 항목이 없습니다.",
+  "Nothing to play in this folder: %@": "이 폴더에 재생할 음악이 없습니다: %@",
+  "Only the first %@ tracks were added.": "처음 %@곡만 추가했습니다.",
+  "Skin added: %@": "추가된 스킨: %@",
+  "Skin replaced: %@": "교체된 스킨: %@",
+  "This folder is too large: only part of it was read.": "폴더가 너무 커서 일부만 읽었습니다.",
+  "This playlist was only read in part: %@": "재생목록의 일부만 읽었습니다: %@",
+  "TuneMender cannot open these files.": "TuneMender에서 이 파일들을 열 수 없습니다.",
+  "TuneMender cannot open “%@”.": "TuneMender에서 ‘%@’을(를) 열 수 없습니다.",
+  "Your previous skin is kept here: %@": "이전 스킨이 여기에 저장되어 있습니다: %@",
+  "Could not remove the rejected skin: %@": "거부된 스킨을 삭제할 수 없습니다: %@"
  }
 }

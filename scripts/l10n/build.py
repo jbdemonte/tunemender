@@ -46,6 +46,10 @@ def check():
         if language not in CATEGORIES:
             problems.append(f'{language}: plural forms unknown, add the language to FORMS'); continue
         strings, forms = catalogue.get('strings', {}), catalogue.get('plurals', {})
+        for group in sources.SYSTEM.values():
+            for key in group:
+                if not strings.get(key, '').strip():
+                    problems.append(f'{language}: missing system title "{key}"')
         if language != 'en':
             for key in sorted(wanted - set(strings)):
                 problems.append(f'{language}: missing "{key}"')
@@ -85,6 +89,10 @@ def build(folder):
         with open(os.path.join(target, 'Localizable.strings'), 'w', encoding='utf-8') as out:
             for key in sorted(wanted):
                 out.write(f'{quoted(key)} = {quoted(strings.get(key, key))};\n')
+        for name, group in sources.SYSTEM.items():
+            with open(os.path.join(target, name), 'w', encoding='utf-8') as out:
+                for key in group:
+                    out.write(f'{quoted(key)} = {quoted(strings[key])};\n')
         rules = {}
         for key, forms in catalogue.get('plurals', {}).items():
             rules[key] = {'NSStringLocalizedFormatKey': '%#@count@',

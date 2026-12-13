@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "TuneMender açıldığında",
   "Not chosen yet: TuneMender will ask at its next launch.": "Henüz seçilmedi. TuneMender bir sonraki açılışta soracak.",
   "Answer the welcome window first.": "Önce karşılama penceresinde yanıt verin.",
-  "Keep above other windows": "Diğer pencerelerin üstünde tut"
+  "Keep above other windows": "Diğer pencerelerin üstünde tut",
+  "Play with TuneMender": "TuneMender ile çal",
+  "Add to TuneMender's Queue": "TuneMender sırasına ekle",
+  "Folder of music": "Müzik klasörü",
+  "TuneMender Visualization": "TuneMender görselleştirmesi",
+  "TuneMender Booth Skin": "TuneMender kabin teması",
+  "Left out: %@": "Atlanan: %@",
+  "Nothing TuneMender can open was selected.": "TuneMender’ın açabileceği bir şey seçilmedi.",
+  "Nothing to play in this folder: %@": "Bu klasörde çalınacak bir şey yok: %@",
+  "Only the first %@ tracks were added.": "Yalnızca ilk %@ parça eklendi.",
+  "Skin added: %@": "Tema eklendi: %@",
+  "Skin replaced: %@": "Tema değiştirildi: %@",
+  "This folder is too large: only part of it was read.": "Bu klasör çok büyük olduğu için yalnızca bir kısmı okundu.",
+  "This playlist was only read in part: %@": "Bu çalma listesinin yalnızca bir kısmı okundu: %@",
+  "TuneMender cannot open these files.": "TuneMender bu dosyaları açamıyor.",
+  "TuneMender cannot open “%@”.": "TuneMender “%@” dosyasını açamıyor.",
+  "Your previous skin is kept here: %@": "Önceki temanız burada saklanıyor: %@",
+  "Could not remove the rejected skin: %@": "Reddedilen tema kaldırılamadı: %@"
  }
 }

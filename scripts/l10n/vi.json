@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "Khi mở TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Chưa chọn. TuneMender sẽ hỏi vào lần mở sau.",
   "Answer the welcome window first.": "Trả lời trong cửa sổ chào mừng trước.",
-  "Keep above other windows": "Giữ phía trên các cửa sổ khác"
+  "Keep above other windows": "Giữ phía trên các cửa sổ khác",
+  "Play with TuneMender": "Phát bằng TuneMender",
+  "Add to TuneMender's Queue": "Thêm vào hàng đợi của TuneMender",
+  "Folder of music": "Thư mục nhạc",
+  "TuneMender Visualization": "Hình ảnh trực quan TuneMender",
+  "TuneMender Booth Skin": "Giao diện bàn trộn TuneMender",
+  "Left out: %@": "Đã bỏ qua: %@",
+  "Nothing TuneMender can open was selected.": "Không có mục nào đã chọn mà TuneMender có thể mở.",
+  "Nothing to play in this folder: %@": "Không có nhạc để phát trong thư mục này: %@",
+  "Only the first %@ tracks were added.": "Chỉ thêm %@ bản nhạc đầu tiên.",
+  "Skin added: %@": "Đã thêm giao diện: %@",
+  "Skin replaced: %@": "Đã thay giao diện: %@",
+  "This folder is too large: only part of it was read.": "Thư mục này quá lớn nên chỉ đọc được một phần.",
+  "This playlist was only read in part: %@": "Chỉ đọc được một phần danh sách phát này: %@",
+  "TuneMender cannot open these files.": "TuneMender không thể mở các tệp này.",
+  "TuneMender cannot open “%@”.": "TuneMender không thể mở “%@”.",
+  "Your previous skin is kept here: %@": "Giao diện trước được lưu tại đây: %@",
+  "Could not remove the rejected skin: %@": "Không thể xóa giao diện bị từ chối: %@"
  }
 }

@@ -13,6 +13,14 @@ The play, next and previous keys of the keyboard and the buttons of a headset co
 
 macOS cannot decode Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 or Matroska audio. ffmpeg decodes them as they play: nothing is copied to the disk, and the track starts at once. Without ffmpeg these tracks stay greyed in the queue. Every one of them belongs to the collection, as do WAV, AIFF, CAF, AAC and M4B, which macOS reads itself.
 
+## Music in the Finder
+
+Choose **Services › Play with TuneMender** to start the selection, or **Add to TuneMender's Queue** to keep the current track playing. Both services wait for your saved queue to return at launch. Adding to an empty queue leaves the first song ready to play. These services take music, not skins or visualizations.
+
+You can also drop a folder on the Dock icon. The Finder may offer **Open With** on folders. TuneMender follows the order of names in each folder, including subfolders, and reads audio files and CUE sheets. A sheet can point outside the folder. Hidden items, packages and symbolic links are skipped. One selection can scan up to 100,000 entries and collect 20,000 audio files or sheets. Each playlist is read up to 5,000 entries. After duplicates are removed, up to 5,000 tracks join the queue. A notice tells you if anything was cut short.
+
+Opening a `.tmviz` asks you to confirm the visualization. Opening a `.tmskin` checks the booth skin and asks before replacing an existing file. TuneMender has priority for both types. Your own choice of app in the Finder takes precedence.
+
 ## The collection
 
 The collection is browsed six ways, with the same gestures: **Albums**, **Artists**, **Genres**, **Years**, **Folders** and **Composers**. Click a family, a decade, a folder or a composer to see its albums, then an album to see its tracks; the back arrow returns one level.

@@ -274,6 +274,7 @@ struct Toast: Identifiable, Equatable {
     let title: String
     var message = ""
     var kind: ReportSheet.Kind = .success
+    var keepsSolo = false
     /// A button that answers the notice, when it asks something.
     var actionTitle = ""
     var action: (() -> Void)?
@@ -538,17 +539,18 @@ final class AppModel: ObservableObject {
     /// Shows a notice for `toastSeconds`; several stack. A notice may carry one button, which
     /// closes it and runs its action.
     func toast(_ title: String, _ message: String = "", kind: ReportSheet.Kind = .success, lasting factor: Double = 1,
-               actionTitle: String = "", action: (() -> Void)? = nil) {
+               keepsSolo: Bool = false, actionTitle: String = "", action: (() -> Void)? = nil) {
         // The same thing said twice in a row shows once.
-        if let last = toasts.last, last.title == title, last.message == message { return }
-        let toast = Toast(title: title, message: message, kind: kind,
+        if let last = toasts.last, last.title == title, last.message == message, last.keepsSolo == keepsSolo { return }
+        let toast = Toast(title: title, message: message, kind: kind, keepsSolo: keepsSolo,
                           actionTitle: actionTitle, action: action)
         toasts.append(toast)
         if toasts.count > 6 { toasts.removeFirst(toasts.count - 6) }
         // Alone, the mini player is the only place the notices are read: a warning brings the
         // window back so that it cannot be missed. With the reader put away, it brings the window
         // back too, the player attached.
-        if kind == .warning {
+        player.visual.flyingPlayer?.syncNotice()
+        if kind == .warning && !keepsSolo {
             if player.visual.solo { leaveSolo() }
             else if keepsRunningWithoutWindow { showMainWindow() }
         }
@@ -559,7 +561,33 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func dismiss(_ toast: Toast) { toasts.removeAll { $0.id == toast.id } }
+    func dismiss(_ toast: Toast) {
+        toasts.removeAll { $0.id == toast.id }
+        player.visual.flyingPlayer?.syncNotice()
+    }
+
+    func revealForOpen(needsSheet: Bool = false) {
+        if keepsRunningWithoutWindow || (needsSheet && player.visual.solo) {
+            showMainWindow()
+        } else if !player.visual.solo, let main = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }),
+                  main.isMiniaturized {
+            main.deminiaturize(nil)
+        }
+    }
+
+    func openNotice(_ text: String, kind: ReportSheet.Kind = .warning) {
+        if kind == .warning { revealForOpen() }
+        guard !keepsRunningWithoutWindow else { return }
+        OpenJournal.log("notice solo=\(player.visual.solo) \(text)")
+        toast(text, kind: kind, keepsSolo: true)
+    }
+
+    func openSkin(_ url: URL) {
+        revealForOpen()
+        let result = BoothSkins.shared.importFile(url)
+        if let message = result.message { openNotice(message, kind: result.kind) }
+    }
+
     @AppStorage("musicBrainzContact") var contact = ""
     /// Albums sent to the card that lack titles, a year or a cover are completed from MusicBrainz.
     @AppStorage("completeOnline") var completeOnline = true
@@ -882,6 +910,7 @@ final class AppModel: ObservableObject {
     /// What used to run in `init` runs here, in the same order; the decision comes first.
     func start(_ mode: LaunchMode) {
         guard launch == .undecided else { return }
+        OpenJournal.log("decision \(mode)")
         launchTrace("start \(mode)")
         let solo = mode != .main
         player.visual.soloByChoice = mode == .miniPlayer
@@ -915,20 +944,47 @@ final class AppModel: ObservableObject {
         resumeLastSession(unless: mode == .files)
     }
 
-    /// Finds the queue of the last launch again, unless this launch is the player alone (a file
-    /// from the Finder is about to play) or something has already filled the queue. The file is
-    /// read off the main thread: a sleeping network share must not hold the launch.
-    private func resumeLastSession(unless solo: Bool) {
-        guard !solo, SessionKeeper.enabled, player.queue.isEmpty else { return }
+    enum SessionRestore { case pending, restoring, settled }
+    #if DEBUG
+    var restoreChanged: ((String) -> Void)?
+    #endif
+    private var waitingForSession: [CheckedContinuation<Void, Never>] = []
+    private(set) var sessionRestore = SessionRestore.pending {
+        didSet {
+            OpenJournal.log("sessionRestore \(sessionRestore)")
+            if sessionRestore == .settled {
+                for waiter in waitingForSession { waiter.resume() }
+                waitingForSession.removeAll()
+            }
+            #if DEBUG
+            restoreChanged?(String(describing: sessionRestore))
+            #endif
+        }
+    }
+
+    func waitForSession() async {
+        if sessionRestore == .settled { return }
+        await withCheckedContinuation { waitingForSession.append($0) }
+    }
+
+    /// The session goes first even on a mini player launch. Only the deciding file lot bypasses it.
+    private func resumeLastSession(unless files: Bool) {
+        guard !files, SessionKeeper.enabled, player.queue.isEmpty else { sessionRestore = .settled; return }
+        sessionRestore = .restoring
         let file = SessionKeeper.file
-        Task { [weak self] in
+        Task {
+            defer { sessionRestore = .settled }
             let session = await Task.detached(priority: .userInitiated) { () -> Session? in
                 Session.load(from: file)?.keeping { FileManager.default.fileExists(atPath: $0.path) }
             }.value
-            // Something may have started meanwhile, from the Finder or from a page; and the
-            // setting may have been turned off while the file was being read.
-            guard let self, let session, self.player.queue.isEmpty, SessionKeeper.enabled else { return }
-            self.player.resume(session)
+            guard let session, !session.tracks.isEmpty else { return }
+            #if DEBUG
+            if let delay = Double(OpenJournal.setting("ResumeDelay", "RESUME_DELAY") ?? ""), delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+            }
+            #endif
+            guard player.queue.isEmpty, SessionKeeper.enabled else { return }
+            player.resume(session)
         }
     }
 
@@ -1299,10 +1355,21 @@ final class AppModel: ObservableObject {
     /// A lot of files handed over by the Finder: those that can be played join the end of the queue and
     /// the first of them starts. Their tags are read behind the window, one file at a time.
     /// `startsPlaying` false: the files only join the end of the queue (the Classic playlist's Add).
-    func receive(_ batch: OpenedBatch, startsPlaying: Bool = true) {
+    func receive(_ batch: OpenedBatch, startsPlaying: Bool = true, fromFinder: Bool = false) {
+        // Classic keeps its existing warnings. The folder and limit notices stay on the reader.
+        func warn(_ text: String) {
+            if fromFinder { openNotice(text) }
+            else { message = text }
+        }
+
+        func notice(_ text: String) {
+            if fromFinder { openNotice(text) }
+            else { toast(text, kind: .warning, keepsSolo: true) }
+        }
+
         // A job that rewrites files blocks everything, the queue included.
         guard !(isBusy && progress?.keepsPlaying != true) else {
-            message = L("A job is running: open the files again once it is done.")
+            warn(L("A job is running: open the files again once it is done."))
             return
         }
         let tracks = batch.tracks
@@ -1318,13 +1385,28 @@ final class AppModel: ObservableObject {
         }
         // One message only: what kept the files from playing, else what was left out.
         if tracks.isEmpty, let ext = batch.unplayed {
-            message = L("TuneMender does not play this format yet: %@", ext.uppercased())
+            warn(L("TuneMender does not play this format yet: %@", ext.uppercased()))
         } else if tracks.isEmpty, let name = batch.unreadablePlaylist {
-            message = L("This playlist could not be read: %@", name)
+            warn(L("This playlist could not be read: %@", name))
         } else if tracks.isEmpty, let name = batch.unreadableCue {
-            message = L("This CUE sheet could not be read: %@", name)
+            warn(L("This CUE sheet could not be read: %@", name))
         } else if batch.missing > 0 {
-            message = L("Not found and left out: %@", counted(batch.missing, "track", "tracks"))
+            warn(L("Not found and left out: %@", counted(batch.missing, "track", "tracks")))
+        } else if batch.tracksTruncated {
+            notice(L("Only the first %@ tracks were added.", 5_000.formatted()))
+        } else if batch.walkTruncated {
+            notice(L("This folder is too large: only part of it was read."))
+        } else if let name = batch.playlistTruncated {
+            notice(L("This playlist was only read in part: %@", name))
+        } else if let name = batch.emptyFolder {
+            notice(L("Nothing to play in this folder: %@", name))
+        } else if let first = batch.leftOut.first {
+            if !tracks.isEmpty || batch.includesImports {
+                notice(L("Left out: %@", counted(batch.leftOut.count, "file", "files")))
+            } else {
+                notice(batch.leftOut.count == 1 ? L("TuneMender cannot open “%@”.", first.lastPathComponent)
+                                                 : L("TuneMender cannot open these files."))
+            }
         }
     }
 

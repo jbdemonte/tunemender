@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "Når TuneMender åbner",
   "Not chosen yet: TuneMender will ask at its next launch.": "Intet valg endnu. TuneMender spørger ved næste start.",
   "Answer the welcome window first.": "Svar først i velkomstvinduet.",
-  "Keep above other windows": "Hold over andre vinduer"
+  "Keep above other windows": "Hold over andre vinduer",
+  "Play with TuneMender": "Afspil med TuneMender",
+  "Add to TuneMender's Queue": "Føj til køen i TuneMender",
+  "Folder of music": "Musikmappe",
+  "TuneMender Visualization": "TuneMender-visualisering",
+  "TuneMender Booth Skin": "Tema til TuneMenders mixerpult",
+  "Left out: %@": "Sprunget over: %@",
+  "Nothing TuneMender can open was selected.": "Det valgte indeholder intet, som TuneMender kan åbne.",
+  "Nothing to play in this folder: %@": "Ingen musik i denne mappe: %@",
+  "Only the first %@ tracks were added.": "Kun de første %@ numre blev tilføjet.",
+  "Skin added: %@": "Tema tilføjet: %@",
+  "Skin replaced: %@": "Tema erstattet: %@",
+  "This folder is too large: only part of it was read.": "Mappen er for stor og blev kun delvist læst.",
+  "This playlist was only read in part: %@": "Denne spilleliste blev kun delvist læst: %@",
+  "TuneMender cannot open these files.": "TuneMender kan ikke åbne disse filer.",
+  "TuneMender cannot open “%@”.": "TuneMender kan ikke åbne »%@«.",
+  "Your previous skin is kept here: %@": "Dit tidligere tema er gemt her: %@",
+  "Could not remove the rejected skin: %@": "Det afviste tema kunne ikke fjernes: %@"
  }
 }

@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "A TuneMender megnyitásakor",
   "Not chosen yet: TuneMender will ask at its next launch.": "Még nincs kiválasztva. A TuneMender a következő indításkor rákérdez.",
   "Answer the welcome window first.": "Előbb válaszoljon az üdvözlőablakban.",
-  "Keep above other windows": "A többi ablak fölött"
+  "Keep above other windows": "A többi ablak fölött",
+  "Play with TuneMender": "Lejátszás a TuneMenderrel",
+  "Add to TuneMender's Queue": "Hozzáadás a TuneMender lejátszási sorához",
+  "Folder of music": "Zenemappa",
+  "TuneMender Visualization": "TuneMender-vizualizáció",
+  "TuneMender Booth Skin": "TuneMender-keverőtéma",
+  "Left out: %@": "Kihagyva: %@",
+  "Nothing TuneMender can open was selected.": "A kijelölésben nincs olyan elem, amelyet a TuneMender meg tud nyitni.",
+  "Nothing to play in this folder: %@": "Ebben a mappában nincs lejátszható zene: %@",
+  "Only the first %@ tracks were added.": "Csak az első %@ szám került a sorba.",
+  "Skin added: %@": "Téma hozzáadva: %@",
+  "Skin replaced: %@": "Téma lecserélve: %@",
+  "This folder is too large: only part of it was read.": "A mappa túl nagy, csak egy részét sikerült beolvasni.",
+  "This playlist was only read in part: %@": "A lejátszási lista csak részben lett beolvasva: %@",
+  "TuneMender cannot open these files.": "A TuneMender nem tudja megnyitni ezeket a fájlokat.",
+  "TuneMender cannot open “%@”.": "A TuneMender nem tudja megnyitni ezt: „%@”.",
+  "Your previous skin is kept here: %@": "A korábbi téma itt található: %@",
+  "Could not remove the rejected skin: %@": "Az elutasított téma nem távolítható el: %@"
  }
 }

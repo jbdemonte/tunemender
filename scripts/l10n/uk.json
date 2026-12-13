@@ -1977,6 +1977,23 @@
   "When TuneMender opens": "Під час запуску TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Ще не вибрано. TuneMender запитає під час наступного запуску.",
   "Answer the welcome window first.": "Спочатку дайте відповідь у вікні привітання.",
-  "Keep above other windows": "Поверх інших вікон"
+  "Keep above other windows": "Поверх інших вікон",
+  "Play with TuneMender": "Відтворити в TuneMender",
+  "Add to TuneMender's Queue": "Додати до черги TuneMender",
+  "Folder of music": "Папка з музикою",
+  "TuneMender Visualization": "Візуалізація TuneMender",
+  "TuneMender Booth Skin": "Оформлення пульта TuneMender",
+  "Left out: %@": "Пропущено: %@",
+  "Nothing TuneMender can open was selected.": "Не вибрано нічого, що можна відкрити в TuneMender.",
+  "Nothing to play in this folder: %@": "У цій папці немає музики: %@",
+  "Only the first %@ tracks were added.": "Додано лише перші %@ треків.",
+  "Skin added: %@": "Оформлення додано: %@",
+  "Skin replaced: %@": "Оформлення замінено: %@",
+  "This folder is too large: only part of it was read.": "Папка завелика, прочитано лише її частину.",
+  "This playlist was only read in part: %@": "Список відтворення прочитано лише частково: %@",
+  "TuneMender cannot open these files.": "TuneMender не може відкрити ці файли.",
+  "TuneMender cannot open “%@”.": "TuneMender не може відкрити «%@».",
+  "Your previous skin is kept here: %@": "Попереднє оформлення збережено тут: %@",
+  "Could not remove the rejected skin: %@": "Не вдалося видалити відхилене оформлення: %@"
  }
 }

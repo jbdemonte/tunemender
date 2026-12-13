@@ -12,12 +12,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The settings window closed along with the main window to quit: shown again if quitting is called off.
     private weak var settingsClosedToQuit: NSWindow?
     /// The lots of files the Finder hands over, kept in order: one is developed at a time.
-    private var pending: [[URL]] = []
+    private var pending: [OpenRequest] = []
+    private var services: MusicServices?
     private var expanding = false
     /// Before the launch is decided the lots wait here: the first one tells whether TuneMender opens alone.
     private var launching = true
     private var welcome: WelcomeWindow?
 
+
+    @MainActor
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        let provider = MusicServices { [weak self] in self?.enqueue($0) }
+        services = provider
+        NSApp.servicesProvider = provider
+        NSUpdateDynamicServices()
+        OpenJournal.log("provider installed")
+        #if DEBUG
+        provider.inject(at: "afterProvider")
+        #endif
+    }
 
     /// A click outside the text being typed ends the typing: a search field kept the keyboard
     /// after a click on an album, and the keys of the player went to it.
@@ -47,12 +60,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func beginLaunch() {
+        OpenJournal.log("beginLaunch")
         #if DEBUG
         if let list = ProcessInfo.processInfo.environment["TUNEMENDER_OPEN_FILES"], !list.isEmpty {
-            enqueue(list.split(separator: ":").map { URL(fileURLWithPath: String($0)) })
+            enqueue(OpenRequest(list.split(separator: ":").map { URL(fileURLWithPath: String($0)) }))
         }
         #endif
         let model = AppModel.shared
+        #if DEBUG
+        model.restoreChanged = { [weak self] in self?.services?.inject(at: $0) }
+        #endif
         if decideFromFiles() { return }
         if let choice = model.launchWindow {
             finishLaunch(choice)
@@ -68,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.finishLaunch(answer ?? .main)
         }
         welcome = question
+        OpenJournal.log("welcome")
         question.present()
     }
 
@@ -86,25 +104,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         expandNext()
     }
 
-    private static func ownFile(_ url: URL) -> Bool {
-        guard ["wsz", "tmskin", "tmviz"].contains(url.pathExtension.lowercased()) else { return false }
-        return (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true
-    }
-
     @MainActor
     private func decideFromFiles() -> Bool {
-        guard let index = pending.firstIndex(where: { $0.contains { !Self.ownFile($0) } }) else { return false }
+        guard let index = pending.firstIndex(where: \.decidesLaunch) else { return false }
         launching = false
         dismissWelcome()
         expanding = true
-        let music = pending[index].filter { !Self.ownFile($0) }
-        pending[index].removeAll { !Self.ownFile($0) }
-        let model = AppModel.shared
+        let music = pending[index].music
         Task { @MainActor in
             let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(music) }.value
-            model.start(batch.tracks.isEmpty ? .main : .files)
-            model.receive(batch)
-            NSApp.activate(ignoringOtherApps: true)
+            // No request can leave pending while expanding. Keep the deciding lot in its own place.
+            pending[index].prepared = batch
+            AppModel.shared.start(batch.tracks.isEmpty ? .main : .files)
             expanding = false
             expandNext()
         }
@@ -112,13 +123,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        MainActor.assumeIsolated { enqueue(urls) }
+        MainActor.assumeIsolated { enqueue(OpenRequest(urls)) }
     }
 
     @MainActor
-    private func enqueue(_ urls: [URL]) {
-        launchTrace("pending \(urls.map(\.lastPathComponent))")
-        pending.append(urls)
+    private func enqueue(_ request: OpenRequest) {
+        launchTrace("pending \(request.urls.map(\.lastPathComponent))")
+        OpenJournal.log("request \(request.origin) \(request.intent) \(request.urls.map(\.path)) bundle=\(Bundle.main.bundlePath) id=\(Bundle.main.bundleIdentifier ?? "-")")
+        pending.append(request)
         if welcome != nil { _ = decideFromFiles() }
         else if !launching { expandNext() }
     }
@@ -130,16 +142,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = AppModel.shared
         Task { @MainActor in
             while !pending.isEmpty {
-                let urls = pending.removeFirst()
-                let music = urls.filter { !Self.ownFile($0) }
-                if !music.isEmpty {
-                    let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(music) }.value
-                    model.receive(batch)
-                    NSApp.activate(ignoringOtherApps: true)
+                let request = pending.removeFirst()
+                let source = "\(request.origin) \(request.intent)"
+                if request.urls.isEmpty {
+                    model.openNotice(L("Nothing TuneMender can open was selected."))
+                    continue
                 }
-                let skins = urls.filter { Self.ownFile($0) && $0.pathExtension.lowercased() == "wsz" }
-                for skin in skins { launchTrace("wsz \(skin.lastPathComponent)") }
-                if !skins.isEmpty { model.player.visual.importClassicSkins(skins, mode: .offer) }
+                if !request.music.isEmpty {
+                    var batch: OpenedBatch
+                    if let prepared = request.prepared {
+                        batch = prepared
+                    } else {
+                        let music = request.music
+                        batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(music) }.value
+                        await model.waitForSession()
+                    }
+                    batch.includesImports = request.music.count != request.urls.count
+                    OpenJournal.log("receive \(source) \(request.music.map(\.path))")
+                    model.receive(batch, startsPlaying: request.intent == .play, fromFinder: true)
+                    OpenJournal.state(model.player)
+                    if request.origin == .openDocuments { NSApp.activate(ignoringOtherApps: true) }
+                }
+                if !request.classic.isEmpty {
+                    OpenJournal.log("wsz \(source) \(request.classic.map(\.path))")
+                    for skin in request.classic { launchTrace("wsz \(skin.lastPathComponent)") }
+                    model.player.visual.importClassicSkins(request.classic, mode: .offer)
+                }
+                if !request.scenes.isEmpty {
+                    OpenJournal.log("tmviz \(source) \(request.scenes.map(\.path))")
+                    _ = model.player.visual.offer(request.scenes)
+                }
+                for skin in request.skins {
+                    OpenJournal.log("tmskin \(source) \(skin.path)")
+                    model.openSkin(skin)
+                }
             }
             expanding = false
         }
@@ -367,7 +403,6 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .undoRedo) {
                 UndoCommands(undo: model.undo)
             }
-            CommandGroup(replacing: .systemServices) {}
             CommandGroup(replacing: .help) {}
             CommandGroup(after: .windowArrangement) {
                 FlyingPlayerCommands(model: model, visual: model.player.visual, booth: model.booth)
@@ -1304,7 +1339,7 @@ struct ContentView: View {
     private func takeSkins(_ urls: [URL]) -> Bool {
         let mine = urls.filter { $0.pathExtension.lowercased() == SkinFile.fileExtension }
         guard !mine.isEmpty else { return false }
-        for url in mine { BoothSkins.shared.importFile(url) }
+        for url in mine { model.openSkin(url) }
         return true
     }
 
@@ -1538,7 +1573,7 @@ struct SheetsModifier: ViewModifier {
             .overlay(alignment: .bottomTrailing) { ToastStack() }
             // A job that writes or deletes covers the whole window, player included.
             .overlay { BusyLayer(shown: model.progress?.keepsPlaying == false) }
-            .sheet(item: sheet) { item in
+            .sheet(item: sheet, onDismiss: { visual.offerDismissed() }) { item in
                 Group {
                     switch item {
                     case .confirmation(let confirmation): ConfirmationView(confirmation: confirmation)
@@ -1557,7 +1592,7 @@ struct SheetsModifier: ViewModifier {
                     case .places(let id): CollectionPlacesView(libraryID: id)
                     case .tagSearch(let album): TagSearchView(album: album)
                     case .compress: CompressView()
-                    case .scenes: SceneImportView()
+                    case .scenes(let id): SceneImportView().onAppear { visual.offerPresented(id) }
                     case .profileQuestion(let question):
                         ProfileQuestionView(question: question) { model.profileQuestion = nil }
                     }

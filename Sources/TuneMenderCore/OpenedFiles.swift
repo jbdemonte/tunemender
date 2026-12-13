@@ -12,6 +12,7 @@ public enum OpenedFiles {
         public var unplayed: [String]
         /// Entries with a link other than `file` (`http` streams), left out.
         public var ignored: Int = 0
+        public var playlistTruncated = false
 
         public init(tracks: [URL] = [], unplayed: [String] = [], ignored: Int = 0) {
             self.tracks = tracks
@@ -85,7 +86,7 @@ public enum OpenedFiles {
         }
         if pls { lines.sort { ($0.number, $0.order) < ($1.number, $1.order) } }
         for line in lines {
-            guard listing.tracks.count < playlistLimit else { break }
+            if listing.playlistTruncated { break }
             append(line.value, to: &listing, at: url)
         }
         return listing
@@ -160,7 +161,7 @@ public enum OpenedFiles {
         _ = parser.parse()
         var listing = Listing()
         for value in delegate.values {
-            guard listing.tracks.count < playlistLimit else { break }
+            if listing.playlistTruncated { break }
             append(value, to: &listing, at: url)
         }
         return listing
@@ -177,7 +178,9 @@ public enum OpenedFiles {
         }
         guard let entry = resolve(text, at: playlist) else { return }
         switch sort(entry) {
-        case .track: listing.tracks.append(entry)
+        case .track:
+            if listing.tracks.count < playlistLimit { listing.tracks.append(entry) }
+            else { listing.playlistTruncated = true }
         case .unplayed: listing.unplayed.append(entry.pathExtension.lowercased())
         case .playlist, .cue, .other: break
         }

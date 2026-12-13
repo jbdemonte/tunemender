@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "Kun TuneMender avataan",
   "Not chosen yet: TuneMender will ask at its next launch.": "Ei vielä valittu. TuneMender kysyy seuraavalla käynnistyskerralla.",
   "Answer the welcome window first.": "Vastaa ensin tervetuloikkunassa.",
-  "Keep above other windows": "Pidä muiden ikkunoiden päällä"
+  "Keep above other windows": "Pidä muiden ikkunoiden päällä",
+  "Play with TuneMender": "Toista TuneMenderillä",
+  "Add to TuneMender's Queue": "Lisää TuneMenderin jonoon",
+  "Folder of music": "Musiikkikansio",
+  "TuneMender Visualization": "TuneMender-visualisointi",
+  "TuneMender Booth Skin": "TuneMenderin mikserin ulkoasu",
+  "Left out: %@": "Ohitettu: %@",
+  "Nothing TuneMender can open was selected.": "Valinnassa ei ole mitään, mitä TuneMender voi avata.",
+  "Nothing to play in this folder: %@": "Tässä kansiossa ei ole soitettavaa: %@",
+  "Only the first %@ tracks were added.": "Vain ensimmäiset %@ kappaletta lisättiin.",
+  "Skin added: %@": "Ulkoasu lisätty: %@",
+  "Skin replaced: %@": "Ulkoasu korvattu: %@",
+  "This folder is too large: only part of it was read.": "Kansio on liian suuri, joten se luettiin vain osittain.",
+  "This playlist was only read in part: %@": "Soittolista luettiin vain osittain: %@",
+  "TuneMender cannot open these files.": "TuneMender ei voi avata näitä tiedostoja.",
+  "TuneMender cannot open “%@”.": "TuneMender ei voi avata tiedostoa ”%@”.",
+  "Your previous skin is kept here: %@": "Edellinen ulkoasu on tallessa täällä: %@",
+  "Could not remove the rejected skin: %@": "Hylättyä ulkoasua ei voitu poistaa: %@"
  }
 }

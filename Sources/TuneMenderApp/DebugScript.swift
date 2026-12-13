@@ -402,7 +402,7 @@ enum DebugScript {
                 let model = player.visual.flyingPlayer?.model
                 let folder = URL(fileURLWithPath: value)
                 let files = await Task.detached { OpenedBatch.withFolderContents([folder]) }.value
-                print("DO classic.addfolder \(files.map(\.lastPathComponent).joined(separator: " | "))")
+                print("DO classic.addfolder \(files.urls.map(\.lastPathComponent).joined(separator: " | "))")
                 if let model { model.receive(await OpenedBatch.expand(files), startsPlaying: false) }
             case "classic.settings":
                 // "classic.settings:1": the settings window on the page of the Classic skins;

@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "開啟 TuneMender 時",
   "Not chosen yet: TuneMender will ask at its next launch.": "尚未選擇。下次啟動時會再詢問。",
   "Answer the welcome window first.": "請先在歡迎視窗中選擇。",
-  "Keep above other windows": "保持在其他視窗上方"
+  "Keep above other windows": "保持在其他視窗上方",
+  "Play with TuneMender": "使用 TuneMender 播放",
+  "Add to TuneMender's Queue": "加入 TuneMender 佇列",
+  "Folder of music": "音樂檔案夾",
+  "TuneMender Visualization": "TuneMender 視覺效果",
+  "TuneMender Booth Skin": "TuneMender 混音台外觀",
+  "Left out: %@": "已略過：%@",
+  "Nothing TuneMender can open was selected.": "所選項目中沒有 TuneMender 可以打開的內容。",
+  "Nothing to play in this folder: %@": "此檔案夾中沒有可播放的音樂：%@",
+  "Only the first %@ tracks were added.": "只加入了前 %@ 首曲目。",
+  "Skin added: %@": "已加入外觀：%@",
+  "Skin replaced: %@": "已替換外觀：%@",
+  "This folder is too large: only part of it was read.": "此檔案夾過大，只讀取了部分內容。",
+  "This playlist was only read in part: %@": "只讀取了此播放列表的部分內容：%@",
+  "TuneMender cannot open these files.": "TuneMender 無法打開這些檔案。",
+  "TuneMender cannot open “%@”.": "TuneMender 無法打開「%@」。",
+  "Your previous skin is kept here: %@": "先前的外觀保存在這裡：%@",
+  "Could not remove the rejected skin: %@": "無法移除遭拒的外觀：%@"
  }
 }

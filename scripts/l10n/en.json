@@ -941,6 +941,23 @@
   "When TuneMender opens": "When TuneMender opens",
   "Not chosen yet: TuneMender will ask at its next launch.": "Not chosen yet: TuneMender will ask at its next launch.",
   "Answer the welcome window first.": "Answer the welcome window first.",
-  "Keep above other windows": "Keep above other windows"
+  "Keep above other windows": "Keep above other windows",
+  "Play with TuneMender": "Play with TuneMender",
+  "Add to TuneMender's Queue": "Add to TuneMender's Queue",
+  "Folder of music": "Folder of music",
+  "TuneMender Visualization": "TuneMender Visualization",
+  "TuneMender Booth Skin": "TuneMender Booth Skin",
+  "Left out: %@": "Left out: %@",
+  "Nothing TuneMender can open was selected.": "Nothing TuneMender can open was selected.",
+  "Nothing to play in this folder: %@": "Nothing to play in this folder: %@",
+  "Only the first %@ tracks were added.": "Only the first %@ tracks were added.",
+  "Skin added: %@": "Skin added: %@",
+  "Skin replaced: %@": "Skin replaced: %@",
+  "This folder is too large: only part of it was read.": "This folder is too large: only part of it was read.",
+  "This playlist was only read in part: %@": "This playlist was only read in part: %@",
+  "TuneMender cannot open these files.": "TuneMender cannot open these files.",
+  "TuneMender cannot open “%@”.": "TuneMender cannot open “%@”.",
+  "Your previous skin is kept here: %@": "Your previous skin is kept here: %@",
+  "Could not remove the rejected skin: %@": "Could not remove the rejected skin: %@"
  }
 }

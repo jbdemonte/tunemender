@@ -1946,6 +1946,23 @@
   "When TuneMender opens": "La deschiderea TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Încă nu ai ales. TuneMender va întreba la următoarea pornire.",
   "Answer the welcome window first.": "Răspunde mai întâi în fereastra de bun venit.",
-  "Keep above other windows": "Menține deasupra celorlalte ferestre"
+  "Keep above other windows": "Menține deasupra celorlalte ferestre",
+  "Play with TuneMender": "Redă cu TuneMender",
+  "Add to TuneMender's Queue": "Adaugă la coada TuneMender",
+  "Folder of music": "Dosar cu muzică",
+  "TuneMender Visualization": "Vizualizare TuneMender",
+  "TuneMender Booth Skin": "Temă pentru pupitrul TuneMender",
+  "Left out: %@": "Omise: %@",
+  "Nothing TuneMender can open was selected.": "Nu a fost selectat nimic ce poate deschide TuneMender.",
+  "Nothing to play in this folder: %@": "Nu există muzică în acest dosar: %@",
+  "Only the first %@ tracks were added.": "Au fost adăugate doar primele %@ de piese.",
+  "Skin added: %@": "Temă adăugată: %@",
+  "Skin replaced: %@": "Temă înlocuită: %@",
+  "This folder is too large: only part of it was read.": "Dosarul este prea mare și a fost citit doar parțial.",
+  "This playlist was only read in part: %@": "Această listă de redare a fost citită doar parțial: %@",
+  "TuneMender cannot open these files.": "TuneMender nu poate deschide aceste fișiere.",
+  "TuneMender cannot open “%@”.": "TuneMender nu poate deschide „%@”.",
+  "Your previous skin is kept here: %@": "Tema anterioară este păstrată aici: %@",
+  "Could not remove the rejected skin: %@": "Nu s-a putut elimina tema respinsă: %@"
  }
 }

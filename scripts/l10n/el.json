@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "Όταν ανοίγει το TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Δεν έχει γίνει επιλογή. Το TuneMender θα ρωτήσει στην επόμενη εκκίνηση.",
   "Answer the welcome window first.": "Απαντήστε πρώτα στο παράθυρο υποδοχής.",
-  "Keep above other windows": "Πάνω από τα άλλα παράθυρα"
+  "Keep above other windows": "Πάνω από τα άλλα παράθυρα",
+  "Play with TuneMender": "Αναπαραγωγή με το TuneMender",
+  "Add to TuneMender's Queue": "Προσθήκη στην ουρά του TuneMender",
+  "Folder of music": "Φάκελος μουσικής",
+  "TuneMender Visualization": "Οπτικοποίηση TuneMender",
+  "TuneMender Booth Skin": "Θέμα κονσόλας TuneMender",
+  "Left out: %@": "Παραλείφθηκαν: %@",
+  "Nothing TuneMender can open was selected.": "Δεν επιλέχθηκε κάτι που να μπορεί να ανοίξει το TuneMender.",
+  "Nothing to play in this folder: %@": "Δεν υπάρχει μουσική σε αυτόν τον φάκελο: %@",
+  "Only the first %@ tracks were added.": "Προστέθηκαν μόνο τα πρώτα %@ κομμάτια.",
+  "Skin added: %@": "Προστέθηκε θέμα: %@",
+  "Skin replaced: %@": "Αντικαταστάθηκε θέμα: %@",
+  "This folder is too large: only part of it was read.": "Ο φάκελος είναι πολύ μεγάλος και διαβάστηκε μόνο εν μέρει.",
+  "This playlist was only read in part: %@": "Η λίστα αναπαραγωγής διαβάστηκε μόνο εν μέρει: %@",
+  "TuneMender cannot open these files.": "Το TuneMender δεν μπορεί να ανοίξει αυτά τα αρχεία.",
+  "TuneMender cannot open “%@”.": "Το TuneMender δεν μπορεί να ανοίξει το «%@».",
+  "Your previous skin is kept here: %@": "Το προηγούμενο θέμα φυλάσσεται εδώ: %@",
+  "Could not remove the rejected skin: %@": "Δεν ήταν δυνατή η αφαίρεση του θέματος που απορρίφθηκε: %@"
  }
 }

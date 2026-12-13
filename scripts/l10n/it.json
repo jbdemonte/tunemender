@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "All’apertura di TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Nessuna scelta. TuneMender lo chiederà al prossimo avvio.",
   "Answer the welcome window first.": "Rispondi prima nella finestra di benvenuto.",
-  "Keep above other windows": "Tieni sopra le altre finestre"
+  "Keep above other windows": "Tieni sopra le altre finestre",
+  "Play with TuneMender": "Riproduci con TuneMender",
+  "Add to TuneMender's Queue": "Aggiungi alla coda di TuneMender",
+  "Folder of music": "Cartella di musica",
+  "TuneMender Visualization": "Visualizzazione di TuneMender",
+  "TuneMender Booth Skin": "Skin della console di TuneMender",
+  "Left out: %@": "Ignorati: %@",
+  "Nothing TuneMender can open was selected.": "La selezione non contiene elementi che TuneMender possa aprire.",
+  "Nothing to play in this folder: %@": "Nessun brano in questa cartella: %@",
+  "Only the first %@ tracks were added.": "Sono stati aggiunti solo i primi %@ brani.",
+  "Skin added: %@": "Skin aggiunta: %@",
+  "Skin replaced: %@": "Skin sostituita: %@",
+  "This folder is too large: only part of it was read.": "La cartella è troppo grande ed è stata letta solo in parte.",
+  "This playlist was only read in part: %@": "Playlist letta solo in parte: %@",
+  "TuneMender cannot open these files.": "TuneMender non può aprire questi file.",
+  "TuneMender cannot open “%@”.": "TuneMender non può aprire “%@”.",
+  "Your previous skin is kept here: %@": "La skin precedente è conservata qui: %@",
+  "Could not remove the rejected skin: %@": "Impossibile rimuovere la skin rifiutata: %@"
  }
 }

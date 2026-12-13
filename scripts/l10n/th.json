@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "เมื่อเปิด TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "ยังไม่ได้เลือก TuneMender จะถามเมื่อเปิดครั้งถัดไป",
   "Answer the welcome window first.": "โปรดตอบในหน้าต่างต้อนรับก่อน",
-  "Keep above other windows": "ให้อยู่เหนือหน้าต่างอื่น"
+  "Keep above other windows": "ให้อยู่เหนือหน้าต่างอื่น",
+  "Play with TuneMender": "เล่นด้วย TuneMender",
+  "Add to TuneMender's Queue": "เพิ่มในคิวของ TuneMender",
+  "Folder of music": "โฟลเดอร์เพลง",
+  "TuneMender Visualization": "ภาพประกอบเพลง TuneMender",
+  "TuneMender Booth Skin": "สกินบูธ TuneMender",
+  "Left out: %@": "ข้ามแล้ว: %@",
+  "Nothing TuneMender can open was selected.": "ไม่ได้เลือกรายการที่ TuneMender เปิดได้",
+  "Nothing to play in this folder: %@": "ไม่มีเพลงให้เล่นในโฟลเดอร์นี้: %@",
+  "Only the first %@ tracks were added.": "เพิ่มเฉพาะ %@ เพลงแรกแล้ว",
+  "Skin added: %@": "เพิ่มสกินแล้ว: %@",
+  "Skin replaced: %@": "แทนที่สกินแล้ว: %@",
+  "This folder is too large: only part of it was read.": "โฟลเดอร์นี้ใหญ่เกินไปจึงอ่านได้เพียงบางส่วน",
+  "This playlist was only read in part: %@": "อ่านเพลย์ลิสต์นี้เพียงบางส่วน: %@",
+  "TuneMender cannot open these files.": "TuneMender เปิดไฟล์เหล่านี้ไม่ได้",
+  "TuneMender cannot open “%@”.": "TuneMender เปิด “%@” ไม่ได้",
+  "Your previous skin is kept here: %@": "สกินก่อนหน้าของคุณถูกเก็บไว้ที่นี่: %@",
+  "Could not remove the rejected skin: %@": "ลบสกินที่ถูกปฏิเสธไม่ได้: %@"
  }
 }

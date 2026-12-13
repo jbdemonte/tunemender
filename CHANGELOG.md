@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Play music from the Finder.** Open a folder, play a selection or add it to the queue from Services. Open a `.tmviz` or `.tmskin` file to import a visualization or a booth skin.
+
 - **Choose how TuneMender opens.** On the first launch, including after updating, choose the main window or the mini player. Existing settings are kept. Change your choice in Settings › General and use the title bar’s context menu or the Classic options menu to keep it above other windows.
 
 - **Dock the mini player on every side.** Drag the queue or equaliser above, below, left or right of the player or of the other docked module. Your layout returns when there is room again, including after a change of screen or Classic skin.

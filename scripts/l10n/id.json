@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "Saat TuneMender dibuka",
   "Not chosen yet: TuneMender will ask at its next launch.": "Belum dipilih. TuneMender akan bertanya saat dibuka lagi.",
   "Answer the welcome window first.": "Jawab dulu di jendela sambutan.",
-  "Keep above other windows": "Tetap di atas jendela lain"
+  "Keep above other windows": "Tetap di atas jendela lain",
+  "Play with TuneMender": "Putar dengan TuneMender",
+  "Add to TuneMender's Queue": "Tambahkan ke antrean TuneMender",
+  "Folder of music": "Folder musik",
+  "TuneMender Visualization": "Visualisasi TuneMender",
+  "TuneMender Booth Skin": "Tema stan TuneMender",
+  "Left out: %@": "Dilewati: %@",
+  "Nothing TuneMender can open was selected.": "Tidak ada pilihan yang dapat dibuka TuneMender.",
+  "Nothing to play in this folder: %@": "Tidak ada musik di folder ini: %@",
+  "Only the first %@ tracks were added.": "Hanya %@ lagu pertama yang ditambahkan.",
+  "Skin added: %@": "Tema ditambahkan: %@",
+  "Skin replaced: %@": "Tema diganti: %@",
+  "This folder is too large: only part of it was read.": "Folder ini terlalu besar sehingga hanya sebagian yang dibaca.",
+  "This playlist was only read in part: %@": "Daftar putar ini hanya dibaca sebagian: %@",
+  "TuneMender cannot open these files.": "TuneMender tidak dapat membuka file ini.",
+  "TuneMender cannot open “%@”.": "TuneMender tidak dapat membuka “%@”.",
+  "Your previous skin is kept here: %@": "Tema sebelumnya disimpan di sini: %@",
+  "Could not remove the rejected skin: %@": "Tema yang ditolak tidak dapat dihapus: %@"
  }
 }

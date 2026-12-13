@@ -1977,6 +1977,23 @@
   "When TuneMender opens": "Při otevření TuneMenderu",
   "Not chosen yet: TuneMender will ask at its next launch.": "Dosud nevybráno. TuneMender se zeptá při příštím spuštění.",
   "Answer the welcome window first.": "Nejprve odpovězte v uvítacím okně.",
-  "Keep above other windows": "Ponechat nad ostatními okny"
+  "Keep above other windows": "Ponechat nad ostatními okny",
+  "Play with TuneMender": "Přehrát v TuneMenderu",
+  "Add to TuneMender's Queue": "Přidat do fronty TuneMenderu",
+  "Folder of music": "Složka s hudbou",
+  "TuneMender Visualization": "Vizualizace TuneMenderu",
+  "TuneMender Booth Skin": "Vzhled mixážního pultu TuneMenderu",
+  "Left out: %@": "Vynecháno: %@",
+  "Nothing TuneMender can open was selected.": "Ve výběru není nic, co by TuneMender mohl otevřít.",
+  "Nothing to play in this folder: %@": "V této složce není co přehrát: %@",
+  "Only the first %@ tracks were added.": "Bylo přidáno jen prvních %@ skladeb.",
+  "Skin added: %@": "Vzhled přidán: %@",
+  "Skin replaced: %@": "Vzhled nahrazen: %@",
+  "This folder is too large: only part of it was read.": "Složka je příliš velká, byla načtena jen část.",
+  "This playlist was only read in part: %@": "Tento seznam skladeb byl načten jen zčásti: %@",
+  "TuneMender cannot open these files.": "TuneMender nemůže tyto soubory otevřít.",
+  "TuneMender cannot open “%@”.": "TuneMender nemůže otevřít „%@“.",
+  "Your previous skin is kept here: %@": "Předchozí vzhled je uložen zde: %@",
+  "Could not remove the rejected skin: %@": "Odmítnutý vzhled se nepodařilo odstranit: %@"
  }
 }

@@ -1884,6 +1884,23 @@
   "When TuneMender opens": "TuneMenderの起動時",
   "Not chosen yet: TuneMender will ask at its next launch.": "未選択です。次回の起動時にもう一度確認します。",
   "Answer the welcome window first.": "先にようこそ画面で回答してください。",
-  "Keep above other windows": "ほかのウインドウより手前に表示"
+  "Keep above other windows": "ほかのウインドウより手前に表示",
+  "Play with TuneMender": "TuneMenderで再生",
+  "Add to TuneMender's Queue": "TuneMenderのキューに追加",
+  "Folder of music": "音楽フォルダ",
+  "TuneMender Visualization": "TuneMenderビジュアライザ",
+  "TuneMender Booth Skin": "TuneMenderブーススキン",
+  "Left out: %@": "除外した項目：%@",
+  "Nothing TuneMender can open was selected.": "TuneMenderで開ける項目が選択されていません。",
+  "Nothing to play in this folder: %@": "このフォルダに再生できる曲はありません：%@",
+  "Only the first %@ tracks were added.": "最初の%@曲だけを追加しました。",
+  "Skin added: %@": "追加したスキン：%@",
+  "Skin replaced: %@": "置き換えたスキン：%@",
+  "This folder is too large: only part of it was read.": "フォルダが大きすぎるため、一部だけを読み込みました。",
+  "This playlist was only read in part: %@": "プレイリストの一部だけを読み込みました：%@",
+  "TuneMender cannot open these files.": "TuneMenderでこれらのファイルを開けません。",
+  "TuneMender cannot open “%@”.": "TuneMenderで「%@」を開けません。",
+  "Your previous skin is kept here: %@": "以前のスキンの保存先：%@",
+  "Could not remove the rejected skin: %@": "拒否されたスキンを削除できませんでした：%@"
  }
 }

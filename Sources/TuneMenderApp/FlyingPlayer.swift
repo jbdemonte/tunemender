@@ -489,6 +489,44 @@ final class FlyingPlayerController {
         layoutGroup()
     }
 
+    private var noticePanel: NSPanel?
+
+    func syncNotice() {
+        guard !closing, visual.solo, visual.loadedClassic != nil,
+              let text = model.toasts.last(where: { $0.keepsSolo })?.title else {
+            if let panel = noticePanel {
+                reader.removeChildWindow(panel)
+                panel.orderOut(nil)
+                noticePanel = nil
+            }
+            return
+        }
+        let panel = noticePanel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                                            backing: .buffered, defer: false)
+        // A service can deliver a notice while the Finder stays in front.
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = reader.collectionBehavior
+        panel.appearance = reader.appearance
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.ignoresMouseEvents = true
+        panel.level = reader.level
+        let width = min(max(reader.frame.width, 240), 420)
+        let view = NSHostingView(rootView: Text(verbatim: text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            .padding(10).frame(width: width).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9)))
+        panel.contentView = view
+        let height = view.fittingSize.height
+        let area = (reader.screen ?? NSScreen.main)?.visibleFrame ?? reader.frame
+        let below = reader.frame.minY - height - 4
+        let y = below >= area.minY ? below : reader.frame.maxY + 4
+        let x = min(max(reader.frame.midX - width / 2, area.minX), area.maxX - width)
+        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        if noticePanel == nil {
+            noticePanel = panel
+            reader.addChildWindow(panel, ordered: .above)
+        }
+    }
+
     var reportPanel: NSPanel?
 
     func applyTopLevel() {
@@ -498,11 +536,13 @@ final class FlyingPlayerController {
         equaliser.level = level
         skinPicker?.level = level
         reportPanel?.level = level
+        noticePanel?.level = level
     }
 
     func close() {
         guard !closing else { return }
         closing = true
+        syncNotice()
         reportPanel?.close()
         skinPicker?.close()
         stopQueueObservers()
@@ -955,6 +995,7 @@ final class FlyingPlayerController {
             }
         }
         if sizes.nativeQueue { displayedQueueSize = queue.frame.size }
+        syncNotice()
     }
 
     private var displayedQueueSize: CGSize?
@@ -1212,6 +1253,7 @@ extension Visual {
             controller.reader.makeKey()
         }
         flyingPlayer?.applyTopLevel()
+        flyingPlayer?.syncNotice()
     }
 
     /// Puts the three modules away, without changing whether the player is detached.
@@ -1461,7 +1503,7 @@ struct FlyingPlayerView: View {
                 if let warning = soloWarning {
                     // Alone, the notices of the application are read nowhere else: the last one takes
                     // the place of the artist and the album.
-                    Text(warning.title).font(.system(size: 12)).foregroundStyle(.orange)
+                    Text(warning.title).font(.system(size: 12)).foregroundStyle(warning.kind == .warning ? Color.orange : Color.primary)
                         .lineLimit(1).truncationMode(.tail)
                         .help([warning.title, warning.message].filter { !$0.isEmpty }.joined(separator: "\n"))
                 } else {
@@ -1531,7 +1573,7 @@ struct FlyingPlayerView: View {
     /// In solo, the last warning is the only thing the application has to say that can be read.
     private var soloWarning: Toast? {
         guard visual.solo else { return nil }
-        return model.toasts.last { $0.kind == .warning }
+        return model.toasts.last { $0.kind == .warning || $0.keepsSolo }
     }
 
     /// The booth has the sound: the track of the player is not what is heard, and the module says so.
@@ -1540,7 +1582,7 @@ struct FlyingPlayerView: View {
             Text(L("Mixing — on air")).font(.system(size: 15, weight: .semibold))
             // Alone, a warning is still read over the mixing booth.
             if let warning = soloWarning {
-                Text(warning.title).font(.system(size: 12)).foregroundStyle(.orange)
+                Text(warning.title).font(.system(size: 12)).foregroundStyle(warning.kind == .warning ? Color.orange : Color.primary)
                     .lineLimit(1).truncationMode(.tail)
                     .help([warning.title, warning.message].filter { !$0.isEmpty }.joined(separator: "\n"))
                     .padding(.horizontal, 16)

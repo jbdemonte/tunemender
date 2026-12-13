@@ -13,6 +13,14 @@ Les touches lecture, suivant et précédent du clavier et les boutons d'un casqu
 
 macOS ne sait pas décoder Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, Musepack, TTA, TAK, DSD, AC-3, DTS, MP2 ni l'audio Matroska. ffmpeg les décode pendant la lecture : rien n'est copié sur le disque et le morceau démarre tout de suite. Sans ffmpeg, ces morceaux restent grisés dans la file. Tous font partie de la collection, comme WAV, AIFF, CAF, AAC et M4B, que macOS lit lui-même.
 
+## La musique dans le Finder
+
+Choisissez **Services › Lire avec TuneMender** pour écouter la sélection ou **Ajouter à la file de TuneMender** pour laisser jouer le morceau en cours. Au lancement, les deux services attendent le retour de la file enregistrée. Si la file est vide, le premier morceau ajouté reste en pause, prêt à jouer. Les services n’importent ni habillages ni visualisations.
+
+Vous pouvez aussi déposer un dossier sur l’icône du Dock. Le Finder propose parfois **Ouvrir avec** sur les dossiers. TuneMender parcourt chaque dossier par ordre de nom, sous-dossiers compris, et retient les fichiers audio et les feuilles CUE. Une feuille peut désigner des fichiers hors du dossier. Les éléments masqués, les paquets et les liens symboliques sont ignorés. Pour une sélection, TuneMender examine au plus 100 000 entrées et retient jusqu’à 20 000 fichiers audio ou feuilles CUE. Il lit jusqu’à 5 000 entrées par playlist. Après suppression des doublons, 5 000 morceaux au plus rejoignent la file. Un message signale toute lecture partielle.
+
+Ouvrez un fichier `.tmviz` pour confirmer l’ajout d’une visualisation. Pour un `.tmskin`, TuneMender vérifie l’habillage de la cabine et demande confirmation avant de remplacer un fichier. TuneMender est prioritaire pour ces deux formats. Si vous avez choisi une autre application dans le Finder, votre choix reste prioritaire.
+
 ## La collection
 
 La collection se parcourt de six façons, avec les mêmes gestes : **Albums**, **Artistes**, **Genres**, **Années**, **Dossiers** et **Compositeurs**. Cliquez sur une famille, une décennie, un dossier ou un compositeur pour voir ses albums, puis sur un album pour voir ses morceaux ; la flèche de retour remonte d'un niveau.

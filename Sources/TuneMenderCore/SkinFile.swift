@@ -1614,9 +1614,44 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
 
     public static func load(in folder: URL) -> (skins: [SkinFile], failures: [Failure]) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])) ?? [])
+        return load(files: (try? skinFiles(in: folder)) ?? [], in: folder)
+    }
+
+    private static func skinFiles(in folder: URL) throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])
             .filter { $0.pathExtension.lowercased() == fileExtension && !$0.lastPathComponent.hasPrefix(".") }
-            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    }
+
+    /// Check the entire dependency graph with the incoming bytes substituted in memory.
+    /// Pre-existing errors elsewhere do not prevent importing or repairing a skin.
+    public static func validateImport(_ data: Data, at destination: URL) throws {
+        let folder = destination.deletingLastPathComponent()
+        let id = destination.deletingPathExtension().lastPathComponent
+        guard destination.pathExtension.lowercased() == fileExtension, !destination.lastPathComponent.hasPrefix(".") else {
+            throw Failure(url: destination, message: L("This is not a skin file."))
+        }
+        let files = try skinFiles(in: folder)
+        let before = load(files: files, in: folder)
+        let others = files.filter { $0.lastPathComponent != destination.lastPathComponent }
+        guard others.count < mostSkins else {
+            throw Failure(url: destination, message: L("Left out: the folder holds more than %@ skins.", "\(mostSkins)"))
+        }
+        guard !others.contains(where: { $0.deletingPathExtension().lastPathComponent == id }) else {
+            throw Failure(url: destination, message: L("A skin of the same name is already in the folder."))
+        }
+        let after = load(files: others + [destination], in: folder, replacement: (destination, data))
+        let loaded = Set(after.skins.map(\.id))
+        let required = Set(before.skins.map(\.id)).union([id])
+        if !required.isSubset(of: loaded) {
+            let missing = required.subtracting(loaded)
+            throw after.failures.first { missing.contains($0.url.deletingPathExtension().lastPathComponent) }
+                ?? Failure(url: destination, message: L("This is not a skin file."))
+        }
+    }
+
+    private static func load(files: [URL], in folder: URL, replacement: (url: URL, data: Data)? = nil)
+        -> (skins: [SkinFile], failures: [Failure]) {
+        let files = files.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         var parsed: [SkinFile] = []
         var failures: [Failure] = []
         for (index, url) in files.enumerated() {
@@ -1624,12 +1659,13 @@ public struct SkinFile: Equatable, Sendable, Identifiable {
                 failures.append(Failure(url: url, message: L("Left out: the folder holds more than %@ skins.", "\(mostSkins)")))
                 continue
             }
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let incoming = replacement?.url == url ? replacement?.data : nil
+            let size = incoming?.count ?? (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
             guard size <= heaviestFile else {
                 failures.append(Failure(url: url, message: L("The file is too large (at most 256 KB).")))
                 continue
             }
-            guard let data = try? Data(contentsOf: url) else {
+            guard let data = incoming ?? (try? Data(contentsOf: url)) else {
                 failures.append(Failure(url: url, message: L("The file cannot be read.")))
                 continue
             }

@@ -417,7 +417,8 @@ public enum LibraryIndex {
     public static var supportDirectory: URL {
         #if DEBUG
         // Trials while developing keep their data away from the real one.
-        if let folder = ProcessInfo.processInfo.environment["TUNEMENDER_DATA"] { return URL(fileURLWithPath: folder, isDirectory: true) }
+        if let folder = ProcessInfo.processInfo.environment["TUNEMENDER_DATA"]
+            ?? Bundle.main.object(forInfoDictionaryKey: "TuneMenderDataFolder") as? String { return URL(fileURLWithPath: folder, isDirectory: true) }
         #endif
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TuneMender", isDirectory: true)
     }

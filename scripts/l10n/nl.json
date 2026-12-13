@@ -1915,6 +1915,23 @@
   "When TuneMender opens": "Bij het openen van TuneMender",
   "Not chosen yet: TuneMender will ask at its next launch.": "Nog niet gekozen. TuneMender vraagt het bij de volgende start.",
   "Answer the welcome window first.": "Antwoord eerst in het welkomstvenster.",
-  "Keep above other windows": "Boven andere vensters houden"
+  "Keep above other windows": "Boven andere vensters houden",
+  "Play with TuneMender": "Afspelen met TuneMender",
+  "Add to TuneMender's Queue": "Toevoegen aan de wachtrij van TuneMender",
+  "Folder of music": "Muziekmap",
+  "TuneMender Visualization": "TuneMender-visualisatie",
+  "TuneMender Booth Skin": "Skin voor het TuneMender-mengpaneel",
+  "Left out: %@": "Overgeslagen: %@",
+  "Nothing TuneMender can open was selected.": "De selectie bevat niets dat TuneMender kan openen.",
+  "Nothing to play in this folder: %@": "Geen muziek in deze map: %@",
+  "Only the first %@ tracks were added.": "Alleen de eerste %@ nummers zijn toegevoegd.",
+  "Skin added: %@": "Skin toegevoegd: %@",
+  "Skin replaced: %@": "Skin vervangen: %@",
+  "This folder is too large: only part of it was read.": "Deze map is te groot en is slechts gedeeltelijk gelezen.",
+  "This playlist was only read in part: %@": "Deze afspeellijst is slechts gedeeltelijk gelezen: %@",
+  "TuneMender cannot open these files.": "TuneMender kan deze bestanden niet openen.",
+  "TuneMender cannot open “%@”.": "TuneMender kan ‘%@’ niet openen.",
+  "Your previous skin is kept here: %@": "Je vorige skin is hier bewaard: %@",
+  "Could not remove the rejected skin: %@": "De geweigerde skin kon niet worden verwijderd: %@"
  }
 }

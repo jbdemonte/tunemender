@@ -26,7 +26,7 @@ if [ -f scripts/guide.py ]; then python3 scripts/guide.py "$app/Contents/Resourc
 # The guide of the booth, read inside the app.
 cp docs/mixing.md docs/mixing.fr.md "$app/Contents/Resources/docs/"
 # The interface in every language of scripts/l10n.
-python3 scripts/l10n/build.py "$app/Contents/Resources"
+python3 -B scripts/l10n/build.py "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -165,6 +165,33 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+# Use the same titles as the localised menus, and the same audio types as Open With.
+python3 -B - "$app/Contents/Info.plist" <<'PYTHON'
+import plistlib, sys
+sys.path.insert(0, "scripts/l10n")
+import keys
+
+path = sys.argv[1]
+with open(path, "rb") as source:
+    info = plistlib.load(source)
+types = info["CFBundleDocumentTypes"]
+types.append(dict(CFBundleTypeName=keys.FOLDER, CFBundleTypeRole="Viewer",
+                  LSHandlerRank="Alternate", LSItemContentTypes=["public.folder"]))
+music = [uti for kind in types for uti in kind.get("LSItemContentTypes", [])]
+info["NSServices"] = [dict(NSMessage=message, NSMenuItem={"default": title}, NSSendFileTypes=music,
+                           NSRequiredContext={}, NSPortName=info["CFBundleName"])
+                      for message, title in keys.SERVICES.items()]
+info["UTExportedTypeDeclarations"] = []
+for ext, (suffix, name, parent) in keys.DOCUMENTS.items():
+    uti = info["CFBundleIdentifier"] + "." + suffix
+    info["UTExportedTypeDeclarations"].append(dict(
+        UTTypeIdentifier=uti, UTTypeDescription=name, UTTypeConformsTo=[parent],
+        UTTypeTagSpecification={"public.filename-extension": [ext]}))
+    types.append(dict(CFBundleTypeName=name, CFBundleTypeRole="Viewer",
+                      LSHandlerRank="Owner", LSItemContentTypes=[uti]))
+with open(path, "wb") as target:
+    plistlib.dump(info, target, sort_keys=False)
+PYTHON
 if [ "${STANDALONE:-}" = 1 ]; then
     # TagLib: the binary is linked against Homebrew's copy, which targets the macOS it was built
     # on; the application carries in its place the project's build of the same version for macOS
