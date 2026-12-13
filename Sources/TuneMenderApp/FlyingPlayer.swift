@@ -979,6 +979,7 @@ final class FlyingPlayerController {
     /// the frame stops at the cap while the resize happens and not only once it ends.
     func classicQueueSize(proposed: NSSize) -> NSSize {
         guard visual.loadedClassic != nil, !visual.classicPlaylistShaded else { return proposed }
+        let proposed = queueSizeOnScreen(proposed)
         let scale = classicDrawnScale()
         let width = Int((proposed.width / scale).rounded())
         let height = Int((proposed.height / scale).rounded())
@@ -987,6 +988,29 @@ final class FlyingPlayerController {
             from: ClassicPlaylistDefaults.size,
             towards: ClassicPlaylistSize.nearest(width: width, height: height))
         return NSSize(width: CGFloat(size.width) * scale, height: CGFloat(size.height) * scale)
+    }
+
+    /// A system resize keeps the playlist on its screen while it happens: the edges that follow
+    /// the pointer (the ones on its side of the frame's middle) stop at the visible area's edges,
+    /// by whole steps from the current size. Without this the frame hung past the bottom of the
+    /// screen until the button was let go, and only then did the group jump back up. A frame that
+    /// is already past an edge may shrink there, not grow.
+    private func queueSizeOnScreen(_ proposed: NSSize) -> NSSize {
+        guard queue.inLiveResize, let screen = queue.screen ?? NSScreen.main else { return proposed }
+        let area = screen.visibleFrame
+        let frame = queue.frame
+        let pointer = NSEvent.mouseLocation
+        let step = queue.resizeIncrements
+        func fitted(_ value: CGFloat, current: CGFloat, limit: CGFloat, step: CGFloat) -> CGFloat {
+            guard value > limit else { return value }
+            guard current < limit else { return min(value, current) }
+            let steps = ((limit - current) / max(1, step)).rounded(.down)
+            return current + steps * max(1, step)
+        }
+        let widthLimit = pointer.x >= frame.midX ? area.maxX - frame.minX : frame.maxX - area.minX
+        let heightLimit = pointer.y <= frame.midY ? frame.maxY - area.minY : area.maxY - frame.minY
+        return NSSize(width: fitted(proposed.width, current: frame.width, limit: widthLimit, step: step.width),
+                      height: fitted(proposed.height, current: frame.height, limit: heightLimit, step: step.height))
     }
 
     /// A system resize of the Classic playlist is happening: the composed size follows the frame
