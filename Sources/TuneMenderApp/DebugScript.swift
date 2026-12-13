@@ -261,11 +261,13 @@ enum DebugScript {
             case "job.stop": model.cancel(); print("DO job.stop")
             case "drive.chosen":
                 // The albums of the open drive, and the titles typed for them.
+                driveSteps = true
                 print("DO drive chosen \(model.albums.count) albums: " + model.albums.compactMap { album in
                     model.chosenTitles[album.folder].map { "\(album.folder.lastPathComponent)=\($0)" }
                 }.sorted().joined(separator: ", "))
             case "drive.choose":
                 // "drive.choose:<end of a folder>=<title>": a title typed for that album, not saved.
+                driveSteps = true
                 let parts = value.components(separatedBy: "=")
                 let matching = parts.count == 2 && !parts[0].isEmpty ? model.albums.filter { $0.folder.path.hasSuffix("/" + parts[0]) } : []
                 if matching.count == 1 { model.chosenTitles[matching[0].folder] = parts[1] }
