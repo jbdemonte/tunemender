@@ -572,9 +572,9 @@ final class LibraryIndexTests: XCTestCase {
     /// found by its key.
     func testAFolderCompletedIsCountedOnce() {
         var held = DriveHoldings()
-        held.add(.init(keys: ["k"], folder: "live", tracks: 1), title: "live")
-        held.add(.init(keys: ["other"], folder: "big", tracks: 6))
-        held.replace(.init(keys: ["k"], folder: "live", tracks: 3), title: "live")
+        held.add(.init(keys: ["k"], folder: "live", tracks: 1, title: "live"))
+        held.add(.init(keys: ["other"], folder: "big", tracks: 6, title: "big"))
+        held.replace(.init(keys: ["k"], folder: "live", tracks: 3, title: "live"))
         XCTAssertEqual(held.inFolders["live"], 3)
         XCTAssertEqual(held.tracks(of: "k", own: nil, others: []), 3)
         XCTAssertEqual(held.tracks(of: "k", own: "Live", others: []), 3)
@@ -584,6 +584,12 @@ final class LibraryIndexTests: XCTestCase {
         held.add(.init(keys: ["k"], folder: "live (2)", tracks: 2))
         XCTAssertEqual(held.tracks(of: "k", own: nil, isOthers: { $0 == "live" }), 2)
         XCTAssertEqual(held.titles["live"], ["k"])
+        // Sent again under a name of its own: the folder bears that title only.
+        held.replace(.init(keys: ["k2", "k"], folder: "live", tracks: 3, title: "live (tryo)"))
+        XCTAssertNil(held.titles["live"])
+        XCTAssertEqual(held.titles["live (tryo)"], ["k2"])
+        XCTAssertEqual(held.titles["big"], ["other"])
+        XCTAssertEqual(held.tracks(of: "k", own: nil, others: []), 3)
     }
 
     /// The badges of a large collection are worked out at once: each album looks only at the folders of its key.
@@ -615,7 +621,7 @@ final class LibraryIndexTests: XCTestCase {
         scratch.add("v23.mp3", to: source, as: "02.mp3")
         let folder = card.appendingPathComponent("Album", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-        guard case .folder(let made) = DriveFolders.seen(folder) else { return XCTFail("not told apart") }
+        let made = try XCTUnwrap(DriveFolders.pin(folder))
         var plan = ImportPlan(root: card)
         plan.freeBytes = 1_000_000_000
         plan.items = ["01.mp3", "02.mp3"].map {
@@ -638,9 +644,90 @@ final class LibraryIndexTests: XCTestCase {
         // Left alone, the same plan goes in.
         try FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-        guard case .folder(let again) = DriveFolders.seen(folder) else { return XCTFail("not told apart") }
+        let again = try XCTUnwrap(DriveFolders.pin(folder))
         let done = Importer.run(plan, converter: nil, anchors: [folder.standardizedFileURL.path: again])
         XCTAssertEqual(done.changedCount, 2)
+    }
+
+    /// The folder moved away once the file is copied there under its hidden name: the file is not given its
+    /// name, and nothing of the same name in the folder now at that place is taken away.
+    func testAHiddenCopyIsTakenAwayOnlyWhereItWasMade() throws {
+        let card = scratch.folder("drive")
+        let source = scratch.folder("lib/Album")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        let folder = card.appendingPathComponent("Album", isDirectory: true), moved = card.appendingPathComponent("Moved", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        var plan = ImportPlan(root: card)
+        plan.freeBytes = 1_000_000_000
+        plan.items = [ImportPlan.Item(source: source.appendingPathComponent("01.mp3"), destinationFolder: folder, destinationName: "01.mp3",
+                                      needsConversion: false, originFolder: source)]
+        var asked = 0, hidden = ""
+        let report = Importer.run(plan, converter: nil, shouldContinue: {
+            asked += 1
+            // The copy is there under its hidden name: the folder goes elsewhere, another takes its place with
+            // a file of that very name.
+            if let part = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.first(where: { $0.hasPrefix(Cleaner.stagingPrefix) }) {
+                hidden = part
+                try? FileManager.default.moveItem(at: folder, to: moved)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                try? Data("mine".utf8).write(to: folder.appendingPathComponent(part))
+            }
+            return true
+        }, anchors: [folder.standardizedFileURL.path: try XCTUnwrap(DriveFolders.pin(folder))])
+        XCTAssertFalse(hidden.isEmpty)
+        XCTAssertTrue(report.folderChanged)
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(hidden), encoding: .utf8), "mine")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("01.mp3").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.appendingPathComponent("01.mp3").path))
+    }
+
+    /// The destination itself replaced by a link: nothing goes where it leads.
+    func testADestinationReplacedByALinkGetsNothing() throws {
+        let place = scratch.folder("card/Music"), elsewhere = scratch.folder("elsewhere")
+        let source = scratch.folder("lib/Album")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        var plan = ImportPlan(root: place)
+        plan.freeBytes = 1_000_000_000
+        plan.items = [ImportPlan.Item(source: source.appendingPathComponent("01.mp3"), destinationFolder: place.appendingPathComponent("Album"),
+                                      destinationName: "01.mp3", needsConversion: false, originFolder: source)]
+        let pin = try XCTUnwrap(DriveFolders.pin(place))
+        try FileManager.default.removeItem(at: place)
+        try FileManager.default.createSymbolicLink(at: place, withDestinationURL: elsewhere)
+        XCTAssertNil(DriveFolders.pin(place))
+        XCTAssertFalse(Importer.plainPath(from: place, to: place.appendingPathComponent("Album")))
+        let report = Importer.run(plan, converter: nil, rootPin: pin)
+        XCTAssertTrue(report.folderChanged)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), [])
+        // Even without the pin, no file goes through the link.
+        XCTAssertEqual(Importer.run(plan, converter: nil).changedCount, 0)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), [])
+    }
+
+    /// An import goes into the folders it found when it was planned, and makes the new ones itself: a folder
+    /// put in place of one, or made under a new one's name meanwhile, gets nothing.
+    func testAnImportKeepsToTheFoldersItWasPlannedFor() throws {
+        let card = scratch.folder("drive")
+        let existing = card.appendingPathComponent("Old", isDirectory: true), fresh = card.appendingPathComponent("New", isDirectory: true)
+        try FileManager.default.createDirectory(at: existing, withIntermediateDirectories: false)
+        var plan = ImportPlan(root: card)
+        plan.items = [existing, fresh].map {
+            ImportPlan.Item(source: card.appendingPathComponent("x.mp3"), destinationFolder: $0, destinationName: "01.mp3",
+                            needsConversion: false, originFolder: card)
+        }
+        plan.rootPin = DriveFolders.pin(card)
+        plan.tops = [existing.standardizedFileURL.path: try XCTUnwrap(DriveFolders.pin(existing))]
+        // As planned: the new folder is made, both are pinned.
+        let anchors = try XCTUnwrap(Importer.readyTops(plan, driveThere: { true }))
+        XCTAssertEqual(anchors.count, 2)
+        XCTAssertNotNil(DriveFolders.pin(fresh))
+        // The new one is there already (someone made it): refused, nothing made is left.
+        XCTAssertNil(Importer.readyTops(plan, driveThere: { true }))
+        try FileManager.default.removeItem(at: fresh)
+        // The one found was replaced: refused, the new one made for it taken away again.
+        try FileManager.default.removeItem(at: existing)
+        try FileManager.default.createDirectory(at: existing, withIntermediateDirectories: false)
+        XCTAssertNil(Importer.readyTops(plan, driveThere: { true }))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
     }
 
     /// What is read back after a copy is reached without a link only.

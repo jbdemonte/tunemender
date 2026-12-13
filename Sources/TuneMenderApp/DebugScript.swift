@@ -224,11 +224,13 @@ enum DebugScript {
             // As the stop question's own button: what waits is given up.
             case "transfer.cancel": model.cancelTransfer(); print("DO transfer.cancel")
             case "transfer.print":
-                print("DO transfer active \(model.transfer.isActive) current \(model.transfer.current?.title ?? "-") waiting \(model.transfer.pending.count) asked \(model.confirmation?.title ?? "-")")
+                print("DO transfer active \(model.transfer.isActive) current \(model.transfer.current?.title ?? "-") waiting \(model.transfer.pending.count) asked \(model.confirmation?.title ?? "-") said \(model.toasts.last.map { $0.title + " " + $0.message } ?? "-") report \(model.report.map { $0.title + ": " + $0.lines.joined(separator: " | ") } ?? "-")")
             case "cancel":
                 // The question at hand dismissed as its Cancel button does.
                 if let asked = model.confirmation { model.confirmation = nil; asked.cancelAction?() }
                 print("DO cancel, now asked \(model.confirmation?.title ?? "-")")
+            case "drive.albums":
+                print("DO drive albums " + model.albums.map { "\($0.folder.lastPathComponent)(\($0.tracks.count))" }.sorted().joined(separator: ", "))
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }

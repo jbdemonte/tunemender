@@ -539,6 +539,24 @@ final class AlbumTests: XCTestCase {
 
     // MARK: Tag editing
 
+    /// The album's folder replaced by a link since the drive was read: the files where it leads are left alone.
+    func testTagsAreNeverWrittenThroughALink() throws {
+        let drive = scratch.folder("drive")
+        let folder = drive.appendingPathComponent("Album", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        scratch.add("v23.mp3", to: folder, as: "01.mp3")
+        let album = scan(folder)
+        let elsewhere = scratch.folder("elsewhere")
+        scratch.add("v23.mp3", to: elsewhere, as: "01.mp3")
+        let before = try Data(contentsOf: elsewhere.appendingPathComponent("01.mp3"))
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+        let report = TagEditor.apply(AlbumEdit(album: "Renamed"), to: album, backupRoot: backups, root: drive)
+        XCTAssertEqual(report.written, [])
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertEqual(try Data(contentsOf: elsewhere.appendingPathComponent("01.mp3")), before)
+    }
+
     func testAlbumEditAppliesToEveryTrackAndTrims() {
         let folder = makeAlbum()
         let album = scan(folder)

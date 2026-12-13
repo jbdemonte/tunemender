@@ -43,8 +43,9 @@ public enum TagEditor {
         album.tracks.filter { $0.kind.isWritable && !changes(for: $0, edit: edit).isEmpty }
     }
 
+    /// `root`: the drive the album was read from; a file reached from it through a link is left alone.
     public static func apply(_ edit: AlbumEdit, to album: Album, backupRoot: URL = BackupSession.defaultRoot,
-                             shouldContinue: () -> Bool = { true },
+                             root: URL? = nil, shouldContinue: () -> Bool = { true },
                              driveThere: () -> Bool = { true }) -> FixReport {
         var report = FixReport()
         let tracks = affectedTracks(in: album, edit: edit)
@@ -59,6 +60,11 @@ public enum TagEditor {
             // The drive first, read afresh right before the file is written: gone or swapped is said as such.
             guard driveThere(), FileManager.default.fileExists(atPath: album.folder.path) else { report.volumeLost = true; break }
             guard shouldContinue() else { report.cancelled = true; break }
+            // A file reached through a link put in the way since the drive was read is not the drive's.
+            if let root, !Importer.plainPath(from: root, to: track.url.deletingLastPathComponent()) {
+                report.failures.append((track.url, L("Cannot write")))
+                continue
+            }
             do {
                 try write(changes(for: track, edit: edit), to: track, backup: backup, goOn: { shouldContinue() && driveThere() })
                 report.written.append(track.url)

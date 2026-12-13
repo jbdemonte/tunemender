@@ -31,6 +31,15 @@ public struct ImportPlan: Sendable {
     public var freeBytes: Int64 = 0
     /// A cover for the folders whose files and source folder have none, by destination folder path.
     public var covers: [String: Data] = [:]
+    /// The folders of the top already there when the plan was made, by path, with what told each apart
+    /// (`DriveFolders.pin`); the others are new. And the destination itself.
+    public var tops: [String: String] = [:]
+    public var rootPin: String?
+
+    /// The folders of the top the plan writes into, by path.
+    public var topFolders: Set<String> {
+        Set(items.compactMap { Importer.anchor(of: $0.destinationFolder, root: root, anchors: nil)?.url.path })
+    }
 
     public var newFolders: [URL] {
         Array(Set(items.map(\.destinationFolder))).filter { !FileManager.default.fileExists(atPath: $0.path) }
@@ -127,7 +136,32 @@ public enum Importer {
                 } else { plan.conflicts.append(item.source) }
             }
         }
+        plan.rootPin = DriveFolders.pin(root)
+        for path in plan.topFolders {
+            if let pin = DriveFolders.pin(URL(fileURLWithPath: path, isDirectory: true)) { plan.tops[path] = pin }
+        }
         return plan
+    }
+
+    /// Right before an import: the folders of the top it found are still those, the new ones are made now
+    /// (never one that came meanwhile), each while `driveThere`. What each must still be, by path; nil when
+    /// the destination is not as the plan found it (what was made for it is then taken away again).
+    public static func readyTops(_ plan: ImportPlan, driveThere: () -> Bool) -> [String: String]? {
+        var anchors: [String: String] = [:], made: [(URL, String)] = []
+        let undo = { for (url, pin) in made where DriveFolders.pin(url) == pin { rmdir(url.path) } }
+        guard plan.rootPin == nil || DriveFolders.pin(plan.root) == plan.rootPin else { return nil }
+        for path in plan.topFolders.sorted() {
+            let url = URL(fileURLWithPath: path, isDirectory: true)
+            if let known = plan.tops[path] {
+                guard DriveFolders.pin(url) == known else { undo(); return nil }
+                anchors[path] = known
+            } else {
+                guard driveThere(), (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil,
+                      let pin = DriveFolders.pin(url) else { undo(); return nil }
+                made.append((url, pin)); anchors[path] = pin
+            }
+        }
+        return anchors
     }
 
     /// "<album artist or artist> - <album>" from the tags, or "Unknown Album".
@@ -169,13 +203,14 @@ public enum Importer {
 
     /// Runs the import. Every file is prepared in a temporary folder on the Mac; only the result reaches the card.
     /// `anchors`: the folders of the top the plan writes into, by path, with what tells each apart
-    /// (`DriveFolders.seen`). Each is checked again before anything goes into it: one replaced meanwhile gets
-    /// nothing, and the rest of its files are given up (`folderChanged`).
+    /// (`DriveFolders.pin`). Each is checked again before anything goes into it: one replaced meanwhile gets
+    /// nothing, and the rest of its files are given up (`folderChanged`). `rootPin`: the destination itself,
+    /// checked likewise.
     public static func run(_ plan: ImportPlan, converter: Converter?,
                            progress: ((Int, Int) -> Void)? = nil,
                            shouldContinue: () -> Bool = { true },
                            driveThere: () -> Bool = { true },
-                           anchors: [String: String] = [:]) -> FixReport {
+                           anchors: [String: String] = [:], rootPin: String? = nil) -> FixReport {
         var report = FixReport()
         for conflict in plan.conflicts { report.skipped.append((conflict, L("A file with the same name already exists"))) }
         for file in plan.unconvertible { report.skipped.append((file, Converter.installHint)) }
@@ -202,6 +237,12 @@ public enum Importer {
                 // The drive first (gone, or another one in its place): said as such, never as a stop.
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
+                // The destination itself replaced (a link put in its place): nothing more goes there.
+                if let rootPin, DriveFolders.pin(plan.root) != rootPin {
+                    report.failures.append((item.source, FolderChanged().localizedDescription))
+                    report.folderChanged = true
+                    return report
+                }
                 let anchor = Importer.anchor(of: item.destinationFolder, root: plan.root, anchors: anchors)
                 do {
                     try importOne(item, cover: cover, converter: converter, temporary: temporary, root: plan.root, anchor: anchor,
@@ -229,13 +270,24 @@ public enum Importer {
         public var errorDescription: String? { L("Cannot write") }
     }
 
-    /// The folder of the top `folder` lies in, with what told it apart when the plan was made.
-    static func anchor(of folder: URL, root: URL, anchors: [String: String]) -> (url: URL, made: String)? {
+    /// The folder of the top `folder` lies in, with what told it apart when the plan was made (any, when
+    /// `anchors` is nil).
+    static func anchor(of folder: URL, root: URL, anchors: [String: String]?) -> (url: URL, made: String)? {
         let base = root.standardizedFileURL.pathComponents, path = folder.standardizedFileURL.pathComponents
         guard path.count > base.count, Array(path.prefix(base.count)) == base else { return nil }
         let top = root.standardizedFileURL.appendingPathComponent(path[base.count], isDirectory: true)
+        guard let anchors else { return (top, "") }
         return anchors[top.path].map { (top, $0) }
     }
+
+    /// True when a link (or something that could not be looked at) stands between `root` and `folder`; a
+    /// folder not made yet is not one.
+    public static func linkInPath(from root: URL, to folder: URL) -> Bool {
+        (try? refuseLinks(from: root, to: folder)) == nil
+    }
+
+    /// The folder of the top of `root` that `folder` lies in.
+    public static func topFolder(of folder: URL, root: URL) -> URL? { anchor(of: folder, root: root, anchors: nil)?.url }
 
     /// True when every folder from `root` down to `folder` is there, a real folder (no link), and could be
     /// read. Nothing is read where this is false.
@@ -246,9 +298,13 @@ public enum Importer {
     /// Throws when a folder between `root` and `folder` is a link (or not a folder), could not be looked at,
     /// or when `folder` is not under `root`. A folder not made yet ends the look, unless `allMade`.
     static func refuseLinks(from root: URL, to folder: URL, allMade: Bool = false) throws {
-        let base = root.standardizedFileURL.pathComponents, path = folder.standardizedFileURL.pathComponents
+        let start = root.standardizedFileURL
+        let base = start.pathComponents, path = folder.standardizedFileURL.pathComponents
         guard path.count >= base.count, Array(path.prefix(base.count)) == base else { throw Fixer.WriteError(L("Cannot write")) }
-        var step = root.standardizedFileURL
+        var itself = stat()
+        // The destination itself a real folder (not a link put in its place).
+        guard lstat(start.path, &itself) == 0, itself.st_mode & S_IFMT == S_IFDIR else { throw Fixer.WriteError(L("Cannot write")) }
+        var step = start
         for part in path.dropFirst(base.count) {
             step.appendPathComponent(part)
             var info = stat()
@@ -268,7 +324,7 @@ public enum Importer {
     static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL, root: URL? = nil,
                           anchor: (url: URL, made: String)? = nil, goOn: () -> Bool = { true }) throws {
         let still = { () throws in
-            if let anchor, DriveFolders.seen(anchor.url) != .folder(anchor.made) { throw FolderChanged() }
+            if let anchor, DriveFolders.pin(anchor.url) != anchor.made { throw FolderChanged() }
         }
         let staged = temporary.appendingPathComponent("\(UUID().uuidString)-\(item.destinationName)")
         defer { try? FileManager.default.removeItem(at: staged) }
@@ -322,8 +378,12 @@ public enum Importer {
         // Copied under a hidden name of its own and checked there; only then given its name, never over
         // a file that came meanwhile. What fails takes away only that hidden copy.
         let hidden = item.destinationFolder.appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).\(item.destination.pathExtension)")
+        var copied: ino_t?
         do {
             try FileManager.default.copyItem(at: staged, to: hidden)
+            var info = stat()
+            if lstat(hidden.path, &info) == 0 { copied = info.st_ino }
+            try still()
             guard let check = TagFile(url: hidden, readOnly: true) else { throw Fixer.WriteError(L("Unreadable copy")) }
             let copiedLength = check.lengthMilliseconds
             check.close()
@@ -339,7 +399,12 @@ public enum Importer {
             }
             try FileManager.default.moveItem(at: hidden, to: item.destination)
         } catch {
-            try? FileManager.default.removeItem(at: hidden)
+            // Taken away only while it surely is the copy made: its folder still the one, the file still that
+            // file. Otherwise left where it is (a hidden name, cleared by the next tidying of that drive).
+            var info = stat()
+            if (try? still()) != nil, let copied, lstat(hidden.path, &info) == 0, info.st_ino == copied, info.st_mode & S_IFMT == S_IFREG {
+                try? FileManager.default.removeItem(at: hidden)
+            }
             throw error
         }
     }

@@ -1523,6 +1523,33 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The same, for folders written into on the drive at `root`: a folder reached through a link put in the
+    /// way is not read; the branch of the top it lies in is given back as refused.
+    nonisolated static func read(_ folders: [URL], within root: URL) -> (albums: [(URL, Album?, CGImage?)], refused: [URL]) {
+        var plain: [URL] = [], refused: Set<URL> = []
+        for folder in folders {
+            if Importer.linkInPath(from: root, to: folder) { refused.insert(Importer.topFolder(of: folder, root: root) ?? folder) }
+            else { plain.append(folder) }
+        }
+        return (read(plain), refused.sorted { $0.path < $1.path })
+    }
+
+    /// Albums whose folder lies in a branch now reached through a link: they leave the list, with their
+    /// miniature and the selection; nothing more is done to them until the drive is read again.
+    func forget(branches: [URL]) {
+        guard !branches.isEmpty else { return }
+        let paths = branches.map { $0.standardizedFileURL.path }
+        let under = { (url: URL) -> Bool in
+            let path = url.standardizedFileURL.path
+            return paths.contains { path == $0 || path.hasPrefix($0 + "/") }
+        }
+        let gone = albums.filter { under($0.folder) }
+        guard !gone.isEmpty else { return }
+        for album in gone { thumbnails[album.folder] = nil }
+        if let selection, gone.contains(where: { $0.id == selection }) { self.selection = nil }
+        albums.removeAll { under($0.folder) }
+    }
+
     /// Puts what `read` found in the list of the drive.
     func install(_ read: [(URL, Album?, CGImage?)]) {
         // Read by a job whose drive left, or for a drive no longer open: nothing of it is shown.
@@ -1700,8 +1727,9 @@ final class AppModel: ObservableObject {
         guard count > 0 else { message = L("No changes to save."); return }
         confirmation = Confirmation(title: L("Save tags"), summary: counted(count, "file changed", "files changed") + L(" in “%@”.", "\(album.displayName)"),
                                     lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill", drive: sourceDrive) { [weak self] in
+            let root = self?.source
             self?.run(L("Saving…"), work: { _, flag in
-                TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled }, driveThere: { flag.driveHere })
+                TagEditor.apply(edit, to: album, root: root, shouldContinue: { !flag.isCancelled }, driveThere: { flag.driveHere })
             }, completion: { result in
                 guard let self else { return }
                 self.refresh([album.folder])
@@ -1770,13 +1798,22 @@ final class AppModel: ObservableObject {
         }
         let folders = Set(plan.items.map(\.destinationFolder))
         run(L("Importing…"), keepsPlaying: true, work: { [self] progress, flag in
-            let result = Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
-                                      driveThere: { flag.driveHere })
+            // The folders found when the import was planned are still those, the new ones are made now: what
+            // came meanwhile in their place gets nothing.
+            var result = FixReport()
+            if let anchors = Importer.readyTops(plan, driveThere: { flag.driveHere }) {
+                result = Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
+                                      driveThere: { flag.driveHere }, anchors: anchors, rootPin: plan.rootPin)
+            } else {
+                result.failures.append((plan.root, L("Cannot write")))
+                result.folderChanged = true
+            }
             // Only folders reached without a link: what a link leads to is never taken for the drive's.
-            return (result, AppModel.read(folders.filter { Importer.plainPath(from: plan.root, to: $0) }.sorted { $0.path < $1.path }))
+            return (result, AppModel.read(folders.sorted { $0.path < $1.path }, within: plan.root))
         }, completion: { [weak self] result, read in
             guard let self else { return }
-            self.install(read)
+            self.install(read.albums)
+            self.forget(branches: read.refused)
             let imported = self.albums.filter { folders.contains($0.folder) }
             self.selection = (imported.first { $0.has(.coverMissing) } ?? imported.first)?.id ?? self.selection
             self.report = self.reportSheet(L("Import finished"), result, subjects: imported.map { self.subject($0) })

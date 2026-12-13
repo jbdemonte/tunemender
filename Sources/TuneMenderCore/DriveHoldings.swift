@@ -9,9 +9,11 @@ public struct DriveHoldings: Sendable {
         /// Its folder at the top of the drive, in lower case; nil right at the top.
         public var folder: String?
         public var tracks: Int
+        /// Its title, normalized: the albums of a title are known by it.
+        public var title: String?
 
-        public init(keys: [String], folder: String?, tracks: Int) {
-            self.keys = keys; self.folder = folder; self.tracks = tracks
+        public init(keys: [String], folder: String?, tracks: Int, title: String? = nil) {
+            self.keys = keys; self.folder = folder; self.tracks = tracks; self.title = title
         }
     }
 
@@ -28,28 +30,25 @@ public struct DriveHoldings: Sendable {
 
     public init() {}
 
-    /// Notes an album of the drive. `title`: its title, normalized, when it is to be known by it.
-    public mutating func add(_ entry: Entry, title: String? = nil) {
+    /// Notes an album of the drive.
+    public mutating func add(_ entry: Entry) {
         for key in entry.keys {
             counts[key] = max(counts[key] ?? 0, entry.tracks)
             index[key, default: []].append(entries.count)
         }
         if let folder = entry.folder { inFolders[folder, default: 0] += entry.tracks }
-        if let title, let key = entry.keys.first { titles[title, default: []].insert(key) }
+        if let title = entry.title, let key = entry.keys.first { titles[title, default: []].insert(key) }
         entries.append(entry)
     }
 
-    /// Notes that an album bears a title on the drive (one copied there, even cut short).
-    public mutating func noteTitle(_ title: String, key: String) { titles[title, default: []].insert(key) }
-
-    /// What a folder of the top holds now, in place of what was known of it: an album just copied there in
-    /// full (one cut short before and completed included, never counted twice).
-    public mutating func replace(_ entry: Entry, title: String? = nil) {
-        guard let folder = entry.folder else { add(entry, title: title); return }
+    /// What a folder of the top holds now, in place of all that was known of it (its tracks, its title): an
+    /// album just copied there, in full or in part (one cut short before and completed, never counted twice).
+    public mutating func replace(_ entry: Entry) {
+        guard let folder = entry.folder else { add(entry); return }
         let kept = entries.filter { $0.folder != folder }
-        entries = []; counts = [:]; inFolders = [:]; index = [:]
+        entries = []; counts = [:]; inFolders = [:]; index = [:]; titles = [:]
         for old in kept { add(old) }
-        add(entry, title: title)
+        add(entry)
     }
 
     /// `root`: where albums are sent on that drive. `renamed`: album names written to tell an album from
@@ -61,7 +60,7 @@ public struct DriveHoldings: Sendable {
             let path = album.folder.standardizedFileURL.path
             var folder: String?
             if let base, path.hasPrefix(base), let top = path.dropFirst(base.count).split(separator: "/").first { folder = top.lowercased() }
-            add(Entry(keys: keys, folder: folder, tracks: album.tracks.count), title: LibraryGrouper.normalize(album.displayName))
+            add(Entry(keys: keys, folder: folder, tracks: album.tracks.count, title: LibraryGrouper.normalize(album.displayName)))
         }
     }
 
@@ -120,25 +119,29 @@ public struct DriveFolders: Sendable {
     /// Throws when the top cannot be read: nothing is then taken as gone.
     public static func look(_ root: URL) throws -> DriveFolders {
         var found = DriveFolders()
-        for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: keys, options: []) {
+        for url in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [], options: []) {
             found.note(url)
         }
         return found
     }
 
-    private static let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .creationDateKey, .fileIdentifierKey]
-
-    /// What an entry is now, read from the disk.
+    /// What an entry is now, read from the disk itself (never from what a URL kept of an earlier read):
+    /// a real folder is told apart by when it was made, to the finest the disk keeps, and its file number.
     public static func seen(_ url: URL) -> Seen {
         var info = stat()
         guard lstat(url.path, &info) == 0 else { return errno == ENOENT ? .gone : .unsure }
         guard info.st_mode & S_IFMT == S_IFDIR else { return .other }
-        // Read from the disk, never from what a URL kept of an earlier read (another folder may stand there now).
-        let fresh = URL(fileURLWithPath: url.path, isDirectory: true)
-        guard let values = try? fresh.resourceValues(forKeys: Set(keys)) else { return .unsure }
-        guard values.isSymbolicLink != true else { return .other }
-        guard let date = values.creationDate, let number = values.fileIdentifier else { return .unsure }
-        return .folder("\(date.timeIntervalSinceReferenceDate)#\(number)")
+        let made = info.st_birthtimespec
+        guard made.tv_sec > 0, info.st_ino != 0 else { return .unsure }
+        return .folder("\(made.tv_sec).\(made.tv_nsec)#\(info.st_ino)")
+    }
+
+    /// What tells a real folder apart while a copy runs (its disk, its number, when it was made), even on a
+    /// disk that keeps no date: never kept for later. Nil when the path is not a real folder now.
+    public static func pin(_ url: URL) -> String? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
+        return "\(info.st_dev):\(info.st_ino):\(info.st_birthtimespec.tv_sec).\(info.st_birthtimespec.tv_nsec)"
     }
 
     /// Notes one entry of the top: a folder just made by a copy, or one found by `look`.

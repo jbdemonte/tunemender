@@ -101,9 +101,9 @@ struct SendSetup: Sendable {
 
 /// The folders of an album made ready for its copy.
 enum SendFolders: Sendable {
-    /// Made, or found still the album's: the folders made (with what tells each apart, when the disk says),
-    /// and what each folder written into must still be, by path.
-    case ready(made: [(name: String, made: String?)], anchors: [String: String])
+    /// Made, or found still the album's: the folders made, and what each folder written into must still be
+    /// (`DriveFolders.pin`), by path.
+    case ready(made: [(name: String, pin: String)], anchors: [String: String])
     /// The top is not as it was read: a folder came under the name planned, or the album's was replaced.
     case changed
     /// The drive went.
@@ -129,9 +129,15 @@ struct TransferRoute: Sendable {
     let origin: URL?
     var destinationTicket: DriveTicket? = nil
     var originTicket: DriveTicket? = nil
+    /// The destination folder itself as it was when the albums joined (`DriveFolders.pin`).
+    var destinationPin: String? = nil
 
-    /// The destination is there, on the very drive it was chosen on. Read afresh, from any thread.
-    var destinationStillThere: Bool { (destinationTicket?.isValid ?? true) && FileManager.default.fileExists(atPath: destination.folder.path) }
+    /// The destination is there, on the very drive it was chosen on, still that very folder (not a link
+    /// put in its place). Read afresh, from any thread.
+    var destinationStillThere: Bool {
+        (destinationTicket?.isValid ?? true) && FileManager.default.fileExists(atPath: destination.folder.path)
+            && (destinationPin == nil || DriveFolders.pin(destination.folder) == destinationPin)
+    }
 
     /// The drive read from is still that one (or the albums come from the collection).
     var originStillThere: Bool {
@@ -464,7 +470,10 @@ extension AppModel {
         let fresh = albums.filter { !queued.contains($0.id) }
         guard !fresh.isEmpty, roomCheck(fresh, room: room, to: place) else { return }
         let wasActive = transfer.isActive
-        transfer.add(fresh, route: TransferRoute(destination: place, origin: origin, destinationTicket: destinationTicket, originTicket: originTicket),
+        // The destination folder as it is now: a link put in its place later gets nothing.
+        guard let pin = DriveFolders.pin(place.folder) else { message = L("Cannot write") + " — " + place.label; return }
+        transfer.add(fresh, route: TransferRoute(destination: place, origin: origin, destinationTicket: destinationTicket, originTicket: originTicket,
+                                                 destinationPin: pin),
                      room: room)
         library.selecting = false
         if wasActive { toast(L("Added to the queue"), fresh.count == 1 ? fresh[0].title : counted(fresh.count, "album", "albums"), kind: .info) }
@@ -554,37 +563,50 @@ extension AppModel {
         return room
     }
 
+    /// A folder of the open drive no longer the one its album was read from: read again (another folder in its
+    /// place), or out of the list (a link put there).
+    fileprivate func readShownAgain(_ folder: URL, root: URL, route: TransferRoute) async {
+        let read = await Task.detached(priority: .userInitiated) { AppModel.read([folder], within: root) }.value
+        guard source?.standardizedFileURL.path == root.standardizedFileURL.path, route.destinationStillThere else { return }
+        forget(branches: [folder])
+        install(read.albums)
+    }
+
     /// The album's folders of the top, made ready right before a copy. `reused`: the folder it goes back to
     /// (lower case), which must still be the folder told apart by `made`; the others are made now, each while
-    /// `driveThere`, and never one already there. One that cannot be: those made are taken away again.
+    /// `driveThere`, and never one already there. Each is then pinned for the copy (`DriveFolders.pin`); one
+    /// that cannot be: those made are taken away again.
     nonisolated static func prepare(_ own: Set<String>, root: URL, reused: String?, made known: String?,
                                     driveThere: () -> Bool) -> SendFolders {
         let base = root.standardizedFileURL
-        var made: [(name: String, made: String?)] = [], anchors: [String: String] = [:]
-        for folder in own where !folder.isEmpty {
+        var made: [(name: String, pin: String)] = [], anchors: [String: String] = [:]
+        for folder in own.sorted() where !folder.isEmpty {
             let url = base.appendingPathComponent(folder, isDirectory: true)
             if folder.lowercased() == reused {
-                guard let known, DriveFolders.seen(url) == .folder(known) else { takeAwayEmpty(made, root: root); return .changed }
-                anchors[url.path] = known
+                guard let known, DriveFolders.seen(url) == .folder(known), let pin = DriveFolders.pin(url) else {
+                    takeAwayEmpty(made, root: root)
+                    return .changed
+                }
+                anchors[url.path] = pin
                 continue
             }
             guard driveThere() else { takeAwayEmpty(made, root: root); return .gone }
-            guard (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil else {
+            // Made now (failing when anything is there under that name), and still a real folder right after.
+            guard (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil,
+                  let pin = DriveFolders.pin(url) else {
                 takeAwayEmpty(made, root: root)
                 return .changed
             }
-            // A disk that does not tell its folders apart: the folder is used, never known again by a mark.
-            if case .folder(let id) = DriveFolders.seen(url) { made.append((folder, id)); anchors[url.path] = id } else { made.append((folder, nil)) }
+            made.append((folder, pin)); anchors[url.path] = pin
         }
         return .ready(made: made, anchors: anchors)
     }
 
     /// Takes away the folders made for a copy that are still empty and still those very folders.
-    nonisolated static func takeAwayEmpty(_ made: [(name: String, made: String?)], root: URL) {
+    nonisolated static func takeAwayEmpty(_ made: [(name: String, pin: String)], root: URL) {
         for folder in made {
-            guard let id = folder.made else { continue }
             let url = root.standardizedFileURL.appendingPathComponent(folder.name, isDirectory: true)
-            if DriveFolders.seen(url) == .folder(id) { rmdir(url.path) }
+            if DriveFolders.pin(url) == folder.pin { rmdir(url.path) }
         }
     }
 
@@ -640,7 +662,12 @@ extension AppModel {
             // The name each album is sent under, as answered (nil: its own title), asked once.
             var titleAnswers: [String: String?] = [:]
             var misses = 0
+            // The album planned again (put back by `again`): what was answered for it holds; any other request
+            // of it starts afresh.
+            var replanning: String?
             while let self, !flag.isCancelled, let asked = queue.next() {
+                if replanning != asked.id { titleAnswers[asked.id] = nil; retried.remove(asked.id) }
+                replanning = nil
                 guard let route = queue.route(asked.id) else { continue }
                 let place = route.destination
                 let root = place.folder
@@ -720,7 +747,22 @@ extension AppModel {
                 }
                 // Cut short on the drive: planned again, the files already there are left alone. Counted in
                 // the album's own folder when it was given one; never in another album's.
-                let given = AppModel.folders(for: album, setup: setup, top: top)
+                var given = AppModel.folders(for: album, setup: setup, top: top)
+                // The folder the album goes back to, as the top was read a while ago: still that very folder
+                // (nothing is planned from what a folder put in its place holds), else the top is read again.
+                if let own = given.own, let made = setup.keys[album.id].flatMap({ setup.recorded[$0] }).flatMap(DriveFolders.made),
+                   DriveFolders.seen(root.appendingPathComponent(own, isDirectory: true)) != .folder(made) {
+                    if isOpen { await self.readShownAgain(root.appendingPathComponent(own, isDirectory: true), root: root, route: route) }
+                    guard let now = await Task.detached(priority: .userInitiated, operation: { try? DriveFolders.look(root) }).value else {
+                        notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(album.title)"))
+                        queue.adjust(expected: expected, planned: 0)
+                        continue
+                    }
+                    top = now
+                    tops[place.medium] = now
+                    given = AppModel.folders(for: album, setup: setup, top: top)
+                    if isOpen { there = AppModel.held(self.albums, root: root) }
+                }
                 var existing = Set(there.counts.keys)
                 if there.tracks(of: album.matchKey, own: given.own, others: given.others) < album.tracks.count {
                     existing.remove(album.matchKey)
@@ -788,12 +830,18 @@ extension AppModel {
                 let ready = await Task.detached(priority: .userInitiated) { () -> SendFolders in
                     AppModel.prepare(own, root: root, reused: reused, made: ownMade, driveThere: { route.destinationStillThere })
                 }.value
+                // The folder the album went back to is no longer that folder: what the open drive shows of it is
+                // read again (another folder), or leaves the list (a link put there).
+                if case .changed = ready, isOpen, let reused = given.own {
+                    await self.readShownAgain(root.appendingPathComponent(reused, isDirectory: true), root: root, route: route)
+                }
                 if case .changed = ready, route.destinationStillThere, route.originStillThere, retried.insert(asked.id).inserted {
                     // The top changed since it was read (a folder came, or went): planned again once, on what is there now.
                     let now = await Task.detached(priority: .userInitiated) { try? DriveFolders.look(root) }.value
                     if let now {
                         tops[place.medium] = now
                         queue.again(asked, expected: expected, planned: plan.items.count)
+                        replanning = asked.id
                         continue
                     }
                 }
@@ -803,10 +851,9 @@ extension AppModel {
                     continue
                 }
                 notes += planNotes
-                gains += planGains
                 folders[place.medium, default: [:]][asked.id, default: []].formUnion(own.map { $0.lowercased() })
                 queue.planned(asked.id, bytes: plan.totalBytes)
-                for folder in made { top.note(folder.name, as: folder.made.map { .folder($0) } ?? .unsure) }
+                for folder in made { top.note(folder.name, as: DriveFolders.seen(root.appendingPathComponent(folder.name, isDirectory: true))) }
                 tops[place.medium] = top
                 // What tells the album's folder apart as it was when the copy began: only that one is kept.
                 let began = own.sorted().first.flatMap { top.mark($0) }
@@ -835,6 +882,8 @@ extension AppModel {
                 }.value
                 total.merge(report)
                 queue.step(done: base + plan.items.count)
+                // What was completed is said once something was written with it.
+                if report.changedCount > 0 { gains += planGains }
                 // A folder made for this album and left empty (stopped before its first file) is taken away: only
                 // on the drive it was made on, and only while it is the folder that was made. Then the album's
                 // folders as they are now.
@@ -861,10 +910,11 @@ extension AppModel {
                     // What the drive holds now, read off the main thread: the album shows "on the drive" at once.
                     // Only folders reached without a link: what a link leads to is never taken for the drive's.
                     let touched = Set(plan.items.map(\.destinationFolder)).sorted { $0.path < $1.path }
-                    let read = await Task.detached(priority: .userInitiated) {
-                        AppModel.read(touched.filter { Importer.plainPath(from: root, to: $0) })
-                    }.value
-                    if self.source?.standardizedFileURL.path == root.standardizedFileURL.path, route.destinationStillThere { self.install(read) }
+                    let read = await Task.detached(priority: .userInitiated) { AppModel.read(touched, within: root) }.value
+                    if self.source?.standardizedFileURL.path == root.standardizedFileURL.path, route.destinationStillThere {
+                        self.install(read.albums)
+                        self.forget(branches: read.refused)
+                    }
                 }
                 if report.cancelled || report.volumeLost {
                     notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(album.title)"))
@@ -872,14 +922,15 @@ extension AppModel {
                     if report.cancelled || flag.isCancelled { break }
                     continue
                 }
-                if !isOpen {
-                    // Known as complete there only if all of it is there: an album cut short, or with tracks
-                    // that could not be converted, can be sent again.
-                    if report.failures.isEmpty, plan.unconvertible.isEmpty, let folder = own.sorted().first?.lowercased() {
-                        held[place.medium, default: DriveHoldings()].replace(.init(keys: [album.matchKey], folder: folder, tracks: album.tracks.count), title: title)
-                    } else {
-                        held[place.medium, default: DriveHoldings()].noteTitle(title, key: album.matchKey)
-                    }
+                if !isOpen, report.changedCount > 0, let folder = own.sorted().first?.lowercased() {
+                    // What its folder holds now, under the title written: complete only if all of it is there
+                    // (an album cut short, or with tracks that could not be converted, can be sent again).
+                    let complete = report.failures.isEmpty && plan.unconvertible.isEmpty
+                    let before = given.own == nil ? 0 : (held[place.medium]?.inFolders[folder] ?? 0)
+                    let keys = sentAs.map { [LibraryGrouper.matchKey(title: $0, artist: album.artist), album.matchKey] } ?? [album.matchKey]
+                    held[place.medium, default: DriveHoldings()].replace(.init(
+                        keys: keys, folder: folder, tracks: complete ? album.tracks.count : min(album.tracks.count, before + report.changedCount),
+                        title: LibraryGrouper.normalize(sentAs ?? album.title)))
                 }
                 guard report.failures.isEmpty else {
                     notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(album.title)"))
