@@ -203,7 +203,7 @@ final class ClassicMainView: ClassicSkinDropView, ClassicKeyboardFocus {
     private var windowObservers: [NSObjectProtocol] = []
     private var subscriptions: Set<AnyCancellable> = []
     private var accessibilityItems: [(control: ClassicMainControl, element: ClassicAccessibilityItem)] = []
-    private var reportPanel: NSPanel?
+
 
     init(player: Player, visual: Visual, controller: FlyingPlayerController,
          skin: ClassicSkin, density: ClassicHDDensity, scale: CGFloat) {
@@ -1095,10 +1095,11 @@ final class ClassicMainView: ClassicSkinDropView, ClassicKeyboardFocus {
         }
         size.submenu = sizes
         menu.addItem(size)
-        let reset = NSMenuItem(title: L("Put the detached player back in place"),
+        let reset = NSMenuItem(title: L("Put the mini player back in place"),
                                action: #selector(menuResetLayout), keyEquivalent: "")
         reset.target = self
         menu.addItem(reset)
+        menu.addItem(visual.onTopItem())
         menu.addItem(.separator())
 
         let report = NSMenuItem(title: L("Skin report…"), action: #selector(menuReport), keyEquivalent: "")
@@ -1246,9 +1247,9 @@ final class ClassicMainView: ClassicSkinDropView, ClassicKeyboardFocus {
                                                                           skinID: skinID, live: live,
                                                                           close: close))
         panel.center()
-        reportPanel?.close()
+        controller.reportPanel?.close()
         panel.makeKeyAndOrderFront(nil)
-        reportPanel = panel
+        controller.reportPanel = panel
     }
 
     /// The skin the window draws with, as the store knows it: the one loaded, nil for the

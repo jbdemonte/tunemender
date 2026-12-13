@@ -597,7 +597,16 @@ struct GeneralSettings: View {
                 Toggle(L("Resume long tracks where they were left"), isOn: $resumeLong)
                 Toggle(L("Keep a history of what I listen to"), isOn: $keepsHistory)
                     .help(L("The tracks you listen to are listed in History, most recent first. Off, nothing more is added; what is there stays until you clear it."))
-                Toggle(L("Keep the detached player above other windows"), isOn: $visual.flyingOnTop)
+                Picker(L("When TuneMender opens"), selection: $model.launchWindow) {
+                    Text(L("The main window")).tag(Optional(LaunchWindow.main))
+                    Text(L("The mini player")).tag(Optional(LaunchWindow.miniPlayer))
+                }.pickerStyle(.radioGroup).disabled(model.welcoming)
+                if !model.welcoming && model.launchWindow == nil {
+                    note(L("Not chosen yet: TuneMender will ask at its next launch."))
+                }
+                Toggle(L("Keep the mini player above other windows"), isOn: $visual.flyingOnTop)
+                    .disabled(model.welcoming)
+                if model.welcoming { note(L("Answer the welcome window first.")) }
                 Toggle(L("Animate the visualization preview in the player"), isOn: $animatesPreview)
                 Toggle(L("Show the player in the menu bar"), isOn: $menuBarPlayer)
                 Toggle(L("Show the cover of the album on the Dock icon"), isOn: $dockCover)
@@ -877,7 +886,7 @@ struct ClassicSkinSettings: View {
         } header: {
             Text(L("Classic player skins"))
         } footer: {
-            note(L("Skins made for the classic players of the late 1990s (.wsz files) dress the detached player. TuneMender reads their pictures only: nothing in a skin is ever run."))
+            note(L("Skins made for the classic players of the late 1990s (.wsz files) dress the mini player. TuneMender reads their pictures only: nothing in a skin is ever run."))
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             Drops.urls(from: providers, preserveOrder: true) { urls in

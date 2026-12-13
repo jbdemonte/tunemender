@@ -332,7 +332,14 @@ final class AppModel: ObservableObject {
     /// What the launch decided: until the first lot is looked at, nothing of the window is shown.
     enum Launch { case undecided, solo, normal }
 
-    @Published private(set) var launch: Launch = .undecided
+    enum LaunchMode { case main, miniPlayer, files }
+    @Published private(set) var launch: Launch = .undecided {
+        willSet { launchTrace("launch \(newValue)") }
+    }
+    @Published var welcoming = false
+    @Published var launchWindow = LaunchWindow.load(.standard) {
+        didSet { launchWindow?.save(.standard) }
+    }
     @Published var volumes: [VolumeInfo] = []
     @Published var source: URL? {
         didSet {
@@ -873,8 +880,12 @@ final class AppModel: ObservableObject {
 
     /// Decides the launch, once: the ordinary one, or the player alone in front of a window nobody sees.
     /// What used to run in `init` runs here, in the same order; the decision comes first.
-    func start(solo: Bool) {
+    func start(_ mode: LaunchMode) {
         guard launch == .undecided else { return }
+        launchTrace("start \(mode)")
+        let solo = mode != .main
+        player.visual.soloByChoice = mode == .miniPlayer
+        player.visual.solo = solo
         launch = solo ? .solo : .normal
         refreshVolumes()
         // `TuneMender <folder>` opens that folder straight away.
@@ -899,8 +910,9 @@ final class AppModel: ObservableObject {
             open(volume: volumes[0])      // One card or stick inserted: no need to ask which one.
         }
         if source == nil { afterFirstScan?(); afterFirstScan = nil }
+        launchTrace("drive \(source?.path ?? "-")")
         player.visual.syncFlyingPlayer()
-        resumeLastSession(unless: solo)
+        resumeLastSession(unless: mode == .files)
     }
 
     /// Finds the queue of the last launch again, unless this launch is the player alone (a file
@@ -953,7 +965,7 @@ final class AppModel: ObservableObject {
     /// window stays hidden. The music goes on, and the Dock brings the window back with the
     /// player attached to it.
     func closePlayerAlone() {
-        guard player.visual.solo else { return }
+        guard launch == .solo, player.visual.solo else { return }
         keepsRunningWithoutWindow = true
         player.visual.soloByChoice = false
         // Detached first: while the player is still alone, the reader stays up. Leaving solo
@@ -970,6 +982,7 @@ final class AppModel: ObservableObject {
 
     /// Brings the main window back with the player attached, from the Dock or its menu.
     func showMainWindow() {
+        guard launch != .undecided else { return }
         keepsRunningWithoutWindow = false
         // The player is no longer a module of its own: the window shows it in its bar.
         player.visual.playerDetached = false
@@ -985,7 +998,7 @@ final class AppModel: ObservableObject {
 
     /// Leaves the player alone for the window, once. The player stays where it is; the music does not stop.
     func leaveSolo() {
-        guard launch == .solo || player.visual.solo else { return }
+        guard launch == .solo else { return }
         keepsRunningWithoutWindow = false
         player.visual.soloByChoice = false
         player.visual.solo = false
@@ -1255,6 +1268,12 @@ final class AppModel: ObservableObject {
 
     /// The cards, sticks and external disks mounted now.
     private func currentVolumes() -> [VolumeInfo] {
+        #if DEBUG
+        if let folder = ProcessInfo.processInfo.environment["TUNEMENDER_TEST_STICK"] {
+            let url = URL(fileURLWithPath: folder, isDirectory: true)
+            return [VolumeInfo(url: url, name: url.lastPathComponent, kind: .stick, identity: Self.identity(of: url))]
+        }
+        #endif
         let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey,
                                       .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey, .volumeUUIDStringKey, .volumeCreationDateKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []

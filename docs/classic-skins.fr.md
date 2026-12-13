@@ -1,8 +1,8 @@
 # Habillages Classic
 
-Le lecteur détaché peut porter un **habillage Classic** : un fichier `.wsz`, ces habillages faits pour les lecteurs personnalisables de la fin des années 1990. Ce sont les habillages de Winamp 2 et du mode Classic de Winamp 5 ; TuneMender les lit avec son propre code, n'exécute rien de ce qu'ils contiennent et n'a aucun lien avec les éditeurs de ces lecteurs.
+Le mini lecteur peut porter un **habillage Classic** : un fichier `.wsz`, ces habillages faits pour les lecteurs personnalisables de la fin des années 1990. Ce sont les habillages de Winamp 2 et du mode Classic de Winamp 5 ; TuneMender les lit avec son propre code, n'exécute rien de ce qu'ils contiennent et n'a aucun lien avec les éditeurs de ces lecteurs.
 
-Un habillage change l'apparence du lecteur détaché, jamais ce qu'il fait : la musique, la file, l'égaliseur et les réglages sont ceux de TuneMender, les mêmes que dans la fenêtre. La cabine de mixage garde ses propres skins.
+Un habillage change l'apparence du mini lecteur, jamais ce qu'il fait : la musique, la file, l'égaliseur et les réglages sont ceux de TuneMender, les mêmes que dans la fenêtre. La cabine de mixage garde ses propres skins.
 
 ## En trouver un et l'utiliser
 
@@ -11,12 +11,14 @@ Des collections publiques en rassemblent des dizaines de milliers, par exemple [
 - **Réglages › Visualisations › Habillages du lecteur Classic** : **Importer un habillage Classic…** prend un `.wsz`, un `.zip`, ou un dossier qui contient les images d'un habillage. On peut aussi déposer un fichier ou un dossier sur la liste, et un `.wsz` ouvert depuis le Finder y arrive.
 - Après un import, le **rapport** de l'habillage dit ce qui a été trouvé. **Utiliser cet habillage** le met ; **Pas maintenant** garde l'habillage en cours.
 - **TuneMender Classic (intégré)** est un habillage propre à TuneMender, toujours présent.
-- **Lecteur TuneMender** remet le lecteur détaché habituel. Le même choix est dans le menu d'options de la fenêtre Classic : **Utiliser le lecteur TuneMender**.
+- **Lecteur TuneMender** remet le mini lecteur habituel. Le même choix est dans le menu d'options de la fenêtre Classic : **Utiliser le lecteur TuneMender**.
 - Les habillages importés sont copiés, inchangés, dans le dossier `ClassicSkins` du dossier de support de TuneMender. **Retirer** supprime cette copie et ôte l'habillage de la liste ; le fichier importé reste où il était.
 
 ## Les trois fenêtres
 
-L'habillage habille les trois modules du lecteur détaché : la **fenêtre principale**, l'**égaliseur** et la **playlist** (la file). Ils restent collés et se déplacent ensemble comme les modules habituels ; **Fenêtre › Remettre le lecteur détaché en place** les ramène côte à côte sur l'écran.
+La playlist et l'égaliseur se fixent à chacun des quatre côtés du mini lecteur ou de l'autre module accroché. Faites glisser leur barre de titre pour les déplacer. **Fenêtre › Remettre le mini lecteur en place** rattache les modules libres et conserve les ancrages existants.
+
+Le menu d'options propose **Garder au-dessus des autres fenêtres** et **Habillage**. Vous pouvez aussi déposer un fichier `.wsz` sur le mini lecteur. Pour ouvrir directement le mini lecteur, choisissez-le dans **Réglages › Général**. Quand il est seul, la croix le range sans interrompre la musique. L'icône du Dock rappelle la fenêtre principale.
 
 - **Fenêtre principale** : précédent, lecture, pause, stop (pause et retour au début du morceau ; la file reste), suivant, éjecter (ouvre des fichiers). La longue barre se déplace dans le morceau, les petites règlent le volume et la balance. **Aléatoire** et **Répéter** sont ceux du lecteur ; Répéter passe de désactivé à tout, et *répéter un morceau* est dans le menu d'options. **EQ** et **PL** affichent ou masquent l'égaliseur et la playlist. Un clic sur le temps affiche le temps restant. Un clic sur le petit visualiseur passe du spectre à la forme d'onde, puis à rien ; il ne bouge que pendant la lecture et quand la fenêtre est visible.
 - **Menu d'options** (le petit bouton en haut à gauche, ou un clic droit) : répétition, temps restant, visualisation, **Taille** (0,5× à 4× par demi-pas : chaque pixel de l'habillage devient un carré d'un demi-point à 4 points), le rapport, le lecteur TuneMender, les réglages.
@@ -25,7 +27,7 @@ L'habillage habille les trois modules du lecteur détaché : la **fenêtre princ
 - Un double clic sur une barre de titre, ou son petit bouton, replie une fenêtre en bandeau ; une seconde fois la déplie.
 - Un habillage peut donner à ses fenêtres une forme propre (le fichier `REGION.TXT`) : hors de cette forme, la fenêtre est transparente. Sa barre de titre la déplace toujours.
 
-**Touches** : **L** affiche ou masque la playlist, **E** l'égaliseur, comme dans le lecteur détaché habituel. Avec **Afficher le focus clavier dans les fenêtres Classic** (dans les mêmes réglages), **Tab** passe d'un bouton à l'autre d'une fenêtre Classic qui a le clavier, **Espace** appuie, les flèches déplacent un curseur. VoiceOver lit chaque bouton et chaque curseur des trois fenêtres.
+**Touches** : **L** affiche ou masque la playlist, **E** l'égaliseur, comme dans le mini lecteur habituel. Avec **Afficher le focus clavier dans les fenêtres Classic** (dans les mêmes réglages), **Tab** passe d'un bouton à l'autre d'une fenêtre Classic qui a le clavier, **Espace** appuie, les flèches déplacent un curseur. VoiceOver lit chaque bouton et chaque curseur des trois fenêtres.
 
 Le titre de la fenêtre principale est écrit avec les lettres de l'habillage. Elles ne connaissent que l'alphabet latin : les accents tombent (É s'affiche E), et un titre dans une autre écriture est écrit dans la police du Mac. **Titres dans la police du système** utilise toujours la police du Mac.
 

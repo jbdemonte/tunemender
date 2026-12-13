@@ -420,7 +420,10 @@ final class Visual: ObservableObject {
 
     /// The detached player stays above the other applications.
     @Published var flyingOnTop: Bool {
-        didSet { UserDefaults.standard.set(flyingOnTop, forKey: "flyingOnTop") }
+        didSet {
+            UserDefaults.standard.set(flyingOnTop, forKey: "flyingOnTop")
+            flyingPlayer?.applyTopLevel()
+        }
     }
     /// The Classic skin chosen for the reader: its identifier in the folder, empty for the player of
     /// TuneMender.
@@ -597,7 +600,7 @@ final class Visual: ObservableObject {
     var panelAwake: NSObjectProtocol?
     var screensWatch: NSObjectProtocol?
     /// The detached player, when it is up: it holds its three panels (see FlyingPlayer.swift).
-    var flyingPlayer: FlyingPlayerController?
+    @Published var flyingPlayer: FlyingPlayerController?
 
     // MARK: The Classic skin
 

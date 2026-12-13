@@ -62,16 +62,19 @@ Pour importer un fichier `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) o
 
 Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichier les porte dans ses tags, ou quand un fichier `.lrc` du même nom se trouve à côté. Les paroles horodatées suivent la musique. Cliquez sur une ligne pour y aller. Rien n'est cherché sur Internet.
 
-## Visualisations, grand lecteur, lecteur détaché
+## Visualisations, grand lecteur, mini lecteur
 
 - **V** ouvre le grand lecteur, avec la visualisation pour page. **F** ouvre la visualisation en plein écran. **Échap** en sort.
 - Le bouton des visualisations du lecteur ouvre un menu : visualisation dans cette fenêtre, en plein écran, ou dans une nouvelle fenêtre de visualisation à glisser sur un autre écran.
-- **Détacher le lecteur** le sort de la fenêtre dans un module large et bas. Sa file se colle dessous ou à sa droite, flotte seule, ou se cache.
-- Le lecteur détaché peut porter un habillage Classic (`.wsz`) : voir [Habillages Classic](classic-skins.fr.md).
+- Au premier lancement, choisissez la fenêtre principale ou le mini lecteur seul. Vous pourrez changer ce choix dans **Réglages › Général**. Fermer la question ouvre la fenêtre principale et reporte le choix.
+- **Détacher le lecteur** ouvre le mini lecteur. Glissez la file ou l'égaliseur par sa barre de titre sur l'un des quatre côtés du lecteur ou de l'autre module déjà accroché. Si l'écran est trop petit, la disposition choisie revient dès que la place le permet.
+- Le bouton de fenêtre masque ou rappelle la fenêtre principale. Quand le mini lecteur est seul, sa croix le range et la musique continue. Cliquez sur l'icône du Dock pour retrouver la fenêtre principale avec le lecteur intégré.
+- Un clic droit sur la barre de titre ou le menu d'options Classic donne accès à **Garder au-dessus des autres fenêtres**. Cette option est activée par défaut.
+- Le mini lecteur peut porter un habillage Classic (`.wsz`) : voir [Habillages Classic](classic-skins.fr.md).
 
 ## L'égaliseur
 
-Le bouton **Égaliseur** du lecteur, du grand lecteur et du lecteur détaché ouvre ses dix bandes et son préampli ; quand rien ne joue, le bouton **Égaliseur** de **Réglages › Son** ouvre les mêmes réglages. Monter une bande baisse d'autant le volume général, pour que rien ne sature. La courbe au-dessus des bandes montre leur réponse combinée, préampli compris.
+Le bouton **Égaliseur** du lecteur, du grand lecteur et du mini lecteur ouvre ses dix bandes et son préampli ; quand rien ne joue, le bouton **Égaliseur** de **Réglages › Son** ouvre les mêmes réglages. Monter une bande baisse d'autant le volume général, pour que rien ne sature. La courbe au-dessus des bandes montre leur réponse combinée, préampli compris.
 
 Quand un morceau d'un album joue, un interrupteur sous les bandes, **Garder ce réglage pour cet album**, range la courbe entendue pour cet album, dont le nom est écrit à côté. Elle revient d'elle-même à chacun de ses morceaux, et le mot **Réglage de l'album** le dit près du titre. Éteint, le réglage de l'album est oublié et les curseurs reviennent au réglage général, qu'un album ne modifie jamais. Rien n'est proposé pour un fichier ouvert du Finder qui ne nomme aucun album. Les réglages sont gardés dans `album-sound.json`, dans le dossier de l'application, et jamais dans la musique.
 
@@ -94,7 +97,8 @@ Dans **Réglages › Général**, sous **Lecteur** :
 | **Reprendre où j'en étais** | Au lancement, le lecteur retrouve sa file, son morceau et sa position, en pause. |
 | **Reprendre les longs morceaux là où on les a laissés** | Allumé par défaut : un morceau de 20 minutes ou plus reprend un peu avant la place où il a été laissé. Un message propose **Depuis le début**. |
 | **Garder un historique de ce que j'écoute** | Décoché, plus rien n'est ajouté à l'Historique. |
-| **Garder le lecteur détaché au-dessus des autres fenêtres** | Le lecteur détaché reste au-dessus des autres applications. |
+| **Au lancement de TuneMender** | Choisissez la fenêtre principale ou le mini lecteur pour le prochain lancement. |
+| **Garder le mini lecteur au-dessus des autres fenêtres** | Le mini lecteur reste au-dessus des autres applications. |
 
 ## Touches
 

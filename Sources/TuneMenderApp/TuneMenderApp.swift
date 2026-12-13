@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var expanding = false
     /// Before the launch is decided the lots wait here: the first one tells whether TuneMender opens alone.
     private var launching = true
+    private var welcome: WelcomeWindow?
+
 
     /// A click outside the text being typed ends the typing: a search field kept the keyboard
     /// after a click on an album, and the keys of the player went to it.
@@ -43,80 +45,103 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { beginLaunch() }
     }
 
-    /// The launch is decided once, from the first lot: a file to play opens the player alone;
-    /// anything else opens the window as before.
     @MainActor
     private func beginLaunch() {
-        launching = false
         #if DEBUG
-        // TUNEMENDER_OPEN_FILES=<path>:<path> is handled as a lot received from the Finder.
         if let list = ProcessInfo.processInfo.environment["TUNEMENDER_OPEN_FILES"], !list.isEmpty {
-            pending.append(list.split(separator: ":").map { URL(fileURLWithPath: String($0)) })
+            enqueue(list.split(separator: ":").map { URL(fileURLWithPath: String($0)) })
         }
         #endif
-        guard !pending.isEmpty else {
-            AppModel.shared.start(solo: false)
+        let model = AppModel.shared
+        if decideFromFiles() { return }
+        if let choice = model.launchWindow {
+            finishLaunch(choice)
             return
         }
-        expanding = true
-        let urls = pending.removeFirst()
-        // The model knows whether ffmpeg is there to play Ogg and Opus: it is made before the sort
-        // asks, since the sort is what decides whether those files are tracks or unplayed formats.
-        let model = AppModel.shared
-        Task { @MainActor in
-            let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
-            if batch.tracks.isEmpty {
-                // Nothing to play: the window opens as usual, and the batch still says why.
-                model.start(solo: false)
-            } else {
-                model.player.visual.solo = true
-                model.start(solo: true)
+        model.welcoming = true
+        let question = WelcomeWindow(onTop: model.player.visual.flyingOnTop) { [weak self] answer, onTop in
+            guard let self, self.welcome != nil else { return }
+            if let answer {
+                model.launchWindow = answer
+                model.player.visual.flyingOnTop = onTop
             }
-            model.receive(batch)
-            NSApp.activate(ignoringOtherApps: true)
-            self.expanding = false
-            self.expandNext()
+            self.finishLaunch(answer ?? .main)
         }
+        welcome = question
+        question.present()
     }
 
-    /// Files opened from the Finder, now or while the application was starting. The Classic skins
-    /// among them are taken out of the list: they go to the skin importer, which imports one away
-    /// from the main actor and then offers its report in the settings; the rest goes on as today.
-    func application(_ application: NSApplication, open urls: [URL]) {
-        // AppKit calls this on the main thread.
-        MainActor.assumeIsolated {
-            let skins = urls.filter { $0.pathExtension.lowercased() == "wsz" }
-            let rest = urls.filter { $0.pathExtension.lowercased() != "wsz" }
-            let visual = AppModel.shared.player.visual
-            visual.importClassicSkins(skins, mode: .offer)
-            if !rest.isEmpty { enqueue(rest) }
+    @MainActor
+    private func dismissWelcome() {
+        welcome?.dismiss()
+        welcome = nil
+        AppModel.shared.welcoming = false
+    }
+
+    @MainActor
+    private func finishLaunch(_ choice: LaunchWindow) {
+        launching = false
+        dismissWelcome()
+        AppModel.shared.start(choice == .main ? .main : .miniPlayer)
+        expandNext()
+    }
+
+    private static func ownFile(_ url: URL) -> Bool {
+        guard ["wsz", "tmskin", "tmviz"].contains(url.pathExtension.lowercased()) else { return false }
+        return (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true
+    }
+
+    @MainActor
+    private func decideFromFiles() -> Bool {
+        guard let index = pending.firstIndex(where: { $0.contains { !Self.ownFile($0) } }) else { return false }
+        launching = false
+        dismissWelcome()
+        expanding = true
+        let music = pending[index].filter { !Self.ownFile($0) }
+        pending[index].removeAll { !Self.ownFile($0) }
+        let model = AppModel.shared
+        Task { @MainActor in
+            let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(music) }.value
+            model.start(batch.tracks.isEmpty ? .main : .files)
+            model.receive(batch)
+            NSApp.activate(ignoringOtherApps: true)
+            expanding = false
+            expandNext()
         }
+        return true
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated { enqueue(urls) }
     }
 
     @MainActor
     private func enqueue(_ urls: [URL]) {
+        launchTrace("pending \(urls.map(\.lastPathComponent))")
         pending.append(urls)
-        // Before the launch is decided, the first lot is kept for the decision.
-        guard !launching else { return }
-        expandNext()
+        if welcome != nil { _ = decideFromFiles() }
+        else if !launching { expandNext() }
     }
 
-    /// Develops the oldest lot off the main thread, then hands it to the model, on the main thread.
-    /// A slow lot cannot be passed by the next one.
     @MainActor
     private func expandNext() {
         guard !expanding, !pending.isEmpty else { return }
         expanding = true
-        let urls = pending.removeFirst()
-        // The model lives as long as the application: a lot never waits for it. Made here, before
-        // the sort, so that it has already said whether Ogg and Opus can be decoded.
         let model = AppModel.shared
         Task { @MainActor in
-            let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(urls) }.value
-            model.receive(batch)
-            NSApp.activate(ignoringOtherApps: true)
-            self.expanding = false
-            self.expandNext()
+            while !pending.isEmpty {
+                let urls = pending.removeFirst()
+                let music = urls.filter { !Self.ownFile($0) }
+                if !music.isEmpty {
+                    let batch = await Task.detached(priority: .userInitiated) { await OpenedBatch.expand(music) }.value
+                    model.receive(batch)
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                let skins = urls.filter { Self.ownFile($0) && $0.pathExtension.lowercased() == "wsz" }
+                for skin in skins { launchTrace("wsz \(skin.lastPathComponent)") }
+                if !skins.isEmpty { model.player.visual.importClassicSkins(skins, mode: .offer) }
+            }
+            expanding = false
         }
     }
 
@@ -124,6 +149,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         MainActor.assumeIsolated {
             guard let model = AppModel.current else { return true }
+            if let welcome { welcome.bringForward(); return false }
+            guard model.launch != .undecided else { return false }
             // The cross of the reader may have left the window out of sight, or the player may be
             // alone: the click brings the window back with the player attached. A window of
             // another kind does not count.
@@ -186,7 +213,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The Open TuneMender line of the Dock menu: the window comes back, the player attached.
     @objc private func openMainWindow(_ sender: Any?) {
-        MainActor.assumeIsolated { AppModel.current?.showMainWindow() }
+        MainActor.assumeIsolated {
+            if let welcome { welcome.bringForward() }
+            else { AppModel.current?.showMainWindow() }
+        }
     }
 
     /// Looked at again when a line is chosen: the menu may have stayed open while things changed.
@@ -229,13 +259,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             if sender.isHidden { return false }
             guard let model = AppModel.current else { return true }
-            return !(model.player.visual.solo || model.keepsRunningWithoutWindow)
+            return model.launch != .undecided && !(model.player.visual.solo || model.keepsRunningWithoutWindow)
         }
     }
 
     /// The flying player closes with the app, without changing the state it is remembered by.
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
+            welcome?.dismiss()
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.piped.clear()
             // The cover attached to the last notification goes with the application.
@@ -287,8 +318,8 @@ struct FlyingPlayerCommands: View {
     var body: some View {
         Button(L("Hide the window of TuneMender")) { model.enterSolo() }
             .disabled(!visual.playerDetached || !model.canEnterSolo)
-        Button(L("Put the detached player back in place")) { visual.flyingPlayer?.resetLayout() }
-            .disabled(!visual.playerDetached)
+        Button(L("Put the mini player back in place")) { visual.flyingPlayer?.resetLayout() }
+            .disabled(visual.flyingPlayer == nil)
     }
 }
 
@@ -1368,6 +1399,9 @@ struct MainWindowGate: NSViewRepresentable {
         private weak var watched: NSWindow?
         private var occlusion: NSObjectProtocol?
         private var key: NSObjectProtocol?
+        #if DEBUG
+        private var traces: [NSKeyValueObservation] = []
+        #endif
         private var watching: AnyCancellable?
 
         /// The launch is applied as soon as it is decided, not at the next drawing.
@@ -1391,6 +1425,12 @@ struct MainWindowGate: NSViewRepresentable {
             if let key { NotificationCenter.default.removeObserver(key); self.key = nil }
             watched = window
             guard let window else { return }
+            #if DEBUG
+            traces = [
+                window.observe(\.alphaValue, options: .new) { win, _ in launchTrace("main alpha \(win.alphaValue)") },
+                window.observe(\.ignoresMouseEvents, options: .new) { win, _ in launchTrace("main ignoresMouseEvents \(win.ignoresMouseEvents)") }
+            ]
+            #endif
             // The detached player has a window to watch now: its closing and its sheets.
             model?.player.visual.flyingPlayer?.watchMainWindow()
             // Any other way of showing the window (the Window menu) leaves the player alone.
@@ -1421,6 +1461,10 @@ struct MainWindowGate: NSViewRepresentable {
         }
 
         private func shown() {
+            if model?.welcoming == true, watched?.isKeyWindow == true {
+                NSApp.windows.first { $0.identifier?.rawValue == "welcome" }?.makeKeyAndOrderFront(nil)
+                return
+            }
             guard let model = model, model.player.visual.solo,
                   let window = watched ?? self.window, window.isVisible else { return }
             model.leaveSolo()

@@ -770,12 +770,32 @@ enum DebugScript {
                 if value == "on" { model.enterSolo() } else if value == "off" { model.leaveSolo() } else if value == "close" { model.closePlayerAlone() }
                 else {
                     let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
-                    print("DO solo \(player.visual.solo) detached \(player.visual.playerDetached) reader \(player.visual.flyingPlayer != nil) main visible \(main?.isVisible ?? false) alpha \(main?.alphaValue ?? -1) playing \(player.isPlaying)")
+                    print("DO solo \(player.visual.solo) soloByChoice \(player.visual.soloByChoice) launchWindow \(model.launchWindow?.rawValue ?? "-") flyingOnTop \(player.visual.flyingOnTop) playerDetached \(player.visual.playerDetached) detached \(player.visual.playerDetached) reader \(player.visual.flyingPlayer != nil) main visible \(main?.isVisible ?? false) alpha \(main?.alphaValue ?? -1) playing \(player.isPlaying)")
                 }
             case "fly":
                 // "fly:on" detaches the player, "fly:off" brings it back into the window.
                 if value == "on" { player.visual.playerDetached = true }
                 else if value == "off" { player.visual.playerDetached = false }
+            case "fly.ontop":
+                let visual = player.visual
+                if let state = flag(value) { visual.flyingOnTop = state }
+                if value == "toggle" {
+                    let item = visual.onTopItem()
+                    NSApp.sendAction(item.action!, to: item.target, from: item)
+                }
+                if let group = visual.flyingPlayer {
+                    let expected: NSWindow.Level = visual.flyingOnTop ? .floating : .normal
+                    let windows = [group.reader, group.queue, group.equaliser, group.skinPicker, group.reportPanel].compactMap { $0 }
+                    print("DO fly.ontop \(visual.flyingOnTop) count \(windows.count) match \(windows.allSatisfy { $0.level == expected })")
+                }
+            case "fly.options":
+                if let window = player.visual.flyingPlayer?.reader,
+                   let event = NSEvent.mouseEvent(with: .rightMouseDown, location: NSPoint(x: 130, y: window.frame.height - 14),
+                                                  modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: window.windowNumber, context: nil,
+                                                  eventNumber: 1, clickCount: 1, pressure: 1) {
+                    window.sendEvent(event)
+                }
             case "fly.move":
                 if let reader = player.visual.flyingPlayer?.reader, numbers.count == 2 {
                     reader.setFrameOrigin(reader.frame.offsetBy(dx: CGFloat(numbers[0]), dy: CGFloat(numbers[1])).origin)
@@ -896,6 +916,11 @@ enum DebugScript {
                 let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
                 print("DO main.close \(main != nil) windows " + NSApp.windows.filter(\.isVisible).map { $0.identifier?.rawValue ?? $0.title }.joined(separator: " | "))
                 main?.performClose(nil)
+            case "dock.open":
+                if let menu = NSApp.delegate?.applicationDockMenu?(NSApp),
+                   let item = menu.items.last, let action = item.action {
+                    NSApp.sendAction(action, to: item.target, from: item)
+                }
             case "dock.reopen":
                 // "dock.reopen": a click on the icon in the Dock, as AppKit asks the delegate.
                 let shown = NSApp.windows.contains { $0.isVisible }

@@ -74,16 +74,19 @@ To import an `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) or `.asx` (AS
 
 The **Lyrics** button of the player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music. Click a line to move there. Nothing is fetched from the Internet.
 
-## Visualizations, large player, detached player
+## Visualizations, large player, mini player
 
 - **V** opens the large player, with the visualization as the page. **F** opens the visualization in full screen. **Escape** leaves.
 - The visualization button of the player opens a menu: visualization in this window, in full screen, or in a new visualization window that you can drag to another screen.
-- **Detach the player** lifts it out of the window into a wide, low module. Its queue sticks under it or at its right, floats on its own, or hides. A button of its title bar hides the main window and leaves the player alone; the Dock or **Open TuneMender** brings the window back, and the cross of the player attaches it again.
-- The detached player can wear a Classic skin (`.wsz`): see [Classic skins](classic-skins.md).
+- On first launch, choose the main window or the mini player alone. Change this later in **Settings › General**. Closing the question opens the main window and asks again next time.
+- **Detach the player** opens the mini player. Drag the queue or equaliser by its title bar to any side of the player or the other attached module. If the screen is too small, the chosen layout returns when there is room.
+- The window button hides or shows the main window. When the mini player is alone, its cross puts it away and the music continues. Click the Dock icon to bring back the main window with the player attached.
+- Right-click the title bar or open the Classic options menu to toggle **Keep above other windows**, on by default.
+- The mini player can wear a Classic skin (`.wsz`): see [Classic skins](classic-skins.md).
 
 ## The equaliser
 
-The equaliser opens from the button beside the lyrics in the player, and from the same button in the large player and in the detached player. It comes as a popover in the window and as a module of its own beside the detached player: the module sticks under the player or floats free, and the queue that sticks below moves under it. Ten bands go from 31 Hz to 16 kHz, and a preamp at their left gives level back, or takes more away. Raising a band lowers the whole volume by as much, so that nothing distorts.
+The equaliser opens from the button beside the lyrics in the player, and from the same button in the large player and in the mini player. It comes as a popover in the window and as a module of its own beside the mini player: drag it to any side of the player or the attached queue, or leave it free. Ten bands go from 31 Hz to 16 kHz, and a preamp at their left gives level back, or takes more away. Raising a band lowers the whole volume by as much, so that nothing distorts.
 
 The curve above the bands shows their combined response from 20 Hz to 20 kHz, including the preamp and before the automatic volume reduction.
 
@@ -93,11 +96,11 @@ When the queue is empty, the **Equaliser** button in **Settings → Sound** open
 
 ## Presets of your own
 
-The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name. Saving under the same name replaces its curve. **Delete “…”** removes the chosen saved name and keeps the bands where they are, even if they match a factory preset. The list is shared by the window and the detached module and is found again at the next launch. A preset never changes the preamp.
+The menu of the equaliser holds the twelve presets of origin and the curves you save. **Save as a preset…** keeps the curve being heard under a name. Saving under the same name replaces its curve. **Delete “…”** removes the chosen saved name and keeps the bands where they are, even if they match a factory preset. The list is shared by the window and the mini player and is found again at the next launch. A preset never changes the preamp.
 
 ## Sound
 
-The **Sound** tab of the equaliser panel, in the window and in the detached module, holds the other ways the player shapes the sound. They are all off by default; **Reset** puts them back, with the protection against distortion on.
+The **Sound** tab of the equaliser panel, in the window and in the mini player, holds the other ways the player shapes the sound. They are all off by default; **Reset** puts them back, with the protection against distortion on.
 
 | Setting | What it does |
 |---|---|
@@ -116,9 +119,9 @@ The Night listening graph shows how an input level becomes an output level, with
 
 ## Listening comfort
 
-- **Sleep timer.** The moon of the player and of the large player stops the music in 15, 30, 45, 60 or 90 minutes. The volume goes down over the last 20 seconds, then the music pauses where it is and the volume comes back. **At the end of this track** stops at the end of the track being played instead. A pause by hand cancels the timer. The detached player has the same menu in its title bar.
+- **Sleep timer.** The moon of the player and of the large player stops the music in 15, 30, 45, 60 or 90 minutes. The volume goes down over the last 20 seconds, then the music pauses where it is and the volume comes back. **At the end of this track** stops at the end of the track being played instead. A pause by hand cancels the timer. The mini player has the same menu in its title bar.
 - **Stop after this track.** In the menu of the track being played in the queue, in the Dock menu and in the sleep menu: the next track is made ready, paused at its start, without a fade.
-- **Loop a passage.** A first press marks A, a second B (at least one second after A), a third takes the loop away. The reading goes back to A when it reaches B, and the marks and the passage show on the bar of the track. Changing the track or jumping outside A–B takes the loop away. The detached player has the command in the menu of its bar.
+- **Loop a passage.** A first press marks A, a second B (at least one second after A), a third takes the loop away. The reading goes back to A when it reaches B, and the marks and the passage show on the bar of the track. Changing the track or jumping outside A–B takes the loop away. The mini player has the command in the menu of its bar.
 - **Unplugged output.** When the headphones or the chosen output are unplugged, the music pauses instead of going on through the speakers of the Mac. A setting of **Settings › Sound**, on by default.
 - **Long tracks.** A track of 20 minutes or more starts again where it was left, whether it comes from the queue or from a click. A notice says **Resumed at …** and offers **From the start**. The place is kept at a pause, a track change, a stop, a quit and every 30 seconds. **Previous** starts the previous track at its beginning.
 - **Menu bar, Dock and notifications.** Three settings of **Settings › General**, under **Player**: the player beside the clock of the menu bar; the cover of the track being played on the Dock icon; a notification for each new track when TuneMender is not the active application.
@@ -141,7 +144,8 @@ In **Settings › General**, under **Player**:
 | **Resume where I left off** | At launch the player finds its queue, its track and its place again, paused. |
 | **Resume long tracks where they were left** | On by default: a track of 20 minutes or more starts again a little before the place it was left. A notice offers **From the start**. |
 | **Keep a history of what I listen to** | Off, nothing more is added to History. |
-| **Keep the detached player above other windows** | The detached player stays over the other applications. |
+| **When TuneMender opens** | Choose the main window or the mini player for the next launch. |
+| **Keep the mini player above other windows** | The mini player stays over the other applications. |
 | **Show the player in the menu bar** | The player sits beside the clock, with the track, its cover, the position, the transport and the volume. **Open TuneMender** brings the window back. |
 | **Show the cover of the album on the Dock icon** | The Dock icon shows the cover of the track being played, squared, with the icon of the application in its corner. |
 | **Announce each new track with a notification** | A notification with the title, the artist, the album and the cover when a track begins while TuneMender is not the active application. Asking for the permission comes first; refused, the setting goes back off. |
@@ -154,7 +158,7 @@ In **Settings › General**, under **Player**:
 | **←** / **→** | Move back or forward in the track |
 | **⌘←** / **⌘→** | Previous or next track |
 | **L** | Fold or open the queue |
-| **E** | Show or hide the equaliser of the detached player |
+| **E** | Show or hide the equaliser of the mini player |
 | **V** | Large player |
 | **F** | Visualization in full screen |
 | **⇧P** | New visualization window |

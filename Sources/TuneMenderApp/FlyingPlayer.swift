@@ -323,6 +323,7 @@ final class FlyingPlayerController {
     // MARK: Lifecycle
 
     private func configure(_ window: FlyingPanel, identifier: String, takesKeys: Bool) {
+        launchTrace("module \(identifier)")
         window.takesKeys = takesKeys
         window.identifier = NSUserInterfaceItemIdentifier(identifier)
         window.hidesOnDeactivate = false
@@ -488,17 +489,21 @@ final class FlyingPlayerController {
         layoutGroup()
     }
 
+    var reportPanel: NSPanel?
+
     func applyTopLevel() {
         let level: NSWindow.Level = visual.flyingOnTop ? .floating : .normal
         reader.level = level
         queue.level = level
         equaliser.level = level
         skinPicker?.level = level
+        reportPanel?.level = level
     }
 
     func close() {
         guard !closing else { return }
         closing = true
+        reportPanel?.close()
         skinPicker?.close()
         stopQueueObservers()
         observers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -1172,7 +1177,20 @@ final class FlyingPlayerController {
     }
 }
 
+private final class OnTopMenuItem: NSMenuItem {
+    weak var visual: Visual?
+    @MainActor @objc func toggleLevel() { visual?.flyingOnTop.toggle() }
+}
+
 extension Visual {
+    func onTopItem() -> NSMenuItem {
+        let item = OnTopMenuItem(title: L("Keep above other windows"), action: #selector(OnTopMenuItem.toggleLevel), keyEquivalent: "")
+        item.visual = self
+        item.target = item
+        item.state = flyingOnTop ? .on : .off
+        return item
+    }
+
     /// The detached player is up: its reader, its queue and its equaliser are made, with the state remembered.
     func openFlyingPlayer(model: AppModel) {
         guard flyingPlayer == nil else { flyingPlayer?.applyTopLevel(); return }
@@ -1182,8 +1200,9 @@ extension Visual {
     /// The floating player follows the two reasons to have it: detached, or alone. In solo its
     /// reader takes the keyboard; out of it, the keys go back to the window.
     func syncFlyingPlayer() {
+        guard let current = AppModel.current, current.launch != .undecided else { return }
         if solo || playerDetached {
-            if flyingPlayer == nil, let model = AppModel.current { openFlyingPlayer(model: model) }
+            if flyingPlayer == nil { openFlyingPlayer(model: current) }
         } else {
             closeFlyingPlayer()
         }
@@ -1423,7 +1442,7 @@ struct FlyingPlayerView: View {
         // point under the bar.
         .padding(.top, 1)
         .frame(height: 28)
-        .background(FlyingWindowDrag(canDrag: { !controller.isBlocked }))
+        .background(FlyingWindowDrag(visual: visual, canDrag: { !controller.isBlocked }))
         // The module does not take the keyboard: without this the pointer keeps the shape the window under it gave it.
         .onContinuousHover { phase in if case .active = phase, NSCursor.current != .arrow { NSCursor.arrow.set() } }
     }
@@ -1795,10 +1814,12 @@ private struct FlyingTitleButton: View {
 
 /// The title bar of the reader moves the window; nothing else does.
 private struct FlyingWindowDrag: NSViewRepresentable {
+    let visual: Visual
     let canDrag: () -> Bool
 
     func makeNSView(context: Context) -> DragView {
         let view = DragView()
+        view.visual = visual
         view.canDrag = canDrag
         return view
     }
@@ -1809,6 +1830,15 @@ private struct FlyingWindowDrag: NSViewRepresentable {
 
     final class DragView: NSView {
         var canDrag: () -> Bool = { true }
+
+        weak var visual: Visual?
+
+        override func menu(for event: NSEvent) -> NSMenu? {
+            guard let visual else { return nil }
+            let menu = NSMenu()
+            menu.addItem(visual.onTopItem())
+            return menu
+        }
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
