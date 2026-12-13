@@ -796,14 +796,17 @@ struct SceneCard: View {
                 .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 fact(L("File"), scene.url.lastPathComponent)
             }
+            // The buttons of the app, whatever window the card opens from (a panel has no style of its own).
             HStack(spacing: 8) {
                 Button { visual.saveCopy(of: scene) } label: { Label(L("Save a copy…"), systemImage: "square.and.arrow.down").fixedSize() }
                 Button { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) } label: { Label(L("Show the file"), systemImage: "folder").fixedSize() }
                 Spacer(minLength: 0)
                 if visual.isEditable(scene) {
                     Button(role: .destructive) { deleting = true } label: { Label(L("Delete"), systemImage: "trash").fixedSize() }
+                        .buttonStyle(.pill(.destructive))
                 }
             }
+            .buttonStyle(.pill)
         }
         .padding(18)
         .frame(width: 560, alignment: .leading)

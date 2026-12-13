@@ -1433,16 +1433,21 @@ struct ClassicSkinReportSheet: View {
             HStack {
                 Spacer()
                 if let onUse {
-                    Button(L("Use this skin")) { onUse() }
-                        .keyboardShortcut(.defaultAction)
                     Button(L("Not now")) { close() }
                         .keyboardShortcut(.cancelAction)
+                    Button(L("Use this skin")) { onUse() }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.pill(.primary))
                 } else {
                     Button(L("Copy the report")) { copy() }
                     Button(L("Save as JSON…")) { saveJSON() }
                     Button(L("Close")) { close() }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.pill(.primary))
                 }
             }
+            // The buttons of the app, also when the report opens from a Classic window.
+            .buttonStyle(.pill)
         }
         .padding(20)
         .frame(width: 540, height: 460)
