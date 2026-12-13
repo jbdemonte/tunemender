@@ -1468,6 +1468,8 @@
   "One shot": "Egyszeri lejátszás",
   "Pad %@": "Pad %@",
   "Pads": "Padok",
+  "%@ visualization": "%@ vizualizáció",
+  "%@ visualizations": "%@ vizualizáció",
   "Plays like the player: its equaliser, balance and volume.": "A lejátszó hangszínszabályzóját, balanszát és hangerejét használja.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Lejátssza a hangot. Jobb kattintással elnevezheti, módosíthatja a módját vagy szintjét, vagy kiürítheti.",
   "Reverb freeze": "Befagyasztott reverb",

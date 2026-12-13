@@ -1437,6 +1437,8 @@
   "One shot": "单次播放",
   "Pad %@": "Pad %@",
   "Pads": "Pad",
+  "%@ visualization": "%@ 个可视化效果",
+  "%@ visualizations": "%@ 个可视化效果",
   "Plays like the player: its equaliser, balance and volume.": "使用播放器的均衡器、左右声道平衡和音量设置。",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "播放声音。右键点击可为其命名、更改模式或音量，或将其清空。",
   "Reverb freeze": "混响冻结",

@@ -239,7 +239,7 @@ struct SceneMenu: View {
 }
 
 /// Watches the window that hosts the thumb: a picture nobody sees does not animate.
-private struct HostWindowProbe: NSViewRepresentable {
+struct HostWindowProbe: NSViewRepresentable {
     let changed: (Bool) -> Void
 
     func makeNSView(context: Context) -> ProbeView {

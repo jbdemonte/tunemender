@@ -123,6 +123,28 @@ final class SceneFileTests: XCTestCase {
 
     private let body = "float4 scene(Scene s, float2 uv) { return float4(uv, 0.0, 1.0); }\n"
 
+    func testMatchingSceneMetadata() throws {
+        let scene = try SceneFile.parse("""
+        // tmviz 1
+        // name: Étoiles
+        // author: Zoé
+        // about: Northern sky
+        // version: 3.2
+        // date: 2026-03-15
+        // license: MIT
+
+        \(body)
+        """, url: here, supplied: false)
+        let other = try SceneFile.parse("// tmviz 1\n// name: Northern lights\n" + body,
+                                        url: here.deletingLastPathComponent().appendingPathComponent("two.tmviz"), supplied: true)
+        let list = [other, scene]
+        XCTAssertEqual(SceneFile.matching("", in: list), list)
+        XCTAssertEqual(SceneFile.matching("  \t ", in: list), list)
+        XCTAssertEqual(SceneFile.matching("nórthern", in: list), list)
+        XCTAssertEqual(SceneFile.matching("ETOiLes zoe SKY one 3.2 2026 mit", in: list), [scene])
+        XCTAssertTrue(SceneFile.matching("northern sun", in: list).isEmpty)
+    }
+
     func testHeaderIsRead() throws {
         let scene = try SceneFile.parse("// tmviz 1\n// name: Mine\n// author: Me\n// about: A test.\n// feedback: true\n\n" + body, url: here, supplied: false)
         XCTAssertEqual(scene.id, "one")

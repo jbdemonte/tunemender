@@ -1468,6 +1468,8 @@
   "One shot": "Kertatoisto",
   "Pad %@": "Pad %@",
   "Pads": "Padit",
+  "%@ visualization": "%@ visualisointi",
+  "%@ visualizations": "%@ visualisointia",
   "Plays like the player: its equaliser, balance and volume.": "Käyttää soittimen taajuuskorjainta, kanavatasapainoa ja äänenvoimakkuutta.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Toistaa äänen. Nimeä se, muuta sen tilaa tai tasoa tai tyhjennä se napsauttamalla hiiren oikealla painikkeella.",
   "Reverb freeze": "Jäädytetty kaiku",

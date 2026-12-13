@@ -1468,6 +1468,8 @@
   "One shot": "Engångsuppspelning",
   "Pad %@": "Pad %@",
   "Pads": "Pads",
+  "%@ visualization": "%@ visualisering",
+  "%@ visualizations": "%@ visualiseringar",
   "Plays like the player: its equaliser, balance and volume.": "Använder spelarens equalizer, balans och volym.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Spelar upp ljudet. Högerklicka för att namnge det, ändra dess läge eller nivå eller tömma det.",
   "Reverb freeze": "Fryst reverb",

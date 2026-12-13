@@ -1530,6 +1530,8 @@
   "One shot": "Однократно",
   "Pad %@": "Pad %@",
   "Pads": "Pad",
+  "%@ visualization": "Визуализаций: %@",
+  "%@ visualizations": "Визуализаций: %@",
   "Plays like the player: its equaliser, balance and volume.": "Используются эквалайзер, баланс и громкость проигрывателя.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Воспроизводит звук. Щёлкните правой кнопкой, чтобы назвать его, изменить режим или уровень либо очистить.",
   "Reverb freeze": "Замороженный реверб",

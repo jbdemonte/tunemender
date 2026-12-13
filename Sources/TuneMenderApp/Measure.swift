@@ -10,6 +10,7 @@ final class Measure: @unchecked Sendable {
     private var delays: [Double] = []
     private var pending = false
     private var frames: [ObjectIdentifier: Int] = [:]
+    private var preview: ObjectIdentifier?
     private var gpu: [Double] = []
     private var timer: DispatchSourceTimer?
     private var since = CACurrentMediaTime()
@@ -18,7 +19,10 @@ final class Measure: @unchecked Sendable {
 
     /// Every 5 ms something is sent to the main thread; how long it waited there is kept.
     func start() {
-        lock.lock(); active = true; lock.unlock()
+        lock.lock()
+        guard !active else { lock.unlock(); return }
+        active = true
+        lock.unlock()
         let made = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "measure", qos: .userInteractive))
         made.schedule(deadline: .now(), repeating: .milliseconds(5))
         made.setEventHandler { [self] in
@@ -34,10 +38,23 @@ final class Measure: @unchecked Sendable {
         timer = made
     }
 
-    func frame(_ view: AnyObject) { lock.lock(); if active { frames[ObjectIdentifier(view), default: 0] += 1 }; lock.unlock() }
+    func frame(_ view: AnyObject, preview: Bool = false) {
+        lock.lock(); defer { lock.unlock() }
+        guard active else { return }
+        let id = ObjectIdentifier(view)
+        frames[id, default: 0] += 1
+        if preview { self.preview = id }
+    }
+
+    func previewReport() -> String {
+        lock.lock(); defer { lock.unlock() }
+        let count = preview.flatMap { frames[$0] } ?? 0
+        return String(format: "preview frames/s %.1f", Double(count) / max(0.001, CACurrentMediaTime() - since))
+    }
+
     func drawn(_ seconds: Double) { lock.lock(); if active { gpu.append(seconds * 1000) }; lock.unlock() }
 
-    func reset() { lock.lock(); delays = []; frames = [:]; gpu = []; since = CACurrentMediaTime(); lock.unlock() }
+    func reset() { lock.lock(); delays = []; frames = [:]; preview = nil; gpu = []; since = CACurrentMediaTime(); lock.unlock() }
 
     /// One line of numbers for what ran since the last reset.
     func report(over _: Double = 0) -> String {

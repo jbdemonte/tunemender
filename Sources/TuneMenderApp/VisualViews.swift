@@ -440,16 +440,7 @@ struct ScenePicker: View {
     /// In a panel in a window of its own: its header moves that window, as the panel's bar does.
     var movesWindow = false
 
-    /// The scenes whose name, author or description holds every word typed, whatever the case and the accents.
-    private var found: [SceneFile] {
-        func plain(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
-        let words = plain(search).split(separator: " ")
-        guard !words.isEmpty else { return visual.offered }
-        return visual.offered.filter { item in
-            let text = plain([item.name, item.author, item.summary, item.id, item.version, item.date, item.license].joined(separator: " "))
-            return words.allSatisfy { text.contains($0) }
-        }
-    }
+    private var found: [SceneFile] { SceneFile.matching(search, in: visual.offered) }
 
     var body: some View {
         // A small panel (down to 240 × 135): narrower margins, the title above the search, smaller tiles,
@@ -554,6 +545,12 @@ struct VisualSettings: View {
     @EnvironmentObject var visual: Visual
 
     var body: some View {
+        GeometryReader { area in
+            settings(viewport: area.size)
+        }
+    }
+
+    private func settings(viewport: CGSize) -> some View {
         ScrollViewReader { proxy in
         Form {
             Section {
@@ -565,9 +562,8 @@ struct VisualSettings: View {
                 note(L("While a track plays: V opens the large player, F the full screen. In full screen, S shows every visualization, the up and down arrows go from one to the next, Escape leaves."))
             }
             Section {
-                ForEach(visual.scenes) { scene in
-                    SceneRow(scene: scene)
-                }
+                SceneBrowser(viewport: viewport)
+                    .id("visualizations")
             } header: { Text(L("Visualizations")) }
             if !visual.failures.isEmpty {
                 Section {
@@ -593,6 +589,12 @@ struct VisualSettings: View {
             ClassicSkinSettings()
                 .id(Self.classicSkins)
         }
+        .coordinateSpace(name: "visual-form")
+        #if DEBUG
+        .onReceive(DebugScript.sceneSettings) { command in
+            if command.0 == "settings.scroll" { proxy.scrollTo("visualizations", anchor: .top) }
+        }
+        #endif
         .onAppear {
             visual.watch(true)
             // Opened from a Classic window or after an import: straight to the skins.
@@ -632,6 +634,146 @@ struct VisualSettings: View {
         case .alertSecondButtonReturn: visual.restoreSupplied(replacingChanged: false)
         default: return
         }
+    }
+}
+
+/// One preview above the independently scrolling list. Only a listed scene can be previewed.
+private struct SceneBrowser: View {
+    @EnvironmentObject private var visual: Visual
+    let viewport: CGSize
+    @State private var search = ""
+    @State private var hovered: String?
+    @State private var lastHover: String?
+    @State private var onScreen = false
+    @State private var inFrame = false
+    @State private var displayed = false
+
+    private func selection(in list: [SceneFile]) -> SceneFile? {
+        if let id = hovered ?? lastHover, let item = list.first(where: { $0.id == id }) { return item }
+        let current = visual.scene(nil)?.id
+        return list.first { $0.id == current } ?? list.first
+    }
+
+    private func hover(_ id: String, entered: Bool) {
+        if entered {
+            hovered = id
+            lastHover = id
+        } else if hovered == id {
+            hovered = nil
+        }
+    }
+
+    var body: some View {
+        let list = SceneFile.matching(search, in: visual.scenes)
+        let selected = selection(in: list)
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 18) {
+                preview(selected)
+                    .frame(width: 320, height: 180)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .onGeometryChange(for: Bool.self) { geometry in
+                        geometry.frame(in: .named("visual-form")).intersects(CGRect(origin: .zero, size: viewport))
+                    } action: { inFrame = $0 }
+                VStack(alignment: .leading, spacing: 8) {
+                    SearchField(text: $search, prompt: L("Search"))
+                    Text(list.count == 1 ? L("%@ visualization", "1") : L("%@ visualizations", String(list.count)))
+                        .font(.callout).foregroundStyle(.secondary)
+                    if let selected {
+                        Text(selected.name).font(.headline).lineLimit(2)
+                        Text(selected.summary).font(.callout).foregroundStyle(.secondary).lineLimit(5)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 180, alignment: .top)
+            .padding(.vertical, 10)
+            Divider()
+            rows(list)
+                .frame(height: max(300, viewport.height - 260))
+        }
+        .background(HostWindowProbe { onScreen = $0 })
+        .onAppear { displayed = true }
+        .onDisappear { displayed = false }
+        .onChange(of: list.map(\.id)) { _, ids in
+            if let lastHover, !ids.contains(lastHover) { self.lastHover = nil; hovered = nil }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+            guard note.object as? NSWindow === SettingsView.window else { return }
+            search = ""; hovered = nil; lastHover = nil
+        }
+        #if DEBUG
+        .onReceive(DebugScript.sceneSettings) { command in
+            let (name, value) = command
+            if name == "settings.search" { search = value }
+            if name == "settings.hover", list.contains(where: { $0.id == value }) { hover(value, entered: true) }
+            let matches = SceneFile.matching(search, in: visual.scenes)
+            let id = selection(in: matches)?.id
+            print("DO \(name) rows \(matches.count) preview \(id ?? "-") refused \(id.flatMap { visual.refused[$0] } != nil) page \(displayed) window \(onScreen) inFrame \(inFrame)")
+        }
+        #endif
+    }
+
+    @ViewBuilder private func preview(_ scene: SceneFile?) -> some View {
+        if let scene {
+            if let error = visual.refused[scene.id] {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(scene.name).font(.headline)
+                    SceneRefusal(message: error)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if displayed && onScreen {
+                // AppKit can reuse the settings window after closing it. Its old Metal view
+                // no longer receives frames, so keep the surface only while the host is visible.
+                SceneView(scene: scene.id, framesPerSecond: 30, small: true, paused: !inFrame, fades: false)
+                    .allowsHitTesting(false)
+            } else {
+                Color.clear
+            }
+        } else {
+            Color.clear
+        }
+    }
+
+    private func rows(_ list: [SceneFile]) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if list.isEmpty {
+                        HStack {
+                            Text(L("Nothing matches “%@”.", search)).lineLimit(1)
+                            Button(L("Clear the search")) { search = "" }
+                        }.padding(.vertical)
+                    }
+                    ForEach(list) { scene in
+                        SceneRow(scene: scene)
+                            .padding(.vertical, 10).padding(.horizontal, 6)
+                            .background(hovered == scene.id ? Color.primary.opacity(0.05) : .clear)
+                            .contentShape(Rectangle())
+                            .onHover { hover(scene.id, entered: $0) }
+                            .onDisappear { hover(scene.id, entered: false) }
+                            .overlay(alignment: .bottom) { Divider() }
+                            .id(scene.id)
+                    }
+                }
+            }
+            .onChange(of: search) { _, _ in
+                if let first = list.first { proxy.scrollTo(first.id, anchor: .top) }
+            }
+            #if DEBUG
+            .onReceive(DebugScript.sceneSettings) { command in
+                if command.0 == "settings.scrollto" { proxy.scrollTo(command.1, anchor: .center) }
+            }
+            #endif
+        }
+    }
+}
+
+private struct SceneRefusal: View {
+    let message: String
+
+    var body: some View {
+        Label(L("This visualization has an error and is not offered:"), systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
+        Text(message).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
     }
 }
 
@@ -679,8 +821,7 @@ private struct SceneRow: View {
                     .labelsHidden().toggleStyle(.switch).disabled(refusal != nil)
             }
             if let refusal {
-                Label(L("This visualization has an error and is not offered:"), systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.orange)
-                Text(refusal).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
+                SceneRefusal(message: refusal)
             }
         }
     }

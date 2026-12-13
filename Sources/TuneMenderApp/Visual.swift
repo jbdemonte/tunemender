@@ -1721,7 +1721,17 @@ final class Graphics {
 final class SceneRenderer: NSObject, MTKViewDelegate {
     private let visual: Visual
     /// The scene of this view; nil follows the one chosen.
-    var fixed: String?
+    var fixed: String? {
+        didSet {
+            // A cut discards the old picture and both feedback textures, even while paused.
+            if !fades, oldValue != fixed {
+                targets.removeAll()
+                before = nil
+                shown = nil
+            }
+        }
+    }
+    var fades = true
     /// Whether a fixed scene runs on the clock of the music, as the scene of the player does, and
     /// not on one of its own: two panels that show the same scene are then in step.
     var sharesClock = false
@@ -1778,14 +1788,16 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
     }
 
     private func render(_ view: MTKView) {
+        let scene = visual.scene(fixed)
+        // The list can change between SwiftUI updates. Never draw the fallback under a stale name.
+        if !fades, let fixed, scene?.id != fixed || visual.refused[fixed] != nil { return }
         let graphics = visual.graphics
         guard let device = graphics.device, let buffer = graphics.commands?.makeCommandBuffer(),
               let drawable = view.currentDrawable, let screen = view.currentRenderPassDescriptor else { return }
         #if DEBUG
-        Measure.shared.frame(self)
+        Measure.shared.frame(self, preview: !fades)
         #endif
         var uniforms = visual.tick()
-        let scene = visual.scene(fixed)
 
         // The size the scene is drawn at: that of the view, within the budget, smaller when the scene is slow.
         let size = view.drawableSize
@@ -1858,7 +1870,7 @@ final class SceneRenderer: NSObject, MTKViewDelegate {
         }
 
         if let blit = graphics.blit, let encoder = buffer.makeRenderCommandEncoder(descriptor: screen) {
-            var mixing = Float(min(1, max(0, (CACurrentMediaTime() - fadeStart) / 0.8)))
+            var mixing: Float = fades ? Float(min(1, max(0, (CACurrentMediaTime() - fadeStart) / 0.8))) : 1
             encoder.setRenderPipelineState(blit)
             encoder.setFragmentBytes(&mixing, length: MemoryLayout<Float>.stride, index: 0)
             encoder.setFragmentTexture(targets[current], index: 0)
@@ -1951,6 +1963,7 @@ struct SceneView: NSViewRepresentable {
     var small = false
     /// A paused scene keeps its last picture and leaves the graphics card alone.
     var paused = false
+    var fades = true
     /// Called once the view has shown a first picture.
     var firstFrame: (() -> Void)?
 
@@ -1965,6 +1978,7 @@ struct SceneView: NSViewRepresentable {
         view.delegate = context.coordinator
         view.held = paused
         view.isPaused = paused
+        context.coordinator.fades = fades
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock
@@ -1974,10 +1988,12 @@ struct SceneView: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ view: MTKView, coordinator: SceneRenderer) {
+        view.isPaused = true
         coordinator.presented = nil
     }
 
     func updateNSView(_ view: MTKView, context: Context) {
+        context.coordinator.fades = fades
         context.coordinator.fixed = scene
         context.coordinator.guarded = guarded
         context.coordinator.sharesClock = sharesClock

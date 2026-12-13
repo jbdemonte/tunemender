@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import Combine
 import QuartzCore
 import TuneMenderCore
 
@@ -8,6 +9,8 @@ import TuneMenderCore
 /// standard output. Not in a release build.
 @MainActor
 enum DebugScript {
+    static let sceneSettings = PassthroughSubject<(String, String), Never>()
+
     /// What a check writes for a switch: 1 or 0, and the words that mean the same.
     private static func flag(_ text: String) -> Bool? {
         switch text.lowercased() {
@@ -790,6 +793,29 @@ enum DebugScript {
                 // collection, visual, sound, general).
                 UserDefaults.standard.set(value, forKey: SettingsPane.key)
                 print("DO settings.pane \(value)")
+            case "settings.window":
+                guard let window = SettingsView.window else { break }
+                switch value {
+                case "mini":
+                    // The standard Settings window normally has no minimize button.
+                    window.styleMask.insert(.miniaturizable)
+                    window.miniaturize(nil)
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                case "restore": window.deminiaturize(nil); window.makeKeyAndOrderFront(nil)
+                case "close": window.performClose(nil)
+                case "cover":
+                    if let main = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+                        main.setFrame(window.frame.insetBy(dx: -60, dy: -60), display: true)
+                        main.makeKeyAndOrderFront(nil)
+                    }
+                default:
+                    // Keep the settings alongside a full-screen scene on another display.
+                    if let index = Int(value), NSScreen.screens.indices.contains(index) {
+                        let area = NSScreen.screens[index].visibleFrame
+                        window.setFrameOrigin(NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
+                    }
+                }
+                print("DO settings.window \(value) \(window.frame) mini \(window.isMiniaturized)")
             case "settings.size":
                 // "settings.size:1200,900": the settings window's size in points, as a drag of its corner gives it.
                 let numbers = value.split(separator: ",").compactMap { Double($0) }
@@ -801,7 +827,17 @@ enum DebugScript {
                     window.setFrame(frame, display: true)
                     print("DO settings.size \(window.contentLayoutRect.size) resizable \(window.styleMask.contains(.resizable)) min \(window.contentMinSize)")
                 } else { print("DO settings.size none") }
+            case "measure.scenes":
+                guard let seconds = Double(value), seconds > 0, seconds <= 3600 else { break }
+                Measure.shared.start()
+                Measure.shared.reset()
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+                print("MEASURE " + Measure.shared.report())
+                print(Measure.shared.previewReport())
+            case "settings.search", "settings.hover", "settings.scrollto":
+                sceneSettings.send((name, value))
             case "settings.scroll":
+                if value == "visualizations" { sceneSettings.send((name, value)); break }
                 // "settings.scroll:800": the page scrolled that many points down from its top.
                 func scrollViews(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews) }
                 if let content = SettingsView.window?.contentView,

@@ -484,6 +484,8 @@
   "One shot": "One shot",
   "Pad %@": "Pad %@",
   "Pads": "Pads",
+  "%@ visualization": "%@ visualization",
+  "%@ visualizations": "%@ visualizations",
   "Plays like the player: its equaliser, balance and volume.": "Plays like the player: its equaliser, balance and volume.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Plays the sound. Right-click to name it, change its mode or level, or empty it.",
   "Reverb freeze": "Reverb freeze",

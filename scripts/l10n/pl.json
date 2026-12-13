@@ -1530,6 +1530,8 @@
   "One shot": "Jednorazowo",
   "Pad %@": "Pad %@",
   "Pads": "Pady",
+  "%@ visualization": "Wizualizacje: %@",
+  "%@ visualizations": "Wizualizacje: %@",
   "Plays like the player: its equaliser, balance and volume.": "Używa korektora, balansu i głośności odtwarzacza.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Odtwarza dźwięk. Kliknij prawym przyciskiem, aby go nazwać, zmienić tryb lub poziom albo go wyczyścić.",
   "Reverb freeze": "Zamrożony pogłos",

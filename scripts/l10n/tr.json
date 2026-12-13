@@ -1468,6 +1468,8 @@
   "One shot": "Tek seferlik",
   "Pad %@": "Pad %@",
   "Pads": "Padler",
+  "%@ visualization": "%@ görselleştirme",
+  "%@ visualizations": "%@ görselleştirme",
   "Plays like the player: its equaliser, balance and volume.": "Oynatıcının ekolayzır, denge ve ses düzeyi ayarlarını kullanır.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Sesi çalar. Adlandırmak, modunu veya seviyesini değiştirmek ya da boşaltmak için sağ tıklayın.",
   "Reverb freeze": "Donmuş reverb",

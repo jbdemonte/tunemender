@@ -54,6 +54,19 @@ public struct SceneFile: Equatable, Sendable, Identifiable {
         public init(url: URL, message: String) { self.url = url; self.message = message }
     }
 
+    /// Every word must occur somewhere in the scene's metadata, ignoring accents and case.
+    public static func matching(_ search: String, in scenes: [SceneFile]) -> [SceneFile] {
+        func plain(_ text: String) -> String {
+            text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let words = plain(search).split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return scenes }
+        return scenes.filter { item in
+            let text = plain([item.name, item.author, item.summary, item.id, item.version, item.date, item.license].joined(separator: " "))
+            return words.allSatisfy { text.contains($0) }
+        }
+    }
+
     /// Reads the header. The program itself is checked later, when the graphics card compiles it.
     public static func parse(_ text: String, url: URL, supplied: Bool) throws -> SceneFile {
         let lines = text.components(separatedBy: .newlines)

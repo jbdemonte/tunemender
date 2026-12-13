@@ -1530,6 +1530,8 @@
   "One shot": "Jednorázově",
   "Pad %@": "Pad %@",
   "Pads": "Pady",
+  "%@ visualization": "Vizualizace: %@",
+  "%@ visualizations": "Vizualizace: %@",
   "Plays like the player: its equaliser, balance and volume.": "Používá ekvalizér, vyvážení a hlasitost přehrávače.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Přehrává zvuk. Kliknutím pravým tlačítkem ho pojmenujete, změníte jeho režim nebo úroveň, nebo ho vyprázdníte.",
   "Reverb freeze": "Zamrzlý reverb",

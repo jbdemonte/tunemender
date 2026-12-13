@@ -1468,6 +1468,8 @@
   "One shot": "Einmalig",
   "Pad %@": "Pad %@",
   "Pads": "Pads",
+  "%@ visualization": "%@ Visualisierung",
+  "%@ visualizations": "%@ Visualisierungen",
   "Plays like the player: its equaliser, balance and volume.": "Verwendet Equalizer, Balance und Lautstärke des Players.",
   "Plays the sound. Right-click to name it, change its mode or level, or empty it.": "Spielt den Klang ab. Rechtsklick zum Benennen, Ändern von Modus oder Pegel oder zum Leeren.",
   "Reverb freeze": "Reverb einfrieren",
