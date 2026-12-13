@@ -1455,9 +1455,6 @@ struct FlyingPlayerView: View {
     @State private var sceneMenu = false
     @State private var lyricsMenu = false
     @State private var sleepMenu = false
-    /// `macwindow.badge.minus` on the systems that draw it; the older symbol otherwise.
-    static let hideWindowIcon = NSImage(systemSymbolName: "macwindow.badge.minus", accessibilityDescription: nil) != nil
-        ? "macwindow.badge.minus" : "eye.slash"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1554,10 +1551,11 @@ struct FlyingPlayerView: View {
                     controller.toggleQueue()
                 }
                 .disabled(controller.isBlocked)
-                // The window button keeps its place and its size in both states: its icon and its
-                // help alone change. While the window is hidden it is the way back to it.
-                FlyingTitleButton(icon: visual.solo ? "macwindow" : FlyingPlayerView.hideWindowIcon,
-                                  help: visual.solo ? L("Open TuneMender") : L("Hide the window of TuneMender")) {
+                // TuneMender's window, lit while it is open, as the equaliser and the queue are: a
+                // click hides it, and while it is hidden brings it back.
+                FlyingTitleButton(icon: "macwindow",
+                                  help: visual.solo ? L("Open TuneMender") : L("Hide the window of TuneMender"),
+                                  tint: visual.solo ? .secondary : .brand) {
                     if visual.solo { model.leaveSolo() } else { model.enterSolo() }
                 }
                 .disabled(!visual.solo && (!model.canEnterSolo || controller.isBlocked))
@@ -1570,6 +1568,9 @@ struct FlyingPlayerView: View {
             }
             .padding(.horizontal, 6)
         }
+        // Half a point lower: the buttons sit as far from the top as from the cover, which starts a
+        // point under the bar.
+        .padding(.top, 1)
         .frame(height: 28)
         .background(FlyingWindowDrag(canDrag: { !controller.isBlocked }))
         // The module does not take the keyboard: without this the pointer keeps the shape the window under it gave it.

@@ -4,6 +4,35 @@ import AppKit
 import ImageIO
 import TuneMenderCore
 
+/// Disk Arbitration's word on the disks: one that disappears (a card pulled out, ejected or not) or
+/// whose volume path changes (mounted, unmounted). The calls come on the main queue.
+final class DiskWatcher {
+    private let session: DASession?
+    private let changed: () -> Void
+
+    init(changed: @escaping @MainActor () -> Void) {
+        self.changed = { MainActor.assumeIsolated { changed() } }
+        session = DASessionCreate(kCFAllocatorDefault)
+        guard let session else { return }
+        DASessionSetDispatchQueue(session, .main)
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        DARegisterDiskDisappearedCallback(session, nil, { _, context in
+            guard let context else { return }
+            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed()
+        }, context)
+        let keys = [kDADiskDescriptionVolumePathKey] as CFArray
+        DARegisterDiskDescriptionChangedCallback(session, nil, keys, { _, _, context in
+            guard let context else { return }
+            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed()
+        }, context)
+    }
+
+    /// Off its queue, the session calls nothing more: no call reaches a watcher that is gone.
+    deinit {
+        if let session { DASessionSetDispatchQueue(session, nil) }
+    }
+}
+
 /// Thread-safe cancel switch shared with background work.
 /// The flag of a job, kept where what follows the job can still ask whether it was stopped.
 final class FlagBox: @unchecked Sendable {
@@ -88,6 +117,10 @@ struct VolumeInfo: Identifiable, Hashable {
         let bus = (description[kDADiskDescriptionDeviceProtocolKey] as? String ?? "").lowercased()
         let model = ((description[kDADiskDescriptionDeviceModelKey] as? String ?? "") + " "
                      + (description[kDADiskDescriptionMediaNameKey] as? String ?? "")).lowercased()
+        #if DEBUG
+        // TUNEMENDER_DISK_IMAGES=1: a disk image counts as a card, to try cards without one.
+        if ProcessInfo.processInfo.environment["TUNEMENDER_DISK_IMAGES"] == "1", bus.contains("virtual") || bus.contains("disk image") { return .card }
+        #endif
         if bus.contains("virtual") || bus.contains("disk image") { return nil }
         if bus.contains("secure digital") || model.contains("card") || model.contains("sd/") || model.contains("sdxc") || model.contains("sdhc")
             || model.contains("reader") { return .card }
@@ -478,6 +511,12 @@ final class AppModel: ObservableObject {
         return search
     }
     private var observers: [NSObjectProtocol] = []
+    /// Tells of the disks that vanish or lose their volume, ejected or not.
+    private var diskWatcher: DiskWatcher?
+    /// The looks at the volumes a moment after Disk Arbitration spoke, and after each change: a volume
+    /// that is going may still be listed at the first look. Each says only what changed.
+    private var diskRecheck: DispatchWorkItem?
+    private var lateRecheck: DispatchWorkItem?
 
     // MARK: Profiles
 
@@ -707,6 +746,13 @@ final class AppModel: ObservableObject {
                 }
                 Task { @MainActor in self?.volumesChanged() }
             })
+        }
+        // A card pulled out without being ejected: the disk vanishes, and the unmount above may never
+        // be told. Disk Arbitration says it.
+        diskWatcher = DiskWatcher { [weak self] in
+            guard let self else { return }
+            // Several calls for one card: one look, once they are over.
+            self.diskRecheck = self.recheckVolumes(after: 0.3, replacing: self.diskRecheck)
         }
         // ffmpeg may have been installed while the application was in the background.
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -942,10 +988,29 @@ final class AppModel: ObservableObject {
     // MARK: Sources
 
     func refreshVolumes() {
+        volumes = currentVolumes()
+    }
+
+    /// A look at the volumes, later: when the cards listed are no longer those there, everything that
+    /// follows a change of volumes runs.
+    private func recheckVolumes(after delay: TimeInterval, replacing previous: DispatchWorkItem?) -> DispatchWorkItem {
+        previous?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.currentVolumes().map(\.url) != self.volumes.map(\.url) else { return }
+                self.volumesChanged()
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+        return item
+    }
+
+    /// The cards, sticks and external disks mounted now.
+    private func currentVolumes() -> [VolumeInfo] {
         let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey,
                                       .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
-        volumes = urls.compactMap { url in
+        return urls.compactMap { url in
             guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
             let external = values.volumeIsRemovable == true || values.volumeIsEjectable == true || values.volumeIsInternal == false
             // Network shares are not cards.
@@ -999,6 +1064,8 @@ final class AppModel: ObservableObject {
     private func volumesChanged() {
         let known = Set(volumes.map(\.url))
         refreshVolumes()
+        // Once more a moment later: a card torn out can still be listed while its volume dies.
+        lateRecheck = recheckVolumes(after: 1.5, replacing: lateRecheck)
         // A drive that went away takes with it what was being asked about it.
         if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { revokeEject() }
         library.volumesChanged()
