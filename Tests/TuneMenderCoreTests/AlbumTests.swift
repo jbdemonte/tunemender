@@ -325,6 +325,46 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(whole.written.map(\.lastPathComponent).sorted(), ["01 - A.mp3", "02 - B.mp3"])
     }
 
+    func testARenameThatFailsKeepsEveryDiscNumberOfTheAlbum() throws {
+        // One disc number left alone would read as a single disc: "1-01 - A.mp3" would never be found again.
+        let folder = makeRenumberable("Blocked")
+        let plan = try Fixer.plan(for: scan(folder))
+        let blocker = folder.appendingPathComponent("01 - A.mp3")
+        try Data("x".utf8).write(to: blocker)
+        let first = Fixer.apply([plan], backupRoot: backups, converter: nil)
+        XCTAssertEqual(first.failures.count, 1)
+        XCTAssertEqual(tags(of: folder.appendingPathComponent("1-01 - A.mp3"))["DISCNUMBER"], "1")
+        XCTAssertEqual(tags(of: folder.appendingPathComponent("02 - B.mp3"))["DISCNUMBER"], "2")
+        // The way cleared: found again and finished.
+        try FileManager.default.removeItem(at: blocker)
+        let again = scan(folder)
+        XCTAssertTrue(again.has(.numbering))
+        _ = Fixer.apply([try Fixer.plan(for: again)], backupRoot: backups, converter: nil)
+        let fixed = scan(folder)
+        XCTAssertEqual(fixed.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3"])
+        XCTAssertEqual(fixed.tracks.map(\.discNumber), ["", ""])
+    }
+
+    func testAFileGoneSinceTheLookIsNotTakenForAnMP3OfItsName() throws {
+        let folder = scratch.folder("Vanished")
+        for (name, number, disc) in [("1-01 - A.flac", "1", "1"), ("2-02 - B.flac", "2", "2")] {
+            let url = scratch.add("cd.flac", to: folder, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        let plan = try Fixer.plan(for: scan(folder))
+        XCTAssertEqual(plan.renumbering.count, 2)
+        // B goes, and an MP3 of its name takes its place: not the file of the plan, and not converted by this job.
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("2-02 - B.flac"))
+        let stranger = scratch.add("v23.mp3", to: folder, as: "2-02 - B.mp3")
+        setTags(["TRACKNUMBER": "2", "DISCNUMBER": "2"], in: stranger)
+        let before = try Data(contentsOf: stranger)
+        let report = Fixer.apply([plan], backupRoot: backups, converter: nil)
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertEqual(try Data(contentsOf: stranger), before)
+        XCTAssertEqual(tags(of: folder.appendingPathComponent("01 - A.flac"))["DISCNUMBER"], "1")
+    }
+
     private func makeRenumberable(_ name: String) -> URL {
         let folder = scratch.folder(name)
         for (file, number, disc) in [("1-01 - A.mp3", "1", "1"), ("2-02 - B.mp3", "2", "2")] {

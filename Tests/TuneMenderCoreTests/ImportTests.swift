@@ -58,6 +58,26 @@ final class ImportTests: XCTestCase {
         XCTAssertTrue(track.hasConformingCover)
     }
 
+    func testAConvertedTrackRenamedIsReportedWhereItIsNow() throws {
+        let converter = try converter()
+        let album = scratch.folder("card/Two discs")
+        for (name, number, disc) in [("1-01 - A.ogg", "1", "1"), ("2-02 - B.ogg", "2", "2")] {
+            let url = scratch.add("vorbis.ogg", to: album, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        let plan = try Fixer.plan(for: Scanner.scanAlbum(album)!)
+        XCTAssertEqual(plan.tracksToConvert.count, 2)
+        XCTAssertEqual(plan.renumbering.count, 2)
+        let report = Fixer.apply([plan], backupRoot: scratch.folder("backups"), converter: converter)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        // Converted, then renamed: one entry each, at the address of the file now.
+        XCTAssertEqual(report.converted.map(\.lastPathComponent).sorted(), ["01 - A.mp3", "02 - B.mp3"])
+        XCTAssertEqual(report.written, [])
+        for url in report.converted { XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), url.path) }
+        XCTAssertEqual(Scanner.scanAlbum(album)!.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3"])
+    }
+
     func testFixConvertsOggOnCardAndDeletesOriginalAfterCheck() throws {
         let converter = try converter()
         let album = scratch.folder("card/Album")

@@ -33,6 +33,72 @@ struct TransferDestination: Identifiable, Equatable {
     var medium: String { drive.map { "\(id)#\($0.identity ?? "")#\($0.departures)" } ?? id }
 }
 
+/// The folder each album was given on each destination, kept between sendings and launches: an album sent
+/// again (cut short before) goes back to its own folder, and never into another album's (two editions of
+/// one title are two albums). Kept for a folder of the Mac and for a drive known by its identity.
+enum SentFolders {
+    private static let key = "sentFolders"
+
+    /// The destination as a key that outlives the drive's departures; nil for a drive known by no identity.
+    static func place(_ destination: TransferDestination) -> String? { place(folder: destination.folder, drive: destination.drive) }
+
+    static func place(folder: URL, drive: DriveStamp?) -> String? {
+        let id = folder.standardizedFileURL.path
+        guard let drive else { return id + "#mac" }
+        return drive.identity.map { id + "#" + $0 }
+    }
+
+    /// By album id, what was recorded for the destination (the drive is not looked at).
+    static func recorded(on destination: TransferDestination) -> [String: String] { recorded(folder: destination.folder, drive: destination.drive) }
+
+    static func recorded(folder: URL, drive: DriveStamp?) -> [String: String] {
+        guard let place = place(folder: folder, drive: drive) else { return [:] }
+        return (UserDefaults.standard.dictionary(forKey: key) as? [String: [String: String]])?[place] ?? [:]
+    }
+
+    /// What the drive holds under `root`, read off the main thread: those of `recorded` still there, by album
+    /// id, and every folder there, in lower case.
+    static func look(_ recorded: [String: String], under root: URL) -> Given {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        let folders = Set(names.filter { name in
+            var isFolder: ObjCBool = false
+            return FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path, isDirectory: &isFolder) && isFolder.boolValue
+        }.map { $0.lowercased() })
+        return Given(own: recorded.filter { folders.contains($0.value.lowercased()) }, folders: folders)
+    }
+
+    struct Given: Sendable {
+        /// By album id, the folder each album was given, still on the drive.
+        var own: [String: String] = [:]
+        /// Every folder on the drive, in lower case.
+        var folders: Set<String> = []
+    }
+
+    /// The folder given to an album; `there`, read before: those still on the drive (the others are forgotten).
+    static func record(_ folder: String, for album: String, on destination: TransferDestination, there: [String: String]) {
+        guard let place = place(destination) else { return }
+        var all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String: String]] ?? [:]
+        var here = there
+        here[album] = folder
+        all[place] = here
+        UserDefaults.standard.set(all, forKey: key)
+    }
+}
+
+/// All a sending plan depends on, gathered on the main actor: the room an album needs is counted as its
+/// copy will be made, with the same profile, names and folders.
+struct SendSetup: Sendable {
+    let root: URL
+    /// nil: the profile of the open drive.
+    let profile: Profile?
+    let converterAvailable: Bool
+    let separator: String
+    /// What was found online, by match key.
+    let completions: [String: AlbumCompletion]
+    /// The folders recorded for this destination, by album id (not looked at on the drive).
+    let recorded: [String: String]
+}
+
 /// Where a queued album goes, and the drive it comes from when it is not the collection. Each end
 /// keeps the drive it was on when the albums were queued (nil for a folder of the Mac): another medium
 /// mounted at the same place since, or the same one taken out and put back, is not that drive.
@@ -99,9 +165,9 @@ final class TransferQueue: ObservableObject {
         var left = Int64(0)
         if let current, routes[current.id]?.destination.medium == destination {
             let done = currentFiles > 0 ? Double(min(max(filesDone - currentBase, 0), currentFiles)) / Double(currentFiles) : 0
-            left = Int64(Double(current.bytes) * (1 - done))
+            left = Int64(Double(room[current.id] ?? current.bytes) * (1 - done))
         }
-        return pending.filter { routes[$0.id]?.destination.medium == destination }.reduce(left) { $0 + $1.bytes }
+        return pending.filter { routes[$0.id]?.destination.medium == destination }.reduce(left) { $0 + (room[$1.id] ?? $1.bytes) }
     }
 
     /// Seconds left at the pace so far, once a few files are done.
@@ -111,8 +177,12 @@ final class TransferQueue: ObservableObject {
         return elapsed / Double(filesDone - paceStart.done) * Double(filesTotal - filesDone)
     }
 
-    fileprivate func add(_ albums: [LibraryAlbum], route: TransferRoute) {
-        for album in albums { routes[album.id] = route }
+    /// What an album of the queue needs on its drive, by album id: counted when it joined the queue (an
+    /// album cut short before needs only what it lacks), then as planned once its turn came. Its size otherwise.
+    private var room: [String: Int64] = [:]
+
+    fileprivate func add(_ albums: [LibraryAlbum], route: TransferRoute, room: [String: Int64] = [:]) {
+        for album in albums { routes[album.id] = route; self.room[album.id] = room[album.id] }
         pending += albums
         filesTotal += albums.reduce(0) { $0 + $1.tracks.count }
     }
@@ -135,6 +205,9 @@ final class TransferQueue: ObservableObject {
 
     fileprivate func show(_ album: LibraryAlbum) { current = album }
 
+    /// What the album turned out to need on its drive, once planned.
+    fileprivate func planned(_ id: String, bytes: Int64) { room[id] = bytes }
+
     /// The files of an album turned out to be `planned`, not `expected`.
     fileprivate func adjust(expected: Int, planned: Int) {
         filesTotal = max(filesDone, filesTotal + planned - expected)
@@ -155,7 +228,7 @@ final class TransferQueue: ObservableObject {
 
     fileprivate func reset() {
         current = nil; pending = []; stage = ""; detail = ""; conversion = ""
-        filesDone = 0; filesTotal = 0; paceStart = nil; task = nil; currentBase = 0; currentFiles = 0; routes = [:]
+        filesDone = 0; filesTotal = 0; paceStart = nil; task = nil; currentBase = 0; currentFiles = 0; routes = [:]; room = [:]
     }
 }
 
@@ -204,25 +277,45 @@ extension AppModel {
         // A job on the drive (its scan, a fix) must end first.
         guard !isBusy, !transfer.isStopping else { message = L("A job is already running: wait for it to finish."); return }
         // What a drive that is not open holds is read when its turn comes.
-        let complete = place.isOpen ? completeOnCard : [:]
+        let held = place.isOpen ? AppModel.held(self.albums, root: place.folder) : nil
+        let recorded = SentFolders.recorded(on: place)
         let queued = transfer.ids
         var keys: Set<String> = []
         // An album cut short on the drive (a stop, a drive pulled out) can be sent again: what is there is kept.
-        let fresh = albums.filter { (complete[$0.matchKey] ?? 0) < $0.tracks.count && !queued.contains($0.id) && keys.insert($0.matchKey).inserted }
+        let fresh = albums.filter { album in
+            (held.map { AppModel.onDrive(album, held: $0, own: recorded[album.id]) } ?? 0) < album.tracks.count
+                && !queued.contains(album.id) && keys.insert(album.matchKey).inserted
+        }
         guard !fresh.isEmpty else {
             toast(L("Already on the drive or in the queue"), albums.count == 1 ? albums[0].title : counted(albums.count, "album", "albums"), kind: .info)
             return
         }
-        var needed = fresh.reduce(Int64(0)) { $0 + $1.bytes }
+        let whole = fresh.reduce(Int64(0)) { $0 + $1.bytes }
         let free = Importer.freeSpace(at: place.folder) - transfer.remainingBytes(to: place.medium)
-        // Not room for all of it: an album cut short before only needs what it lacks. Counted as the
-        // copy will (the files already there are left alone), reading no picture.
-        if needed > free {
-            let converter = self.converter
-            needed = Profile.$forTask.withValue(place.isOpen ? nil : place.profile) {
-                LibrarySender.plan(fresh, root: place.folder, converterAvailable: converter != nil, freeBytes: free, picture: { _ in nil })
-            }.plan.totalBytes
+        guard whole > free else {
+            admit(fresh, room: [:], to: place, origin: origin, originTicket: originTicket, destinationTicket: destinationTicket)
+            return
         }
+        // Not room for all of it: an album cut short before only needs what it lacks. Counted as the copy
+        // will be made (the same names and folders; the files already there are left alone), reading no
+        // picture, off the main thread: the drive is looked at for each file.
+        let setup = sendSetup(fresh, to: place, fromCollection: origin == nil, isOpen: place.isOpen)
+        Task { [weak self] in
+            let room = await Task.detached(priority: .userInitiated) { AppModel.roomNeeded(fresh, setup: setup) }.value
+            self?.admit(fresh, room: room, to: place, origin: origin, originTicket: originTicket, destinationTicket: destinationTicket)
+        }
+    }
+
+    /// Queues albums once the room they need is known: `room`, by album id; its size for an album not in it.
+    private func admit(_ albums: [LibraryAlbum], room: [String: Int64], to place: TransferDestination, origin: URL?,
+                       originTicket: DriveTicket?, destinationTicket: DriveTicket?) {
+        // Counted a moment ago: the queue and the drive may have changed since.
+        guard !isBusy, !transfer.isStopping else { message = L("A job is already running: wait for it to finish."); return }
+        let queued = transfer.ids
+        let fresh = albums.filter { !queued.contains($0.id) }
+        guard !fresh.isEmpty else { return }
+        let needed = fresh.reduce(Int64(0)) { $0 + (room[$1.id] ?? $1.bytes) }
+        let free = Importer.freeSpace(at: place.folder) - transfer.remainingBytes(to: place.medium)
         guard needed <= free else {
             report = ReportSheet(title: L("Not enough room"),
                                  message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(needed))", "\(AppModel.size(max(free, 0)))", "\(place.label)"),
@@ -235,7 +328,8 @@ extension AppModel {
             guard originTicket?.isValid ?? true, destinationTicket?.isValid ?? true else { self.message = DriveChanged().localizedDescription; return }
             let wasActive = self.transfer.isActive
             self.transfer.add(fresh, route: TransferRoute(destination: place, origin: origin,
-                                                          destinationTicket: destinationTicket, originTicket: originTicket))
+                                                          destinationTicket: destinationTicket, originTicket: originTicket),
+                              room: room)
             self.library.selecting = false
             if wasActive { self.toast(L("Added to the queue"), fresh.count == 1 ? fresh[0].title : counted(fresh.count, "album", "albums"), kind: .info) }
             self.runTransfer()
@@ -266,9 +360,52 @@ extension AppModel {
             lines: [], warning: nil, confirmLabel: L("Stop"), symbol: "stop.circle.fill") { [weak self] in self?.cancelTransfer() }
     }
 
-    /// How many tracks the drive holds of each album, by match key.
-    var completeOnCard: [String: Int] {
-        AppModel.held(albums).counts
+    /// What a plan of albums for a destination depends on, as the queue will make it.
+    func sendSetup(_ albums: [LibraryAlbum], to place: TransferDestination, fromCollection: Bool, isOpen: Bool) -> SendSetup {
+        var completions: [String: AlbumCompletion] = [:]
+        if fromCollection { for album in albums { completions[album.matchKey] = library.completion(for: album) } }
+        return SendSetup(root: place.folder, profile: isOpen ? nil : place.profile, converterAvailable: converter != nil,
+                         separator: sendNameSeparator, completions: completions, recorded: SentFolders.recorded(on: place))
+    }
+
+    /// The plan of one album for a destination, as the queue makes it and as its room is counted. `given`:
+    /// what the drive holds. The album goes back to the folder it was given there; any other folder already
+    /// on the drive is not its own and is never added to (two editions of one title are never mixed; an album
+    /// whose folder was not recorded starts a folder of its own). `taken`: the folders given to other albums of
+    /// the queue, in lower case.
+    nonisolated static func sendPlan(_ album: LibraryAlbum, setup: SendSetup, given: SentFolders.Given, taken: Set<String>,
+                                     existing: Set<String> = [], freeBytes: Int64? = nil, readsPictures: Bool = true) -> LibrarySender.Result {
+        let own = given.own[album.id]
+        let reserved = taken.union(given.folders.subtracting([own?.lowercased()].compactMap { $0 }))
+        return Profile.$forTask.withValue(setup.profile) {
+            LibrarySender.plan([album], root: setup.root, existing: existing, converterAvailable: setup.converterAvailable,
+                               freeBytes: freeBytes, completions: setup.completions, separator: setup.separator, reserved: reserved,
+                               own: own.map { [album.id: $0] } ?? [:],
+                               picture: readsPictures ? { SendCompletion.picture($0) } : { _ in nil })
+        }
+    }
+
+    /// The album's own folders on the drive: the first folder under `root` of each file of a plan.
+    nonisolated static func albumFolders(of plan: ImportPlan, root: URL) -> Set<String> {
+        let base = root.standardizedFileURL.path.hasSuffix("/") ? root.standardizedFileURL.path : root.standardizedFileURL.path + "/"
+        return Set(plan.items.map { item in
+            let path = item.destinationFolder.standardizedFileURL.path
+            let relative = path.hasPrefix(base) ? String(path.dropFirst(base.count)) : item.destinationFolder.lastPathComponent
+            return relative.split(separator: "/").first.map(String.init) ?? relative
+        })
+    }
+
+    /// What each album needs on the drive, by album id, counted as the queue will plan them one after the
+    /// other: only the files not there yet, under their names and in their folders. Reads the drive.
+    nonisolated static func roomNeeded(_ albums: [LibraryAlbum], setup: SendSetup) -> [String: Int64] {
+        let given = SentFolders.look(setup.recorded, under: setup.root)
+        var taken: Set<String> = [], room: [String: Int64] = [:]
+        for album in albums {
+            let result = sendPlan(album, setup: setup, given: given, taken: taken, freeBytes: .max, readsPictures: false)
+            room[album.id] = result.plan.totalBytes
+            taken.formUnion(albumFolders(of: result.plan, root: setup.root).map { $0.lowercased() })
+        }
+        return room
     }
 
     /// What a drive holds, for a sending: the tracks of each album by match key, and the albums by title.
@@ -276,17 +413,33 @@ extension AppModel {
         var counts: [String: Int] = [:]
         /// The match keys of the albums that bear each title.
         var titles: [String: Set<String>] = [:]
+        /// The tracks under each folder of the top of the drive, by its name in lower case.
+        var inFolders: [String: Int] = [:]
     }
 
-    nonisolated static func held(_ albums: [Album]) -> Held {
+    /// `root`: where albums are sent on that drive, to count the tracks of each of its folders.
+    nonisolated static func held(_ albums: [Album], root: URL? = nil) -> Held {
         let renamed = renamedTitles
+        let base = root.map { MusicSource.slashed($0.standardizedFileURL.path) }
         var held = Held()
         for album in albums {
             let keys = cardKeys(album, renamed: renamed)
             for key in keys { held.counts[key] = max(held.counts[key] ?? 0, album.tracks.count) }
             held.titles[LibraryGrouper.normalize(album.displayName), default: []].insert(keys[0])
+            let path = album.folder.standardizedFileURL.path
+            if let base, path.hasPrefix(base), let top = path.dropFirst(base.count).split(separator: "/").first {
+                held.inFolders[top.lowercased(), default: 0] += album.tracks.count
+            }
         }
         return held
+    }
+
+    /// How many tracks of an album the drive holds: those in the folder it was given there, when it was
+    /// given one (another edition of the same title, complete, does not make it complete); else as many as
+    /// the album of the drive that bears its title has.
+    nonisolated static func onDrive(_ album: LibraryAlbum, held: Held, own: String?) -> Int {
+        if let own { return held.inFolders[own.lowercased()] ?? 0 }
+        return held.counts[album.matchKey] ?? 0
     }
 
     /// Album names written to tell an album from another of the same title, by the match key of the album
@@ -381,10 +534,10 @@ extension AppModel {
                 }
                 if flag.isCancelled { break }
                 var there: Held
-                if isOpen { there = AppModel.held(self.albums) } else if let known = held[place.medium] { there = known } else {
+                if isOpen { there = AppModel.held(self.albums, root: root) } else if let known = held[place.medium] { there = known } else {
                     queue.stage = L("Reading “%@”…", "\(place.label)")
                     there = await Task.detached(priority: .userInitiated) {
-                        AppModel.held(Scanner.scan(root, shouldContinue: { !flag.isCancelled }).albums)
+                        AppModel.held(Scanner.scan(root, shouldContinue: { !flag.isCancelled }).albums, root: root)
                     }.value
                     queue.stage = ""
                     if flag.isCancelled { break }
@@ -392,21 +545,25 @@ extension AppModel {
                 }
                 let converter = self.converter
                 let known = fromCollection ? self.library.completion(for: album) : nil
-                var completions: [String: AlbumCompletion] = [:]
-                completions[album.matchKey] = known
-                // Cut short on the drive: planned again, the files already there are left alone.
-                let counts = there.counts
-                var existing = Set(counts.keys)
-                if (counts[album.matchKey] ?? 0) < album.tracks.count { existing.remove(album.matchKey) }
                 // The copy follows the player of its destination, whatever the open drive is set for.
                 let profile: Profile? = isOpen ? nil : place.profile
-                let separator = self.sendNameSeparator
-                // Per album as queued (two editions of one title are two albums): one sent again finds its own.
-                let reserved = (folders[place.medium] ?? [:]).filter { $0.key != asked.id }.values.reduce(into: Set<String>()) { $0.formUnion($1) }
-                let result = Profile.$forTask.withValue(profile) {
-                    LibrarySender.plan([album], root: root, existing: existing, converterAvailable: converter != nil,
-                                       completions: completions, separator: separator, reserved: reserved)
+                let setup = self.sendSetup([album], to: place, fromCollection: fromCollection, isOpen: isOpen)
+                // The folders given before on this drive, still on it: looked at off the main thread.
+                let recorded = setup.recorded
+                let given = await Task.detached(priority: .userInitiated) { SentFolders.look(recorded, under: root) }.value
+                if flag.isCancelled { break }
+                // Cut short on the drive: planned again, the files already there are left alone. Counted in
+                // the album's own folder when it was given one.
+                var existing = Set(there.counts.keys)
+                if AppModel.onDrive(album, held: there, own: given.own[album.id]) < album.tracks.count {
+                    existing.remove(album.matchKey)
+                } else {
+                    existing.insert(album.matchKey)
                 }
+                // Per album as queued (two editions of one title are two albums): one sent again finds its own,
+                // in this queue or since an earlier one.
+                let taken = (folders[place.medium] ?? [:]).filter { $0.key != asked.id }.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+                let result = AppModel.sendPlan(album, setup: setup, given: given, taken: taken, existing: existing)
                 var plan = result.plan
                 // Another album of the destination bears this title: players that go by the title alone would
                 // play the two as one. This one arrives under a name of its own.
@@ -438,13 +595,12 @@ extension AppModel {
                     if !summary.gains.isEmpty { gains.append("\(album.title) — " + L("Completed: ") + summary.gains.joined(separator: ", ")) }
                     if !summary.lacks.isEmpty { gains.append("\(album.title) — " + L("Will stay without ") + summary.lacks.joined(separator: L(" or "))) }
                 }
-                // The album's folder, which may sit above the disc folders a plain copy keeps.
-                let folderBase = root.standardizedFileURL.path.hasSuffix("/") ? root.standardizedFileURL.path : root.standardizedFileURL.path + "/"
-                folders[place.medium, default: [:]][asked.id, default: []].formUnion(plan.items.map { item in
-                    let path = item.destinationFolder.standardizedFileURL.path
-                    let relative = path.hasPrefix(folderBase) ? String(path.dropFirst(folderBase.count)) : item.destinationFolder.lastPathComponent
-                    return (relative.split(separator: "/").first.map(String.init) ?? relative).lowercased()
-                })
+                // The album's folder, which may sit above the disc folders a plain copy keeps: its own, in this
+                // queue and for the sendings to come.
+                let own = AppModel.albumFolders(of: plan, root: root)
+                folders[place.medium, default: [:]][asked.id, default: []].formUnion(own.map { $0.lowercased() })
+                if let folder = own.sorted().first { SentFolders.record(folder, for: asked.id, on: place, there: given.own) }
+                queue.planned(asked.id, bytes: plan.totalBytes)
 
                 // The importer goes folder by folder: the card follows the same order.
                 let ordered = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.flatMap(\.value)

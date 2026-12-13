@@ -1298,9 +1298,11 @@ struct ContentView: View {
             return true
         }
         if Drops.isWebImage(providers) {
+            // The album open when the picture was dropped, in the opening it was dropped in.
+            let album = model.selectedAlbum, opening = model.opening
             Drops.imageData(from: providers) { data in
                 guard let data else { model.message = L("Cannot get this picture."); return }
-                if let album = model.selectedAlbum { model.setChosenCover(data, for: album) }
+                if let album { model.setChosenCover(data, for: album, opening: opening) }
                 else { model.message = L("Open an album to give it this picture.") }
             }
             return true
@@ -1491,7 +1493,8 @@ struct SheetsModifier: ViewModifier {
                     case .report(let report): ReportView(report: report)
                     case .search(let album):
                         CoverSearchView(title: album.displayName, artistName: album.displayArtist,
-                                        pick: { model.setChosenCover($0, for: album) }, close: { model.searchAlbum = nil })
+                                        pick: { [opening = model.opening] in model.setChosenCover($0, for: album, opening: opening) },
+                                        close: { model.searchAlbum = nil })
                     case .librarySearch(let album):
                         // Typed by hand when the automatic search found nothing: the words can be changed.
                         CoverSearchView(title: album.title, artistName: album.artist, searchesAtOnce: true,
@@ -2519,9 +2522,10 @@ struct AlbumDetailView: View {
                         model.draggingAlbums = []
                         return false
                     }
+                    let opening = model.opening
                     Drops.imageData(from: providers) { data in
                         if let data {
-                            model.setChosenCover(data, for: album)
+                            model.setChosenCover(data, for: album, opening: opening)
                         } else {
                             model.message = L("Cannot get this picture. Drop an image file or a picture from a web page.")
                         }

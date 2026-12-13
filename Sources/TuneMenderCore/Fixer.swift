@@ -140,6 +140,15 @@ public enum Fixer {
         // By its path without extension: a converted file keeps its name and becomes an MP3.
         var reported = Set<String>()
         func key(_ url: URL) -> String { url.deletingPathExtension().path }
+        /// The MP3 this job made of a file, by the file's address.
+        var convertedTo: [URL: URL] = [:]
+        /// Where a file of the plan is now: itself, or the MP3 this job made of it. Gone otherwise, and
+        /// said: never another file that happens to bear the MP3's name.
+        func current(_ original: URL) throws -> URL {
+            if FileManager.default.fileExists(atPath: original.path) { return original }
+            if let made = convertedTo[original], FileManager.default.fileExists(atPath: made.path) { return made }
+            throw WriteError(L("%@ not found", "\(original.lastPathComponent)"))
+        }
         let goOn = { shouldContinue() && driveThere() }
         /// After a file failed or was stopped: a drive gone or swapped is said as such (and ends the job),
         /// never as a failure of that file. True when the job ends here.
@@ -177,6 +186,7 @@ public enum Fixer {
                         } else {
                             report.converted.append(track.url)
                             reported.insert(key(track.url))
+                            convertedTo[track.url] = track.url.deletingPathExtension().appendingPathExtension("mp3")
                         }
                     } catch {
                         // A conversion killed because the drive left fails like any other: the drive is looked at first.
@@ -194,7 +204,7 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    let url = try name(track, album: plan.albumName, backup: backup, goOn: goOn)
+                    let url = try name(track, at: try current(track.url), album: plan.albumName, backup: backup, goOn: goOn)
                     if reported.insert(key(track.url)).inserted { report.written.append(url) }
                 } catch {
                     if ends(error, track.url, in: plan.album.folder) { return report }
@@ -208,7 +218,13 @@ public enum Fixer {
             /// A file written or moved: reported where it is now, once.
             func note(_ url: URL, for original: URL) {
                 // Already reported where it is now (its new name, then its disc number).
-                if reported.contains(key(url)), report.written.contains(where: { key($0) == key(url) }) { return }
+                if reported.contains(key(url)), report.written.contains(where: { key($0) == key(url) }) || report.converted.contains(url) { return }
+                // Converted by this job: its one entry follows it.
+                if let index = report.converted.firstIndex(where: { key($0) == key(original) }) {
+                    report.converted[index] = url
+                    reported.insert(key(url))
+                    return
+                }
                 if !reported.contains(key(original)) {
                     report.written.append(url)
                 } else if let index = report.written.firstIndex(where: { key($0) == key(original) }) {
@@ -216,32 +232,33 @@ public enum Fixer {
                 }
                 reported.insert(key(url))
             }
-            var renamed: [Int: URL] = [:]
-            var unnamed: Set<Int> = []
+            var moved: [Int: (from: URL, to: URL)] = [:]
+            var unnamed = false
             for (position, fix) in plan.renumbering.enumerated() {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    let url = try rename(fix, backup: backup, goOn: goOn)
-                    renamed[position] = url
+                    let from = try current(fix.track.url)
+                    let url = try rename(fix, at: from, backup: backup, goOn: goOn)
+                    moved[position] = (from, url)
                     // Moved: said at once, whatever comes after.
-                    if url != located(fix).url { note(url, for: fix.track.url) }
+                    if url != from { note(url, for: from) }
                 } catch {
-                    // Its disc number stays: the name it still lacks is found again next time.
-                    unnamed.insert(position)
+                    unnamed = true
                     if ends(error, fix.track.url, in: plan.album.folder) { return report }
                 }
             }
-            for (position, fix) in plan.renumbering.enumerated() {
+            // A name that could not be given keeps every disc number of the album: with them, the next
+            // look still finds the album to fix (one disc number left alone would read as a single disc).
+            for position in plan.renumbering.indices {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
-                if !unnamed.contains(position) {
-                    let url = renamed[position] ?? located(fix).url
+                if !unnamed, let place = moved[position] {
                     do {
-                        if try clearDisc(at: url, renamed: url != located(fix).url, backup: backup, goOn: goOn) { note(url, for: fix.track.url) }
+                        if try clearDisc(at: place.to, renamed: place.to != place.from, backup: backup, goOn: goOn) { note(place.to, for: place.to) }
                     } catch {
-                        if ends(error, url, in: plan.album.folder) { return report }
+                        if ends(error, place.to, in: plan.album.folder) { return report }
                     }
                 }
                 done += 1
@@ -254,10 +271,9 @@ public enum Fixer {
     /// Writes the album name of a file. Returns where the file is.
     /// `goOn` (in all the writers below) is asked right before the file is saved or moved, once all
     /// that comes before (reading, the journal, the backup of the pictures) is done.
-    static func name(_ track: Track, album: String, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
-        // A file just converted is an MP3 of the same name.
-        var url = track.url
-        if !FileManager.default.fileExists(atPath: url.path) { url = url.deletingPathExtension().appendingPathExtension("mp3") }
+    /// `url`: where the file is now (the MP3 this job made of it); the track's own address by default.
+    static func name(_ track: Track, at url: URL? = nil, album: String, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
+        let url = url ?? track.url
         guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         try backup.record(file: url, action: "album name", oldTags: file.allProperties(), oldPictureHashes: [])
         file.setProperty("ALBUM", album)
@@ -268,27 +284,24 @@ public enum Fixer {
     }
 
     /// Removes the disc number of a file and gives it its name without that number. Returns where it is now.
-    /// Gives the file its name without the disc number, then removes the disc number. Returns where it is.
+    /// Gives the file at the track's own address its name without the disc number, then removes the disc
+    /// number. Returns where it is.
     static func renumber(_ fix: Numbering.Fix, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
-        let url = try rename(fix, backup: backup, goOn: goOn)
-        _ = try clearDisc(at: url, renamed: url != located(fix).url, backup: backup, goOn: goOn)
+        guard FileManager.default.fileExists(atPath: fix.track.url.path) else {
+            throw WriteError(L("%@ not found", "\(fix.track.url.lastPathComponent)"))
+        }
+        let url = try rename(fix, at: fix.track.url, backup: backup, goOn: goOn)
+        _ = try clearDisc(at: url, renamed: url != fix.track.url, backup: backup, goOn: goOn)
         return url
     }
 
-    /// Where the file of a fix is now, and the name it should bear: a file just converted is an MP3 of
-    /// the same name.
-    static func located(_ fix: Numbering.Fix) -> (url: URL, name: String) {
-        var url = fix.track.url, name = fix.name
-        if !FileManager.default.fileExists(atPath: url.path) {
-            url = url.deletingPathExtension().appendingPathExtension("mp3")
-            name = ((name as NSString).deletingPathExtension as NSString).appendingPathExtension("mp3") ?? name
+    /// Gives the file at `url` (the track, or the MP3 this job made of it) the name of the fix, with the
+    /// file's own extension. Returns where it is.
+    static func rename(_ fix: Numbering.Fix, at url: URL, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
+        var name = fix.name
+        if (name as NSString).pathExtension.lowercased() != url.pathExtension.lowercased() {
+            name = ((name as NSString).deletingPathExtension as NSString).appendingPathExtension(url.pathExtension) ?? name
         }
-        return (url, name)
-    }
-
-    /// Gives the file the name of the fix (the same file when it already bears it). Returns where it is.
-    static func rename(_ fix: Numbering.Fix, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
-        let (url, name) = located(fix)
         guard name != url.lastPathComponent else { return url }
         guard TagFile(url: url, readOnly: true).map({ $0.close() }) != nil else { throw WriteError(L("Unreadable file, left untouched")) }
         let destination = url.deletingLastPathComponent().appendingPathComponent(name)

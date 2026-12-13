@@ -188,15 +188,28 @@ enum DebugScript {
                 // Only a question just asked is the one to confirm (a job running refuses to ask).
                 if let asked = model.confirmation?.id, asked != before, !driveFailed, matching.count == 1 { expected = asked } else { expected = nil; driveFailed = true }
                 print("DO drive.delete \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
-            // As the button does, without the script's own checks (which drive it opened): what the app alone
-            // guards. The question asked is the one confirm will answer.
+            // As the button does, without the script's check of which drive is open now (a drive opened by itself
+            // in place of the one drive.open opened is the app's alone to guard). A drive step that failed is
+            // never forgotten: nothing is asked after it. The question asked is the one confirm will answer.
             case "drive.delete!":
                 driveSteps = true
                 let matching = model.albums.filter { $0.displayName == value }
                 let before = model.confirmation?.id
-                if model.confirmation == nil, matching.count == 1 { model.delete(matching[0]) }
-                if let asked = model.confirmation?.id, asked != before { expected = asked; driveFailed = false } else { expected = nil }
+                if !driveFailed, model.confirmation == nil, matching.count == 1 { model.delete(matching[0]) }
+                if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil }
                 print("DO drive.delete! \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-") #\($0.departures)" } ?? "-")")
+            case "drive.profile":
+                // "drive.profile:<name>": the open drive is given that player, as its question would.
+                if let source = model.source, let profile = model.profiles.first(where: { $0.name.localizedCaseInsensitiveContains(value) }) {
+                    model.profileQuestion = nil
+                    let done = model.chooseProfile(profile, for: source)
+                    print("DO drive.profile \(profile.name) \(done) renames \(profile.renamesFiles)")
+                } else { print("DO drive.profile none of \(model.profiles.map(\.name))") }
+            case "send":
+                // "send:<end of a folder>": the album of the collection whose folder ends so goes to the open drive.
+                let found = model.library.albums.filter { $0.root.hasSuffix(value) }
+                if found.count == 1 { model.library.send([found[0].id]) }
+                print("DO send \(found.count) matching \(found.first.map { "\($0.title) (\($0.tracks.count))" } ?? "-")")
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }

@@ -610,9 +610,13 @@ struct TagSearchView: View {
     private func pick(_ release: ReleaseSummary) {
         guard let search else { return }
         state = .downloading
+        // Asked for the albums of this opening: another drive opened meanwhile, even at the same place, does not get it.
+        let opening = model.opening
         Task {
             do {
-                model.tagProposals[album.folder] = try await search.details(release.mbid)
+                let details = try await search.details(release.mbid)
+                guard model.opening == opening else { return }
+                model.tagProposals[album.folder] = details
                 model.tagSearchAlbum = nil
             } catch {
                 state = .failed(describe(error))

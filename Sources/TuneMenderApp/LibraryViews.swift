@@ -1045,10 +1045,20 @@ final class LibraryStore: ObservableObject {
         remembered("cardCounts-\(model?.albumsStamp ?? 0)") { AppModel.held(model?.albums ?? []).counts }
     }
 
+    /// What the open drive holds, with the folders the albums sent to it were given.
+    private var cardHeld: (held: AppModel.Held, given: [String: String]) {
+        remembered("cardHeld-\(model?.albumsStamp ?? 0)") {
+            guard let model, let source = model.source else { return (AppModel.Held(), [:]) }
+            return (AppModel.held(model.albums, root: source), SentFolders.recorded(folder: source, drive: model.sourceDrive))
+        }
+    }
+
     /// On the open drive, but with fewer tracks than the collection has: cut short, to be sent again.
+    /// Counted in the folder it was given there, when it was given one: another edition does not count.
     func isPartlyOnCard(_ album: LibraryAlbum) -> Bool {
-        guard let held = cardCounts[album.matchKey] else { return false }
-        return held < album.tracks.count
+        guard cardCounts[album.matchKey] != nil else { return false }
+        let card = cardHeld
+        return AppModel.onDrive(album, held: card.held, own: card.given[album.id]) < album.tracks.count
     }
 
     /// What the lists depend on besides the albums: the filters and the drive.

@@ -986,9 +986,10 @@ public enum LibrarySender {
 
     /// `existing` holds the match keys of the albums already on the card; `completions`, by match key, what was found
     /// online for the albums that lack something. Reads nothing but the kept pictures, writes nothing.
+    /// `own`, by album id: the folder an album was given on this drive before; it goes back there.
     public static func plan(_ albums: [LibraryAlbum], root: URL, existing: Set<String> = [], converterAvailable: Bool,
                             ffmpeg: URL? = RetroMusic.decoder, freeBytes: Int64? = nil, completions: [String: AlbumCompletion] = [:],
-                            separator: String = LibrarySender.defaultSeparator, reserved: Set<String> = [],
+                            separator: String = LibrarySender.defaultSeparator, reserved: Set<String> = [], own: [String: String] = [:],
                             picture: (String) -> Data? = { SendCompletion.picture($0) }) -> Result {
         var plan = ImportPlan(root: root)
         plan.freeBytes = freeBytes ?? Importer.freeSpace(at: root)
@@ -1004,10 +1005,14 @@ public enum LibrarySender {
             // A profile that does not rename keeps the album's own folder name and the folders inside it.
             let wanted = profile.renamesFiles ? folderName(for: album, year: year) : albumFolderName(for: album)
             var folderName = wanted
-            var edition = 2
-            while !folders.insert(folderName.lowercased()).inserted, edition < 1000 {
-                folderName = FATName.sanitize("\(wanted.prefix(180)) (\(edition))")
-                edition += 1
+            if let given = own[album.id], folders.insert(given.lowercased()).inserted {
+                folderName = given
+            } else {
+                var edition = 2
+                while !folders.insert(folderName.lowercased()).inserted, edition < 1000 {
+                    folderName = FATName.sanitize("\(wanted.prefix(180)) (\(edition))")
+                    edition += 1
+                }
             }
             let folder = root.appendingPathComponent(folderName, isDirectory: true)
             if profile.embedsCovers, album.ownCoverHash.isEmpty, let data = picture(known?.pictureHash ?? "") { plan.covers[folder.path] = data }

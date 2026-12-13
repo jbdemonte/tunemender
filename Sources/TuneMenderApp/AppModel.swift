@@ -546,7 +546,7 @@ final class AppModel: ObservableObject {
     /// The tickets given out, revoked when their drive leaves.
     private let tickets = NSHashTable<DriveTicket>.weakObjects()
     /// The drive of the open folder, as it was opened.
-    private var sourceDrive: DriveStamp?
+    private(set) var sourceDrive: DriveStamp?
 
     // MARK: Profiles
 
@@ -1090,7 +1090,20 @@ final class AppModel: ObservableObject {
         guard let source, !FileManager.default.fileExists(atPath: source.path) || sourceDrive.map({ !isCurrent($0) }) == true else { return }
         stopDrivePlayback()
         self.source = nil
-        albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+        forgetSourceAlbums()
+    }
+
+    /// Counted up at each opening of a folder, and when what was shown of it is closed: an answer asked for
+    /// the albums of one opening (a cover, a track list found online) is never given to those of another,
+    /// even at the same place.
+    private(set) var opening = 0
+
+    /// Lets go of all that belongs to the albums shown: what was typed, chosen or found for them, and the
+    /// windows open on them. Another drive at the same place starts with nothing of it.
+    private func forgetSourceAlbums() {
+        opening += 1
+        albums = []; thumbnails = [:]; chosenCovers = [:]; chosenTitles = [:]; tagProposals = [:]
+        searchAlbum = nil; tagSearchAlbum = nil; selection = nil
     }
 
     /// A ticket for the drive the open folder was opened on, as it was then (never the medium now at
@@ -1153,7 +1166,13 @@ final class AppModel: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let now = self.currentVolumes()
-                guard now.map({ [$0.url.path, $0.identity ?? ""] }) != self.volumes.map({ [$0.url.path, $0.identity ?? ""] }) else { return }
+                guard now.map({ [$0.url.path, $0.identity ?? ""] }) != self.volumes.map({ [$0.url.path, $0.identity ?? ""] }) else {
+                    // The list is the same, but a drive it never showed may have gone: told without its place,
+                    // or not told at all. What is shown, asked or copied is looked at all the same.
+                    self.dropWhatIsNoLongerThere()
+                    self.stopConversionIfItsDriveWent()
+                    return
+                }
                 self.volumesChanged(listed: now)
             }
         }
@@ -1231,11 +1250,16 @@ final class AppModel: ObservableObject {
         }
         // A drive of the album being copied went away: the conversion at hand is killed, the copy reports the
         // loss, and the queue goes on with what the other drives can still take.
+        stopConversionIfItsDriveWent()
+        // Gone, or another medium now at the same place: what is shown is no longer there.
+        closeSourceIfGone()
+    }
+
+    /// A drive of the album being copied went away: the conversion at hand is killed.
+    private func stopConversionIfItsDriveWent() {
         if let route = transfer.currentRoute, !route.destinationStillThere || !route.originStillThere {
             Converter.terminateAll()
         }
-        // Gone, or another medium now at the same place: what is shown is no longer there.
-        closeSourceIfGone()
     }
 
     func chooseFolder() {
@@ -1268,7 +1292,7 @@ final class AppModel: ObservableObject {
         source = url
         // Opened again, even at the same place: the drive it is on is taken as it is now.
         sourceDrive = driveStamp(for: url)
-        albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+        forgetSourceAlbums()
         // A drive gets back the profile it was last given. The first time it is opened, it is asked once;
         // until it is answered, the drive is copied as it is.
         profileQuestion = nil
@@ -1506,7 +1530,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setChosenCover(_ data: Data, for album: Album) {
+    /// `opening`: the opening the picture was looked for or dropped in, when it comes later (a search, a
+    /// picture taken from a web page); one meant for the albums of another opening is let go.
+    func setChosenCover(_ data: Data, for album: Album, opening: Int? = nil) {
+        guard opening.map({ $0 == self.opening }) ?? true else { return }
         guard Thumbnails.make(data, maxSide: 64) != nil else { message = L("This image cannot be read."); return }
         chosenCovers[album.folder] = data
     }
@@ -1613,7 +1640,7 @@ final class AppModel: ObservableObject {
         let count = TagEditor.affectedTracks(in: album, edit: edit).count
         guard count > 0 else { message = L("No changes to save."); return }
         confirmation = Confirmation(title: L("Save tags"), summary: counted(count, "file changed", "files changed") + L(" in “%@”.", "\(album.displayName)"),
-                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill", drive: driveStamp(for: album.folder)) { [weak self] in
+                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill", drive: sourceDrive) { [weak self] in
             self?.run(L("Saving…"), work: { _, flag in
                 TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled }, driveThere: { flag.driveHere })
             }, completion: { result in

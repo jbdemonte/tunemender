@@ -455,6 +455,35 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertFalse(taken.contains(second.items[0].destinationFolder.lastPathComponent.lowercased()))
     }
 
+    /// An album sent again (cut short before) goes back to the folder it was given, even with its plain name
+    /// free; never into a folder given to another album, such as another edition of the same title.
+    func testSendPlanSendsAnAlbumBackToItsOwnFolder() throws {
+        let card = scratch.folder("card")
+        func edition(_ root: String, _ count: Int) -> LibraryAlbum {
+            LibraryGrouper.albums(from: (1...count).map {
+                LibraryTrack(path: "\(root)/\($0).mp3", size: 100, title: "T\($0)", artist: "Tryo", album: "Live", trackNumber: "\($0)")
+            })[0]
+        }
+        let first = edition("/lib/a", 10), second = edition("/lib/b", 12)
+        func folders(_ plan: ImportPlan) -> Set<String> { Set(plan.items.map(\.destinationFolder.lastPathComponent)) }
+        let plain = try XCTUnwrap(folders(LibrarySender.plan([first], root: card, converterAvailable: true, freeBytes: 1_000_000).plan).first)
+        let given = "\(plain) (2)"
+        // The first edition holds the plain name: the second goes back to its own.
+        let back = LibrarySender.plan([second], root: card, converterAvailable: true, freeBytes: 1_000_000,
+                                      reserved: [plain.lowercased()], own: [second.id: given]).plan
+        XCTAssertEqual(folders(back), [given])
+        // The plain name free now: still its own folder.
+        let alone = LibrarySender.plan([second], root: card, converterAvailable: true, freeBytes: 1_000_000, own: [second.id: given]).plan
+        XCTAssertEqual(folders(alone), [given])
+        // A folder given to another album is never taken.
+        let clash = LibrarySender.plan([second], root: card, converterAvailable: true, freeBytes: 1_000_000,
+                                       reserved: [given.lowercased()], own: [second.id: given]).plan
+        XCTAssertFalse(folders(clash).contains(given))
+        // Only the album it was given to goes there.
+        let other = LibrarySender.plan([first], root: card, converterAvailable: true, freeBytes: 1_000_000, own: [second.id: given]).plan
+        XCTAssertEqual(folders(other), [plain])
+    }
+
     func testSendingLeavesTheLibraryUntouched() throws {
         let library = scratch.folder("library"), card = scratch.folder("card")
         let album = library.appendingPathComponent("Album")
