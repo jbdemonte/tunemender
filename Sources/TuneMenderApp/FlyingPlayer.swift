@@ -991,8 +991,8 @@ final class FlyingPlayerController {
     }
 
     /// A system resize keeps the playlist on its screen while it happens: the edges that follow
-    /// the pointer (the ones on its side of the frame's middle) stop at the visible area's edges,
-    /// by whole steps from the current size. Without this the frame hung past the bottom of the
+    /// the pointer (the ones on its side of the frame's middle, both with Option) stop at the
+    /// visible area's edges, by whole steps from the current size. Without this the frame hung past the bottom of the
     /// screen until the button was let go, and only then did the group jump back up. A frame that
     /// is already past an edge may shrink there, not grow.
     private func queueSizeOnScreen(_ proposed: NSSize) -> NSSize {
@@ -1007,8 +1007,17 @@ final class FlyingPlayerController {
             let steps = ((limit - current) / max(1, step)).rounded(.down)
             return current + steps * max(1, step)
         }
-        let widthLimit = pointer.x >= frame.midX ? area.maxX - frame.minX : frame.maxX - area.minX
-        let heightLimit = pointer.y <= frame.midY ? frame.maxY - area.minY : area.maxY - frame.minY
+        let widthLimit: CGFloat
+        let heightLimit: CGFloat
+        if NSEvent.modifierFlags.contains(.option) {
+            // Option resizes around the centre: both edges move, so the room is twice the smaller
+            // clearance of each axis.
+            widthLimit = frame.width + 2 * max(0, min(frame.minX - area.minX, area.maxX - frame.maxX))
+            heightLimit = frame.height + 2 * max(0, min(frame.minY - area.minY, area.maxY - frame.maxY))
+        } else {
+            widthLimit = pointer.x >= frame.midX ? area.maxX - frame.minX : frame.maxX - area.minX
+            heightLimit = pointer.y <= frame.midY ? frame.maxY - area.minY : area.maxY - frame.minY
+        }
         return NSSize(width: fitted(proposed.width, current: frame.width, limit: widthLimit, step: step.width),
                       height: fitted(proposed.height, current: frame.height, limit: heightLimit, step: step.height))
     }
