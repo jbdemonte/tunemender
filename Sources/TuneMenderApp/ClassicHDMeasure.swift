@@ -58,7 +58,7 @@ enum ClassicHDMeasure {
         // One synchronous run: the windows' counters start with the counters of the renderers
         // alive now (no suspension between them), then the probe's clock, the CPU time, the wall
         // time and the memory are noted.
-        weak var controller = visual.flyingPlayer
+        weak let controller = visual.flyingPlayer
         typealias Counters = ClassicHDStats.RendererCounters
         var started: [(name: String, stats: ClassicHDStats, live: () -> Counters)] = []
         if let controller {

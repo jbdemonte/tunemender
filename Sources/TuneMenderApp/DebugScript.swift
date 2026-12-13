@@ -593,6 +593,11 @@ enum DebugScript {
                 }
             case "fly.hide": model.enterSolo()
             case "fly.show": model.leaveSolo()
+            case "app.hide":
+                // "app.hide:1" hides the application as ⌘H does, "app.hide:0" shows it again: the
+                // Classic windows are then hidden, with nothing of them to draw.
+                if value == "0" { NSApp.unhide(nil) } else { NSApp.hide(nil) }
+                print("DO app.hide \(value == "0" ? 0 : 1)")
             case "fly.reset": player.visual.flyingPlayer?.resetLayout()
             case "fly.print":
                 let visual = player.visual
