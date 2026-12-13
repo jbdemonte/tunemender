@@ -285,12 +285,38 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(tags(of: url), before)
         XCTAssertEqual(TagFile(url: url, readOnly: true).map { file in defer { file.close() }; return file.pictures().map(\.data) }, pictures)
 
-        // The disc number goes, then the stop comes after the journal, right before the new name.
+        // The new name first, after the journal; then the stop comes right before the disc number goes:
+        // the disc number left still tells the next look that the album needs fixing.
         var looks = 0
         XCTAssertThrowsError(try Fixer.renumber(fix, backup: backup, goOn: { looks += 1; return looks == 1 })) { XCTAssertTrue($0 is JobStopped) }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "not renamed")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(fix.name).path))
-        XCTAssertEqual(tags(of: url)["DISCNUMBER"], nil)
+        let renamed = folder.appendingPathComponent(fix.name)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(tags(of: renamed)["DISCNUMBER"], "1")
+    }
+
+    func testARenumberingStoppedOnTheLastDiscIsFinishedTheNextTime() throws {
+        let folder = scratch.folder("Resumed")
+        for (name, number, disc) in [("1-01 - A.mp3", "1/2", "1"), ("2-02 - B.mp3", "2/2", "2")] {
+            let url = scratch.add("v23.mp3", to: folder, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        let fixes = Numbering.fixes(for: scan(folder))
+        XCTAssertEqual(fixes.map(\.name), ["01 - A.mp3", "02 - B.mp3"])
+        let backup = try BackupSession(root: backups)
+        _ = try Fixer.renumber(fixes[0], backup: backup)
+        // The last track of the last disc, stopped between its new name and its disc number.
+        var looks = 0
+        XCTAssertThrowsError(try Fixer.renumber(fixes[1], backup: backup, goOn: { looks += 1; return looks == 1 }))
+        // Looked at again: still to fix, and fixed in full this time.
+        let again = scan(folder)
+        XCTAssertTrue(again.has(.numbering))
+        let report = Fixer.apply([try Fixer.plan(for: again)], backupRoot: backups, converter: nil)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        let fixed = scan(folder)
+        XCTAssertEqual(fixed.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3"])
+        XCTAssertEqual(fixed.tracks.map(\.discNumber), ["", ""])
+        XCTAssertFalse(fixed.has(.numbering))
     }
 
     func testADriveThatLeavesRightBeforeAWriteIsSaidAsSuchNotAsAFailure() throws {
@@ -307,9 +333,12 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(report.written, [])
         XCTAssertEqual(album.tracks.map { tags(of: $0.url) }, before)
 
-        let edited = TagEditor.apply(AlbumEdit(album: "Renamed"), to: album, backupRoot: backups, driveThere: { looks += 1; return looks == 2 })
+        // The same for an edit: there for the loop, gone right before the save (the second look).
+        var editLooks = 0
+        let edited = TagEditor.apply(AlbumEdit(album: "Renamed"), to: album, backupRoot: backups, driveThere: { editLooks += 1; return editLooks == 1 })
         XCTAssertTrue(edited.volumeLost)
         XCTAssertEqual(edited.failures.count, 0)
+        XCTAssertGreaterThanOrEqual(editLooks, 2, "the look right before the save was reached")
         XCTAssertEqual(album.tracks.map { tags(of: $0.url) }, before)
     }
 

@@ -26,6 +26,8 @@ enum DebugScript {
         var expected: Confirmation.ID?
         /// A drive step ran: from then on, confirm answers only the question drive.delete asked.
         var driveSteps = false
+        /// What the last drive.open opened: drive.delete works only on that very drive, still open.
+        var opened: (path: String, drive: DriveStamp?)?
         for step in script.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
             let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
             let name = parts[0], value = parts.count > 1 ? parts[1] : ""
@@ -162,21 +164,29 @@ enum DebugScript {
             case "drive.open":
                 let wanted = URL(fileURLWithPath: value, isDirectory: true).standardizedFileURL
                 driveSteps = true
-                // Whatever was asked before is about the drive as it was: never confirmed after this.
-                model.confirmation = nil; expected = nil
+                // The deletion the script asked before is about the drive as it was: never confirmed after
+                // this. Any other question is left as it is (a transfer may be waiting on it).
+                if let expected, model.confirmation?.id == expected { model.confirmation = nil }
+                expected = nil
                 model.open(wanted)
                 driveFailed = model.source?.standardizedFileURL.path != wanted.path
+                opened = driveFailed ? nil : (wanted.path, model.driveStamp(for: wanted))
                 print("DO drive.open \(model.source?.path ?? "-")\(driveFailed ? " FAILED" : "")")
             case "drive.delete":
                 // Exactly one album of that name, or nothing is asked: a typo must never pick another album.
                 let matching = model.albums.filter { $0.displayName == value }
                 driveSteps = true
+                // Still the drive drive.open opened: another one put in its place (and opened by itself) is
+                // not the one the script is about.
+                if let opened, model.source?.standardizedFileURL.path == opened.path,
+                   model.driveStamp(for: model.source) == opened.drive, opened.drive.map({ model.isCurrent($0) }) ?? true {
+                } else { driveFailed = true }
                 let before = model.confirmation?.id
                 if !driveFailed, matching.count == 1 { model.delete(matching[0]) }
                 // Only a question just asked is the one to confirm (a job running refuses to ask).
                 if let asked = model.confirmation?.id, asked != before, !driveFailed, matching.count == 1 { expected = asked } else { expected = nil; driveFailed = true }
                 print("DO drive.delete \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
-            case "drive.print": print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
+            case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))

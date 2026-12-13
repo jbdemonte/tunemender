@@ -1082,23 +1082,38 @@ final class AppModel: ObservableObject {
         if progress?.place == .card, let ticket = jobTicket, !ticket.isValid { cancel() }
     }
 
-    /// The drive holding `url` now, when it is on one of the volumes listed.
+    /// The drive holding `url` now: one of the volumes listed, or, when the list does not show it (a disk
+    /// image, a volume not listed yet, one whose details would not read), the volume that really holds
+    /// it. Nil only for a folder of the Mac's own disk.
     func driveStamp(for url: URL?) -> DriveStamp? {
-        guard let path = url?.standardizedFileURL.path,
-              let volume = volumes.first(where: { volume in
-                  let base = volume.url.standardizedFileURL.path
-                  return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
-              }) else { return nil }
-        return DriveStamp(path: AppModel.place(volume.url), identity: volume.identity, departures: departures[AppModel.place(volume.url)] ?? 0)
+        guard let url else { return nil }
+        let path = url.standardizedFileURL.path
+        if let volume = volumes.first(where: { volume in
+            let base = volume.url.standardizedFileURL.path
+            return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+        }) {
+            return DriveStamp(path: AppModel.place(volume.url), identity: volume.identity, departures: departures[AppModel.place(volume.url)] ?? 0)
+        }
+        guard let values = try? url.resourceValues(forKeys: [.volumeURLKey, .volumeIsRootFileSystemKey]), let mount = values.volume else {
+            // Nothing said of where it is: under /Volumes, a drive that cannot say what it is (refused).
+            let parts = path.split(separator: "/")
+            guard parts.count >= 2, parts[0] == "Volumes" else { return nil }
+            let place = "/Volumes/\(parts[1])"
+            return DriveStamp(path: place, identity: nil, departures: departures[place] ?? 0)
+        }
+        if values.volumeIsRootFileSystem == true || mount.standardizedFileURL.path == "/" { return nil }
+        let place = AppModel.place(mount)
+        return DriveStamp(path: place, identity: AppModel.identity(of: mount), departures: departures[place] ?? 0)
     }
 
     /// The drive is still the one stamped: never left its place, and answers to the same identity now,
-    /// read afresh (a card swapped between two looks is seen here).
-    /// A drive whose identity could not be read is never taken for the same.
+    /// read afresh (a card swapped between two looks is seen here); when the list shows it, the list
+    /// says the same. A drive whose identity could not be read is never taken for the same.
     func isCurrent(_ drive: DriveStamp) -> Bool {
         guard let identity = drive.identity else { return false }
+        let listed = volumes.first { AppModel.place($0.url) == drive.path }
         return (departures[drive.path] ?? 0) == drive.departures
-            && volumes.contains { AppModel.place($0.url) == drive.path && $0.identity == identity }
+            && (listed.map { $0.identity == identity } ?? true)
             && AppModel.identity(of: URL(fileURLWithPath: drive.path, isDirectory: true)) == identity
     }
 
@@ -1232,7 +1247,8 @@ final class AppModel: ObservableObject {
         stopDrivePlayback()
         library.activeID = nil
         // A question about the drive as it was (even the same one, opened again) is not answered after this.
-        if confirmation?.drive != nil { confirmation = nil }
+        // One whose dismissal is a choice of its own (eject without deleting) is left to the user.
+        if let asked = confirmation, asked.drive != nil, asked.cancelAction == nil { confirmation = nil }
         source = url
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
         // A drive gets back the profile it was last given. The first time it is opened, it is asked once;

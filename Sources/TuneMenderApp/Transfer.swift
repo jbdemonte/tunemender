@@ -325,8 +325,9 @@ extension AppModel {
             var sent: [LibraryAlbum] = []
             var places: [String] = []
             var gains: [String] = [], notes: [String] = []
-            /// Folders given to albums planned earlier, and what the drives that are not open hold, by destination.
-            var folders: [String: Set<String>] = [:]
+            /// Folders given to albums planned earlier, by destination then by album, and what the drives that
+            /// are not open hold, by destination. An album sent again (cut short before) finds its own folder.
+            var folders: [String: [String: Set<String>]] = [:]
             var held: [String: Held] = [:]
             var misses = 0
             while let self, !flag.isCancelled, let asked = queue.next() {
@@ -391,7 +392,7 @@ extension AppModel {
                 // The copy follows the player of its destination, whatever the open drive is set for.
                 let profile: Profile? = isOpen ? nil : place.profile
                 let separator = self.sendNameSeparator
-                let reserved = folders[place.medium] ?? []
+                let reserved = (folders[place.medium] ?? [:]).filter { $0.key != album.matchKey }.values.reduce(into: Set<String>()) { $0.formUnion($1) }
                 let result = Profile.$forTask.withValue(profile) {
                     LibrarySender.plan([album], root: root, existing: existing, converterAvailable: converter != nil,
                                        completions: completions, separator: separator, reserved: reserved)
@@ -429,7 +430,7 @@ extension AppModel {
                 }
                 // The album's folder, which may sit above the disc folders a plain copy keeps.
                 let folderBase = root.standardizedFileURL.path.hasSuffix("/") ? root.standardizedFileURL.path : root.standardizedFileURL.path + "/"
-                folders[place.medium, default: []].formUnion(plan.items.map { item in
+                folders[place.medium, default: [:]][album.matchKey, default: []].formUnion(plan.items.map { item in
                     let path = item.destinationFolder.standardizedFileURL.path
                     let relative = path.hasPrefix(folderBase) ? String(path.dropFirst(folderBase.count)) : item.destinationFolder.lastPathComponent
                     return (relative.split(separator: "/").first.map(String.init) ?? relative).lowercased()
@@ -473,8 +474,9 @@ extension AppModel {
                     continue
                 }
                 if !isOpen {
-                    // Known as complete there only if all of it went: an album cut short can be sent again.
-                    if report.failures.isEmpty { held[place.medium, default: Held()].counts[album.matchKey] = album.tracks.count }
+                    // Known as complete there only if all of it is there: an album cut short, or with tracks
+                    // that could not be converted, can be sent again.
+                    if report.failures.isEmpty, plan.unconvertible.isEmpty { held[place.medium, default: Held()].counts[album.matchKey] = album.tracks.count }
                     held[place.medium, default: Held()].titles[title, default: []].insert(album.matchKey)
                 }
                 guard report.failures.isEmpty else {

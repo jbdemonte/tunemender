@@ -561,6 +561,9 @@ final class EngineVoice: @unchecked Sendable {
     @MainActor private var level: Float = 1
     /// True for the instant of a soft cut: the node is silent whatever the volume asked.
     @MainActor private var hushed = false
+    /// When `play(atTime:)` set the node to start, on its clock; nil once it was started or paused
+    /// any other way.
+    @MainActor private var startsAt: Double?
     /// Numbers the soft cuts: a late one that is no longer the last does nothing.
     @MainActor private var cut = 0
     /// Under the lock: the next buffer given starts a new place, and rises from silence.
@@ -712,6 +715,7 @@ final class EngineVoice: @unchecked Sendable {
         hushed = !fresh
         applyLevel()
         node.play()
+        startsAt = nil
         isPlaying = true
         if fresh { cut += 1 } else { unhush() }
         PlayerEngine.shared.voiceStarted()
@@ -727,6 +731,7 @@ final class EngineVoice: @unchecked Sendable {
         if nothingGiven(gen) { feedFirst(gen) }
         guard !isStopped else { return false }
         node.play(at: AVAudioTime(hostTime: AVAudioTime.hostTime(forSeconds: time)))
+        startsAt = time
         isPlaying = true
         PlayerEngine.shared.voiceStarted()
         return true
@@ -739,6 +744,7 @@ final class EngineVoice: @unchecked Sendable {
         lock.lock(); lastTime = place; lock.unlock()
         // The sound goes down first, the node is paused once it is silent: no click.
         hush(wait: false)
+        startsAt = nil
         isPlaying = false
         cut += 1
         let token = cut
@@ -763,7 +769,14 @@ final class EngineVoice: @unchecked Sendable {
         source = nil
         lock.unlock()
         cancelFade()
-        hush(wait: true)
+        // Set to start later, and far enough from it that nothing of it is rendered yet: stopped at once,
+        // before a sample of it can sound, with no slope to wait for. Otherwise the sound goes down first.
+        if let startsAt, deviceCurrentTime + EngineVoice.slope < startsAt {
+            hushed = true
+            applyLevel()
+        } else {
+            hush(wait: true)
+        }
         cut += 1
         // The source is let go outside the lock: a read waiting on a pipe gives way to a close.
         closing?.close()
@@ -833,6 +846,7 @@ final class EngineVoice: @unchecked Sendable {
         hush(wait: true)
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
+        startsAt = nil
         if let pipe = source as? PipedSource, pipe.isRetro {
             // Console seeks replay the prefix. Wait for its PCM on the feeding queue.
             seekingRetro = true

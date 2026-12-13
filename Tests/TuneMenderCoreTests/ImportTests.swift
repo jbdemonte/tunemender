@@ -189,7 +189,13 @@ final class ImportTests: XCTestCase {
         let lost = Importer.run(plan, converter: nil, driveThere: { looks += 1; return looks == 1 })
         XCTAssertTrue(lost.volumeLost)
         XCTAssertEqual(lost.failures.count, 0)
-        // The drive still there: the same file is a failure of its own.
+        // A stop asked for as the file failed (a conversion killed by the stop): the stop is said.
+        var asks = 0
+        let stopped = Importer.run(plan, converter: nil, shouldContinue: { asks += 1; return asks == 1 })
+        XCTAssertTrue(stopped.cancelled)
+        XCTAssertFalse(stopped.volumeLost)
+        XCTAssertEqual(stopped.failures.count, 0)
+        // The drive still there and no stop: the same file is a failure of its own.
         let failed = Importer.run(plan, converter: nil)
         XCTAssertFalse(failed.volumeLost)
         XCTAssertEqual(failed.failures.count, 1)

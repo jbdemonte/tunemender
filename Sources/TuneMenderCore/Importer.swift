@@ -205,7 +205,8 @@ public enum Importer {
                     // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never
                     // as a failure of that file.
                     if !driveThere() || !FileManager.default.fileExists(atPath: plan.root.path) { report.volumeLost = true; return report }
-                    if error is JobStopped { report.cancelled = true; return report }
+                    // A conversion killed by the stop asked for fails like any other: it is the stop.
+                    if error is JobStopped || !shouldContinue() { report.cancelled = true; return report }
                     report.failures.append((item.source, error.localizedDescription))
                 }
                 done += 1

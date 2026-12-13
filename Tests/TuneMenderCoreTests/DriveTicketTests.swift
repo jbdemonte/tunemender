@@ -30,7 +30,7 @@ final class DriveTicketTests: XCTestCase {
     func testARevocationWhileTheDriveIsReadCounts() {
         // The card leaves and comes back while the drive is being read: the read says "A" again, the
         // ticket was revoked meanwhile, and that wins.
-        final class Box: @unchecked Sendable { var ticket: DriveTicket? }
+        final class Box: @unchecked Sendable { weak var ticket: DriveTicket? }
         let box = Box()
         let ticket = DriveTicket(path: "/Volumes/CARD", identity: "A", read: { _ in box.ticket?.revoke(); return "A" })
         box.ticket = ticket

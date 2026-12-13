@@ -167,7 +167,8 @@ public enum Compressor {
                 // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never as
                 // a failure of that file.
                 if !driveThere() || !FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.volumeLost = true; break }
-                if error is JobStopped { result.report.cancelled = true; break }
+                // A conversion killed by the stop asked for fails like any other: it is the stop.
+                if error is JobStopped || !shouldContinue() { result.report.cancelled = true; break }
                 result.report.failures.append((url, error.localizedDescription))
             }
             progress?(index + 1, items.count)

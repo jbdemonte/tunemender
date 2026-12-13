@@ -145,7 +145,8 @@ public enum Fixer {
         /// never as a failure of that file. True when the job ends here.
         func ends(_ error: Error, _ url: URL, in folder: URL) -> Bool {
             if !driveThere() || !FileManager.default.fileExists(atPath: folder.path) { report.volumeLost = true; return true }
-            if error is JobStopped { report.cancelled = true; return true }
+            // A conversion killed by the stop asked for fails like any other: it is the stop.
+            if error is JobStopped || !shouldContinue() { report.cancelled = true; return true }
             report.failures.append((url, error.localizedDescription))
             return false
         }
@@ -249,6 +250,22 @@ public enum Fixer {
             url = url.deletingPathExtension().appendingPathExtension("mp3")
             name = ((name as NSString).deletingPathExtension as NSString).appendingPathExtension("mp3") ?? name
         }
+        guard TagFile(url: url, readOnly: true).map({ $0.close() }) != nil else { throw WriteError(L("Unreadable file, left untouched")) }
+        // The name first, the disc number last: stopped between the two, the disc number left still
+        // tells the next look that the album needs this fix (without it, the old name would stay).
+        if name != url.lastPathComponent {
+            let destination = url.deletingLastPathComponent().appendingPathComponent(name)
+            guard !FileManager.default.fileExists(atPath: destination.path) else {
+                throw WriteError(L("%@ already exists", "\(name)"))
+            }
+            // The journal tells the old name from the new one.
+            try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
+            // Moved by its path: asked once more right before, the journal written.
+            guard goOn() else { throw JobStopped() }
+            guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError(L("%@ already exists", "\(name)")) }
+            try FileManager.default.moveItem(at: url, to: destination)
+            url = destination
+        }
         guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         if !file.property("DISCNUMBER").isEmpty {
             try backup.record(file: url, action: "renumber", oldTags: file.allProperties(), oldPictureHashes: [])
@@ -257,18 +274,7 @@ public enum Fixer {
             guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
         }
         file.close()
-        guard name != url.lastPathComponent else { return url }
-        let destination = url.deletingLastPathComponent().appendingPathComponent(name)
-        guard !FileManager.default.fileExists(atPath: destination.path) else {
-            throw WriteError(L("%@ already exists", "\(name)"))
-        }
-        // The journal tells the old name from the new one.
-        try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
-        // Moved by its path: asked once more right before, the journal written.
-        guard goOn() else { throw JobStopped() }
-        guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError(L("%@ already exists", "\(name)")) }
-        try FileManager.default.moveItem(at: url, to: destination)
-        return destination
+        return url
     }
 
     struct WriteError: Error, LocalizedError {

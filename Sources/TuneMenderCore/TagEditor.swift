@@ -65,7 +65,7 @@ public enum TagEditor {
             } catch {
                 // A drive gone or swapped is said as such, never as a failure of that file.
                 if !driveThere() || !FileManager.default.fileExists(atPath: album.folder.path) { report.volumeLost = true; break }
-                if error is JobStopped { report.cancelled = true; break }
+                if error is JobStopped || !shouldContinue() { report.cancelled = true; break }
                 report.failures.append((track.url, error.localizedDescription))
             }
         }
