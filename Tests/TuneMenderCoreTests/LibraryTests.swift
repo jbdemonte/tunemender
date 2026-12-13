@@ -750,6 +750,22 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
     }
 
+    /// A folder read twice is the same; another put in its place with the very same files is not.
+    func testAFolderPutInPlaceWithTheSameFilesIsAnotherFolder() throws {
+        let drive = scratch.folder("pins")
+        let folder = drive.appendingPathComponent("Album", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        try Data(repeating: 7, count: 1000).write(to: folder.appendingPathComponent("01.mp3"))
+        let first = try XCTUnwrap(DriveFolders.pin(folder))
+        XCTAssertEqual(DriveFolders.pin(folder), first)
+        let copy = drive.appendingPathComponent("Album.new", isDirectory: true)
+        try FileManager.default.copyItem(at: folder, to: copy)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: copy, to: folder)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["01.mp3"])
+        XCTAssertNotEqual(DriveFolders.pin(folder), first)
+    }
+
     /// The drive gone while a folder is made: said as gone, never as a folder changed.
     func testAnImportPreparedWhileTheDriveGoesIsSaidGone() throws {
         let card = scratch.folder("card/Music")

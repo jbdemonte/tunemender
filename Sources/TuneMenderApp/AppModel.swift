@@ -1174,7 +1174,7 @@ final class AppModel: ObservableObject {
     /// windows open on them. Another drive at the same place starts with nothing of it.
     private func forgetSourceAlbums() {
         opening += 1
-        leftAt = [:]
+        leftAt = [:]; readPins = [:]
         albums = []; thumbnails = [:]; chosenCovers = [:]; chosenTitles = [:]; tagProposals = [:]
         searchAlbum = nil; tagSearchAlbum = nil; selection = nil; draggingAlbums = []
     }
@@ -1481,18 +1481,21 @@ final class AppModel: ObservableObject {
 
     func rescan(select: (([Album]) -> URL?)? = nil) {
         guard let source else { return }
-        run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage]) in
+        run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage], [URL: String]) in
             // Folder by folder: the album just read is shown with its cover and its full path, all three together.
             let folders = Scanner.albumFolders(under: source)
             var albums: [Album] = []
             var thumbnails: [URL: CGImage] = [:]
+            var pins: [URL: String] = [:]
             for (index, folder) in folders.enumerated() {
                 guard !flag.isCancelled else { break }
+                let pin = DriveFolders.pin(folder)
                 let album = Scanner.scanAlbum(folder)
                 let thumbnail = album.flatMap { AppModel.thumbnail(for: $0) }
                 if let album {
                     thumbnails[album.folder] = thumbnail
                     albums.append(album)
+                    if let pin { pins[album.folder.standardizedFileURL] = pin }
                 }
                 let title = album?.displayName ?? folder.lastPathComponent, artist = album?.displayArtist ?? ""
                 Task { @MainActor in
@@ -1504,13 +1507,14 @@ final class AppModel: ObservableObject {
                 }
                 progress(index + 1, folders.count)
             }
-            return (albums, thumbnails)
-        }, completion: { [weak self] albums, thumbnails in
+            return (albums, thumbnails, pins)
+        }, completion: { [weak self] albums, thumbnails, pins in
             // The drive pulled out, or another one opened (even at the same place), during the scan: its
             // albums are nobody's.
             guard let self, self.source == source, !self.completingWithoutItsDrive else { return }
             self.albums = SameTitle.marked(albums)
             self.thumbnails = thumbnails
+            self.readPins = pins
             if let wanted = select?(albums) { self.selection = wanted }
             self.afterFirstScan?()
             self.afterFirstScan = nil
@@ -1537,16 +1541,21 @@ final class AppModel: ObservableObject {
 
     /// What album folders hold now, with their miniature. Reads the drive: called off the main thread
     /// at the end of a job, so that the window does not wait for the card.
-    nonisolated static func read(_ folders: [URL]) -> [(URL, Album?, CGImage?)] {
+    /// An album folder as read: what it holds, its miniature, and what the folder was (`DriveFolders.pin`,
+    /// taken before it was read; nil when it could not be told apart).
+    typealias FolderRead = (URL, Album?, CGImage?, String?)
+
+    nonisolated static func read(_ folders: [URL]) -> [FolderRead] {
         folders.map { folder in
+            let pin = DriveFolders.pin(folder)
             let album = Scanner.scanAlbum(folder)
-            return (folder, album, album.flatMap { thumbnail(for: $0) })
+            return (folder, album, album.flatMap { thumbnail(for: $0) }, pin)
         }
     }
 
     /// The same, for folders written into on the drive at `root`: a folder reached through a link put in the
     /// way is not read; the branch of the top it lies in is given back as refused.
-    nonisolated static func read(_ folders: [URL], within root: URL?) -> (albums: [(URL, Album?, CGImage?)], refused: [URL]) {
+    nonisolated static func read(_ folders: [URL], within root: URL?) -> (albums: [FolderRead], refused: [URL]) {
         guard let root else { return (read(folders), []) }
         var plain: [URL] = [], refused: Set<URL> = []
         for folder in folders {
@@ -1556,12 +1565,18 @@ final class AppModel: ObservableObject {
         return (read(plain), refused.sorted { $0.path < $1.path })
     }
 
-    /// True when `fresh` holds the very files `shown` was read with (same paths, sizes and lengths).
-    nonisolated static func sameFiles(_ shown: Album) -> (Album) -> Bool {
-        { fresh in
-            fresh.tracks.map { "\($0.url.standardizedFileURL.path)\u{1}\($0.fileSize)\u{1}\($0.lengthMilliseconds)" }
-                == shown.tracks.map { "\($0.url.standardizedFileURL.path)\u{1}\($0.fileSize)\u{1}\($0.lengthMilliseconds)" }
-        }
+    /// What each album folder shown was when it was read (`DriveFolders.pin`), by folder: an album read again
+    /// in the very folder it was read from keeps what was chosen for it; one whose folder is another since
+    /// (or could not be told apart) does not.
+    private var readPins: [URL: String] = [:]
+
+    /// The album folders among `read` that are still the very folders their albums shown were read from.
+    func readFromTheSameFolders(_ read: [FolderRead]) -> Set<URL> {
+        Set(read.compactMap { folder, album, _, pin in
+            let key = folder.standardizedFileURL
+            guard album != nil, let pin, readPins[key] == pin, albums.contains(where: { $0.folder.standardizedFileURL == key }) else { return nil }
+            return key
+        })
     }
 
     /// Albums whose folder lies in a branch now reached through a link: they leave the list, with their
@@ -1581,6 +1596,7 @@ final class AppModel: ObservableObject {
         leavings += 1
         for album in gone {
             leftAt[album.folder.standardizedFileURL] = leavings
+            readPins[album.folder.standardizedFileURL] = nil
             thumbnails[album.folder] = nil; chosenCovers[album.folder] = nil; chosenTitles[album.folder] = nil; tagProposals[album.folder] = nil
         }
         if let selection, gone.contains(where: { $0.id == selection }) { self.selection = nil }
@@ -1591,12 +1607,13 @@ final class AppModel: ObservableObject {
     }
 
     /// Puts what `read` found in the list of the drive.
-    func install(_ read: [(URL, Album?, CGImage?)]) {
+    func install(_ read: [FolderRead]) {
         // Read by a job whose drive left, or for a drive no longer open: nothing of it is shown.
         guard !completingWithoutItsDrive, source != nil, sourceDrive.map({ isCurrent($0) }) ?? true else { return }
         var list = albums
-        for (folder, album, thumbnail) in read {
+        for (folder, album, thumbnail, pin) in read {
             let index = list.firstIndex { $0.folder == folder }
+            readPins[folder.standardizedFileURL] = album == nil ? nil : pin
             if let album {
                 if let index { list[index] = album } else { list.append(album) }
                 thumbnails[folder] = thumbnail

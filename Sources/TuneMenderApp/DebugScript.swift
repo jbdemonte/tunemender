@@ -252,9 +252,17 @@ enum DebugScript {
                 if !driveFailed { model.fix(matching[0]) }
                 if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil; driveFailed = true }
                 print("DO drive.fix \(matching.count) matching, asked \(model.confirmation?.title ?? "-") \(model.message ?? "")")
+            case "drive.choose":
+                // "drive.choose:<end of a folder>=<title>": a title typed for that album, not saved.
+                let parts = value.components(separatedBy: "=")
+                let matching = parts.count == 2 && !parts[0].isEmpty ? model.albums.filter { $0.folder.path.hasSuffix("/" + parts[0]) } : []
+                if matching.count == 1 { model.chosenTitles[matching[0].folder] = parts[1] }
+                print("DO drive.choose \(matching.count) matching")
             case "drive.albums":
                 driveSteps = true
-                print("DO drive albums " + model.albums.map { "\($0.folder.lastPathComponent)(\($0.tracks.count))" }.sorted().joined(separator: ", "))
+                print("DO drive albums " + model.albums.map { album in
+                    "\(album.folder.lastPathComponent)(\(album.tracks.count))" + (model.chosenTitles[album.folder].map { "[\($0)]" } ?? "")
+                }.sorted().joined(separator: ", "))
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }
