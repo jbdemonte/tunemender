@@ -522,13 +522,17 @@ final class LibraryIndexTests: XCTestCase {
         let first = try DriveFolders.look(card)
         let mark = try XCTUnwrap(first.mark("Live"))
         XCTAssertEqual(first.folder(marked: mark), "Live")
-        // Deleted, then made again under the same name a little later.
+        // Deleted, then made again under the same name at once.
+        let made = try XCTUnwrap(try live.resourceValues(forKeys: [.creationDateKey]).creationDate)
         try FileManager.default.removeItem(at: live)
-        Thread.sleep(forTimeInterval: 1.1)
         try FileManager.default.createDirectory(at: live, withIntermediateDirectories: true)
         let again = try DriveFolders.look(card)
         XCTAssertNil(again.folder(marked: mark))
         XCTAssertTrue(again.names.contains("live"))
+        XCTAssertTrue(again.lost(mark))
+        // Even given the very date the first one was made: it is another folder.
+        try FileManager.default.setAttributes([.creationDate: made], ofItemAtPath: live.path)
+        XCTAssertNil(try DriveFolders.look(card).folder(marked: mark))
         // A link under its name is never a folder of its own.
         try FileManager.default.removeItem(at: live)
         try FileManager.default.createSymbolicLink(at: live, withDestinationURL: scratch.folder("elsewhere"))
@@ -537,6 +541,22 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertTrue(linked.names.contains("live"))
         // A top that cannot be read is said, not taken as empty.
         XCTAssertThrowsError(try DriveFolders.look(card.appendingPathComponent("missing")))
+    }
+
+    /// A link put in the way of a copy (the album's folder, or a disc folder in it) never takes the file elsewhere.
+    func testACopyNeverGoesThroughALink() throws {
+        let card = scratch.folder("drive"), elsewhere = scratch.folder("elsewhere")
+        let source = scratch.folder("lib/Album")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        try FileManager.default.createSymbolicLink(at: card.appendingPathComponent("Album"), withDestinationURL: elsewhere)
+        var plan = ImportPlan(root: card)
+        plan.freeBytes = 1_000_000_000
+        plan.items = [ImportPlan.Item(source: source.appendingPathComponent("01.mp3"),
+                                      destinationFolder: card.appendingPathComponent("Album/Disc 1", isDirectory: true),
+                                      destinationName: "01.mp3", needsConversion: false, originFolder: source)]
+        let report = Importer.run(plan, converter: nil)
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), [])
     }
 
     func testSendingLeavesTheLibraryUntouched() throws {

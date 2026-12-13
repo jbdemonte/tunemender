@@ -346,7 +346,7 @@ struct LibraryDecadePage: View {
             ScrollView {
                 LazyVGrid(columns: tileColumns, spacing: 22) {
                     ForEach(shown) { album in
-                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                        LibraryTile(album: album, onCard: onCard.contains(album.id))
                             .onTapGesture { store.openAlbum = album.id }
                             .modifier(AlbumCarry(album: album))
                     }
@@ -438,7 +438,7 @@ struct LibraryFolderPage: View {
                     if !direct.isEmpty {
                         LazyVGrid(columns: tileColumns, spacing: 22) {
                             ForEach(direct) { album in
-                                LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                                LibraryTile(album: album, onCard: onCard.contains(album.id))
                                     .onTapGesture { store.openAlbum = album.id }
                                     .modifier(AlbumCarry(album: album))
                             }
@@ -503,7 +503,7 @@ struct LibraryComposerPage: View {
             ScrollView {
                 LazyVGrid(columns: tileColumns, spacing: 22) {
                     ForEach(shown) { album in
-                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                        LibraryTile(album: album, onCard: onCard.contains(album.id))
                             .onTapGesture { store.openAlbum = album.id }
                             .modifier(AlbumCarry(album: album))
                     }
@@ -562,7 +562,7 @@ struct LibrarySearchResults: View {
                         // The first ones, as for the artists and the tracks: a letter alone matches
                         // most of a collection, and drawing it all made typing wait.
                         ForEach(albums.prefix(48)) { album in
-                            LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                            LibraryTile(album: album, onCard: onCard.contains(album.id))
                                 .onTapGesture { store.openAlbum = album.id }
                                 .modifier(AlbumCarry(album: album))
                         }
@@ -672,7 +672,7 @@ struct LibraryGenrePage: View {
             ScrollView {
                 LazyVGrid(columns: tileColumns, spacing: 22) {
                     ForEach(shown) { album in
-                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                        LibraryTile(album: album, onCard: onCard.contains(album.id))
                             .onTapGesture { store.openAlbum = album.id }
                             .modifier(AlbumCarry(album: album))
                     }
@@ -746,7 +746,7 @@ struct LibraryArtistPage: View {
             ScrollView {
                 LazyVGrid(columns: tileColumns, spacing: 22) {
                     ForEach(shown) { album in
-                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                        LibraryTile(album: album, onCard: onCard.contains(album.id))
                             .onTapGesture { store.openAlbum = album.id }
                             .modifier(AlbumCarry(album: album))
                     }

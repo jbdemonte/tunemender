@@ -1033,43 +1033,40 @@ final class LibraryStore: ObservableObject {
 
     // MARK: What is shown
 
-    /// Albums of the open card, to tell which library albums are already on it.
-    var onCard: Set<String> {
-        remembered("onCard-\(model?.albumsStamp ?? 0)") {
-            Set(AppModel.held(model?.albums ?? []).counts.keys)
-        }
-    }
-
-    /// How many tracks the open drive holds of each album, by match key.
-    var cardCounts: [String: Int] {
-        remembered("cardCounts-\(model?.albumsStamp ?? 0)") { AppModel.held(model?.albums ?? []).counts }
-    }
-
-    /// What the open drive holds, with the folders the albums sent to it were given (as marks, by album key).
-    private var cardHeld: (held: DriveHoldings, given: [String: String]) {
-        remembered("cardHeld-\(model?.albumsStamp ?? 0)") {
-            guard let model, let source = model.source else { return (DriveHoldings(), [:]) }
-            return (AppModel.held(model.albums, root: source), SentFolders.recorded(folder: source, drive: model.sourceDrive))
-        }
-    }
-
     enum CardState { case absent, partly, complete }
 
-    /// Whether an album is on the open drive, counted as sending counts: in the folder it was given there,
-    /// when it was given one; never in a folder given to another album (another edition does not count).
-    /// Partly: cut short, to be sent again.
-    func cardState(_ album: LibraryAlbum) -> CardState {
-        guard cardCounts[album.matchKey] != nil else { return .absent }
-        let card = cardHeld
-        let own = card.given[album.id].map(SentFolders.name)
-        let others = Set(card.given.filter { $0.key != album.id }.values.map { SentFolders.name($0).lowercased() })
-        let there = card.held.tracks(of: album.matchKey, own: own, others: others)
-        return there >= album.tracks.count ? .complete : (there > 0 ? .partly : .absent)
+    /// Where each album of the collection stands on the open drive, by album id, counted as sending counts:
+    /// in the folder it was given there, when it is still that folder; never in a folder given to another album
+    /// (another edition does not count). Partly: cut short, to be sent again. Worked out once for every album,
+    /// for the badges, the buttons and the "Not on the drive" tab alike.
+    private var cardStates: [String: CardState] {
+        remembered("cardStates-\(model?.albumsStamp ?? 0)-\(model?.topStamp ?? 0)") {
+            guard let model, let source = model.source else { return [:] }
+            let held = AppModel.held(model.albums, root: source)
+            let recorded = SentFolders.recorded(folder: source, drive: model.sourceDrive)
+            let top = model.sourceTop
+            var states: [String: CardState] = [:]
+            for album in albums {
+                let given = AppModel.given(album.id, recorded: recorded, top: top)
+                let there = held.tracks(of: album.matchKey, own: given.own, others: given.others)
+                states[album.id] = there >= album.tracks.count ? .complete : (there > 0 ? .partly : .absent)
+            }
+            return states
+        }
     }
+
+    /// The albums of the collection that are on the open drive, in full or in part, by album id.
+    var onCard: Set<String> {
+        remembered("onCard-\(model?.albumsStamp ?? 0)-\(model?.topStamp ?? 0)") {
+            Set(cardStates.filter { $0.value != .absent }.keys)
+        }
+    }
+
+    func cardState(_ album: LibraryAlbum) -> CardState { cardStates[album.id] ?? .absent }
 
     /// What the lists depend on besides the albums: the filters and the drive.
     private var narrowingKey: String {
-        "\(genreFilter ?? "")\u{1}\(detailFilter ?? "")\u{1}\(sourceFilter?.uuidString ?? "")\u{1}\(model?.albumsStamp ?? 0)"
+        "\(genreFilter ?? "")\u{1}\(detailFilter ?? "")\u{1}\(sourceFilter?.uuidString ?? "")\u{1}\(model?.albumsStamp ?? 0)-\(model?.topStamp ?? 0)"
     }
 
     /// How many albums a tab would show, within the genre, style and location chosen.
@@ -1089,7 +1086,7 @@ final class LibraryStore: ObservableObject {
         case .all: return within.count
         case .toCheck: return within.filter { !$0.isSure }.count
         case .compilations: return within.filter(\.isCompilation).count
-        case .notOnCard: return within.filter { !onCard.contains($0.matchKey) }.count
+        case .notOnCard: return within.filter { !onCard.contains($0.id) }.count
         }
     }
 
@@ -1108,7 +1105,7 @@ final class LibraryStore: ObservableObject {
             case .all: return true
             case .toCheck: return !album.isSure
             case .compilations: return album.isCompilation
-            case .notOnCard: return !onCard.contains(album.matchKey)
+            case .notOnCard: return !onCard.contains(album.id)
             }
         }
         .filter { album in
@@ -1592,7 +1589,7 @@ struct LibraryBrowser: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20)], spacing: 22) {
                     ForEach(albums) { album in
-                        LibraryTile(album: album, onCard: onCard.contains(album.matchKey))
+                        LibraryTile(album: album, onCard: onCard.contains(album.id))
                             .onTapGesture { tap(album) }
                             .modifier(AlbumCarry(album: album))
                     }
@@ -1705,7 +1702,7 @@ struct LibraryAlbumPage: View {
 
     private var actions: some View {
         let playing = player.libraryAlbumID == album.id
-        let onCard = store.onCard.contains(album.matchKey) && store.cardState(album) == .complete
+        let onCard = store.cardState(album) == .complete
         return HStack(spacing: 10) {
             Button {
                 if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }

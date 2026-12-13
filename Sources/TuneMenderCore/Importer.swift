@@ -199,7 +199,8 @@ public enum Importer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    try importOne(item, cover: cover, converter: converter, temporary: temporary, goOn: { shouldContinue() && driveThere() })
+                    try importOne(item, cover: cover, converter: converter, temporary: temporary, root: plan.root,
+                                  goOn: { shouldContinue() && driveThere() })
                     if item.needsConversion { report.converted.append(item.destination) } else { report.written.append(item.destination) }
                 } catch {
                     // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never
@@ -216,8 +217,23 @@ public enum Importer {
         return report
     }
 
+    /// Throws when a folder between `root` and `folder` is a link, or when `folder` is not under `root`.
+    static func refuseLinks(from root: URL, to folder: URL) throws {
+        let base = root.standardizedFileURL.pathComponents, path = folder.standardizedFileURL.pathComponents
+        guard path.count >= base.count, Array(path.prefix(base.count)) == base else { throw Fixer.WriteError(L("Cannot write")) }
+        var step = root.standardizedFileURL
+        for part in path.dropFirst(base.count) {
+            step.appendPathComponent(part)
+            guard let values = try? step.resourceValues(forKeys: [.isSymbolicLinkKey]) else { return }   // not made yet: nor below
+            if values.isSymbolicLink == true { throw Fixer.WriteError(L("Cannot write")) }
+        }
+    }
+
     /// `goOn` is asked again once the file is ready on the Mac, before anything reaches the drive.
-    static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL, goOn: () -> Bool = { true }) throws {
+    /// `root`: where the plan sends; no folder between it and the file may be a link (one put there would
+    /// send the file elsewhere).
+    static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL, root: URL? = nil,
+                          goOn: () -> Bool = { true }) throws {
         let staged = temporary.appendingPathComponent("\(UUID().uuidString)-\(item.destinationName)")
         defer { try? FileManager.default.removeItem(at: staged) }
         if item.needsConversion {
@@ -262,7 +278,9 @@ public enum Importer {
         guard !FileManager.default.fileExists(atPath: item.destination.path) else {
             throw Fixer.WriteError(L("A file with the same name already exists"))
         }
+        if let root { try refuseLinks(from: root, to: item.destinationFolder) }
         try FileManager.default.createDirectory(at: item.destinationFolder, withIntermediateDirectories: true)
+        if let root { try refuseLinks(from: root, to: item.destinationFolder) }
         // Copied under a hidden name of its own and checked there; only then given its name, never over
         // a file that came meanwhile. What fails takes away only that hidden copy.
         let hidden = item.destinationFolder.appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).\(item.destination.pathExtension)")

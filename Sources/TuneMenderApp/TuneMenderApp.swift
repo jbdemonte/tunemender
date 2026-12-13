@@ -1308,11 +1308,14 @@ struct ContentView: View {
             return true
         }
         // The album open, in the opening, when the files were dropped: what they are read for is theirs.
-        let dropped = (album: model.selectedAlbum, opening: model.opening)
+        let dropped = (album: model.selectedAlbum, opening: model.opening, source: model.source)
         Drops.urls(from: providers) { urls in
             guard !urls.isEmpty else { return }
             if takeSkins(urls) { return }
             if visual.offer(urls) { return }
+            // Another drive opened since the drop, or the one open then gone: what was dropped for it is
+            // neither given to another nor opened in its place.
+            guard model.opening == dropped.opening, model.source == dropped.source else { return }
             if model.source == nil {
                 // Nothing open yet: a dropped folder is the music to work on.
                 var isDirectory: ObjCBool = false
@@ -1323,8 +1326,6 @@ struct ContentView: View {
                 }
                 return
             }
-            // Another drive opened since the drop: nothing dropped for the one before goes to it.
-            guard model.opening == dropped.opening else { return }
             if urls.allSatisfy(Drops.isImage) {
                 if let album = dropped.album, let data = try? Data(contentsOf: urls[0]) {
                     model.setChosenCover(data, for: album, opening: dropped.opening)

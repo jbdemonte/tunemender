@@ -232,6 +232,8 @@ struct Confirmation: Identifiable {
     /// Told once the question is gone, answered or not, after its answer ran: one a task waits for is
     /// always answered, even when something else takes its place.
     var whenGone: (() -> Void)?
+    /// Which waiting task asks it: the question is taken away when that task is stopped.
+    var asking: UUID?
     let action: () -> Void
 }
 
@@ -338,9 +340,37 @@ final class AppModel: ObservableObject {
             if source == nil { activeProfileID = Profile.plainCopy.id }
         }
     }
-    @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
+    @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1; lookAtTop() } }
     /// Changes with the albums of the drive: what is worked out from them is kept until then.
     private(set) var albumsStamp = 0
+    /// The top of the open drive, read off the main thread each time its albums change: tells whether the
+    /// folders given to albums sent there are still those folders. Nil until read, or when it cannot be.
+    @Published private(set) var sourceTop: DriveFolders?
+    /// Changes with `sourceTop`.
+    private(set) var topStamp = 0
+    private var lookingAtTop = false
+
+    private func lookAtTop() {
+        guard !lookingAtTop else { return }   // looked at again once the look under way ends
+        guard let root = source else {
+            if sourceTop != nil { sourceTop = nil; topStamp &+= 1 }
+            return
+        }
+        lookingAtTop = true
+        let opening = self.opening, stamp = albumsStamp
+        Task.detached(priority: .utility) { [weak self] in
+            let top = try? DriveFolders.look(root)
+            await MainActor.run {
+                guard let self else { return }
+                self.lookingAtTop = false
+                if self.opening == opening, self.source == root {
+                    self.sourceTop = top
+                    self.topStamp &+= 1
+                }
+                if self.albumsStamp != stamp || self.opening != opening { self.lookAtTop() }
+            }
+        }
+    }
     private var listMemo: (key: String, value: [Album])?
     @Published var thumbnails: [URL: CGImage] = [:]
     @Published var selection: URL?
@@ -393,29 +423,45 @@ final class AppModel: ObservableObject {
     /// Asked while albums are sent: the album bears the title of another album of its destination. The name
     /// to write on the drive, or nil to keep the title. Waits for the dialog at hand to be answered first.
     func askDistinctTitle(_ title: String, proposed: String, place: String) async -> String? {
-        while confirmation != nil || report != nil || progress != nil { try? await Task.sleep(nanoseconds: 300_000_000) }
-        return await withCheckedContinuation { continuation in
-            var answered = false
-            let answer: (String?) -> Void = { name in
-                guard !answered else { return }
-                answered = true
-                continuation.resume(returning: name)
+        // The queue stopped (or the app quits) while it waits: nothing is asked, the title is kept.
+        while confirmation != nil || report != nil || progress != nil {
+            guard !Task.isCancelled else { return nil }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        }
+        guard !Task.isCancelled else { return nil }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                var answered = false
+                let answer: (String?) -> Void = { name in
+                    guard !answered else { return }
+                    answered = true
+                    continuation.resume(returning: name)
+                }
+                var question = Confirmation(
+                    title: L("“%1$@” already holds an album called “%2$@”", place, title),
+                    summary: L("Some cars play albums of the same title as one, tracks mixed. This album can be sent under a name of its own; you can change it. Your collection is not changed."),
+                    lines: [], warning: nil, confirmLabel: L("Fix and use this name"), symbol: "square.stack.fill") {}
+                question.asking = id
+                question.field = proposed
+                question.fieldUnchanged = title
+                question.fieldAction = { typed in
+                    let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                    answer(name.isEmpty || name == title ? nil : name)
+                }
+                question.cancelLabel = L("Keep the current title")
+                question.cancelAction = { answer(nil) }
+                // Taken away without an answer: the title is kept, and the queue goes on.
+                question.whenGone = { answer(nil) }
+                // Stopped between the check above and now: not asked.
+                if Task.isCancelled { answer(nil); return }
+                confirmation = question
             }
-            var question = Confirmation(
-                title: L("“%1$@” already holds an album called “%2$@”", place, title),
-                summary: L("Some cars play albums of the same title as one, tracks mixed. This album can be sent under a name of its own; you can change it. Your collection is not changed."),
-                lines: [], warning: nil, confirmLabel: L("Fix and use this name"), symbol: "square.stack.fill") {}
-            question.field = proposed
-            question.fieldUnchanged = title
-            question.fieldAction = { typed in
-                let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-                answer(name.isEmpty || name == title ? nil : name)
+        } onCancel: {
+            // Stopped while it is asked: the question goes (and so is answered), the queue can end.
+            Task { @MainActor [weak self] in
+                if let self, self.confirmation?.asking == id { self.confirmation = nil }
             }
-            question.cancelLabel = L("Keep the current title")
-            question.cancelAction = { answer(nil) }
-            // Taken away without an answer: the title is kept, and the queue goes on.
-            question.whenGone = { answer(nil) }
-            confirmation = question
         }
     }
 

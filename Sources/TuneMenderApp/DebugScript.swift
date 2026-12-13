@@ -206,7 +206,7 @@ enum DebugScript {
                 // question would. Nothing after a drive step that failed.
                 driveSteps = true
                 if !driveFailed, stillOpened(), let source = model.source,
-                   let profile = model.profiles.first(where: { $0.name.localizedCaseInsensitiveContains(value) }) {
+                   let profile = (model.profiles + [.plainCopy]).first(where: { $0.name.localizedCaseInsensitiveContains(value) }) {
                     let done = model.chooseProfile(profile, for: source, drive: model.sourceDrive)
                     if done { model.profileQuestion = nil } else { driveFailed = true }
                     print("DO drive.profile \(profile.name) \(done) renames \(profile.renamesFiles)")
