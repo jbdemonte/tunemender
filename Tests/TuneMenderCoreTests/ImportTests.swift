@@ -58,6 +58,36 @@ final class ImportTests: XCTestCase {
         XCTAssertTrue(track.hasConformingCover)
     }
 
+    /// The album's folder replaced by a link once the hidden copy is made, a file of the same name where it
+    /// leads: nothing is published there, and that file is left alone.
+    func testAHiddenCopyIsNeverTakenAwayThroughALink() throws {
+        let converter = try converter()
+        let card = scratch.folder("card")
+        let album = card.appendingPathComponent("Linked", isDirectory: true)
+        try FileManager.default.createDirectory(at: album, withIntermediateDirectories: false)
+        let url = scratch.add("vorbis.ogg", to: album, as: "01 - A.ogg")
+        embed(TestImage.canonical(), in: url)
+        let plan = try Fixer.plan(for: Scanner.scanAlbum(album)!)
+        XCTAssertEqual(plan.tracksToConvert.count, 1)
+        let elsewhere = scratch.folder("elsewhere"), moved = scratch.folder("moved").appendingPathComponent("Linked")
+        var hidden = ""
+        let report = Fixer.apply([plan], backupRoot: scratch.folder("backups"), converter: converter, shouldContinue: {
+            if hidden.isEmpty, let part = (try? FileManager.default.contentsOfDirectory(atPath: album.path))?.first(where: { $0.hasPrefix(Cleaner.stagingPrefix) }) {
+                hidden = part
+                try? FileManager.default.moveItem(at: album, to: moved)
+                try? FileManager.default.createSymbolicLink(at: album, withDestinationURL: elsewhere)
+                try? Data("mine".utf8).write(to: elsewhere.appendingPathComponent(part))
+            }
+            return true
+        }, root: card)
+        XCTAssertFalse(hidden.isEmpty)
+        XCTAssertTrue(report.converted.isEmpty)
+        XCTAssertFalse(report.volumeLost)
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), [hidden])
+        XCTAssertEqual(try String(contentsOf: elsewhere.appendingPathComponent(hidden), encoding: .utf8), "mine")
+    }
+
     func testAConvertedTrackRenamedIsReportedWhereItIsNow() throws {
         let converter = try converter()
         let album = scratch.folder("card/Two discs")

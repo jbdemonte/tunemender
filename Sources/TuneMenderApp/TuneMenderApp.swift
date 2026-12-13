@@ -1500,8 +1500,8 @@ struct SheetsModifier: ViewModifier {
                         CoverSearchView(title: album.displayName, artistName: album.displayArtist,
                                         pick: { [asked = model.answerTicket] in model.setChosenCover($0, for: album, asked: asked) },
                                         // Late, it closes only its own search: never one opened since.
-                                        close: { [opening = model.opening] in
-                                            if model.opening == opening, model.searchAlbum?.folder == album.folder { model.searchAlbum = nil }
+                                        close: { [asked = model.answerTicket] in
+                                            if model.still(asked, for: album.folder), model.searchAlbum?.folder == album.folder { model.searchAlbum = nil }
                                         })
                     case .librarySearch(let album):
                         // Typed by hand when the automatic search found nothing: the words can be changed.

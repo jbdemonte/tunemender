@@ -72,6 +72,34 @@ final class CompressTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: elsewhere.appendingPathComponent("01.flac")), before)
     }
 
+    /// The same once the hidden copy is made, a file of the same name where the link leads: left alone.
+    func testAHiddenCopyIsNeverTakenAwayThroughALink() throws {
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        let drive = scratch.folder("drive2")
+        let folder = drive.appendingPathComponent("Essai", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        _ = try noise("01.flac", in: folder, codec: ["-c:a", "flac"])
+        let items = Compressor.candidates(in: [Scanner.scanAlbum(folder)!], options: Compressor.Options(quality: .k192))
+        let elsewhere = scratch.folder("elsewhere2"), moved = scratch.folder("moved2").appendingPathComponent("Essai")
+        var hidden = ""
+        let result = Compressor.run(items, converter: converter, quality: .k192, shouldContinue: {
+            if hidden.isEmpty, let part = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.first(where: { $0.hasPrefix(Cleaner.stagingPrefix) }) {
+                hidden = part
+                try? FileManager.default.moveItem(at: folder, to: moved)
+                try? FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+                try? Data("mine".utf8).write(to: elsewhere.appendingPathComponent(part))
+            }
+            return true
+        }, root: drive)
+        XCTAssertFalse(hidden.isEmpty)
+        XCTAssertTrue(result.report.converted.isEmpty)
+        XCTAssertEqual(result.report.failures.count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), [hidden])
+        XCTAssertEqual(try String(contentsOf: elsewhere.appendingPathComponent(hidden), encoding: .utf8), "mine")
+        // The original stays in the folder moved away.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: moved.appendingPathComponent("01.flac").path))
+    }
+
     func testConvertsFlacAndShrinksHeavyMP3() throws {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
         let folder = scratch.folder("Essai")

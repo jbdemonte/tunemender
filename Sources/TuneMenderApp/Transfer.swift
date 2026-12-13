@@ -577,9 +577,17 @@ extension AppModel {
     /// A folder of the open drive no longer the one its album was read from: read again (another folder in its
     /// place), or out of the list (a link put there).
     fileprivate func readShownAgain(_ folder: URL, root: URL, route: TransferRoute) async {
-        let read = await Task.detached(priority: .userInitiated) { AppModel.read([folder], within: root) }.value
+        // The whole branch, as the drive's opening reads it (an album may lie in a folder of it), never through
+        // a link: one put in its place gives nothing.
+        let read = await Task.detached(priority: .userInitiated) { () -> (albums: [(URL, Album?, CGImage?)], refused: [URL]) in
+            guard !Importer.linkInPath(from: root, to: folder) else { return ([], [folder]) }
+            return AppModel.read(Scanner.albumFolders(under: folder), within: root)
+        }.value
         guard source?.standardizedFileURL.path == root.standardizedFileURL.path, route.destinationStillThere else { return }
-        forget(branches: [folder])
+        // An album read again just as it was shown (the same files) keeps what was chosen for it.
+        let fresh = Dictionary(read.albums.compactMap { url, album, _ in album.map { (url.standardizedFileURL, $0) } }, uniquingKeysWith: { first, _ in first })
+        let same = Set(albums.filter { fresh[$0.folder.standardizedFileURL].map(AppModel.sameFiles($0)) ?? false }.map { $0.folder.standardizedFileURL })
+        forget(branches: [folder], sparing: same)
         install(read.albums)
     }
 

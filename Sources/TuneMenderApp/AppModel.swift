@@ -1556,14 +1556,23 @@ final class AppModel: ObservableObject {
         return (read(plain), refused.sorted { $0.path < $1.path })
     }
 
+    /// True when `fresh` holds the very files `shown` was read with (same paths, sizes and lengths).
+    nonisolated static func sameFiles(_ shown: Album) -> (Album) -> Bool {
+        { fresh in
+            fresh.tracks.map { "\($0.url.standardizedFileURL.path)\u{1}\($0.fileSize)\u{1}\($0.lengthMilliseconds)" }
+                == shown.tracks.map { "\($0.url.standardizedFileURL.path)\u{1}\($0.fileSize)\u{1}\($0.lengthMilliseconds)" }
+        }
+    }
+
     /// Albums whose folder lies in a branch now reached through a link: they leave the list, with their
     /// miniature and the selection; nothing more is done to them until the drive is read again.
-    func forget(branches: [URL]) {
+    /// `sparing`: album folders read again just as they were shown, kept with all that is theirs.
+    func forget(branches: [URL], sparing: Set<URL> = []) {
         guard !branches.isEmpty else { return }
         let paths = branches.map { $0.standardizedFileURL.path }
         let under = { (url: URL) -> Bool in
             let path = url.standardizedFileURL.path
-            return paths.contains { path == $0 || path.hasPrefix($0 + "/") }
+            return !sparing.contains(url.standardizedFileURL) && paths.contains { path == $0 || path.hasPrefix($0 + "/") }
         }
         let gone = albums.filter { under($0.folder) }
         guard !gone.isEmpty else { return }

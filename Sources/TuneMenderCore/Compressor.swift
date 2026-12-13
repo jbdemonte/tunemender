@@ -98,7 +98,10 @@ public enum Compressor {
     /// and only then does the original go; a file that would not be smaller is left alone.
     /// `goOn` is asked again right before anything is written to the drive and before the original is
     /// replaced: a job stopped, or a drive swapped for another, leaves the drive as it was.
-    static func convert(_ item: Item, converter: Converter, quality: Quality, goOn: () -> Bool = { true }) throws -> String? {
+    /// `mayClean`: the hidden copy may be taken away (the drive the job began on, the folder reached without a
+    /// link), asked apart from a stop.
+    static func convert(_ item: Item, converter: Converter, quality: Quality, goOn: () -> Bool = { true },
+                        mayClean: () -> Bool = { true }) throws -> String? {
         let source = item.track.url
         // "x.MP3" is the same file as "x.mp3" on a drive: it is replaced under its own name.
         let isMP3 = source.pathExtension.lowercased() == "mp3"
@@ -120,18 +123,22 @@ public enum Compressor {
         }
         let staging = source.deletingLastPathComponent().appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).mp3")
         guard goOn() else { throw JobStopped() }
+        var staged = Cleaner.HiddenCopy(staging)
         do {
             try FileManager.default.copyItem(at: converted, to: staging)
+            staged.made()
+            guard staged.isStill else { throw Fixer.WriteError(L("Cannot write")) }
             guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError(L("MP3 unreadable on the drive")) }
             let length = check.lengthMilliseconds
             check.close()
             guard abs(length - item.track.lengthMilliseconds) <= 500 else { throw Fixer.WriteError(L("MP3 incomplete on the drive")) }
         } catch {
-            try? FileManager.default.removeItem(at: staging)
+            staged.takeAway(mayClean())
             throw error
         }
         // The original goes only once the new file has its place, and only on the drive the job began on.
-        guard goOn() else { try? FileManager.default.removeItem(at: staging); throw JobStopped() }
+        guard goOn() else { staged.takeAway(mayClean()); throw JobStopped() }
+        guard staged.isStill else { staged.takeAway(mayClean()); throw Fixer.WriteError(L("Cannot write")) }
         if replacesItself {
             _ = try FileManager.default.replaceItemAt(source, withItemAt: staging)
         } else {
@@ -151,16 +158,21 @@ public enum Compressor {
                            root: URL? = nil) -> Result {
         var result = Result()
         let plain = { (folder: URL) in root.map { Importer.plainPath(from: $0, to: folder) } ?? true }
+        // The drive gone, or swapped (the album's folder not there, and no link put in its place).
+        func gone(_ folder: URL) -> Bool {
+            !driveThere() || (!FileManager.default.fileExists(atPath: folder.path) && !(root.map { Importer.linkInPath(from: $0, to: folder) } ?? false))
+        }
         for (index, item) in items.enumerated() {
             // The drive first (gone, or another one in its place): said as such, not as a stop.
-            guard driveThere(), FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
+            guard !gone(item.albumFolder) else { result.report.volumeLost = true; break }
             guard shouldContinue() else { result.report.cancelled = true; break }
             let url = item.track.url
             do {
                 guard plain(item.albumFolder) else { throw Fixer.WriteError(L("Cannot write")) }
                 // `driveThere` is read afresh right before each write: never a look of a moment ago.
                 if let reason = try convert(item, converter: converter, quality: quality,
-                                            goOn: { shouldContinue() && driveThere() && plain(item.albumFolder) }) {
+                                            goOn: { shouldContinue() && driveThere() && plain(item.albumFolder) },
+                                            mayClean: { driveThere() && plain(item.albumFolder) }) {
                     result.report.skipped.append((url, reason))
                 } else {
                     let output = url.deletingPathExtension().appendingPathExtension("mp3")
@@ -172,7 +184,7 @@ public enum Compressor {
             } catch {
                 // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never as
                 // a failure of that file.
-                if !driveThere() || !FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.volumeLost = true; break }
+                if gone(item.albumFolder) { result.report.volumeLost = true; break }
                 // A conversion killed by the stop asked for fails like any other: it is the stop. A folder
                 // become a link stops nothing: that file fails.
                 if !shouldContinue() || (error is JobStopped && plain(item.albumFolder)) { result.report.cancelled = true; break }

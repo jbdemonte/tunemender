@@ -594,6 +594,21 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
+    /// An album's folder replaced by a link that leads nowhere: its files fail, the drive is not said gone,
+    /// and the next album is fixed.
+    func testALinkLeadingNowhereIsNotADriveGone() throws {
+        let first = makeAlbum("Card/One", cover: TestImage.jpeg(1000, 1000))
+        let second = makeAlbum("Card/Two", cover: TestImage.jpeg(1000, 1000))
+        let plans = [try Fixer.plan(for: scan(first)), try Fixer.plan(for: scan(second))]
+        XCTAssertFalse(plans[0].tracksToWrite.isEmpty)
+        try FileManager.default.removeItem(at: first)
+        try FileManager.default.createSymbolicLink(at: first, withDestinationURL: first.deletingLastPathComponent().appendingPathComponent("nowhere"))
+        let report = Fixer.apply(plans, backupRoot: backups, converter: nil, root: first.deletingLastPathComponent())
+        XCTAssertFalse(report.volumeLost)
+        XCTAssertEqual(report.failures.count, plans[0].tracksToWrite.count)
+        XCTAssertEqual(Set(report.written), Set(plans[1].tracksToWrite.map(\.url)))
+    }
+
     func testAlbumEditAppliesToEveryTrackAndTrims() {
         let folder = makeAlbum()
         let album = scan(folder)

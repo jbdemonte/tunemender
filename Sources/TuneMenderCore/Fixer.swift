@@ -158,11 +158,15 @@ public enum Fixer {
         }
         /// The album's folder reached from the drive's folder without a link.
         func plain(_ folder: URL) -> Bool { root.map { Importer.plainPath(from: $0, to: folder) } ?? true }
+        /// The drive gone, or swapped (the album's folder not there, and no link put in its place): said as such.
+        func gone(_ folder: URL) -> Bool {
+            !driveThere() || (!FileManager.default.fileExists(atPath: folder.path) && !(root.map { Importer.linkInPath(from: $0, to: folder) } ?? false))
+        }
         func reachable(_ folder: URL) throws { guard plain(folder) else { throw WriteError(L("Cannot write")) } }
         /// After a file failed or was stopped: a drive gone or swapped is said as such (and ends the job),
         /// never as a failure of that file. True when the job ends here.
         func ends(_ error: Error, _ url: URL, in folder: URL) -> Bool {
-            if !driveThere() || !FileManager.default.fileExists(atPath: folder.path) { report.volumeLost = true; return true }
+            if gone(folder) { report.volumeLost = true; return true }
             // A conversion killed by the stop asked for fails like any other: it is the stop. A folder become
             // a link stops nothing: that file fails.
             if !shouldContinue() || (error is JobStopped && plain(folder)) { report.cancelled = true; return true }
@@ -173,9 +177,10 @@ public enum Fixer {
         for plan in plans {
             // Asked right before each write: never through a link put in place of the album's folder.
             let goOn = { shouldContinue() && driveThere() && plain(plan.album.folder) }
+            let mayClean = { driveThere() && plain(plan.album.folder) }
             for track in plan.tracksToWrite {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
-                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard !gone(plan.album.folder) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     try reachable(plan.album.folder)
@@ -190,12 +195,12 @@ public enum Fixer {
             }
             for track in plan.tracksToConvert {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
-                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard !gone(plan.album.folder) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 if let converter {
                     do {
                         try reachable(plan.album.folder)
-                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: goOn) {
+                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: goOn, mayClean: mayClean) {
                             report.skipped.append((track.url, reason))
                         } else {
                             report.converted.append(track.url)
@@ -215,7 +220,7 @@ public enum Fixer {
             // Before the files change name: the album name that tells the album from another.
             for track in plan.tracksToName {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
-                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard !gone(plan.album.folder) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     try reachable(plan.album.folder)
@@ -251,7 +256,7 @@ public enum Fixer {
             var unnamed = false
             for (position, fix) in plan.renumbering.enumerated() {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
-                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard !gone(plan.album.folder) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     try reachable(plan.album.folder)
@@ -268,7 +273,7 @@ public enum Fixer {
             // A name that could not be given keeps every disc number of the album: with them, the next
             // look still finds the album to fix (one disc number left alone would read as a single disc).
             for position in plan.renumbering.indices {
-                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard !gone(plan.album.folder) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 if !unnamed, let place = moved[position] {
                     do {
@@ -395,7 +400,10 @@ public enum Fixer {
     /// Converts a file already on the drive, in a format the player does not read. Returns a skip reason, or nil on success.
     /// The original is deleted only once the MP3 next to it has been read back.
     /// `goOn` is asked again before the drive is written to and before the original goes.
-    static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession, goOn: () -> Bool = { true }) throws -> String? {
+    /// `mayClean`: the hidden copy may be taken away (the drive the job began on, the folder reached without a
+    /// link), asked apart from a stop: a job stopped still takes its own copy away.
+    static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession, goOn: () -> Bool = { true },
+                               mayClean: () -> Bool = { true }) throws -> String? {
         let destination = track.url.deletingPathExtension().appendingPathExtension("mp3")
         guard !FileManager.default.fileExists(atPath: destination.path) else {
             return L("%@ already exists", "\(destination.lastPathComponent)")
@@ -412,16 +420,20 @@ public enum Fixer {
         let staging = destination.deletingLastPathComponent().appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).mp3")
         // Asked again right before the drive is written to.
         guard goOn() else { throw JobStopped() }
+        var staged = Cleaner.HiddenCopy(staging)
         do {
             try FileManager.default.copyItem(at: converted, to: staging)
+            staged.made()
+            guard staged.isStill else { throw WriteError(L("Cannot write")) }
             guard let check = TagFile(url: staging, readOnly: true) else { throw WriteError(L("MP3 unreadable on the drive")) }
             let length = check.lengthMilliseconds
             check.close()
             guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError(L("MP3 incomplete on the drive")) }
             guard goOn() else { throw JobStopped() }
+            guard staged.isStill else { throw WriteError(L("Cannot write")) }
             try FileManager.default.moveItem(at: staging, to: destination)
         } catch {
-            try? FileManager.default.removeItem(at: staging)
+            staged.takeAway(mayClean())
             throw error
         }
         // The original goes only on the drive the job began on.

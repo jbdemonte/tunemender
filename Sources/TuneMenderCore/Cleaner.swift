@@ -8,6 +8,27 @@ public enum Cleaner {
     /// neither the scan nor a player takes a leftover for a track.
     static let stagingPrefix = ".tunemender-part-"
 
+    /// A hidden copy made on a drive before it takes its name: it is published, and taken away again, only
+    /// while it is that very file (a plain file, same device and number), never one put at its place since.
+    struct HiddenCopy {
+        let url: URL
+        private var identity: (dev_t, ino_t)?
+        init(_ url: URL) { self.url = url }
+        /// Notes the file just made at `url`.
+        mutating func made() {
+            var info = stat()
+            if lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG { identity = (info.st_dev, info.st_ino) }
+        }
+        var isStill: Bool {
+            var info = stat()
+            guard let identity, lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+            return info.st_dev == identity.0 && info.st_ino == identity.1
+        }
+        /// Taken away when `allowed` (the drive the job began on, its folder reached without a link) and
+        /// still the file made; left where it is otherwise (one not known is never taken).
+        func takeAway(_ allowed: Bool) { if allowed, isStill { try? FileManager.default.removeItem(at: url) } }
+    }
+
     /// AppleDouble (`._*`) files, `.DS_Store` and leftovers of an interrupted conversion under `root`.
     /// `stopped` is asked at every folder: the files found so far are given back when it says yes.
     public static func junkFiles(under root: URL, stopped: (() -> Bool)? = nil) -> [URL] {
