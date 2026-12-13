@@ -209,9 +209,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Alone, or put away while the window is hidden, the player is the application: closing
-    /// every window does not quit it.
+    /// every window does not quit it. Nor does hiding the application (⌘H): AppKit asks this
+    /// question then too, when no window is left on screen.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         MainActor.assumeIsolated {
+            if sender.isHidden { return false }
             guard let model = AppModel.current else { return true }
             return !(model.player.visual.solo || model.keepsRunningWithoutWindow)
         }
