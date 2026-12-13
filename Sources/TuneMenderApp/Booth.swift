@@ -1735,6 +1735,8 @@ final class Booth: ObservableObject, LiveSound {
         devices = AudioDevice.all()
         let room = roomOutput?.id
         let phones = devices.first { $0.uid == phonesDevice && $0.outputs > 0 }?.id
+        // The setting of the page reaches the sound: the engine applies it only with one output.
+        audio.splitCue = splitCue
         do {
             try audio.start(room: room, headphones: phones)
             // The output chosen for the room is gone: the music goes on, on that of the system, and it is said.
