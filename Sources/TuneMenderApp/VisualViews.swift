@@ -452,17 +452,37 @@ struct ScenePicker: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        // A small panel (down to 240 × 135): narrower margins, the title above the search, smaller tiles,
+        // so that nothing spills out of the window.
+        GeometryReader { proxy in
+            content(narrow: proxy.size.width < 560, tiny: proxy.size.height < 300)
+        }
+    }
+
+    private func content(narrow: Bool, tiny: Bool) -> some View {
+        let margin: CGFloat = narrow ? 14 : 40
+        let closeButton = CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
+        let searchField = SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
+        return VStack(spacing: 0) {
             // How scenes follow one another, decided where they are chosen.
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text(L("Choose the visualization")).font(.title2.weight(.bold))
-                    Spacer()
-                    SearchField(text: $search, prompt: L("Search"), focusOnAppear: true).frame(width: 240)
-                    CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
+            VStack(alignment: .leading, spacing: narrow ? 8 : 14) {
+                if narrow {
+                    HStack {
+                        Text(L("Choose the visualization")).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 4)
+                        closeButton
+                    }
+                    searchField.frame(maxWidth: .infinity)
+                } else {
+                    HStack {
+                        Text(L("Choose the visualization")).font(.title2.weight(.bold))
+                        Spacer()
+                        searchField.frame(width: 240)
+                        closeButton
+                    }
                 }
                 // One row of choices, the one in force lit: nothing to unfold.
-                if pick == nil {
+                if pick == nil, !tiny {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) { Text(L("Change of visualization")).font(.callout).opacity(0.7); cycles; order }
                         VStack(alignment: .leading, spacing: 8) { cycles; order }
@@ -470,7 +490,7 @@ struct ScenePicker: View {
                 }
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 6)
+            .padding(.horizontal, margin).padding(.top, narrow ? 10 : 28).padding(.bottom, 6)
             .environment(\.colorScheme, .dark)
             .background { if movesWindow { WindowMover() } }
         ScrollView {
@@ -479,7 +499,7 @@ struct ScenePicker: View {
                     .padding(.top, 60)
                     .environment(\.colorScheme, .dark)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 300), spacing: 18)], spacing: 18) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: narrow ? 150 : 200, maximum: 300), spacing: narrow ? 10 : 18)], spacing: narrow ? 10 : 18) {
                 ForEach(found) { item in
                     SceneTile(scene: item, chosen: item.id == (current ?? visual.scene(nil)?.id)) {
                         if let pick { pick(item.id) } else {
@@ -489,7 +509,7 @@ struct ScenePicker: View {
                     }
                 }
             }
-            .padding(.horizontal, 40).padding(.vertical, 20)
+            .padding(.horizontal, margin).padding(.vertical, narrow ? 10 : 20)
         }
         }
         // Nearly solid: the buttons of the page under it must not read through the search field.

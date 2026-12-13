@@ -1847,6 +1847,7 @@
   "original picture": "原始圖片",
   "Drag to resize": "拖移以調整大小",
   "Same as the player: %@": "與播放器相同：%@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "或者，在這一個輸出上開啟 Split cue 並使用 Y 形線材。"
+  "Or, with this one output, turn on Split cue and use a Y cable.": "或者，在這一個輸出上開啟 Split cue 並使用 Y 形線材。",
+  "The drive was taken out in the meantime: nothing was done.": "在此期間磁碟已被移除：未執行任何動作。"
  }
 }

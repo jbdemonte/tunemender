@@ -1847,6 +1847,7 @@
   "original picture": "元の画像",
   "Drag to resize": "ドラッグしてサイズを変更",
   "Same as the player: %@": "プレーヤーと同じ: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "または、この1つの出力でSplit cueをオンにし、Y字ケーブルを使います。"
+  "Or, with this one output, turn on Split cue and use a Y cable.": "または、この1つの出力でSplit cueをオンにし、Y字ケーブルを使います。",
+  "The drive was taken out in the meantime: nothing was done.": "その間にドライブが取り外されました。何も行われていません。"
  }
 }

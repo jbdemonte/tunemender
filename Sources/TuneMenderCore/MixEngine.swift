@@ -1,4 +1,5 @@
 import Foundation
+import CAtomics
 import os
 
 // MARK: - Samples
@@ -109,18 +110,25 @@ public struct PhonesPace {
     }
 }
 
+/// Sound handed from one thread to another: one writer, one reader, neither ever waits. Each index
+/// is written by its own side only, published with release once the samples before it are in
+/// place, and read by the other side with acquire.
 public final class SoundRing: @unchecked Sendable {
     private let left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>
     public let capacity: Int
-    private var writeIndex = 0, readIndex = 0     // each written by one side only
+    /// [0]: where the writer is; [1]: where the reader is.
+    private let indices: UnsafeMutablePointer<CLong>
+    private var writeIndex: Int { Int(tm_load_acquire(indices)) }
+    private var readIndex: Int { Int(tm_load_acquire(indices + 1)) }
 
     public init(capacity: Int) {
         self.capacity = capacity
         left = .allocate(capacity: capacity); right = .allocate(capacity: capacity)
         left.initialize(repeating: 0, count: capacity); right.initialize(repeating: 0, count: capacity)
+        indices = .allocate(capacity: 2); indices.initialize(repeating: 0, count: 2)
     }
 
-    deinit { left.deallocate(); right.deallocate() }
+    deinit { left.deallocate(); right.deallocate(); indices.deallocate() }
 
     public var count: Int { (writeIndex - readIndex + capacity) % capacity }
 
@@ -134,7 +142,7 @@ public final class SoundRing: @unchecked Sendable {
             left[index] = newLeft[frame]; right[index] = newRight[frame]
             index = next
         }
-        writeIndex = index
+        tm_store_release(indices, CLong(index))
     }
 
     /// Fills what is asked; silence where the writer has not come yet. Returns how many frames were there.
@@ -149,19 +157,19 @@ public final class SoundRing: @unchecked Sendable {
             index = (index + 1) % capacity
             got += 1
         }
-        readIndex = index
+        tm_store_release(indices + 1, CLong(index))
         return got
     }
 
     /// Lets go of the `frames` oldest, or of all there is. For the reader only.
     public func skip(_ frames: Int) {
-        readIndex = (readIndex + min(frames, count)) % capacity
+        tm_store_release(indices + 1, CLong((readIndex + min(frames, count)) % capacity))
     }
 
     /// Lets go of the oldest frames, so that only `keep` wait: a reader whose clock is slower catches up.
     public func trim(to keep: Int) {
         let waiting = count
-        if waiting > keep { readIndex = (readIndex + waiting - keep) % capacity }
+        if waiting > keep { tm_store_release(indices + 1, CLong((readIndex + waiting - keep) % capacity)) }
     }
 }
 
@@ -354,9 +362,12 @@ final class DeckCore {
     /// Silent and still while a hand moves the track without scratch.
     var held = false
     /// How much of what the needle reads is let through: 1 while the record turns, falling to 0 in a
-    /// few milliseconds once it stands still, so that a stopped deck is silent instead of holding
-    /// the level of the sample under the needle; back to 1 as quickly when it moves again.
-    private var moving: Float = 1
+    /// few milliseconds once it stands still or is held, so that a stopped deck is silent instead of
+    /// holding the level of the sample under the needle; back to 1 as quickly when it moves again,
+    /// whichever way it is read (plainly or by grains). A record just put on starts from silence.
+    private var moving: Float = 0
+    /// The step of `moving` per frame: about 5 ms either way.
+    private let still: Float
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
@@ -394,6 +405,7 @@ final class DeckCore {
 
     init(rate: Double) {
         self.rate = rate
+        still = Float(exp(-1 / (0.005 * rate)))
         isolator = Isolator(rate: rate)
         grainA = .allocate(capacity: DeckCore.grain * 2); grainB = .allocate(capacity: DeckCore.grain * 2)
         grainA.initialize(repeating: 0, count: DeckCore.grain * 2); grainB.initialize(repeating: 0, count: DeckCore.grain * 2)
@@ -412,6 +424,7 @@ final class DeckCore {
         speed = 0; playing = false; ended = false; scratching = false; held = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
+        moving = 0
     }
 
     /// File frames gone through for one frame heard, at the speed of the record.
@@ -427,7 +440,14 @@ final class DeckCore {
         // Held in silence while a hand moves the track without wanting to hear it: nothing sounds and nothing
         // advances; playing takes up again where the hand leaves it.
         if held {
-            for index in 0..<count { left[index] = 0; right[index] = 0 }
+            // Faded out from the sound under the needle, never cut: no click as the hand takes it.
+            var through = moving
+            for index in 0..<count {
+                through *= still
+                samples.read(position, &left[index], &right[index])
+                left[index] *= through; right[index] *= through
+            }
+            moving = through
             speed = 0; stretching = false
             return
         }
@@ -473,24 +493,26 @@ final class DeckCore {
 
         if stretch {
             if !stretching { begin(samples, at: position, step: step, pitch: grainPitch) }
+            // The record turns: let through, faded in when it was still (started at speed at once).
+            var through = moving
             for index in 0..<count {
                 if phase == DeckCore.hop { advance(samples, speed: wanted, step: step, pitch: grainPitch, loop: loop) }
                 let a = DeckCore.hop + phase
-                left[index] = older[a * 2] * window[a] + newer[phase * 2] * window[phase]
-                right[index] = older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]
+                through = 1 - (1 - through) * still
+                left[index] = (older[a * 2] * window[a] + newer[phase * 2] * window[phase]) * through
+                right[index] = (older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]) * through
                 phase += 1
             }
+            moving = through
             position = nominal + Double(phase) * step * wanted
             // Inside a grain the sound is read at its own pitch while the place counted moves at the tempo: what is
             // heard runs ahead of it when that pitch is lower, behind when it is higher.
             lead = slid + DeckCore.heardHops * Double(DeckCore.hop) * step * (grainPitch - wanted)
             speed = wanted
-            moving = 1
         } else {
             stretching = false
             var here = position, now = speed, through = moving
-            // About 5 ms either way: no click when the record stops or starts again.
-            let still = Float(exp(-1 / (0.005 * rate)))
+            let still = self.still
             for index in 0..<count {
                 if scratching { now += (wanted - now) * quick }
                 else if wanted == 0 {

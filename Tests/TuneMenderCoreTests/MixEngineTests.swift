@@ -133,19 +133,77 @@ final class MixEngineTests: XCTestCase {
         mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
         mixer.setPlaying(0, true)
         // Stopped a quarter of the way through a period: the needle rests near the top of the wave.
-        _ = run(mixer, seconds: 13_255.0 / 44_100)
+        let played = run(mixer, seconds: 13_255.0 / 44_100).main
         mixer.setPlaying(0, false)
         let stopped = run(mixer, seconds: 0.5).main
         XCTAssertEqual(mixer.status(0).speed, 0)
         XCTAssertLessThan(peak(stopped[Int(0.05 * 44_100)...]), 0.001, "silent once it stands still")
-        // No step on the way down nor on the way back up: from one sample to the next the level moves
-        // no more than a 440 Hz tone at this level does.
-        let most: Float = 0.5 * Float(2 * Double.pi * 440 / 44_100) * 1.5
-        for index in 1..<stopped.count { XCTAssertLessThan(abs(stopped[index] - stopped[index - 1]), most) }
         mixer.setPlaying(0, true)
         let again = run(mixer, seconds: 0.2).main
-        for index in 1..<again.count { XCTAssertLessThan(abs(again[index] - again[index - 1]), most) }
+        // No step on the way down nor on the way back up, the joins between recordings included: from one
+        // sample to the next the level moves no more than a 440 Hz tone at this level does.
+        assertSmooth(played.suffix(64) + stopped + again)
         XCTAssertGreaterThan(peak(again[Int(0.1 * 44_100)...]), 0.2, "it plays again")
+    }
+
+    /// From one sample to the next, no more than a 440 Hz tone at level 0.5 moves (with some room).
+    private func assertSmooth(_ wave: [Float], file: StaticString = #filePath, line: UInt = #line) {
+        let most: Float = 0.5 * Float(2 * Double.pi * 440 / 44_100) * 1.5
+        let worst = zip(wave.dropFirst(), wave).map { abs($0 - $1) }.max() ?? 0
+        XCTAssertLessThan(worst, most, "a step of \(worst)", file: file, line: line)
+    }
+
+    func testARecordHeldStillByHandFadesAndComesBackWithoutAClick() {
+        let mixer = engine(a: tone(440, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
+        mixer.setPlaying(0, true)
+        let played = run(mixer, seconds: 13_255.0 / 44_100, block: 300).main
+        mixer.hold(0, true)
+        let held = run(mixer, seconds: 0.2, block: 300).main
+        XCTAssertLessThan(peak(held[Int(0.05 * 44_100)...]), 0.001, "silent while held")
+        mixer.hold(0, false)
+        let again = run(mixer, seconds: 0.2, block: 300).main
+        assertSmooth(played.suffix(64) + held + again)
+        XCTAssertGreaterThan(peak(again[Int(0.1 * 44_100)...]), 0.2, "it plays again")
+    }
+
+    func testARecordStartedAtSpeedWithTheKeyHeldFadesIn() {
+        // Started by the booth on a beat, at full speed at once, read by grains (key lock, tempo moved):
+        // from silence, never a jump to the level of the wave.
+        let mixer = engine(a: tone(440, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0; $0.keylock = true; $0.tempo = 1.1 }
+        mixer.seek(0, to: 13_255.0 / 44_100)
+        mixer.setPlaying(0, true, atSpeed: true)
+        let first = run(mixer, seconds: 0.1, block: 300).main
+        XCTAssertLessThan(abs(first[0]), 0.01, "starts from silence")
+        XCTAssertLessThan(peak(first[0..<20]), 0.06, "rises over a few milliseconds")
+        XCTAssertGreaterThan(peak(first[Int(0.05 * 44_100)...]), 0.2, "then plays")
+        // Stopped at once and started again at speed: the same.
+        mixer.setPlaying(0, false)
+        _ = run(mixer, seconds: 0.2, block: 300)
+        mixer.setPlaying(0, true, atSpeed: true)
+        let again = run(mixer, seconds: 0.1, block: 300).main
+        XCTAssertLessThan(peak(again[0..<20]), 0.06)
+    }
+
+    func testANewRecordStartsFromSilence() {
+        // A record just put on and started at once mid-wave, on a deck that never played: no click. (What
+        // comes out first is what the room's limiter keeps in hand: silence, then the record fading in.)
+        let mixer = engine(a: tone(440, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
+        mixer.seek(0, to: 13_255.0 / 44_100)
+        mixer.setPlaying(0, true, atSpeed: true)
+        let first = run(mixer, seconds: 0.1).main
+        assertSmooth(first)
+        XCTAssertGreaterThan(peak(first[Int(0.05 * 44_100)...]), 0.2, "it plays")
+        // Stopped, then another record put on and started the same way: the same.
+        mixer.setPlaying(0, false)
+        let stopped = run(mixer, seconds: 0.2).main
+        mixer.load(0, tone(440, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
+        mixer.seek(0, to: 13_255.0 / 44_100)
+        mixer.setPlaying(0, true, atSpeed: true)
+        assertSmooth(stopped + run(mixer, seconds: 0.1).main)
     }
 
     func testALoopGoesRoundAndTheEndIsTold() {

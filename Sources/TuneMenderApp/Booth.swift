@@ -170,7 +170,6 @@ final class BoothAudio: @unchecked Sendable {
     private var main: AVAudioEngine?
     private var phones: AVAudioEngine?
     private var voice: AVAudioEngine?
-    private let cueRing = SoundRing(capacity: 32_768)
     private let cueLeft: UnsafeMutablePointer<Float>, cueRight: UnsafeMutablePointer<Float>
     private static let most = 8192
     private var primed = false
@@ -218,9 +217,19 @@ final class BoothAudio: @unchecked Sendable {
         split = .allocate(capacity: 1); split.initialize(to: false)
     }
 
-    deinit { cueLeft.deallocate(); cueRight.deallocate(); late.deallocate(); lateLock.deallocate(); split.deallocate() }
+    deinit {
+        // The sound threads read what follows: they are stopped first.
+        stop(); voice?.stop()
+        cueLeft.deallocate(); cueRight.deallocate(); late.deallocate(); lateLock.deallocate(); split.deallocate()
+        piece.deinitialize(count: 1); piece.deallocate()
+        timing.deinitialize(count: 1); timing.deallocate()
+    }
 
     var running: Bool { main?.isRunning == true }
+    /// One of the booth's own engines (room, headphones, microphone).
+    func owns(_ engine: ObjectIdentifier) -> Bool {
+        [main, phones, voice].contains { $0.map(ObjectIdentifier.init) == engine }
+    }
     var phonesRunning: Bool { phones?.isRunning == true }
     var voiceRunning: Bool { voice?.isRunning == true }
 
@@ -230,16 +239,27 @@ final class BoothAudio: @unchecked Sendable {
     /// another output, the pre-listening there.
     func start(room: AudioDeviceID?, headphones: AudioDeviceID?) throws {
         stop()
-        let mixer = engine, ring = cueRing, left = cueLeft, right = cueRight, late = self.late, lateLock = self.lateLock, timing = self.timing
+        let made = AVAudioEngine()
+        // The room's output, as it really is: the one asked for, or the system's when it would not open.
+        var roomOutput = room ?? AudioDevice.defaultOutput
+        if let room {
+            do { try made.outputNode.auAudioUnit.setDeviceID(room) } catch { roomOutput = AudioDevice.defaultOutput }
+        }
+        if made.outputNode.auAudioUnit.deviceID != 0 { roomOutput = made.outputNode.auAudioUnit.deviceID }
+        // Two outputs only when the headphones are really another one; otherwise the pre-listening is
+        // in the room's output (split) or nowhere: never a second engine on the same card.
+        let twoOutputs = headphones != nil && headphones != roomOutput
+        // Split cue is for one output alone: a second output always hears the pre-listening whole.
+        let splitBox = split
+        splitBox.pointee = splitCue && !twoOutputs
+        // A ring of its own for each pair of engines: nothing of a former set-up is ever heard, and
+        // nothing is written when no second output reads it.
+        let ring: SoundRing? = twoOutputs ? SoundRing(capacity: 32_768) : nil
+        let mixer = engine, left = cueLeft, right = cueRight, late = self.late, lateLock = self.lateLock, timing = self.timing
         var base = mach_timebase_info_data_t()
         mach_timebase_info(&base)
         let nanoseconds = Double(base.numer) / Double(base.denom)
-        let made = AVAudioEngine()
         let piece = self.piece
-        // Split cue is for one output alone: a second output always hears the pre-listening whole.
-        let splitBox = split
-        let oneOutput = headphones == nil || headphones == (room ?? AudioDevice.defaultOutput)
-        splitBox.pointee = splitCue && oneOutput
         let source = AVAudioSourceNode(format: BoothAudio.format) { _, _, frames, list -> OSStatus in
             let buffers = UnsafeMutableAudioBufferListPointer(list)
             guard buffers.count >= 2, let one = buffers[0].mData, let two = buffers[1].mData else { return noErr }
@@ -256,7 +276,7 @@ final class BoothAudio: @unchecked Sendable {
                     mainRight[index] = phones
                 }
             }
-            ring.write(left: left, right: right, count: count)
+            ring?.write(left: left, right: right, count: count)
             // Told to the thread of the headphones without ever waiting for it.
             if os_unfair_lock_trylock(lateLock) { piece.pointee = count; os_unfair_lock_unlock(lateLock) }
             let took = Double(mach_absolute_time() - began) * nanoseconds / 1e6, budget = Double(count) / BoothAudio.rate * 1e3
@@ -274,11 +294,14 @@ final class BoothAudio: @unchecked Sendable {
             }
             return noErr
         }
-        if let room { try? made.outputNode.auAudioUnit.setDeviceID(room) }
         made.attach(source)
         made.connect(source, to: made.mainMixerNode, format: BoothAudio.format)
         made.mainMixerNode.outputVolume = silent ? 0 : 1
-        try made.start()
+        do { try made.start() } catch {
+            // Nothing runs: nothing is said to be split.
+            splitBox.pointee = false
+            throw error
+        }
         main = made
         #if DEBUG
         // TUNEMENDER_BOOTH_TAPE names a file: what the room hears is written there, as a WAV of Float32.
@@ -294,7 +317,7 @@ final class BoothAudio: @unchecked Sendable {
         }
         #endif
 
-        guard let headphones, headphones != (room ?? AudioDevice.defaultOutput) else { return }
+        guard let headphones, let ring, twoOutputs else { return }
         let other = AVAudioEngine()
         primed = false
         let listen = AVAudioSourceNode(format: BoothAudio.format) { [weak self] _, _, frames, list -> OSStatus in
@@ -351,6 +374,8 @@ final class BoothAudio: @unchecked Sendable {
     func stop() {
         main?.stop(); main = nil
         phones?.stop(); phones = nil
+        // Stopped: nothing is split any more. Written only here and in `start`, with no engine running.
+        split.pointee = false
     }
 
     /// Opens the microphone, on `device` or on the input of the system.
@@ -1515,7 +1540,13 @@ final class Booth: ObservableObject, LiveSound {
     private var changes: NSObjectProtocol?
     /// The sound cards are meant to run, whatever they do at this instant.
     private var wanted = false
-    private var settling = false
+    /// Waiting for the cards to settle before the sound starts again, then letting go of what starting
+    /// again says of itself; cancelled when the booth sleeps.
+    private var settling: Task<Void, Never>?
+    /// A change came while settling: once settled, the route is looked at again.
+    private var changedWhileSettling = false
+    /// The outputs the sound was last started on (room, headphones).
+    private var started: (room: AudioDeviceID?, phones: AudioDeviceID?)?
     /// The microphone is asked for: by its button, or by the one held to talk.
     private var micWanted = false
     /// A track of the player waiting to be carried on by deck A without a gap.
@@ -1532,8 +1563,13 @@ final class Booth: ObservableObject, LiveSound {
         #endif
         engine.update { $0 = mix }
         // A card plugged in or pulled out: the sound starts again on what is there.
-        changes = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.outputsChanged() }
+        changes = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] note in
+            // Only the booth's own engines: the player's, and any other, are not its business.
+            let engine = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            Task { @MainActor in
+                guard let self, let engine, self.audio.owns(engine) else { return }
+                self.outputsChanged()
+            }
         }
         // Headphones switched on, a card plugged in: the lists of outputs follow at once, settings open or not.
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
@@ -1718,24 +1754,45 @@ final class Booth: ObservableObject, LiveSound {
     /// A sound engine stops by itself when its card changes: once things have settled, what was
     /// running is started again, the microphone too.
     private func outputsChanged() {
-        guard wanted, !settling else { return }
-        settling = true
-        Task { @MainActor in
+        guard wanted else { return }
+        // Already settling: kept for later, never lost (a card that gives its channels a moment after
+        // it appears).
+        guard settling == nil else { changedWhileSettling = true; return }
+        changedWhileSettling = false
+        settling = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 400_000_000)
+            // Cancelled by `sleep`, which let go of it already.
+            guard let self, !Task.isCancelled else { return }
+            guard self.wanted else { self.settling = nil; return }
             self.restart(force: true)
             if self.mix.micOn { self.openMicrophone() }
             // What starting again says of itself is let go by.
             try? await Task.sleep(nanoseconds: 400_000_000)
-            self.settling = false
+            guard !Task.isCancelled else { return }
+            self.settling = nil
+            let found = AudioDevice.all()
+            if found != self.devices { self.devices = found }
+            // Something changed meanwhile: started again only if the sound is not where it should be
+            // now, or stopped by itself (starting again tells of itself, and must not loop).
+            if self.changedWhileSettling, self.wanted, self.route() != self.started.map({ [$0.room, $0.phones] }) || !self.audio.running {
+                self.outputsChanged()
+            }
+            self.changedWhileSettling = false
         }
+    }
+
+    /// The outputs the sound should be on now: the room's and the headphones'.
+    private func route() -> [AudioDeviceID?] {
+        [roomOutput?.id, devices.first { $0.uid == phonesDevice && $0.outputs > 0 }?.id]
     }
 
     private func restart(force: Bool = false) {
         guard force || wanted else { return }
         wanted = true
         devices = AudioDevice.all()
-        let room = roomOutput?.id
-        let phones = devices.first { $0.uid == phonesDevice && $0.outputs > 0 }?.id
+        let wantedRoute = route()
+        let room = wantedRoute[0], phones = wantedRoute[1]
+        started = (room, phones)
         // The setting of the page reaches the sound: the engine applies it only with one output.
         audio.splitCue = splitCue
         do {
@@ -1765,11 +1822,21 @@ final class Booth: ObservableObject, LiveSound {
     /// of the system: nothing chosen, or the chosen output unplugged.
     private var roomOutput: AudioDevice? {
         if let roomDevice { return devices.first { $0.uid == roomDevice && $0.outputs > 0 } }
-        return devices.first { $0.uid == Player.outputUID && $0.outputs > 0 }
+        // Where the player's sound really is, not its setting: a card chosen that was away when the
+        // track started is not where the music is heard.
+        guard let uid = model?.player.soundingOutput else { return nil }
+        return devices.first { $0.uid == uid && $0.outputs > 0 }
+    }
+
+    /// The name the Room menu gives to "nothing chosen": where the player's sound is now.
+    var playerOutputName: String? {
+        guard let uid = model?.player.soundingOutput else { return nil }
+        return devices.first { $0.uid == uid && $0.outputs > 0 }?.name
     }
 
     private func sleep() {
         wanted = false
+        settling?.cancel(); settling = nil; changedWhileSettling = false
         // A track that never came onto its deck leaves the player its own level.
         if carried != nil { carried = nil; model?.player.followBooth(1) }
         timer?.invalidate(); timer = nil
@@ -1779,7 +1846,7 @@ final class Booth: ObservableObject, LiveSound {
 
     func refreshDevices() {
         // The player's output counts while the room follows it.
-        let chosen = [roomDevice ?? (Player.outputUID.isEmpty ? nil : Player.outputUID), phonesDevice].compactMap { $0 }
+        let chosen = [roomDevice ?? model?.player.soundingOutput, phonesDevice].compactMap { $0 }
         // Usable means with channels to play on: wireless headphones show up a moment before theirs.
         let before = Set(devices.filter { $0.outputs > 0 }.map(\.uid)).intersection(chosen)
         let found = AudioDevice.all()

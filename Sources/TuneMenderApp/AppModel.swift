@@ -84,6 +84,8 @@ struct VolumeInfo: Identifiable, Hashable {
     var blockSize = 0
     var capacity: Int64 = 0
     var kind = Kind.external
+    /// What tells this medium from another one mounted at the same place (see `AppModel.identity(of:)`).
+    var identity: String?
 
     /// What the medium is, as far as the system tells.
     enum Kind {
@@ -222,7 +224,18 @@ struct Confirmation: Identifiable {
     /// The other button, when it is a choice of its own and not a way out; dismissing the dialog takes it.
     var cancelLabel: String?
     var cancelAction: (() -> Void)?
+    /// The drive the action works on, as it was when it was asked: confirming does nothing if that
+    /// drive was taken out since, or another one put in its place.
+    var drive: DriveStamp?
     let action: () -> Void
+}
+
+/// A drive as it was at one moment: where it is mounted, what it is, and how many times a medium
+/// left that place before.
+struct DriveStamp: Equatable {
+    let path: String
+    let identity: String?
+    let departures: Int
 }
 
 /// An album as every dialog shows it: cover, name, artist and a line of facts.
@@ -314,7 +327,12 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var launch: Launch = .undecided
     @Published var volumes: [VolumeInfo] = []
-    @Published var source: URL? { didSet { if source == nil { activeProfileID = Profile.plainCopy.id } } }
+    @Published var source: URL? {
+        didSet {
+            if source != oldValue { sourceDrive = driveStamp(for: source) }
+            if source == nil { activeProfileID = Profile.plainCopy.id }
+        }
+    }
     @Published var albums: [Album] = [] { didSet { albumsStamp &+= 1 } }
     /// Changes with the albums of the drive: what is worked out from them is kept until then.
     private(set) var albumsStamp = 0
@@ -517,6 +535,10 @@ final class AppModel: ObservableObject {
     /// that is going may still be listed at the first look. Each says only what changed.
     private var diskRecheck: DispatchWorkItem?
     private var lateRecheck: DispatchWorkItem?
+    /// How many times a medium left each mount point (taken out, ejected, or replaced by another).
+    private var departures: [String: Int] = [:]
+    /// The drive of the open folder, as it was opened.
+    private var sourceDrive: DriveStamp?
 
     // MARK: Profiles
 
@@ -751,8 +773,10 @@ final class AppModel: ObservableObject {
         // be told. Disk Arbitration says it.
         diskWatcher = DiskWatcher { [weak self] in
             guard let self else { return }
-            // Several calls for one card: one look, once they are over.
+            // Several calls for one card: one look once they are over, and another later, each on its
+            // own: a volume that is going may still be listed at the first.
             self.diskRecheck = self.recheckVolumes(after: 0.3, replacing: self.diskRecheck)
+            self.lateRecheck = self.recheckVolumes(after: 1.5, replacing: self.lateRecheck)
         }
         // ffmpeg may have been installed while the application was in the background.
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -988,17 +1012,56 @@ final class AppModel: ObservableObject {
     // MARK: Sources
 
     func refreshVolumes() {
-        volumes = currentVolumes()
+        refreshVolumes(currentVolumes())
     }
 
-    /// A look at the volumes, later: when the cards listed are no longer those there, everything that
-    /// follows a change of volumes runs.
+    /// The volumes listed become `now`: each medium that left its place (gone, or another one there)
+    /// is counted, so that what was asked about it is no longer valid.
+    private func refreshVolumes(_ now: [VolumeInfo]) {
+        for old in volumes where !now.contains(where: { $0.url.path == old.url.path && $0.identity == old.identity }) {
+            departures[old.url.path, default: 0] += 1
+        }
+        volumes = now
+    }
+
+    /// The drive holding `url` now, when it is on one of the volumes listed.
+    func driveStamp(for url: URL?) -> DriveStamp? {
+        guard let path = url?.standardizedFileURL.path,
+              let volume = volumes.first(where: { volume in
+                  let base = volume.url.standardizedFileURL.path
+                  return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+              }) else { return nil }
+        return DriveStamp(path: volume.url.path, identity: volume.identity, departures: departures[volume.url.path] ?? 0)
+    }
+
+    /// The drive is still the one stamped: never left its place, and answers to the same identity now,
+    /// read afresh (a card swapped between two looks is seen here).
+    func isCurrent(_ drive: DriveStamp) -> Bool {
+        (departures[drive.path] ?? 0) == drive.departures
+            && volumes.contains { $0.url.path == drive.path && $0.identity == drive.identity }
+            && AppModel.identity(of: URL(fileURLWithPath: drive.path, isDirectory: true)) == drive.identity
+    }
+
+    /// Confirming a dialog: its action runs only if the drive it is about is still the same.
+    func confirm(_ asked: Confirmation, typed: String?) {
+        confirmation = nil
+        if let drive = asked.drive, !isCurrent(drive) {
+            message = L("The drive was taken out in the meantime: nothing was done.")
+            return
+        }
+        if let fieldAction = asked.fieldAction { fieldAction(typed ?? asked.field ?? "") } else { asked.action() }
+    }
+
+    /// A look at the volumes, later: when the media listed are no longer those there (gone, or another
+    /// at the same place), everything that follows a change of volumes runs.
     private func recheckVolumes(after delay: TimeInterval, replacing previous: DispatchWorkItem?) -> DispatchWorkItem {
         previous?.cancel()
         let item = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.currentVolumes().map(\.url) != self.volumes.map(\.url) else { return }
-                self.volumesChanged()
+                guard let self else { return }
+                let now = self.currentVolumes()
+                guard now.map({ [$0.url.path, $0.identity ?? ""] }) != self.volumes.map({ [$0.url.path, $0.identity ?? ""] }) else { return }
+                self.volumesChanged(listed: now)
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
@@ -1008,7 +1071,7 @@ final class AppModel: ObservableObject {
     /// The cards, sticks and external disks mounted now.
     private func currentVolumes() -> [VolumeInfo] {
         let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey, .volumeIsLocalKey,
-                                      .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey]
+                                      .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey, .volumeUUIDStringKey, .volumeCreationDateKey]
         let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
         return urls.compactMap { url in
             guard let values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
@@ -1018,7 +1081,7 @@ final class AppModel: ObservableObject {
             guard let kind = VolumeInfo.kind(of: url) else { return nil }
             let format = VolumeInfo.format(of: url, described: values.volumeLocalizedFormatDescription)
             return VolumeInfo(url: url, name: values.volumeName ?? url.lastPathComponent, format: format.name, blockSize: format.blockSize,
-                              capacity: Int64(values.volumeTotalCapacity ?? 0), kind: kind)
+                              capacity: Int64(values.volumeTotalCapacity ?? 0), kind: kind, identity: AppModel.identity(of: url))
         }
     }
 
@@ -1061,15 +1124,16 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func volumesChanged() {
-        let known = Set(volumes.map(\.url))
-        refreshVolumes()
+    private func volumesChanged(listed: [VolumeInfo]? = nil) {
+        let known = Set(volumes.map { "\($0.url.path)\u{1}\($0.identity ?? "")" })
+        refreshVolumes(listed ?? currentVolumes())
         // Once more a moment later: a card torn out can still be listed while its volume dies.
         lateRecheck = recheckVolumes(after: 1.5, replacing: lateRecheck)
         // A drive that went away takes with it what was being asked about it.
         if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { revokeEject() }
+        if let drive = confirmation?.drive, !isCurrent(drive) { confirmation = nil }
         library.volumesChanged()
-        let inserted = volumes.filter { !known.contains($0.url) }
+        let inserted = volumes.filter { !known.contains("\($0.url.path)\u{1}\($0.identity ?? "")") }
         if launch == .normal, source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
             open(volume: inserted[0]); return
         }
@@ -1079,7 +1143,8 @@ final class AppModel: ObservableObject {
            !FileManager.default.fileExists(atPath: route.destination.folder.path) || route.origin.map({ !FileManager.default.fileExists(atPath: $0.path) }) == true {
             Converter.terminateAll()
         }
-        if let source, !FileManager.default.fileExists(atPath: source.path) {
+        // Gone, or another medium now at the same place: what is shown is no longer there.
+        if let source, !FileManager.default.fileExists(atPath: source.path) || sourceDrive.map({ !isCurrent($0) }) == true {
             stopDrivePlayback()
             self.source = nil
             albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
@@ -1396,7 +1461,7 @@ final class AppModel: ObservableObject {
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
             warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,
-            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }, symbol: "wand.and.stars") { [weak self] in self?.apply(plans) }
+            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }, symbol: "wand.and.stars", drive: driveStamp(for: source)) { [weak self] in self?.apply(plans) }
     }
 
     private func apply(_ plans: [CoverPlan]) {
@@ -1435,7 +1500,7 @@ final class AppModel: ObservableObject {
         let count = TagEditor.affectedTracks(in: album, edit: edit).count
         guard count > 0 else { message = L("No changes to save."); return }
         confirmation = Confirmation(title: L("Save tags"), summary: counted(count, "file changed", "files changed") + L(" in “%@”.", "\(album.displayName)"),
-                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill") { [weak self] in
+                                    lines: [], warning: nil, confirmLabel: L("Save"), subjects: [subject(album)], symbol: "tag.fill", drive: driveStamp(for: album.folder)) { [weak self] in
             self?.run(L("Saving…"), work: { _, flag in
                 TagEditor.apply(edit, to: album, shouldContinue: { !flag.isCancelled })
             }, completion: { result in
@@ -1467,6 +1532,8 @@ final class AppModel: ObservableObject {
         guard let source else { message = L("Open a drive or a folder first."); return }
         guard !isBusy else { return }
         let converter = converter
+        // Stamped before the drive is read: a card swapped while the plan is made is caught.
+        let drive = driveStamp(for: source)
         run(L("Preparing the import…"), keepsPlaying: true, work: { _, _ in
             Importer.plan(inputs: urls, root: source, converterAvailable: converter != nil)
         }, completion: { [weak self] plan in
@@ -1489,7 +1556,7 @@ final class AppModel: ObservableObject {
             }
             self.confirmation = Confirmation(
                 title: L("Import"), summary: counted(plan.items.count, "file", "files") + (plan.conversionCount > 0 ? L(", including ") + counted(plan.conversionCount, "converted to MP3", "converted to MP3") : "") + " · \(size).",
-                lines: lines, warning: nil, confirmLabel: L("Import"), symbol: "square.and.arrow.down.fill") { [weak self] in self?.runImport(plan) }
+                lines: lines, warning: nil, confirmLabel: L("Import"), symbol: "square.and.arrow.down.fill", drive: drive) { [weak self] in self?.runImport(plan) }
         })
     }
 
@@ -1541,7 +1608,7 @@ final class AppModel: ObservableObject {
             summary: counted(items.count, "file will be converted", "files will be converted") + L(" to MP3: %1$@ → about %2$@.", "\(AppModel.size(before))", "\(AppModel.size(after))"),
             lines: lines,
             warning: L("The original files are deleted from the drive after conversion and are not backed up. This cannot be undone."),
-            confirmLabel: items.allSatisfy({ $0.track.url.pathExtension.lowercased() == "mp3" }) ? L("Make lighter") : L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }, symbol: "exclamationmark.triangle.fill", destructive: true) { [weak self] in
+            confirmLabel: items.allSatisfy({ $0.track.url.pathExtension.lowercased() == "mp3" }) ? L("Make lighter") : L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }, symbol: "exclamationmark.triangle.fill", destructive: true, drive: driveStamp(for: source)) { [weak self] in
             guard let self else { return }
             let steps = items.map { item in
                 Step(folder: item.albumFolder, file: item.track.url.lastPathComponent,
@@ -1573,7 +1640,7 @@ final class AppModel: ObservableObject {
             summary: L("%1$@ will be freed · folder “%2$@”.", "\(AppModel.size(bytes))", "\(relativePath(album))"),
             lines: [],
             warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
-            confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true) { [weak self] in
+            confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true, drive: driveStamp(for: source)) { [weak self] in
             guard let self, !self.transfer.isActive, !self.isBusy else { return }
             // Another album being played is not in the way.
             self.player.stop(ifQueued: Player.inside([album.folder]))
@@ -1596,6 +1663,8 @@ final class AppModel: ObservableObject {
         guard let source, activeProfile.removesJunk else { return }
         // A cover.jpg is still needed where tracks lack their embedded cover.
         let keepImages = Set(albums.filter { $0.has(.coverMissing) || $0.has(.coverPartial) }.map(\.folder))
+        // Stamped before the drive is read: a card swapped while it is looked at is caught.
+        let drive = driveStamp(for: source)
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
             (Cleaner.junkFiles(under: source), Cleaner.uselessFiles(under: source, keepImagesIn: keepImages))
         }, completion: { [weak self] hidden, useless in
@@ -1616,7 +1685,7 @@ final class AppModel: ObservableObject {
                 title: L("Clean up"), summary: counted(files.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + " (\(AppModel.size(bytes))).",
                 lines: lines,
                 warning: useless.isEmpty ? nil : L("What is not music is erased from the folders that hold music. Playlists, lyrics and cue sheets stay, and so does any folder without music. This cannot be undone."),
-                confirmLabel: L("Delete"), destructive: true) { [weak self] in
+                confirmLabel: L("Delete"), destructive: true, drive: drive) { [weak self] in
                     guard let self, !self.transfer.isActive, !self.isBusy else { return }
                     let failed = Cleaner.delete(files)
                     Cleaner.pruneEmptyFolders(parentsOf: files, root: source)
@@ -1716,7 +1785,7 @@ final class AppModel: ObservableObject {
     }
 
     /// What tells one drive from another mounted at the same place.
-    private nonisolated static func identity(of url: URL) -> String? {
+    nonisolated static func identity(of url: URL) -> String? {
         guard let values = try? url.resourceValues(forKeys: [.volumeUUIDStringKey, .volumeCreationDateKey, .volumeNameKey, .volumeTotalCapacityKey]) else { return nil }
         // Some cards have no identifier of their own: when they were formatted, their name and their size stand for it.
         return values.volumeUUIDString ?? "\(values.volumeCreationDate?.timeIntervalSince1970 ?? 0) \(values.volumeName ?? "") \(values.volumeTotalCapacity ?? 0)"

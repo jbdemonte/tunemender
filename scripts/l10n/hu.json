@@ -1878,6 +1878,7 @@
   "original picture": "eredeti kép",
   "Drag to resize": "Húzza az átméretezéshez",
   "Same as the player: %@": "Mint a lejátszó: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "Vagy ezzel az egy kimenettel kapcsold be a Split cue-t, és használj Y-kábelt."
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Vagy ezzel az egy kimenettel kapcsold be a Split cue-t, és használj Y-kábelt.",
+  "The drive was taken out in the meantime: nothing was done.": "A meghajtót időközben eltávolították: nem történt semmi."
  }
 }

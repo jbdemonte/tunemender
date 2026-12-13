@@ -449,9 +449,11 @@ struct PanelContent: View {
                             pick: { visual.choose($0, for: id); visual.showPanelPicker(nil) },
                             close: { visual.showPanelPicker(nil) },
                             movesWindow: panel?.full != true)
-                    .overlay(alignment: .bottomTrailing) {
-                        if panel?.full != true { WindowGrip { visual.panelMoved(id) }.padding(4) }
-                    }
+                // The grip is drawn last, in the window's own corner, above the picker: always within reach.
+                if panel?.full != true {
+                    WindowGrip { visual.panelMoved(id) }.padding(4)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
             } else {
                 bar.opacity(shown ? 1 : 0).allowsHitTesting(shown)
                     .frame(maxHeight: .infinity, alignment: .top).padding(.top, 14)

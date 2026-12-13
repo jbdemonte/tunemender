@@ -962,9 +962,8 @@ struct BoothSettings: View {
 
     /// What the room plays on when no output is chosen for it: the player's, when one is chosen there.
     private var roomDefault: String {
-        let uid = Player.outputUID
-        guard !uid.isEmpty, let output = booth.devices.first(where: { $0.uid == uid && $0.outputs > 0 }) else { return L("Output of the system") }
-        return L("Same as the player: %@", output.name)
+        guard let name = booth.playerOutputName else { return L("Output of the system") }
+        return L("Same as the player: %@", name)
     }
 
     private func devices(inputs: Bool, none: String) -> [(id: String?, name: String)] {

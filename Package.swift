@@ -14,7 +14,9 @@ let package = Package(
         .systemLibrary(name: "CTagLibSys", pkgConfig: "taglib", providers: [.brew(["taglib"])]),
         // Thin C++ bridge exposing a C API to Swift.
         .target(name: "TagBridge", dependencies: ["CTagLibSys"]),
-        .target(name: "TuneMenderCore", dependencies: ["TagBridge"]),
+        // Acquire and release, for the rings two sound threads share.
+        .target(name: "CAtomics"),
+        .target(name: "TuneMenderCore", dependencies: ["TagBridge", "CAtomics"]),
         .executableTarget(name: "tunemender", dependencies: ["TuneMenderCore"]),
         // SwiftUI app. Named TuneMenderApp because `tunemender` and `TuneMender` collide on a case-insensitive disk.
         .executableTarget(name: "TuneMenderApp", dependencies: ["TuneMenderCore"]),

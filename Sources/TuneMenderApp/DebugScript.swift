@@ -146,7 +146,12 @@ enum DebugScript {
             case "pl.move": if let list = lists.all.last, numbers.count == 2 { lists.move(in: list.id, from: numbers[0], to: numbers[1]) }
             case "pl.rename": if let list = lists.all.last { lists.rename(list.id, to: value) }
             case "pl.del": if let list = lists.all.last { lists.delete(list.id) }
-            case "confirm": if let asked = model.confirmation { model.confirmation = nil; asked.action() }
+            // As the button does: refused when the drive it is about changed.
+            case "confirm": if let asked = model.confirmation { model.confirm(asked, typed: nil) }; print("DO confirm message “\(model.message ?? "")”")
+            case "drive.open": model.open(URL(fileURLWithPath: value, isDirectory: true)); print("DO drive.open \(model.source?.path ?? "-")")
+            case "drive.delete": if let found = model.albums.first(where: { $0.displayName == value }) ?? model.albums.first { model.delete(found) }
+                print("DO drive.delete asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
+            case "drive.print": print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
@@ -154,6 +159,28 @@ enum DebugScript {
             case "seek": player.seek(to: Double(value) ?? 0)
             case "panel.new": player.visual.newPanel(); print("DO panel.new \(player.visual.panels.count)")
             case "panel.pick": player.visual.showPanelPicker(value == "0" ? nil : player.visual.panels.first?.id); print("DO panel.pick")
+            case "panel.size":
+                // "panel.size:240,135": the first panel's window at that size (its top left kept).
+                let numbers = value.split(separator: ",").compactMap { Double($0) }
+                if numbers.count == 2, let id = player.visual.panels.first?.id, let window = player.visual.panelWindows[id] {
+                    window.setFrame(CGRect(x: window.frame.minX, y: window.frame.maxY - numbers[1], width: numbers[0], height: numbers[1]), display: true)
+                    print("DO panel.size \(window.frame.size)")
+                }
+            case "panel.hit":
+                // What a click would reach in the first panel: its bottom right corner (the grip) and the middle of its top
+                // (the header that moves it), in the window as it is now.
+                if let id = player.visual.panels.first?.id, let window = player.visual.panelWindows[id], let content = window.contentView {
+                    content.layoutSubtreeIfNeeded()
+                    func reached(_ point: CGPoint) -> String {
+                        // hitTest takes a point in the coordinates of the view's superview.
+                        guard let frame = content.superview, let hit = content.hitTest(frame.convert(point, from: nil)) else { return "nothing" }
+                        var names: [String] = [], view: NSView? = hit
+                        while let here = view, names.count < 3 { names.append(String(String(describing: type(of: here)).prefix(40))); view = here.superview }
+                        return names.joined(separator: "<")
+                    }
+                    let size = content.bounds.size
+                    print("DO panel.hit \(size) corner \(reached(CGPoint(x: size.width - 8, y: 8))) header \(reached(CGPoint(x: size.width / 2, y: size.height - 6)))")
+                }
             case "panel.grip":
                 // "panel.grip:200,100": the corner of the first panel's list dragged that far right and down.
                 let numbers = value.split(separator: ",").compactMap { Double($0) }

@@ -1878,6 +1878,7 @@
   "original picture": "originalbild",
   "Drag to resize": "Dra för att ändra storlek",
   "Same as the player: %@": "Som spelaren: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "Eller, med denna enda utgång, slå på Split cue och använd en Y-kabel."
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Eller, med denna enda utgång, slå på Split cue och använd en Y-kabel.",
+  "The drive was taken out in the meantime: nothing was done.": "Enheten togs ut under tiden: inget har gjorts."
  }
 }

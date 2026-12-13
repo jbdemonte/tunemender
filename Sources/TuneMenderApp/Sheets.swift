@@ -337,8 +337,7 @@ struct ConfirmationView: View {
                 } label: { Text(confirmation.cancelLabel ?? L("Cancel")).frame(maxWidth: .infinity) }
                     .keyboardShortcut(.cancelAction)
                 Button {
-                    model.confirmation = nil
-                    if let fieldAction = confirmation.fieldAction { fieldAction(typed ?? confirmation.field ?? "") } else { confirmation.action() }
+                    model.confirm(confirmation, typed: typed)
                 } label: { Text(confirmation.confirmLabel).frame(maxWidth: .infinity) }
                     .buttonStyle(.pill(confirmation.destructive ? .destructive : .primary))
                     .disabled(nameUnchanged)

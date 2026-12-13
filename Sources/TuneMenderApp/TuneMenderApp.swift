@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clicks: Any?
     /// The main window closing: the settings window leaves with it.
     private var mainClosing: Any?
+    /// The settings window closed along with the main window to quit: shown again if quitting is called off.
+    private weak var settingsClosedToQuit: NSWindow?
     /// The lots of files the Finder hands over, kept in order: one is developed at a time.
     private var pending: [[URL]] = []
     private var expanding = false
@@ -27,12 +29,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Closing the main window quits the application (unless the player is alone or kept going):
         // the settings window goes too, or it would keep the application open on its own.
-        mainClosing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+        mainClosing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
                 guard let window = note.object as? NSWindow, window.identifier?.rawValue.hasPrefix("main") == true,
                       let model = AppModel.current, !model.player.visual.solo, !model.keepsRunningWithoutWindow,
                       let settings = SettingsView.window, settings.isVisible else { return }
                 settings.close()
+                // Brought back if the quitting this was for is called off.
+                self?.settingsClosedToQuit = settings
             }
         }
         // AppKit has handed over the files of the launch already: they are waiting in `pending`.
@@ -256,10 +260,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: L("Quit anyway"))
         alert.alertStyle = .warning
         guard alert.runModal() == .alertSecondButtonReturn else {
-            // The window may have been closed to quit: bring it back, unless the player is alone.
+            // The window may have been closed to quit: bring it back, unless the player is alone, and
+            // the settings closed with it.
             if !model.player.visual.solo {
                 for window in sender.windows where window.identifier?.rawValue.hasPrefix("main") == true { window.makeKeyAndOrderFront(nil) }
             }
+            settingsClosedToQuit?.makeKeyAndOrderFront(nil)
+            settingsClosedToQuit = nil
             return .terminateCancel
         }
         // The file being written is finished first: the app leaves when the job has stopped.

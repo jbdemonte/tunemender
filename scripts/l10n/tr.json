@@ -1878,6 +1878,7 @@
   "original picture": "özgün resim",
   "Drag to resize": "Yeniden boyutlandırmak için sürükleyin",
   "Same as the player: %@": "Oynatıcıdaki gibi: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "Ya da bu tek çıkışla Split cue'yu açın ve Y kablo kullanın."
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Ya da bu tek çıkışla Split cue'yu açın ve Y kablo kullanın.",
+  "The drive was taken out in the meantime: nothing was done.": "Bu arada sürücü çıkarıldı: hiçbir şey yapılmadı."
  }
 }

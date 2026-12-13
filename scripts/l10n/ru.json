@@ -1940,6 +1940,7 @@
   "original picture": "исходное изображение",
   "Drag to resize": "Потяните, чтобы изменить размер",
   "Same as the player: %@": "Как в плеере: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "Или, с этим единственным выходом, включите Split cue и используйте Y-кабель."
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Или, с этим единственным выходом, включите Split cue и используйте Y-кабель.",
+  "The drive was taken out in the meantime: nothing was done.": "Тем временем носитель был извлечён: ничего не сделано."
  }
 }

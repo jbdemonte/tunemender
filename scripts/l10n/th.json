@@ -1847,6 +1847,7 @@
   "original picture": "ภาพต้นฉบับ",
   "Drag to resize": "ลากเพื่อปรับขนาด",
   "Same as the player: %@": "เหมือนเครื่องเล่น: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "หรือ ใช้เอาต์พุตเดียวนี้ เปิด Split cue แล้วใช้สาย Y"
+  "Or, with this one output, turn on Split cue and use a Y cable.": "หรือ ใช้เอาต์พุตเดียวนี้ เปิด Split cue แล้วใช้สาย Y",
+  "The drive was taken out in the meantime: nothing was done.": "ไดรฟ์ถูกถอดออกไปในระหว่างนั้น: ไม่มีการดำเนินการใดๆ"
  }
 }

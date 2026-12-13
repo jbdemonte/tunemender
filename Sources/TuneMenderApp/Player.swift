@@ -179,6 +179,15 @@ final class Player: NSObject, ObservableObject {
         return uid
     }
 
+    /// Where the player's sound goes now: the card the track is sounding on (after any fall back to
+    /// the system's output), or, with no track, the card chosen when it is there. Nil is the output of
+    /// the system. A card chosen that comes back is used from the next track on: until then the sound
+    /// stays where it is, and the booth's room that follows the player stays with it.
+    var soundingOutput: String? {
+        if let audio { return audio.soundingDevice(in: outputs) }
+        return chosenOutput
+    }
+
     /// True when the setting names a card that is not there.
     private var isOutputMissing: Bool {
         let uid = Player.outputUID

@@ -1878,6 +1878,7 @@
   "original picture": "Originalbild",
   "Drag to resize": "Zum Ändern der Größe ziehen",
   "Same as the player: %@": "Wie der Player: %@",
-  "Or, with this one output, turn on Split cue and use a Y cable.": "Oder schalten Sie mit diesem einen Ausgang Split cue ein und verwenden Sie ein Y-Kabel."
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Oder schalten Sie mit diesem einen Ausgang Split cue ein und verwenden Sie ein Y-Kabel.",
+  "The drive was taken out in the meantime: nothing was done.": "Das Laufwerk wurde inzwischen entfernt: Es wurde nichts ausgeführt."
  }
 }
