@@ -208,6 +208,25 @@ final class MixEngineTests: XCTestCase {
         XCTAssertGreaterThan(peak(after.mainRight[Int(0.1 * 44_100)...]), 0.2, "it plays again")
     }
 
+    func testAHandThatLetsGoAtOnceDoesNotClickEither() {
+        // Taken, moved to the opposite of the wave and let go after 0, 64, 128 or 256 frames: the
+        // sound fades from the last frame heard into the new place, never jumps.
+        for frames in [0, 64, 128, 256] {
+            let mixer = engine(a: stereo(440, 660, seconds: 6))
+            mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
+            mixer.setPlaying(0, true)
+            let before = run(mixer, seconds: 13_255.0 / 44_100, block: 64)
+            mixer.hold(0, true)
+            mixer.seek(0, to: (13_255.0 + 50) / 44_100)
+            let held = frames > 0 ? run(mixer, seconds: Double(frames) / 44_100, block: 64) : Heard(main: [], cue: [])
+            mixer.hold(0, false)
+            let after = run(mixer, seconds: 0.1, block: 64)
+            assertSmooth(before.main.suffix(64) + held.main + after.main, frequency: 440)
+            assertSmooth(before.mainRight.suffix(64) + held.mainRight + after.mainRight, frequency: 660)
+            XCTAssertGreaterThan(peak(after.main[Int(0.05 * 44_100)...]), 0.2, "it plays again after \(frames) frames")
+        }
+    }
+
     func testARecordStartedAtSpeedWithTheKeyHeldFadesIn() {
         // Started by the booth on a beat, at full speed at once, read by grains (key lock, tempo moved):
         // from silence, never a jump to the level of the wave.

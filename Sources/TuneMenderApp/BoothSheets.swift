@@ -963,7 +963,8 @@ struct BoothSettings: View {
     /// What the room plays on when no output is chosen for it: the player's, when one is chosen there.
     private var roomDefault: String {
         guard let name = booth.playerOutputName else { return L("Output of the system") }
-        return L("Same as the player: %@", name)
+        // Followed, but it would not open: said beside it as a wireless output is.
+        return L("Same as the player: %@", name) + (booth.roomDevice == nil && booth.roomFellBack ? " ⚠︎" : "")
     }
 
     private func devices(inputs: Bool, none: String) -> [(id: String?, name: String)] {
@@ -973,6 +974,10 @@ struct BoothSettings: View {
     /// What the outputs chosen cannot do, said in words.
     private var advice: (text: String, warning: Bool)? {
         let outputs = booth.devices.filter { $0.outputs > 0 }
+        // The headphones' own output left while Split cue was on: split waits to be asked for again.
+        if booth.splitIsHeld {
+            return (L("Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output."), true)
+        }
         // Split between the room and the headphones, the one output already offers the pre-listening.
         if booth.audio.splitInEffect { return nil }
         if outputs.count < 2 {

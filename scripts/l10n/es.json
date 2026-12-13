@@ -1883,6 +1883,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Los auriculares se han desconectado: los platos apartados de la sala siguen en silencio hasta que vuelvan.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "No se puede abrir la salida de los auriculares: por ahora no hay preescucha.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Vuelve a abrir las salidas de la cabina cuando la tarjeta o los auriculares hayan vuelto.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "No se puede abrir la salida de los auriculares: vuelve a conectarlos o elige otra."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "No se puede abrir la salida de los auriculares: vuelve a conectarlos o elige otra.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "No se puede abrir la salida de la sala: el sonido sale por la del sistema.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "El split cue está en espera desde que se desconectaron los auriculares: desactívalo y vuelve a activarlo para oír la preescucha en el lado derecho de esta salida.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "La unidad se retiró durante la eliminación: lo que aún no se había eliminado se conserva."
  }
 }

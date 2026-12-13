@@ -1883,6 +1883,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "A fejhallgató eltűnt: a teremből kizárt lejátszók némák maradnak, amíg vissza nem tér.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "A fejhallgató kimenete nem nyitható meg: egyelőre nincs előhallgatás.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Újra megnyitja a fülke kimeneteit, amint a kártya vagy a fejhallgató visszatér.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "A fejhallgató kimenete nem nyitható meg: csatlakoztasd újra, vagy válassz másikat."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "A fejhallgató kimenete nem nyitható meg: csatlakoztasd újra, vagy válassz másikat.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "A terem kimenete nem nyitható meg: a hang a rendszer kimenetén szól.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "A split cue a fejhallgató eltűnése óta várakozik: kapcsold ki, majd újra be, hogy az előhallgatás a kimenet jobb oldalán szóljon.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "A meghajtót törlés közben eltávolították: ami még nem törlődött, megmarad."
  }
 }

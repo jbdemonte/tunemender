@@ -76,10 +76,11 @@ final class ImportTests: XCTestCase {
     }
 
     func testAConversionOnTheDriveStopsBeforeTouchingAnotherDrive() throws {
-        // Asked again after the conversion on the Mac, before the copy and before the original goes:
-        // a "no" at any of them leaves the original where it is, and no hidden copy behind.
+        // Asked again after the conversion on the Mac, right before the copy, before the MP3 takes its
+        // name and before the original goes: a "no" at any of them leaves the original where it is,
+        // and no hidden copy behind.
         let converter = try converter()
-        for stopAt in [2, 3, 4] {
+        for stopAt in [2, 3, 4, 5] {
             let album = scratch.folder("card/Album\(stopAt)")
             let ogg = scratch.add("vorbis.ogg", to: album, as: "01.ogg")
             let original = try Data(contentsOf: ogg)
@@ -91,7 +92,7 @@ final class ImportTests: XCTestCase {
             XCTAssertEqual(report.converted, [], "stopped at \(stopAt)")
             XCTAssertEqual(try Data(contentsOf: ogg), original, "stopped at \(stopAt)")
             // Stopped once the MP3 had its place: it stays beside the original, which is never removed.
-            XCTAssertEqual(Cleaner.entryNames(of: album), stopAt == 4 ? ["01.mp3", "01.ogg"] : ["01.ogg"], "stopped at \(stopAt)")
+            XCTAssertEqual(Cleaner.entryNames(of: album), stopAt == 5 ? ["01.mp3", "01.ogg"] : ["01.ogg"], "stopped at \(stopAt)")
         }
         XCTAssertEqual(temporaryLeftovers(), [])
     }
@@ -153,6 +154,27 @@ final class ImportTests: XCTestCase {
         XCTAssertFalse(report.cancelled, "said as a drive gone, not as a stop")
         XCTAssertEqual(report.written, [])
         XCTAssertFalse(FileManager.default.fileExists(atPath: card.appendingPathComponent("Swapped").path))
+        XCTAssertEqual(temporaryLeftovers(), [])
+    }
+
+    func testAFileThatComesWhileTheCopyIsMadeIsNeverReplacedNorDeleted() throws {
+        // Copied under a hidden name, then given its name only if that name is still free: a file
+        // that came meanwhile (another card in its place, another program) stays as it is.
+        let source = scratch.folder("inbox/Intruder")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        let plan = Importer.plan(inputs: [source], root: card, converterAvailable: false)
+        let destination = try XCTUnwrap(plan.items.first?.destination)
+        var looks = 0
+        let report = Importer.run(plan, converter: nil, shouldContinue: {
+            looks += 1
+            // Asked once by the loop, once before the copy, once before the file takes its name.
+            if looks == 3 { try? Data("someone else's".utf8).write(to: destination) }
+            return true
+        })
+        XCTAssertEqual(try Data(contentsOf: destination), Data("someone else's".utf8))
+        XCTAssertEqual(report.written, [])
+        XCTAssertEqual(report.failures.count, 1)
+        XCTAssertEqual(Cleaner.entryNames(of: destination.deletingLastPathComponent()), [destination.lastPathComponent], "no hidden copy left")
         XCTAssertEqual(temporaryLeftovers(), [])
     }
 

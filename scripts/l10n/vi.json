@@ -1852,6 +1852,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Tai nghe đã mất: các deck được giữ ngoài phòng sẽ im lặng cho đến khi tai nghe trở lại.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "Không mở được ngõ ra của tai nghe: tạm thời không có nghe trước.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Mở lại các ngõ ra của buồng, khi card hoặc tai nghe đã trở lại.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Không mở được ngõ ra của tai nghe: cắm lại, hoặc chọn ngõ ra khác."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Không mở được ngõ ra của tai nghe: cắm lại, hoặc chọn ngõ ra khác.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "Không mở được ngõ ra của phòng: âm thanh phát qua ngõ ra của hệ thống.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue đang chờ từ khi tai nghe mất: tắt rồi bật lại để nghe trước ở bên phải của ngõ ra này.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Ổ đĩa đã bị rút ra trong lúc xóa: những gì chưa bị xóa vẫn còn."
  }
 }

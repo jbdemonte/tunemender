@@ -1883,6 +1883,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "De koptelefoon is weg: de decks die buiten de zaal blijven, zwijgen tot hij terug is.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "De uitgang van de koptelefoon kan niet worden geopend: voorlopig geen voorbeluistering.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Opent de uitgangen van de booth opnieuw, zodra de kaart of de koptelefoon terug is.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "De uitgang van de koptelefoon kan niet worden geopend: sluit hem opnieuw aan of kies een andere."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "De uitgang van de koptelefoon kan niet worden geopend: sluit hem opnieuw aan of kies een andere.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "De uitgang van de zaal kan niet worden geopend: het geluid gaat via die van het systeem.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue wacht sinds de koptelefoon weg is: zet hem uit en weer aan om de voorbeluistering rechts op deze uitgang te horen.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "De schijf is tijdens het verwijderen weggehaald: wat nog niet verwijderd was, blijft staan."
  }
 }

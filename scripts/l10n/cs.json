@@ -1945,6 +1945,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Sluchátka zmizela: decky držené mimo sál zůstanou ztlumené, dokud se nevrátí.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "Výstup sluchátek nelze otevřít: zatím bez předposlechu.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Znovu otevře výstupy kabiny, jakmile se karta nebo sluchátka vrátí.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Výstup sluchátek nelze otevřít: připojte je znovu nebo zvolte jiný."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Výstup sluchátek nelze otevřít: připojte je znovu nebo zvolte jiný.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "Výstup sálu nelze otevřít: zvuk hraje přes výstup systému.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue čeká od odpojení sluchátek: vypněte ho a znovu zapněte, abyste slyšeli předposlech na pravé straně tohoto výstupu.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Médium bylo během mazání vyjmuto: co ještě nebylo smazáno, zůstává."
  }
 }

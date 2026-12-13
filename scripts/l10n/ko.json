@@ -1852,6 +1852,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "헤드폰이 사라졌습니다. 룸에서 뺀 덱은 헤드폰이 돌아올 때까지 무음으로 유지됩니다.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "헤드폰 출력을 열 수 없습니다. 지금은 미리 듣기를 할 수 없습니다.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "카드나 헤드폰이 돌아오면 부스의 출력을 다시 엽니다.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "헤드폰 출력을 열 수 없습니다. 다시 연결하거나 다른 출력을 선택하세요."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "헤드폰 출력을 열 수 없습니다. 다시 연결하거나 다른 출력을 선택하세요.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "룸 출력을 열 수 없습니다. 소리는 시스템 출력으로 재생됩니다.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "헤드폰이 사라진 뒤 split cue가 대기 중입니다. 이 출력의 오른쪽에서 미리 듣기를 하려면 껐다가 다시 켜세요.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "삭제 중에 드라이브가 분리되었습니다. 아직 삭제되지 않은 항목은 그대로 남습니다."
  }
 }

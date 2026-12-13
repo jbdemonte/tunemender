@@ -94,8 +94,9 @@ final class Player: NSObject, ObservableObject {
     private var audio: PlayerVoice? { didSet { noteSoundingOutput() } }
     /// Where the sound was last said to be (see `soundingOutput`); nil until it was said once.
     private var toldOutput: String??
-    /// A voice made to follow on the shared engine, whose card is set when it takes over.
-    private var cardDeferred: ObjectIdentifier?
+    /// Voices made to follow the track that plays: their card is looked at again when they take over
+    /// (a card that came back meanwhile). Held weakly: a voice let go of leaves no trace.
+    private let followers = NSHashTable<AnyObject>.weakObjects()
     /// The sample rate of the track being played, in Hz: the one written in the index, else the one
     /// the engine reads the file at. 0 when neither is known.
     var playingRate: Int {
@@ -190,6 +191,14 @@ final class Player: NSObject, ObservableObject {
     var soundingOutput: String? {
         if let audio { return audio.soundingDevice(in: outputs) }
         return chosenOutput
+    }
+
+    /// A track begins: the card chosen is put on now if the sound is not there yet (a card that came
+    /// back while the track before played).
+    private func reconcileCard(_ voice: PlayerVoice) {
+        let wanted = chosenOutput
+        guard voice.soundingDevice(in: outputs) != wanted, voice.currentDevice != wanted else { return }
+        voice.currentDevice = wanted
     }
 
     /// Tells the booth when the sound is no longer where it was: a track that begins on a card that
@@ -1374,9 +1383,9 @@ final class Player: NSObject, ObservableObject {
         }
         voice.volume = level(gain)
         // The player's own output when that card is there; otherwise the one of the system.
+        if following { followers.add(voice) }
         if following, voice is EngineVoice, audio is EngineVoice {
             // Same engine as the track that plays: moved only when this one takes over.
-            cardDeferred = ObjectIdentifier(voice)
         } else if let device = chosenOutput {
             voice.currentDevice = device
         } else if voice is EngineVoice {
@@ -1403,9 +1412,9 @@ final class Player: NSObject, ObservableObject {
         countedListen = false
         // A track that follows on the shared engine goes now to the card that is right for it (one
         // chosen that came back meanwhile): from this track on, as with any other player.
-        if cardDeferred == ObjectIdentifier(player) {
-            cardDeferred = nil
-            if player.currentDevice != chosenOutput { player.currentDevice = chosenOutput }
+        if followers.contains(player) {
+            followers.remove(player)
+            reconcileCard(player)
         }
         audio = player
         playingTrack = current
@@ -2062,6 +2071,8 @@ final class Player: NSObject, ObservableObject {
         refreshAlbum()
         // Another passage is another track: its album may bring its own setting.
         updateHeardEqualiser()
+        // And the card chosen, if it came back while the passage before played.
+        if let audio { reconcileCard(audio); noteSoundingOutput() }
         // The next track after this passage, and the one to prepare for its end.
         updateSuccessor()
     }

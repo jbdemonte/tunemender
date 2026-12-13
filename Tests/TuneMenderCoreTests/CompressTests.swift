@@ -111,6 +111,38 @@ final class CompressTests: XCTestCase {
         }
     }
 
+    func testADeletionAnchoredToItsDriveNeverReachesAnotherOneInItsPlace() throws {
+        // The drive is opened when the deletion begins; another one then takes its place, with the
+        // same names. What is deleted is on the first, never on the one now at that place.
+        let drive = scratch.folder("drive")
+        let first = scratch.folder("drive/Music/Album")
+        scratch.add("v23.mp3", to: first, as: "01.mp3")
+        let album = try XCTUnwrap(Scanner.scanAlbum(first))
+        let root = drive.appendingPathComponent("Music")
+        let pinned = try XCTUnwrap(Cleaner.Pinned(root, on: drive))
+        let away = scratch.url.appendingPathComponent("away")
+        try FileManager.default.moveItem(at: drive, to: away)
+        let second = scratch.folder("drive/Music/Album")
+        scratch.add("v24.mp3", to: second, as: "01.mp3")
+        let theirs = try Data(contentsOf: second.appendingPathComponent("01.mp3"))
+
+        _ = try? Remover.delete(album, root: root, pinned: pinned)
+        XCTAssertEqual(try Data(contentsOf: second.appendingPathComponent("01.mp3")), theirs, "the drive now in its place is untouched")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: away.appendingPathComponent("Music/Album/01.mp3").path), "the drive asked about lost its file")
+
+        // The clean-up the same way, and a stop asked between two files leaves the rest.
+        try Data("x".utf8).write(to: away.appendingPathComponent("Music/Album/._01.mp3"))
+        let failed = Cleaner.delete([root.appendingPathComponent("Album/._01.mp3")], pinned: pinned)
+        XCTAssertEqual(failed, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: away.appendingPathComponent("Music/Album/._01.mp3").path))
+        let kept = [root.appendingPathComponent("Album/01.mp3")]
+        XCTAssertEqual(Cleaner.delete(kept, pinned: pinned, goOn: { false }), kept)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: second.appendingPathComponent("01.mp3").path))
+        // Its empty folder goes, from the drive asked about only.
+        XCTAssertEqual(Cleaner.pruneEmptyFolders(parentsOf: [root.appendingPathComponent("Album/._01.mp3")], root: root, pinned: pinned), 0,
+                       "the folder at that place now is not empty: nothing is removed")
+    }
+
     func testDeletesAnAlbumAndItsEmptyParents() throws {
         let root = scratch.folder("Carte")
         let artist = root.appendingPathComponent("Artiste", isDirectory: true)

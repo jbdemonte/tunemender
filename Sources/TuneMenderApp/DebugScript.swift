@@ -22,6 +22,8 @@ enum DebugScript {
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         // A drive that would not open, or an album that was not found: no later step confirms anything.
         var driveFailed = false
+        // The question drive.delete asked: confirm answers that one only, never an older one.
+        var expected: Confirmation.ID?
         for step in script.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
             let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
             let name = parts[0], value = parts.count > 1 ? parts[1] : ""
@@ -151,17 +153,21 @@ enum DebugScript {
             // As the button does: refused when the drive it is about changed.
             case "confirm":
                 // Never after a drive that would not open: what is confirmed would be about another one.
-                if driveFailed { print("DO confirm refused: the drive asked for is not open"); break }
+                if driveFailed { print("DO confirm refused: an earlier drive step failed"); break }
+                if let expected, model.confirmation?.id != expected { print("DO confirm refused: not the question asked"); break }
                 if let asked = model.confirmation { model.confirm(asked, typed: nil) }; print("DO confirm message “\(model.message ?? "")”")
+                expected = nil
             case "drive.open":
                 let wanted = URL(fileURLWithPath: value, isDirectory: true).standardizedFileURL
                 model.open(wanted)
                 driveFailed = model.source?.standardizedFileURL.path != wanted.path
+                // Whatever was asked before is about another drive.
+                expected = nil; if driveFailed { model.confirmation = nil }
                 print("DO drive.open \(model.source?.path ?? "-")\(driveFailed ? " FAILED" : "")")
             case "drive.delete":
                 // Exactly one album of that name, or nothing is asked: a typo must never pick another album.
                 let matching = model.albums.filter { $0.displayName == value }
-                if matching.count == 1 { model.delete(matching[0]) } else { driveFailed = true }
+                if !driveFailed, matching.count == 1 { model.delete(matching[0]); expected = model.confirmation?.id } else { driveFailed = true }
                 print("DO drive.delete \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
             case "drive.print": print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }

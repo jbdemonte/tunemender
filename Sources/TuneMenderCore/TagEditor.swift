@@ -44,7 +44,8 @@ public enum TagEditor {
     }
 
     public static func apply(_ edit: AlbumEdit, to album: Album, backupRoot: URL = BackupSession.defaultRoot,
-                             shouldContinue: () -> Bool = { true }) -> FixReport {
+                             shouldContinue: () -> Bool = { true },
+                             driveThere: () -> Bool = { true }) -> FixReport {
         var report = FixReport()
         let tracks = affectedTracks(in: album, edit: edit)
         guard !tracks.isEmpty else { return report }
@@ -55,8 +56,8 @@ public enum TagEditor {
         }
         report.backupDirectory = backup.directory
         for track in tracks {
-            // The volume first: a drive pulled out stops the job too, and is said as such.
-            guard FileManager.default.fileExists(atPath: album.folder.path) else { report.volumeLost = true; break }
+            // The drive first, read afresh right before the file is written: gone or swapped is said as such.
+            guard driveThere(), FileManager.default.fileExists(atPath: album.folder.path) else { report.volumeLost = true; break }
             guard shouldContinue() else { report.cancelled = true; break }
             do {
                 try write(changes(for: track, edit: edit), to: track, backup: backup)

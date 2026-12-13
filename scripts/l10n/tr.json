@@ -1883,6 +1883,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Kulaklık kayboldu: salondan uzak tutulan deck'ler kulaklık geri gelene kadar sessiz kalır.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "Kulaklık çıkışı açılamıyor: şimdilik ön dinleme yok.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Kart ya da kulaklık geri geldiğinde kabinin çıkışlarını yeniden açar.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Kulaklık çıkışı açılamıyor: yeniden takın ya da başka bir çıkış seçin."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Kulaklık çıkışı açılamıyor: yeniden takın ya da başka bir çıkış seçin.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "Salonun çıkışı açılamıyor: ses sistemin çıkışından çalıyor.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Kulaklık gittiğinden beri split cue bekliyor: ön dinlemeyi bu çıkışın sağ tarafında duymak için kapatıp yeniden açın.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Sürücü silme sırasında çıkarıldı: henüz silinmeyenler yerinde kalıyor."
  }
 }

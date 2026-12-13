@@ -1516,8 +1516,15 @@ final class Booth: ObservableObject, LiveSound {
     }
     /// With one output, the room on the left and the pre-listening on the right.
     @Published var splitCue = UserDefaults.standard.bool(forKey: "boothSplitCue") {
-        didSet { UserDefaults.standard.set(splitCue, forKey: "boothSplitCue"); restart() }
+        didSet { UserDefaults.standard.set(splitCue, forKey: "boothSplitCue"); splitHeld = false; restart() }
     }
+    /// The second output went away while the switch was on: split is not put on by itself, or the
+    /// pre-listening would reach the loudspeakers' right side. Let go of when the switch is touched,
+    /// the headphones come back, or the booth sleeps.
+    private var splitHeld = false
+    var splitIsHeld: Bool { splitHeld }
+    /// The room's output asked for would not open: the sound is on the system's.
+    @Published private(set) var roomFellBack = false
     @Published private(set) var devices: [AudioDevice] = []
     @Published private(set) var phonesOn = false
     /// The pre-listening went away by itself (headphones unplugged, their output would not open
@@ -1833,15 +1840,26 @@ final class Booth: ObservableObject, LiveSound {
         devices = AudioDevice.all()
         let wantedRoute = route()
         let room = wantedRoute[0], phones = wantedRoute[1]
+        // Headphones that ran on their own output and are gone: split is held off rather than taken
+        // up by itself on the room's output. Headphones back: let go of.
+        if started?.opened?.phones != nil, phones == nil, splitCue { splitHeld = true }
+        if phones != nil { splitHeld = false }
         // The setting of the page reaches the sound: the engine applies it only with one output.
-        audio.splitCue = splitCue
+        audio.splitCue = splitCue && !splitHeld
         var opened: BoothAudio.Opened?
         do {
             opened = try audio.start(room: room, headphones: phones)
-            // The output chosen for the room is gone, or would not open: the music goes on, on that of
-            // the system, and it is said.
-            let fellBack = roomDevice != nil && (room == nil || opened?.room != room)
-            problem = fellBack ? L("The output of the room is unplugged: the sound plays on that of the system.") : nil
+            // The output chosen for the room is gone, or an output asked for (chosen, or the player's that
+            // the room follows) would not open: the music goes on, on that of the system, and it is said.
+            roomFellBack = false
+            if roomDevice != nil, room == nil {
+                problem = L("The output of the room is unplugged: the sound plays on that of the system.")
+            } else if let room, opened?.room != room {
+                roomFellBack = true
+                problem = L("The output of the room cannot be opened: the sound plays on that of the system.")
+            } else {
+                problem = nil
+            }
         } catch {
             problem = L("The sound output cannot be opened: %@", error.localizedDescription)
         }
@@ -1858,7 +1876,7 @@ final class Booth: ObservableObject, LiveSound {
         // Lost by themselves while still asked for: the decks kept out of the room stay out of it.
         // Let go of with the headphones themselves (none asked for any more).
         let asked = phonesDevice != nil || splitCue
-        if phonesOn || !asked { phonesLost = false } else if wasOn { phonesLost = true }
+        if phonesOn || !asked { phonesLost = false } else if wasOn || splitHeld { phonesLost = true }
         if problem == nil {
             if phonesLost { problem = L("The headphones are gone: the decks kept out of the room stay silent until they come back.") }
             else if phonesFailed { problem = L("The output of the headphones cannot be opened: no pre-listening for now.") }
@@ -1906,7 +1924,7 @@ final class Booth: ObservableObject, LiveSound {
     private func sleep() {
         wanted = false
         settling?.cancel(); settling = nil; changedWhileSettling = false; retries = 0
-        phonesLost = false
+        phonesLost = false; splitHeld = false
         // A track that never came onto its deck leaves the player its own level.
         if carried != nil { carried = nil; model?.player.followBooth(1) }
         timer?.invalidate(); timer = nil

@@ -78,13 +78,15 @@ public enum Cleaner {
 
     /// Removes the folders the deleted files leave empty, below `root`. Returns how many.
     @discardableResult
-    public static func pruneEmptyFolders(parentsOf files: [URL], root: URL) -> Int {
+    /// With `pinned`, each folder is removed from that folder only (see `delete`).
+    public static func pruneEmptyFolders(parentsOf files: [URL], root: URL, pinned: Pinned? = nil) -> Int {
         let base = root.standardizedFileURL.path
         var removed = 0
         for parent in Set(files.map { $0.deletingLastPathComponent().standardizedFileURL }).sorted(by: { $0.path > $1.path }) {
             var current = parent
             while current.path.hasPrefix(base + "/"), FileManager.default.fileExists(atPath: current.path),
-                  entryNames(of: current).isEmpty, (try? FileManager.default.removeItem(at: current)) != nil {
+                  entryNames(of: current).isEmpty,
+                  pinned.map({ $0.removeEmptyFolder(current) }) ?? ((try? FileManager.default.removeItem(at: current)) != nil) {
                 removed += 1
                 current = current.deletingLastPathComponent()
             }
@@ -218,9 +220,39 @@ public enum Cleaner {
             guard fstatat(at, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
             return unlinkat(at, leaf, 0) == 0
         }
+
+        /// Removes one empty folder under this one, reached from it without following a link: never the
+        /// folder held itself, never one that still holds anything.
+        public func removeEmptyFolder(_ url: URL) -> Bool {
+            let whole = Array(url.standardizedFileURL.path.utf8), top = Array((path.hasSuffix("/") ? path : path + "/").utf8)
+            guard whole.starts(with: top) else { return false }
+            let parts = whole.dropFirst(top.count).split(separator: UInt8(ascii: "/")).map { String(decoding: $0, as: UTF8.self) }
+            guard let leaf = parts.last else { return false }
+            var at = dup(folder)
+            guard at >= 0 else { return false }
+            for part in parts.dropLast() {
+                let next = openat(at, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+                close(at)
+                at = next
+                guard at >= 0 else { return false }
+            }
+            defer { close(at) }
+            var info = stat()
+            guard fstatat(at, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFDIR else { return false }
+            return unlinkat(at, leaf, AT_REMOVEDIR) == 0
+        }
     }
 
-    public static func delete(_ files: [URL]) -> [URL] {
-        files.filter { (try? FileManager.default.removeItem(at: $0)) == nil }
+    /// Deletes the files; those that could not be are returned. With `pinned`, each is reached from that
+    /// folder only (the drive it was opened on, never another one mounted in its place since), and
+    /// `goOn` is asked before each: the files not reached are returned too.
+    public static func delete(_ files: [URL], pinned: Pinned? = nil, goOn: () -> Bool = { true }) -> [URL] {
+        var failed: [URL] = []
+        for (index, file) in files.enumerated() {
+            guard goOn() else { failed += files[index...]; break }
+            let done = pinned.map { $0.unlinkFile(file) } ?? ((try? FileManager.default.removeItem(at: file)) != nil)
+            if !done { failed.append(file) }
+        }
+        return failed
     }
 }

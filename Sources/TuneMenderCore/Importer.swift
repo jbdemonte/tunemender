@@ -261,16 +261,25 @@ public enum Importer {
             throw Fixer.WriteError(L("A file with the same name already exists"))
         }
         try FileManager.default.createDirectory(at: item.destinationFolder, withIntermediateDirectories: true)
+        // Copied under a hidden name of its own and checked there; only then given its name, never over
+        // a file that came meanwhile. What fails takes away only that hidden copy.
+        let hidden = item.destinationFolder.appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).\(item.destination.pathExtension)")
         do {
-            try FileManager.default.copyItem(at: staged, to: item.destination)
-            guard let check = TagFile(url: item.destination, readOnly: true) else { throw Fixer.WriteError(L("Unreadable copy")) }
+            try FileManager.default.copyItem(at: staged, to: hidden)
+            guard let check = TagFile(url: hidden, readOnly: true) else { throw Fixer.WriteError(L("Unreadable copy")) }
             let copiedLength = check.lengthMilliseconds
             check.close()
             let stagedSize = try staged.resourceValues(forKeys: [.fileSizeKey]).fileSize
-            let copiedSize = try item.destination.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            let copiedSize = try hidden.resourceValues(forKeys: [.fileSizeKey]).fileSize
             guard copiedLength == length, stagedSize == copiedSize else { throw Fixer.WriteError(L("Incomplete copy")) }
+            guard goOn() else { throw JobStopped() }
+            // A move never replaces what is there: a file of that name that came meanwhile stays.
+            guard !FileManager.default.fileExists(atPath: item.destination.path) else {
+                throw Fixer.WriteError(L("A file with the same name already exists"))
+            }
+            try FileManager.default.moveItem(at: hidden, to: item.destination)
         } catch {
-            try? FileManager.default.removeItem(at: item.destination)
+            try? FileManager.default.removeItem(at: hidden)
             throw error
         }
     }

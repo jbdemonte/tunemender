@@ -1945,6 +1945,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Навушники зникли: деки, виведені із зали, залишаються без звуку, доки навушники не повернуться.",
   "The output of the headphones cannot be opened: no pre-listening for now.": "Не вдається відкрити вихід навушників: попереднього прослуховування поки немає.",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "Знову відкриває виходи кабіни, коли карта або навушники повернуться.",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Не вдається відкрити вихід навушників: під’єднайте їх знову або виберіть інший."
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Не вдається відкрити вихід навушників: під’єднайте їх знову або виберіть інший.",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "Не вдається відкрити вихід зали: звук іде через вихід системи.",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue чекає відтоді, як зникли навушники: вимкніть і знову ввімкніть його, щоб чути попереднє прослуховування в правому каналі цього виходу.",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Носій вийняли під час видалення: те, що ще не було видалено, залишилося."
  }
 }

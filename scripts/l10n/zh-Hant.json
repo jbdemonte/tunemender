@@ -1852,6 +1852,9 @@
   "The headphones are gone: the decks kept out of the room stay silent until they come back.": "耳機已中斷：未送入現場的唱盤保持靜音，直到耳機恢復。",
   "The output of the headphones cannot be opened: no pre-listening for now.": "無法開啟耳機輸出：暫時無法預聽。",
   "Opens the outputs of the booth again, once the card or the headphones are back.": "音效卡或耳機恢復後，重新開啟 DJ 台的輸出。",
-  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "無法開啟耳機輸出：請重新連接，或選擇其他輸出。"
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "無法開啟耳機輸出：請重新連接，或選擇其他輸出。",
+  "The output of the room cannot be opened: the sound plays on that of the system.": "無法開啟現場的輸出：聲音改由系統輸出播放。",
+  "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "耳機中斷後，分離監聽處於等待狀態：關閉後再開啟，即可在此輸出的右聲道聽到預聽。",
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "刪除過程中磁碟被拔出：尚未刪除的內容保持不變。"
  }
 }

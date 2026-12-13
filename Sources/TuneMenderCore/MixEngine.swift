@@ -368,9 +368,14 @@ final class DeckCore {
     private var moving: Float = 0
     /// The step of `moving` per frame: about 5 ms either way.
     private let still: Float
-    /// The last frame read, before `moving`: what a hand that takes the record fades out from, wherever
-    /// it then moves the track.
-    private var lastLeft: Float = 0, lastRight: Float = 0
+    /// The last frame given out, every fade included.
+    private var outLeft: Float = 0, outRight: Float = 0
+    /// The frame frozen when a hand took or let go of the record, and how much of it still sounds:
+    /// it fades out in about 5 ms while the reading, wherever the hand left the track, fades in from
+    /// silence. However short the hold, nothing jumps.
+    private var frozenLeft: Float = 0, frozenRight: Float = 0, tail: Float = 0
+    /// A hand took or let go of the record since the last frames were given.
+    var touched = false
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
@@ -427,7 +432,7 @@ final class DeckCore {
         speed = 0; playing = false; ended = false; scratching = false; held = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
-        moving = 0; lastLeft = 0; lastRight = 0
+        moving = 0; outLeft = 0; outRight = 0; frozenLeft = 0; frozenRight = 0; tail = 0; touched = false
     }
 
     /// File frames gone through for one frame heard, at the speed of the record.
@@ -437,21 +442,29 @@ final class DeckCore {
     func play(_ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, count: Int) {
         guard let samples else {
             for index in 0..<count { left[index] = 0; right[index] = 0 }
-            speed = 0
+            speed = 0; outLeft = 0; outRight = 0; tail = 0
             return
+        }
+        defer {
+            if count > 0 { outLeft = left[count - 1]; outRight = right[count - 1] }
+            if tail < 0.0001 { tail = 0 }
+        }
+        if touched {
+            touched = false
+            // From the last frame heard, wherever the hand has taken the track: frozen and faded out,
+            // while what is read starts again from silence.
+            frozenLeft = outLeft; frozenRight = outRight; tail = 1; moving = 0
         }
         // Held in silence while a hand moves the track without wanting to hear it: nothing sounds and nothing
         // advances; playing takes up again where the hand leaves it.
         if held {
-            // Faded out from the last sound heard, never cut and never from where the hand has already
-            // taken the track: no click as the hand takes it, wherever it goes.
-            var through = moving
-            let fromLeft = lastLeft, fromRight = lastRight
+            var tail = self.tail
             for index in 0..<count {
-                through *= still
-                left[index] = fromLeft * through; right[index] = fromRight * through
+                tail *= still
+                left[index] = frozenLeft * tail; right[index] = frozenRight * tail
             }
-            moving = through
+            self.tail = tail
+            moving = 0
             speed = 0; stretching = false
             return
         }
@@ -498,18 +511,17 @@ final class DeckCore {
         if stretch {
             if !stretching { begin(samples, at: position, step: step, pitch: grainPitch) }
             // The record turns: let through, faded in when it was still (started at speed at once).
-            var through = moving
+            var through = moving, tail = self.tail
             for index in 0..<count {
                 if phase == DeckCore.hop { advance(samples, speed: wanted, step: step, pitch: grainPitch, loop: loop) }
                 let a = DeckCore.hop + phase
                 through = 1 - (1 - through) * still
-                lastLeft = older[a * 2] * window[a] + newer[phase * 2] * window[phase]
-                lastRight = older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]
-                left[index] = lastLeft * through
-                right[index] = lastRight * through
+                left[index] = (older[a * 2] * window[a] + newer[phase * 2] * window[phase]) * through
+                right[index] = (older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]) * through
+                if tail > 0 { tail *= still; left[index] += frozenLeft * tail; right[index] += frozenRight * tail }
                 phase += 1
             }
-            moving = through
+            moving = through; self.tail = tail
             position = nominal + Double(phase) * step * wanted
             // Inside a grain the sound is read at its own pitch while the place counted moves at the tempo: what is
             // heard runs ahead of it when that pitch is lower, behind when it is higher.
@@ -517,7 +529,7 @@ final class DeckCore {
             speed = wanted
         } else {
             stretching = false
-            var here = position, now = speed, through = moving
+            var here = position, now = speed, through = moving, tail = self.tail
             let still = self.still
             for index in 0..<count {
                 if scratching { now += (wanted - now) * quick }
@@ -529,16 +541,16 @@ final class DeckCore {
                 else if now < wanted { now = min(wanted, now + up * max(1, abs(wanted))) }
                 else if now > wanted { now = max(wanted, now - up * max(1, abs(now))) }
                 samples.read(here, &left[index], &right[index])
-                lastLeft = left[index]; lastRight = right[index]
                 // A hand that holds the record still stops it as surely as the motor does.
                 through = abs(now) < 0.0005 ? through * still : 1 - (1 - through) * still
                 left[index] *= through; right[index] *= through
+                if tail > 0 { tail *= still; left[index] += frozenLeft * tail; right[index] += frozenRight * tail }
                 here += now * step
                 if let loop, now > 0, here >= loop.1, loop.1 > loop.0 { here -= loop.1 - loop.0 }
             }
             position = here
             speed = now
-            moving = through
+            moving = through; self.tail = tail
         }
 
         if braking != nil, speed == 0, !playing { braking = nil }
@@ -729,7 +741,13 @@ public final class MixEngine: @unchecked Sendable {
     }
 
     /// Holds a deck silent and still while its track is moved by hand without scratch, and lets it go.
-    public func hold(_ deck: Int, _ on: Bool) { lock.withLock { decks[deck].held = on; if on { decks[deck].jumps += 1; decks[deck].trim = 0 } } }
+    public func hold(_ deck: Int, _ on: Bool) {
+        lock.withLock {
+            if decks[deck].held != on { decks[deck].touched = true }
+            decks[deck].held = on
+            if on { decks[deck].jumps += 1; decks[deck].trim = 0 }
+        }
+    }
 
     /// Pushes or holds the record a little while it plays, to bring two beats together.
     public func nudge(_ deck: Int, by amount: Double) { lock.withLock { decks[deck].nudge = amount; if amount != 0 { decks[deck].jumps += 1; decks[deck].trim = 0 } } }

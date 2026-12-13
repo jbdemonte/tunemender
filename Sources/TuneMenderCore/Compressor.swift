@@ -4,7 +4,7 @@ import Foundation
 /// The originals are deleted once the new file has been read back from the card; they are not saved.
 /// Raised when a job is stopped between preparing a file on the Mac and writing it to the drive
 /// (stopped by hand, or its drive taken out or swapped): nothing more was written there.
-struct JobStopped: Error {}
+public struct JobStopped: Error { public init() {} }
 
 public enum Compressor {
     /// The constant bitrate of the MP3s produced, one of those MP3 files are usually made at.
@@ -136,6 +136,7 @@ public enum Compressor {
             _ = try FileManager.default.replaceItemAt(source, withItemAt: staging)
         } else {
             try FileManager.default.moveItem(at: staging, to: destination)
+            guard goOn() else { throw JobStopped() }
             try FileManager.default.removeItem(at: source)
         }
         return nil
@@ -143,15 +144,17 @@ public enum Compressor {
 
     public static func run(_ items: [Item], converter: Converter, quality: Quality,
                            progress: ((Int, Int) -> Void)? = nil,
-                           shouldContinue: () -> Bool = { true }) -> Result {
+                           shouldContinue: () -> Bool = { true },
+                           driveThere: () -> Bool = { true }) -> Result {
         var result = Result()
         for (index, item) in items.enumerated() {
-            // The volume first: a drive pulled out stops the job too, and is said as such.
-            guard FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
+            // The drive first (gone, or another one in its place): said as such, not as a stop.
+            guard driveThere(), FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
             guard shouldContinue() else { result.report.cancelled = true; break }
             let url = item.track.url
             do {
-                if let reason = try convert(item, converter: converter, quality: quality, goOn: shouldContinue) {
+                // `driveThere` is read afresh right before each write: never a look of a moment ago.
+                if let reason = try convert(item, converter: converter, quality: quality, goOn: { shouldContinue() && driveThere() }) {
                     result.report.skipped.append((url, reason))
                 } else {
                     let output = url.deletingPathExtension().appendingPathExtension("mp3")
@@ -161,7 +164,7 @@ public enum Compressor {
                     result.touchedFolders.insert(item.albumFolder)
                 }
             } catch is JobStopped {
-                if FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.cancelled = true } else { result.report.volumeLost = true }
+                if driveThere(), FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.cancelled = true } else { result.report.volumeLost = true }
                 break
             } catch {
                 result.report.failures.append((url, error.localizedDescription))
@@ -177,14 +180,30 @@ public enum Remover {
     /// Deletes the files directly in the album's folder, then the folder and its parents if they are left empty,
     /// never going above `root`. An album whose tracks sit at the root loses only its tracks.
     /// Returns the bytes freed.
+    /// With `pinned` (a folder opened on the drive, `root` or above it), every file and folder is reached
+    /// from it only: never on another drive mounted in its place since. `goOn` is asked before each.
     @discardableResult
-    public static func delete(_ album: Album, root: URL) throws -> Int64 {
+    public static func delete(_ album: Album, root: URL, pinned: Cleaner.Pinned? = nil, goOn: () -> Bool = { true }) throws -> Int64 {
         let manager = FileManager.default
         let folder = album.folder.standardizedFileURL, top = root.standardizedFileURL
         var freed: Int64 = 0
         func remove(_ url: URL) throws {
-            freed += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-            try manager.removeItem(at: url)
+            guard goOn() else { throw JobStopped() }
+            let size = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            if let pinned {
+                guard pinned.unlinkFile(url) else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            } else {
+                try manager.removeItem(at: url)
+            }
+            freed += size
+        }
+        func removeFolder(_ url: URL) throws {
+            guard goOn() else { throw JobStopped() }
+            if let pinned {
+                guard pinned.removeEmptyFolder(url) else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            } else {
+                try manager.removeItem(at: url)
+            }
         }
         if folder.path == top.path {
             for track in album.tracks { try remove(track.url) }
@@ -199,7 +218,7 @@ public enum Remover {
         var current = folder
         while current.path != top.path, current.path.hasPrefix(top.path + "/"),
               manager.fileExists(atPath: current.path), Cleaner.entryNames(of: current).isEmpty {
-            try manager.removeItem(at: current)
+            try removeFolder(current)
             current = current.deletingLastPathComponent().standardizedFileURL
         }
         return freed
