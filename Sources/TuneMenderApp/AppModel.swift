@@ -1512,6 +1512,13 @@ final class AppModel: ObservableObject {
             // The drive pulled out, or another one opened (even at the same place), during the scan: its
             // albums are nobody's.
             guard let self, self.source == source, !self.completingWithoutItsDrive else { return }
+            // Each album shown read again from another folder, or gone: what was chosen for it is let go; one
+            // read again from the very folder keeps it.
+            let now = Dictionary(self.albums.map { album -> (URL, String?) in
+                let key = album.folder.standardizedFileURL
+                return (key, pins[key])
+            }, uniquingKeysWith: { first, _ in first })
+            self.letGo(self.notTheSame(now))
             self.albums = SameTitle.marked(albums)
             self.thumbnails = thumbnails
             self.readPins = pins
@@ -1570,6 +1577,31 @@ final class AppModel: ObservableObject {
     /// (or could not be told apart) does not.
     private var readPins: [URL: String] = [:]
 
+    /// Albums shown whose folder is another since they were read, or gone: what was chosen, proposed or asked
+    /// for them is let go (an answer still on its way is too), the album itself stays where it is listed.
+    private func letGo(_ folders: Set<URL>) {
+        guard !folders.isEmpty else { return }
+        leavings += 1
+        for folder in folders { leftAt[folder] = leavings }
+        let theirs = { (url: URL) in folders.contains(url.standardizedFileURL) }
+        if chosenCovers.keys.contains(where: theirs) { chosenCovers = chosenCovers.filter { !theirs($0.key) } }
+        if chosenTitles.keys.contains(where: theirs) { chosenTitles = chosenTitles.filter { !theirs($0.key) } }
+        if tagProposals.keys.contains(where: theirs) { tagProposals = tagProposals.filter { !theirs($0.key) } }
+        if let searched = searchAlbum, theirs(searched.folder) { searchAlbum = nil }
+        if let searched = tagSearchAlbum, theirs(searched.folder) { tagSearchAlbum = nil }
+    }
+
+    /// The album folders shown that `pins` (as just read) no longer gives as the folders they were read from:
+    /// another folder in their place, one gone, or one that could not be told apart then or now.
+    private func notTheSame(_ pins: [URL: String?]) -> Set<URL> {
+        let shown = Set(albums.map { $0.folder.standardizedFileURL })
+        return Set(pins.compactMap { folder, pin in
+            guard shown.contains(folder) else { return nil }
+            guard let pin, let known = readPins[folder], known == pin else { return folder }
+            return nil
+        })
+    }
+
     /// The album folders among `read` that are still the very folders their albums shown were read from.
     func readFromTheSameFolders(_ read: [FolderRead]) -> Set<URL> {
         Set(read.compactMap { folder, album, _, pin in
@@ -1593,15 +1625,12 @@ final class AppModel: ObservableObject {
         guard !gone.isEmpty else { return }
         // With all that was chosen, proposed or asked for them: an album read later at the same place starts
         // with nothing of theirs.
-        leavings += 1
+        letGo(Set(gone.map { $0.folder.standardizedFileURL }))
         for album in gone {
-            leftAt[album.folder.standardizedFileURL] = leavings
             readPins[album.folder.standardizedFileURL] = nil
-            thumbnails[album.folder] = nil; chosenCovers[album.folder] = nil; chosenTitles[album.folder] = nil; tagProposals[album.folder] = nil
+            thumbnails[album.folder] = nil
         }
         if let selection, gone.contains(where: { $0.id == selection }) { self.selection = nil }
-        if let searched = searchAlbum, under(searched.folder) { searchAlbum = nil }
-        if let searched = tagSearchAlbum, under(searched.folder) { tagSearchAlbum = nil }
         draggingAlbums.removeAll(where: under)
         albums.removeAll { under($0.folder) }
     }
@@ -1610,6 +1639,9 @@ final class AppModel: ObservableObject {
     func install(_ read: [FolderRead]) {
         // Read by a job whose drive left, or for a drive no longer open: nothing of it is shown.
         guard !completingWithoutItsDrive, source != nil, sourceDrive.map({ isCurrent($0) }) ?? true else { return }
+        // Read from another folder than the one shown (or gone): nothing of the album shown goes to it.
+        letGo(notTheSame(Dictionary(read.map { folder, album, _, pin in (folder.standardizedFileURL, album == nil ? nil : pin) },
+                                    uniquingKeysWith: { first, _ in first })))
         var list = albums
         for (folder, album, thumbnail, pin) in read {
             let index = list.firstIndex { $0.folder == folder }

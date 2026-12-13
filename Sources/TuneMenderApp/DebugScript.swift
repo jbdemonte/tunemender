@@ -252,6 +252,11 @@ enum DebugScript {
                 if !driveFailed { model.fix(matching[0]) }
                 if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil; driveFailed = true }
                 print("DO drive.fix \(matching.count) matching, asked \(model.confirmation?.title ?? "-") \(model.message ?? "")")
+            case "drive.refresh":
+                // As the "Refresh" button does.
+                driveSteps = true
+                model.refreshDrive()
+                print("DO drive.refresh")
             case "drive.choose":
                 // "drive.choose:<end of a folder>=<title>": a title typed for that album, not saved.
                 let parts = value.components(separatedBy: "=")
