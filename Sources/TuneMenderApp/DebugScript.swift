@@ -650,6 +650,13 @@ enum DebugScript {
                 let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
                 print("DO main.close \(main != nil) windows " + NSApp.windows.filter(\.isVisible).map { $0.identifier?.rawValue ?? $0.title }.joined(separator: " | "))
                 main?.performClose(nil)
+            case "dock.reopen":
+                // "dock.reopen": a click on the icon in the Dock, as AppKit asks the delegate.
+                let shown = NSApp.windows.contains { $0.isVisible }
+                let handled = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: shown) ?? true
+                print("DO dock.reopen visible \(shown) handled \(handled)")
+            case "windows.print":
+                print("DO windows " + NSApp.windows.filter(\.isVisible).map { "\($0.identifier?.rawValue ?? $0.title) alpha \($0.alphaValue)" }.joined(separator: " | "))
             case "app.hide":
                 // "app.hide:1" hides the application as ⌘H does, "app.hide:0" shows it again: the
                 // Classic windows are then hidden, with nothing of them to draw.
