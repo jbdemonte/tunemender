@@ -19,7 +19,7 @@ import TuneMenderCore
 /// drawings, tiles of 32-by-32 skin pixels, the mask and the focus in place; at density 1 the
 /// picture path of before stays, byte for byte.
 @MainActor
-final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
+final class ClassicEqualiserView: ClassicSkinDropView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
     private static let width = 275
 
@@ -103,6 +103,7 @@ final class ClassicEqualiserView: NSView, ClassicKeyboardFocus {
                                                    : ClassicEqualiserWindow.size.height
         super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(Self.width) * scale,
                                  height: CGFloat(height) * scale))
+        receiveSkins(controller)
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest

@@ -101,7 +101,7 @@ enum ClassicPlaylistDefaults {
 /// under the playlist's pixel cap; over it, and at density 1, the picture path of before stays,
 /// byte for byte. The open menu draws through a renderer of its own, in one picture.
 @MainActor
-final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
+final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
     private unowned let player: Player
     private unowned let visual: Visual
     private unowned let controller: FlyingPlayerController
@@ -248,6 +248,7 @@ final class ClassicPlaylistView: NSView, ClassicKeyboardFocus {
         super.init(frame: NSRect(x: 0, y: 0,
                                  width: CGFloat(size.width) * scale,
                                  height: CGFloat(height) * scale))
+        receiveSkins(controller)
         wantsLayer = true
         layer?.magnificationFilter = .nearest
         layer?.minificationFilter = .nearest

@@ -201,6 +201,91 @@ final class ClassicSkinStoreTests: XCTestCase {
 
     // MARK: Importing
 
+    func testReimportPreservesRenameAcrossFileNames() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let data = skinArchive()
+        let url = try write(data, name: "One.wsz")
+        let first = try store.importSkin(from: url)
+        XCTAssertFalse(first.alreadyPresent)
+        try store.rename(first.item.id, to: "  Blue sky \n")
+        for source in [url, try write(data, name: "Two.zip")] {
+            let again = try store.importSkin(from: source)
+            XCTAssertTrue(again.alreadyPresent)
+            XCTAssertEqual(again.item.id, first.item.id)
+            XCTAssertEqual(again.item.name, "Blue sky")
+            XCTAssertEqual(store.items(), [again.item])
+        }
+    }
+
+    func testExclusivePublicationLeavesNoTemporaryFileOrOverwrittenLink() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let data = skinArchive()
+        let url = try write(data, name: "Sky.wsz")
+        let id = String(ImageInspector.sha256(data).prefix(16)) + ".wsz"
+        let file = folder.appendingPathComponent(id)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // A dangling link looks absent to fileExists, but occupies the final path.
+        try FileManager.default.createSymbolicLink(atPath: file.path, withDestinationPath: "missing")
+        XCTAssertThrowsError(try store.importSkin(from: url))
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: file.path), "missing")
+        XCTAssertEqual(contents(), [id])
+    }
+
+    func testUnwritableNameAndRemovalWithLeftoverSidecar() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let data = skinArchive()
+        let url = try write(data, name: "Sky.wsz")
+        let stem = String(ImageInspector.sha256(data).prefix(16))
+        let sidecar = folder.appendingPathComponent(stem + ".name")
+        try FileManager.default.createDirectory(at: sidecar, withIntermediateDirectories: true)
+        XCTAssertThrowsError(try store.importSkin(from: url))
+        XCTAssertEqual(contents(), [sidecar.lastPathComponent])
+        let file = folder.appendingPathComponent(stem + ".wsz")
+        try data.write(to: file)
+        XCTAssertTrue(try store.importSkin(from: url).alreadyPresent)
+        XCTAssertEqual(try Data(contentsOf: file), data)
+        XCTAssertThrowsError(try store.remove(file.lastPathComponent)) {
+            XCTAssertEqual($0 as? ClassicSkinStoreError, .nameLeft)
+        }
+        XCTAssertEqual(contents(), [sidecar.lastPathComponent])
+        XCTAssertTrue(store.items().isEmpty)
+    }
+
+    func testRenameAndUniqueNames() throws {
+        let store = ClassicSkinStore(folder: folder)
+        let id = try store.importSkin(from: write(skinArchive(), name: "Été.wsz")).item.id
+        XCTAssertTrue(store.others(named: " ete ", besides: id).isEmpty)
+        XCTAssertThrowsError(try store.rename(id, to: " \n ")) {
+            XCTAssertEqual($0 as? ClassicSkinStoreError, .badName)
+        }
+        XCTAssertThrowsError(try store.rename("../x", to: "Sky")) {
+            XCTAssertEqual($0 as? ClassicSkinStoreError, .badID)
+        }
+        XCTAssertThrowsError(try store.rename("aaaaaaaaaaaaaaaa.wsz", to: "Sky"))
+        XCTAssertEqual(contents().count, 2)
+        XCTAssertEqual(store.uniqueName(" ete ", besides: id), "ete")
+        for number in 1...11 {
+            let other = String(format: "%016x.wsz", number)
+            try Data().write(to: folder.appendingPathComponent(other))
+            try store.rename(other, to: number == 1 ? "Summer" : "Summer \(number)")
+            XCTAssertEqual(store.uniqueName("summer", besides: id), "summer \(number + 1)")
+        }
+        XCTAssertEqual(store.others(named: " SÜMMER ", besides: id).count, 1)
+        XCTAssertThrowsError(try store.rename(id, to: "sümmér")) {
+            XCTAssertEqual($0 as? ClassicSkinStoreError, .nameTaken)
+        }
+        let full = String(repeating: "a", count: 200)
+        try store.rename(id, to: "  " + full + "x")
+        XCTAssertEqual(store.items().first(where: { $0.id == id })?.name, full)
+        XCTAssertEqual(store.uniqueName(full, besides: ""), full.dropLast(2) + " 2")
+        let cluster = "👨‍👩‍👧‍👦"
+        let long = String(repeating: cluster, count: 160)
+        XCTAssertEqual(long.utf8.count, 4000)
+        try store.rename(id, to: long + cluster)
+        XCTAssertEqual(store.items().first(where: { $0.id == id })?.name, long)
+        XCTAssertEqual(store.uniqueName(long, besides: ""), long.dropLast() + " 2")
+    }
+
     func testImportKeepsTheBytesAndTheName() throws {
         let store = ClassicSkinStore(folder: folder)
         let data = skinArchive()

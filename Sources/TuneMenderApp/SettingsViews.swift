@@ -149,12 +149,16 @@ private struct ClassicSkinRow: View {
     let chosen: Bool
     let choose: () -> Void
     var report: (() -> Void)?
+    var rename: (() -> Void)?
     var remove: (() -> Void)?
+    var importing = false
     @State private var hovered = false
 
     #if DEBUG
     /// TUNEMENDER_HOVER_SKIN=<name> shows that row as under the pointer, for screen captures.
-    init(title: String, chosen: Bool, choose: @escaping () -> Void, report: (() -> Void)? = nil, remove: (() -> Void)? = nil) {
+    init(title: String, chosen: Bool, choose: @escaping () -> Void, report: (() -> Void)? = nil,
+         rename: (() -> Void)? = nil, remove: (() -> Void)? = nil, importing: Bool = false) {
+        self.rename = rename; self.importing = importing
         self.title = title; self.chosen = chosen; self.choose = choose; self.report = report; self.remove = remove
         _hovered = State(initialValue: ProcessInfo.processInfo.environment["TUNEMENDER_HOVER_SKIN"] == title)
     }
@@ -176,14 +180,17 @@ private struct ClassicSkinRow: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(chosen ? .isSelected : [])
             if let report { Button(L("Report…"), action: report) }
-            if let remove {
-                RoundIconButton(icon: "trash", help: L("Remove"), side: 28, action: remove)
-                    .opacity(hovered ? 1 : 0)
-                    .allowsHitTesting(hovered)
-                    .accessibilityHidden(!hovered)
+            if let rename, let remove {
+                HStack(spacing: 4) {
+                    RoundIconButton(icon: "pencil", help: L("Rename"), side: 28, action: rename)
+                    RoundIconButton(icon: "trash", help: L("Remove"), side: 28, action: remove)
+                }
+                .disabled(importing)
+                .opacity(hovered ? 1 : 0)
+                .allowsHitTesting(hovered)
+                .accessibilityHidden(!hovered)
             } else if report != nil {
-                // The reports in one column, with or without a trash beside them.
-                Color.clear.frame(width: 28, height: 28)
+                Color.clear.frame(width: 60, height: 28)
             }
         }
         .padding(.horizontal, 6).padding(.vertical, 2)
@@ -193,7 +200,11 @@ private struct ClassicSkinRow: View {
         .contextMenu {
             Button(L("Use"), action: choose).disabled(chosen)
             if let report { Button(L("Report…"), action: report) }
-            if let remove { Divider(); Button(L("Remove"), role: .destructive, action: remove) }
+            if let rename, let remove {
+                Divider()
+                Button(L("Rename…"), action: rename).disabled(importing)
+                Button(L("Remove"), role: .destructive, action: remove).disabled(importing)
+            }
         }
     }
 }
@@ -735,16 +746,12 @@ struct SoundSettings: View {
 
 // MARK: - Classic skins
 
-/// A skin imported and read: what the report sheet shows. `skinID` is the identifier the JSON
-/// report carries — nil for the built-in skin, which the store knows nothing about; `offered`
-/// says the sheet also offers the skin, as it does after an import: "Use this skin" chooses it,
-/// "Not now" only closes.
-private struct ClassicSkinReported: Identifiable {
+/// A report requested from the list, without an offer to switch skins.
+struct ClassicSkinReported: Identifiable {
     let id = UUID()
     let name: String
     let report: ClassicSkinReport
     var skinID: String?
-    var offered: Bool = false
 }
 
 /// A line said in an alert.
@@ -753,15 +760,19 @@ private struct ClassicSkinMessage: Identifiable {
     let text: String
 }
 
-/// What the import of a skin gave, in a form that may cross to the main actor.
-private struct ClassicSkinImported: Sendable {
-    let item: ClassicSkinStore.Item
-    let report: ClassicSkinReport
-}
+/// A presented sheet keeps its identity. A rename updates the title without changing
+/// the identity that all three ways of dismissing the sheet answer.
+private struct ClassicOfferSheet: View {
+    @ObservedObject var visual: Visual
+    let offer: ClassicSkinOffer
 
-private enum ClassicSkinImport: Sendable {
-    case imported(ClassicSkinImported)
-    case refused(String)
+    var body: some View {
+        let current = visual.classicImported
+        ClassicSkinReportSheet(name: current?.id == offer.id ? current?.name ?? offer.name : offer.name,
+                               report: offer.report, skinID: offer.skinID,
+                               onUse: { visual.answerClassicOffer(offer.id, use: true) },
+                               close: { visual.answerClassicOffer(offer.id, use: false) })
+    }
 }
 
 /// Settings → Visualizations, under the scenes: which player the detached window shows, and the
@@ -772,8 +783,7 @@ struct ClassicSkinSettings: View {
     /// The screen's pixels per point: the preview never goes under one screen pixel per skin pixel,
     /// as the player's windows do not.
     @Environment(\.displayScale) private var displayScale
-    @State private var items: [ClassicSkinStore.Item] = []
-    @State private var importing = false
+    @State private var renaming: ClassicSkinStore.Item?
     @State private var message: ClassicSkinMessage?
     @State private var reported: ClassicSkinReported?
     @State private var removing: ClassicSkinStore.Item?
@@ -782,7 +792,7 @@ struct ClassicSkinSettings: View {
         Section {
             nativeRow
             builtInRow
-            ForEach(items, id: \.id) { item in
+            ForEach(visual.classicItems, id: \.id) { item in
                 row(item)
             }
             if let problem = visual.classicProblem {
@@ -792,10 +802,10 @@ struct ClassicSkinSettings: View {
                     .textSelection(.enabled)
             }
             HStack {
-                Button { chooseAndImport() } label: {
+                Button { visual.chooseClassicSkins(mode: .offer, refusal: refused) } label: {
                     Label(L("Import a Classic skin…"), systemImage: "square.and.arrow.down")
                 }
-                .disabled(importing)
+                .disabled(visual.classicImporting)
                 Spacer()
             }
             if let findSkins = URL(string: "https://skins.webamp.org/") {
@@ -869,39 +879,21 @@ struct ClassicSkinSettings: View {
         } footer: {
             note(L("Skins made for the classic players of the late 1990s (.wsz files) dress the detached player. TuneMender reads their pictures only: nothing in a skin is ever run."))
         }
-        .onAppear { reload() }
-        // A skin dropped on the section goes through the same import as the button, one at a
-        // time; the report of the last one is offered.
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            Drops.urls(from: providers) { urls in importDropped(urls) }
+            Drops.urls(from: providers, preserveOrder: true) { urls in
+                visual.importClassicSkins(urls.filter(isClassicSkinURL), mode: .offer, refusal: refused)
+            }
             return true
         }
-        .sheet(item: $reported) { shownReport in
-            ClassicSkinReportSheet(name: shownReport.name, report: shownReport.report, skinID: shownReport.skinID,
-                                   // The "In use now" section, for the skin in use and only for
-                                   // it: an import offer shows what was read, not what is drawn.
-                                   inUse: shownReport.offered ? nil
-                                       : ClassicSkinReportSheet.inUse(visual, skinID: shownReport.skinID),
-                                   onUse: shownReport.offered ? ({
-                                       // "Use this skin": the imported skin becomes the one in use.
-                                       if let skinID = shownReport.skinID { visual.classicSkin = skinID }
-                                       reported = nil
-                                   }) : nil) {
-                                       // "Not now" or "Close": the report only goes away.
-                                       reported = nil
-                                   }
+        .sheet(item: $reported) { shown in
+            ClassicSkinReportSheet(name: shown.name, report: shown.report, skinID: shown.skinID,
+                                   inUse: ClassicSkinReportSheet.inUse(visual, skinID: shown.skinID),
+                                   close: { reported = nil })
         }
-        // The skin the Finder handed over: the same choice, and the offer goes away with it.
-        .sheet(item: $visual.classicImported) { offer in
-            ClassicSkinReportSheet(name: offer.name, report: offer.report, skinID: offer.id,
-                                   onUse: {
-                                       visual.classicSkin = offer.id
-                                       visual.classicImported = nil
-                                   }) {
-                                       // "Not now": the offer goes away, the skin in use stays.
-                                       visual.classicImported = nil
-                                   }
+        .sheet(item: offerBinding) { offer in
+            ClassicOfferSheet(visual: visual, offer: offer)
         }
+        .modifier(ClassicRenameAlert(visual: visual, item: $renaming))
         .confirmationDialog(removing.map { L("Remove the skin “%@”?", $0.name) } ?? "",
                             isPresented: isSet($removing), titleVisibility: .visible) {
             Button(L("Remove"), role: .destructive) { confirmRemoval() }
@@ -912,6 +904,13 @@ struct ClassicSkinSettings: View {
         } message: {
             Text(message?.text ?? "")
         }
+    }
+
+    private var offerBinding: Binding<ClassicSkinOffer?> {
+        let id = visual.classicImported?.id
+        return Binding(get: { visual.classicImported }, set: { value in
+            if value == nil, let id { visual.answerClassicOffer(id, use: false) }
+        })
     }
 
     /// The eight values under the slider, each centred under its notch, a click setting it; the
@@ -986,14 +985,12 @@ struct ClassicSkinSettings: View {
             return kept.image
         }
         // REGION.TXT shapes the preview as it shapes the window.
-        let mask = ClassicShape.mask(skin, .normal)
         guard skin.density > 1 else {
-            var bitmap = ClassicMainWindow.compose(skin, ClassicMainState())
-            if let mask { bitmap = transparentBlack(ClassicShape.apply(mask, to: bitmap)) }
-            let image = ClassicMainView.image(from: bitmap)
+            let image = idlePicture1x(skin)
             idlePictureKept = image.map { (generation, skin.density, $0) }
             return image
         }
+        let mask = ClassicShape.mask(skin, .normal)
         let drawing = ClassicMainWindow.drawing(skin, ClassicMainState())
         let renderer = ClassicHDRenderer()
         _ = renderer.render(drawing, skin: skin, identity: 0)
@@ -1012,9 +1009,17 @@ struct ClassicSkinSettings: View {
         return image
     }
 
+    nonisolated static func idlePicture1x(_ skin: ClassicSkin) -> CGImage? {
+        var bitmap = ClassicMainWindow.compose(skin, ClassicMainState())
+        if let mask = ClassicShape.mask(skin, .normal) {
+            bitmap = transparentBlack(ClassicShape.apply(mask, to: bitmap))
+        }
+        return ClassicMainView.image(from: bitmap)
+    }
+
     /// The pixels the mask made transparent, made transparent black: the 1× picture is declared
     /// premultiplied, where a colour under alpha 0 would show.
-    private static func transparentBlack(_ bitmap: ClassicBitmap) -> ClassicBitmap {
+    nonisolated private static func transparentBlack(_ bitmap: ClassicBitmap) -> ClassicBitmap {
         var pixels = bitmap.pixels
         for index in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[index + 3] == 0 {
             pixels[index] = 0
@@ -1106,19 +1111,20 @@ struct ClassicSkinSettings: View {
     // MARK: Rows
 
     private var nativeRow: some View {
-        ClassicSkinRow(title: L("TuneMender player"), chosen: visual.classicSkin.isEmpty) { visual.classicSkin = "" }
+        ClassicSkinRow(title: L("TuneMender player"), chosen: visual.classicSkin.isEmpty) { visual.useClassicSkin("") }
     }
 
     /// The skin the app draws itself: chosen like an imported one, its report shown like theirs,
     /// and never removed — there is no file to take away.
     private var builtInRow: some View {
         ClassicSkinRow(title: L("TuneMender Classic (built in)"), chosen: visual.classicSkin == Visual.builtInClassicID,
-                       choose: { visual.classicSkin = Visual.builtInClassicID }, report: { showBuiltInReport() })
+                       choose: { visual.useClassicSkin(Visual.builtInClassicID) }, report: { showBuiltInReport() })
     }
 
     private func row(_ item: ClassicSkinStore.Item) -> some View {
         ClassicSkinRow(title: item.name, chosen: visual.classicSkin == item.id,
-                       choose: { visual.classicSkin = item.id }, report: { showReport(item) }, remove: { removing = item })
+                       choose: { visual.useClassicSkin(item.id) }, report: { showReport(item) },
+                       rename: { renaming = item }, remove: { removing = item }, importing: visual.classicImporting)
     }
 
     /// Whether an optional state is set, as a binding the dialog and the alert take.
@@ -1127,84 +1133,8 @@ struct ClassicSkinSettings: View {
                 set: { if !$0 { value.wrappedValue = nil } })
     }
 
-    private func reload() {
-        items = visual.classicStore.items()
-    }
-
-    // MARK: Importing
-
-    private func chooseAndImport() {
-        let panel = NSOpenPanel()
-        var types: [UTType] = [.zip]
-        if let wsz = UTType(filenameExtension: "wsz") { types.append(wsz) }
-        panel.allowedContentTypes = types
-        panel.canChooseFiles = true
-        // A folder unpacked like a skin is taken too: the store packs it into the .wsz it is.
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        importOne(url)
-    }
-
-    /// Imports one `.wsz` or folder away from the main actor, then offers its report: the skin is
-    /// not chosen at once — "Use this skin" in the sheet chooses it, "Not now" keeps the skin in
-    /// use. A refused import shows its message, and the skin in use never changes.
-    private func importOne(_ url: URL) {
-        let store = visual.classicStore
-        importing = true
-        Task {
-            let outcome = await Self.importOutcome(store, url)
-            importing = false
-            switch outcome {
-            case .imported(let imported):
-                reload()
-                reported = ClassicSkinReported(name: imported.item.name, report: imported.report,
-                                               skinID: imported.item.id, offered: true)
-            case .refused(let text):
-                message = ClassicSkinMessage(text: text)
-            }
-        }
-    }
-
-    /// The skins dropped on the section: each `.wsz`, `.zip` or folder goes through the same
-    /// import path, one at a time, and the report of the last one is the one offered.
-    private func importDropped(_ urls: [URL]) {
-        let candidates = urls.filter { url in
-            let kind = url.pathExtension.lowercased()
-            let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-            return kind == "wsz" || kind == "zip" || folder
-        }
-        guard !candidates.isEmpty else { return }
-        let store = visual.classicStore
-        importing = true
-        Task {
-            var last: ClassicSkinReported?
-            for url in candidates {
-                switch await Self.importOutcome(store, url) {
-                case .imported(let imported):
-                    reload()
-                    last = ClassicSkinReported(name: imported.item.name, report: imported.report,
-                                               skinID: imported.item.id, offered: true)
-                case .refused(let text):
-                    message = ClassicSkinMessage(text: text)
-                }
-            }
-            importing = false
-            if let last { reported = last }
-        }
-    }
-
-    /// One import, away from the main actor: the store checks the file or the folder fully before
-    /// it keeps anything, so a refusal comes back with nothing half-kept.
-    private static func importOutcome(_ store: ClassicSkinStore, _ url: URL) async -> ClassicSkinImport {
-        await Task.detached(priority: .userInitiated) { () -> ClassicSkinImport in
-            do {
-                let imported = try store.importSkin(from: url)
-                return .imported(ClassicSkinImported(item: imported.item, report: imported.report))
-            } catch {
-                return .refused(classicSkinImportMessage(error))
-            }
-        }.value
+    private func refused(_ text: String) {
+        message = ClassicSkinMessage(text: text)
     }
 
     /// The report of the built-in skin, read from the code: every picture is there, so the sheet
@@ -1233,13 +1163,7 @@ struct ClassicSkinSettings: View {
     private func confirmRemoval() {
         guard let item = removing else { return }
         removing = nil
-        do {
-            try visual.classicStore.remove(item.id)
-            if visual.classicSkin == item.id { visual.classicSkin = "" }
-            reload()
-        } catch {
-            message = ClassicSkinMessage(text: L("The skin could not be removed."))
-        }
+        if let error = visual.removeClassicSkin(item.id) { refused(error) }
     }
 
     // MARK: The author kit
@@ -1281,7 +1205,7 @@ struct ClassicSkinSettings: View {
 }
 
 /// Why a skin was not imported, in words that say what to do about it. Used by the section below
-/// and by `Visual.importClassicSkin(from:)`, for the skins the Finder hands over.
+/// and by the shared import queue.
 func classicSkinImportMessage(_ error: Error) -> String {
     if let skin = error as? ClassicSkinError {
         switch skin {

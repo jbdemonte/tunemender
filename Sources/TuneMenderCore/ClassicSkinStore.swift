@@ -9,10 +9,13 @@ public enum ClassicSkinStoreError: Error, Equatable {
     case tooLarge
     /// Not the identifier of a skin of the folder.
     case badID
+    case badName
+    case nameTaken
+    case nameLeft
 }
 
 /// The Classic skins the user imported: one file per skin, named after the first 16 hex digits of
-/// the SHA-256 of its bytes, and its original name in a sidecar beside it. An archive is checked
+/// the SHA-256 of its bytes, and its display name in a sidecar beside it. An archive is checked
 /// fully before anything is written, the bytes are kept as they came, and nothing is written
 /// outside the folder.
 public struct ClassicSkinStore {
@@ -20,7 +23,7 @@ public struct ClassicSkinStore {
     public struct Item: Equatable, Sendable {
         /// The file name in the folder: "<first 16 hex of SHA-256>.wsz".
         public let id: String
-        /// The original file name without its extension, or the folder's name, for display.
+        /// The display name, initially the name of the file or folder.
         public let name: String
         /// The size of the file, in bytes.
         public let size: Int
@@ -61,7 +64,7 @@ public struct ClassicSkinStore {
     /// Reads `url` — a `.wsz`, or a folder unpacked like one — checks it fully as a Classic skin,
     /// and only then keeps its bytes unchanged under their SHA-256 name. The same bytes twice give
     /// the same identifier, and one item. A folder is kept as the `.wsz` its files pack into.
-    public func importSkin(from url: URL) throws -> (item: Item, report: ClassicSkinReport) {
+    public func importSkin(from url: URL) throws -> (item: Item, report: ClassicSkinReport, alreadyPresent: Bool) {
         // What was chosen, and its size, from the attributes: a huge file is never read into
         // memory. A link is never followed, whatever it points at.
         let values = try url.resourceValues(
@@ -73,7 +76,7 @@ public struct ClassicSkinStore {
 
         let skin: ClassicSkin
         let data: Data
-        let name: String
+        var name: String
         if values.isDirectory == true {
             // An unpacked skin: read under the archive's own limits, checked with the same rules
             // as an archive, and kept as the `.wsz` its files pack into, every byte unchanged.
@@ -85,7 +88,7 @@ public struct ClassicSkinStore {
             guard data.count <= ClassicArchiveLimits.standard.archiveBytes else {
                 throw ClassicSkinStoreError.tooLarge
             }
-            name = ClassicSkinStore.displayName(ofFolder: url)
+            name = Self.normalizedName(url.lastPathComponent)
         } else {
             guard let size = values.fileSize, size <= ClassicArchiveLimits.standard.archiveBytes else {
                 throw ClassicSkinStoreError.tooLarge
@@ -100,22 +103,37 @@ public struct ClassicSkinStore {
             // Nothing is kept before the whole archive and the skin itself have been read.
             let archive = try ClassicArchive(data: data)
             skin = try ClassicSkin.parse(archive)
-            name = ClassicSkinStore.displayName(of: url)
+            name = Self.normalizedName(url.deletingPathExtension().lastPathComponent)
         }
 
         let id = String(ImageInspector.sha256(data).prefix(16)) + ".wsz"
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(id)
-        try data.write(to: file, options: .atomic)
-        let sidecar = folder.appendingPathComponent(ClassicSkinStore.stem(of: id) + ".name")
+        if FileManager.default.fileExists(atPath: file.path) {
+            let values = try file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            guard values.isRegularFile == true, let size = values.fileSize else {
+                throw ClassicSkinStoreError.badID
+            }
+            return (Item(id: id, name: Self.name(of: id, in: folder), size: size), skin.report, true)
+        }
+
+        if name.isEmpty { name = Self.stem(of: id) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Publish only complete bytes. Even if another writer creates the id after the
+        // existence check, the exclusive rename cannot overwrite its file.
+        let staged = folder.appendingPathComponent("." + UUID().uuidString + ".tmp")
+        try data.write(to: staged, options: .atomic)
+        guard renamex_np(staged.path, file.path, UInt32(RENAME_EXCL)) == 0 else {
+            let failure = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            try? Self.unlinkFile(staged)
+            throw failure
+        }
         do {
-            try Data(name.utf8).write(to: sidecar, options: .atomic)
+            try writeName(name, for: id)
         } catch {
-            // The name is only what the list shows: the skin itself is not left half kept.
-            try? FileManager.default.removeItem(at: file)
+            try? Self.unlinkFile(file)
             throw error
         }
-        return (Item(id: id, name: name, size: data.count), skin.report)
+        return (Item(id: id, name: name, size: data.count), skin.report, false)
     }
 
     // MARK: Reading and removing
@@ -138,12 +156,73 @@ public struct ClassicSkinStore {
         guard ClassicSkinStore.isID(id) else { throw ClassicSkinStoreError.badID }
         let file = folder.appendingPathComponent(id)
         let sidecar = folder.appendingPathComponent(ClassicSkinStore.stem(of: id) + ".name")
-        for url in [file, sidecar] where FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
+        try Self.unlinkFile(file)
+        do { try Self.unlinkFile(sidecar) }
+        catch { throw ClassicSkinStoreError.nameLeft }
+    }
+
+    // Never recursively delete a directory in place of a file.
+    private static func unlinkFile(_ url: URL) throws {
+        if unlink(url.path) != 0, errno != ENOENT {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
     }
 
     // MARK: Names
+
+    public static func normalizedName(_ name: String) -> String {
+        base(name.trimmingCharacters(in: .whitespacesAndNewlines), reserving: "")
+    }
+
+    private static func base(_ name: String, reserving suffix: String) -> String {
+        var bytes = suffix.utf8.count
+        var result = ""
+        for character in name.prefix(200 - suffix.count) {
+            bytes += character.utf8.count
+            guard bytes <= 4000 else { break }
+            result.append(character)
+        }
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func key(_ name: String) -> String {
+        normalizedName(name).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    public func others(named name: String, besides id: String) -> [Item] {
+        let key = Self.key(name)
+        return items().filter { $0.id != id && Self.key($0.name) == key }
+    }
+
+    public func uniqueName(_ name: String, besides id: String) -> String {
+        let taken = Set(items().filter { $0.id != id }.map { Self.key($0.name) })
+        let name = Self.normalizedName(name)
+        var candidate = name
+        var number = 2
+        while taken.contains(Self.key(candidate)) {
+            let suffix = " \(number)"
+            candidate = Self.normalizedName(Self.base(name, reserving: suffix) + suffix)
+            number += 1
+        }
+        return candidate
+    }
+
+    public func rename(_ id: String, to name: String) throws {
+        guard Self.isID(id) else { throw ClassicSkinStoreError.badID }
+        let file = folder.appendingPathComponent(id)
+        guard try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let name = Self.normalizedName(name)
+        guard !name.isEmpty else { throw ClassicSkinStoreError.badName }
+        guard others(named: name, besides: id).isEmpty else { throw ClassicSkinStoreError.nameTaken }
+        try writeName(name, for: id)
+    }
+
+    private func writeName(_ name: String, for id: String) throws {
+        let sidecar = folder.appendingPathComponent(Self.stem(of: id) + ".name")
+        try Data(name.utf8).write(to: sidecar, options: .atomic)
+    }
 
     /// Whether a name is one this store writes: 16 hex digits and ".wsz".
     private static func isID(_ id: String) -> Bool {
@@ -166,20 +245,5 @@ public struct ClassicSkinStore {
             return text
         }
         return stem(of: id)
-    }
-
-    /// The original file name without its extension, at most 200 characters.
-    private static func displayName(of url: URL) -> String {
-        let name = url.deletingPathExtension().lastPathComponent
-        let shown = name.isEmpty ? url.lastPathComponent : name
-        return String(shown.prefix(200))
-    }
-
-    /// The name of an unpacked folder: its own name, a folder has no extension to drop, at most
-    /// 200 characters.
-    private static func displayName(ofFolder url: URL) -> String {
-        let name = url.lastPathComponent
-        let shown = name.isEmpty ? url.path : name
-        return String(shown.prefix(200))
     }
 }

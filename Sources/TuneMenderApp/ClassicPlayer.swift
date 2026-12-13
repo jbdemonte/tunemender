@@ -107,7 +107,7 @@ protocol ClassicKeyboardFocus: AnyObject {
 /// drawings, tiles of 32-by-32 skin pixels, the visualiser in its own patch layer; at density 1 the
 /// picture path of before stays, byte for byte.
 @MainActor
-final class ClassicMainView: NSView, ClassicKeyboardFocus {
+final class ClassicMainView: ClassicSkinDropView, ClassicKeyboardFocus {
     /// One skin pixel and the width of the window in pixels.
     private static let width = 275, height = 116
     /// Where the visualiser mode is kept, and the rate of the one timer of the window.
@@ -218,6 +218,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         let height = visual.classicShaded ? ClassicMainShade.size.height : ClassicMainView.height
         super.init(frame: NSRect(x: 0, y: 0, width: CGFloat(ClassicMainView.width) * scale,
                                  height: CGFloat(height) * scale))
+        receiveSkins(controller)
         visMode = ClassicVisualiserMode(rawValue: UserDefaults.standard.string(forKey: Self.visKey) ?? "") ?? .spectrum
         // The bars of the classic visualiser fall slower than the app's own, and hold their peaks a
         // little longer: 2.2 and 0.6 per second, as the reference draws them.
@@ -669,7 +670,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// square of points. Straight alpha, as the HD pictures: the skin's region sets the alpha of
     /// the pixels it leaves out to 0 and keeps their colour, which must not show through.
     /// Shared with the playlist window, which composes its frame the same way.
-    static func image(from bitmap: ClassicBitmap) -> CGImage? {
+    nonisolated static func image(from bitmap: ClassicBitmap) -> CGImage? {
         let width = bitmap.width, height = bitmap.height
         guard width > 0, height > 0, bitmap.pixels.count == 4 * width * height,
               let provider = CGDataProvider(data: Data(bitmap.pixels) as CFData) else { return nil }
@@ -1046,7 +1047,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     // MARK: The options menu
 
     /// Right-click anywhere, or the "O" of the title bar: the window's own menu.
-    private func showOptionsMenu() {
+    func showOptionsMenu() {
         let menu = NSMenu()
         menu.autoenablesItems = false
         for again in [PlayOrder.Again.off, .all, .one] {
@@ -1103,9 +1104,11 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         let report = NSMenuItem(title: L("Skin report…"), action: #selector(menuReport), keyEquivalent: "")
         report.target = self
         menu.addItem(report)
-        let native = NSMenuItem(title: L("Use the TuneMender player"), action: #selector(menuUseNative), keyEquivalent: "")
-        native.target = self
-        menu.addItem(native)
+        let skins = NSMenuItem(title: L("Skin"), action: nil, keyEquivalent: "")
+        skins.submenu = skinMenu()
+        skins.isEnabled = !controller.skinControlsDisabled
+        if !skins.isEnabled { skins.toolTip = L("A job is running") }
+        menu.addItem(skins)
         let settings = NSMenuItem(title: L("Classic skins settings…"), action: #selector(menuOpenSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
@@ -1153,8 +1156,60 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
         showReport()
     }
 
-    @objc private func menuUseNative() {
-        visual.classicSkin = ""
+    private func skinMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for tile in visual.skinTiles {
+            let item = menu.addItem(withTitle: tile.name, action: #selector(menuChoose(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = tile.id
+            item.state = tile.id == visual.classicSkin ? .on : .off
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: L("Choose a skin…"), action: #selector(menuPicker), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Add a skin…"), action: #selector(menuAddSkin), keyEquivalent: "").target = self
+        let current = visual.classicItems.first { $0.id == visual.classicSkin }
+        for (title, action) in [(L("Rename the skin…"), #selector(menuRenameSkin(_:))),
+                                (L("Remove the skin…"), #selector(menuRemoveSkin(_:)))] {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.representedObject = current
+            item.isEnabled = current != nil && !visual.classicImporting
+        }
+        return menu
+    }
+
+    @objc private func menuChoose(_ sender: NSMenuItem) {
+        guard !controller.skinControlsDisabled, let id = sender.representedObject as? String else { return }
+        visual.useClassicSkin(id)
+    }
+
+    @objc private func menuPicker() { controller.showSkinPicker() }
+
+    @objc private func menuAddSkin() {
+        if !controller.skinControlsDisabled { visual.chooseClassicSkins(mode: .useNow) }
+    }
+
+    @objc private func menuRemoveSkin(_ sender: NSMenuItem) {
+        guard !controller.skinControlsDisabled, let item = sender.representedObject as? ClassicSkinStore.Item else { return }
+        visual.confirmSkinRemoval(item)
+    }
+
+    @objc private func menuRenameSkin(_ sender: NSMenuItem) {
+        guard !controller.skinControlsDisabled, let item = sender.representedObject as? ClassicSkinStore.Item else { return }
+        let alert = NSAlert()
+        alert.messageText = L("Rename the skin…")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.stringValue = item.name
+        field.placeholderString = L("Name of the skin")
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        alert.addButton(withTitle: L("Rename"))
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        while alert.runModal() == .alertFirstButtonReturn {
+            guard let problem = visual.renameClassicSkin(item.id, to: field.stringValue) else { break }
+            alert.informativeText = problem
+        }
     }
 
     /// The settings window, on the page of the visualisations, the way `Visual` opens them after an
@@ -1208,7 +1263,7 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     /// extension.
     private var skinName: String {
         let id = visual.loadedClassicID ?? visual.classicSkin
-        if let item = visual.classicStore.items().first(where: { $0.id == id }) {
+        if let item = visual.classicItems.first(where: { $0.id == id }) {
             return item.name
         }
         return (id as NSString).deletingPathExtension

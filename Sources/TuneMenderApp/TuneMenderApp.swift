@@ -88,9 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let skins = urls.filter { $0.pathExtension.lowercased() == "wsz" }
             let rest = urls.filter { $0.pathExtension.lowercased() != "wsz" }
             let visual = AppModel.shared.player.visual
-            for url in skins {
-                visual.importClassicSkin(from: url)
-            }
+            visual.importClassicSkins(skins, mode: .offer)
             if !rest.isEmpty { enqueue(rest) }
         }
     }
@@ -508,22 +506,23 @@ enum Drops {
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "webp", "gif", "tiff", "bmp"]
 
     /// Resolves the file URLs of a drop, then calls back on the main thread.
-    static func urls(from providers: [NSItemProvider], completion: @escaping @MainActor ([URL]) -> Void) {
+    static func urls(from providers: [NSItemProvider], preserveOrder: Bool = false, completion: @escaping @MainActor ([URL]) -> Void) {
         let group = DispatchGroup()
         let lock = NSLock()
-        var urls: [URL] = []
-        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+        var urls = [URL?](repeating: nil, count: providers.count)
+        for (index, provider) in providers.enumerated() where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             group.enter()
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
                 var url: URL?
                 if let data = item as? Data { url = URL(dataRepresentation: data, relativeTo: nil) }
                 else if let direct = item as? URL { url = direct }
-                if let url { lock.lock(); urls.append(url); lock.unlock() }
+                if let url { lock.lock(); urls[index] = url; lock.unlock() }
                 group.leave()
             }
         }
         group.notify(queue: .main) {
-            let sorted = urls.sorted { $0.path < $1.path }
+            let files = urls.compactMap { $0 }
+            let sorted = preserveOrder ? files : files.sorted { $0.path < $1.path }
             Task { @MainActor in completion(sorted) }
         }
     }

@@ -419,6 +419,28 @@ enum DebugScript {
                 // "classic.hd:0|1": the HD pictures switch.
                 if let hd = DebugScript.flag(value) { player.visual.classicHD = hd }
                 print("DO classic.hd \(player.visual.classicHD ? 1 : 0)")
+            case "classic.options":
+                (player.visual.flyingPlayer?.reader.contentView as? ClassicMainView)?.showOptionsMenu()
+            case "classic.drop":
+                let urls = value.components(separatedBy: "|").map { URL(fileURLWithPath: $0) }
+                let accepted = player.visual.flyingPlayer?.acceptSkinDrop(urls) ?? false
+                print("DO classic.drop \(accepted)")
+            case "classic.picker":
+                let visual = player.visual
+                if value == "open" { visual.flyingPlayer?.showSkinPicker() }
+                if value == "close" { visual.flyingPlayer?.skinPicker?.close() }
+                print("DO classic.picker open=\(visual.classicPickerOpen) selected=\(visual.classicSkin) ticket=\(visual.classicLoad) answered=\(visual.classicLoadAnswered)")
+                if value == "print" {
+                    for tile in visual.skinTiles {
+                        print("DO classic.picker tile \(tile.id) \(tile.name)")
+                    }
+                }
+            case "classic.rename":
+                let pair = value.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                if pair.count == 2 {
+                    let error = player.visual.renameClassicSkin(String(pair[0]), to: String(pair[1]))
+                    print("DO classic.rename \(error ?? "ok")")
+                }
             case "classic.import":
                 // "classic.import:/path.wsz" or an unpacked folder: imported away from the main
                 // actor, selected as the skin in use, and waited for until it is read; its
@@ -427,28 +449,14 @@ enum DebugScript {
                 // answer (nothing of that other skin is said), "timeout" after 30 seconds.
                 let visual = player.visual
                 let url = URL(fileURLWithPath: value)
-                let store = visual.classicStore
-                let outcome = await Task.detached(priority: .userInitiated) {
-                    () -> Result<(id: String, report: ClassicSkinReport), Error> in
-                    do {
-                        let imported = try store.importSkin(from: url)
-                        return .success((id: imported.item.id, report: imported.report))
-                    } catch {
-                        return .failure(error)
-                    }
-                }.value
+                let outcome = await withCheckedContinuation { continuation in
+                    visual.importClassicSkins([url], mode: .debug, completion: { result in
+                        continuation.resume(returning: result)
+                    })
+                }
                 switch outcome {
                 case .success(let imported):
-                    if visual.classicSkin != imported.id {
-                        visual.classicSkin = imported.id
-                    } else if visual.loadedClassicID != imported.id,
-                              visual.classicLoadAnswered >= visual.classicLoad {
-                        // Chosen already but not read (an earlier read failed): read again.
-                        visual.loadClassicSkin()
-                    }
-                    // The load reads the skin away from the main actor (B1): its answer polled
-                    // every 50 ms, at most 30 seconds.
-                    let ticket = visual.classicLoad
+                    let ticket = imported.ticket
                     var waited = 0.0
                     while visual.classicLoad == ticket, visual.classicLoadAnswered < ticket, waited < 30 {
                         try? await Task.sleep(nanoseconds: 50_000_000)

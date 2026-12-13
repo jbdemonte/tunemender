@@ -291,9 +291,25 @@ enum SceneCycle: String, CaseIterable {
 /// identifier it was kept under in the store, the name the list shows, and the report of the
 /// import. The settings show its report with "Use this skin" and "Not now", then clear it.
 struct ClassicSkinOffer: Identifiable, Sendable {
-    let id: String
-    let name: String
+    let id = UUID()
+    let skinID: String
+    var name: String
     let report: ClassicSkinReport
+}
+
+enum ClassicImportMode { case useNow, offer, debug }
+
+struct ClassicImportResult: Sendable {
+    let id: String
+    let report: ClassicSkinReport
+    let ticket: Int
+}
+
+private struct ClassicImportRequest {
+    let urls: [URL]
+    let mode: ClassicImportMode
+    let refusal: ((String) -> Void)?
+    let completion: ((Result<ClassicImportResult, Error>) -> Void)?
 }
 
 /// The state of the HD pictures of the Classic skin, published read-only for the settings (B1):
@@ -397,7 +413,7 @@ final class Visual: ObservableObject {
     }
     /// The Classic skin chosen for the reader: its identifier in the folder, empty for the player of
     /// TuneMender.
-    @Published var classicSkin: String = "" {
+    @Published private(set) var classicSkin: String = "" {
         didSet {
             guard classicSkin != oldValue else { return }
             UserDefaults.standard.set(classicSkin, forKey: "playerClassicSkin")
@@ -534,7 +550,16 @@ final class Visual: ObservableObject {
     @Published private(set) var classicProblem: String?
     /// A skin imported from the Finder, waiting for the settings to offer it: its report is shown
     /// with "Use this skin" and "Not now", and this goes back to nil when the sheet is answered.
-    @Published var classicImported: ClassicSkinOffer?
+    @Published private(set) var classicImported: ClassicSkinOffer?
+    @Published private(set) var classicItems: [ClassicSkinStore.Item] = []
+    @Published private(set) var classicImporting = false
+    @Published var classicPickerOpen = false
+    private var classicRequests: [ClassicImportRequest] = []
+    private var classicThumbnails: [String: CGImage] = [:]
+    private var classicLoadWaiter: CheckedContinuation<Void, Never>?
+    #if DEBUG
+    private var failNextSkinLoad = ProcessInfo.processInfo.environment["TUNEMENDER_SKIN_LOAD_FAIL"] == "1"
+    #endif
     /// What the column of the queue takes of the right of the window, so that nothing is laid over it.
     @Published var queueWidth: CGFloat = 0
     /// The shape shown while that of a track is being read: the bar keeps its place and its height.
@@ -567,7 +592,7 @@ final class Visual: ObservableObject {
 
     /// The identifier of the built-in skin: the one the app draws itself, never a file of the
     /// store. Chosen like an imported skin, and never removed.
-    static let builtInClassicID = "builtin"
+    nonisolated static let builtInClassicID = "builtin"
 
     /// The Classic skins imported, in the support folder; the same folder on every launch.
     var classicStore: ClassicSkinStore {
@@ -584,7 +609,9 @@ final class Visual: ObservableObject {
     /// answer for an older choice is dropped; a skin that cannot be read leaves the native reader.
     /// The built-in skin is read from the code; any other is read from the store, and its missing
     /// pictures are taken from the built-in skin before the reader sees it.
-    func loadClassicSkin() {
+    private func loadClassicSkin() {
+        classicLoadWaiter?.resume()
+        classicLoadWaiter = nil
         classicLoad += 1
         let ticket = classicLoad
         guard !classicSkin.isEmpty else {
@@ -596,9 +623,18 @@ final class Visual: ObservableObject {
         }
         let store = classicStore
         let id = classicSkin
+        #if DEBUG
+        let fail = failNextSkinLoad
+        failNextSkinLoad = false
+        let delay = Double(ProcessInfo.processInfo.environment["TUNEMENDER_SKIN_LOAD_DELAY"] ?? "") ?? 0
+        #endif
         Task { @MainActor [weak self] in
             let read = await Task.detached(priority: .userInitiated) { () -> Result<ClassicSkin, Error> in
                 do {
+                    #if DEBUG
+                    if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+                    if fail { throw CocoaError(.fileReadCorruptFile) }
+                    #endif
                     if id == Visual.builtInClassicID { return .success(ClassicSkin.builtIn) }
                     return .success(try store.load(id).withStandIns())
                 } catch {
@@ -606,6 +642,8 @@ final class Visual: ObservableObject {
                 }
             }.value
             guard let self, ticket == self.classicLoad else { return }
+            self.classicLoadWaiter?.resume()
+            self.classicLoadWaiter = nil
             self.classicLoadAnswered = ticket
             switch read {
             case .success(let skin):
@@ -853,32 +891,6 @@ final class Visual: ObservableObject {
         if state != classicHDState { classicHDState = state }
     }
 
-    /// Imports a `.wsz` the Finder handed over, away from the main actor: on success the skin is
-    /// offered in the settings, on the page of the visualisations, with its report; on failure the
-    /// settings say why. The skin in use never changes here: the offer is what chooses it.
-    func importClassicSkin(from url: URL) {
-        let store = classicStore
-        Task { @MainActor [weak self] in
-            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<ClassicSkinOffer, Error> in
-                do {
-                    let imported = try store.importSkin(from: url)
-                    return .success(ClassicSkinOffer(id: imported.item.id, name: imported.item.name,
-                                                     report: imported.report))
-                } catch {
-                    return .failure(error)
-                }
-            }.value
-            guard let self else { return }
-            switch outcome {
-            case .success(let offer):
-                self.classicImported = offer
-            case .failure(let error):
-                self.classicProblem = classicSkinImportMessage(error)
-            }
-            self.openClassicSettings()
-        }
-    }
-
     /// The settings window, on the page of the visualisations, the way the Classic player's menu
     /// opens them: macOS 14 ignores `showSettingsWindow:` sent by an app, so the Settings item of
     /// the application menu (⌘,) is pressed instead.
@@ -946,6 +958,7 @@ final class Visual: ObservableObject {
         flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
         flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
+        classicItems = classicStore.items()
         classicSkin = defaults.string(forKey: "playerClassicSkin") ?? ""
         // An older version wrote this as an Int: that value reads back as the same Double.
         let storedScale = defaults.object(forKey: "playerClassicScale")
@@ -2001,5 +2014,222 @@ struct SceneView: NSViewRepresentable {
         view.preferredFramesPerSecond = framesPerSecond
         (view as? SceneSurface)?.held = paused
         view.isPaused = paused
+    }
+}
+
+// MARK: - Changes to the Classic skins
+
+extension Visual {
+    func useClassicSkin(_ id: String) {
+        if classicSkin != id {
+            classicSkin = id
+        } else if !id.isEmpty, loadedClassicID != id, classicLoadAnswered >= classicLoad {
+            loadClassicSkin()
+        }
+    }
+
+    func answerClassicOffer(_ id: UUID, use: Bool) {
+        guard let offer = classicImported, offer.id == id else { return }
+        classicImported = nil
+        if use, classicStore.items().contains(where: { $0.id == offer.skinID }) {
+            useClassicSkin(offer.skinID)
+        }
+    }
+
+    /// The caller presents errors in its own window, keeping the settings and solo player separate.
+    func renameClassicSkin(_ id: String, to name: String) -> String? {
+        guard !classicImporting else { return L("A job is running") }
+        do {
+            try renameStoredSkin(id, to: name)
+            return nil
+        } catch ClassicSkinStoreError.nameTaken {
+            return L("This name is already used by another skin.")
+        } catch ClassicSkinStoreError.badName {
+            return L("Enter a skin name.")
+        } catch {
+            return L("The skin could not be renamed.")
+        }
+    }
+
+    private func renameStoredSkin(_ id: String, to name: String) throws {
+        try classicStore.rename(id, to: name)
+        classicItems = classicStore.items()
+        if classicImported?.skinID == id { classicImported?.name = ClassicSkinStore.normalizedName(name) }
+    }
+
+    func removeClassicSkin(_ id: String) -> String? {
+        guard !classicImporting else { return L("A job is running") }
+        do {
+            try removeStoredSkin(id)
+            return nil
+        } catch {
+            return L("The skin could not be removed.")
+        }
+    }
+
+    private func removeStoredSkin(_ id: String) throws {
+        do { try classicStore.remove(id) }
+        catch ClassicSkinStoreError.nameLeft { /* Only the harmless sidecar remains. */ }
+        if classicSkin == id { useClassicSkin("") }
+        if classicImported?.skinID == id { classicImported = nil }
+        classicThumbnails[id] = nil
+        classicItems = classicStore.items()
+    }
+
+    func classicThumbnail(_ id: String) async -> CGImage? {
+        if let image = classicThumbnails[id] { return image }
+        let store = classicStore
+        let image = await Task.detached(priority: .utility) { () -> CGImage? in
+            guard let skin = id == Visual.builtInClassicID ? ClassicSkin.builtIn
+                    : try? store.load(id).withStandIns() else { return nil }
+            return ClassicSkinSettings.idlePicture1x(skin)
+        }.value
+        guard let image, id == Self.builtInClassicID || classicItems.contains(where: { $0.id == id })
+        else { return nil }
+        if classicThumbnails.count >= 200, let first = classicThumbnails.keys.first {
+            classicThumbnails.removeValue(forKey: first)
+        }
+        classicThumbnails[id] = image
+        return image
+    }
+
+    /// Only the drain starts work. A modal question can spin the run loop and enqueue more batches.
+    func importClassicSkins(_ urls: [URL], mode: ClassicImportMode,
+                            refusal: ((String) -> Void)? = nil,
+                            completion: ((Result<ClassicImportResult, Error>) -> Void)? = nil) {
+        guard !urls.isEmpty else { return }
+        classicRequests.append(ClassicImportRequest(urls: urls, mode: mode, refusal: refusal, completion: completion))
+        guard !classicImporting else { return }
+        classicImporting = true
+        Task {
+            while !classicRequests.isEmpty {
+                await resolve(classicRequests.removeFirst())
+            }
+            classicImporting = false
+        }
+    }
+
+    private enum ImportProblem: Error { case rename, remove }
+
+    private func resolve(_ request: ClassicImportRequest) async {
+        let store = classicStore
+        var offer: ClassicSkinOffer?
+        for url in request.urls {
+            do {
+                let imported = try await Task.detached(priority: .userInitiated) {
+                    try store.importSkin(from: url)
+                }.value
+                let item = imported.item
+                let matches = imported.alreadyPresent ? [] : store.others(named: item.name, besides: item.id)
+                var replacing: String?
+                var name = item.name
+                if !matches.isEmpty {
+                    switch clashChoice(item.name, mode: request.mode, canReplace: matches.count == 1) {
+                    case .cancel:
+                        do { try removeStoredSkin(item.id) }
+                        catch { throw ImportProblem.remove }
+                        request.completion?(.failure(CancellationError()))
+                        continue
+                    case .both:
+                        name = try keepBoth(item)
+                    case .replace:
+                        replacing = matches[0].id
+                    }
+                }
+                classicItems = store.items()
+                if request.mode == .offer {
+                    offer = ClassicSkinOffer(skinID: item.id, name: name, report: imported.report)
+                    continue
+                }
+
+                useClassicSkin(item.id)
+                let ticket = classicLoad
+                request.completion?(.success(ClassicImportResult(id: item.id, report: imported.report, ticket: ticket)))
+                // The debug script owns its 30-second wait. A replacement always needs a verdict
+                // before either file can be removed or the next import can start.
+                if request.mode == .useNow || replacing != nil {
+                    if classicLoadAnswered < ticket {
+                        await withCheckedContinuation { classicLoadWaiter = $0 }
+                    }
+                    if let replacing {
+                        finishReplacement(item, of: replacing, ticket: ticket, mode: request.mode)
+                    } else if classicLoad == ticket, loadedClassicID != item.id {
+                        skinAlert(classicProblem ?? L("This file could not be read as a Classic skin."))
+                    }
+                }
+            } catch {
+                classicItems = store.items()
+                let message: String
+                switch error {
+                case ImportProblem.rename: message = L("The skin could not be renamed.")
+                case ImportProblem.remove: message = L("The skin could not be removed.")
+                default: message = classicSkinImportMessage(error)
+                }
+                switch request.mode {
+                case .debug: request.completion?(.failure(error))
+                case .useNow: skinAlert(message)
+                case .offer:
+                    if let refusal = request.refusal { refusal(message) }
+                    else { classicProblem = message }
+                }
+            }
+        }
+        if let offer { classicImported = offer }
+        if request.mode == .offer, request.refusal == nil { openClassicSettings() }
+    }
+
+    private func keepBoth(_ item: ClassicSkinStore.Item) throws -> String {
+        let name = classicStore.uniqueName(item.name, besides: item.id)
+        do { try renameStoredSkin(item.id, to: name) }
+        catch { throw ImportProblem.rename }
+        return name
+    }
+
+    private func finishReplacement(_ item: ClassicSkinStore.Item, of old: String, ticket: Int,
+                                   mode: ClassicImportMode) {
+        var message = L("The skin could not be replaced.")
+        if classicLoad == ticket, classicLoadAnswered == ticket, loadedClassicID == item.id {
+            do {
+                try removeStoredSkin(old)
+                return
+            } catch {
+                message = L("The skin could not be removed.")
+            }
+        }
+        do { _ = try keepBoth(item) }
+        catch { message += "\n" + L("The skin could not be renamed.") }
+        if mode == .useNow { skinAlert(message) }
+    }
+
+    private enum ClashChoice { case replace, both, cancel }
+
+    private func clashChoice(_ name: String, mode: ClassicImportMode, canReplace: Bool) -> ClashChoice {
+        if mode == .offer { return .both }
+        #if DEBUG
+        switch ProcessInfo.processInfo.environment["TUNEMENDER_SKIN_CLASH"] {
+        case "replace": return canReplace ? .replace : .both
+        case "both": return .both
+        case "cancel": return .cancel
+        default: break
+        }
+        #endif
+        if mode == .debug { return .both }
+        let alert = NSAlert()
+        alert.messageText = L("A skin named “%@” is already there.", name)
+        if canReplace { alert.addButton(withTitle: L("Replace")) }
+        alert.addButton(withTitle: L("Keep both"))
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return canReplace ? .replace : .both
+        case .alertSecondButtonReturn where canReplace: return .both
+        default: return .cancel
+        }
+    }
+
+    func skinAlert(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: L("OK"))
+        alert.runModal()
     }
 }

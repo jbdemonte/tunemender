@@ -16,6 +16,7 @@ final class FlyingPlayerController {
     private var library: LibraryStore { model.library }
     private var booth: Booth { model.booth }
 
+    var skinPicker: ClassicPickerPanel?
     let reader: FlyingPanel
     let queue: FlyingPanel
     let equaliser: FlyingPanel
@@ -485,11 +486,13 @@ final class FlyingPlayerController {
         reader.level = level
         queue.level = level
         equaliser.level = level
+        skinPicker?.level = level
     }
 
     func close() {
         guard !closing else { return }
         closing = true
+        skinPicker?.close()
         stopQueueObservers()
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers.removeAll()
@@ -1053,6 +1056,53 @@ final class FlyingPlayerController {
         saveFrames()
     }
 
+    private var readerGroup: NSRect {
+        var bounds = reader.frame
+        if visual.flyingEqualiser == .docked { bounds = bounds.union(equaliser.frame) }
+        if visual.flyingQueue == .below || visual.flyingQueue == .right { bounds = bounds.union(queue.frame) }
+        return bounds
+    }
+
+    func showSkinPicker() {
+        guard !skinControlsDisabled, !closing else { return }
+        if let skinPicker { skinPicker.makeKeyAndOrderFront(nil); return }
+        let panel = ClassicPickerPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
+                                       styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        panel.owner = self
+        configurePicker(panel)
+        let host = NSHostingView(rootView: ClassicSkinPicker(controller: self, visual: visual, model: model)
+            .tint(Color.brand))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.minSize = NSSize(width: 360, height: 320)
+        if let saved = Self.frame(forKey: "classicSkinPickerFrame"),
+           NSScreen.screens.contains(where: { $0.visibleFrame.intersects(saved) }) {
+            panel.setFrame(saved, display: false)
+        } else if let screen = reader.screen ?? NSScreen.main {
+            let group = readerGroup
+            let area = screen.visibleFrame
+            let right = area.maxX - group.maxX >= group.minX - area.minX
+            var frame = panel.frame
+            frame.origin.x = right ? group.maxX + 8 : group.minX - frame.width - 8
+            frame.origin.x = max(area.minX, min(frame.minX, area.maxX - frame.width))
+            frame.origin.y = max(area.minY, group.maxY - frame.height)
+            panel.setFrame(panel.constrainFrameRect(frame, to: screen), display: false)
+        }
+        skinPicker = panel
+        visual.classicPickerOpen = true
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func configurePicker(_ panel: ClassicPickerPanel) {
+        panel.identifier = NSUserInterfaceItemIdentifier("classic-skin-picker")
+        panel.title = L("Skin")
+        panel.level = reader.level
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.appearance = reader.appearance
+        panel.collectionBehavior = reader.collectionBehavior
+    }
+
     /// Both title bars stay entirely on a screen, the modules attached to the reader if they are stuck.
     private func keepGroupOnScreen() {
         guard let screen = reader.screen ?? NSScreen.main else { return }
@@ -1079,9 +1129,7 @@ final class FlyingPlayerController {
             if cut.size != queue.frame.size { queue.setFrame(cut, display: true) }
             snapQueue(to: place, resize: false)
         }
-        var bounds = reader.frame
-        if visual.flyingEqualiser == .docked { bounds = bounds.union(equaliser.frame) }
-        if visual.flyingQueue == .below || visual.flyingQueue == .right { bounds = bounds.union(queue.frame) }
+        let bounds = readerGroup
         var dx: CGFloat = 0, dy: CGFloat = 0
         if bounds.width > area.width { dx = area.minX - reader.frame.minX }
         else if bounds.minX < area.minX { dx = area.minX - bounds.minX }
@@ -1501,6 +1549,7 @@ struct FlyingPlayerView: View {
         }
         .frame(width: 470, height: 180)
         .background(FlyingBackdrop())
+        .background(ClassicDropBackground(controller: controller))
         .clipShape(shape)
         .overlay(alignment: .bottom) {
             if visual.flyingQueue == .below || visual.flyingEqualiser == .docked { FlyingEdge(horizontal: true) }
@@ -1565,6 +1614,12 @@ struct FlyingPlayerView: View {
                         .environmentObject(player.playhead)
                 }.focusEffectDisabled() }
                 .onChange(of: player.current?.id) { _, _ in if lyricsMenu { lyricsMenu = false } }
+                FlyingTitleButton(icon: "paintpalette", help: controller.skinControlsDisabled ? L("A job is running") : L("Skin"),
+                                  tint: visual.classicPickerOpen ? .brand : .secondary) {
+                    if let picker = controller.skinPicker { picker.close() }
+                    else { controller.showSkinPicker() }
+                }
+                .disabled(controller.skinControlsDisabled)
                 // The same menu as the button of the bar: the only way to it once the player floats.
                 FlyingTitleButton(icon: "sparkles.tv", help: L("Visualization"), tint: sceneMenu ? .brand : .secondary) { sceneMenu = true }
                     // During a job nothing opens over its card, as from the bar and from the keys.
