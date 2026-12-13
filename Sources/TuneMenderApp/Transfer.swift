@@ -70,14 +70,18 @@ enum SentFolders {
 
     /// The folder given to an album, once it is on the drive. `top`: the top of the drive as just read: the
     /// marks of folders known to be gone, or replaced, are forgotten; nothing else is (an entry that could not
-    /// be read proves nothing).
-    static func record(_ mark: String, for album: String, on destination: TransferDestination, top: DriveFolders) {
-        guard let place = place(destination) else { return }
+    /// be read proves nothing). Returns the marks forgotten, for what the open drive still shows there.
+    @discardableResult
+    static func record(_ mark: String, for album: String, on destination: TransferDestination, top: DriveFolders) -> [String] {
+        guard let place = place(destination) else { return [] }
         var all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String: String]] ?? [:]
-        var here = (all[place] ?? [:]).filter { !top.lost($0.value) }
+        let before = all[place] ?? [:]
+        var here = before.filter { !top.lost($0.value) }
+        let dropped = before.filter { top.lost($0.value) }.map(\.value)
         here[album] = mark
         all[place] = here
         UserDefaults.standard.set(all, forKey: key)
+        return dropped
     }
 }
 
@@ -909,7 +913,12 @@ extension AppModel {
                 // the drive the albums went to, still that one: only when it is still the folder the copy began in.
                 if route.destinationStillThere, !report.folderChanged, let key = setup.keys[album.id], let folder = own.sorted().first,
                    let mark = top.mark(folder), mark == began {
-                    SentFolders.record(mark, for: key, on: place, top: top)
+                    let dropped = SentFolders.record(mark, for: key, on: place, top: top)
+                    // The folders of other albums found gone or replaced: what the open drive still shows there
+                    // is read again, or leaves the list, before their marks are no more (their turn may come).
+                    if isOpen {
+                        for lost in dropped { await self.readShownAgain(root.appendingPathComponent(SentFolders.name(lost), isDirectory: true), root: root, route: route) }
+                    }
                 }
                 // The collection knows the album under the name it was sent with, once a file bears it.
                 if let sentAs, report.changedCount > 0 {

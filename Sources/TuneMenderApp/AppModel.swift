@@ -1155,10 +1155,26 @@ final class AppModel: ObservableObject {
     /// even at the same place.
     private(set) var opening = 0
 
+    /// Counted up each time albums leave the list on their own (`forget(branches:)`), with the count each left
+    /// at: an answer asked for an album before it left is never given to one read later at the same place.
+    private var leavings = 0
+    private var leftAt: [URL: Int] = [:]
+
+    /// When an answer about an album (a cover, tags found online) was asked.
+    struct AnswerTicket { let opening: Int; let leavings: Int }
+    var answerTicket: AnswerTicket { AnswerTicket(opening: opening, leavings: leavings) }
+
+    /// True when an answer asked with `ticket` is still for the album shown at `folder`: same opening, and
+    /// that album has not left the list since.
+    func still(_ ticket: AnswerTicket, for folder: URL) -> Bool {
+        ticket.opening == opening && (leftAt[folder.standardizedFileURL].map { $0 <= ticket.leavings } ?? true)
+    }
+
     /// Lets go of all that belongs to the albums shown: what was typed, chosen or found for them, and the
     /// windows open on them. Another drive at the same place starts with nothing of it.
     private func forgetSourceAlbums() {
         opening += 1
+        leftAt = [:]
         albums = []; thumbnails = [:]; chosenCovers = [:]; chosenTitles = [:]; tagProposals = [:]
         searchAlbum = nil; tagSearchAlbum = nil; selection = nil; draggingAlbums = []
     }
@@ -1553,7 +1569,9 @@ final class AppModel: ObservableObject {
         guard !gone.isEmpty else { return }
         // With all that was chosen, proposed or asked for them: an album read later at the same place starts
         // with nothing of theirs.
+        leavings += 1
         for album in gone {
+            leftAt[album.folder.standardizedFileURL] = leavings
             thumbnails[album.folder] = nil; chosenCovers[album.folder] = nil; chosenTitles[album.folder] = nil; tagProposals[album.folder] = nil
         }
         if let selection, gone.contains(where: { $0.id == selection }) { self.selection = nil }
@@ -1623,16 +1641,17 @@ final class AppModel: ObservableObject {
         panel.allowedContentTypes = [.jpeg, .png, .image]
         panel.prompt = L("Choose")
         // Chosen for the albums of this opening: another drive opened meanwhile does not get it.
-        let opening = self.opening
+        let asked = answerTicket
         if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) {
-            setChosenCover(data, for: album, opening: opening)
+            setChosenCover(data, for: album, asked: asked)
         }
     }
 
-    /// `opening`: the opening the picture was looked for or dropped in, when it comes later (a search, a
-    /// picture taken from a web page); one meant for the albums of another opening is let go.
-    func setChosenCover(_ data: Data, for album: Album, opening: Int? = nil) {
-        guard opening.map({ $0 == self.opening }) ?? true else { return }
+    /// `asked`: when the picture was looked for or dropped, when it comes later (a search, a picture taken
+    /// from a web page); one meant for the albums of another opening, or for an album that left the list
+    /// since, is let go.
+    func setChosenCover(_ data: Data, for album: Album, asked: AnswerTicket? = nil) {
+        guard asked.map({ still($0, for: album.folder) }) ?? true else { return }
         guard Thumbnails.make(data, maxSide: 64) != nil else { message = L("This image cannot be read."); return }
         chosenCovers[album.folder] = data
     }
@@ -1715,7 +1734,7 @@ final class AppModel: ObservableObject {
         let root = source
         run(L("Fixing…"), touching: Player.inside(plans.map(\.album.folder)), work: { [self] progress, flag in
             let result = Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
-                                     driveThere: { flag.driveHere })
+                                     driveThere: { flag.driveHere }, root: root)
             return (result, AppModel.read(plans.map(\.album.folder), within: root))
         }, completion: { [weak self] result, read in
             guard let self else { return }
@@ -1879,7 +1898,7 @@ final class AppModel: ObservableObject {
             let root = self.source
             self.run(L("Freeing up space…"), touching: Player.inside(items.map(\.albumFolder)), work: { progress, flag in
                 let result = Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled },
-                                            driveThere: { flag.driveHere })
+                                            driveThere: { flag.driveHere }, root: root)
                 let folders = Array(Set(items.map(\.albumFolder)))
                 return (result, AppModel.read(folders, within: root))
             }, completion: { result, read in

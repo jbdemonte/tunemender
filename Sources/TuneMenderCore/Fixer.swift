@@ -124,11 +124,14 @@ public enum Fixer {
     }
 
     /// Applies plans one file at a time. Cancellation is honoured between files only.
+    /// `root`: the drive's folder the albums were read from. An album's folder must be reached from it without
+    /// a link (none put in its place since), checked before each file and again before it is written.
     public static func apply(_ plans: [CoverPlan], backupRoot: URL = BackupSession.defaultRoot,
                              converter: Converter? = Converter.locate(),
                              progress: ((Int, Int) -> Void)? = nil,
                              shouldContinue: () -> Bool = { true },
-                             driveThere: () -> Bool = { true }) -> FixReport {
+                             driveThere: () -> Bool = { true },
+                             root: URL? = nil) -> FixReport {
         var report = FixReport()
         let total = plans.reduce(0) { $0 + $1.fileCount }
         guard total > 0 else { return report }
@@ -153,23 +156,29 @@ public enum Fixer {
             guard FileManager.default.fileExists(atPath: file.path) else { throw WriteError(L("%@ not found", "\(file.lastPathComponent)")) }
             return file
         }
-        let goOn = { shouldContinue() && driveThere() }
+        /// The album's folder reached from the drive's folder without a link.
+        func plain(_ folder: URL) -> Bool { root.map { Importer.plainPath(from: $0, to: folder) } ?? true }
+        func reachable(_ folder: URL) throws { guard plain(folder) else { throw WriteError(L("Cannot write")) } }
         /// After a file failed or was stopped: a drive gone or swapped is said as such (and ends the job),
         /// never as a failure of that file. True when the job ends here.
         func ends(_ error: Error, _ url: URL, in folder: URL) -> Bool {
             if !driveThere() || !FileManager.default.fileExists(atPath: folder.path) { report.volumeLost = true; return true }
-            // A conversion killed by the stop asked for fails like any other: it is the stop.
-            if error is JobStopped || !shouldContinue() { report.cancelled = true; return true }
-            report.failures.append((url, error.localizedDescription))
+            // A conversion killed by the stop asked for fails like any other: it is the stop. A folder become
+            // a link stops nothing: that file fails.
+            if !shouldContinue() || (error is JobStopped && plain(folder)) { report.cancelled = true; return true }
+            report.failures.append((url, plain(folder) ? error.localizedDescription : L("Cannot write")))
             return false
         }
 
         for plan in plans {
+            // Asked right before each write: never through a link put in place of the album's folder.
+            let goOn = { shouldContinue() && driveThere() && plain(plan.album.folder) }
             for track in plan.tracksToWrite {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
+                    try reachable(plan.album.folder)
                     try writeCover(plan.target!, to: track, album: plan.album, backup: backup, goOn: goOn)
                     report.written.append(track.url)
                     reported.insert(key(track.url))
@@ -185,6 +194,7 @@ public enum Fixer {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 if let converter {
                     do {
+                        try reachable(plan.album.folder)
                         if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: goOn) {
                             report.skipped.append((track.url, reason))
                         } else {
@@ -208,6 +218,7 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
+                    try reachable(plan.album.folder)
                     let url = try name(track, at: try current(track.url), album: plan.albumName, backup: backup, goOn: goOn)
                     if reported.insert(key(track.url)).inserted { report.written.append(url) }
                 } catch {
@@ -243,6 +254,7 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
+                    try reachable(plan.album.folder)
                     let from = try current(fix.track.url)
                     let url = try rename(fix, at: from, backup: backup, goOn: goOn)
                     moved[position] = (from, url)
@@ -260,6 +272,7 @@ public enum Fixer {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 if !unnamed, let place = moved[position] {
                     do {
+                        try reachable(plan.album.folder)
                         if try clearDisc(at: place.to, renamed: place.to != place.from, backup: backup, goOn: goOn) { note(place.to, for: place.to) }
                     } catch {
                         if ends(error, place.to, in: plan.album.folder) { return report }

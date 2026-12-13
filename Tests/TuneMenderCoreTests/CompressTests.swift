@@ -48,6 +48,30 @@ final class CompressTests: XCTestCase {
         return url
     }
 
+    /// The album's folder replaced by a link once the files were chosen: nothing is converted, replaced or
+    /// taken away where it leads.
+    func testNothingIsMadeLighterThroughALinkedFolder() throws {
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        let drive = scratch.folder("drive")
+        let folder = drive.appendingPathComponent("Essai", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        _ = try noise("01.flac", in: folder, codec: ["-c:a", "flac"])
+        let album = Scanner.scanAlbum(folder)!
+        let items = Compressor.candidates(in: [album], options: Compressor.Options(quality: .k192))
+        XCTAssertEqual(items.count, 1)
+        let elsewhere = scratch.folder("outside")
+        try FileManager.default.copyItem(at: folder.appendingPathComponent("01.flac"), to: elsewhere.appendingPathComponent("01.flac"))
+        let before = try Data(contentsOf: elsewhere.appendingPathComponent("01.flac"))
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+        let result = Compressor.run(items, converter: converter, quality: .k192, root: drive)
+        XCTAssertTrue(result.report.converted.isEmpty)
+        XCTAssertFalse(result.report.cancelled)
+        XCTAssertEqual(result.report.failures.count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: elsewhere.path), ["01.flac"])
+        XCTAssertEqual(try Data(contentsOf: elsewhere.appendingPathComponent("01.flac")), before)
+    }
+
     func testConvertsFlacAndShrinksHeavyMP3() throws {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
         let folder = scratch.folder("Essai")

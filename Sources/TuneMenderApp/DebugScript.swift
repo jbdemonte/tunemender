@@ -232,13 +232,26 @@ enum DebugScript {
             case "drive.tags":
                 // "drive.tags:<end of a folder>=<album name>": the album of the open drive whose folder ends so is
                 // given that name, asked as its button does; a later "confirm" answers that question only.
+                // Exactly one album whose folder ends so, no question already asked, and a question just asked:
+                // or nothing is confirmed after it.
                 driveSteps = true
                 let parts = value.components(separatedBy: "=")
-                if !driveFailed, stillOpened(), parts.count == 2, let album = model.albums.first(where: { $0.folder.path.hasSuffix(parts[0]) }) {
-                    model.saveTags(AlbumEdit(album: parts[1]), for: album)
-                    expected = model.confirmation?.id
-                    print("DO drive.tags \(album.folder.lastPathComponent) asked \(model.confirmation?.title ?? "-")")
-                } else { driveFailed = true; print("DO drive.tags refused") }
+                let matching = parts.count == 2 && !parts[0].isEmpty ? model.albums.filter { $0.folder.path.hasSuffix("/" + parts[0]) } : []
+                if !stillOpened() || model.confirmation != nil || matching.count != 1 { driveFailed = true }
+                let before = model.confirmation?.id
+                if !driveFailed { model.saveTags(AlbumEdit(album: parts[1]), for: matching[0]) }
+                if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil; driveFailed = true }
+                print("DO drive.tags \(matching.count) matching, asked \(model.confirmation?.title ?? "-")")
+            case "drive.fix":
+                // "drive.fix:<end of a folder>": the album of the open drive whose folder ends so is fixed, asked
+                // as its button does, with the same guards as drive.tags.
+                driveSteps = true
+                let matching = value.isEmpty ? [] : model.albums.filter { $0.folder.path.hasSuffix("/" + value) }
+                if !stillOpened() || model.confirmation != nil || matching.count != 1 { driveFailed = true }
+                let before = model.confirmation?.id
+                if !driveFailed { model.fix(matching[0]) }
+                if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil; driveFailed = true }
+                print("DO drive.fix \(matching.count) matching, asked \(model.confirmation?.title ?? "-") \(model.message ?? "")")
             case "drive.albums":
                 driveSteps = true
                 print("DO drive albums " + model.albums.map { "\($0.folder.lastPathComponent)(\($0.tracks.count))" }.sorted().joined(separator: ", "))

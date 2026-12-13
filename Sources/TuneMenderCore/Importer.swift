@@ -163,9 +163,12 @@ public enum Importer {
     public static func readyTops(_ plan: ImportPlan, driveThere: () -> Bool, shouldContinue: () -> Bool = { true }) -> TopsReady {
         var anchors: [String: String] = [:], made: [(url: URL, pin: String)] = []
         func rootStill() -> Bool { plan.rootPin != nil && DriveFolders.pin(plan.root) == plan.rootPin }
+        /// A drive gone is said first, then a stop, as the import itself does; what was made is taken away
+        /// only on that drive, while it is that destination.
         func giveUp(_ why: TopsReady) -> TopsReady {
-            if driveThere(), rootStill() { takeAwayEmpty(made) }
-            return why
+            guard driveThere() else { return .gone }
+            if rootStill() { takeAwayEmpty(made) }
+            return shouldContinue() ? why : .stopped
         }
         for path in plan.topFolders.sorted() {
             guard driveThere() else { return giveUp(.gone) }

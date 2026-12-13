@@ -574,6 +574,26 @@ final class AlbumTests: XCTestCase {
         XCTAssertNil(TagFile(url: first, readOnly: false))
     }
 
+    /// An album's folder replaced by a link once the fix was planned: nothing is written where it leads.
+    func testAFixNeverWritesThroughALinkedFolder() throws {
+        // An album whose cover is not yet the canonical one: the fix writes every track.
+        let folder = makeAlbum("Linked", cover: TestImage.jpeg(1000, 1000))
+        let album = scan(folder)
+        let plan = try Fixer.plan(for: album)
+        XCTAssertFalse(plan.tracksToWrite.isEmpty)
+        let elsewhere = scratch.folder("outside")
+        for track in album.tracks { try FileManager.default.copyItem(at: track.url, to: elsewhere.appendingPathComponent(track.url.lastPathComponent)) }
+        let before = try FileManager.default.contentsOfDirectory(atPath: elsewhere.path).sorted().map { try Data(contentsOf: elsewhere.appendingPathComponent($0)) }
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createSymbolicLink(at: folder, withDestinationURL: elsewhere)
+        let report = Fixer.apply([plan], backupRoot: backups, converter: nil, root: folder.deletingLastPathComponent())
+        XCTAssertTrue(report.written.isEmpty)
+        XCTAssertFalse(report.cancelled)
+        XCTAssertEqual(report.failures.count, plan.tracksToWrite.count)
+        let after = try FileManager.default.contentsOfDirectory(atPath: elsewhere.path).sorted().map { try Data(contentsOf: elsewhere.appendingPathComponent($0)) }
+        XCTAssertEqual(after, before)
+    }
+
     func testAlbumEditAppliesToEveryTrackAndTrims() {
         let folder = makeAlbum()
         let album = scan(folder)

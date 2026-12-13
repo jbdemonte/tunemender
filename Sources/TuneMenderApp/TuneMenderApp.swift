@@ -1299,16 +1299,16 @@ struct ContentView: View {
         }
         if Drops.isWebImage(providers) {
             // The album open when the picture was dropped, in the opening it was dropped in.
-            let album = model.selectedAlbum, opening = model.opening
+            let album = model.selectedAlbum, asked = model.answerTicket
             Drops.imageData(from: providers) { data in
                 guard let data else { model.message = L("Cannot get this picture."); return }
-                if let album { model.setChosenCover(data, for: album, opening: opening) }
+                if let album { model.setChosenCover(data, for: album, asked: asked) }
                 else { model.message = L("Open an album to give it this picture.") }
             }
             return true
         }
         // The album open, in the opening, when the files were dropped: what they are read for is theirs.
-        let dropped = (album: model.selectedAlbum, opening: model.opening, source: model.source)
+        let dropped = (album: model.selectedAlbum, opening: model.opening, source: model.source, asked: model.answerTicket)
         Drops.urls(from: providers) { urls in
             guard !urls.isEmpty else { return }
             if takeSkins(urls) { return }
@@ -1328,7 +1328,7 @@ struct ContentView: View {
             }
             if urls.allSatisfy(Drops.isImage) {
                 if let album = dropped.album, let data = try? Data(contentsOf: urls[0]) {
-                    model.setChosenCover(data, for: album, opening: dropped.opening)
+                    model.setChosenCover(data, for: album, asked: dropped.asked)
                 } else {
                     model.message = L("Open an album to give it this picture.")
                 }
@@ -1498,7 +1498,7 @@ struct SheetsModifier: ViewModifier {
                     case .report(let report): ReportView(report: report)
                     case .search(let album):
                         CoverSearchView(title: album.displayName, artistName: album.displayArtist,
-                                        pick: { [opening = model.opening] in model.setChosenCover($0, for: album, opening: opening) },
+                                        pick: { [asked = model.answerTicket] in model.setChosenCover($0, for: album, asked: asked) },
                                         // Late, it closes only its own search: never one opened since.
                                         close: { [opening = model.opening] in
                                             if model.opening == opening, model.searchAlbum?.folder == album.folder { model.searchAlbum = nil }
@@ -2530,10 +2530,10 @@ struct AlbumDetailView: View {
                         model.draggingAlbums = []
                         return false
                     }
-                    let opening = model.opening
+                    let asked = model.answerTicket
                     Drops.imageData(from: providers) { data in
                         if let data {
-                            model.setChosenCover(data, for: album, opening: opening)
+                            model.setChosenCover(data, for: album, asked: asked)
                         } else {
                             model.message = L("Cannot get this picture. Drop an image file or a picture from a web page.")
                         }

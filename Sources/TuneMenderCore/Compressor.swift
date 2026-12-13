@@ -142,19 +142,25 @@ public enum Compressor {
         return nil
     }
 
+    /// `root`: the drive's folder the albums were read from. An album's folder must be reached from it without
+    /// a link (none put in its place since), checked before each file and again before each write.
     public static func run(_ items: [Item], converter: Converter, quality: Quality,
                            progress: ((Int, Int) -> Void)? = nil,
                            shouldContinue: () -> Bool = { true },
-                           driveThere: () -> Bool = { true }) -> Result {
+                           driveThere: () -> Bool = { true },
+                           root: URL? = nil) -> Result {
         var result = Result()
+        let plain = { (folder: URL) in root.map { Importer.plainPath(from: $0, to: folder) } ?? true }
         for (index, item) in items.enumerated() {
             // The drive first (gone, or another one in its place): said as such, not as a stop.
             guard driveThere(), FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
             guard shouldContinue() else { result.report.cancelled = true; break }
             let url = item.track.url
             do {
+                guard plain(item.albumFolder) else { throw Fixer.WriteError(L("Cannot write")) }
                 // `driveThere` is read afresh right before each write: never a look of a moment ago.
-                if let reason = try convert(item, converter: converter, quality: quality, goOn: { shouldContinue() && driveThere() }) {
+                if let reason = try convert(item, converter: converter, quality: quality,
+                                            goOn: { shouldContinue() && driveThere() && plain(item.albumFolder) }) {
                     result.report.skipped.append((url, reason))
                 } else {
                     let output = url.deletingPathExtension().appendingPathExtension("mp3")
@@ -167,9 +173,10 @@ public enum Compressor {
                 // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never as
                 // a failure of that file.
                 if !driveThere() || !FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.volumeLost = true; break }
-                // A conversion killed by the stop asked for fails like any other: it is the stop.
-                if error is JobStopped || !shouldContinue() { result.report.cancelled = true; break }
-                result.report.failures.append((url, error.localizedDescription))
+                // A conversion killed by the stop asked for fails like any other: it is the stop. A folder
+                // become a link stops nothing: that file fails.
+                if !shouldContinue() || (error is JobStopped && plain(item.albumFolder)) { result.report.cancelled = true; break }
+                result.report.failures.append((url, plain(item.albumFolder) ? error.localizedDescription : L("Cannot write")))
             }
             progress?(index + 1, items.count)
         }

@@ -733,7 +733,8 @@ final class LibraryIndexTests: XCTestCase {
             asked += 1
             return !FileManager.default.fileExists(atPath: fresh.path)
         }) else { return XCTFail("not stopped") }
-        XCTAssertEqual(asked, 2)
+        // Before each folder, then once more when it gives up (a stop is said after a drive gone).
+        XCTAssertEqual(asked, 3)
         XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
         // The drive went: said as such.
         guard case .gone = Importer.readyTops(plan, driveThere: { false }) else { return XCTFail("not gone") }
@@ -747,6 +748,19 @@ final class LibraryIndexTests: XCTestCase {
         unknown.rootPin = nil
         guard case .changed = Importer.readyTops(unknown, driveThere: { true }) else { return XCTFail("root unknown") }
         XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
+    }
+
+    /// The drive gone while a folder is made: said as gone, never as a folder changed.
+    func testAnImportPreparedWhileTheDriveGoesIsSaidGone() throws {
+        let card = scratch.folder("card/Music")
+        var plan = ImportPlan(root: card)
+        plan.items = [ImportPlan.Item(source: card.appendingPathComponent("x.mp3"), destinationFolder: card.appendingPathComponent("New"),
+                                      destinationName: "01.mp3", needsConversion: false, originFolder: card)]
+        plan.rootPin = DriveFolders.pin(card)
+        // There when asked first, gone right after (the folder could not be made, as on a drive pulled out).
+        try FileManager.default.createDirectory(at: card.appendingPathComponent("New"), withIntermediateDirectories: false)
+        var asked = 0
+        guard case .gone = Importer.readyTops(plan, driveThere: { asked += 1; return asked == 1 }) else { return XCTFail("not said gone") }
     }
 
     /// The destination replaced by a link once planned: no folder is made where it leads.
