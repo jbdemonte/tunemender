@@ -377,7 +377,6 @@
   "Error: %@": "Erro: %@",
   "Excellent": "Excelente",
   "External disk": "Disco externo",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME e TagLib são software livre fornecido com o TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC e M4A mantidos, capas de 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Poucos autorrádios leem este formato: prefira FAT32 ou exFAT.",
   "File names": "Nomes dos ficheiros",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Não é possível abrir a saída dos auscultadores: volte a ligá-los ou escolha outra.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "Não é possível abrir a saída da sala: o som sai pela do sistema.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "O split cue está em espera desde que os auscultadores saíram: desative-o e volte a ativá-lo para ouvir a pré-escuta no lado direito desta saída.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "A unidade foi retirada durante a eliminação: o que ainda não tinha sido eliminado mantém-se."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "A unidade foi retirada durante a eliminação: o que ainda não tinha sido eliminado mantém-se.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt e TagLib são software livre fornecido com o TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skins Classic: o TuneMender lê as skins criadas para o Winamp. Winamp é uma marca do respetivo titular; o TuneMender é um projeto independente, sem afiliação nem aprovação por parte dele."
  }
 }

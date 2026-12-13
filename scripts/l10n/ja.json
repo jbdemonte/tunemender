@@ -346,7 +346,6 @@
   "Error: %@": "エラー: %@",
   "Excellent": "最高",
   "External disk": "外付けディスク",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg、LAME、TagLib は TuneMender に同梱されているフリーソフトウェアです。",
   "FLAC and M4A kept, covers of 800 px.": "FLACとM4Aはそのまま、アートワークは800 px。",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "このフォーマットを読み取れるカーオーディオは少数です。FAT32またはexFATをおすすめします。",
   "File names": "ファイル名",
@@ -1856,6 +1855,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "ヘッドホンの出力を開けません。接続し直すか、別の出力を選んでください。",
   "The output of the room cannot be opened: the sound plays on that of the system.": "ルームの出力を開けません。サウンドはシステムの出力で再生されます。",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "ヘッドホンが外れてから split cue は待機中です。この出力の右側でプレリスニングを聴くには、一度オフにしてからオンに戻してください。",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "削除中にドライブが取り外されました。まだ削除されていなかったものは残ります。"
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "削除中にドライブが取り外されました。まだ削除されていなかったものは残ります。",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg、LAME、Game Music Emu、libopenmpt、TagLib は TuneMender に同梱されているフリーソフトウェアです。",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classicスキン: TuneMender は Winamp 用に作られたスキンを読み込みます。Winamp はその所有者の商標です。TuneMender は独立したプロジェクトであり、所有者との提携や承認はありません。"
  }
 }

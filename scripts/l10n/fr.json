@@ -377,7 +377,6 @@
   "Error: %@": "Erreur : %@",
   "Excellent": "Excellente",
   "External disk": "Disque externe",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME et TagLib sont des logiciels libres fournis avec TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC et M4A gardés, pochettes de 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Peu d'autoradios lisent ce format : préférez FAT32 ou exFAT.",
   "File names": "Noms des fichiers",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "La sortie du casque ne s'ouvre pas : rebranchez-le ou choisissez-en une autre.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "La sortie de la salle ne s'ouvre pas : le son passe par celle du système.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Le split cue est en attente depuis le départ du casque : désactivez-le puis réactivez-le pour entendre la pré-écoute sur le côté droit de cette sortie.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "Le support a été retiré pendant la suppression : ce qui n'était pas encore supprimé reste."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Le support a été retiré pendant la suppression : ce qui n'était pas encore supprimé reste.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt et TagLib sont des logiciels libres fournis avec TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Habillages Classic : TuneMender lit les habillages conçus pour Winamp. Winamp est une marque de son propriétaire ; TuneMender est un projet indépendant, sans lien avec lui et sans son approbation."
  }
 }

@@ -377,7 +377,6 @@
   "Error: %@": "Feil: %@",
   "Excellent": "Utmerket",
   "External disk": "Ekstern disk",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME og TagLib er fri programvare som følger med TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC og M4A beholdes, omslag på 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Få bilstereoer kan lese dette formatet: foretrekk FAT32 eller exFAT.",
   "File names": "Filnavn",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Utgangen til hodetelefonene kan ikke åpnes: koble dem til på nytt, eller velg en annen.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "Salens utgang kan ikke åpnes: lyden spilles i systemets utgang.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue venter siden hodetelefonene forsvant: slå det av og på igjen for å høre forhåndslyttingen på høyre side av denne utgangen.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "Enheten ble tatt ut under slettingen: det som ennå ikke var slettet, blir værende."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Enheten ble tatt ut under slettingen: det som ennå ikke var slettet, blir værende.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt og TagLib er fri programvare som følger med TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leser skins laget for Winamp. Winamp er et varemerke som tilhører eieren; TuneMender er et uavhengig prosjekt, verken tilknyttet eller godkjent av eieren."
  }
 }

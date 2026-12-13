@@ -570,7 +570,7 @@ struct GeneralSettings: View {
                 }
                 if let licenses = Self.licenses {
                     HStack {
-                        Text(L("FFmpeg, LAME and TagLib are free software supplied with TuneMender."))
+                        Text(L("FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender."))
                         Spacer()
                         Button(L("Licenses…")) { NSWorkspace.shared.open(licenses) }
                     }

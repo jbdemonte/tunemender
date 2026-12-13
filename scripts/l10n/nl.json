@@ -377,7 +377,6 @@
   "Error: %@": "Fout: %@",
   "Excellent": "Uitstekend",
   "External disk": "Externe schijf",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME en TagLib zijn vrije software die met TuneMender wordt meegeleverd.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC en M4A blijven behouden, hoezen van 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Weinig autoradio’s lezen deze indeling: kies liever FAT32 of exFAT.",
   "File names": "Bestandsnamen",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "De uitgang van de koptelefoon kan niet worden geopend: sluit hem opnieuw aan of kies een andere.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "De uitgang van de zaal kan niet worden geopend: het geluid gaat via die van het systeem.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue wacht sinds de koptelefoon weg is: zet hem uit en weer aan om de voorbeluistering rechts op deze uitgang te horen.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "De schijf is tijdens het verwijderen weggehaald: wat nog niet verwijderd was, blijft staan."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "De schijf is tijdens het verwijderen weggehaald: wat nog niet verwijderd was, blijft staan.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt en TagLib zijn vrije software die met TuneMender wordt meegeleverd.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leest de skins die voor Winamp zijn gemaakt. Winamp is een handelsmerk van de eigenaar; TuneMender is een onafhankelijk project, niet verbonden met of goedgekeurd door de eigenaar."
  }
 }

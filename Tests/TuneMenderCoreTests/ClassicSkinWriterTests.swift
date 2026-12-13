@@ -80,8 +80,15 @@ final class ClassicSkinWriterTests: XCTestCase {
         let paths = files.map(\.path)
         var expectedPaths = ClassicSheet.allCases.map { "templates/\($0.fileName)" }
         expectedPaths.append("COORDINATES.md")
+        expectedPaths.append("webamp-LICENSE.txt")
         expectedPaths.append("TuneMender Classic.wsz")
         XCTAssertEqual(paths, expectedPaths)
+
+        // The coordinates go with the notice of the project they come from.
+        let notice = try XCTUnwrap(files.first { $0.path == "webamp-LICENSE.txt" })
+        let noticeText = try XCTUnwrap(String(data: notice.data, encoding: .utf8))
+        XCTAssertTrue(noticeText.contains("Copyright (c) [2015] [Jordan Eldredge]"))
+        XCTAssertTrue(noticeText.contains("The above copyright notice and this permission notice shall be included"))
 
         // Every template decodes at the standard size of its sheet.
         for sheet in ClassicSheet.allCases {

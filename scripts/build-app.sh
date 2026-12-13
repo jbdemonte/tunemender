@@ -195,6 +195,9 @@ TagLib $(basename "$taglib") — https://taglib.org — GNU Lesser General Publi
 or Mozilla Public License, version 1.1 (see TagLib-COPYING.LGPL.txt and TagLib-COPYING.MPL.txt).
 Source: https://github.com/taglib/taglib
 TEXT
+    # TuneMender's own licence and the notice its licence asks to go with every copy.
+    cp LICENSE "$app/Contents/Resources/licenses/TuneMender-LICENSE.txt"
+    cp NOTICE "$app/Contents/Resources/licenses/TuneMender-NOTICE.txt"
     cat > "$app/Contents/Resources/licenses/webamp.txt" <<'TEXT'
 TuneMender reads Classic skins with code of its own. The rectangles of the pictures of a skin,
 the places of the controls in its windows and the table of its letters come from the webamp

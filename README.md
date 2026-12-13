@@ -141,18 +141,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the nex
 
 Tags are read and written with [TagLib](https://taglib.org); conversions and many formats use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org). The coordinates TuneMender uses to read Classic skins come from [webamp](https://github.com/captbaritone/webamp) (MIT license).
 
+TuneMender reads the Classic skins (`.wsz`) originally made for Winamp 2 and for the Classic mode of Winamp 5. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed or sponsored by the owner of Winamp. No original Winamp skin, logo or other asset is bundled with TuneMender.
+
 ## License
 
 TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use it, change it and share it, as long as the license and the notice of its author ([NOTICE](NOTICE)) go with every copy. Commercial use is not allowed without a written agreement from the author.
 
 Required Notice: Copyright (c) 2026 Jean-Baptiste DEMONTE (https://github.com/jbdemonte/tunemender)
 
-A release also ships three pieces of free software, unmodified, each under its own license; their texts, versions and source addresses are in the application (`Contents/Resources/licenses`, or Settings › General › Licenses):
+A release also ships free software, unmodified, each under its own license; their texts, versions and source addresses are in the application (`Contents/Resources/licenses`, or Settings › General › Licenses):
 
 - [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
-- [LAME](https://lame.sourceforge.io), inside that program: LGPL;
+- inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause);
 - [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
 
-The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too.
+The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too, with TuneMender's own license and notice.
 
 The ffmpeg of a release can be replaced by another one: give its path in Settings › General.

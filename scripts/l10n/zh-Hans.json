@@ -346,7 +346,6 @@
   "Error: %@": "错误：%@",
   "Excellent": "极佳",
   "External disk": "外置磁盘",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg、LAME 和 TagLib 是随 TuneMender 提供的自由软件。",
   "FLAC and M4A kept, covers of 800 px.": "保留 FLAC 和 M4A，封面 800 px。",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "很少有车载音响能读取此格式：建议使用 FAT32 或 exFAT。",
   "File names": "文件名",
@@ -1856,6 +1855,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "无法打开耳机输出：请重新连接，或选择其他输出。",
   "The output of the room cannot be opened: the sound plays on that of the system.": "无法打开现场的输出：声音改由系统输出播放。",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "耳机断开后，分离监听处于等待状态：关闭后再打开，即可在此输出的右声道听到预听。",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "删除过程中驱动器被拔出：尚未删除的内容保持不变。"
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "删除过程中驱动器被拔出：尚未删除的内容保持不变。",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg、LAME、Game Music Emu、libopenmpt 和 TagLib 是随 TuneMender 提供的自由软件。",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic 皮肤：TuneMender 可读取为 Winamp 制作的皮肤。Winamp 是其所有者的商标；TuneMender 是独立项目，与其所有者无关，也未获其认可。"
  }
 }

@@ -387,6 +387,10 @@ enum AboutCredits {
         text.append(line(L("Conductor"), .systemFont(ofSize: 12, weight: .medium), NSColor(Color.brand)))
         text.append(line(L("AI agents played every note: none without a score, few on the first take."),
                          .systemFont(ofSize: 11), .secondaryLabelColor))
+        // Classic skins name the player they were made for: said, with the trademark of its owner.
+        text.append(line(" ", .systemFont(ofSize: 4), .clear))
+        text.append(line(L("Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it."),
+                         .systemFont(ofSize: 10), .tertiaryLabelColor))
         return text
     }
 }

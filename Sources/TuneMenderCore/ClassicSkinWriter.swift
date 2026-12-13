@@ -301,9 +301,41 @@ public enum ClassicAuthorKit {
             files.append((path: "templates/\(sheet.fileName)", data: ClassicSkinWriter.bmp(template(sheet))))
         }
         files.append((path: "COORDINATES.md", data: Data(coordinates().utf8)))
+        files.append((path: "webamp-LICENSE.txt", data: Data(webampLicense.utf8)))
         files.append((path: "TuneMender Classic.wsz", data: ClassicSkinWriter.builtInArchive()))
         return files
     }
+
+    /// The notice of the webamp project, whose coordinates COORDINATES.md reproduces: its MIT
+    /// licence asks for it in every copy.
+    public static let webampLicense = """
+        The coordinates in COORDINATES.md (the rectangles of the pictures of a skin, the places of
+        the controls in its windows and the table of its letters) come from the webamp project
+        (https://github.com/captbaritone/webamp, revision 435cc18a0774369168027c556e0e6c79523e318b).
+
+        The MIT License (MIT)
+
+        Copyright (c) [2015] [Jordan Eldredge]
+
+        Permission is hereby granted, free of charge, to any person obtaining a copy
+        of this software and associated documentation files (the "Software"), to deal
+        in the Software without restriction, including without limitation the rights
+        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+        copies of the Software, and to permit persons to whom the Software is
+        furnished to do so, subject to the following conditions:
+
+        The above copyright notice and this permission notice shall be included in all
+        copies or substantial portions of the Software.
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+        SOFTWARE.
+
+        """
 
     // MARK: Colour helpers
 

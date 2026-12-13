@@ -905,6 +905,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "The output of the headphones cannot be opened: plug them in again, or choose another one.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "The output of the room cannot be opened: the sound plays on that of the system.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "The drive was taken out during the deletion: what was not deleted yet stays."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "The drive was taken out during the deletion: what was not deleted yet stays.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it."
  }
 }

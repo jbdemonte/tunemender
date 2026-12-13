@@ -377,7 +377,6 @@
   "Error: %@": "Error: %@",
   "Excellent": "Excelente",
   "External disk": "Disco externo",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME y TagLib son software libre incluido con TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC y M4A conservados, carátulas de 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Pocos autorradios leen este formato: es preferible FAT32 o exFAT.",
   "File names": "Nombres de archivo",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "No se puede abrir la salida de los auriculares: vuelve a conectarlos o elige otra.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "No se puede abrir la salida de la sala: el sonido sale por la del sistema.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "El split cue está en espera desde que se desconectaron los auriculares: desactívalo y vuelve a activarlo para oír la preescucha en el lado derecho de esta salida.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "La unidad se retiró durante la eliminación: lo que aún no se había eliminado se conserva."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "La unidad se retiró durante la eliminación: lo que aún no se había eliminado se conserva.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt y TagLib son software libre incluido con TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skins Classic: TuneMender lee los skins creados para Winamp. Winamp es una marca de su titular; TuneMender es un proyecto independiente, sin afiliación ni respaldo por su parte."
  }
 }

@@ -377,7 +377,6 @@
   "Error: %@": "Σφάλμα: %@",
   "Excellent": "Εξαιρετική",
   "External disk": "Εξωτερικός δίσκος",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "Τα FFmpeg, LAME και TagLib είναι ελεύθερο λογισμικό που παρέχεται μαζί με το TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "Διατήρηση FLAC και M4A, εξώφυλλα 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Λίγα ράδιο αυτοκινήτου διαβάζουν αυτή τη μορφή: προτιμήστε FAT32 ή exFAT.",
   "File names": "Ονόματα αρχείων",
@@ -1887,6 +1886,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Η έξοδος των ακουστικών δεν ανοίγει: συνδέστε τα ξανά ή επιλέξτε άλλη.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "Η έξοδος της αίθουσας δεν ανοίγει: ο ήχος παίζει από την έξοδο του συστήματος.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Το split cue περιμένει από τότε που χάθηκαν τα ακουστικά: απενεργοποιήστε το και ενεργοποιήστε το ξανά για να ακούσετε την προακρόαση στη δεξιά πλευρά αυτής της εξόδου.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "Η μονάδα αφαιρέθηκε κατά τη διαγραφή: ό,τι δεν είχε ακόμη διαγραφεί παραμένει."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Η μονάδα αφαιρέθηκε κατά τη διαγραφή: ό,τι δεν είχε ακόμη διαγραφεί παραμένει.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "Τα FFmpeg, LAME, Game Music Emu, libopenmpt και TagLib είναι ελεύθερο λογισμικό που παρέχεται μαζί με το TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: το TuneMender διαβάζει τα skin που φτιάχτηκαν για το Winamp. Το Winamp είναι εμπορικό σήμα του κατόχου του· το TuneMender είναι ανεξάρτητο έργο, χωρίς σχέση ή έγκριση από αυτόν."
  }
 }

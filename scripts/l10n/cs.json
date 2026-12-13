@@ -439,7 +439,6 @@
   "Error: %@": "Chyba: %@",
   "Excellent": "Vynikající",
   "External disk": "Externí disk",
-  "FFmpeg, LAME and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME a TagLib jsou svobodný software dodávaný s aplikací TuneMender.",
   "FLAC and M4A kept, covers of 800 px.": "FLAC a M4A zachovány, obaly 800 px.",
   "Few car stereos read this format: prefer FAT32 or exFAT.": "Málo autorádií tento formát čte: dejte přednost FAT32 nebo exFAT.",
   "File names": "Názvy souborů",
@@ -1949,6 +1948,8 @@
   "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Výstup sluchátek nelze otevřít: připojte je znovu nebo zvolte jiný.",
   "The output of the room cannot be opened: the sound plays on that of the system.": "Výstup sálu nelze otevřít: zvuk hraje přes výstup systému.",
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue čeká od odpojení sluchátek: vypněte ho a znovu zapněte, abyste slyšeli předposlech na pravé straně tohoto výstupu.",
-  "The drive was taken out during the deletion: what was not deleted yet stays.": "Médium bylo během mazání vyjmuto: co ještě nebylo smazáno, zůstává."
+  "The drive was taken out during the deletion: what was not deleted yet stays.": "Médium bylo během mazání vyjmuto: co ještě nebylo smazáno, zůstává.",
+  "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt a TagLib jsou svobodný software dodávaný s aplikací TuneMender.",
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Vzhledy Classic: TuneMender čte vzhledy vytvořené pro Winamp. Winamp je ochranná známka svého vlastníka; TuneMender je nezávislý projekt, který s ním není spojen ani jím schválen."
  }
 }
