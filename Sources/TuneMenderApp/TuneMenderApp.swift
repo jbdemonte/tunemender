@@ -7,6 +7,8 @@ import TuneMenderCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var clicks: Any?
+    /// The main window closing: the settings window leaves with it.
+    private var mainClosing: Any?
     /// The lots of files the Finder hands over, kept in order: one is developed at a time.
     private var pending: [[URL]] = []
     private var expanding = false
@@ -22,6 +24,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 window.makeFirstResponder(nil)
             }
             return event
+        }
+        // Closing the main window quits the application (unless the player is alone or kept going):
+        // the settings window goes too, or it would keep the application open on its own.
+        mainClosing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            MainActor.assumeIsolated {
+                guard let window = note.object as? NSWindow, window.identifier?.rawValue.hasPrefix("main") == true,
+                      let model = AppModel.current, !model.player.visual.solo, !model.keepsRunningWithoutWindow,
+                      let settings = SettingsView.window, settings.isVisible else { return }
+                settings.close()
+            }
         }
         // AppKit has handed over the files of the launch already: they are waiting in `pending`.
         MainActor.assumeIsolated { beginLaunch() }
@@ -343,6 +355,7 @@ struct TuneMenderApp: App {
         }
         .menuBarExtraStyle(.window)
         Settings { SettingsView().environmentObject(model).environmentObject(model.player.visual) }
+            .windowResizability(.contentSize)
     }
 }
 

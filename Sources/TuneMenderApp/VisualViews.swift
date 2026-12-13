@@ -628,7 +628,7 @@ private struct SceneRow: View {
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background((scene.supplied ? Color.primary.opacity(0.12) : Color.brand.opacity(0.25)), in: Capsule())
                     }
-                    if !scene.summary.isEmpty { Text(scene.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                    if !scene.summary.isEmpty { Text(scene.summary).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                     SceneCredit(scene: scene)
                 }
                 Spacer()

@@ -65,6 +65,9 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
 /// The settings window: sections on the left, the chosen one on the right.
 struct SettingsView: View {
+    /// The window the settings are shown in, once they have been.
+    @MainActor static weak var window: NSWindow?
+
     @EnvironmentObject var model: AppModel
     @EnvironmentObject private var visual: Visual
     @AppStorage(SettingsPane.key) private var pane = SettingsPane.car
@@ -110,14 +113,88 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(width: 820, height: 620)
+        // As wide as the grouped form grows (it centres itself past that), and as tall as wished:
+        // long texts wrap whole, nothing is cut.
+        .frame(width: 960).frame(minHeight: 620, idealHeight: 620, maxHeight: .infinity)
         .tint(Color.brand)
         .buttonStyle(.pill)
         .focusEffectDisabled()
+        .background(SettingsWindowMark())
         // A Classic window or an import asked for the skins: their page, even when this window was
         // already open on another one, or came up before the stored page was read again.
         .onAppear { if visual.classicSettingsAsked > visual.classicSettingsShown { pane = .visual } }
         .onChange(of: visual.classicSettingsAsked) { _, _ in pane = .visual }
+    }
+}
+
+/// Notes the settings window, so that it can leave with the main window when the application quits.
+private struct SettingsWindowMark: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            SettingsView.window = window
+            // SwiftUI leaves the settings window at one size: it can be made taller by hand.
+            window.styleMask.insert(.resizable)
+        }
+    }
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {}
+}
+
+/// One skin of the list: a click anywhere on its mark or its name chooses it; its report beside it;
+/// the trash shows under the pointer (and "Remove" is in the row's menu, for the keyboard).
+private struct ClassicSkinRow: View {
+    let title: String
+    let chosen: Bool
+    let choose: () -> Void
+    var report: (() -> Void)?
+    var remove: (() -> Void)?
+    @State private var hovered = false
+
+    #if DEBUG
+    /// TUNEMENDER_HOVER_SKIN=<name> shows that row as under the pointer, for screen captures.
+    init(title: String, chosen: Bool, choose: @escaping () -> Void, report: (() -> Void)? = nil, remove: (() -> Void)? = nil) {
+        self.title = title; self.chosen = chosen; self.choose = choose; self.report = report; self.remove = remove
+        _hovered = State(initialValue: ProcessInfo.processInfo.environment["TUNEMENDER_HOVER_SKIN"] == title)
+    }
+    #endif
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: choose) {
+                HStack(spacing: 10) {
+                    Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(chosen ? Color.brand : Color.secondary)
+                        .accessibilityHidden(true)
+                    Text(title).fontWeight(chosen ? .semibold : .regular).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                }
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            if let report { Button(L("Report…"), action: report) }
+            if let remove {
+                RoundIconButton(icon: "trash", help: L("Remove"), side: 28, action: remove)
+                    .opacity(hovered ? 1 : 0)
+                    .allowsHitTesting(hovered)
+                    .accessibilityHidden(!hovered)
+            } else if report != nil {
+                // The reports in one column, with or without a trash beside them.
+                Color.clear.frame(width: 28, height: 28)
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(hovered ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.horizontal, -6)
+        .onHover { hovered = $0 }
+        .contextMenu {
+            Button(L("Use"), action: choose).disabled(chosen)
+            if let report { Button(L("Report…"), action: report) }
+            if let remove { Divider(); Button(L("Remove"), role: .destructive, action: remove) }
+        }
     }
 }
 
@@ -470,15 +547,17 @@ struct GeneralSettings: View {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(Self.origin(converter) + (converter.version.isEmpty ? "" : " · " + L("version %@", converter.version)))
                             Text(converter.ffmpeg.path).font(.caption).foregroundStyle(.secondary)
-                                .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                                .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                         }
                     } else {
                         Text(L("not found")).foregroundStyle(.orange)
                     }
                 }
+                // The path alone on its row, the whole width to be read; the buttons under it.
+                TextField(L("Another ffmpeg"), text: model.$ffmpegPath, prompt: Text(L("optional") + " — /opt/homebrew/bin/ffmpeg"))
+                    .onSubmit { model.detectConverter() }
                 HStack {
-                    TextField(L("Another ffmpeg"), text: model.$ffmpegPath, prompt: Text(L("optional") + " — /opt/homebrew/bin/ffmpeg"))
-                        .onSubmit { model.detectConverter() }
+                    Spacer()
                     Button(L("Choose…")) {
                         let panel = NSOpenPanel()
                         panel.canChooseFiles = true
@@ -1027,41 +1106,19 @@ struct ClassicSkinSettings: View {
     // MARK: Rows
 
     private var nativeRow: some View {
-        HStack(spacing: 10) {
-            mark(visual.classicSkin.isEmpty)
-            Text(L("TuneMender player"))
-            Spacer(minLength: 8)
-            Button(L("Use")) { visual.classicSkin = "" }
-        }
+        ClassicSkinRow(title: L("TuneMender player"), chosen: visual.classicSkin.isEmpty) { visual.classicSkin = "" }
     }
 
     /// The skin the app draws itself: chosen like an imported one, its report shown like theirs,
     /// and never removed — there is no file to take away.
     private var builtInRow: some View {
-        HStack(spacing: 10) {
-            mark(visual.classicSkin == Visual.builtInClassicID)
-            Text(L("TuneMender Classic (built in)"))
-            Spacer(minLength: 8)
-            Button(L("Use")) { visual.classicSkin = Visual.builtInClassicID }
-            Button(L("Report…")) { showBuiltInReport() }
-        }
+        ClassicSkinRow(title: L("TuneMender Classic (built in)"), chosen: visual.classicSkin == Visual.builtInClassicID,
+                       choose: { visual.classicSkin = Visual.builtInClassicID }, report: { showBuiltInReport() })
     }
 
     private func row(_ item: ClassicSkinStore.Item) -> some View {
-        HStack(spacing: 10) {
-            mark(visual.classicSkin == item.id)
-            Text(item.name).lineLimit(1)
-            Spacer(minLength: 8)
-            Button(L("Use")) { visual.classicSkin = item.id }
-            Button(L("Report…")) { showReport(item) }
-            Button(L("Remove")) { removing = item }
-        }
-    }
-
-    private func mark(_ chosen: Bool) -> some View {
-        Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
-            .foregroundStyle(chosen ? Color.brand : Color.secondary)
-            .accessibilityHidden(true)
+        ClassicSkinRow(title: item.name, chosen: visual.classicSkin == item.id,
+                       choose: { visual.classicSkin = item.id }, report: { showReport(item) }, remove: { removing = item })
     }
 
     /// Whether an optional state is set, as a binding the dialog and the alert take.

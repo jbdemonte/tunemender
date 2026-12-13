@@ -95,6 +95,7 @@ enum DebugScript {
             case "play": if !player.isPlaying { player.toggle() }
             case "lib.refresh": model.library.refresh()
             case "lib.print": print("DO lib " + model.library.albums.map { "\($0.title)(\($0.tracks.count))" }.joined(separator: ", ") + " decoder \(RetroMusic.decoder?.path ?? "-")")
+            case "volumes.print": print("DO volumes \(model.volumes.map(\.url.path).joined(separator: " | "))")
             case "now.print": print("DO now “\(player.current?.title ?? "-")” \(String(format: "%.1f", player.currentTime))/\(String(format: "%.1f", player.duration)) playing \(player.isPlaying) index \(player.index) current \(player.lineup.currentID.flatMap { player.lineup.ids.firstIndex(of: $0) }.map(String.init) ?? "-") of \(player.queue.count): \(player.queue.map(\.title).joined(separator: " | "))")
             case "resume.print": print("DO resume " + player.debugResume)
             case "q.remove": if let first = numbers.first { player.remove(at: first, byHand: true) }
@@ -144,6 +145,7 @@ enum DebugScript {
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
+            case "panel.new": player.visual.newPanel(); print("DO panel.new \(player.visual.panels.count)")
             case "panel.snap":
                 // "panel.snap:flying-queue=/path.png": a panel's layers rendered off screen, rows and all.
                 let pair = value.split(separator: "=", maxSplits: 1).map(String.init)
@@ -593,6 +595,36 @@ enum DebugScript {
                 }
             case "fly.hide": model.enterSolo()
             case "fly.show": model.leaveSolo()
+            case "settings.pane":
+                // "settings.pane:visual": the page the settings window shows (car, send, online,
+                // collection, visual, sound, general).
+                UserDefaults.standard.set(value, forKey: SettingsPane.key)
+                print("DO settings.pane \(value)")
+            case "settings.size":
+                // "settings.size:1200,900": the settings window's size in points, as a drag of its corner gives it.
+                let numbers = value.split(separator: ",").compactMap { Double($0) }
+                if numbers.count == 2, let window = SettingsView.window {
+                    var frame = window.frame
+                    let size = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: numbers[0], height: numbers[1])).size
+                    frame.origin.y += frame.height - size.height
+                    frame.size = size
+                    window.setFrame(frame, display: true)
+                    print("DO settings.size \(window.contentLayoutRect.size) resizable \(window.styleMask.contains(.resizable)) min \(window.contentMinSize)")
+                } else { print("DO settings.size none") }
+            case "settings.scroll":
+                // "settings.scroll:800": the page scrolled that many points down from its top.
+                func scrollViews(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews) }
+                if let content = SettingsView.window?.contentView,
+                   let scroll = scrollViews(content).max(by: { $0.frame.width < $1.frame.width }), let document = scroll.documentView {
+                    let y = Double(value) ?? 0
+                    document.scroll(NSPoint(x: 0, y: document.isFlipped ? y : document.bounds.height - scroll.contentView.bounds.height - y))
+                    print("DO settings.scroll \(y) of \(document.bounds.height)")
+                } else { print("DO settings.scroll none") }
+            case "main.close":
+                // "main.close": the main window's close button, as the user presses it.
+                let main = NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }
+                print("DO main.close \(main != nil) windows " + NSApp.windows.filter(\.isVisible).map { $0.identifier?.rawValue ?? $0.title }.joined(separator: " | "))
+                main?.performClose(nil)
             case "app.hide":
                 // "app.hide:1" hides the application as ⌘H does, "app.hide:0" shows it again: the
                 // Classic windows are then hidden, with nothing of them to draw.
