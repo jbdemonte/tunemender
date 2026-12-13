@@ -1846,6 +1846,7 @@
   "drawn at %1$@× from %2$@": "以 %1$@× 绘制，来自 %2$@",
   "original picture": "原始图片",
   "Drag to resize": "拖动以调整大小",
-  "Same as the player: %@": "与播放器相同：%@"
+  "Same as the player: %@": "与播放器相同：%@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "或者，在这一个输出上打开 Split cue 并使用 Y 形线缆。"
  }
 }

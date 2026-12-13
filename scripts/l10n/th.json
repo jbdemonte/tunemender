@@ -1846,6 +1846,7 @@
   "drawn at %1$@× from %2$@": "วาดที่ %1$@× จาก %2$@",
   "original picture": "ภาพต้นฉบับ",
   "Drag to resize": "ลากเพื่อปรับขนาด",
-  "Same as the player: %@": "เหมือนเครื่องเล่น: %@"
+  "Same as the player: %@": "เหมือนเครื่องเล่น: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "หรือ ใช้เอาต์พุตเดียวนี้ เปิด Split cue แล้วใช้สาย Y"
  }
 }

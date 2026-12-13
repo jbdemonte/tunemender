@@ -1846,6 +1846,7 @@
   "drawn at %1$@× from %2$@": "%2$@から%1$@×で描画",
   "original picture": "元の画像",
   "Drag to resize": "ドラッグしてサイズを変更",
-  "Same as the player: %@": "プレーヤーと同じ: %@"
+  "Same as the player: %@": "プレーヤーと同じ: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "または、この1つの出力でSplit cueをオンにし、Y字ケーブルを使います。"
  }
 }

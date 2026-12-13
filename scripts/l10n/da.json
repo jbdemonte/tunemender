@@ -1877,6 +1877,7 @@
   "drawn at %1$@× from %2$@": "tegnet i %1$@× fra %2$@",
   "original picture": "originalt billede",
   "Drag to resize": "Træk for at ændre størrelse",
-  "Same as the player: %@": "Som afspilleren: %@"
+  "Same as the player: %@": "Som afspilleren: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Eller slå Split cue til med denne ene udgang, og brug et Y-kabel."
  }
 }

@@ -1846,6 +1846,7 @@
   "drawn at %1$@× from %2$@": "vẽ ở %1$@× từ %2$@",
   "original picture": "ảnh gốc",
   "Drag to resize": "Kéo để đổi kích thước",
-  "Same as the player: %@": "Giống trình phát: %@"
+  "Same as the player: %@": "Giống trình phát: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Hoặc, với một đầu ra này, bật Split cue và dùng cáp chữ Y."
  }
 }

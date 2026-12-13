@@ -1877,6 +1877,7 @@
   "drawn at %1$@× from %2$@": "in %1$@× gezeichnet aus %2$@",
   "original picture": "Originalbild",
   "Drag to resize": "Zum Ändern der Größe ziehen",
-  "Same as the player: %@": "Wie der Player: %@"
+  "Same as the player: %@": "Wie der Player: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Oder schalten Sie mit diesem einen Ausgang Split cue ein und verwenden Sie ein Y-Kabel."
  }
 }

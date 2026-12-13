@@ -974,8 +974,11 @@ struct BoothSettings: View {
     /// What the outputs chosen cannot do, said in words.
     private var advice: (text: String, warning: Bool)? {
         let outputs = booth.devices.filter { $0.outputs > 0 }
+        // Split between the room and the headphones, the one output already offers the pre-listening.
+        if booth.audio.splitInEffect { return nil }
         if outputs.count < 2 {
-            return (L("Pre-listening needs a second sound output: a screen with sound, a USB sound card or USB headphones. The loudspeakers of the Mac and its headphone jack are one and the same output."), false)
+            return (L("Pre-listening needs a second sound output: a screen with sound, a USB sound card or USB headphones. The loudspeakers of the Mac and its headphone jack are one and the same output.")
+                    + " " + L("Or, with this one output, turn on Split cue and use a Y cable."), false)
         } else if booth.phonesDevice != nil, !booth.phonesOn {
             return (L("The headphones play on the same output as the room: choose another one."), true)
         } else if outputs.contains(where: { $0.wireless && ($0.uid == booth.phonesDevice || $0.uid == booth.roomDevice) }) {

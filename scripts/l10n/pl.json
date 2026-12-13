@@ -1939,6 +1939,7 @@
   "drawn at %1$@× from %2$@": "rysowany w %1$@× z %2$@",
   "original picture": "oryginalny obraz",
   "Drag to resize": "Przeciągnij, aby zmienić rozmiar",
-  "Same as the player: %@": "Jak odtwarzacz: %@"
+  "Same as the player: %@": "Jak odtwarzacz: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Albo, przy tym jednym wyjściu, włącz Split cue i użyj kabla Y."
  }
 }

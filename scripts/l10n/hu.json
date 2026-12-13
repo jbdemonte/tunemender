@@ -1877,6 +1877,7 @@
   "drawn at %1$@× from %2$@": "%1$@×-es felbontásban rajzolva innen: %2$@",
   "original picture": "eredeti kép",
   "Drag to resize": "Húzza az átméretezéshez",
-  "Same as the player: %@": "Mint a lejátszó: %@"
+  "Same as the player: %@": "Mint a lejátszó: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Vagy ezzel az egy kimenettel kapcsold be a Split cue-t, és használj Y-kábelt."
  }
 }

@@ -1939,6 +1939,7 @@
   "drawn at %1$@× from %2$@": "намальовано в %1$@× з %2$@",
   "original picture": "початкове зображення",
   "Drag to resize": "Потягніть, щоб змінити розмір",
-  "Same as the player: %@": "Як у плеєрі: %@"
+  "Same as the player: %@": "Як у плеєрі: %@",
+  "Or, with this one output, turn on Split cue and use a Y cable.": "Або, з цим єдиним виходом, увімкніть Split cue і скористайтеся Y-кабелем."
  }
 }
