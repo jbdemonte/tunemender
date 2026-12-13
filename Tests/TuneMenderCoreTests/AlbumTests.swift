@@ -557,6 +557,23 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: elsewhere.appendingPathComponent("01.mp3")), before)
     }
 
+    /// A track itself replaced by a link: the file it leads to is left alone.
+    func testTagsAreNeverWrittenThroughALinkedTrack() throws {
+        let folder = makeAlbum("Linked")
+        let album = scan(folder)
+        let elsewhere = scratch.folder("outside")
+        let target = scratch.add("v23.mp3", to: elsewhere, as: "other.mp3")
+        let before = try Data(contentsOf: target)
+        let first = album.tracks[0].url
+        try FileManager.default.removeItem(at: first)
+        try FileManager.default.createSymbolicLink(at: first, withDestinationURL: target)
+        let report = TagEditor.apply(AlbumEdit(album: "Renamed"), to: album, backupRoot: backups, root: folder.deletingLastPathComponent())
+        XCTAssertFalse(report.written.contains(first))
+        XCTAssertTrue(report.failures.contains { $0.url == first })
+        XCTAssertEqual(try Data(contentsOf: target), before)
+        XCTAssertNil(TagFile(url: first, readOnly: false))
+    }
+
     func testAlbumEditAppliesToEveryTrackAndTrims() {
         let folder = makeAlbum()
         let album = scan(folder)

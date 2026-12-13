@@ -143,25 +143,51 @@ public enum Importer {
         return plan
     }
 
-    /// Right before an import: the folders of the top it found are still those, the new ones are made now
-    /// (never one that came meanwhile), each while `driveThere`. What each must still be, by path; nil when
-    /// the destination is not as the plan found it (what was made for it is then taken away again).
-    public static func readyTops(_ plan: ImportPlan, driveThere: () -> Bool) -> [String: String]? {
-        var anchors: [String: String] = [:], made: [(URL, String)] = []
-        let undo = { for (url, pin) in made where DriveFolders.pin(url) == pin { rmdir(url.path) } }
-        guard plan.rootPin == nil || DriveFolders.pin(plan.root) == plan.rootPin else { return nil }
+    /// The folders of the top made ready for an import.
+    public enum TopsReady {
+        /// What each folder written into must still be, by path, and the folders made for it (to take away
+        /// again when they stay empty).
+        case ready(anchors: [String: String], made: [(url: URL, pin: String)])
+        /// The destination, or a folder it found, is not as it was when the import was planned.
+        case changed
+        /// The drive went.
+        case gone
+        /// Stopped.
+        case stopped
+    }
+
+    /// Right before an import: the destination and the folders of the top it found are still those (a plan
+    /// whose destination could not be told apart is refused), the new ones are made now (never one that came
+    /// meanwhile), each while `driveThere` and `shouldContinue`, the destination checked again before each.
+    /// What was made is taken away again when it cannot go on.
+    public static func readyTops(_ plan: ImportPlan, driveThere: () -> Bool, shouldContinue: () -> Bool = { true }) -> TopsReady {
+        var anchors: [String: String] = [:], made: [(url: URL, pin: String)] = []
+        func rootStill() -> Bool { plan.rootPin != nil && DriveFolders.pin(plan.root) == plan.rootPin }
+        func giveUp(_ why: TopsReady) -> TopsReady {
+            if driveThere(), rootStill() { takeAwayEmpty(made) }
+            return why
+        }
         for path in plan.topFolders.sorted() {
+            guard driveThere() else { return giveUp(.gone) }
+            guard shouldContinue() else { return giveUp(.stopped) }
+            guard rootStill() else { return giveUp(.changed) }
             let url = URL(fileURLWithPath: path, isDirectory: true)
             if let known = plan.tops[path] {
-                guard DriveFolders.pin(url) == known else { undo(); return nil }
+                guard DriveFolders.pin(url) == known else { return giveUp(.changed) }
                 anchors[path] = known
             } else {
-                guard driveThere(), (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil,
-                      let pin = DriveFolders.pin(url) else { undo(); return nil }
+                guard (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)) != nil,
+                      let pin = DriveFolders.pin(url) else { return giveUp(.changed) }
                 made.append((url, pin)); anchors[path] = pin
             }
         }
-        return anchors
+        guard rootStill() else { return giveUp(.changed) }
+        return .ready(anchors: anchors, made: made)
+    }
+
+    /// Takes away the folders made for a copy that are still empty and still those very folders.
+    public static func takeAwayEmpty(_ made: [(url: URL, pin: String)]) {
+        for folder in made where DriveFolders.pin(folder.url) == folder.pin { rmdir(folder.url.path) }
     }
 
     /// "<album artist or artist> - <album>" from the tags, or "Unknown Album".
@@ -378,12 +404,19 @@ public enum Importer {
         // Copied under a hidden name of its own and checked there; only then given its name, never over
         // a file that came meanwhile. What fails takes away only that hidden copy.
         let hidden = item.destinationFolder.appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).\(item.destination.pathExtension)")
-        var copied: ino_t?
+        var copied: (dev_t, ino_t)?
+        // The hidden copy is still the file made (not another put in its place), a plain file.
+        let same = { () -> Bool in
+            var info = stat()
+            guard let copied, lstat(hidden.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+            return info.st_dev == copied.0 && info.st_ino == copied.1
+        }
         do {
             try FileManager.default.copyItem(at: staged, to: hidden)
             var info = stat()
-            if lstat(hidden.path, &info) == 0 { copied = info.st_ino }
+            if lstat(hidden.path, &info) == 0 { copied = (info.st_dev, info.st_ino) }
             try still()
+            guard same() else { throw FolderChanged() }
             guard let check = TagFile(url: hidden, readOnly: true) else { throw Fixer.WriteError(L("Unreadable copy")) }
             let copiedLength = check.lengthMilliseconds
             check.close()
@@ -393,6 +426,7 @@ public enum Importer {
             guard goOn() else { throw JobStopped() }
             try still()
             if let root { try refuseLinks(from: root, to: item.destinationFolder, allMade: true) }
+            guard same() else { throw FolderChanged() }
             // A move never replaces what is there: a file of that name that came meanwhile stays.
             guard !FileManager.default.fileExists(atPath: item.destination.path) else {
                 throw Fixer.WriteError(L("A file with the same name already exists"))
@@ -401,10 +435,7 @@ public enum Importer {
         } catch {
             // Taken away only while it surely is the copy made: its folder still the one, the file still that
             // file. Otherwise left where it is (a hidden name, cleared by the next tidying of that drive).
-            var info = stat()
-            if (try? still()) != nil, let copied, lstat(hidden.path, &info) == 0, info.st_ino == copied, info.st_mode & S_IFMT == S_IFREG {
-                try? FileManager.default.removeItem(at: hidden)
-            }
+            if (try? still()) != nil, same() { try? FileManager.default.removeItem(at: hidden) }
             throw error
         }
     }

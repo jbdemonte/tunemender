@@ -229,7 +229,18 @@ enum DebugScript {
                 // The question at hand dismissed as its Cancel button does.
                 if let asked = model.confirmation { model.confirmation = nil; asked.cancelAction?() }
                 print("DO cancel, now asked \(model.confirmation?.title ?? "-")")
+            case "drive.tags":
+                // "drive.tags:<end of a folder>=<album name>": the album of the open drive whose folder ends so is
+                // given that name, asked as its button does; a later "confirm" answers that question only.
+                driveSteps = true
+                let parts = value.components(separatedBy: "=")
+                if !driveFailed, stillOpened(), parts.count == 2, let album = model.albums.first(where: { $0.folder.path.hasSuffix(parts[0]) }) {
+                    model.saveTags(AlbumEdit(album: parts[1]), for: album)
+                    expected = model.confirmation?.id
+                    print("DO drive.tags \(album.folder.lastPathComponent) asked \(model.confirmation?.title ?? "-")")
+                } else { driveFailed = true; print("DO drive.tags refused") }
             case "drive.albums":
+                driveSteps = true
                 print("DO drive albums " + model.albums.map { "\($0.folder.lastPathComponent)(\($0.tracks.count))" }.sorted().joined(separator: ", "))
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }

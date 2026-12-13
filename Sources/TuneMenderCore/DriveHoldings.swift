@@ -159,6 +159,10 @@ public struct DriveFolders: Sendable {
         }
     }
 
+    /// True when the name (lower case) is a real folder at the top, or could not be told: a link, a file or
+    /// a name gone never holds an album of the drive.
+    public func isFolder(_ name: String) -> Bool { folders[name] != nil || unsure.contains(name) }
+
     /// What to keep of a folder given to an album: its name and what tells it apart. Nil when it is not a
     /// folder, or when the disk does not tell it apart.
     public func mark(_ name: String) -> String? {

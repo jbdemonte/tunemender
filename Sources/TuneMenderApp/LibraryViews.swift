@@ -1052,7 +1052,7 @@ final class LibraryStore: ObservableObject {
             var states: [String: CardState] = [:]
             for album in albums {
                 let own = recorded[album.id].flatMap { top?.folder(marked: $0) }
-                let there = held.tracks(of: album.matchKey, own: own, isOthers: { owners[$0].map { $0 != album.id } ?? false })
+                let there = held.tracks(of: album.matchKey, own: own, isOthers: { (owners[$0].map { $0 != album.id } ?? false) || !(top?.isFolder($0) ?? true) })
                 states[album.id] = there >= album.tracks.count ? .complete : (there > 0 ? .partly : .absent)
             }
             return states

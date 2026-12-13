@@ -371,7 +371,7 @@ extension AppModel {
             var seen: Set<String> = []
             for album in albums {
                 let given = folders(for: album, setup: setup, top: top)
-                let there = holdings?.tracks(of: album.matchKey, own: given.own, others: given.others) ?? 0
+                let there = holdings.map { AppModel.tracksThere(album, in: $0, given: given, top: top) } ?? 0
                 // Not there in full; one album of a title at a time (the same album found twice in the collection).
                 guard there < album.tracks.count, seen.insert(album.matchKey).inserted else { continue }
                 survey.fresh.append(album)
@@ -510,6 +510,13 @@ extension AppModel {
         given(setup.keys[album.id], recorded: setup.recorded, top: top)
     }
 
+    /// How many tracks of an album a drive holds: in its own folder, else in the albums of its key, leaving out
+    /// the folders given to other albums and what is no longer a real folder at the top (a link put there).
+    nonisolated static func tracksThere(_ album: LibraryAlbum, in holdings: DriveHoldings, given: (own: String?, others: Set<String>),
+                                        top: DriveFolders) -> Int {
+        holdings.tracks(of: album.matchKey, own: given.own, isOthers: { given.others.contains($0) || !top.isFolder($0) })
+    }
+
     /// The folder an album was given on a drive, when the top read shows it is still that folder (none when
     /// the top is not known), and the folders given to the other albums, in lower case.
     nonisolated static func given(_ key: String?, recorded: [String: String], top: DriveFolders?) -> (own: String?, others: Set<String>) {
@@ -554,7 +561,7 @@ extension AppModel {
             // Known to be there in full: nothing to write.
             if let holdings {
                 let given = folders(for: album, setup: setup, top: top)
-                if holdings.tracks(of: album.matchKey, own: given.own, others: given.others) >= album.tracks.count { room[album.id] = 0; continue }
+                if tracksThere(album, in: holdings, given: given, top: top) >= album.tracks.count { room[album.id] = 0; continue }
             }
             let result = sendPlan(album, setup: setup, top: top, taken: taken, freeBytes: .max, readsPictures: false)
             room[album.id] = result.plan.totalBytes
@@ -762,9 +769,14 @@ extension AppModel {
                     tops[place.medium] = now
                     given = AppModel.folders(for: album, setup: setup, top: top)
                     if isOpen { there = AppModel.held(self.albums, root: root) }
+                } else if given.own == nil, isOpen, let mark = setup.keys[album.id].flatMap({ setup.recorded[$0] }), top.lost(mark) {
+                    // Its folder was already gone or replaced when the top was read: what the open drive still
+                    // shows there is read again, or leaves the list, before anything is counted.
+                    await self.readShownAgain(root.appendingPathComponent(SentFolders.name(mark), isDirectory: true), root: root, route: route)
+                    there = AppModel.held(self.albums, root: root)
                 }
                 var existing = Set(there.counts.keys)
-                if there.tracks(of: album.matchKey, own: given.own, others: given.others) < album.tracks.count {
+                if AppModel.tracksThere(album, in: there, given: given, top: top) < album.tracks.count {
                     existing.remove(album.matchKey)
                 } else {
                     existing.insert(album.matchKey)

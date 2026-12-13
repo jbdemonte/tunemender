@@ -1512,7 +1512,12 @@ final class AppModel: ObservableObject {
     }
 
     /// Re-reads the given album folders after a write.
-    func refresh(_ folders: [URL]) { install(AppModel.read(folders)) }
+    func refresh(_ folders: [URL]) {
+        // Within the open drive: a folder reached through a link put in the way is not read, its albums leave.
+        let read = AppModel.read(folders, within: source)
+        install(read.albums)
+        forget(branches: read.refused)
+    }
 
     /// What album folders hold now, with their miniature. Reads the drive: called off the main thread
     /// at the end of a job, so that the window does not wait for the card.
@@ -1525,7 +1530,8 @@ final class AppModel: ObservableObject {
 
     /// The same, for folders written into on the drive at `root`: a folder reached through a link put in the
     /// way is not read; the branch of the top it lies in is given back as refused.
-    nonisolated static func read(_ folders: [URL], within root: URL) -> (albums: [(URL, Album?, CGImage?)], refused: [URL]) {
+    nonisolated static func read(_ folders: [URL], within root: URL?) -> (albums: [(URL, Album?, CGImage?)], refused: [URL]) {
+        guard let root else { return (read(folders), []) }
         var plain: [URL] = [], refused: Set<URL> = []
         for folder in folders {
             if Importer.linkInPath(from: root, to: folder) { refused.insert(Importer.topFolder(of: folder, root: root) ?? folder) }
@@ -1545,8 +1551,15 @@ final class AppModel: ObservableObject {
         }
         let gone = albums.filter { under($0.folder) }
         guard !gone.isEmpty else { return }
-        for album in gone { thumbnails[album.folder] = nil }
+        // With all that was chosen, proposed or asked for them: an album read later at the same place starts
+        // with nothing of theirs.
+        for album in gone {
+            thumbnails[album.folder] = nil; chosenCovers[album.folder] = nil; chosenTitles[album.folder] = nil; tagProposals[album.folder] = nil
+        }
         if let selection, gone.contains(where: { $0.id == selection }) { self.selection = nil }
+        if let searched = searchAlbum, under(searched.folder) { searchAlbum = nil }
+        if let searched = tagSearchAlbum, under(searched.folder) { tagSearchAlbum = nil }
+        draggingAlbums.removeAll(where: under)
         albums.removeAll { under($0.folder) }
     }
 
@@ -1699,10 +1712,11 @@ final class AppModel: ObservableObject {
                 + plan.tracksToName.map { Step(folder: plan.album.folder, file: $0.url.lastPathComponent, stage: L("Album name written")) }
                 + plan.renumbering.map { Step(folder: plan.album.folder, file: $0.name, stage: L("Numbering corrected")) }
         }
+        let root = source
         run(L("Fixing…"), touching: Player.inside(plans.map(\.album.folder)), work: { [self] progress, flag in
             let result = Fixer.apply(plans, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
                                      driveThere: { flag.driveHere })
-            return (result, AppModel.read(plans.map(\.album.folder)))
+            return (result, AppModel.read(plans.map(\.album.folder), within: root))
         }, completion: { [weak self] result, read in
             guard let self else { return }
             // The collection still knows the albums written under another name.
@@ -1713,7 +1727,8 @@ final class AppModel: ObservableObject {
             }
             UserDefaults.standard.set(renamed, forKey: "renamedTitles")
             for plan in plans { self.chosenCovers[plan.album.folder] = nil; self.chosenTitles[plan.album.folder] = nil }
-            self.install(read)
+            self.install(read.albums)
+            self.forget(branches: read.refused)
             // After the refresh: the covers shown are the corrected ones.
             let folders = Set(plans.map(\.album.folder))
             self.report = self.reportSheet(L("Fix finished"), result, subjects: self.albums.filter { folders.contains($0.folder) }.map { self.subject($0) })
@@ -1801,12 +1816,18 @@ final class AppModel: ObservableObject {
             // The folders found when the import was planned are still those, the new ones are made now: what
             // came meanwhile in their place gets nothing.
             var result = FixReport()
-            if let anchors = Importer.readyTops(plan, driveThere: { flag.driveHere }) {
+            switch Importer.readyTops(plan, driveThere: { flag.driveHere }, shouldContinue: { !flag.isCancelled }) {
+            case .ready(let anchors, let made):
                 result = Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
                                       driveThere: { flag.driveHere }, anchors: anchors, rootPin: plan.rootPin)
-            } else {
+                // A folder made for the import and left empty (stopped, or nothing could go in) is taken away:
+                // on that drive, and while it is the folder made.
+                if flag.driveHere, DriveFolders.pin(plan.root) == plan.rootPin { Importer.takeAwayEmpty(made) }
+            case .changed:
                 result.failures.append((plan.root, L("Cannot write")))
                 result.folderChanged = true
+            case .gone: result.volumeLost = true
+            case .stopped: result.cancelled = true
             }
             // Only folders reached without a link: what a link leads to is never taken for the drive's.
             return (result, AppModel.read(folders.sorted { $0.path < $1.path }, within: plan.root))
@@ -1855,12 +1876,15 @@ final class AppModel: ObservableObject {
                      stage: L("%1$@ → about %2$@", "\(AppModel.size(item.track.fileSize))", "\(AppModel.size(item.estimatedSize))"),
                      conversion: AppModel.conversionLabel(item.track.url))
             }
+            let root = self.source
             self.run(L("Freeing up space…"), touching: Player.inside(items.map(\.albumFolder)), work: { progress, flag in
                 let result = Compressor.run(items, converter: converter, quality: quality, progress: self.following(steps, progress), shouldContinue: { !flag.isCancelled },
                                             driveThere: { flag.driveHere })
-                return (result, AppModel.read(Array(Set(items.map(\.albumFolder)))))
+                let folders = Array(Set(items.map(\.albumFolder)))
+                return (result, AppModel.read(folders, within: root))
             }, completion: { result, read in
-                self.install(read)
+                self.install(read.albums)
+                self.forget(branches: read.refused)
                 let touched = Set(items.map(\.albumFolder))
                 var sheet = self.reportSheet(L("Conversion finished"), result.report, subjects: self.albums.filter { touched.contains($0.folder) }.map { self.subject($0) })
                 sheet.message = counted(result.report.converted.count, "file converted", "files converted")

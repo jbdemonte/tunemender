@@ -16,8 +16,14 @@ public final class TagFile {
     private var handle: OpaquePointer?
     public let url: URL
 
+    /// Opened to write only when the path is a plain file itself: a link put in place of a track would
+    /// have the tags written to the file it leads to.
     public init?(url: URL, readOnly: Bool) {
         self.url = url
+        if !readOnly {
+            var info = stat()
+            guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        }
         guard let handle = sd_open(url.path, readOnly ? 1 : 0) else { return nil }
         self.handle = handle
     }
