@@ -192,6 +192,8 @@ final class Player: NSObject, ObservableObject {
         let missing = isOutputMissing
         if missing != outputMissing { outputMissing = missing }
         moveToOutput()
+        // A booth whose room follows the player follows it there too.
+        AppModel.current?.booth.playerOutputChanged()
     }
 
     /// Makes the track being played again where it is, on the output that is now the right one.

@@ -1845,6 +1845,7 @@
   "In use now": "現在使用中",
   "drawn at %1$@× from %2$@": "%2$@から%1$@×で描画",
   "original picture": "元の画像",
-  "Drag to resize": "ドラッグしてサイズを変更"
+  "Drag to resize": "ドラッグしてサイズを変更",
+  "Same as the player: %@": "プレーヤーと同じ: %@"
  }
 }

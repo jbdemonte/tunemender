@@ -353,6 +353,10 @@ final class DeckCore {
     var ended = false
     /// Silent and still while a hand moves the track without scratch.
     var held = false
+    /// How much of what the needle reads is let through: 1 while the record turns, falling to 0 in a
+    /// few milliseconds once it stands still, so that a stopped deck is silent instead of holding
+    /// the level of the sample under the needle; back to 1 as quickly when it moves again.
+    private var moving: Float = 1
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
@@ -481,9 +485,12 @@ final class DeckCore {
             // heard runs ahead of it when that pitch is lower, behind when it is higher.
             lead = slid + DeckCore.heardHops * Double(DeckCore.hop) * step * (grainPitch - wanted)
             speed = wanted
+            moving = 1
         } else {
             stretching = false
-            var here = position, now = speed
+            var here = position, now = speed, through = moving
+            // About 5 ms either way: no click when the record stops or starts again.
+            let still = Float(exp(-1 / (0.005 * rate)))
             for index in 0..<count {
                 if scratching { now += (wanted - now) * quick }
                 else if wanted == 0 {
@@ -494,11 +501,15 @@ final class DeckCore {
                 else if now < wanted { now = min(wanted, now + up * max(1, abs(wanted))) }
                 else if now > wanted { now = max(wanted, now - up * max(1, abs(now))) }
                 samples.read(here, &left[index], &right[index])
+                // A hand that holds the record still stops it as surely as the motor does.
+                through = abs(now) < 0.0005 ? through * still : 1 - (1 - through) * still
+                left[index] *= through; right[index] *= through
                 here += now * step
                 if let loop, now > 0, here >= loop.1, loop.1 > loop.0 { here -= loop.1 - loop.0 }
             }
             position = here
             speed = now
+            moving = through
         }
 
         if braking != nil, speed == 0, !playing { braking = nil }

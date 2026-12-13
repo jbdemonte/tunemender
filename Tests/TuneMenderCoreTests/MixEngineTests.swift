@@ -127,6 +127,27 @@ final class MixEngineTests: XCTestCase {
         XCTAssertEqual(mixer.status(0).speed, 0)
     }
 
+    func testAStoppedRecordIsSilentAndStartsWithoutAClick() {
+        // Stopped at once (no brake): the sample under the needle must not stay on as a constant level.
+        let mixer = engine(a: tone(440, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0 }
+        mixer.setPlaying(0, true)
+        // Stopped a quarter of the way through a period: the needle rests near the top of the wave.
+        _ = run(mixer, seconds: 13_255.0 / 44_100)
+        mixer.setPlaying(0, false)
+        let stopped = run(mixer, seconds: 0.5).main
+        XCTAssertEqual(mixer.status(0).speed, 0)
+        XCTAssertLessThan(peak(stopped[Int(0.05 * 44_100)...]), 0.001, "silent once it stands still")
+        // No step on the way down nor on the way back up: from one sample to the next the level moves
+        // no more than a 440 Hz tone at this level does.
+        let most: Float = 0.5 * Float(2 * Double.pi * 440 / 44_100) * 1.5
+        for index in 1..<stopped.count { XCTAssertLessThan(abs(stopped[index] - stopped[index - 1]), most) }
+        mixer.setPlaying(0, true)
+        let again = run(mixer, seconds: 0.2).main
+        for index in 1..<again.count { XCTAssertLessThan(abs(again[index] - again[index - 1]), most) }
+        XCTAssertGreaterThan(peak(again[Int(0.1 * 44_100)...]), 0.2, "it plays again")
+    }
+
     func testALoopGoesRoundAndTheEndIsTold() {
         let mixer = engine(a: ramp())
         mixer.update(0) { $0.loop = 0.2...0.3 }

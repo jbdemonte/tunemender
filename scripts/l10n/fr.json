@@ -1876,6 +1876,7 @@
   "In use now": "En usage",
   "drawn at %1$@× from %2$@": "dessinée en %1$@× à partir de %2$@",
   "original picture": "image d'origine",
-  "Drag to resize": "Faire glisser pour redimensionner"
+  "Drag to resize": "Faire glisser pour redimensionner",
+  "Same as the player: %@": "Comme le lecteur : %@"
  }
 }

@@ -960,6 +960,13 @@ struct BoothSettings: View {
         ]
     }
 
+    /// What the room plays on when no output is chosen for it: the player's, when one is chosen there.
+    private var roomDefault: String {
+        let uid = Player.outputUID
+        guard !uid.isEmpty, let output = booth.devices.first(where: { $0.uid == uid && $0.outputs > 0 }) else { return L("Output of the system") }
+        return L("Same as the player: %@", output.name)
+    }
+
     private func devices(inputs: Bool, none: String) -> [(id: String?, name: String)] {
         [(id: String?.none, name: none)] + booth.devices.filter { inputs ? $0.inputs > 0 : $0.outputs > 0 }.map { (id: String?.some($0.uid), name: $0.name + ($0.wireless ? " ⚠︎" : "")) }
     }
@@ -1007,7 +1014,7 @@ struct BoothSettings: View {
     @ViewBuilder private var sound: some View {
         BoothPageTitle(title: L("Sound"), lead: L("Where the music goes out, and where the voice comes in."))
         BoothOption(title: L("Room"), note: L("The output the loudspeakers of the room are plugged into.")) {
-            BoothMenu(title: L("Room"), options: devices(inputs: false, none: L("Output of the system")), selection: $booth.roomDevice)
+            BoothMenu(title: L("Room"), options: devices(inputs: false, none: roomDefault), selection: $booth.roomDevice)
         }
         BoothOption(title: L("Headphones"), note: L("A second output, to hear a track before the room does.")) {
             BoothMenu(title: L("Headphones"), options: devices(inputs: false, none: L("None")), selection: $booth.phonesDevice)

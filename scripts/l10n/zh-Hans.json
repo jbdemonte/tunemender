@@ -1845,6 +1845,7 @@
   "In use now": "当前使用中",
   "drawn at %1$@× from %2$@": "以 %1$@× 绘制，来自 %2$@",
   "original picture": "原始图片",
-  "Drag to resize": "拖动以调整大小"
+  "Drag to resize": "拖动以调整大小",
+  "Same as the player: %@": "与播放器相同：%@"
  }
 }

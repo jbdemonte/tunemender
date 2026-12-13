@@ -1876,6 +1876,7 @@
   "In use now": "Nyt käytössä",
   "drawn at %1$@× from %2$@": "piirretty tarkkuudella %1$@× tiedostosta %2$@",
   "original picture": "alkuperäinen kuva",
-  "Drag to resize": "Muuta kokoa vetämällä"
+  "Drag to resize": "Muuta kokoa vetämällä",
+  "Same as the player: %@": "Kuten soitin: %@"
  }
 }

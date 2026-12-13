@@ -1876,6 +1876,7 @@
   "In use now": "I brug nu",
   "drawn at %1$@× from %2$@": "tegnet i %1$@× fra %2$@",
   "original picture": "originalt billede",
-  "Drag to resize": "Træk for at ændre størrelse"
+  "Drag to resize": "Træk for at ændre størrelse",
+  "Same as the player: %@": "Som afspilleren: %@"
  }
 }

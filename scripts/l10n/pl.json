@@ -1938,6 +1938,7 @@
   "In use now": "Teraz w użyciu",
   "drawn at %1$@× from %2$@": "rysowany w %1$@× z %2$@",
   "original picture": "oryginalny obraz",
-  "Drag to resize": "Przeciągnij, aby zmienić rozmiar"
+  "Drag to resize": "Przeciągnij, aby zmienić rozmiar",
+  "Same as the player: %@": "Jak odtwarzacz: %@"
  }
 }

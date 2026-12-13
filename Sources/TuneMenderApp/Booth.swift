@@ -279,6 +279,19 @@ final class BoothAudio: @unchecked Sendable {
         made.mainMixerNode.outputVolume = silent ? 0 : 1
         try made.start()
         main = made
+        #if DEBUG
+        // TUNEMENDER_BOOTH_TAPE names a file: what the room hears is written there, as a WAV of Float32.
+        if let path = ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_TAPE"], !path.isEmpty {
+            let format = made.mainMixerNode.outputFormat(forBus: 0)
+            let file = try? AVAudioFile(forWriting: URL(fileURLWithPath: path), settings: format.settings,
+                                        commonFormat: .pcmFormatFloat32, interleaved: false)
+            let lock = NSLock()
+            made.mainMixerNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+                lock.lock(); defer { lock.unlock() }
+                try? file?.write(from: buffer)
+            }
+        }
+        #endif
 
         guard let headphones, headphones != (room ?? AudioDevice.defaultOutput) else { return }
         let other = AVAudioEngine()
@@ -1720,7 +1733,7 @@ final class Booth: ObservableObject, LiveSound {
         guard force || wanted else { return }
         wanted = true
         devices = AudioDevice.all()
-        let room = devices.first { $0.uid == roomDevice && $0.outputs > 0 }?.id
+        let room = roomOutput?.id
         let phones = devices.first { $0.uid == phonesDevice && $0.outputs > 0 }?.id
         do {
             try audio.start(room: room, headphones: phones)
@@ -1737,6 +1750,19 @@ final class Booth: ObservableObject, LiveSound {
         decks.forEach { $0.refresh() }
     }
 
+    /// The player was sent to another output: a room that follows it goes there too, if it is playing.
+    func playerOutputChanged() {
+        if roomDevice == nil, wanted { restart() }
+    }
+
+    /// Where the room plays: the output chosen for it, or, when none is, the player's own (the music
+    /// does not move from the headphones to the loudspeakers as the booth opens). Nil is the output
+    /// of the system: nothing chosen, or the chosen output unplugged.
+    private var roomOutput: AudioDevice? {
+        if let roomDevice { return devices.first { $0.uid == roomDevice && $0.outputs > 0 } }
+        return devices.first { $0.uid == Player.outputUID && $0.outputs > 0 }
+    }
+
     private func sleep() {
         wanted = false
         // A track that never came onto its deck leaves the player its own level.
@@ -1747,7 +1773,8 @@ final class Booth: ObservableObject, LiveSound {
     }
 
     func refreshDevices() {
-        let chosen = [roomDevice, phonesDevice].compactMap { $0 }
+        // The player's output counts while the room follows it.
+        let chosen = [roomDevice ?? (Player.outputUID.isEmpty ? nil : Player.outputUID), phonesDevice].compactMap { $0 }
         // Usable means with channels to play on: wireless headphones show up a moment before theirs.
         let before = Set(devices.filter { $0.outputs > 0 }.map(\.uid)).intersection(chosen)
         let found = AudioDevice.all()
@@ -1791,7 +1818,7 @@ final class Booth: ObservableObject, LiveSound {
             micRefused = false
             mix.micOn = true
             // The microphone of the Mac beside its own loudspeakers hears itself: it howls.
-            let room = devices.first { $0.uid == roomDevice } ?? devices.first { $0.id == AudioDevice.defaultOutput }
+            let room = roomOutput ?? devices.first { $0.id == AudioDevice.defaultOutput }
             if let room, room.inputs == 0, room.name.localizedCaseInsensitiveContains("MacBook"), input == nil || input?.name.localizedCaseInsensitiveContains("MacBook") == true {
                 model?.toast(L("Mind the feedback"), L("The microphone of the Mac hears its own loudspeakers: keep the voice low, or use headphones or another output."), kind: .warning, lasting: 2)
             }

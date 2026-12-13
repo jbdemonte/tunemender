@@ -1876,6 +1876,7 @@
   "In use now": "Şu anda kullanımda",
   "drawn at %1$@× from %2$@": "%2$@ dosyasından %1$@× olarak çizildi",
   "original picture": "özgün resim",
-  "Drag to resize": "Yeniden boyutlandırmak için sürükleyin"
+  "Drag to resize": "Yeniden boyutlandırmak için sürükleyin",
+  "Same as the player: %@": "Oynatıcıdaki gibi: %@"
  }
 }

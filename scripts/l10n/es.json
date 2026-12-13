@@ -1876,6 +1876,7 @@
   "In use now": "En uso ahora",
   "drawn at %1$@× from %2$@": "dibujada a %1$@× a partir de %2$@",
   "original picture": "imagen original",
-  "Drag to resize": "Arrastra para cambiar el tamaño"
+  "Drag to resize": "Arrastra para cambiar el tamaño",
+  "Same as the player: %@": "Como el reproductor: %@"
  }
 }
