@@ -666,14 +666,15 @@ final class ClassicMainView: NSView, ClassicKeyboardFocus {
     }
 
     /// The composed RGBA bytes as a picture, shown with no interpolation: one skin pixel is a
-    /// square of points. The pixels' alpha is 255 except in rare skins; premultiplied is accepted.
+    /// square of points. Straight alpha, as the HD pictures: the skin's region sets the alpha of
+    /// the pixels it leaves out to 0 and keeps their colour, which must not show through.
     /// Shared with the playlist window, which composes its frame the same way.
     static func image(from bitmap: ClassicBitmap) -> CGImage? {
         let width = bitmap.width, height = bitmap.height
         guard width > 0, height > 0, bitmap.pixels.count == 4 * width * height,
               let provider = CGDataProvider(data: Data(bitmap.pixels) as CFData) else { return nil }
         let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue).union(.byteOrder32Big)
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue).union(.byteOrder32Big)
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                        bytesPerRow: 4 * width, space: space, bitmapInfo: info,
                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
