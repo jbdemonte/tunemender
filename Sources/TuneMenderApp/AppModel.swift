@@ -676,7 +676,7 @@ final class AppModel: ObservableObject {
         var list: [TransferDestination] = []
         if let source {
             list.append(TransferDestination(folder: source, label: openVolume?.name ?? source.lastPathComponent, profile: activeProfile,
-                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill", drive: driveStamp(for: source)))
+                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill", drive: sourceDrive))
         }
         let open = openVolume?.url
         for volume in volumes where volume.url != open && library.location(overlapping: volume.url) == nil {
@@ -1080,6 +1080,24 @@ final class AppModel: ObservableObject {
         if let drive = confirmation?.drive, !isCurrent(drive) { confirmation = nil }
         if let drive = profileQuestion?.drive, !isCurrent(drive) { profileQuestion = nil }
         if progress?.place == .card, let ticket = jobTicket, !ticket.isValid { cancel() }
+        closeSourceIfGone()
+    }
+
+    /// The drive the open folder was opened on is no longer the one (gone, or another medium at its
+    /// place, even one the list never showed), or the folder is gone: what is shown of it goes, at once.
+    /// Nothing asked from its albums can then reach the medium now at that place.
+    private func closeSourceIfGone() {
+        guard let source, !FileManager.default.fileExists(atPath: source.path) || sourceDrive.map({ !isCurrent($0) }) == true else { return }
+        stopDrivePlayback()
+        self.source = nil
+        albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
+    }
+
+    /// A ticket for the drive the open folder was opened on, as it was then (never the medium now at
+    /// that place): nil for a folder of the Mac. Refused when that drive is no longer the one.
+    func sourceTicket() throws -> DriveTicket? {
+        guard source != nil, let stamp = sourceDrive else { return nil }
+        return try ticket(for: stamp)
     }
 
     /// The drive holding `url` now: one of the volumes listed, or, when the list does not show it (a disk
@@ -1217,11 +1235,7 @@ final class AppModel: ObservableObject {
             Converter.terminateAll()
         }
         // Gone, or another medium now at the same place: what is shown is no longer there.
-        if let source, !FileManager.default.fileExists(atPath: source.path) || sourceDrive.map({ !isCurrent($0) }) == true {
-            stopDrivePlayback()
-            self.source = nil
-            albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
-        }
+        closeSourceIfGone()
     }
 
     func chooseFolder() {
@@ -1232,17 +1246,19 @@ final class AppModel: ObservableObject {
         if panel.runModal() == .OK, let url = panel.url { open(url) }
     }
 
-    func open(_ url: URL) {
-        guard !isBusy else { return }
+    /// True when the folder was opened (its albums are being read).
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard !isBusy else { return false }
         guard (try? FileManager.default.contentsOfDirectory(atPath: url.path)) != nil else {
             message = L("Cannot read “%@”. If macOS denied access, allow TuneMender in System Settings › Privacy & Security › Files and Folders, or use “Open Folder…”.", "\(url.lastPathComponent)")
-            return
+            return false
         }
         // A drive is fixed, cleaned and converted in place: never a folder of the collection.
-        guard !transfer.isActive else { message = driveLockedMessage; return }
+        guard !transfer.isActive else { message = driveLockedMessage; return false }
         if let place = library.location(overlapping: url) {
             message = L("“%1$@” belongs to your collection (location “%2$@”): it cannot be opened as a drive, where files are fixed, converted and cleaned in place.", url.lastPathComponent, place.label)
-            return
+            return false
         }
         stopDrivePlayback()
         library.activeID = nil
@@ -1250,6 +1266,8 @@ final class AppModel: ObservableObject {
         // One whose dismissal is a choice of its own (eject without deleting) is left to the user.
         if let asked = confirmation, asked.drive != nil, asked.cancelAction == nil { confirmation = nil }
         source = url
+        // Opened again, even at the same place: the drive it is on is taken as it is now.
+        sourceDrive = driveStamp(for: url)
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
         // A drive gets back the profile it was last given. The first time it is opened, it is asked once;
         // until it is answered, the drive is copied as it is.
@@ -1261,6 +1279,7 @@ final class AppModel: ObservableObject {
             profileQuestion = ProfileQuestion(folder: url, drive: driveStamp(for: url))
         }
         rescan()
+        return true
     }
 
     // MARK: Background work
@@ -1281,7 +1300,7 @@ final class AppModel: ObservableObject {
         // each write, and here when the system tells. A drive that is already not the one listed, or
         // cannot say what it is, is not begun on.
         let ticket: DriveTicket?
-        do { ticket = place == .card ? try driveTicket(for: source) : nil } catch {
+        do { ticket = place == .card ? try sourceTicket() : nil } catch {
             message = error.localizedDescription; return
         }
         // Anything that may rewrite or remove files needs the player to let go of them first.
@@ -1554,7 +1573,7 @@ final class AppModel: ObservableObject {
         confirmation = Confirmation(
             title: title, summary: counted(plans.count, "album", "albums") + ", " + counted(files, "file changed", "files changed") + L(" on the drive."), lines: lines,
             warning: deletesOriginals ? L("The original files will be deleted from the drive after conversion. They are not backed up.") : nil,
-            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }, symbol: "wand.and.stars", drive: driveStamp(for: source)) { [weak self] in self?.apply(plans) }
+            confirmLabel: L("Fix"), subjects: plans.map { subject($0.album) }, symbol: "wand.and.stars", drive: sourceDrive) { [weak self] in self?.apply(plans) }
     }
 
     private func apply(_ plans: [CoverPlan]) {
@@ -1627,7 +1646,7 @@ final class AppModel: ObservableObject {
         guard !isBusy else { return }
         let converter = converter
         // Stamped before the drive is read: a card swapped while the plan is made is caught.
-        let drive = driveStamp(for: source)
+        let drive = sourceDrive
         run(L("Preparing the import…"), keepsPlaying: true, work: { _, _ in
             Importer.plan(inputs: urls, root: source, converterAvailable: converter != nil)
         }, completion: { [weak self] plan in
@@ -1705,7 +1724,7 @@ final class AppModel: ObservableObject {
             summary: counted(items.count, "file will be converted", "files will be converted") + L(" to MP3: %1$@ → about %2$@.", "\(AppModel.size(before))", "\(AppModel.size(after))"),
             lines: lines,
             warning: L("The original files are deleted from the drive after conversion and are not backed up. This cannot be undone."),
-            confirmLabel: items.allSatisfy({ $0.track.url.pathExtension.lowercased() == "mp3" }) ? L("Make lighter") : L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }, symbol: "exclamationmark.triangle.fill", destructive: true, drive: driveStamp(for: source)) { [weak self] in
+            confirmLabel: items.allSatisfy({ $0.track.url.pathExtension.lowercased() == "mp3" }) ? L("Make lighter") : L("Convert"), subjects: albums.filter { folders[$0.folder] != nil }.map { subject($0) }, symbol: "exclamationmark.triangle.fill", destructive: true, drive: sourceDrive) { [weak self] in
             guard let self else { return }
             let steps = items.map { item in
                 Step(folder: item.albumFolder, file: item.track.url.lastPathComponent,
@@ -1738,13 +1757,13 @@ final class AppModel: ObservableObject {
             summary: L("%1$@ will be freed · folder “%2$@”.", "\(AppModel.size(bytes))", "\(relativePath(album))"),
             lines: [],
             warning: L("The album is erased from the drive, along with the other files in its folder. This cannot be undone."),
-            confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true, drive: driveStamp(for: source)) { [weak self] in
+            confirmLabel: L("Delete"), subjects: [subject(album)], destructive: true, drive: sourceDrive) { [weak self] in
             guard let self, !self.transfer.isActive, !self.isBusy else { return }
             // Another album being played is not in the way.
             self.player.stop(ifQueued: Player.inside([album.folder]))
             do {
                 // Anchored to the drive it was asked about: every file is reached from a folder opened on it.
-                let (pinned, ticket) = try self.pin(source)
+                let (pinned, ticket) = try self.pinSource()
                 let freed = try Remover.delete(album, root: source, pinned: pinned, goOn: { ticket?.isValid ?? true })
                 self.chosenCovers[album.folder] = nil
                 self.refresh([album.folder])
@@ -1765,7 +1784,7 @@ final class AppModel: ObservableObject {
         // A cover.jpg is still needed where tracks lack their embedded cover.
         let keepImages = Set(albums.filter { $0.has(.coverMissing) || $0.has(.coverPartial) }.map(\.folder))
         // Stamped before the drive is read: a card swapped while it is looked at is caught.
-        let drive = driveStamp(for: source)
+        let drive = sourceDrive
         run(L("Looking for useless files…"), keepsPlaying: true, work: { _, _ in
             (Cleaner.junkFiles(under: source), Cleaner.uselessFiles(under: source, keepImagesIn: keepImages))
         }, completion: { [weak self] hidden, useless in
@@ -1792,7 +1811,7 @@ final class AppModel: ObservableObject {
                 confirmLabel: L("Delete"), destructive: true, drive: drive) { [weak self] in
                     guard let self, !self.transfer.isActive, !self.isBusy else { return }
                     // Anchored to the drive it was asked about: every file is reached from a folder opened on it.
-                    guard let (pinned, ticket) = try? self.pin(source) else {
+                    guard let (pinned, ticket) = try? self.pinSource() else {
                         self.message = L("The drive was taken out in the meantime: nothing was done."); return
                     }
                     let goOn = { ticket?.isValid ?? true }
@@ -1811,8 +1830,9 @@ final class AppModel: ObservableObject {
     /// The open folder `root`, opened from its drive and checked to be on that very drive after it was
     /// opened: what is deleted through it can reach no other medium mounted at the same place. Nil
     /// folder for a folder of the Mac; refused when the drive is no longer the one.
-    func pin(_ root: URL) throws -> (Cleaner.Pinned?, DriveTicket?) {
-        guard let ticket = try driveTicket(for: root) else { return (nil, nil) }
+    func pinSource() throws -> (Cleaner.Pinned?, DriveTicket?) {
+        guard let root = source else { throw DriveChanged() }
+        guard let ticket = try sourceTicket() else { return (nil, nil) }
         guard let pinned = Cleaner.Pinned(root, on: URL(fileURLWithPath: ticket.path, isDirectory: true)), ticket.isValid else {
             throw DriveChanged()
         }

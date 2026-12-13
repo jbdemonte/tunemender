@@ -168,8 +168,8 @@ enum DebugScript {
                 // this. Any other question is left as it is (a transfer may be waiting on it).
                 if let expected, model.confirmation?.id == expected { model.confirmation = nil }
                 expected = nil
-                model.open(wanted)
-                driveFailed = model.source?.standardizedFileURL.path != wanted.path
+                // Opened only when the app says it accepted it: the same folder already open is no proof.
+                driveFailed = !model.open(wanted) || model.source?.standardizedFileURL.path != wanted.path
                 opened = driveFailed ? nil : (wanted.path, model.driveStamp(for: wanted))
                 print("DO drive.open \(model.source?.path ?? "-")\(driveFailed ? " FAILED" : "")")
             case "drive.delete":
@@ -181,11 +181,22 @@ enum DebugScript {
                 if let opened, model.source?.standardizedFileURL.path == opened.path,
                    model.driveStamp(for: model.source) == opened.drive, opened.drive.map({ model.isCurrent($0) }) ?? true {
                 } else { driveFailed = true }
+                // A question already asked (an eject, a transfer waiting) is never replaced by this one.
+                if model.confirmation != nil { driveFailed = true }
                 let before = model.confirmation?.id
                 if !driveFailed, matching.count == 1 { model.delete(matching[0]) }
                 // Only a question just asked is the one to confirm (a job running refuses to ask).
                 if let asked = model.confirmation?.id, asked != before, !driveFailed, matching.count == 1 { expected = asked } else { expected = nil; driveFailed = true }
                 print("DO drive.delete \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
+            // As the button does, without the script's own checks (which drive it opened): what the app alone
+            // guards. The question asked is the one confirm will answer.
+            case "drive.delete!":
+                driveSteps = true
+                let matching = model.albums.filter { $0.displayName == value }
+                let before = model.confirmation?.id
+                if model.confirmation == nil, matching.count == 1 { model.delete(matching[0]) }
+                if let asked = model.confirmation?.id, asked != before { expected = asked; driveFailed = false } else { expected = nil }
+                print("DO drive.delete! \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-") #\($0.departures)" } ?? "-")")
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }

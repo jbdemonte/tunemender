@@ -294,6 +294,47 @@ final class AlbumTests: XCTestCase {
         XCTAssertEqual(tags(of: renamed)["DISCNUMBER"], "1")
     }
 
+    func testARenumberingStoppedAmongTheNamesIsFinishedTheNextTime() throws {
+        // A track without its disc number among them: once the others lose theirs, the album would look
+        // sound with "2-03 - C.mp3" left. Every name is given before any disc number goes.
+        let folder = scratch.folder("Halfway")
+        for (name, number, disc) in [("1-01 - A.mp3", "1", "1"), ("2-02 - B.mp3", "2", "2"), ("2-03 - C.mp3", "3", "")] {
+            let url = scratch.add("v23.mp3", to: folder, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        let plan = try Fixer.plan(for: scan(folder))
+        XCTAssertEqual(plan.renumbering.map(\.name), ["01 - A.mp3", "02 - B.mp3", "03 - C.mp3"])
+        // Stopped once B has lost its disc number (a track at a time, C would keep its old name for good).
+        let b = folder.appendingPathComponent("02 - B.mp3")
+        let stopped = Fixer.apply([plan], backupRoot: backups, converter: nil, shouldContinue: {
+            !(FileManager.default.fileExists(atPath: b.path) && self.tags(of: b)["DISCNUMBER"] == nil)
+        })
+        XCTAssertTrue(stopped.cancelled)
+        // Every name was given first, and is reported where the file is now.
+        XCTAssertEqual(stopped.written.map(\.lastPathComponent).sorted(), ["01 - A.mp3", "02 - B.mp3", "03 - C.mp3"])
+        XCTAssertEqual(Cleaner.entryNames(of: folder).filter { $0.hasSuffix(".mp3") }, ["01 - A.mp3", "02 - B.mp3", "03 - C.mp3"])
+        // Looked at again and fixed again: nothing is left behind.
+        _ = Fixer.apply([try Fixer.plan(for: scan(folder))], backupRoot: backups, converter: nil)
+        let fixed = scan(folder)
+        XCTAssertEqual(fixed.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3", "03 - C.mp3"])
+        XCTAssertEqual(fixed.tracks.map(\.discNumber), ["", "", ""])
+        XCTAssertFalse(fixed.has(.numbering))
+        // Each file reported once, where it is.
+        let whole = Fixer.apply([try Fixer.plan(for: scan(makeRenumberable("Whole")))], backupRoot: backups, converter: nil)
+        XCTAssertEqual(whole.written.map(\.lastPathComponent).sorted(), ["01 - A.mp3", "02 - B.mp3"])
+    }
+
+    private func makeRenumberable(_ name: String) -> URL {
+        let folder = scratch.folder(name)
+        for (file, number, disc) in [("1-01 - A.mp3", "1", "1"), ("2-02 - B.mp3", "2", "2")] {
+            let url = scratch.add("v23.mp3", to: folder, as: file)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+        }
+        return folder
+    }
+
     func testARenumberingStoppedOnTheLastDiscIsFinishedTheNextTime() throws {
         let folder = scratch.folder("Resumed")
         for (name, number, disc) in [("1-01 - A.mp3", "1/2", "1"), ("2-02 - B.mp3", "2/2", "2")] {

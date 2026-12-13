@@ -184,7 +184,8 @@ extension AppModel {
         // neither copied from nor written to.
         let originTicket: DriveTicket?, destinationTicket: DriveTicket?
         do {
-            originTicket = try driveTicket(for: source)
+            // The drive the albums shown were read from, as it was opened: never the medium now at its place.
+            originTicket = try sourceTicket()
             destinationTicket = try place.drive.map { try ticket(for: $0) }
         } catch { message = error.localizedDescription; return }
         Task { [weak self] in
@@ -212,8 +213,16 @@ extension AppModel {
             toast(L("Already on the drive or in the queue"), albums.count == 1 ? albums[0].title : counted(albums.count, "album", "albums"), kind: .info)
             return
         }
-        let needed = fresh.reduce(Int64(0)) { $0 + $1.bytes }
+        var needed = fresh.reduce(Int64(0)) { $0 + $1.bytes }
         let free = Importer.freeSpace(at: place.folder) - transfer.remainingBytes(to: place.medium)
+        // Not room for all of it: an album cut short before only needs what it lacks. Counted as the
+        // copy will (the files already there are left alone), reading no picture.
+        if needed > free {
+            let converter = self.converter
+            needed = Profile.$forTask.withValue(place.isOpen ? nil : place.profile) {
+                LibrarySender.plan(fresh, root: place.folder, converterAvailable: converter != nil, freeBytes: free, picture: { _ in nil })
+            }.plan.totalBytes
+        }
         guard needed <= free else {
             report = ReportSheet(title: L("Not enough room"),
                                  message: L("%1$@ needed, %2$@ left on “%3$@”.", "\(AppModel.size(needed))", "\(AppModel.size(max(free, 0)))", "\(place.label)"),
@@ -392,7 +401,8 @@ extension AppModel {
                 // The copy follows the player of its destination, whatever the open drive is set for.
                 let profile: Profile? = isOpen ? nil : place.profile
                 let separator = self.sendNameSeparator
-                let reserved = (folders[place.medium] ?? [:]).filter { $0.key != album.matchKey }.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+                // Per album as queued (two editions of one title are two albums): one sent again finds its own.
+                let reserved = (folders[place.medium] ?? [:]).filter { $0.key != asked.id }.values.reduce(into: Set<String>()) { $0.formUnion($1) }
                 let result = Profile.$forTask.withValue(profile) {
                     LibrarySender.plan([album], root: root, existing: existing, converterAvailable: converter != nil,
                                        completions: completions, separator: separator, reserved: reserved)
@@ -430,7 +440,7 @@ extension AppModel {
                 }
                 // The album's folder, which may sit above the disc folders a plain copy keeps.
                 let folderBase = root.standardizedFileURL.path.hasSuffix("/") ? root.standardizedFileURL.path : root.standardizedFileURL.path + "/"
-                folders[place.medium, default: [:]][album.matchKey, default: []].formUnion(plan.items.map { item in
+                folders[place.medium, default: [:]][asked.id, default: []].formUnion(plan.items.map { item in
                     let path = item.destinationFolder.standardizedFileURL.path
                     let relative = path.hasPrefix(folderBase) ? String(path.dropFirst(folderBase.count)) : item.destinationFolder.lastPathComponent
                     return (relative.split(separator: "/").first.map(String.init) ?? relative).lowercased()

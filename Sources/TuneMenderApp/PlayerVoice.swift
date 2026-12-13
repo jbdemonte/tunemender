@@ -769,19 +769,24 @@ final class EngineVoice: @unchecked Sendable {
         source = nil
         lock.unlock()
         cancelFade()
-        // Set to start later, and far enough from it that nothing of it is rendered yet: stopped at once,
-        // before a sample of it can sound, with no slope to wait for. Otherwise the sound goes down first.
-        if let startsAt, deviceCurrentTime + EngineVoice.slope < startsAt {
+        // Set to start later, its start not reached yet: stopped at once, first of all (before the source
+        // is let go, which may wait on a pipe), so that it stops before that start. A slope would let
+        // its first samples through, on its way down, past the start. Sounding: the sound goes down first.
+        let beforeItsStart = startsAt.map { deviceCurrentTime < $0 } ?? false
+        if beforeItsStart {
             hushed = true
             applyLevel()
+            // `stop` waits for the callbacks of the sound thread: never under the lock. They take the
+            // lock for an instant and never wait on the source.
+            node.stop()
         } else {
             hush(wait: true)
         }
+        startsAt = nil
         cut += 1
         // The source is let go outside the lock: a read waiting on a pipe gives way to a close.
         closing?.close()
-        // `stop` waits for the callbacks of the sound thread: never under the lock.
-        node.stop()
+        if !beforeItsStart { node.stop() }
         engine.detach(node)
         isPlaying = false
         PlayerEngine.shared.voiceStopped()

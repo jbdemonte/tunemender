@@ -202,22 +202,47 @@ public enum Fixer {
                 done += 1
                 progress?(done, total)
             }
-            // Last: the files have their final format and cover.
-            for fix in plan.renumbering {
+            // Last: the files have their final format and cover. Every new name of the album first, then
+            // the disc numbers: stopped anywhere, the disc numbers still there tell the next look that the
+            // album needs fixing, with the names left to give.
+            /// A file written or moved: reported where it is now, once.
+            func note(_ url: URL, for original: URL) {
+                // Already reported where it is now (its new name, then its disc number).
+                if reported.contains(key(url)), report.written.contains(where: { key($0) == key(url) }) { return }
+                if !reported.contains(key(original)) {
+                    report.written.append(url)
+                } else if let index = report.written.firstIndex(where: { key($0) == key(original) }) {
+                    report.written[index] = url
+                }
+                reported.insert(key(url))
+            }
+            var renamed: [Int: URL] = [:]
+            var unnamed: Set<Int> = []
+            for (position, fix) in plan.renumbering.enumerated() {
                 // The drive first, read afresh right before the file is written: gone or swapped is said as such.
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    let url = try renumber(fix, backup: backup, goOn: goOn)
-                    // Renamed: reported where it is now.
-                    if !reported.contains(key(fix.track.url)) {
-                        report.written.append(url)
-                    } else if let index = report.written.firstIndex(where: { key($0) == key(fix.track.url) }) {
-                        report.written[index] = url
-                    }
-                    reported.insert(key(url))
+                    let url = try rename(fix, backup: backup, goOn: goOn)
+                    renamed[position] = url
+                    // Moved: said at once, whatever comes after.
+                    if url != located(fix).url { note(url, for: fix.track.url) }
                 } catch {
+                    // Its disc number stays: the name it still lacks is found again next time.
+                    unnamed.insert(position)
                     if ends(error, fix.track.url, in: plan.album.folder) { return report }
+                }
+            }
+            for (position, fix) in plan.renumbering.enumerated() {
+                guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard shouldContinue() else { report.cancelled = true; return report }
+                if !unnamed.contains(position) {
+                    let url = renamed[position] ?? located(fix).url
+                    do {
+                        if try clearDisc(at: url, renamed: url != located(fix).url, backup: backup, goOn: goOn) { note(url, for: fix.track.url) }
+                    } catch {
+                        if ends(error, url, in: plan.album.folder) { return report }
+                    }
                 }
                 done += 1
                 progress?(done, total)
@@ -243,38 +268,55 @@ public enum Fixer {
     }
 
     /// Removes the disc number of a file and gives it its name without that number. Returns where it is now.
+    /// Gives the file its name without the disc number, then removes the disc number. Returns where it is.
     static func renumber(_ fix: Numbering.Fix, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
-        // A file just converted is an MP3 of the same name.
+        let url = try rename(fix, backup: backup, goOn: goOn)
+        _ = try clearDisc(at: url, renamed: url != located(fix).url, backup: backup, goOn: goOn)
+        return url
+    }
+
+    /// Where the file of a fix is now, and the name it should bear: a file just converted is an MP3 of
+    /// the same name.
+    static func located(_ fix: Numbering.Fix) -> (url: URL, name: String) {
         var url = fix.track.url, name = fix.name
         if !FileManager.default.fileExists(atPath: url.path) {
             url = url.deletingPathExtension().appendingPathExtension("mp3")
             name = ((name as NSString).deletingPathExtension as NSString).appendingPathExtension("mp3") ?? name
         }
+        return (url, name)
+    }
+
+    /// Gives the file the name of the fix (the same file when it already bears it). Returns where it is.
+    static func rename(_ fix: Numbering.Fix, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
+        let (url, name) = located(fix)
+        guard name != url.lastPathComponent else { return url }
         guard TagFile(url: url, readOnly: true).map({ $0.close() }) != nil else { throw WriteError(L("Unreadable file, left untouched")) }
-        // The name first, the disc number last: stopped between the two, the disc number left still
-        // tells the next look that the album needs this fix (without it, the old name would stay).
-        if name != url.lastPathComponent {
-            let destination = url.deletingLastPathComponent().appendingPathComponent(name)
-            guard !FileManager.default.fileExists(atPath: destination.path) else {
-                throw WriteError(L("%@ already exists", "\(name)"))
-            }
-            // The journal tells the old name from the new one.
-            try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
-            // Moved by its path: asked once more right before, the journal written.
-            guard goOn() else { throw JobStopped() }
-            guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError(L("%@ already exists", "\(name)")) }
-            try FileManager.default.moveItem(at: url, to: destination)
-            url = destination
+        let destination = url.deletingLastPathComponent().appendingPathComponent(name)
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            throw WriteError(L("%@ already exists", "\(name)"))
         }
-        guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
-        if !file.property("DISCNUMBER").isEmpty {
-            try backup.record(file: url, action: "renumber", oldTags: file.allProperties(), oldPictureHashes: [])
-            file.setProperty("DISCNUMBER", "")
-            guard goOn() else { file.close(); throw JobStopped() }
-            guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
+        // The journal tells the old name from the new one.
+        try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
+        // Moved by its path: asked once more right before, the journal written.
+        guard goOn() else { throw JobStopped() }
+        guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError(L("%@ already exists", "\(name)")) }
+        try FileManager.default.moveItem(at: url, to: destination)
+        return destination
+    }
+
+    /// Removes the disc number of the file at `url`. True when it was there and is gone. `renamed`:
+    /// the file was just given its new name, and is no longer as it was.
+    static func clearDisc(at url: URL, renamed: Bool, backup: BackupSession, goOn: () -> Bool = { true }) throws -> Bool {
+        guard let file = TagFile(url: url, readOnly: false) else {
+            throw WriteError(renamed ? L("Cannot write") : L("Unreadable file, left untouched"))
         }
+        guard !file.property("DISCNUMBER").isEmpty else { file.close(); return false }
+        try backup.record(file: url, action: "renumber", oldTags: file.allProperties(), oldPictureHashes: [])
+        file.setProperty("DISCNUMBER", "")
+        guard goOn() else { file.close(); throw JobStopped() }
+        guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
         file.close()
-        return url
+        return true
     }
 
     struct WriteError: Error, LocalizedError {
