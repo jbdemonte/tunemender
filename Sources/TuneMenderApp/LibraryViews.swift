@@ -1045,10 +1045,14 @@ final class LibraryStore: ObservableObject {
             let held = AppModel.held(model.albums, root: source)
             let recorded = SentFolders.recorded(folder: source, drive: model.sourceDrive)
             let top = model.sourceTop
+            // Which album each folder was given to, worked out once: each album then looks only at the folders
+            // that hold an album of its key.
+            var owners: [String: String] = [:]
+            for (key, mark) in recorded { owners[SentFolders.name(mark).lowercased()] = key }
             var states: [String: CardState] = [:]
             for album in albums {
-                let given = AppModel.given(album.id, recorded: recorded, top: top)
-                let there = held.tracks(of: album.matchKey, own: given.own, others: given.others)
+                let own = recorded[album.id].flatMap { top?.folder(marked: $0) }
+                let there = held.tracks(of: album.matchKey, own: own, isOthers: { owners[$0].map { $0 != album.id } ?? false })
                 states[album.id] = there >= album.tracks.count ? .complete : (there > 0 ? .partly : .absent)
             }
             return states

@@ -1772,7 +1772,8 @@ final class AppModel: ObservableObject {
         run(L("Importing…"), keepsPlaying: true, work: { [self] progress, flag in
             let result = Importer.run(plan, converter: converter, progress: following(steps, progress), shouldContinue: { !flag.isCancelled },
                                       driveThere: { flag.driveHere })
-            return (result, AppModel.read(folders.sorted { $0.path < $1.path }))
+            // Only folders reached without a link: what a link leads to is never taken for the drive's.
+            return (result, AppModel.read(folders.filter { Importer.plainPath(from: plan.root, to: $0) }.sorted { $0.path < $1.path }))
         }, completion: { [weak self] result, read in
             guard let self else { return }
             self.install(read)

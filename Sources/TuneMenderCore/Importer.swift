@@ -168,10 +168,14 @@ public enum Importer {
     }
 
     /// Runs the import. Every file is prepared in a temporary folder on the Mac; only the result reaches the card.
+    /// `anchors`: the folders of the top the plan writes into, by path, with what tells each apart
+    /// (`DriveFolders.seen`). Each is checked again before anything goes into it: one replaced meanwhile gets
+    /// nothing, and the rest of its files are given up (`folderChanged`).
     public static func run(_ plan: ImportPlan, converter: Converter?,
                            progress: ((Int, Int) -> Void)? = nil,
                            shouldContinue: () -> Bool = { true },
-                           driveThere: () -> Bool = { true }) -> FixReport {
+                           driveThere: () -> Bool = { true },
+                           anchors: [String: String] = [:]) -> FixReport {
         var report = FixReport()
         for conflict in plan.conflicts { report.skipped.append((conflict, L("A file with the same name already exists"))) }
         for file in plan.unconvertible { report.skipped.append((file, Converter.installHint)) }
@@ -198,8 +202,9 @@ public enum Importer {
                 // The drive first (gone, or another one in its place): said as such, never as a stop.
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
+                let anchor = Importer.anchor(of: item.destinationFolder, root: plan.root, anchors: anchors)
                 do {
-                    try importOne(item, cover: cover, converter: converter, temporary: temporary, root: plan.root,
+                    try importOne(item, cover: cover, converter: converter, temporary: temporary, root: plan.root, anchor: anchor,
                                   goOn: { shouldContinue() && driveThere() })
                     if item.needsConversion { report.converted.append(item.destination) } else { report.written.append(item.destination) }
                 } catch {
@@ -209,6 +214,8 @@ public enum Importer {
                     // A conversion killed by the stop asked for fails like any other: it is the stop.
                     if error is JobStopped || !shouldContinue() { report.cancelled = true; return report }
                     report.failures.append((item.source, error.localizedDescription))
+                    // Its folder is no longer the one it was given: nothing more goes there.
+                    if error is FolderChanged { report.folderChanged = true; return report }
                 }
                 done += 1
                 progress?(done, plan.items.count)
@@ -217,23 +224,52 @@ public enum Importer {
         return report
     }
 
-    /// Throws when a folder between `root` and `folder` is a link, or when `folder` is not under `root`.
-    static func refuseLinks(from root: URL, to folder: URL) throws {
+    /// Said when the folder of the top a file goes to is no longer the one it was given.
+    public struct FolderChanged: LocalizedError {
+        public var errorDescription: String? { L("Cannot write") }
+    }
+
+    /// The folder of the top `folder` lies in, with what told it apart when the plan was made.
+    static func anchor(of folder: URL, root: URL, anchors: [String: String]) -> (url: URL, made: String)? {
+        let base = root.standardizedFileURL.pathComponents, path = folder.standardizedFileURL.pathComponents
+        guard path.count > base.count, Array(path.prefix(base.count)) == base else { return nil }
+        let top = root.standardizedFileURL.appendingPathComponent(path[base.count], isDirectory: true)
+        return anchors[top.path].map { (top, $0) }
+    }
+
+    /// True when every folder from `root` down to `folder` is there, a real folder (no link), and could be
+    /// read. Nothing is read where this is false.
+    public static func plainPath(from root: URL, to folder: URL) -> Bool {
+        (try? refuseLinks(from: root, to: folder, allMade: true)) != nil
+    }
+
+    /// Throws when a folder between `root` and `folder` is a link (or not a folder), could not be looked at,
+    /// or when `folder` is not under `root`. A folder not made yet ends the look, unless `allMade`.
+    static func refuseLinks(from root: URL, to folder: URL, allMade: Bool = false) throws {
         let base = root.standardizedFileURL.pathComponents, path = folder.standardizedFileURL.pathComponents
         guard path.count >= base.count, Array(path.prefix(base.count)) == base else { throw Fixer.WriteError(L("Cannot write")) }
         var step = root.standardizedFileURL
         for part in path.dropFirst(base.count) {
             step.appendPathComponent(part)
-            guard let values = try? step.resourceValues(forKeys: [.isSymbolicLinkKey]) else { return }   // not made yet: nor below
-            if values.isSymbolicLink == true { throw Fixer.WriteError(L("Cannot write")) }
+            var info = stat()
+            guard lstat(step.path, &info) == 0 else {
+                if errno == ENOENT, !allMade { return }   // not made yet: nor below
+                throw Fixer.WriteError(L("Cannot write"))
+            }
+            guard info.st_mode & S_IFMT == S_IFDIR else { throw Fixer.WriteError(L("Cannot write")) }
         }
     }
 
     /// `goOn` is asked again once the file is ready on the Mac, before anything reaches the drive.
     /// `root`: where the plan sends; no folder between it and the file may be a link (one put there would
     /// send the file elsewhere).
+    /// `anchor`: the folder of the top the file goes into, as it was when the plan was made: checked again
+    /// before anything is made in it, and before the file takes its name there.
     static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL, root: URL? = nil,
-                          goOn: () -> Bool = { true }) throws {
+                          anchor: (url: URL, made: String)? = nil, goOn: () -> Bool = { true }) throws {
+        let still = { () throws in
+            if let anchor, DriveFolders.seen(anchor.url) != .folder(anchor.made) { throw FolderChanged() }
+        }
         let staged = temporary.appendingPathComponent("\(UUID().uuidString)-\(item.destinationName)")
         defer { try? FileManager.default.removeItem(at: staged) }
         if item.needsConversion {
@@ -278,9 +314,11 @@ public enum Importer {
         guard !FileManager.default.fileExists(atPath: item.destination.path) else {
             throw Fixer.WriteError(L("A file with the same name already exists"))
         }
+        try still()
         if let root { try refuseLinks(from: root, to: item.destinationFolder) }
         try FileManager.default.createDirectory(at: item.destinationFolder, withIntermediateDirectories: true)
-        if let root { try refuseLinks(from: root, to: item.destinationFolder) }
+        if let root { try refuseLinks(from: root, to: item.destinationFolder, allMade: true) }
+        try still()
         // Copied under a hidden name of its own and checked there; only then given its name, never over
         // a file that came meanwhile. What fails takes away only that hidden copy.
         let hidden = item.destinationFolder.appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).\(item.destination.pathExtension)")
@@ -293,6 +331,8 @@ public enum Importer {
             let copiedSize = try hidden.resourceValues(forKeys: [.fileSizeKey]).fileSize
             guard copiedLength == length, stagedSize == copiedSize else { throw Fixer.WriteError(L("Incomplete copy")) }
             guard goOn() else { throw JobStopped() }
+            try still()
+            if let root { try refuseLinks(from: root, to: item.destinationFolder, allMade: true) }
             // A move never replaces what is there: a file of that name that came meanwhile stays.
             guard !FileManager.default.fileExists(atPath: item.destination.path) else {
                 throw Fixer.WriteError(L("A file with the same name already exists"))

@@ -32,6 +32,8 @@ public struct FixReport: Sendable {
     public var failures: [(url: URL, reason: String)] = []
     public var cancelled = false
     public var volumeLost = false
+    /// A folder of the drive was no longer the one the files were meant for: the rest was given up.
+    public var folderChanged = false
     public var backupDirectory: URL?
 
     public init() {}
@@ -42,6 +44,7 @@ public struct FixReport: Sendable {
         skipped += other.skipped; failures += other.failures
         cancelled = cancelled || other.cancelled
         volumeLost = volumeLost || other.volumeLost
+        folderChanged = folderChanged || other.folderChanged
     }
 }
 

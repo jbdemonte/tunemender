@@ -543,6 +543,118 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertThrowsError(try DriveFolders.look(card.appendingPathComponent("missing")))
     }
 
+    /// What could not be told is neither taken for the folder given before nor as gone; what is known to be
+    /// something else is.
+    func testAFolderNotToldApartIsNeitherKeptNorForgotten() {
+        var top = DriveFolders()
+        top.note("Live", as: .folder("1#7"))
+        let mark = top.mark("Live")!
+        XCTAssertEqual(top.folder(marked: mark), "Live")
+        XCTAssertFalse(top.lost(mark))
+        // Its properties could not be read, or the disk does not tell folders apart.
+        top.note("Live", as: .unsure)
+        XCTAssertNil(top.folder(marked: mark))
+        XCTAssertNil(top.mark("Live"))
+        XCTAssertFalse(top.lost(mark))
+        XCTAssertTrue(top.names.contains("live"))
+        // Another folder, a file or a link in its place, or nothing: gone.
+        top.note("Live", as: .folder("1#8"))
+        XCTAssertTrue(top.lost(mark))
+        top.note("Live", as: .other)
+        XCTAssertTrue(top.lost(mark))
+        XCTAssertTrue(top.names.contains("live"))
+        top.note("Live", as: .gone)
+        XCTAssertTrue(top.lost(mark))
+        XCTAssertFalse(top.names.contains("live"))
+    }
+
+    /// An album completed in its folder replaces what was known of that folder: never counted twice, and still
+    /// found by its key.
+    func testAFolderCompletedIsCountedOnce() {
+        var held = DriveHoldings()
+        held.add(.init(keys: ["k"], folder: "live", tracks: 1), title: "live")
+        held.add(.init(keys: ["other"], folder: "big", tracks: 6))
+        held.replace(.init(keys: ["k"], folder: "live", tracks: 3), title: "live")
+        XCTAssertEqual(held.inFolders["live"], 3)
+        XCTAssertEqual(held.tracks(of: "k", own: nil, others: []), 3)
+        XCTAssertEqual(held.tracks(of: "k", own: "Live", others: []), 3)
+        XCTAssertEqual(held.tracks(of: "other", own: nil, others: []), 6)
+        XCTAssertEqual(held.tracks(of: "k", own: nil, others: ["live"]), 0)
+        // A second edition of the key, in a folder of its own.
+        held.add(.init(keys: ["k"], folder: "live (2)", tracks: 2))
+        XCTAssertEqual(held.tracks(of: "k", own: nil, isOthers: { $0 == "live" }), 2)
+        XCTAssertEqual(held.titles["live"], ["k"])
+    }
+
+    /// The badges of a large collection are worked out at once: each album looks only at the folders of its key.
+    func testTheStateOfManyAlbumsIsQuickToWorkOut() {
+        var held = DriveHoldings()
+        var owners: [String: String] = [:]
+        for index in 0..<1_000 {
+            held.add(.init(keys: ["key\(index)"], folder: "folder \(index)", tracks: 10))
+            owners["folder \(index)"] = "album\(index)"
+        }
+        let started = Date()
+        var complete = 0
+        for index in 0..<10_000 {
+            let id = "album\(index)"
+            let there = held.tracks(of: "key\(index % 2_000)", own: nil, isOthers: { owners[$0].map { $0 != id } ?? false })
+            if there >= 10 { complete += 1 }
+        }
+        let took = Date().timeIntervalSince(started)
+        print("states of 10000 albums against 1000 folders: \(Int(took * 1000)) ms")
+        XCTAssertEqual(complete, 1_000)
+        XCTAssertLessThan(took, 0.5)
+    }
+
+    /// The album's folder replaced while a file is being prepared: nothing goes into the folder in its place.
+    func testAFolderReplacedWhileAFileIsPreparedGetsNothing() throws {
+        let card = scratch.folder("drive")
+        let source = scratch.folder("lib/Album")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        scratch.add("v23.mp3", to: source, as: "02.mp3")
+        let folder = card.appendingPathComponent("Album", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        guard case .folder(let made) = DriveFolders.seen(folder) else { return XCTFail("not told apart") }
+        var plan = ImportPlan(root: card)
+        plan.freeBytes = 1_000_000_000
+        plan.items = ["01.mp3", "02.mp3"].map {
+            ImportPlan.Item(source: source.appendingPathComponent($0), destinationFolder: folder, destinationName: $0,
+                            needsConversion: false, originFolder: source)
+        }
+        var asked = 0
+        let report = Importer.run(plan, converter: nil, shouldContinue: {
+            asked += 1
+            // Once the first file is ready on the Mac: another folder takes the album's place.
+            if asked == 2 {
+                try? FileManager.default.removeItem(at: folder)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            }
+            return true
+        }, anchors: [folder.standardizedFileURL.path: made])
+        XCTAssertTrue(report.folderChanged)
+        XCTAssertEqual(report.changedCount, 0)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+        // Left alone, the same plan goes in.
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        guard case .folder(let again) = DriveFolders.seen(folder) else { return XCTFail("not told apart") }
+        let done = Importer.run(plan, converter: nil, anchors: [folder.standardizedFileURL.path: again])
+        XCTAssertEqual(done.changedCount, 2)
+    }
+
+    /// What is read back after a copy is reached without a link only.
+    func testAPathThroughALinkIsNotPlain() throws {
+        let card = scratch.folder("drive"), elsewhere = scratch.folder("elsewhere")
+        try FileManager.default.createDirectory(at: elsewhere.appendingPathComponent("Disc 1"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: card.appendingPathComponent("Live"), withDestinationURL: elsewhere)
+        XCTAssertFalse(Importer.plainPath(from: card, to: card.appendingPathComponent("Live/Disc 1")))
+        let real = card.appendingPathComponent("Big/Disc 1")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        XCTAssertTrue(Importer.plainPath(from: card, to: real))
+        XCTAssertFalse(Importer.plainPath(from: card, to: card.appendingPathComponent("Missing")))
+    }
+
     /// A link put in the way of a copy (the album's folder, or a disc folder in it) never takes the file elsewhere.
     func testACopyNeverGoesThroughALink() throws {
         let card = scratch.folder("drive"), elsewhere = scratch.folder("elsewhere")
