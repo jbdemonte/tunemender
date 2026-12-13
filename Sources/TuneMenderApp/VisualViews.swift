@@ -437,6 +437,8 @@ struct ScenePicker: View {
     var current: String? = nil
     var pick: ((String) -> Void)? = nil
     var close: (() -> Void)? = nil
+    /// In a panel in a window of its own: its header moves that window, as the panel's bar does.
+    var movesWindow = false
 
     /// The scenes whose name, author or description holds every word typed, whatever the case and the accents.
     private var found: [SceneFile] {
@@ -470,6 +472,7 @@ struct ScenePicker: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 40).padding(.top, 28).padding(.bottom, 6)
             .environment(\.colorScheme, .dark)
+            .background { if movesWindow { WindowMover() } }
         ScrollView {
             if found.isEmpty {
                 EmptyState(symbol: "magnifyingglass", title: L("Nothing matches “%@”.", search), actionTitle: L("Clear the search")) { search = "" }

@@ -146,6 +146,31 @@ enum DebugScript {
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
             case "panel.new": player.visual.newPanel(); print("DO panel.new \(player.visual.panels.count)")
+            case "panel.pick": player.visual.showPanelPicker(value == "0" ? nil : player.visual.panels.first?.id); print("DO panel.pick")
+            case "panel.grip":
+                // "panel.grip:200,100": the corner of the first panel's list dragged that far right and down.
+                let numbers = value.split(separator: ",").compactMap { Double($0) }
+                func grips(_ view: NSView) -> [NSView] { (view is WindowGrip.Grip ? [view] : []) + view.subviews.flatMap(grips) }
+                if numbers.count == 2, let id = player.visual.panels.first?.id, let window = player.visual.panelWindows[id],
+                   let content = window.contentView, let grip = grips(content).first {
+                    let start = grip.convert(CGPoint(x: grip.bounds.midX, y: grip.bounds.midY), to: nil)
+                    func send(_ type: NSEvent.EventType, _ screen: CGPoint) {
+                        let point = window.convertPoint(fromScreen: screen)
+                        guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+                        switch type {
+                        case .leftMouseDown: grip.mouseDown(with: event)
+                        case .leftMouseDragged: grip.mouseDragged(with: event)
+                        default: grip.mouseUp(with: event)
+                        }
+                    }
+                    let origin = window.convertPoint(toScreen: start)
+                    let before = window.frame
+                    send(.leftMouseDown, origin)
+                    for step in 1...5 { send(.leftMouseDragged, CGPoint(x: origin.x + numbers[0] * Double(step) / 5, y: origin.y - numbers[1] * Double(step) / 5)) }
+                    send(.leftMouseUp, CGPoint(x: origin.x + numbers[0], y: origin.y - numbers[1]))
+                    print("DO panel.grip \(before) -> \(window.frame) saved \(player.visual.panels.first?.frame ?? .zero)")
+                } else { print("DO panel.grip none") }
             case "panel.snap":
                 // "panel.snap:flying-queue=/path.png": a panel's layers rendered off screen, rows and all.
                 let pair = value.split(separator: "=", maxSplits: 1).map(String.init)

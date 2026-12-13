@@ -135,7 +135,7 @@ extension Visual {
     }
 
     /// The window was moved or resized by hand: its place is remembered.
-    private func panelMoved(_ id: UUID) {
+    func panelMoved(_ id: UUID) {
         guard let window = panelWindows[id], let panel = panels.first(where: { $0.id == id }), !panel.full else { return }
         change(id) { $0.frame = window.frame; $0.screen = Visual.identifier(of: window.screen) ?? $0.screen }
     }
@@ -343,6 +343,73 @@ private struct PanelSurface: NSViewRepresentable {
     }
 }
 
+/// A part of a borderless window that moves it when dragged.
+struct WindowMover: NSViewRepresentable {
+    func makeNSView(context: Context) -> Mover { Mover() }
+    func updateNSView(_ view: Mover, context: Context) {}
+
+    final class Mover: NSView {
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+    }
+}
+
+/// The corner of a borderless window that resizes it, its top left corner staying where it is.
+/// `ended` is called when the button is let go.
+struct WindowGrip: View {
+    let ended: () -> Void
+
+    var body: some View {
+        ZStack {
+            Handle(ended: ended)
+            // Three short diagonal strokes, as the corner of a window that grows.
+            Path { path in
+                for inset in [4.0, 9.0, 14.0] {
+                    path.move(to: CGPoint(x: 20, y: inset)); path.addLine(to: CGPoint(x: inset, y: 20))
+                }
+            }
+            .stroke(.white.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            .allowsHitTesting(false)
+        }
+        .frame(width: 24, height: 24)
+        .help(L("Drag to resize"))
+    }
+
+    private struct Handle: NSViewRepresentable {
+        let ended: () -> Void
+        func makeNSView(context: Context) -> Grip { Grip() }
+        func updateNSView(_ view: Grip, context: Context) { view.ended = ended }
+    }
+
+    final class Grip: NSView {
+        var ended: () -> Void = {}
+        private var start: (mouse: NSPoint, frame: NSRect)?
+
+        private static var cursor: NSCursor {
+            if #available(macOS 15, *) { return .frameResize(position: .bottomRight, directions: .all) }
+            return .crosshair
+        }
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func resetCursorRects() { addCursorRect(bounds, cursor: Grip.cursor) }
+        override func mouseDown(with event: NSEvent) {
+            if let window { start = (window.convertPoint(toScreen: event.locationInWindow), window.frame) }
+        }
+        override func mouseDragged(with event: NSEvent) {
+            guard let window, let start else { return }
+            let pointer = window.convertPoint(toScreen: event.locationInWindow)
+            let width = max(window.minSize.width, start.frame.width + pointer.x - start.mouse.x)
+            let height = max(window.minSize.height, start.frame.height - (pointer.y - start.mouse.y))
+            window.setFrame(CGRect(x: start.frame.minX, y: start.frame.maxY - height, width: width, height: height), display: true)
+        }
+        override func mouseUp(with event: NSEvent) {
+            guard start != nil else { return }
+            start = nil
+            ended()
+        }
+    }
+}
+
 /// The inside of a panel: the scene, and over it a small bar that comes when the pointer moves.
 struct PanelContent: View {
     let id: UUID
@@ -377,9 +444,14 @@ struct PanelContent: View {
                 .allowsHitTesting(false).transition(.opacity)
             }
             if picking {
+                // The window still moves by the header and grows by its corner: larger, it shows more of them.
                 ScenePicker(current: panel?.shownScene ?? visual.scene(nil)?.id,
                             pick: { visual.choose($0, for: id); visual.showPanelPicker(nil) },
-                            close: { visual.showPanelPicker(nil) })
+                            close: { visual.showPanelPicker(nil) },
+                            movesWindow: panel?.full != true)
+                    .overlay(alignment: .bottomTrailing) {
+                        if panel?.full != true { WindowGrip { visual.panelMoved(id) }.padding(4) }
+                    }
             } else {
                 bar.opacity(shown ? 1 : 0).allowsHitTesting(shown)
                     .frame(maxHeight: .infinity, alignment: .top).padding(.top, 14)
