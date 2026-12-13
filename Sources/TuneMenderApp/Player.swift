@@ -154,6 +154,7 @@ final class Player: NSObject, ObservableObject {
     /// How loud the player is, from 0 to 1, whatever the volume of the Mac; kept from one launch to the next.
     @Published var volume: Float = (UserDefaults.standard.object(forKey: "playerVolume") as? Float).map { min(1, max(0, $0)) } ?? 1 {
         didSet {
+            AppModel.current?.booth.playerSoundChanged()
             audio?.volume = level(audioGain)
             if var ready = upcoming {
                 ready.player.volume = level(ready.gain)
@@ -265,6 +266,7 @@ final class Player: NSObject, ObservableObject {
         guard new != equaliser else { return }
         new.save()
         equaliser = new
+        AppModel.current?.booth.playerSoundChanged()
         if updateHeardEqualiser() { engineChanged() }
     }
 
@@ -319,7 +321,9 @@ final class Player: NSObject, ObservableObject {
         let speedChanged = new.speed != shaping.speed
         let monoChanged = new.mono != shaping.mono
         new.save()
+        let balanceChanged = new.balance != shaping.balance
         shaping = new
+        if balanceChanged { AppModel.current?.booth.playerSoundChanged() }
         Player.shapingOn = !new.isNeutral
         PlayerEngine.shared.apply(new)
         // The next track was set to start at an instant that the old speed gave: it is set again

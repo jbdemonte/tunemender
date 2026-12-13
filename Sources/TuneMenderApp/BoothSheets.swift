@@ -1026,8 +1026,16 @@ struct BoothSettings: View {
     @ViewBuilder private var sound: some View {
         BoothPageTitle(title: L("Sound"), lead: L("Where the music goes out, and where the voice comes in."))
         BoothOption(title: L("Room"), note: L("The output the loudspeakers of the room are plugged into.")) {
-            BoothMenu(title: L("Room"), options: devices(inputs: false, none: roomDefault, failed: booth.roomFellBack ? booth.roomDevice : nil),
-                      selection: $booth.roomDevice)
+            VStack(alignment: .leading, spacing: 4) {
+                BoothMenu(title: L("Room"), options: devices(inputs: false, none: roomDefault, failed: booth.roomFellBack ? booth.roomDevice : nil),
+                          selection: $booth.roomDevice)
+                if booth.usesPlayerSound {
+                    Text(L("Plays like the player: its equaliser, balance and volume."))
+                        .font(.system(size: 11.5, design: skin.design)).foregroundStyle(skin.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 260, alignment: .leading)
+                }
+            }
         }
         BoothOption(title: L("Headphones"), note: L("A second output, to hear a track before the room does.")) {
             BoothMenu(title: L("Headphones"), options: devices(inputs: false, none: L("None"), failed: booth.phonesFailed ? booth.phonesDevice : nil),

@@ -232,10 +232,10 @@ counted from the start of the recording.
 
 ## Recording
 
-**Rec** writes what the room hears, voice included, to an M4A, WAV or FLAC file of your choice
-(when macOS can write it). When it stops, a text file and a cue sheet of the same name are
-written beside it, with the moment each track became audible in the room; a setting turns them
-off.
+**Rec** saves the room mix, including the microphone, before the player's equaliser, balance
+and volume are applied. Choose M4A, WAV or FLAC, depending on what macOS supports.
+When recording stops, a text file and a cue sheet appear beside the recording. Both list
+the time each track entered the mix. You can turn them off in settings.
 
 ## The settings of the booth
 
@@ -243,6 +243,10 @@ The button with sliders, at the top right, holds what is set once:
 
 - **Sound**: the output of the room, that of the headphones, split cue on one output, the
   microphone, the level of the tracks evened out, and the track list written beside a recording.
+  Leave **Room** at its default to follow the player's output, general equaliser, balance and volume.
+  Album settings stay with the player. Muting the player also mutes the room, even while the meters
+  show the mix. Choosing a device explicitly or splitting one output for cue gives you the original
+  mix. The player's settings never affect the cue signal.
 - **Decks**: record or CD player for each (a record takes a moment to start and to stop; the rim
   of a CD wheel pushes or holds back, its top scratches), the range of the tempo (±6 to ±50 %),
   the crossfader fading or cutting, Quantize, and keeping the lists between sessions.

@@ -46,6 +46,10 @@ enum DebugScript {
                 let began = CFAbsoluteTimeGetCurrent()
                 model.booth.open()
                 print("DO booth.open took \(String(format: "%.0f", (CFAbsoluteTimeGetCurrent() - began) * 1000)) ms")
+            case "booth.x":
+                if let x = Int(value), (0...100).contains(x) { model.booth.takeCrossfader(Float(x) / 100) }
+            case "player.volume":
+                if let volume = Int(value), (0...100).contains(volume) { player.volume = Float(volume) / 100 }
             case "booth.fader":
                 // "booth.fader:0,25": the fader of a deck (0 is A), in hundredths.
                 if numbers.count == 2, model.booth.decks.indices.contains(numbers[0]) { model.booth.decks[numbers[0]].fader = Float(numbers[1]) / 100 }
@@ -110,6 +114,7 @@ enum DebugScript {
                 }
                 print("DO booth.route phones \(model.booth.phonesOn) split \(model.booth.audio.splitInEffect) " + model.booth.decks.map { "\($0.letter) pfl \($0.pfl) room \($0.room) open \($0.open)" }.joined(separator: " | "))
             case "booth.print":
+                print("DO room playerSound \(model.booth.usesPlayerSound) split \(model.booth.audio.splitInEffect) headphones \(model.booth.audio.phonesRunning) crossfader \(model.booth.mix.crossfader) master \(model.booth.mix.master) even \(model.booth.evenLevel)")
                 print("DO booth " + model.booth.decks.map { "\($0.letter) \($0.title) playing \($0.playing) fader \($0.fader) at \(String(format: "%.2f", $0.status.position))" }.joined(separator: " | ") + " player \(player.isPlaying)")
             case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
             case "listen": if let found = album(value) { player.play(in: found, cover: model.library.image(found.coverHash)) }

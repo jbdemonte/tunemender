@@ -241,10 +241,11 @@ soirée a été enregistrée, chaque morceau compté depuis le début de l'enreg
 
 ## Enregistrer
 
-**Rec** écrit ce que la salle entend, voix comprise, dans un fichier M4A, WAV ou FLAC de votre
-choix (quand macOS sait l'écrire). À l'arrêt, un fichier texte et une feuille cue du même nom
-sont écrits à côté, avec l'instant où chaque morceau est devenu audible dans la salle ; un
-réglage les coupe.
+**Rec** enregistre le mix de la salle, voix comprise, avant application de l'égaliseur, de la
+balance et du volume du lecteur. Choisissez M4A, WAV ou FLAC selon les formats pris en charge
+par macOS. À l'arrêt, un fichier texte et une feuille cue apparaissent à côté de l'enregistrement.
+Tous deux indiquent à quel instant chaque morceau est entré dans le mix. Vous pouvez les
+désactiver dans les réglages.
 
 ## Les réglages de la cabine
 
@@ -252,6 +253,11 @@ Le bouton à curseurs, en haut à droite, range ce qu'on règle une fois :
 
 - **Son** : la sortie de la salle, celle du casque, le split cue sur une sortie, le micro, le
   niveau des morceaux égalisé, et la liste des morceaux écrite à côté d'un enregistrement.
+  Laissez **Salle** sur le choix par défaut pour reprendre la sortie, l'égaliseur général, la balance
+  et le volume du lecteur. Les réglages propres à un album restent réservés au lecteur. Si vous
+  coupez le son du lecteur, la salle devient muette même si les vumètres affichent le niveau du mix.
+  Choisir explicitement une sortie ou partager une sortie unique avec la préécoute conserve le mix
+  d'origine. Les réglages du lecteur ne modifient jamais la préécoute.
 - **Platines** : vinyle ou lecteur CD pour chacune (un vinyle met un instant à partir et à
   s'arrêter ; le bord d'une molette de CD pousse ou retient, son dessus scratche), la plage du
   tempo (±6 à ±50 %), le curseur de fondu en fondu ou en coupe, et Quantiser.

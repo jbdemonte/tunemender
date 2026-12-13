@@ -168,6 +168,34 @@ final class BoothAudio: @unchecked Sendable {
     let engine: MixEngine
     static let rate = 48_000.0
     private var main: AVAudioEngine?
+    private var roomNodes: RoomNodes?
+
+    /// Downstream of the mix, its recording and the feed to the headphones.
+    @MainActor private final class RoomNodes {
+        let eq = AVAudioUnitEQ.playbackEqualiser()
+        let limiter = AVAudioUnitEffect.peakLimiter()
+        let master = AVAudioMixerNode()
+
+        private var equaliser: Equaliser?
+
+        func apply(_ player: Player?) {
+            let sound = player?.equaliser ?? Equaliser()
+            if sound != equaliser {
+                // Engage protection before enabling gain, release it only after bypassing the EQ.
+                if !sound.bypassed { limiter.bypass = false }
+                eq.apply(sound)
+                if sound.bypassed { limiter.bypass = true }
+                equaliser = sound
+            }
+            master.pan = Float(player?.shaping.balance ?? 0)
+            master.outputVolume = player?.volume ?? 1
+        }
+    }
+
+    @MainActor func applyPlayerSound(_ player: Player) {
+        roomNodes?.apply(player)
+    }
+
     private var phones: AVAudioEngine?
     private var voice: AVAudioEngine?
     private let cueLeft: UnsafeMutablePointer<Float>, cueRight: UnsafeMutablePointer<Float>
@@ -245,8 +273,8 @@ final class BoothAudio: @unchecked Sendable {
         var phonesFailed = false
     }
 
-    @discardableResult
-    func start(room: AudioDeviceID?, headphones: AudioDeviceID?) throws -> Opened {
+    @MainActor @discardableResult
+    func start(room: AudioDeviceID?, headphones: AudioDeviceID?, following player: Player?) throws -> Opened {
         stop()
         let made = AVAudioEngine()
         // The room's output, as it really is: the one asked for, or the system's when it would not open.
@@ -303,15 +331,24 @@ final class BoothAudio: @unchecked Sendable {
             }
             return noErr
         }
+        let nodes = RoomNodes()
         made.attach(source)
-        made.connect(source, to: made.mainMixerNode, format: BoothAudio.format)
-        made.mainMixerNode.outputVolume = silent ? 0 : 1
+        made.attach(nodes.eq)
+        made.attach(nodes.limiter)
+        made.attach(nodes.master)
+        made.connect(source, to: nodes.eq, format: BoothAudio.format)
+        made.connect(nodes.eq, to: nodes.limiter, format: BoothAudio.format)
+        made.connect(nodes.limiter, to: nodes.master, format: BoothAudio.format)
+        made.connect(nodes.master, to: made.mainMixerNode, format: BoothAudio.format)
+        nodes.limiter.configurePeakLimiter()
+        made.mainMixerNode.outputVolume = 0
         do { try made.start() } catch {
             // Nothing runs: nothing is said to be split.
             splitBox.pointee = false
             throw error
         }
         main = made
+        roomNodes = nodes
         #if DEBUG
         // TUNEMENDER_BOOTH_TAPE names a file: what the room hears is written there, as a WAV of Float32.
         if let path = ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_TAPE"], !path.isEmpty {
@@ -326,6 +363,9 @@ final class BoothAudio: @unchecked Sendable {
         }
         #endif
 
+        // The input bus carrying the balance is initialized when the engine starts.
+        nodes.apply(splitInEffect ? nil : player)
+        made.mainMixerNode.outputVolume = silent ? 0 : 1
         guard let headphones, let ring, twoOutputs else { return Opened(room: roomOutput) }
         let other = AVAudioEngine()
         primed = false
@@ -383,7 +423,7 @@ final class BoothAudio: @unchecked Sendable {
     }
 
     func stop() {
-        main?.stop(); main = nil
+        main?.stop(); main = nil; roomNodes = nil
         phones?.stop(); phones = nil
         // Stopped: nothing is split any more. Written only here and in `start`, with no engine running.
         split.pointee = false
@@ -1848,7 +1888,7 @@ final class Booth: ObservableObject, LiveSound {
         var opened: BoothAudio.Opened?
         roomFellBack = false
         do {
-            opened = try audio.start(room: room, headphones: phones)
+            opened = try audio.start(room: room, headphones: phones, following: roomDevice == nil ? model?.player : nil)
             // The output chosen for the room is gone, or an output asked for (chosen, or the player's that
             // the room follows) would not open: the music goes on, on that of the system, and it is said.
             if roomDevice != nil, room == nil {
@@ -1893,6 +1933,13 @@ final class Booth: ObservableObject, LiveSound {
         retries = 0
         restart(force: true)
         if mix.micOn { openMicrophone() }
+    }
+
+    var usesPlayerSound: Bool { roomDevice == nil && !audio.splitInEffect }
+
+    func playerSoundChanged() {
+        guard usesPlayerSound, let player = model?.player else { return }
+        audio.applyPlayerSound(player)
     }
 
     /// The player's sound is no longer where it was: a room that follows it goes there too, if the

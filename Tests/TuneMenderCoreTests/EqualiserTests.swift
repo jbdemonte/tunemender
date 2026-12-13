@@ -5,6 +5,24 @@ final class EqualiserTests: XCTestCase {
     private let suite = "EqualiserTests.\(UUID().uuidString)"
     private var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
 
+    func testPlaybackBandsAndBypass() {
+        let frequencies: [Double] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+        let flat = [Double](repeating: 0, count: 10)
+        let curve: [Double] = [-10, 9.25, 2, 0, -1, -4, 1, 3, 4, 4]
+        func check(_ enabled: Bool, _ gains: [Double], preamp: Double, global: Double, bypassed: Bool) {
+            let eq = Equaliser(enabled: enabled, gains: gains, preamp: preamp)
+            XCTAssertEqual(eq.bands.map(\.frequency), frequencies)
+            XCTAssertEqual(eq.bands.map(\.gain), gains)
+            XCTAssertEqual(eq.bands.map(\.bandwidth), Array(repeating: 1, count: 10))
+            XCTAssertEqual(eq.globalGain, global)
+            XCTAssertEqual(eq.bypassed, bypassed)
+        }
+        check(false, curve, preamp: 3, global: -6.25, bypassed: true)
+        check(true, flat, preamp: 0, global: 0, bypassed: true)
+        check(true, flat, preamp: -3, global: -3, bypassed: false)
+        check(true, curve, preamp: 3, global: -6.25, bypassed: false)
+    }
+
     override func tearDown() {
         defaults.removePersistentDomain(forName: suite)
         super.tearDown()

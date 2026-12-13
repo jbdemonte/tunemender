@@ -1,5 +1,12 @@
 import Foundation
 
+/// One parametric filter, in hertz, decibels and octaves.
+public struct EqualiserBand: Equatable, Sendable {
+    public let frequency: Double
+    public let gain: Double
+    public let bandwidth: Double
+}
+
 /// A ten-band equaliser, with presets, kept from one launch to the next.
 public struct Equaliser: Codable, Equatable, Sendable {
     /// The centre of each band, in hertz.
@@ -47,6 +54,13 @@ public struct Equaliser: Codable, Equatable, Sendable {
 
     /// True when the whole equaliser changes nothing: no band raised or lowered, and no preamp.
     public var isNeutral: Bool { isFlat && preamp == 0 }
+
+    /// Settings shared by the player's and the booth's audio units.
+    public var bands: [EqualiserBand] {
+        zip(Self.frequencies, gains).map { EqualiserBand(frequency: $0, gain: $1, bandwidth: 1) }
+    }
+    public var globalGain: Double { headroom + preamp }
+    public var bypassed: Bool { !enabled || isNeutral }
 
     /// What the ten bands do to a frequency, in decibels: the curve the panel draws. Each band is the
     /// peaking filter of one octave the engine plays it with. The preamp and the headroom move the

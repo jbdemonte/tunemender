@@ -87,6 +87,42 @@ private func appleEffect(_ subtype: OSType) -> AVAudioUnitEffect {
         componentFlagsMask: 0))
 }
 
+extension AVAudioUnitEQ {
+    static func playbackEqualiser() -> AVAudioUnitEQ {
+        let settings = Equaliser().bands
+        let unit = AVAudioUnitEQ(numberOfBands: settings.count)
+        for (band, setting) in zip(unit.bands, settings) {
+            band.filterType = .parametric
+            band.frequency = Float(setting.frequency)
+            band.bandwidth = Float(setting.bandwidth)
+            band.bypass = false
+        }
+        return unit
+    }
+
+    func apply(_ equaliser: Equaliser) {
+        for (band, setting) in zip(bands, equaliser.bands) {
+            band.gain = Float(setting.gain)
+        }
+        globalGain = Float(equaliser.globalGain)
+        bypass = equaliser.bypassed
+    }
+}
+
+extension AVAudioUnitEffect {
+    static func peakLimiter() -> AVAudioUnitEffect { appleEffect(kAudioUnitSubType_PeakLimiter) }
+
+    /// Fast attack and release, no pre-gain of its own.
+    func configurePeakLimiter() {
+        func set(_ parameter: AudioUnitParameterID, _ value: Float) {
+            _ = AudioUnitSetParameter(audioUnit, parameter, kAudioUnitScope_Global, 0, value, 0)
+        }
+        set(AudioUnitParameterID(kLimiterParam_AttackTime), 0.005)
+        set(AudioUnitParameterID(kLimiterParam_DecayTime), 0.05)
+        set(AudioUnitParameterID(kLimiterParam_PreGain), 0)
+    }
+}
+
 /// The part of the sound shaping the thread that fills the buffers applies: written on the main
 /// actor, read there, so that the audio never waits on it.
 private final class ShapingBox: @unchecked Sendable {
@@ -115,7 +151,7 @@ final class PlayerEngine {
     /// Speed and pitch. It counts the samples of the track in track time, upstream of it.
     private let timePitch = AVAudioUnitTimePitch()
     /// The ten bands of the equaliser of the player, attached once and never rebuilt.
-    private let eq = AVAudioUnitEQ(numberOfBands: Equaliser.frequencies.count)
+    private let eq = AVAudioUnitEQ.playbackEqualiser()
     /// Night listening: a compressor that brings the quiet passages up.
     private let night = appleEffect(kAudioUnitSubType_DynamicsProcessor)
     /// The sound of a room around the music.
@@ -125,7 +161,7 @@ final class PlayerEngine {
     /// The crossfeed as the audio thread reads it: the very box of the unit that was made.
     private let crossfeedBox: CrossfeedBox
     /// The protection against distortion, the last effect before the master.
-    private let limiter = appleEffect(kAudioUnitSubType_PeakLimiter)
+    private let limiter = AVAudioUnitEffect.peakLimiter()
     /// The last mixer before the main mixer: its pan is the balance of the player.
     private let master = AVAudioMixerNode()
     /// The shaping as the audio thread reads it.
@@ -175,12 +211,6 @@ final class PlayerEngine {
         engine.attach(crossfeed)
         engine.attach(limiter)
         engine.attach(master)
-        for (band, frequency) in zip(eq.bands, Equaliser.frequencies) {
-            band.filterType = .parametric
-            band.frequency = Float(frequency)
-            band.bandwidth = 1.0
-            band.bypass = false
-        }
         apply(Equaliser.load())
         apply(SoundShaping.load())
         wire()
@@ -229,11 +259,7 @@ final class PlayerEngine {
     /// Puts an equaliser on the bands. Safe while the engine runs: nothing is stopped or rebuilt.
     func apply(_ equaliser: Equaliser) {
         self.equaliser = equaliser
-        for (band, gain) in zip(eq.bands, equaliser.gains) {
-            band.gain = Float(gain)
-        }
-        eq.globalGain = Float(equaliser.headroom + equaliser.preamp)
-        eq.bypass = !equaliser.enabled || equaliser.isNeutral
+        eq.apply(equaliser)
         updateLimiter()
     }
 
@@ -255,7 +281,7 @@ final class PlayerEngine {
         crossfeedBox.strength = shaping.headphones.crossfeed
         crossfeedBox.active = shaping.headphones != .off && !shaping.mono
         crossfeed.bypass = !crossfeedBox.active
-        poseLimiter()
+        limiter.configurePeakLimiter()
         updateLimiter()
     }
 
@@ -299,18 +325,10 @@ final class PlayerEngine {
         }
     }
 
-    /// The protection against distortion: a fast attack and release, no pre-gain of its own.
-    private func poseLimiter() {
-        set(limiter, AudioUnitParameterID(kLimiterParam_AttackTime), 0.005)
-        set(limiter, AudioUnitParameterID(kLimiterParam_DecayTime), 0.05)
-        set(limiter, AudioUnitParameterID(kLimiterParam_PreGain), 0)
-    }
-
     /// The limiter only acts when something else could push the sound too far. Left alone, the
     /// sound goes out exactly as it came in.
     private func updateLimiter() {
-        let equaliserActs = equaliser.enabled && !equaliser.isNeutral
-        limiter.bypass = !shaping.limiter || (!equaliserActs && shaping.isNeutral)
+        limiter.bypass = !shaping.limiter || (equaliser.bypassed && shaping.isNeutral)
     }
 
     private func set(_ unit: AVAudioUnitEffect, _ parameter: AudioUnitParameterID, _ value: Float) {
