@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Dock the detached player on every side.** Drag the queue or equaliser above, below, left or right of the player or of the other docked module. Your layout returns when there is room again, including after a change of screen or Classic skin.
 - **Choose skins from the detached player.** Open the palette or the Classic Skin menu to preview, switch, rename or remove skins. Drop a skin on the player to use it immediately. Importing the same skin again keeps its name.
 - **Search and preview visualizations in Settings.** Search by name, author or other details, then hover over a result to see it move. You can preview hidden visualizations without changing what plays.
 - **A release runs from macOS 14 and comes with the sources of the free software it carries.** TagLib is now built by the project for macOS 14, like ffmpeg, instead of being copied from the build machine, and `make release` checks that every binary inside asks for macOS 14 at most and that every licence is in place. A third file, `TuneMender-<version>-third-party-sources.zip`, holds the source archives of TagLib, FFmpeg, LAME, Game Music Emu and libopenmpt with the scripts that build them, which work without the network from that folder and are under the MIT License. Settings › Online search says exactly what goes out: the album's title and artist, then the identifier of the album found, to MusicBrainz and the Cover Art Archive, with the contact you may give; the setting that turns off the completion before sending is named where it is, in Sending to the drive.

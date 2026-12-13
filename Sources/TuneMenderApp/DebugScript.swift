@@ -583,8 +583,10 @@ enum DebugScript {
                       let view = window.contentView else { print("DO classic.drag none"); break }
                 let scale = Double(player.visual.flyingPlayer?.classicDrawnScale() ?? 1)
                 let skinHeight = Double(view.bounds.height) / scale
+                let startOrigin = window.frame.origin
                 func at(_ x: Double, _ y: Double) -> NSPoint {
-                    NSPoint(x: x * scale, y: (skinHeight - y) * scale)
+                    window.convertPoint(fromScreen: NSPoint(x: startOrigin.x + x * scale,
+                                                            y: startOrigin.y + (skinHeight - y) * scale))
                 }
                 func mouse(_ type: NSEvent.EventType, _ point: NSPoint) {
                     if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
@@ -774,25 +776,60 @@ enum DebugScript {
                 // "fly:on" detaches the player, "fly:off" brings it back into the window.
                 if value == "on" { player.visual.playerDetached = true }
                 else if value == "off" { player.visual.playerDetached = false }
-            case "fly.eq":
-                if let controller = player.visual.flyingPlayer {
-                    switch value {
-                    case "show": controller.showEqualiser()
-                    case "hide": controller.hideEqualiser()
-                    case "dock": controller.placeEqualiser(.docked)
-                    case "free": controller.placeEqualiser(.free)
-                    default: print("DO unknown step \(step)")
+            case "fly.move":
+                if let reader = player.visual.flyingPlayer?.reader, numbers.count == 2 {
+                    reader.setFrameOrigin(reader.frame.offsetBy(dx: CGFloat(numbers[0]), dy: CGFloat(numbers[1])).origin)
+                }
+            case "fly.area":
+                // Exercise a smaller visible frame on the same display. "fly.area:auto" restores it.
+                if let controller = player.visual.flyingPlayer, let screen = controller.reader.screen {
+                    if value == "auto" { controller.debugVisibleFrame = nil }
+                    else if numbers.count == 2, numbers.allSatisfy({ $0 > 0 }) {
+                        let top = screen.visibleFrame.maxY
+                        controller.debugVisibleFrame = CGRect(x: screen.visibleFrame.minX, y: top - CGFloat(numbers[1]),
+                                                             width: CGFloat(numbers[0]), height: CGFloat(numbers[1]))
                     }
                 }
-            case "fly.queue":
-                if let controller = player.visual.flyingPlayer {
-                    switch value {
-                    case "below": controller.placeQueue(.below)
-                    case "right": controller.placeQueue(.right)
-                    case "free": controller.placeQueue(.free)
-                    case "hidden": controller.placeQueue(.hidden)
-                    default: print("DO unknown step \(step)")
-                    }
+            case "fly.drag":
+                let pair = value.split(separator: "=", maxSplits: 1)
+                let points = pair.count == 2 ? pair[1].split(separator: ",").compactMap { Double($0) } : []
+                guard let controller = player.visual.flyingPlayer, points.count == 5,
+                      points.allSatisfy(\.isFinite), (1...1000).contains(points[4]),
+                      pair[0] == "queue" || pair[0] == "equaliser" else {
+                    print("DO unknown step \(step)")
+                    break
+                }
+                let queue = pair[0] == "queue"
+                let start = NSPoint(x: points[0], y: points[1])
+                if queue { controller.queueDragBegan(at: start) } else { controller.equaliserDragBegan(at: start) }
+                let steps = Int(points[4])
+                for index in 1...steps {
+                    let t = Double(index) / Double(steps)
+                    let mouse = NSPoint(x: start.x + t * (points[2] - start.x), y: start.y + t * (points[3] - start.y))
+                    if queue { controller.queueDragged(to: mouse) } else { controller.equaliserDragged(to: mouse) }
+                }
+                if queue { controller.queueDragEnded() } else { controller.equaliserDragEnded() }
+            case "fly.eq.shade":
+                player.visual.classicEqualiserShaded.toggle()
+            case "fly.eq", "fly.queue":
+                guard let controller = player.visual.flyingPlayer else { break }
+                let queue = name == "fly.queue"
+                if value.hasPrefix("dock:"), let dock = Dock(text: String(value.dropFirst(5))) {
+                    if queue { controller.placeQueue(.dock(dock)) } else { controller.placeEqualiser(.dock(dock)) }
+                    break
+                }
+                switch (queue, value) {
+                case (false, "show"): controller.showEqualiser()
+                case (false, "hide"): controller.hideEqualiser()
+                case (false, "dock"): controller.placeEqualiser(.dock(Dock(to: .reader, side: .below)))
+                case (false, "free"): controller.placeEqualiser(.free)
+                case (true, "below"):
+                    let underEQ = player.visual.chosenDocks[.equaliser] == Dock(to: .reader, side: .below)
+                    controller.placeQueue(.dock(Dock(to: underEQ ? .equaliser : .reader, side: .below)))
+                case (true, "right"): controller.placeQueue(.dock(Dock(to: .reader, side: .right)))
+                case (true, "free"): controller.placeQueue(.free)
+                case (true, "hidden"): controller.hideQueue()
+                default: print("DO unknown step \(step)")
                 }
             case "fly.hide": model.enterSolo()
             case "fly.show": model.leaveSolo()
@@ -878,7 +915,7 @@ enum DebugScript {
                 let frames = controller.map {
                     "reader \(NSStringFromRect($0.reader.frame)) queue \(NSStringFromRect($0.queue.frame)) equaliser \(NSStringFromRect($0.equaliser.frame))"
                 } ?? "reader - queue - equaliser -"
-                print("DO fly solo \(visual.solo) soloByChoice \(visual.soloByChoice) flyingQueue \(visual.flyingQueue.rawValue) flyingEqualiser \(visual.flyingEqualiser.rawValue) \(frames) presets [" + player.equaliserPresets.all.map(\.name).joined(separator: ", ") + "]")
+                print("DO fly solo \(visual.solo) soloByChoice \(visual.soloByChoice) flyingQueue \(visual.flyingQueue.rawValue) flyingEqualiser \(visual.flyingEqualiser.rawValue) queueDock \(visual.queueDock.text) equaliserDock \(visual.equaliserDock.text) effectiveQueue \(visual.effectiveDocks[.queue]?.text ?? "-") effectiveEqualiser \(visual.effectiveDocks[.equaliser]?.text ?? "-") \(frames) presets [" + player.equaliserPresets.all.map(\.name).joined(separator: ", ") + "]")
             case "window":
                 // What the scenes are given to draw at this instant: the peak of the samples around the playhead.
                 let found = player.visual.analyser.window(at: player.currentTime, count: 2048)

@@ -342,15 +342,8 @@ struct ClassicHDState: Equatable {
 /// Nothing here is published sixty times a second: views of the scenes draw on their own clock.
 @MainActor
 final class Visual: ObservableObject {
-    /// Where the module of the queue of the detached player is.
-    enum FlyingQueue: String {
-        case hidden, below, right, free
-    }
-
-    /// Where the module of the equaliser of the detached player is.
-    enum FlyingEqualiser: String {
-        case hidden, docked, free
-    }
+    enum FlyingQueue: String { case hidden, docked, free }
+    typealias FlyingEqualiser = FlyingQueue
 
     /// The player shown large, in place of the content of the window.
     @Published var expanded = false
@@ -407,6 +400,24 @@ final class Visual: ObservableObject {
     @Published var flyingEqualiser: FlyingEqualiser {
         didSet { UserDefaults.standard.set(flyingEqualiser.rawValue, forKey: "flyingEqualiser") }
     }
+    /// Kept even while hidden or free. Only deliberate placements write these preferences.
+    @Published var queueDock: Dock {
+        didSet { UserDefaults.standard.set(queueDock.text, forKey: "flyingQueueDock") }
+    }
+    @Published var equaliserDock: Dock {
+        didSet { UserDefaults.standard.set(equaliserDock.text, forKey: "flyingEqualiserDock") }
+    }
+    var chosenDocks: FlyingDock.Docks {
+        var docks: FlyingDock.Docks = [:]
+        if flyingQueue == .docked { docks[.queue] = queueDock }
+        if flyingEqualiser == .docked { docks[.equaliser] = equaliserDock }
+        return docks
+    }
+
+    /// The edges actually on screen. Never saved, even when a layout lasts until quit.
+    @Published var effectiveDocks: FlyingDock.Docks = [:]
+    var sharedEdges: [DockWindow: Set<DockSide>] { FlyingDock.sharedEdges(effectiveDocks) }
+
     /// The detached player stays above the other applications.
     @Published var flyingOnTop: Bool {
         didSet { UserDefaults.standard.set(flyingOnTop, forKey: "flyingOnTop") }
@@ -480,7 +491,7 @@ final class Visual: ObservableObject {
     @Published var classicEqualiserShaded: Bool = UserDefaults.standard.bool(forKey: "playerClassicEqualiserShade") {
         didSet {
             UserDefaults.standard.set(classicEqualiserShaded, forKey: "playerClassicEqualiserShade")
-            // Only the equaliser module changes: the reader and the queue stay as they are.
+            // The equaliser changes height, and any attached queue follows.
             if loadedClassic != nil {
                 flyingPlayer?.equaliserPresentationChanged()
                 // The density is asked again after shade/unshade (B2).
@@ -955,8 +966,26 @@ final class Visual: ObservableObject {
         dim = defaults.object(forKey: "visualDim") as? Double ?? 0.5
         queueShown = defaults.object(forKey: "queueShown") as? Bool ?? true
         playerDetached = defaults.object(forKey: "playerDetached") as? Bool ?? false
-        flyingQueue = FlyingQueue(rawValue: defaults.string(forKey: "flyingQueue") ?? "") ?? .below
-        flyingEqualiser = FlyingEqualiser(rawValue: defaults.string(forKey: "flyingEqualiser") ?? "") ?? .hidden
+        let keys = ["flyingQueue", "flyingEqualiser", "flyingQueueLast", "flyingEqualiserLast",
+                    "flyingQueueDock", "flyingEqualiserDock"]
+        var raw: [String: String] = [:]
+        for key in keys { raw[key] = defaults.string(forKey: key) }
+        let places = FlyingDock.migrated(raw)
+        for (key, value) in places where raw[key] != value { defaults.set(value, forKey: key) }
+        let queuePlace = FlyingQueue(rawValue: places["flyingQueue"]!)!
+        let eqPlace = FlyingEqualiser(rawValue: places["flyingEqualiser"]!)!
+        let queueAnchor = Dock(text: places["flyingQueueDock"]!)!
+        let eqAnchor = Dock(text: places["flyingEqualiserDock"]!)!
+        var active: FlyingDock.Docks = [:]
+        if queuePlace == .docked { active[.queue] = queueAnchor }
+        if eqPlace == .docked { active[.equaliser] = eqAnchor }
+        let repaired = FlyingDock.repaired(active, visible: Set(active.keys))
+        flyingQueue = queuePlace
+        flyingEqualiser = eqPlace
+        queueDock = repaired[.queue] ?? queueAnchor
+        equaliserDock = repaired[.equaliser] ?? eqAnchor
+        defaults.set((repaired[.queue] ?? queueAnchor).text, forKey: "flyingQueueDock")
+        defaults.set((repaired[.equaliser] ?? eqAnchor).text, forKey: "flyingEqualiserDock")
         flyingOnTop = defaults.object(forKey: "flyingOnTop") as? Bool ?? true
         classicItems = classicStore.items()
         classicSkin = defaults.string(forKey: "playerClassicSkin") ?? ""

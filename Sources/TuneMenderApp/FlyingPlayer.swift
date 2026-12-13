@@ -4,10 +4,8 @@ import TuneMenderCore
 
 // MARK: - The detached player
 
-/// The player, its listening queue and its equaliser in floating modules: the reader above, the
-/// queue below, at its right, or free, and the equaliser docked under the reader or free. All are
-/// borderless panels whose title bar is the only place that moves them. A stuck module works with
-/// a magnet and becomes the reader's child window.
+/// Three borderless panels. Both modules follow the reader as child windows even
+/// when one is attached to an edge of the other.
 @MainActor
 final class FlyingPlayerController {
     unowned let visual: Visual
@@ -51,7 +49,7 @@ final class FlyingPlayerController {
     /// The size of the queue module: the Classic playlist's when a skin is read (its kept steps,
     /// 14 pixels high when shaded), else the native queue's own.
     var queueSize: NSSize {
-        guard visual.loadedClassic != nil else { return queue.frame.size }
+        guard visual.loadedClassic != nil else { return nativeQueueSize }
         let scale = classicDrawnScale()
         let size = ClassicPlaylistDefaults.size
         let height = visual.classicPlaylistShaded ? ClassicPlaylistWindow.shadeHeight : size.height
@@ -227,17 +225,31 @@ final class FlyingPlayerController {
     private enum Defaults {
         static let reader = "flyingPlayerFrame"
         static let queue = "flyingQueueFrame"
+        static let nativeSize = "flyingNativeQueueSize"
         static let equaliser = "flyingEqualiserFrame"
     }
 
     /// The state of a module being dragged by its title bar.
     private struct ModuleDrag {
-        var dragging = false
+        let module: DockWindow
         var startMouse = NSPoint.zero
         var startFrame = NSRect.zero
         var docked = false
         /// The magnet works again only once the module has left the zone where it was stuck.
         var armed = true
+        // While crossing a magnet, the pointer can still be up to 40 pt from alignment.
+        // Finishing that approach is not a new take-off. Keep the original free trajectory.
+        var alignedMouse: NSPoint?
+
+        func takesOff(at mouse: NSPoint) -> Bool {
+            let aligned = alignedMouse ?? startMouse
+            func travel(_ value: CGFloat, from start: CGFloat, towards end: CGFloat) -> CGFloat {
+                value - min(max(start, end), max(min(start, end), value))
+            }
+            let dx = travel(mouse.x, from: startMouse.x, towards: aligned.x)
+            let dy = travel(mouse.y, from: startMouse.y, towards: aligned.y)
+            return dx * dx + dy * dy >= 14 * 14
+        }
     }
 
     private var observers: [NSObjectProtocol] = []
@@ -247,13 +259,14 @@ final class FlyingPlayerController {
     private weak var watchedMain: NSWindow?
     private var queueObservers: [NSObjectProtocol] = []
     private var keyMonitor: Any?
-    /// The child relation is added and removed once, as the magnet arms and lets go.
-    private var queueIsChild = false
-    private var equaliserIsChild = false
-    private var queueDrag = ModuleDrag()
-    private var equaliserDrag = ModuleDrag()
+    private var drag: ModuleDrag?
+    private var nativeQueueSize = NSSize(width: 470, height: 270)
+    private var sizing: DockSizing {
+        DockSizing(reader: readerSize, equaliser: equaliserSize, queue: queueSize, nativeQueue: visual.loadedClassic == nil)
+    }
+
     /// Where the queue was when it was last shown: kept apart from whether it shows, and from one launch to the next.
-    private var lastVisiblePlace: Visual.FlyingQueue = Visual.FlyingQueue(rawValue: UserDefaults.standard.string(forKey: "flyingQueueLast") ?? "") ?? .below {
+    private var lastVisiblePlace: Visual.FlyingQueue = Visual.FlyingQueue(rawValue: UserDefaults.standard.string(forKey: "flyingQueueLast") ?? "") ?? .docked {
         didSet { UserDefaults.standard.set(lastVisiblePlace.rawValue, forKey: "flyingQueueLast") }
     }
     /// Where the equaliser was when it was last shown: kept apart from whether it shows.
@@ -296,9 +309,7 @@ final class FlyingPlayerController {
         watchKeys()
         applyTopLevel()
         reader.orderFrontRegardless()
-        applyEqualiserState()
-        applyQueueState(resize: true)
-        keepGroupOnScreen()
+        updateWindows()
         // The reader came back on a screen of another backing scale than the main screen's: the
         // Classic windows are made again at the scale drawn there. On the same scale the views are
         // made as they are, and the density is still asked again (B2: the reader is installed).
@@ -457,9 +468,7 @@ final class FlyingPlayerController {
         equaliser.maxSize = equaliserSize
         reader.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
                                width: size.width, height: size.height), display: true)
-        applyQueueState(resize: true)
-        applyEqualiserState()
-        keepGroupOnScreen()
+        layoutGroup()
     }
 
     /// The Classic equaliser's form changed (the strip): the module takes its other picture and
@@ -469,16 +478,14 @@ final class FlyingPlayerController {
                           stats: classicStats.equaliser)
         equaliser.minSize = equaliserSize
         equaliser.maxSize = equaliserSize
-        applyEqualiserState()
-        keepGroupOnScreen()
+        layoutGroup()
     }
 
     /// The Classic playlist's form changed (the strip): the queue takes its other picture and
     /// size, the reader and the equaliser staying as they are.
     func playlistPresentationChanged() {
         setClassicContent(queue, queueContent(classicPresentation(fresh: false)), stats: classicStats.queue)
-        applyQueueState(resize: true)
-        keepGroupOnScreen()
+        layoutGroup()
     }
 
     func applyTopLevel() {
@@ -504,8 +511,8 @@ final class FlyingPlayerController {
         keyboard.model = nil
         keyboard.player = nil
         keyboard.window = nil
-        detachQueue()
-        detachEqualiser()
+        detach(queue)
+        detach(equaliser)
         saveFrames()
         equaliser.orderOut(nil)
         queue.orderOut(nil)
@@ -518,251 +525,107 @@ final class FlyingPlayerController {
         reader.close()
     }
 
-    // MARK: The queue module
+    // MARK: Chosen places
+
+    enum Place {
+        case hidden, free, dock(Dock)
+    }
 
     func toggleQueue() {
         if visual.flyingQueue == .hidden { showQueue() } else { hideQueue() }
     }
 
-    func showQueue() {
-        guard visual.flyingQueue == .hidden else { return }
-        visual.flyingQueue = lastVisiblePlace
-        applyQueueState(resize: true)
-    }
-
-    func hideQueue() {
-        guard visual.flyingQueue != .hidden else { return }
-        lastVisiblePlace = visual.flyingQueue
-        visual.flyingQueue = .hidden
-        applyQueueState(resize: false)
-    }
-
-    private func applyQueueState(resize: Bool) {
-        let place = visual.flyingQueue
-        sizeLimits(for: place)
-        switch place {
-        case .hidden:
-            hideQueueWindow()
-        case .below, .right:
-            showQueueWindow()
-            snapQueue(to: place, resize: resize)
-            // Shown again beside a reader that went to the edge of the screen: both stay in reach.
-            keepGroupOnScreen()
-        case .free:
-            showQueueWindow()
-            detachQueue()
-            if visual.loadedClassic != nil {
-                // The playlist keeps its whole steps: the resize corner is the only hand on it.
-                let size = queueSize
-                let frame = queue.frame
-                let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
-                queue.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
-                                      width: size.width, height: size.height), display: true)
-            } else {
-                var frame = queue.frame
-                frame.size.width = max(frame.width, 260)
-                frame.size.height = max(frame.height, 120)
-                queue.setFrame(frame, display: true)
-            }
-            keepWindowOnScreen(queue)
-        }
-    }
-
-    private func showQueueWindow() {
-        queue.orderFrontRegardless()
-        keyboard.acceptsKeys = true
-        startQueueObservers()
-        keyboard.startMouseMonitor()
-    }
-
-    // MARK: The equaliser module
-
     func toggleEqualiser() {
         if visual.flyingEqualiser == .hidden { showEqualiser() } else { hideEqualiser() }
     }
 
+    func showQueue() {
+        guard visual.flyingQueue == .hidden else { return }
+        placeQueue(lastVisiblePlace == .free ? .free : .dock(visual.queueDock))
+    }
+
     func showEqualiser() {
         guard visual.flyingEqualiser == .hidden else { return }
-        visual.flyingEqualiser = lastVisibleEqualiserPlace
-        applyEqualiserState()
+        placeEqualiser(lastVisibleEqualiserPlace == .free ? .free : .dock(visual.equaliserDock))
     }
 
-    func hideEqualiser() {
-        guard visual.flyingEqualiser != .hidden else { return }
-        lastVisibleEqualiserPlace = visual.flyingEqualiser
-        visual.flyingEqualiser = .hidden
-        applyEqualiserState()
-    }
+    func hideQueue() { placeQueue(.hidden) }
+    func hideEqualiser() { placeEqualiser(.hidden) }
 
-    /// Puts the equaliser where asked: the title button, the keys and the recipe use it.
-    func placeEqualiser(_ place: Visual.FlyingEqualiser) {
-        if place == .hidden {
-            hideEqualiser()
-        } else {
-            visual.flyingEqualiser = place
-            applyEqualiserState()
-        }
-    }
+    func placeQueue(_ target: Place) { place(.queue, at: target) }
+    func placeEqualiser(_ target: Place) { place(.equaliser, at: target) }
 
-    /// Puts the queue where asked, for the recipe and the checks.
-    func placeQueue(_ place: Visual.FlyingQueue) {
-        if place == .hidden {
-            hideQueue()
-        } else {
-            visual.flyingQueue = place
-            applyQueueState(resize: true)
-        }
-    }
-
-    /// Puts the detached player back where it starts: a free equaliser docks under the reader, a
-    /// free queue goes below it, and the reader takes its default frame with its size kept. The
-    /// modules that are hidden stay hidden, and the frames are kept as always.
-    func resetLayout() {
-        if visual.flyingEqualiser == .free { visual.flyingEqualiser = .docked }
-        if visual.flyingQueue == .free { visual.flyingQueue = .below }
-        reader.setFrame(defaultReaderFrame(), display: true)
-        // The same calls as after a change of placement, in their usual order: the docked equaliser
-        // follows the reader, then the queue snaps under (or beside) it, then the group stays on screen.
-        applyEqualiserState()
-        applyQueueState(resize: true)
-        keepGroupOnScreen()
-        saveFrames()
-    }
-
-    private func applyEqualiserState() {
-        switch visual.flyingEqualiser {
+    private func place(_ module: DockWindow, at place: Place) {
+        let old = module == .queue ? visual.flyingQueue : visual.flyingEqualiser
+        let docks = visual.chosenDocks
+        switch place {
         case .hidden:
-            hideEqualiserWindow()
-        case .docked:
-            showEqualiserWindow()
+            guard old != .hidden else { return }
+            if drag?.module == module { drag = nil }
+            if module == .queue { lastVisiblePlace = old }
+            else { lastVisibleEqualiserPlace = old }
+            saveFrames()
+            choose(FlyingDock.leaving(module, in: docks), module: module, state: .hidden)
         case .free:
-            showEqualiserWindow()
-            detachEqualiser()
-            var frame = equaliser.frame
-            frame.size = equaliserSize
-            equaliser.setFrame(frame, display: true)
-            keepWindowOnScreen(equaliser)
+            choose(FlyingDock.leaving(module, in: docks), module: module, state: .free)
+        case .dock(let target):
+            choose(FlyingDock.docking(module, at: target, in: docks), module: module, state: .docked)
         }
-        keepGroupOnScreen()
+        updateWindows()
     }
 
-    private func showEqualiserWindow() {
-        equaliser.orderFrontRegardless()
+    private func choose(_ docks: FlyingDock.Docks, module: DockWindow, state: Visual.FlyingQueue) {
+        assert(FlyingDock.order(docks) != nil && Set(docks.values).count == docks.count)
+        if let dock = docks[.queue], visual.queueDock != dock { visual.queueDock = dock }
+        if let dock = docks[.equaliser], visual.equaliserDock != dock { visual.equaliserDock = dock }
+        if module == .queue { visual.flyingQueue = state }
+        else { visual.flyingEqualiser = state }
+        assert(visual.chosenDocks == docks)
     }
 
-    /// Hidden, the module keeps its last frame for when it comes back.
-    private func hideEqualiserWindow() {
-        detachEqualiser()
-        if equaliser.isKeyWindow {
-            if visual.solo { reader.makeKey() } else { mainWindow?.makeKey() }
-        }
-        equaliser.orderOut(nil)
-        saveEqualiserFrame()
-    }
-
-    private func snapEqualiser() {
-        var frame = equaliser.frame
-        frame.size = equaliserSize
-        frame.origin.x = reader.frame.minX
-        frame.origin.y = reader.frame.minY - frame.height
-        if frame != equaliser.frame { equaliser.setFrame(frame, display: true) }
-        attachEqualiser()
-    }
-
-    private func attachEqualiser() {
-        guard !equaliserIsChild else { return }
-        reader.addChildWindow(equaliser, ordered: .above)
-        equaliserIsChild = true
-    }
-
-    private func detachEqualiser() {
-        guard equaliserIsChild else { return }
-        reader.removeChildWindow(equaliser)
-        equaliserIsChild = false
-    }
-
-    // MARK: Dragging the equaliser, and its magnet
-
-    func equaliserDragBegan() {
-        guard !isBlocked, visual.flyingEqualiser != .hidden else { return }
-        equaliserDrag.dragging = true
-        equaliserDrag.startMouse = NSEvent.mouseLocation
-        equaliserDrag.startFrame = equaliser.frame
-        equaliserDrag.docked = visual.flyingEqualiser == .docked && equaliserIsChild
-        equaliserDrag.armed = !equaliserDrag.docked
-    }
-
-    func equaliserDragged() {
-        guard equaliserDrag.dragging, !isBlocked else { return }
-        let mouse = NSEvent.mouseLocation
-        let dx = mouse.x - equaliserDrag.startMouse.x
-        let dy = mouse.y - equaliserDrag.startMouse.y
-        if equaliserDrag.docked {
-            // Stuck, the equaliser takes 14 points of take-off before it lets go.
-            guard dx * dx + dy * dy >= 14 * 14 else { return }
-            detachEqualiser()
-            if visual.flyingEqualiser != .free { visual.flyingEqualiser = .free }
-            equaliser.setFrame(equaliserDrag.startFrame.offsetBy(dx: dx, dy: dy), display: true)
-            equaliserDrag.docked = false
-            equaliserDrag.armed = false
-            equaliserDrag.startMouse = mouse
-            equaliserDrag.startFrame = equaliser.frame
-            // The queue below goes back under the reader.
-            if visual.flyingQueue == .below { snapQueue(to: .below, resize: false) }
-            return
-        }
-        let proposed = NSRect(x: equaliserDrag.startFrame.origin.x + dx, y: equaliserDrag.startFrame.origin.y + dy,
-                              width: equaliserSize.width, height: equaliserSize.height)
-        let target = equaliserMagnetTarget(for: proposed)
-        if let target, equaliserDrag.armed {
-            if visual.flyingEqualiser != target { visual.flyingEqualiser = target }
-            keepGroupOnScreen()
-            equaliserDrag.docked = true
-            equaliserDrag.armed = false
-            equaliserDrag.startMouse = mouse
-            equaliserDrag.startFrame = equaliser.frame
-            return
-        }
-        // Out of the zone, the magnet arms again; inside it, it waits until the module leaves.
-        if target == nil { equaliserDrag.armed = true }
-        equaliser.setFrame(proposed, display: true)
-        if visual.flyingEqualiser != .free { visual.flyingEqualiser = .free }
-    }
-
-    func equaliserDragEnded() {
-        guard equaliserDrag.dragging else { return }
-        equaliserDrag.dragging = false
-        if visual.flyingEqualiser == .free {
-            keepWindowOnScreen(equaliser)
-        }
-        keepGroupOnScreen()
+    func resetLayout() {
+        var free = Set<DockWindow>()
+        if visual.flyingEqualiser == .free { free.insert(.equaliser) }
+        if visual.flyingQueue == .free { free.insert(.queue) }
+        let docks = FlyingDock.reset(visual.chosenDocks, free: free)
+        if let dock = docks[.queue] { visual.queueDock = dock; visual.flyingQueue = .docked }
+        if let dock = docks[.equaliser] { visual.equaliserDock = dock; visual.flyingEqualiser = .docked }
+        reader.setFrame(defaultReaderFrame(), display: true)
+        updateWindows()
         saveFrames()
     }
 
-    /// Docked when the top of the equaliser comes near the bottom of the reader, with their left
-    /// edges close.
-    private func equaliserMagnetTarget(for frame: NSRect) -> Visual.FlyingEqualiser? {
-        let readerFrame = reader.frame
-        if abs(frame.minX - readerFrame.minX) <= 40, abs(frame.maxY - readerFrame.minY) <= 14 { return .docked }
-        return nil
+    private func detach(_ window: NSWindow) {
+        if window.parent === reader { reader.removeChildWindow(window) }
     }
 
-    /// Hidden, the module keeps its last frame for when it comes back, but nothing is observed.
-    private func hideQueueWindow() {
-        detachQueue()
-        // The keys go back where the player is alone, or to the window.
-        if queue.isKeyWindow {
+    private func hide(_ window: NSWindow) {
+        detach(window)
+        if window.isKeyWindow {
             if visual.solo { reader.makeKey() } else { mainWindow?.makeKey() }
         }
-        queue.orderOut(nil)
-        keyboard.focused = false
-        keyboard.acceptsKeys = false
-        stopQueueObservers()
-        keyboard.stopMouseMonitor()
-        saveQueueFrame()
+        window.orderOut(nil)
     }
 
-    private func sizeLimits(for place: Visual.FlyingQueue) {
+    private func updateWindows() {
+        if visual.flyingQueue == .hidden {
+            hide(queue)
+            keyboard.focused = false
+            keyboard.acceptsKeys = false
+            stopQueueObservers()
+            keyboard.stopMouseMonitor()
+        } else if !queue.isVisible {
+            queue.orderFrontRegardless()
+            keyboard.acceptsKeys = true
+            startQueueObservers()
+            keyboard.startMouseMonitor()
+        }
+        if visual.flyingEqualiser == .hidden { hide(equaliser) }
+        else if !equaliser.isVisible { equaliser.orderFrontRegardless() }
+        layoutGroup()
+    }
+
+    private func sizeLimits(for dock: Dock?, width: CGFloat) {
         // A Classic playlist is resized in whole 25 × 29 steps, from the smallest frame (275 × 116,
         // or its 14-point strip) up; the native queue keeps the limits it always had.
         // The composed area cap of tasks/084 B2 (16 777 216 skin pixels) is not a per-axis limit
@@ -779,145 +642,77 @@ final class FlyingPlayerController {
             return
         }
         queue.resizeIncrements = NSSize(width: 1, height: 1)
-        switch place {
-        case .below:
-            queue.minSize = NSSize(width: readerSize.width, height: 120)
-            queue.maxSize = NSSize(width: readerSize.width, height: 10000)
-        case .right:
-            queue.minSize = NSSize(width: 260, height: 180)
-            queue.maxSize = NSSize(width: 10000, height: 10000)
-        case .free, .hidden:
-            queue.minSize = NSSize(width: 260, height: 120)
+        if dock?.side.sharesWidth == true {
+            queue.minSize = NSSize(width: width, height: 120)
+            queue.maxSize = NSSize(width: width, height: 10000)
+        } else {
+            queue.minSize = NSSize(width: 260, height: dock == nil ? 120 : 180)
             queue.maxSize = NSSize(width: 10000, height: 10000)
         }
     }
 
-    /// Aligns the queue on its common edge with the reader, then makes it a child window once.
-    private func snapQueue(to place: Visual.FlyingQueue, resize: Bool) {
-        sizeLimits(for: place)
-        var frame = queue.frame
-        switch place {
-        case .below:
-            if visual.loadedClassic != nil {
-                // The playlist's size is its kept steps; only the corner changes them.
-                if resize { frame.size = queueSize }
-            } else {
-                frame.size.width = readerSize.width
-                if resize { frame.size.height = max(120, frame.height) }
-            }
-            let anchor = queueAnchorFrame
-            frame.origin.x = anchor.minX
-            frame.origin.y = anchor.minY - frame.height
-        case .right:
-            if visual.loadedClassic != nil {
-                if resize { frame.size = queueSize }
-            } else if resize {
-                frame.size.width = max(260, frame.width)
-                frame.size.height = max(180, frame.height)
-            }
-            frame.origin.x = reader.frame.maxX
-            frame.origin.y = reader.frame.maxY - frame.height
-        case .hidden, .free:
+    // MARK: Dragging either module by its title bar
+
+    func queueDragBegan(at mouse: NSPoint = NSEvent.mouseLocation) { begin(.queue, at: mouse) }
+    func queueDragged(to mouse: NSPoint = NSEvent.mouseLocation) { move(.queue, to: mouse) }
+    func queueDragEnded() { end(.queue) }
+    func equaliserDragBegan(at mouse: NSPoint = NSEvent.mouseLocation) { begin(.equaliser, at: mouse) }
+    func equaliserDragged(to mouse: NSPoint = NSEvent.mouseLocation) { move(.equaliser, to: mouse) }
+    func equaliserDragEnded() { end(.equaliser) }
+
+    private func begin(_ module: DockWindow, at mouse: NSPoint) {
+        let place = module == .queue ? visual.flyingQueue : visual.flyingEqualiser
+        guard !isBlocked, place != .hidden else { return }
+        let window = module == .queue ? queue : equaliser
+        let docked = visual.effectiveDocks[module] != nil
+        drag = ModuleDrag(module: module, startMouse: mouse, startFrame: window.frame, docked: docked, armed: !docked)
+    }
+
+    private func move(_ module: DockWindow, to mouse: NSPoint) {
+        guard var gesture = drag, gesture.module == module, !isBlocked else { return }
+        let dx = mouse.x - gesture.startMouse.x
+        let dy = mouse.y - gesture.startMouse.y
+        let window = module == .queue ? queue : equaliser
+        let proposed = gesture.startFrame.offsetBy(dx: dx, dy: dy)
+        if gesture.docked {
+            guard gesture.takesOff(at: mouse) else { return }
+            place(module, at: .free)
+            // Preserve the top-left at take-off even if the native queue regains its own size.
+            window.setFrameTopLeftPoint(NSPoint(x: proposed.minX, y: proposed.maxY))
+            drag = ModuleDrag(module: module, startMouse: mouse, startFrame: window.frame, docked: false, armed: false)
             return
         }
-        if frame != queue.frame { queue.setFrame(frame, display: true) }
-        attachQueue()
-    }
 
-    private func attachQueue() {
-        guard !queueIsChild else { return }
-        reader.addChildWindow(queue, ordered: .above)
-        queueIsChild = true
-    }
-
-    private func detachQueue() {
-        guard queueIsChild else { return }
-        reader.removeChildWindow(queue)
-        queueIsChild = false
-    }
-
-    // MARK: Dragging the queue, and the magnet
-
-    func queueDragBegan() {
-        guard !isBlocked, visual.flyingQueue != .hidden else { return }
-        queueDrag.dragging = true
-        queueDrag.startMouse = NSEvent.mouseLocation
-        queueDrag.startFrame = queue.frame
-        queueDrag.docked = dockedPlace != nil && queueIsChild
-        queueDrag.armed = !queueDrag.docked
-    }
-
-    func queueDragged() {
-        guard queueDrag.dragging, !isBlocked else { return }
-        let mouse = NSEvent.mouseLocation
-        let dx = mouse.x - queueDrag.startMouse.x
-        let dy = mouse.y - queueDrag.startMouse.y
-        if queueDrag.docked {
-            // Stuck, the queue takes 14 points of take-off before it lets go.
-            guard dx * dx + dy * dy >= 14 * 14 else { return }
-            detachQueue()
-            if visual.flyingQueue != .free { visual.flyingQueue = .free }
-            // Free, it is resized both ways at once.
-            sizeLimits(for: .free)
-            queue.setFrame(queueDrag.startFrame.offsetBy(dx: dx, dy: dy), display: true)
-            queueDrag.docked = false
-            queueDrag.armed = false
-            queueDrag.startMouse = mouse
-            queueDrag.startFrame = queue.frame
+        // Test what is on screen, then apply the arrival to the choices, never to the fallback.
+        var seen = sizing
+        if visual.effectiveDocks[.queue] != nil { seen.queue = queue.frame.size }
+        let target = FlyingDock.magnet(moving: module, proposed: proposed, reader: reader.frame,
+                                       sizing: seen, docks: visual.effectiveDocks)
+        if let target, gesture.armed {
+            let anchor = target.dock.to == .reader ? reader : target.dock.to == .queue ? queue : equaliser
+            let ideal = FlyingDock.frame(size: proposed.size, side: target.dock.side, anchor: anchor.frame)
+            let aligned = NSPoint(x: mouse.x + ideal.minX - proposed.minX, y: mouse.y + ideal.maxY - proposed.maxY)
+            place(module, at: .dock(target.dock))
+            // The chosen arrival survives the end of the gesture even when the screen
+            // immediately forces this module to float. A fresh drag starts from what is visible.
+            drag = ModuleDrag(module: module, startMouse: mouse, startFrame: proposed,
+                              docked: true, armed: false, alignedMouse: aligned)
             return
         }
-        let proposed = NSRect(x: queueDrag.startFrame.origin.x + dx, y: queueDrag.startFrame.origin.y + dy,
-                              width: queueDrag.startFrame.width, height: queueDrag.startFrame.height)
-        let target = magnetTarget(for: proposed)
-        if let target, queueDrag.armed {
-            sizeLimits(for: target)
-            if visual.flyingQueue != target { visual.flyingQueue = target }
-            snapQueue(to: target, resize: true)
-            queueDrag.docked = true
-            queueDrag.armed = false
-            queueDrag.startMouse = mouse
-            queueDrag.startFrame = queue.frame
-            return
+        if target == nil { gesture.armed = true }
+        if visual.chosenDocks[module] != nil {
+            // A temporarily floating module has now deliberately been dragged free.
+            place(module, at: .free)
         }
-        // Out of the zone, the magnet arms again; inside it, it waits until the queue leaves.
-        if target == nil { queueDrag.armed = true }
-        queue.setFrame(proposed, display: true)
-        if visual.flyingQueue != .free { visual.flyingQueue = .free; sizeLimits(for: .free) }
+        window.setFrameTopLeftPoint(NSPoint(x: proposed.minX, y: proposed.maxY))
+        drag = gesture
     }
 
-    func queueDragEnded() {
-        guard queueDrag.dragging else { return }
-        queueDrag.dragging = false
-        if dockedPlace != nil, queueIsChild {
-            keepGroupOnScreen()
-        } else if visual.flyingQueue != .hidden {
-            if visual.flyingQueue != .free { visual.flyingQueue = .free }
-            keepWindowOnScreen(queue)
-        }
+    private func end(_ module: DockWindow) {
+        guard drag?.module == module else { return }
+        drag = nil
+        layoutGroup()
         saveFrames()
-    }
-
-    /// Below when the top of the queue comes near the bottom of what it hangs under (the docked
-    /// equaliser, else the reader) with their left edges close; right when its left edge comes near
-    /// the right of the reader with their tops close.
-    private func magnetTarget(for frame: NSRect) -> Visual.FlyingQueue? {
-        let anchor = queueAnchorFrame
-        if abs(frame.minX - anchor.minX) <= 40, abs(frame.maxY - anchor.minY) <= 14 { return .below }
-        let readerFrame = reader.frame
-        if abs(frame.minX - readerFrame.maxX) <= 14, abs(frame.maxY - readerFrame.maxY) <= 40 { return .right }
-        return nil
-    }
-
-    /// What the queue sticks under when it is below: the docked equaliser, else the reader.
-    private var queueAnchorFrame: NSRect {
-        visual.flyingEqualiser == .docked ? equaliser.frame : reader.frame
-    }
-
-    private var dockedPlace: Visual.FlyingQueue? {
-        switch visual.flyingQueue {
-        case .below, .right: return visual.flyingQueue
-        case .hidden, .free: return nil
-        }
     }
 
     // MARK: The reader, and the places
@@ -925,7 +720,7 @@ final class FlyingPlayerController {
     /// The reader is moved by its drawn title bar: once the drag is over, the equaliser then the
     /// queue keep their edge.
     private func readerMoved() {
-        keepGroupOnScreen()
+        layoutGroup()
         saveFrames()
     }
 
@@ -946,32 +741,21 @@ final class FlyingPlayerController {
             classicDensityChanged()
             return
         }
-        if dockedPlace != nil { keepGroupOnScreen() }
-        else if visual.flyingQueue == .free { keepWindowOnScreen(queue) }
+        // A constrained width or a temporary height cut is not a user resize.
+        let dock = visual.effectiveDocks[.queue]
+        if dock?.side.sharesWidth != true, queue.frame.width != displayedQueueSize?.width {
+            nativeQueueSize.width = queue.frame.width
+        }
+        if queue.frame.height != displayedQueueSize?.height { nativeQueueSize.height = queue.frame.height }
+        UserDefaults.standard.set(NSStringFromSize(nativeQueueSize), forKey: Defaults.nativeSize)
+        layoutGroup()
         saveFrames()
     }
 
-    /// The playlist's own resize corner moved: the panel takes the kept steps again, its top-left
-    /// where it was, and stays under or beside the reader when it is docked.
+    /// The corner changed the kept steps. Recompute the whole chain before redrawing.
     func playlistResized() {
         guard visual.loadedClassic != nil else { return }
-        sizeLimits(for: visual.flyingQueue)
-        let size = queueSize
-        if let place = dockedPlace {
-            var frame = queue.frame
-            let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
-            frame.size = size
-            frame.origin = NSPoint(x: topLeft.x, y: topLeft.y - size.height)
-            queue.setFrame(frame, display: true)
-            snapQueue(to: place, resize: false)
-            keepGroupOnScreen()
-        } else if visual.flyingQueue == .free {
-            let frame = queue.frame
-            let topLeft = NSPoint(x: frame.minX, y: frame.maxY)
-            queue.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height,
-                                  width: size.width, height: size.height), display: true)
-            keepWindowOnScreen(queue)
-        }
+        layoutGroup()
         saveQueueFrame()
         // The view composes its frame from the kept steps: it reads them again at once.
         (queue.contentView as? ClassicPlaylistView)?.playlistSizeChanged()
@@ -1050,16 +834,14 @@ final class FlyingPlayerController {
     }
 
     private func screensChanged() {
-        keepGroupOnScreen()
-        if visual.flyingQueue == .free { keepWindowOnScreen(queue) }
-        if visual.flyingEqualiser == .free { keepWindowOnScreen(equaliser) }
+        layoutGroup()
         saveFrames()
     }
 
     private var readerGroup: NSRect {
         var bounds = reader.frame
-        if visual.flyingEqualiser == .docked { bounds = bounds.union(equaliser.frame) }
-        if visual.flyingQueue == .below || visual.flyingQueue == .right { bounds = bounds.union(queue.frame) }
+        if visual.effectiveDocks[.equaliser] != nil { bounds = bounds.union(equaliser.frame) }
+        if visual.effectiveDocks[.queue] != nil { bounds = bounds.union(queue.frame) }
         return bounds
     }
 
@@ -1103,59 +885,74 @@ final class FlyingPlayerController {
         panel.collectionBehavior = reader.collectionBehavior
     }
 
-    /// Both title bars stay entirely on a screen, the modules attached to the reader if they are stuck.
-    private func keepGroupOnScreen() {
-        guard let screen = reader.screen ?? NSScreen.main else { return }
-        let area = screen.visibleFrame
-        // Too narrow a screen for the reader and the smallest queue side by side: the queue goes below.
-        if visual.flyingQueue == .right, area.width < reader.frame.width + 260 {
-            visual.flyingQueue = .below
-            applyQueueState(resize: true)
-            return
+    #if DEBUG
+    var debugVisibleFrame: CGRect? { didSet { screensChanged() } }
+    #endif
+
+    /// A single pass for every presentation, resize and screen change. The group is moved
+    /// as a unit. The effective docks and any temporary size limits are never persisted.
+    private func layoutGroup() {
+        guard !closing, let screen = reader.screen ?? NSScreen.main else { return }
+        var area = screen.visibleFrame
+        #if DEBUG
+        if let debugVisibleFrame { area = debugVisibleFrame }
+        #endif
+        var sizes = sizing
+        var pinReader = false
+        let result = FlyingDock.effective(visual.chosenDocks, reader: reader.frame, sizing: sizes,
+                                          area: area, pinReader: &pinReader)
+        if let height = result.queueHeight { sizes.queue.height = height }
+        guard let frames = FlyingDock.layout(reader: reader.frame, sizing: sizes, docks: result.docks) else { return }
+        if visual.effectiveDocks != result.docks { visual.effectiveDocks = result.docks }
+        if frames[.queue] == nil { detach(queue) }
+        if frames[.equaliser] == nil { detach(equaliser) }
+
+        let bounds = frames.values.reduce(reader.frame) { $0.union($1) }
+        let dx: CGFloat, dy: CGFloat
+        if pinReader {
+            dx = area.minX - reader.frame.minX
+            dy = area.maxY - reader.frame.maxY
+        } else {
+            dx = max(area.minX - bounds.minX, min(0, area.maxX - bounds.maxX))
+            dy = max(area.minY - bounds.minY, min(0, area.maxY - bounds.maxY))
         }
-        // The docked equaliser follows the reader before the queue.
-        if visual.flyingEqualiser == .docked { snapEqualiser() }
-        // A queue too large for this screen is cut to what is left beside or under the modules: moving the
-        // group could not make it fit, and would push the reader out.
-        if let place = dockedPlace {
-            var cut = queue.frame
-            if place == .right {
-                cut.size.width = min(cut.width, max(260, area.width - reader.frame.width))
-                cut.size.height = min(cut.height, area.height)
+        let oldOrigin = reader.frame.origin
+        if dx != 0 || dy != 0 { reader.setFrameOrigin(CGPoint(x: oldOrigin.x + dx, y: oldOrigin.y + dy)) }
+        let offset = CGPoint(x: reader.frame.minX - oldOrigin.x, y: reader.frame.minY - oldOrigin.y)
+        sizeLimits(for: result.docks[.queue], width: frames[.queue]?.width ?? sizes.queue.width)
+        for module in [DockWindow.queue, .equaliser] {
+            let window = module == .queue ? queue : equaliser
+            let place = module == .queue ? visual.flyingQueue : visual.flyingEqualiser
+            guard place != .hidden else { continue }
+            if let frame = frames[module] {
+                let target = frame.offsetBy(dx: offset.x, dy: offset.y)
+                if window.frame != target { window.setFrame(target, display: true) }
+                if window.parent !== reader { reader.addChildWindow(window, ordered: .above) }
             } else {
-                let above = reader.frame.height + (visual.flyingEqualiser == .docked ? equaliser.frame.height : 0)
-                cut.size.height = min(cut.height, max(120, area.height - above))
+                let size = sizes.size(of: module, dock: nil, anchorSize: .zero)
+                var frame = NSRect(origin: NSPoint(x: window.frame.minX, y: window.frame.maxY - size.height), size: size)
+                if drag?.module != module {
+                    let visible = result.floating.contains(module) ? area : (window.screen ?? screen).visibleFrame
+                    if sizes.nativeQueue && module == .queue {
+                        frame.size.width = min(frame.width, max(260, visible.width))
+                        frame.size.height = min(frame.height, max(120, visible.height))
+                    }
+                    // A Classic window can be larger than the screen. Keep its title in reach
+                    // without changing the step count or the bitmap's dimensions.
+                    frame.origin.x = max(visible.minX, min(frame.minX, visible.maxX - frame.width))
+                    frame.origin.y = min(visible.maxY - frame.height, max(frame.minY, visible.minY))
+                    if pinReader && result.floating.contains(module) {
+                        let group = bounds.offsetBy(dx: offset.x, dy: offset.y)
+                        frame = FlyingDock.clearing(frame, of: group, in: visible)
+                    }
+                }
+                if frame != window.frame { window.setFrame(frame, display: true) }
             }
-            if cut.size != queue.frame.size { queue.setFrame(cut, display: true) }
-            snapQueue(to: place, resize: false)
         }
-        let bounds = readerGroup
-        var dx: CGFloat = 0, dy: CGFloat = 0
-        if bounds.width > area.width { dx = area.minX - reader.frame.minX }
-        else if bounds.minX < area.minX { dx = area.minX - bounds.minX }
-        else if bounds.maxX > area.maxX { dx = area.maxX - bounds.maxX }
-        // Even the smallest queue may overhang. Keep the reader's title bar at the top.
-        if bounds.height > area.height { dy = area.maxY - reader.frame.maxY }
-        else if bounds.minY < area.minY { dy = area.minY - bounds.minY }
-        else if bounds.maxY > area.maxY { dy = area.maxY - bounds.maxY }
-        guard dx != 0 || dy != 0 else { return }
-        reader.setFrame(reader.frame.offsetBy(dx: dx, dy: dy), display: true)
-        if visual.flyingEqualiser == .docked { snapEqualiser() }
-        if let place = dockedPlace { snapQueue(to: place, resize: false) }
+        if sizes.nativeQueue { displayedQueueSize = queue.frame.size }
     }
 
-    private func keepWindowOnScreen(_ window: NSWindow) {
-        guard let screen = window.screen ?? NSScreen.main else { return }
-        let area = screen.visibleFrame
-        var frame = window.frame
-        if frame.width > area.width { frame.size.width = area.width }
-        if frame.height > area.height { frame.size.height = area.height }
-        if frame.minX < area.minX { frame.origin.x = area.minX }
-        if frame.maxX > area.maxX { frame.origin.x = area.maxX - frame.width }
-        if frame.minY < area.minY { frame.origin.y = area.minY }
-        if frame.maxY > area.maxY { frame.origin.y = area.maxY - frame.height }
-        if frame != window.frame { window.setFrame(frame, display: true) }
-    }
+    private var displayedQueueSize: CGSize?
 
     // MARK: Frames
 
@@ -1166,14 +963,23 @@ final class FlyingPlayerController {
         var equaliserFrame = Self.frame(forKey: Defaults.equaliser) ?? defaultEqualiserFrame()
         equaliserFrame.size = equaliserSize
         equaliser.setFrame(equaliserFrame, display: false)
-        var queueFrame = Self.frame(forKey: Defaults.queue) ?? defaultQueueFrame()
-        if visual.loadedClassic != nil {
-            // The playlist's whole steps win over a frame kept by the native queue.
-            let size = queueSize
-            queueFrame.size = size
-            queueFrame.origin.y = queueFrame.maxY - size.height
+        let saved = Self.frame(forKey: Defaults.queue)
+        if let text = UserDefaults.standard.string(forKey: Defaults.nativeSize) {
+            let size = NSSizeFromString(text)
+            if size.width >= 260 && size.height >= 120 { nativeQueueSize = size }
+        } else if let saved {
+            nativeQueueSize = saved.size
+        } else if visual.flyingQueue == .free || !visual.queueDock.side.sharesWidth {
+            nativeQueueSize = NSSize(width: 340, height: visual.flyingQueue == .free ? 270 : 180)
         }
-        queue.setFrame(queueFrame, display: false)
+        // Keep the user's own size separate from both the free frame and the Classic steps.
+        UserDefaults.standard.set(NSStringFromSize(nativeQueueSize), forKey: Defaults.nativeSize)
+        var frame = saved ?? NSRect(x: reader.frame.minX + 40, y: reader.frame.minY - queueSize.height - 40,
+                                    width: queueSize.width, height: queueSize.height)
+        let top = frame.maxY
+        frame.size = queueSize
+        frame.origin.y = top - frame.height
+        queue.setFrame(frame, display: false)
     }
 
     private static func frame(forKey key: String) -> NSRect? {
@@ -1198,33 +1004,6 @@ final class FlyingPlayerController {
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
-    private func defaultQueueFrame() -> NSRect {
-        if visual.loadedClassic != nil {
-            let size = queueSize
-            switch visual.flyingQueue {
-            case .right:
-                return NSRect(x: reader.frame.maxX, y: reader.frame.maxY - size.height,
-                              width: size.width, height: size.height)
-            case .free:
-                return NSRect(x: reader.frame.minX + 40, y: reader.frame.minY - size.height - 40,
-                              width: size.width, height: size.height)
-            case .below, .hidden:
-                let anchor = queueAnchorFrame
-                return NSRect(x: anchor.minX, y: anchor.minY - size.height,
-                              width: size.width, height: size.height)
-            }
-        }
-        switch visual.flyingQueue {
-        case .right:
-            return NSRect(x: reader.frame.maxX, y: reader.frame.maxY - 180, width: 340, height: 180)
-        case .free:
-            return NSRect(x: reader.frame.minX + 40, y: reader.frame.minY - 310, width: 340, height: 270)
-        case .below, .hidden:
-            let anchor = queueAnchorFrame
-            return NSRect(x: anchor.minX, y: anchor.minY - 270, width: readerSize.width, height: 270)
-        }
-    }
-
     private func defaultEqualiserFrame() -> NSRect {
         let size = equaliserSize
         return NSRect(x: reader.frame.minX, y: reader.frame.minY - size.height,
@@ -1238,10 +1017,12 @@ final class FlyingPlayerController {
     }
 
     private func saveQueueFrame() {
+        guard visual.flyingQueue == .free else { return }
         UserDefaults.standard.set(NSStringFromRect(queue.frame), forKey: Defaults.queue)
     }
 
     private func saveEqualiserFrame() {
+        guard visual.flyingEqualiser == .free else { return }
         UserDefaults.standard.set(NSStringFromRect(equaliser.frame), forKey: Defaults.equaliser)
     }
 
@@ -1249,6 +1030,7 @@ final class FlyingPlayerController {
 
     private func watchWindows() {
         observe(NSApplication.didChangeScreenParametersNotification, object: nil) { [weak self] in self?.screensChanged() }
+        observe(NSWindow.didChangeScreenNotification, object: reader) { [weak self] in self?.screensChanged() }
         // The window server finishes the drag after performDrag returns.
         observe(NSWindow.didMoveNotification, object: reader) { [weak self] in self?.readerMoved() }
         // The equaliser too, docked and free, so that its frame is kept after any move.
@@ -1467,40 +1249,29 @@ final class FlyingHostingView<Content: View>: NSHostingView<Content> {
 // MARK: - Corners and edges
 
 /// The modules round their outer corners only: the edges they share are square, with one line.
-enum FlyingCorners {
-    private static let radius: CGFloat = 10
-
-    static func reader(queue: Visual.FlyingQueue, equaliser: Visual.FlyingEqualiser) -> RectangleCornerRadii {
-        let below = queue == .below || equaliser == .docked
-        let right = queue == .right
-        return RectangleCornerRadii(topLeading: radius,
-                                    bottomLeading: below ? 0 : radius,
-                                    bottomTrailing: below || right ? 0 : radius,
-                                    topTrailing: right ? 0 : radius)
+private func flyingShape(_ edges: Set<DockSide>) -> UnevenRoundedRectangle {
+    func radius(_ a: DockSide, _ b: DockSide) -> CGFloat {
+        edges.contains(a) || edges.contains(b) ? 0 : 10
     }
+    let corners = RectangleCornerRadii(topLeading: radius(.above, .left),
+                                       bottomLeading: radius(.below, .left),
+                                       bottomTrailing: radius(.below, .right),
+                                       topTrailing: radius(.above, .right))
+    return UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)
+}
 
-    static func equaliser(docked: Bool, queueBelow: Bool) -> RectangleCornerRadii {
-        guard docked else {
-            return RectangleCornerRadii(topLeading: radius, bottomLeading: radius,
-                                        bottomTrailing: radius, topTrailing: radius)
-        }
-        // Its top is shared with the reader; its top right stays square.
-        return RectangleCornerRadii(topLeading: 0,
-                                    bottomLeading: queueBelow ? 0 : radius,
-                                    bottomTrailing: queueBelow ? 0 : radius,
-                                    topTrailing: 0)
-    }
+/// Only the anchor draws a divider. Its neighbour already has square corners.
+private struct FlyingDividers: ViewModifier {
+    let anchor: DockWindow
+    let docks: FlyingDock.Docks
 
-    static func queue(_ place: Visual.FlyingQueue) -> RectangleCornerRadii {
-        switch place {
-        case .hidden, .free:
-            return RectangleCornerRadii(topLeading: radius, bottomLeading: radius,
-                                        bottomTrailing: radius, topTrailing: radius)
-        case .below:
-            return RectangleCornerRadii(topLeading: 0, bottomLeading: radius, bottomTrailing: radius, topTrailing: 0)
-        case .right:
-            return RectangleCornerRadii(topLeading: 0, bottomLeading: 0, bottomTrailing: radius, topTrailing: radius)
-        }
+    func body(content: Content) -> some View {
+        let edges = Set(docks.values.filter { $0.to == anchor }.map(\.side))
+        content
+            .overlay(alignment: .top) { if edges.contains(.above) { FlyingEdge(horizontal: true) } }
+            .overlay(alignment: .bottom) { if edges.contains(.below) { FlyingEdge(horizontal: true) } }
+            .overlay(alignment: .leading) { if edges.contains(.left) { FlyingEdge(horizontal: false) } }
+            .overlay(alignment: .trailing) { if edges.contains(.right) { FlyingEdge(horizontal: false) } }
     }
 }
 
@@ -1551,18 +1322,10 @@ struct FlyingPlayerView: View {
         .background(FlyingBackdrop())
         .background(ClassicDropBackground(controller: controller))
         .clipShape(shape)
-        .overlay(alignment: .bottom) {
-            if visual.flyingQueue == .below || visual.flyingEqualiser == .docked { FlyingEdge(horizontal: true) }
-        }
-        .overlay(alignment: .trailing) {
-            if visual.flyingQueue == .right { FlyingEdge(horizontal: false) }
-        }
+        .modifier(FlyingDividers(anchor: .reader, docks: visual.effectiveDocks))
     }
 
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(cornerRadii: FlyingCorners.reader(queue: visual.flyingQueue, equaliser: visual.flyingEqualiser),
-                               style: .continuous)
-    }
+    private var shape: UnevenRoundedRectangle { flyingShape(visual.sharedEdges[.reader] ?? []) }
 
     private var titleBar: some View {
         ZStack {
@@ -1830,6 +1593,7 @@ struct FlyingQueueView: View {
         }
         .background(FlyingBackdrop())
         .clipShape(shape)
+        .modifier(FlyingDividers(anchor: .queue, docks: visual.effectiveDocks))
         .overlay {
             if keyboard.focused {
                 shape.strokeBorder(Color.brand.opacity(0.35), lineWidth: 1)
@@ -1841,7 +1605,7 @@ struct FlyingQueueView: View {
     }
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(cornerRadii: FlyingCorners.queue(visual.flyingQueue), style: .continuous)
+        flyingShape(visual.sharedEdges[.queue] ?? [])
     }
 
     private var titleBar: some View {
@@ -1973,18 +1737,12 @@ struct FlyingEqualiserView: View {
                height: FlyingPlayerController.nativeEqualiserSize.height)
         .background(FlyingBackdrop())
         .clipShape(shape)
-        .overlay(alignment: .bottom) {
-            if visual.flyingEqualiser == .docked, visual.flyingQueue == .below { FlyingEdge(horizontal: true) }
-        }
+        .modifier(FlyingDividers(anchor: .equaliser, docks: visual.effectiveDocks))
         .disabled(model.blocksPlayback)
         .focusEffectDisabled()
     }
 
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(cornerRadii: FlyingCorners.equaliser(docked: visual.flyingEqualiser == .docked,
-                                                                    queueBelow: visual.flyingQueue == .below),
-                               style: .continuous)
-    }
+    private var shape: UnevenRoundedRectangle { flyingShape(visual.sharedEdges[.equaliser] ?? []) }
 
     /// The two sides of the panel are its title: the bar is dragged by the room around them.
     private var titleBar: some View {

@@ -124,7 +124,7 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         case none
         case titleBar
         case scrollBar
-        case resize(start: (x: Int, y: Int), size: ClassicPlaylistSize)
+        case resize(start: NSPoint, size: ClassicPlaylistSize, side: DockSide?)
         case rows(start: (x: Int, y: Int))
     }
 
@@ -898,7 +898,9 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         case .resize:
             // Only the full form has a corner; the strip's button does nothing.
             guard !state.shaded else { return }
-            drag = .resize(start: point, size: state.size)
+            guard let window else { return }
+            drag = .resize(start: window.convertPoint(toScreen: event.locationInWindow), size: state.size,
+                           side: visual.effectiveDocks[.queue]?.side)
         case .rows:
             guard let row = rowIndex(at: point, size: state.size) else { return }
             controller.keyboard.focused = true
@@ -943,14 +945,16 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         case .scrollBar:
             scroll = ClassicPlaylistWindow.scrollValue(y: point.y, currentSize)
             refresh()
-        case .resize(let start, let startSize):
-            // The corner grows the wanted size in skin pixels; the frame keeps only whole steps,
-            // and the resizing stops at the composed area cap of tasks/084 B2, on the side that
-            // would cross it.
+        case .resize(let start, let startSize, let side):
+            // The panel itself may move during layout. Use a fixed screen origin and
+            // never pull a corner away from its glued right or bottom edge.
+            guard let window else { return }
+            let mouse = window.convertPoint(toScreen: event.locationInWindow)
+            let dx = side == .left ? 0 : Int(((mouse.x - start.x) / scale).rounded())
+            let dy = side == .above ? 0 : Int(((start.y - mouse.y) / scale).rounded())
             let size = ClassicPlaylistDefaults.grown(
                 from: ClassicPlaylistDefaults.size,
-                towards: ClassicPlaylistSize.nearest(width: startSize.width + (point.x - start.x),
-                                                     height: startSize.height + (point.y - start.y)))
+                towards: ClassicPlaylistSize.nearest(width: startSize.width + dx, height: startSize.height + dy))
             if size != ClassicPlaylistDefaults.size {
                 ClassicPlaylistDefaults.size = size
                 controller.playlistResized()
