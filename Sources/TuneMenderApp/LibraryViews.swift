@@ -725,7 +725,7 @@ final class LibraryStore: ObservableObject {
     /// What is known online for the album; a cover fetched for the grid counts when its full picture was kept.
     func completion(for album: LibraryAlbum) -> AlbumCompletion? {
         var known = completions[album.matchKey]
-        if (known?.pictureHash ?? "").isEmpty, let hash = onlineCovers[album.matchKey], !hash.isEmpty, SendCompletion.picture(hash) != nil {
+        if (known?.pictureHash ?? "").isEmpty, let hash = onlineCovers[album.matchKey], SendCompletion.hasPicture(hash) {
             known = known ?? AlbumCompletion()
             known?.pictureHash = hash
         }
@@ -1045,20 +1045,26 @@ final class LibraryStore: ObservableObject {
         remembered("cardCounts-\(model?.albumsStamp ?? 0)") { AppModel.held(model?.albums ?? []).counts }
     }
 
-    /// What the open drive holds, with the folders the albums sent to it were given.
-    private var cardHeld: (held: AppModel.Held, given: [String: String]) {
+    /// What the open drive holds, with the folders the albums sent to it were given (as marks, by album key).
+    private var cardHeld: (held: DriveHoldings, given: [String: String]) {
         remembered("cardHeld-\(model?.albumsStamp ?? 0)") {
-            guard let model, let source = model.source else { return (AppModel.Held(), [:]) }
+            guard let model, let source = model.source else { return (DriveHoldings(), [:]) }
             return (AppModel.held(model.albums, root: source), SentFolders.recorded(folder: source, drive: model.sourceDrive))
         }
     }
 
-    /// On the open drive, but with fewer tracks than the collection has: cut short, to be sent again.
-    /// Counted in the folder it was given there, when it was given one: another edition does not count.
-    func isPartlyOnCard(_ album: LibraryAlbum) -> Bool {
-        guard cardCounts[album.matchKey] != nil else { return false }
+    enum CardState { case absent, partly, complete }
+
+    /// Whether an album is on the open drive, counted as sending counts: in the folder it was given there,
+    /// when it was given one; never in a folder given to another album (another edition does not count).
+    /// Partly: cut short, to be sent again.
+    func cardState(_ album: LibraryAlbum) -> CardState {
+        guard cardCounts[album.matchKey] != nil else { return .absent }
         let card = cardHeld
-        return AppModel.onDrive(album, held: card.held, own: card.given[album.id]) < album.tracks.count
+        let own = card.given[album.id].map(SentFolders.name)
+        let others = Set(card.given.filter { $0.key != album.id }.values.map { SentFolders.name($0).lowercased() })
+        let there = card.held.tracks(of: album.matchKey, own: own, others: others)
+        return there >= album.tracks.count ? .complete : (there > 0 ? .partly : .absent)
     }
 
     /// What the lists depend on besides the albums: the filters and the drive.
@@ -1315,9 +1321,9 @@ struct LibraryTile: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title2).foregroundStyle(isSelected ? Color.white : .white.opacity(0.9), isSelected ? Color.brand : .black.opacity(0.35))
                             .shadow(radius: 2).padding(7)
-                    } else if onCard, store.isPartlyOnCard(album) {
+                    } else if onCard, store.cardState(album) == .partly {
                         CoverMark(symbol: "circle.lefthalf.filled", tint: .orange, help: L("Partly on the drive"))
-                    } else if onCard {
+                    } else if onCard, store.cardState(album) == .complete {
                         CoverMark(symbol: "checkmark", tint: .green, help: L("On the drive"))
                     } else if transfer.ids.contains(album.id) {
                         let sending = transfer.current?.id == album.id
@@ -1699,7 +1705,7 @@ struct LibraryAlbumPage: View {
 
     private var actions: some View {
         let playing = player.libraryAlbumID == album.id
-        let onCard = store.onCard.contains(album.matchKey) && !store.isPartlyOnCard(album)
+        let onCard = store.onCard.contains(album.matchKey) && store.cardState(album) == .complete
         return HStack(spacing: 10) {
             Button {
                 if playing { player.toggle() } else { player.play(in: album, cover: store.image(album.coverHash)) }

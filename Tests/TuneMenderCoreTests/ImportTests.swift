@@ -78,6 +78,34 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(Scanner.scanAlbum(album)!.tracks.map(\.url.lastPathComponent), ["01 - A.mp3", "02 - B.mp3"])
     }
 
+    func testAFilePutBackWhereAConvertedOneWasIsLeftAlone() throws {
+        let converter = try converter()
+        let album = scratch.folder("card/Put back")
+        var originals: [URL] = []
+        for (name, number, disc) in [("1-01 - A.ogg", "1", "1"), ("2-02 - B.ogg", "2", "2")] {
+            let url = scratch.add("vorbis.ogg", to: album, as: name)
+            embed(TestImage.canonical(), in: url)
+            setTags(["TRACKNUMBER": number, "DISCNUMBER": disc], in: url)
+            originals.append(url)
+        }
+        let plan = try Fixer.plan(for: Scanner.scanAlbum(album)!)
+        XCTAssertEqual(plan.tracksToConvert.count, 2)
+        // Once A is converted, another file appears at its old address: not the file this job made.
+        var stranger: Data?
+        let report = Fixer.apply([plan], backupRoot: scratch.folder("backups"), converter: converter, progress: { _, _ in
+            let mp3 = originals[0].deletingPathExtension().appendingPathExtension("mp3")
+            if stranger == nil, FileManager.default.fileExists(atPath: mp3.path), !FileManager.default.fileExists(atPath: originals[0].path) {
+                self.scratch.add("vorbis.ogg", to: album, as: originals[0].lastPathComponent)
+                stranger = try? Data(contentsOf: originals[0])
+            }
+        })
+        XCTAssertNotNil(stranger)
+        XCTAssertTrue(report.failures.isEmpty, "\(report.failures)")
+        XCTAssertEqual(try Data(contentsOf: originals[0]), stranger)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: album.appendingPathComponent("01 - A.mp3").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: album.appendingPathComponent("02 - B.mp3").path))
+    }
+
     func testFixConvertsOggOnCardAndDeletesOriginalAfterCheck() throws {
         let converter = try converter()
         let album = scratch.folder("card/Album")

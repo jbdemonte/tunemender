@@ -69,6 +69,11 @@ public enum SendCompletion {
         return hash
     }
 
+    /// True when the picture is kept, without reading it.
+    public static func hasPicture(_ hash: String, in directory: URL = pictureDirectory) -> Bool {
+        !hash.isEmpty && FileManager.default.fileExists(atPath: directory.appendingPathComponent(hash).path)
+    }
+
     public static func picture(_ hash: String, in directory: URL = pictureDirectory) -> Data? {
         hash.isEmpty ? nil : try? Data(contentsOf: directory.appendingPathComponent(hash))
     }

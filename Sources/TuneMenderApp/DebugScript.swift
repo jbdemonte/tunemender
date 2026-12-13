@@ -28,6 +28,13 @@ enum DebugScript {
         var driveSteps = false
         /// What the last drive.open opened: drive.delete works only on that very drive, still open.
         var opened: (path: String, drive: DriveStamp?)?
+        /// Still the drive drive.open opened: another one put in its place (and opened by itself) is not the
+        /// one the script is about.
+        func stillOpened() -> Bool {
+            guard let opened, model.source?.standardizedFileURL.path == opened.path,
+                  model.driveStamp(for: model.source) == opened.drive, opened.drive.map({ model.isCurrent($0) }) ?? true else { return false }
+            return true
+        }
         for step in script.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
             let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
             let name = parts[0], value = parts.count > 1 ? parts[1] : ""
@@ -176,11 +183,7 @@ enum DebugScript {
                 // Exactly one album of that name, or nothing is asked: a typo must never pick another album.
                 let matching = model.albums.filter { $0.displayName == value }
                 driveSteps = true
-                // Still the drive drive.open opened: another one put in its place (and opened by itself) is
-                // not the one the script is about.
-                if let opened, model.source?.standardizedFileURL.path == opened.path,
-                   model.driveStamp(for: model.source) == opened.drive, opened.drive.map({ model.isCurrent($0) }) ?? true {
-                } else { driveFailed = true }
+                if !stillOpened() { driveFailed = true }
                 // A question already asked (an eject, a transfer waiting) is never replaced by this one.
                 if model.confirmation != nil { driveFailed = true }
                 let before = model.confirmation?.id
@@ -199,17 +202,33 @@ enum DebugScript {
                 if !driveFailed, let asked = model.confirmation?.id, asked != before { expected = asked } else { expected = nil }
                 print("DO drive.delete! \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-") #\($0.departures)" } ?? "-")")
             case "drive.profile":
-                // "drive.profile:<name>": the open drive is given that player, as its question would.
-                if let source = model.source, let profile = model.profiles.first(where: { $0.name.localizedCaseInsensitiveContains(value) }) {
-                    model.profileQuestion = nil
-                    let done = model.chooseProfile(profile, for: source)
+                // "drive.profile:<name>": the drive drive.open opened, still open, is given that player, as its
+                // question would. Nothing after a drive step that failed.
+                driveSteps = true
+                if !driveFailed, stillOpened(), let source = model.source,
+                   let profile = model.profiles.first(where: { $0.name.localizedCaseInsensitiveContains(value) }) {
+                    let done = model.chooseProfile(profile, for: source, drive: model.sourceDrive)
+                    if done { model.profileQuestion = nil } else { driveFailed = true }
                     print("DO drive.profile \(profile.name) \(done) renames \(profile.renamesFiles)")
-                } else { print("DO drive.profile none of \(model.profiles.map(\.name))") }
+                } else { driveFailed = true; print("DO drive.profile refused") }
             case "send":
-                // "send:<end of a folder>": the album of the collection whose folder ends so goes to the open drive.
+                // "send:<end of a folder>": the album of the collection whose folder ends so goes to the drive
+                // drive.open opened, still open. Nothing after a drive step that failed.
+                driveSteps = true
                 let found = model.library.albums.filter { $0.root.hasSuffix(value) }
-                if found.count == 1 { model.library.send([found[0].id]) }
-                print("DO send \(found.count) matching \(found.first.map { "\($0.title) (\($0.tracks.count))" } ?? "-")")
+                if !driveFailed, stillOpened(), found.count == 1, let place = model.destinations.first(where: \.isOpen) {
+                    model.library.send([found[0].id], to: place)
+                    print("DO send \(found[0].title) (\(found[0].tracks.count))")
+                } else { driveFailed = true; print("DO send refused, \(found.count) matching") }
+            case "transfer.stop": model.stopTransfer(); print("DO transfer.stop asked \(model.confirmation?.title ?? "-")")
+            // As the stop question's own button: what waits is given up.
+            case "transfer.cancel": model.cancelTransfer(); print("DO transfer.cancel")
+            case "transfer.print":
+                print("DO transfer active \(model.transfer.isActive) current \(model.transfer.current?.title ?? "-") waiting \(model.transfer.pending.count) asked \(model.confirmation?.title ?? "-")")
+            case "cancel":
+                // The question at hand dismissed as its Cancel button does.
+                if let asked = model.confirmation { model.confirmation = nil; asked.cancelAction?() }
+                print("DO cancel, now asked \(model.confirmation?.title ?? "-")")
             case "drive.print": driveSteps = true; print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }

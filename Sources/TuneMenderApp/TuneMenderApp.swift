@@ -1307,6 +1307,8 @@ struct ContentView: View {
             }
             return true
         }
+        // The album open, in the opening, when the files were dropped: what they are read for is theirs.
+        let dropped = (album: model.selectedAlbum, opening: model.opening)
         Drops.urls(from: providers) { urls in
             guard !urls.isEmpty else { return }
             if takeSkins(urls) { return }
@@ -1321,9 +1323,11 @@ struct ContentView: View {
                 }
                 return
             }
+            // Another drive opened since the drop: nothing dropped for the one before goes to it.
+            guard model.opening == dropped.opening else { return }
             if urls.allSatisfy(Drops.isImage) {
-                if let album = model.selectedAlbum, let data = try? Data(contentsOf: urls[0]) {
-                    model.setChosenCover(data, for: album)
+                if let album = dropped.album, let data = try? Data(contentsOf: urls[0]) {
+                    model.setChosenCover(data, for: album, opening: dropped.opening)
                 } else {
                     model.message = L("Open an album to give it this picture.")
                 }
@@ -1494,7 +1498,10 @@ struct SheetsModifier: ViewModifier {
                     case .search(let album):
                         CoverSearchView(title: album.displayName, artistName: album.displayArtist,
                                         pick: { [opening = model.opening] in model.setChosenCover($0, for: album, opening: opening) },
-                                        close: { model.searchAlbum = nil })
+                                        // Late, it closes only its own search: never one opened since.
+                                        close: { [opening = model.opening] in
+                                            if model.opening == opening, model.searchAlbum?.folder == album.folder { model.searchAlbum = nil }
+                                        })
                     case .librarySearch(let album):
                         // Typed by hand when the automatic search found nothing: the words can be changed.
                         CoverSearchView(title: album.title, artistName: album.artist, searchesAtOnce: true,

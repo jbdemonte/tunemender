@@ -484,6 +484,61 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertEqual(folders(other), [plain])
     }
 
+    /// Two editions of one title on a drive: each is counted in its own folder, whatever the order they
+    /// were sent in, and one never makes the other look complete.
+    func testTwoEditionsOnADriveAreCountedApart() throws {
+        let card = scratch.folder("drive")
+        func put(_ folder: String, _ count: Int) -> URL {
+            let url = scratch.folder("drive/\(folder)")
+            for number in 1...count {
+                let file = scratch.add("v23.mp3", to: url, as: "\(number).mp3")
+                setTags(["TITLE": "T\(number)", "ARTIST": "Tryo", "ALBUM": "Live", "TRACKNUMBER": "\(number)"], in: file)
+            }
+            return url
+        }
+        _ = put("Live", 3)          // the longer edition, sent first
+        _ = put("Live (2)", 1)      // the shorter, cut short
+        let albums = Scanner.scan(card).albums
+        XCTAssertEqual(albums.count, 2)
+        let holdings = DriveHoldings(albums, root: card, renamed: [:])
+        let key = DriveHoldings.keys(albums[0], renamed: [:])[0]
+        XCTAssertEqual(DriveHoldings.keys(albums[1], renamed: [:])[0], key)
+        // By its own folder: one of its two tracks.
+        XCTAssertEqual(holdings.tracks(of: key, own: "Live (2)", others: ["live"]), 1)
+        // Not recorded: the other edition's folder, given to it, does not count.
+        XCTAssertEqual(holdings.tracks(of: key, own: nil, others: ["live"]), 1)
+        XCTAssertEqual(holdings.tracks(of: key, own: nil, others: ["live", "live (2)"]), 0)
+        // Its folder gone: nothing of it there.
+        XCTAssertEqual(holdings.tracks(of: key, own: "Gone", others: ["live"]), 0)
+        // Nothing known of either: as before, the album of that title.
+        XCTAssertEqual(holdings.tracks(of: key, own: nil, others: []), 3)
+    }
+
+    /// A folder given to an album is known again only while it is that very folder: not one made since
+    /// under its name, nor a link.
+    func testAFolderGivenIsKnownByWhenItWasMade() throws {
+        let card = scratch.folder("drive")
+        let live = scratch.folder("drive/Live")
+        let first = try DriveFolders.look(card)
+        let mark = try XCTUnwrap(first.mark("Live"))
+        XCTAssertEqual(first.folder(marked: mark), "Live")
+        // Deleted, then made again under the same name a little later.
+        try FileManager.default.removeItem(at: live)
+        Thread.sleep(forTimeInterval: 1.1)
+        try FileManager.default.createDirectory(at: live, withIntermediateDirectories: true)
+        let again = try DriveFolders.look(card)
+        XCTAssertNil(again.folder(marked: mark))
+        XCTAssertTrue(again.names.contains("live"))
+        // A link under its name is never a folder of its own.
+        try FileManager.default.removeItem(at: live)
+        try FileManager.default.createSymbolicLink(at: live, withDestinationURL: scratch.folder("elsewhere"))
+        let linked = try DriveFolders.look(card)
+        XCTAssertNil(linked.mark("Live"))
+        XCTAssertTrue(linked.names.contains("live"))
+        // A top that cannot be read is said, not taken as empty.
+        XCTAssertThrowsError(try DriveFolders.look(card.appendingPathComponent("missing")))
+    }
+
     func testSendingLeavesTheLibraryUntouched() throws {
         let library = scratch.folder("library"), card = scratch.folder("card")
         let album = library.appendingPathComponent("Album")

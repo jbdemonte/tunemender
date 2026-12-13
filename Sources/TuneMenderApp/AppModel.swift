@@ -229,6 +229,9 @@ struct Confirmation: Identifiable {
     /// The drive the action works on, as it was when it was asked: confirming does nothing if that
     /// drive was taken out since, or another one put in its place.
     var drive: DriveStamp?
+    /// Told once the question is gone, answered or not, after its answer ran: one a task waits for is
+    /// always answered, even when something else takes its place.
+    var whenGone: (() -> Void)?
     let action: () -> Void
 }
 
@@ -410,6 +413,8 @@ final class AppModel: ObservableObject {
             }
             question.cancelLabel = L("Keep the current title")
             question.cancelAction = { answer(nil) }
+            // Taken away without an answer: the title is kept, and the queue goes on.
+            question.whenGone = { answer(nil) }
             confirmation = question
         }
     }
@@ -425,7 +430,13 @@ final class AppModel: ObservableObject {
     /// How far the reading of a collection is. Told seven times a second: kept apart, so that only the card that
     /// shows it is drawn again, and not every view that looks at this model.
     let reading = LibraryReading()
-    @Published var confirmation: Confirmation?
+    @Published var confirmation: Confirmation? {
+        willSet {
+            if let gone = confirmation, gone.id != newValue?.id, let whenGone = gone.whenGone {
+                DispatchQueue.main.async { whenGone() }
+            }
+        }
+    }
     @Published var report: ReportSheet?
     @Published var searchAlbum: Album?
     /// Album of the collection whose cover is being chosen among what is found online.
@@ -1103,7 +1114,7 @@ final class AppModel: ObservableObject {
     private func forgetSourceAlbums() {
         opening += 1
         albums = []; thumbnails = [:]; chosenCovers = [:]; chosenTitles = [:]; tagProposals = [:]
-        searchAlbum = nil; tagSearchAlbum = nil; selection = nil
+        searchAlbum = nil; tagSearchAlbum = nil; selection = nil; draggingAlbums = []
     }
 
     /// A ticket for the drive the open folder was opened on, as it was then (never the medium now at
@@ -1525,8 +1536,10 @@ final class AppModel: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.jpeg, .png, .image]
         panel.prompt = L("Choose")
+        // Chosen for the albums of this opening: another drive opened meanwhile does not get it.
+        let opening = self.opening
         if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) {
-            setChosenCover(data, for: album)
+            setChosenCover(data, for: album, opening: opening)
         }
     }
 

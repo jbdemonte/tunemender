@@ -145,9 +145,10 @@ public enum Fixer {
         /// Where a file of the plan is now: itself, or the MP3 this job made of it. Gone otherwise, and
         /// said: never another file that happens to bear the MP3's name.
         func current(_ original: URL) throws -> URL {
-            if FileManager.default.fileExists(atPath: original.path) { return original }
-            if let made = convertedTo[original], FileManager.default.fileExists(atPath: made.path) { return made }
-            throw WriteError(L("%@ not found", "\(original.lastPathComponent)"))
+            // Converted by this job: its MP3 alone is the file now, whatever was put back at the old address.
+            let file = convertedTo[original] ?? original
+            guard FileManager.default.fileExists(atPath: file.path) else { throw WriteError(L("%@ not found", "\(file.lastPathComponent)")) }
+            return file
         }
         let goOn = { shouldContinue() && driveThere() }
         /// After a file failed or was stopped: a drive gone or swapped is said as such (and ends the job),
