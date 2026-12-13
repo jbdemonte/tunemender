@@ -79,12 +79,13 @@ public enum Cleaner {
     /// Removes the folders the deleted files leave empty, below `root`. Returns how many.
     @discardableResult
     /// With `pinned`, each folder is removed from that folder only (see `delete`).
-    public static func pruneEmptyFolders(parentsOf files: [URL], root: URL, pinned: Pinned? = nil) -> Int {
+    /// With `pinned`, folders are removed only through it, never by their path; `goOn` is asked before each.
+    public static func pruneEmptyFolders(parentsOf files: [URL], root: URL, pinned: Pinned? = nil, goOn: () -> Bool = { true }) -> Int {
         let base = root.standardizedFileURL.path
         var removed = 0
         for parent in Set(files.map { $0.deletingLastPathComponent().standardizedFileURL }).sorted(by: { $0.path > $1.path }) {
             var current = parent
-            while current.path.hasPrefix(base + "/"), FileManager.default.fileExists(atPath: current.path),
+            while goOn(), current.path.hasPrefix(base + "/"), FileManager.default.fileExists(atPath: current.path),
                   entryNames(of: current).isEmpty,
                   pinned.map({ $0.removeEmptyFolder(current) }) ?? ((try? FileManager.default.removeItem(at: current)) != nil) {
                 removed += 1

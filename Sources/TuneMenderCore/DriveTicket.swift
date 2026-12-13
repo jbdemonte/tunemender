@@ -23,16 +23,20 @@ public final class DriveTicket: @unchecked Sendable {
     private let lock = NSLock()
     private var revoked = false
 
-    public init(path: String, identity: String, read: @escaping @Sendable (String) -> String? = VolumeIdentity.now(at:)) {
+    public init(path: String, identity: String, read: @escaping @Sendable (String) -> String? = { VolumeIdentity.now(at: $0) }) {
         self.path = path; self.identity = identity; self.read = read
     }
 
     public func revoke() { lock.lock(); revoked = true; lock.unlock() }
 
     public var isValid: Bool {
-        lock.lock(); let gone = revoked; lock.unlock()
-        return !gone && read(path) == identity
+        guard !isRevoked else { return false }
+        let same = read(path) == identity
+        // Revoked while the drive was being read (gone, then the same card back): not valid either.
+        return same && !isRevoked
     }
+
+    private var isRevoked: Bool { lock.lock(); defer { lock.unlock() }; return revoked }
 }
 
 /// The stop switch of a job, shared with the work done off the main thread. A job on a drive follows

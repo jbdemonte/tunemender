@@ -27,6 +27,46 @@ final class DriveTicketTests: XCTestCase {
         XCTAssertFalse(ticket.isValid, "the system said it left: the same card back is not enough")
     }
 
+    func testARevocationWhileTheDriveIsReadCounts() {
+        // The card leaves and comes back while the drive is being read: the read says "A" again, the
+        // ticket was revoked meanwhile, and that wins.
+        final class Box: @unchecked Sendable { var ticket: DriveTicket? }
+        let box = Box()
+        let ticket = DriveTicket(path: "/Volumes/CARD", identity: "A", read: { _ in box.ticket?.revoke(); return "A" })
+        box.ticket = ticket
+        XCTAssertFalse(ticket.isValid)
+    }
+
+    func testSplitCueIsNeverTakenUpByHeadphonesThatLeft() {
+        var guarded = SplitCueGuard()
+        // The usual split, with no second output ever: allowed.
+        guarded.before(splitCue: true, phonesListed: false)
+        XCTAssertTrue(guarded.allows(splitCue: true))
+        guarded.after(phonesOpened: false)
+
+        // Headphones on their own output, then they fail to open again while still listed, then leave
+        // the list: held all along, even though the last start had no headphones open.
+        guarded.before(splitCue: true, phonesListed: true); guarded.after(phonesOpened: true)
+        guarded.before(splitCue: true, phonesListed: true); guarded.after(phonesOpened: false)
+        guarded.before(splitCue: true, phonesListed: false)
+        XCTAssertFalse(guarded.allows(splitCue: true))
+        guarded.after(phonesOpened: false)
+        // Back in the list but still refusing to open: still held.
+        guarded.before(splitCue: true, phonesListed: true); guarded.after(phonesOpened: false)
+        guarded.before(splitCue: true, phonesListed: false)
+        XCTAssertFalse(guarded.allows(splitCue: true))
+        // They really open again: let go of.
+        guarded.before(splitCue: true, phonesListed: true); guarded.after(phonesOpened: true)
+        XCTAssertFalse(guarded.held)
+        // Gone again, then the switch is touched: allowed, as asked by hand.
+        guarded.before(splitCue: true, phonesListed: false)
+        XCTAssertTrue(guarded.held)
+        guarded.reset()
+        guarded.before(splitCue: true, phonesListed: false)
+        XCTAssertTrue(guarded.allows(splitCue: true))
+        XCTAssertFalse(guarded.allows(splitCue: false))
+    }
+
     func testTheCheckBeforeAWriteNeverUsesALookOfAMomentAgo() {
         let world = World()
         let flag = CancelFlag(clock: world.now)

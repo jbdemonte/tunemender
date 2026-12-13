@@ -60,16 +60,20 @@ public enum TagEditor {
             guard driveThere(), FileManager.default.fileExists(atPath: album.folder.path) else { report.volumeLost = true; break }
             guard shouldContinue() else { report.cancelled = true; break }
             do {
-                try write(changes(for: track, edit: edit), to: track, backup: backup)
+                try write(changes(for: track, edit: edit), to: track, backup: backup, goOn: { shouldContinue() && driveThere() })
                 report.written.append(track.url)
             } catch {
+                // A drive gone or swapped is said as such, never as a failure of that file.
+                if !driveThere() || !FileManager.default.fileExists(atPath: album.folder.path) { report.volumeLost = true; break }
+                if error is JobStopped { report.cancelled = true; break }
                 report.failures.append((track.url, error.localizedDescription))
             }
         }
         return report
     }
 
-    static func write(_ changes: [String: String], to track: Track, backup: BackupSession) throws {
+    /// `goOn` is asked right before the file is saved, once the journal is written.
+    static func write(_ changes: [String: String], to track: Track, backup: BackupSession, goOn: () -> Bool = { true }) throws {
         guard let file = TagFile(url: track.url, readOnly: false) else { throw Fixer.WriteError(L("Unreadable file, left untouched")) }
         let before = file.allProperties()
         // Going down to ID3v2.3 drops the frames that version lacks: only the usual tags are then compared.
@@ -82,6 +86,7 @@ public enum TagEditor {
             file.setProperty(key, value)
             expected[key] = value.isEmpty ? nil : value
         }
+        guard goOn() else { file.close(); throw JobStopped() }
         guard file.save() else { file.close(); throw Fixer.WriteError(L("Cannot write")) }
         file.close()
 

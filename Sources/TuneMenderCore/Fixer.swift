@@ -140,6 +140,15 @@ public enum Fixer {
         // By its path without extension: a converted file keeps its name and becomes an MP3.
         var reported = Set<String>()
         func key(_ url: URL) -> String { url.deletingPathExtension().path }
+        let goOn = { shouldContinue() && driveThere() }
+        /// After a file failed or was stopped: a drive gone or swapped is said as such (and ends the job),
+        /// never as a failure of that file. True when the job ends here.
+        func ends(_ error: Error, _ url: URL, in folder: URL) -> Bool {
+            if !driveThere() || !FileManager.default.fileExists(atPath: folder.path) { report.volumeLost = true; return true }
+            if error is JobStopped { report.cancelled = true; return true }
+            report.failures.append((url, error.localizedDescription))
+            return false
+        }
 
         for plan in plans {
             for track in plan.tracksToWrite {
@@ -147,11 +156,11 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    try writeCover(plan.target!, to: track, album: plan.album, backup: backup)
+                    try writeCover(plan.target!, to: track, album: plan.album, backup: backup, goOn: goOn)
                     report.written.append(track.url)
                     reported.insert(key(track.url))
                 } catch {
-                    report.failures.append((track.url, error.localizedDescription))
+                    if ends(error, track.url, in: plan.album.folder) { return report }
                 }
                 done += 1
                 progress?(done, total)
@@ -162,17 +171,15 @@ public enum Fixer {
                 guard shouldContinue() else { report.cancelled = true; return report }
                 if let converter {
                     do {
-                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: { shouldContinue() && driveThere() }) {
+                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: goOn) {
                             report.skipped.append((track.url, reason))
                         } else {
                             report.converted.append(track.url)
                             reported.insert(key(track.url))
                         }
-                    } catch is JobStopped {
-                        if driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) { report.cancelled = true } else { report.volumeLost = true }
-                        return report
                     } catch {
-                        report.failures.append((track.url, error.localizedDescription))
+                        // A conversion killed because the drive left fails like any other: the drive is looked at first.
+                        if ends(error, track.url, in: plan.album.folder) { return report }
                     }
                 } else {
                     report.skipped.append((track.url, Converter.installHint))
@@ -186,10 +193,10 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    let url = try name(track, album: plan.albumName, backup: backup)
+                    let url = try name(track, album: plan.albumName, backup: backup, goOn: goOn)
                     if reported.insert(key(track.url)).inserted { report.written.append(url) }
                 } catch {
-                    report.failures.append((track.url, error.localizedDescription))
+                    if ends(error, track.url, in: plan.album.folder) { return report }
                 }
                 done += 1
                 progress?(done, total)
@@ -200,7 +207,7 @@ public enum Fixer {
                 guard driveThere(), FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
                 do {
-                    let url = try renumber(fix, backup: backup)
+                    let url = try renumber(fix, backup: backup, goOn: goOn)
                     // Renamed: reported where it is now.
                     if !reported.contains(key(fix.track.url)) {
                         report.written.append(url)
@@ -209,7 +216,7 @@ public enum Fixer {
                     }
                     reported.insert(key(url))
                 } catch {
-                    report.failures.append((fix.track.url, error.localizedDescription))
+                    if ends(error, fix.track.url, in: plan.album.folder) { return report }
                 }
                 done += 1
                 progress?(done, total)
@@ -219,20 +226,23 @@ public enum Fixer {
     }
 
     /// Writes the album name of a file. Returns where the file is.
-    static func name(_ track: Track, album: String, backup: BackupSession) throws -> URL {
+    /// `goOn` (in all the writers below) is asked right before the file is saved or moved, once all
+    /// that comes before (reading, the journal, the backup of the pictures) is done.
+    static func name(_ track: Track, album: String, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
         // A file just converted is an MP3 of the same name.
         var url = track.url
         if !FileManager.default.fileExists(atPath: url.path) { url = url.deletingPathExtension().appendingPathExtension("mp3") }
         guard let file = TagFile(url: url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
         try backup.record(file: url, action: "album name", oldTags: file.allProperties(), oldPictureHashes: [])
         file.setProperty("ALBUM", album)
+        guard goOn() else { file.close(); throw JobStopped() }
         guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
         file.close()
         return url
     }
 
     /// Removes the disc number of a file and gives it its name without that number. Returns where it is now.
-    static func renumber(_ fix: Numbering.Fix, backup: BackupSession) throws -> URL {
+    static func renumber(_ fix: Numbering.Fix, backup: BackupSession, goOn: () -> Bool = { true }) throws -> URL {
         // A file just converted is an MP3 of the same name.
         var url = fix.track.url, name = fix.name
         if !FileManager.default.fileExists(atPath: url.path) {
@@ -243,6 +253,7 @@ public enum Fixer {
         if !file.property("DISCNUMBER").isEmpty {
             try backup.record(file: url, action: "renumber", oldTags: file.allProperties(), oldPictureHashes: [])
             file.setProperty("DISCNUMBER", "")
+            guard goOn() else { file.close(); throw JobStopped() }
             guard file.save() else { file.close(); throw WriteError(L("Cannot write")) }
         }
         file.close()
@@ -253,6 +264,9 @@ public enum Fixer {
         }
         // The journal tells the old name from the new one.
         try backup.record(file: url, action: "rename to \(name)", oldTags: [:], oldPictureHashes: [])
+        // Moved by its path: asked once more right before, the journal written.
+        guard goOn() else { throw JobStopped() }
+        guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError(L("%@ already exists", "\(name)")) }
         try FileManager.default.moveItem(at: url, to: destination)
         return destination
     }
@@ -263,7 +277,7 @@ public enum Fixer {
         var errorDescription: String? { message }
     }
 
-    static func writeCover(_ cover: Data, to track: Track, album: Album, backup: BackupSession) throws {
+    static func writeCover(_ cover: Data, to track: Track, album: Album, backup: BackupSession, goOn: () -> Bool = { true }) throws {
         let info = ImageInspector.inspect(cover)
         let coverHash = ImageInspector.sha256(cover)
         guard let file = TagFile(url: track.url, readOnly: false) else { throw WriteError(L("Unreadable file, left untouched")) }
@@ -277,6 +291,7 @@ public enum Fixer {
         }
         try backup.record(file: track.url, action: "cover", oldTags: before,
                           oldPictureHashes: oldPictures.map { ImageInspector.sha256($0.data) })
+        guard goOn() else { file.close(); throw JobStopped() }
         guard file.setSinglePicture(cover, width: info.width, height: info.height), file.save() else {
             file.close()
             throw WriteError(L("Cannot write"))

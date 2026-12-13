@@ -234,7 +234,7 @@ struct Confirmation: Identifiable {
 
 /// A drive as it was at one moment: where it is mounted, what it is, and how many times a medium
 /// left that place before.
-struct DriveStamp: Equatable {
+struct DriveStamp: Equatable, Sendable {
     let path: String
     let identity: String?
     let departures: Int
@@ -669,13 +669,14 @@ final class AppModel: ObservableObject {
     /// Where albums can be sent: the open drive or folder first, then the other drives plugged in. Never a
     /// place of the collection. A disk that was never given a music folder is left out until it is opened once.
     var destinations: [TransferDestination] {
+        // A medium that left and came back is another destination: what was chosen before it left is not it.
         let key = ([source?.path ?? "", activeProfileID.uuidString, "\(driveProfileRevision)", "\(profiles.count)", "\(library.sources.count)"]
-                   + volumes.map { "\($0.url.path)=\($0.identity ?? "")" }).joined(separator: "\u{1}")
+                   + volumes.map { "\($0.url.path)=\($0.identity ?? "")#\(departures[AppModel.place($0.url)] ?? 0)" }).joined(separator: "\u{1}")
         if key == destinationsKey { return destinationsMemo }
         var list: [TransferDestination] = []
         if let source {
             list.append(TransferDestination(folder: source, label: openVolume?.name ?? source.lastPathComponent, profile: activeProfile,
-                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill"))
+                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill", drive: driveStamp(for: source)))
         }
         let open = openVolume?.url
         for volume in volumes where volume.url != open && library.location(overlapping: volume.url) == nil {
@@ -689,7 +690,8 @@ final class AppModel: ObservableObject {
             guard let folder else { continue }
             // A drive that was never given a profile is copied as it is, until one is chosen for it.
             let profile = rememberedProfile(AppModel.remembered("driveProfiles")[drive]) ?? .plainCopy
-            list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon))
+            list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon,
+                                            drive: driveStamp(for: folder)))
         }
         destinationsKey = key
         destinationsMemo = list
@@ -1057,10 +1059,17 @@ final class AppModel: ObservableObject {
         for ticket in tickets.allObjects where ticket.path == path { ticket.revoke() }
     }
 
-    /// A ticket for the drive holding `url`, as it is now: nil when `url` is on no drive listed (a
-    /// folder of the Mac), or when the drive cannot say what it is (there is nothing to follow).
-    func driveTicket(for url: URL?) -> DriveTicket? {
-        guard let stamp = driveStamp(for: url), let identity = stamp.identity, isCurrent(stamp) else { return nil }
+    /// A ticket for the drive holding `url`, as it is now: nil only when `url` is on no drive listed (a
+    /// folder of the Mac). A drive listed that cannot say what it is, or that is no longer the one listed
+    /// (another one in its place), is refused: nothing is begun on it unwatched.
+    func driveTicket(for url: URL?) throws -> DriveTicket? {
+        guard let stamp = driveStamp(for: url) else { return nil }
+        return try ticket(for: stamp)
+    }
+
+    /// A ticket for the drive as stamped, if it is still that one now.
+    func ticket(for stamp: DriveStamp) throws -> DriveTicket {
+        guard let identity = stamp.identity, isCurrent(stamp) else { throw DriveChanged() }
         let ticket = DriveTicket(path: stamp.path, identity: identity)
         tickets.add(ticket)
         return ticket
@@ -1222,6 +1231,8 @@ final class AppModel: ObservableObject {
         }
         stopDrivePlayback()
         library.activeID = nil
+        // A question about the drive as it was (even the same one, opened again) is not answered after this.
+        if confirmation?.drive != nil { confirmation = nil }
         source = url
         albums = []; thumbnails = [:]; chosenCovers = [:]; selection = nil
         // A drive gets back the profile it was last given. The first time it is opened, it is asked once;
@@ -1249,6 +1260,14 @@ final class AppModel: ObservableObject {
         guard progress == nil else { message = L("A job is already running: wait for it to finish."); return }
         // Albums are being sent to the drive: nothing else touches it.
         if place == .card, transfer.isActive { message = driveLockedMessage; return }
+        // A job on the drive stops as soon as that drive is no longer the one it began on: taken out, or
+        // another one mounted in its place. Looked at by the job itself between its steps, right before
+        // each write, and here when the system tells. A drive that is already not the one listed, or
+        // cannot say what it is, is not begun on.
+        let ticket: DriveTicket?
+        do { ticket = place == .card ? try driveTicket(for: source) : nil } catch {
+            message = error.localizedDescription; return
+        }
         // Anything that may rewrite or remove files needs the player to let go of them first.
         // Music played from the collection goes on while a job runs on the drive, and when the job
         // says which files it touches, so does any album it leaves alone.
@@ -1257,11 +1276,6 @@ final class AppModel: ObservableObject {
         let flag = CancelFlag()
         // Quitting was asked for: what a finished job starts next does nothing.
         if quitsWhenIdle { flag.cancel() }
-        // A job on the drive stops as soon as that drive is no longer the one it began on: taken out, or
-        // another one mounted in its place. Looked at by the job itself between its steps, and here
-        // when the system tells.
-        // A drive whose identity could not be read is not followed: there is nothing to compare.
-        let ticket = place == .card ? driveTicket(for: source) : nil
         jobTicket = ticket
         if let ticket { flag.follows(ticket) }
         cancelFlag = flag
@@ -1753,7 +1767,8 @@ final class AppModel: ObservableObject {
             lines += kinds.sorted { $0.value.count > $1.value.count }.map { kind, list in
                 L("%1$@ files — %2$@%3$@", "\(kind)", "\(list.count)", "\(list.count <= 2 ? " : " + list.map(\.lastPathComponent).joined(separator: ", ") : "")")
             }
-            let bytes = files.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+            let sizes = Dictionary(files.map { ($0, Int64((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)) }, uniquingKeysWith: { a, _ in a })
+            let bytes = sizes.values.reduce(0, +)
             self.confirmation = Confirmation(
                 title: L("Clean up"), summary: counted(files.count, "file useless to the car will be deleted", "files useless to the car will be deleted") + " (\(AppModel.size(bytes))).",
                 lines: lines,
@@ -1764,10 +1779,13 @@ final class AppModel: ObservableObject {
                     guard let (pinned, ticket) = try? self.pin(source) else {
                         self.message = L("The drive was taken out in the meantime: nothing was done."); return
                     }
-                    let failed = Cleaner.delete(files, pinned: pinned, goOn: { ticket?.isValid ?? true })
-                    Cleaner.pruneEmptyFolders(parentsOf: files, root: source, pinned: (ticket?.isValid ?? true) ? pinned : nil)
+                    let goOn = { ticket?.isValid ?? true }
+                    let failed = Cleaner.delete(files, pinned: pinned, goOn: goOn)
+                    // The empty folders through the same opened folder only, and not once the drive left.
+                    Cleaner.pruneEmptyFolders(parentsOf: files, root: source, pinned: pinned, goOn: goOn)
+                    let freed = bytes - Set(failed).reduce(Int64(0)) { $0 + (sizes[$1] ?? 0) }
                     self.report = ReportSheet(title: L("Cleanup finished"),
-                                               message: counted(files.count - failed.count, "file deleted", "files deleted") + L(", %@ freed.", "\(AppModel.size(bytes))"),
+                                               message: counted(files.count - failed.count, "file deleted", "files deleted") + L(", %@ freed.", "\(AppModel.size(freed))"),
                                                lines: failed.map { ReportMark.failed + $0.lastPathComponent },
                                                kind: failed.isEmpty ? .success : .warning)
                 }
@@ -1778,8 +1796,8 @@ final class AppModel: ObservableObject {
     /// opened: what is deleted through it can reach no other medium mounted at the same place. Nil
     /// folder for a folder of the Mac; refused when the drive is no longer the one.
     func pin(_ root: URL) throws -> (Cleaner.Pinned?, DriveTicket?) {
-        guard let volume = openVolume, driveStamp(for: root) != nil else { return (nil, nil) }
-        guard let ticket = driveTicket(for: root), let pinned = Cleaner.Pinned(root, on: volume.url), ticket.isValid else {
+        guard let ticket = try driveTicket(for: root) else { return (nil, nil) }
+        guard let pinned = Cleaner.Pinned(root, on: URL(fileURLWithPath: ticket.path, isDirectory: true)), ticket.isValid else {
             throw DriveChanged()
         }
         return (pinned, ticket)

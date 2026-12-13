@@ -178,6 +178,24 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(temporaryLeftovers(), [])
     }
 
+    func testAFileThatFailsAsTheDriveLeavesIsNotCountedAsAFailure() throws {
+        // The last file fails (a copy cut short, a conversion killed) and the drive is gone by then:
+        // the loss of the drive is said, not a failure of that file.
+        let source = scratch.folder("inbox/Last")
+        let file = scratch.add("v23.mp3", to: source, as: "01.mp3")
+        let plan = Importer.plan(inputs: [source], root: card, converterAvailable: false)
+        try FileManager.default.removeItem(at: file)
+        var looks = 0
+        let lost = Importer.run(plan, converter: nil, driveThere: { looks += 1; return looks == 1 })
+        XCTAssertTrue(lost.volumeLost)
+        XCTAssertEqual(lost.failures.count, 0)
+        // The drive still there: the same file is a failure of its own.
+        let failed = Importer.run(plan, converter: nil)
+        XCTAssertFalse(failed.volumeLost)
+        XCTAssertEqual(failed.failures.count, 1)
+        XCTAssertEqual(temporaryLeftovers(), [])
+    }
+
     func testAStopWhileAFileIsPreparedWritesNothing() throws {
         let source = scratch.folder("inbox/Stopped")
         scratch.add("v23.mp3", to: source, as: "01.mp3")

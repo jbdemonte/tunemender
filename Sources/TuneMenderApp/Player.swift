@@ -372,6 +372,10 @@ final class Player: NSObject, ObservableObject {
             outputWentAway()
         }
         if found != outputs { outputs = found }
+        // The next track was set to start on a card that is no longer the right one (the card chosen
+        // came back after it was made): let go of before it sounds, and made again on the right card,
+        // or started afresh when this track ends.
+        if let ready = upcoming, ready.player.soundingDevice(in: outputs) != chosenOutput { dropUpcoming() }
         let missing = isOutputMissing
         let went = missing && !outputMissing
         if missing != outputMissing { outputMissing = missing }
@@ -1458,6 +1462,10 @@ final class Player: NSObject, ObservableObject {
         // The end of the track was asked to stop here, or a passage is being looped: nothing comes in.
         guard let audio, isPlaying, !stopsAfterTrack, again != .one, upcoming == nil,
               queue.indices.contains(index), loop.end == nil else { return }
+        // The card chosen came back while this track plays on another one: the next track is not set
+        // on the engine this one sounds through (it would begin on the wrong card), nor faded in over
+        // it. It starts afresh, on the right card, when this one ends.
+        if audio is EngineVoice, audio.soundingDevice(in: outputs) != chosenOutput { return }
         // The track is counted in its own time; at another speed it gives the clock less or more.
         let speed = audio is EngineVoice ? max(shaping.speed, 0.5) : 1
         // A CUE track ends before its file may: the next one comes at the end of the passage.

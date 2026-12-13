@@ -163,10 +163,11 @@ public enum Compressor {
                     result.bytesAfter += Int64((try? output.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
                     result.touchedFolders.insert(item.albumFolder)
                 }
-            } catch is JobStopped {
-                if driveThere(), FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.cancelled = true } else { result.report.volumeLost = true }
-                break
             } catch {
+                // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never as
+                // a failure of that file.
+                if !driveThere() || !FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.volumeLost = true; break }
+                if error is JobStopped { result.report.cancelled = true; break }
                 result.report.failures.append((url, error.localizedDescription))
             }
             progress?(index + 1, items.count)

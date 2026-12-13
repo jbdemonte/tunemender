@@ -967,8 +967,11 @@ struct BoothSettings: View {
         return L("Same as the player: %@", name) + (booth.roomDevice == nil && booth.roomFellBack ? " ⚠︎" : "")
     }
 
-    private func devices(inputs: Bool, none: String) -> [(id: String?, name: String)] {
-        [(id: String?.none, name: none)] + booth.devices.filter { inputs ? $0.inputs > 0 : $0.outputs > 0 }.map { (id: String?.some($0.uid), name: $0.name + ($0.wireless ? " ⚠︎" : "")) }
+    /// The cards of the menu; a wireless output, and the one chosen that would not open (`failed`), are marked.
+    private func devices(inputs: Bool, none: String, failed: String? = nil) -> [(id: String?, name: String)] {
+        [(id: String?.none, name: none)] + booth.devices.filter { inputs ? $0.inputs > 0 : $0.outputs > 0 }.map {
+            (id: String?.some($0.uid), name: $0.name + ($0.wireless || $0.uid == failed ? " ⚠︎" : ""))
+        }
     }
 
     /// What the outputs chosen cannot do, said in words.
@@ -1023,10 +1026,12 @@ struct BoothSettings: View {
     @ViewBuilder private var sound: some View {
         BoothPageTitle(title: L("Sound"), lead: L("Where the music goes out, and where the voice comes in."))
         BoothOption(title: L("Room"), note: L("The output the loudspeakers of the room are plugged into.")) {
-            BoothMenu(title: L("Room"), options: devices(inputs: false, none: roomDefault), selection: $booth.roomDevice)
+            BoothMenu(title: L("Room"), options: devices(inputs: false, none: roomDefault, failed: booth.roomFellBack ? booth.roomDevice : nil),
+                      selection: $booth.roomDevice)
         }
         BoothOption(title: L("Headphones"), note: L("A second output, to hear a track before the room does.")) {
-            BoothMenu(title: L("Headphones"), options: devices(inputs: false, none: L("None")), selection: $booth.phonesDevice)
+            BoothMenu(title: L("Headphones"), options: devices(inputs: false, none: L("None"), failed: booth.phonesFailed ? booth.phonesDevice : nil),
+                      selection: $booth.phonesDevice)
         }
         BoothOption(title: L("Split cue"), note: L("With one output only: the room on the left, the pre-listening on the right, for a Y cable.")) {
             BoothSwitch(title: L("Split cue"), isOn: $booth.splitCue)

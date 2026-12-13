@@ -264,6 +264,55 @@ final class AlbumTests: XCTestCase {
         XCTAssertTrue(Numbering.fixes(for: scan(title)).allSatisfy { $0.name == $0.track.url.lastPathComponent })
     }
 
+    func testAStopRightBeforeAFileChangesLeavesItAsItWas() throws {
+        // Asked once all that comes before is done (reading, the journal, the backup of the pictures),
+        // right before the file is saved or moved.
+        let folder = scratch.folder("Stops")
+        let url = scratch.add("v23.mp3", to: folder, as: "1-01 - A.mp3")
+        embed(TestImage.canonical(), in: url)
+        setTags(["TRACKNUMBER": "1/2", "DISCNUMBER": "1"], in: url)
+        setTags(["TRACKNUMBER": "2/2", "DISCNUMBER": "2"], in: scratch.add("v24.mp3", to: folder, as: "2-02 - B.mp3"))
+        let album = scan(folder)
+        let backup = try BackupSession(root: backups)
+        let before = tags(of: url)
+        let pictures = TagFile(url: url, readOnly: true).map { file in defer { file.close() }; return file.pictures().map(\.data) }
+
+        let fix = try XCTUnwrap(Numbering.fixes(for: album).first { $0.track.url == url })
+        XCTAssertThrowsError(try Fixer.renumber(fix, backup: backup, goOn: { false })) { XCTAssertTrue($0 is JobStopped) }
+        XCTAssertThrowsError(try Fixer.name(album.tracks[0], album: "Other", backup: backup, goOn: { false })) { XCTAssertTrue($0 is JobStopped) }
+        XCTAssertThrowsError(try Fixer.writeCover(TestImage.jpeg(500, 500), to: album.tracks[0], album: album, backup: backup, goOn: { false }))
+        XCTAssertThrowsError(try TagEditor.write(["TITLE": "Other"], to: album.tracks[0], backup: backup, goOn: { false }))
+        XCTAssertEqual(tags(of: url), before)
+        XCTAssertEqual(TagFile(url: url, readOnly: true).map { file in defer { file.close() }; return file.pictures().map(\.data) }, pictures)
+
+        // The disc number goes, then the stop comes after the journal, right before the new name.
+        var looks = 0
+        XCTAssertThrowsError(try Fixer.renumber(fix, backup: backup, goOn: { looks += 1; return looks == 1 })) { XCTAssertTrue($0 is JobStopped) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "not renamed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(fix.name).path))
+        XCTAssertEqual(tags(of: url)["DISCNUMBER"], nil)
+    }
+
+    func testADriveThatLeavesRightBeforeAWriteIsSaidAsSuchNotAsAFailure() throws {
+        let folder = makeAlbum("Leaves", cover: TestImage.jpeg(1200, 1200))
+        let album = scan(folder)
+        let before = album.tracks.map { tags(of: $0.url) }
+        var looks = 0
+        // There when the loop looks, gone when the file is about to be written.
+        let report = Fixer.apply([try Fixer.plan(for: album)], backupRoot: backups, converter: nil,
+                                 driveThere: { looks += 1; return looks == 1 })
+        XCTAssertTrue(report.volumeLost)
+        XCTAssertFalse(report.cancelled)
+        XCTAssertEqual(report.failures.count, 0, "\(report.failures)")
+        XCTAssertEqual(report.written, [])
+        XCTAssertEqual(album.tracks.map { tags(of: $0.url) }, before)
+
+        let edited = TagEditor.apply(AlbumEdit(album: "Renamed"), to: album, backupRoot: backups, driveThere: { looks += 1; return looks == 2 })
+        XCTAssertTrue(edited.volumeLost)
+        XCTAssertEqual(edited.failures.count, 0)
+        XCTAssertEqual(album.tracks.map { tags(of: $0.url) }, before)
+    }
+
     /// Links may lead to the collection: what is behind them is neither scanned nor offered for cleaning.
     func testLinksAreNotFollowed() throws {
         let root = scratch.folder("Drive")
@@ -361,8 +410,9 @@ final class AlbumTests: XCTestCase {
     func testCancelStopsBetweenFiles() throws {
         let folder = makeAlbum(cover: TestImage.jpeg(900, 900))
         var calls = 0
+        // Asked before each file and right before it is saved: the first file goes, the second does not.
         let report = Fixer.apply([try Fixer.plan(for: scan(folder))], backupRoot: backups, converter: nil,
-                                 shouldContinue: { calls += 1; return calls == 1 })
+                                 shouldContinue: { calls += 1; return calls <= 2 })
         XCTAssertTrue(report.cancelled)
         XCTAssertEqual(report.written.count, 1)
     }

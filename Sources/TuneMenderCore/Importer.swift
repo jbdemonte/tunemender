@@ -201,10 +201,11 @@ public enum Importer {
                 do {
                     try importOne(item, cover: cover, converter: converter, temporary: temporary, goOn: { shouldContinue() && driveThere() })
                     if item.needsConversion { report.converted.append(item.destination) } else { report.written.append(item.destination) }
-                } catch is JobStopped {
-                    if driveThere(), FileManager.default.fileExists(atPath: plan.root.path) { report.cancelled = true } else { report.volumeLost = true }
-                    return report
                 } catch {
+                    // A drive gone or swapped (a conversion killed, a copy cut short) is said as such, never
+                    // as a failure of that file.
+                    if !driveThere() || !FileManager.default.fileExists(atPath: plan.root.path) { report.volumeLost = true; return report }
+                    if error is JobStopped { report.cancelled = true; return report }
                     report.failures.append((item.source, error.localizedDescription))
                 }
                 done += 1
