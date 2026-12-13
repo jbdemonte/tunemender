@@ -223,7 +223,6 @@
   "Album name": "Album neve",
   "Album name written": "Albumnév kiírva",
   "Album recognized": "Album felismerve",
-  "Album title and artist": "Album címe és előadója",
   "Albums": "Albumok",
   "All": "Mind",
   "All artists": "Minden előadó",
@@ -477,7 +476,6 @@
   "More": "Több",
   "Mounted at %@": "Csatlakoztatva: %@",
   "Music": "Zene",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "A MusicBrainz azt kéri az alkalmazásoktól, hogy azonosítsák magukat. Ez a kapcsolati adat a keresésekhez csatolódik; ha üresen hagyja, csak az alkalmazás neve kerül elküldésre.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "A MusicBrainz nem válaszolt a(z) „%@” kérésre. Próbálja újra egy pillanat múlva.",
   "MusicBrainz is temporarily unavailable": "A MusicBrainz átmenetileg nem érhető el",
   "Mute": "Némítás",
@@ -513,7 +511,6 @@
   "Not sent: ": "Nem lett elküldve: ",
   "Nothing converted, large covers.": "Semmi sem lesz átalakítva, nagy borítók.",
   "Nothing could be fixed automatically.": "Automatikusan semmit sem lehetett javítani.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Más semmi nem hagyja el a Macet. A szolgáltatás ingyenes, és másodpercenként egy kérésre korlátozott: sok albumnál a keresés időt vesz igénybe, a meghajtóra küldés pedig elsőbbséget élvez.",
   "Nothing is deleted on its medium.": "Az adathordozóról semmi sem törlődik.",
   "Nothing matches “%@”.": "Semmi sem egyezik a(z) „%@” kifejezéssel.",
   "Nothing to clean up": "Nincs mit takarítani",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Küldés ide: „%@”…",
   "Sending… %1$@ of %2$@": "Küldés… %1$@ / %2$@",
   "Separate collections": "Külön gyűjtemények",
-  "Service": "Szolgáltatás",
   "Service busy": "A szolgáltatás elfoglalt",
   "Set “%@”": "„%@” beállítása",
   "Settings": "Beállítások",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "A split cue a fejhallgató eltűnése óta várakozik: kapcsold ki, majd újra be, hogy az előhallgatás a kimenet jobb oldalán szóljon.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "A meghajtót törlés közben eltávolították: ami még nem törlődött, megmarad.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "Az FFmpeg, a LAME, a Game Music Emu, a libopenmpt és a TagLib szabad szoftverek, amelyeket a TuneMender tartalmaz.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic skinek: a TuneMender a Winamphez készült skineket olvassa. A Winamp a tulajdonosa védjegye; a TuneMender független projekt, nem kapcsolódik hozzá, és nem is támogatja."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic skinek: a TuneMender a Winamphez készült skineket olvassa. A Winamp a tulajdonosa védjegye; a TuneMender független projekt, amely nem áll kapcsolatban vele, és nem élvezi a támogatását.",
+  "Services": "Szolgáltatások",
+  "Album title and artist, then the identifier of the album found": "Album címe és előadója, majd a megtalált album azonosítója",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Semmilyen fájl és lejátszási előzmény nem kerül elküldésre. Az Ön által indított keresés azonnal elindul; az albumok kiegészítése a meghajtóra küldés előtt megvárja, hogy egyszer jóváhagyja. A szolgáltatások ingyenesek, és másodpercenként egy kérésre korlátozottak: sok albumnál a keresés időt vesz igénybe, a meghajtóra küldés pedig elsőbbséget élvez.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "A MusicBrainz azt kéri az alkalmazásoktól, hogy azonosítsák magukat. Ez a kapcsolati adat minden, a MusicBrainz és a Cover Art Archive felé küldött kéréshez csatolódik; ha üresen hagyja, csak az alkalmazás neve és verziója kerül elküldésre."
  }
 }

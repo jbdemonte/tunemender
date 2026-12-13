@@ -1,7 +1,8 @@
 #!/bin/sh
 # Checks the ffmpeg shipped in an application: check-ffmpeg.sh <TuneMender.app>
 # Fails unless it is there, signed, free of outside libraries and of GPL options, converts
-# one file of each format the application handles, and comes with its licenses.
+# one file of each format the application handles, and comes with its licenses; and unless every
+# other licence the application ships is there, complete (TagLib, webamp, TuneMender's own).
 set -eu
 cd "$(dirname "$0")/.."
 app=$1
@@ -21,6 +22,14 @@ done
 for name in GME-LICENSE.txt GME-EMU2413-LICENSE.txt OpenMPT-LICENSE.txt OpenMPT-BSL-1.0.txt LGPL-2.1.txt LAME-COPYING.txt FFmpeg-and-LAME.txt; do
     [ -s "$app/Contents/Resources/licenses/$name" ] || fail "license file $name missing"
 done
+licenses=$app/Contents/Resources/licenses
+for name in TagLib.txt TagLib-COPYING.LGPL.txt TagLib-COPYING.MPL.txt webamp.txt TuneMender-LICENSE.txt TuneMender-NOTICE.txt; do
+    [ -s "$licenses/$name" ] || { echo "❌ licences: $name missing" >&2; exit 1; }
+done
+cmp -s LICENSE "$licenses/TuneMender-LICENSE.txt" || { echo "❌ licences: TuneMender-LICENSE.txt is not LICENSE" >&2; exit 1; }
+cmp -s NOTICE "$licenses/TuneMender-NOTICE.txt" || { echo "❌ licences: TuneMender-NOTICE.txt is not NOTICE" >&2; exit 1; }
+tail -n "$(wc -l < third-party/webamp-LICENSE.txt)" "$licenses/webamp.txt" | cmp -s - third-party/webamp-LICENSE.txt ||
+    { echo "❌ licences: webamp.txt does not end with the whole of third-party/webamp-LICENSE.txt" >&2; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 seconds() { afinfo "$1" | awk '/estimated duration/ { print $3 }'; }

@@ -192,7 +192,6 @@
   "Album name": "ชื่ออัลบั้ม",
   "Album name written": "เขียนชื่ออัลบั้มแล้ว",
   "Album recognized": "จำอัลบั้มได้แล้ว",
-  "Album title and artist": "ชื่ออัลบั้มและศิลปิน",
   "Albums": "อัลบั้ม",
   "All": "ทั้งหมด",
   "All artists": "ศิลปินทั้งหมด",
@@ -446,7 +445,6 @@
   "More": "เพิ่มเติม",
   "Mounted at %@": "เมานต์ที่ %@",
   "Music": "เพลง",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz ขอให้แอประบุตัวตน ข้อมูลติดต่อนี้จะแนบไปกับการค้นหา หากเว้นว่างไว้ จะส่งเฉพาะชื่อแอป",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz ไม่ตอบกลับสำหรับ “%@” ลองอีกครั้งในอีกสักครู่",
   "MusicBrainz is temporarily unavailable": "MusicBrainz ไม่พร้อมใช้งานชั่วคราว",
   "Mute": "ปิดเสียง",
@@ -482,7 +480,6 @@
   "Not sent: ": "ไม่ได้ส่ง: ",
   "Nothing converted, large covers.": "ไม่แปลงอะไร ปกขนาดใหญ่",
   "Nothing could be fixed automatically.": "ไม่มีสิ่งใดที่แก้ไขโดยอัตโนมัติได้",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "ไม่มีข้อมูลอื่นออกจาก Mac ของคุณ บริการนี้ใช้ฟรีและจำกัดหนึ่งคำขอต่อวินาที การค้นหาอัลบั้มจำนวนมากจึงใช้เวลา และการส่งไปยังไดรฟ์จะมาก่อน",
   "Nothing is deleted on its medium.": "ไม่มีการลบสิ่งใดบนสื่อนั้น",
   "Nothing matches “%@”.": "ไม่มีรายการที่ตรงกับ “%@”",
   "Nothing to clean up": "ไม่มีสิ่งที่ต้องทำความสะอาด",
@@ -597,7 +594,6 @@
   "Sending to “%@”…": "กำลังส่งไปยัง “%@”…",
   "Sending… %1$@ of %2$@": "กำลังส่ง… %1$@ จาก %2$@",
   "Separate collections": "แยกคอลเลกชัน",
-  "Service": "บริการ",
   "Service busy": "บริการไม่ว่าง",
   "Set “%@”": "ตั้งเป็น “%@”",
   "Settings": "การตั้งค่า",
@@ -1857,6 +1853,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue รออยู่ตั้งแต่หูฟังหายไป: ปิดแล้วเปิดใหม่เพื่อฟังล่วงหน้าทางด้านขวาของเอาต์พุตนี้",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "ไดรฟ์ถูกถอดออกระหว่างการลบ: สิ่งที่ยังไม่ถูกลบจะยังคงอยู่",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt และ TagLib เป็นซอฟต์แวร์เสรีที่มาพร้อมกับ TuneMender",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "สกิน Classic: TuneMender อ่านสกินที่สร้างขึ้นสำหรับ Winamp ได้ Winamp เป็นเครื่องหมายการค้าของเจ้าของ TuneMender เป็นโครงการอิสระ ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจากเจ้าของ"
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "สกิน Classic: TuneMender อ่านสกินที่สร้างขึ้นสำหรับ Winamp ได้ Winamp เป็นเครื่องหมายการค้าของเจ้าของ TuneMender เป็นโครงการอิสระ ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจากเจ้าของ",
+  "Services": "บริการ",
+  "Album title and artist, then the identifier of the album found": "ชื่ออัลบั้มและศิลปิน แล้วตามด้วยรหัสของอัลบั้มที่พบ",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "ไม่มีการส่งไฟล์หรือประวัติการฟังใดๆ การค้นหาที่คุณเริ่มเองจะถูกส่งทันที ส่วนการเติมข้อมูลอัลบั้มก่อนส่งไปยังไดรฟ์จะรอจนกว่าคุณจะยินยอมหนึ่งครั้ง บริการเหล่านี้ใช้ฟรีและจำกัดหนึ่งคำขอต่อวินาที การค้นหาอัลบั้มจำนวนมากจึงใช้เวลา และการส่งไปยังไดรฟ์จะมาก่อน",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ขอให้แอประบุตัวตน ข้อมูลติดต่อนี้จะส่งไปพร้อมกับทุกคำขอถึง MusicBrainz และ Cover Art Archive หากเว้นว่างไว้ จะส่งเฉพาะชื่อและเวอร์ชันของแอป"
  }
 }

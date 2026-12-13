@@ -223,7 +223,6 @@
   "Album name": "Albumnavn",
   "Album name written": "Albumnavn skrevet",
   "Album recognized": "Album gjenkjent",
-  "Album title and artist": "Albumtittel og artist",
   "Albums": "Album",
   "All": "Alle",
   "All artists": "Alle artister",
@@ -477,7 +476,6 @@
   "More": "Mer",
   "Mounted at %@": "Montert på %@",
   "Music": "Musikk",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz ber programmer om å identifisere seg. Denne kontakten legges ved søkene. Hvis feltet er tomt, sendes bare programmets navn.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz svarte ikke for «%@». Prøv igjen om litt.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz er midlertidig utilgjengelig",
   "Mute": "Slå av lyden",
@@ -513,7 +511,6 @@
   "Not sent: ": "Ikke sendt: ",
   "Nothing converted, large covers.": "Ingenting konverteres, store omslag.",
   "Nothing could be fixed automatically.": "Ingenting kunne repareres automatisk.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Ingenting annet forlater Macen din. Tjenesten er gratis og begrenset til én forespørsel per sekund: et søk over mange album tar tid, og sending til stasjonen har forrang.",
   "Nothing is deleted on its medium.": "Ingenting slettes på mediet.",
   "Nothing matches “%@”.": "Ingenting samsvarer med «%@».",
   "Nothing to clean up": "Ingenting å rydde opp",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Sender til «%@» …",
   "Sending… %1$@ of %2$@": "Sender… %1$@ av %2$@",
   "Separate collections": "Separate samlinger",
-  "Service": "Tjeneste",
   "Service busy": "Tjenesten er opptatt",
   "Set “%@”": "Sett «%@»",
   "Settings": "Innstillinger",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue venter siden hodetelefonene forsvant: slå det av og på igjen for å høre forhåndslyttingen på høyre side av denne utgangen.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Enheten ble tatt ut under slettingen: det som ennå ikke var slettet, blir værende.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt og TagLib er fri programvare som følger med TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leser skins laget for Winamp. Winamp er et varemerke som tilhører eieren; TuneMender er et uavhengig prosjekt, verken tilknyttet eller godkjent av eieren."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leser skins laget for Winamp. Winamp er et varemerke som tilhører eieren; TuneMender er et uavhengig prosjekt, verken tilknyttet eller godkjent av eieren.",
+  "Services": "Tjenester",
+  "Album title and artist, then the identifier of the album found": "Albumtittel og artist, deretter ID-en til albumet som ble funnet",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Ingen filer og ingen lyttehistorikk sendes. Et søk du starter selv, sendes med en gang; utfylling av album før de sendes til en stasjon venter til du har godtatt det én gang. Tjenestene er gratis og begrenset til én forespørsel per sekund: et søk over mange album tar tid, og sending til stasjonen har forrang.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz ber programmer om å identifisere seg. Denne kontakten følger med hver forespørsel til MusicBrainz og Cover Art Archive. Hvis feltet er tomt, sendes bare programmets navn og versjon."
  }
 }

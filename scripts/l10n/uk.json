@@ -285,7 +285,6 @@
   "Album name": "Назва альбому",
   "Album name written": "Назву альбому записано",
   "Album recognized": "Альбом розпізнано",
-  "Album title and artist": "Назва й виконавець альбому",
   "Albums": "Альбоми",
   "All": "Усі",
   "All artists": "Усі виконавці",
@@ -539,7 +538,6 @@
   "More": "Більше",
   "Mounted at %@": "Змонтовано в %@",
   "Music": "Музика",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz просить програми ідентифікувати себе. Цей контакт додається до пошукових запитів; якщо його не вказано, надсилається лише назва програми.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz не відповів щодо «%@». Спробуйте ще раз за мить.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz тимчасово недоступний",
   "Mute": "Вимкнути звук",
@@ -575,7 +573,6 @@
   "Not sent: ": "Не надіслано: ",
   "Nothing converted, large covers.": "Нічого не конвертується, великі обкладинки.",
   "Nothing could be fixed automatically.": "Нічого не вдалося виправити автоматично.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Більше нічого не залишає ваш Mac. Сервіс безкоштовний і обмежений одним запитом на секунду: пошук по багатьох альбомах займає час, а надсилання на накопичувач має пріоритет.",
   "Nothing is deleted on its medium.": "На носії нічого не видаляється.",
   "Nothing matches “%@”.": "Нічого не збігається з «%@».",
   "Nothing to clean up": "Нічого очищати",
@@ -690,7 +687,6 @@
   "Sending to “%@”…": "Надсилання на «%@»…",
   "Sending… %1$@ of %2$@": "Надсилання… %1$@ з %2$@",
   "Separate collections": "Окремі колекції",
-  "Service": "Сервіс",
   "Service busy": "Сервіс зайнятий",
   "Set “%@”": "Призначити «%@»",
   "Settings": "Налаштування",
@@ -1950,6 +1946,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue чекає відтоді, як зникли навушники: вимкніть і знову ввімкніть його, щоб чути попереднє прослуховування в правому каналі цього виходу.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Носій вийняли під час видалення: те, що ще не було видалено, залишилося.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt і TagLib — вільні програми, що постачаються разом із TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Оформлення Classic: TuneMender читає оформлення, створені для Winamp. Winamp — торговельна марка її власника; TuneMender — незалежний проєкт, не пов’язаний із ним і не схвалений ним."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Оформлення Classic: TuneMender читає оформлення, створені для Winamp. Winamp — торговельна марка її власника; TuneMender — незалежний проєкт, не пов’язаний із ним і не схвалений ним.",
+  "Services": "Сервіси",
+  "Album title and artist, then the identifier of the album found": "Назва й виконавець альбому, потім ідентифікатор знайденого альбому",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Жодні файли та історія прослуховування не надсилаються. Пошук, який ви запускаєте самі, надсилається одразу; доповнення альбомів перед надсиланням на накопичувач чекає, доки ви один раз не погодитеся. Сервіси безкоштовні й обмежені одним запитом на секунду: пошук по багатьох альбомах займає час, а надсилання на накопичувач має пріоритет.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz просить програми ідентифікувати себе. Цей контакт додається до кожного запиту до MusicBrainz і Cover Art Archive; якщо його не вказано, надсилаються лише назва й версія програми."
  }
 }

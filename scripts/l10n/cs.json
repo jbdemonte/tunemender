@@ -285,7 +285,6 @@
   "Album name": "Název alba",
   "Album name written": "Název alba zapsán",
   "Album recognized": "Album rozpoznáno",
-  "Album title and artist": "Název a interpret alba",
   "Albums": "Alba",
   "All": "Vše",
   "All artists": "Všichni interpreti",
@@ -539,7 +538,6 @@
   "More": "Více",
   "Mounted at %@": "Připojeno na %@",
   "Music": "Hudba",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz žádá aplikace, aby se identifikovaly. Tento kontakt se připojuje k vyhledáváním; je-li prázdný, odešle se jen název aplikace.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz neodpověděl pro „%@“. Zkuste to za chvíli znovu.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz je dočasně nedostupný",
   "Mute": "Ztlumit",
@@ -575,7 +573,6 @@
   "Not sent: ": "Neodesláno: ",
   "Nothing converted, large covers.": "Nic se nepřevádí, velké obaly.",
   "Nothing could be fixed automatically.": "Nic se nepodařilo opravit automaticky.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Nic dalšího váš Mac neopustí. Služba je zdarma a omezená na jeden požadavek za sekundu: hledání u mnoha alb chvíli trvá a odesílání na médium má přednost.",
   "Nothing is deleted on its medium.": "Na médiu se nic nesmaže.",
   "Nothing matches “%@”.": "Nic neodpovídá „%@“.",
   "Nothing to clean up": "Není co čistit",
@@ -690,7 +687,6 @@
   "Sending to “%@”…": "Odesílání na „%@“…",
   "Sending… %1$@ of %2$@": "Odesílání… %1$@ z %2$@",
   "Separate collections": "Oddělené sbírky",
-  "Service": "Služba",
   "Service busy": "Služba je zaneprázdněná",
   "Set “%@”": "Nastavit „%@“",
   "Settings": "Nastavení",
@@ -1950,6 +1946,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue čeká od odpojení sluchátek: vypněte ho a znovu zapněte, abyste slyšeli předposlech na pravé straně tohoto výstupu.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Médium bylo během mazání vyjmuto: co ještě nebylo smazáno, zůstává.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt a TagLib jsou svobodný software dodávaný s aplikací TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Vzhledy Classic: TuneMender čte vzhledy vytvořené pro Winamp. Winamp je ochranná známka svého vlastníka; TuneMender je nezávislý projekt, který s ním není spojen ani jím schválen."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Vzhledy Classic: TuneMender čte vzhledy vytvořené pro Winamp. Winamp je ochranná známka svého vlastníka; TuneMender je nezávislý projekt, který s ním není spojen ani jím schválen.",
+  "Services": "Služby",
+  "Album title and artist, then the identifier of the album found": "Název a interpret alba, poté identifikátor nalezeného alba",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Neodesílají se žádné soubory ani historie poslechu. Ručně spuštěné vyhledávání se odešle hned; doplnění alb před odesláním na disk čeká na jednorázový souhlas. Služby jsou zdarma a omezené na jeden požadavek za sekundu: vyhledávání u mnoha alb trvá déle a odesílání na disk má přednost.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz žádá aplikace, aby se identifikovaly. Tento kontakt se připojuje ke každému požadavku na MusicBrainz a Cover Art Archive; pokud zůstane prázdný, odešle se jen název a verze aplikace."
  }
 }

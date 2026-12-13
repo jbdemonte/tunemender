@@ -192,7 +192,6 @@
   "Album name": "アルバム名",
   "Album name written": "アルバム名を書き込みました",
   "Album recognized": "アルバムを認識しました",
-  "Album title and artist": "アルバムのタイトルとアーティスト",
   "Albums": "アルバム",
   "All": "すべて",
   "All artists": "すべてのアーティスト",
@@ -446,7 +445,6 @@
   "More": "さらに表示",
   "Mounted at %@": "%@にマウント中",
   "Music": "ミュージック",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainzはアプリケーションに身元の明示を求めています。この連絡先は検索に添付されます。空欄の場合は、アプリケーション名のみが送信されます。",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainzから「%@」の応答がありませんでした。しばらくしてからもう一度お試しください。",
   "MusicBrainz is temporarily unavailable": "MusicBrainzは一時的に利用できません",
   "Mute": "消音",
@@ -482,7 +480,6 @@
   "Not sent: ": "未送信: ",
   "Nothing converted, large covers.": "何も変換せず、大きなアートワーク。",
   "Nothing could be fixed automatically.": "自動で修正できるものはありませんでした。",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "これ以外の情報がMacの外に出ることはありません。サービスは無料で、1秒に1回のリクエストに制限されています。多くのアルバムを検索すると時間がかかり、ドライブへの送信が優先されます。",
   "Nothing is deleted on its medium.": "メディア上のものは何も削除されません。",
   "Nothing matches “%@”.": "「%@」に一致するものはありません。",
   "Nothing to clean up": "クリーンアップするものはありません",
@@ -597,7 +594,6 @@
   "Sending to “%@”…": "「%@」に送信中…",
   "Sending… %1$@ of %2$@": "送信中… %1$@ / %2$@",
   "Separate collections": "個別のコレクション",
-  "Service": "サービス",
   "Service busy": "サービスがビジー状態です",
   "Set “%@”": "「%@」を設定",
   "Settings": "設定",
@@ -1857,6 +1853,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "ヘッドホンが外れてから split cue は待機中です。この出力の右側でプレリスニングを聴くには、一度オフにしてからオンに戻してください。",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "削除中にドライブが取り外されました。まだ削除されていなかったものは残ります。",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg、LAME、Game Music Emu、libopenmpt、TagLib は TuneMender に同梱されているフリーソフトウェアです。",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classicスキン: TuneMender は Winamp 用に作られたスキンを読み込みます。Winamp はその所有者の商標です。TuneMender は独立したプロジェクトであり、所有者との提携や承認はありません。"
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classicスキン: TuneMender は Winamp 用に作られたスキンを読み込みます。Winamp はその所有者の商標です。TuneMender は独立したプロジェクトであり、所有者との提携や承認はありません。",
+  "Services": "サービス",
+  "Album title and artist, then the identifier of the album found": "アルバムのタイトルとアーティスト、次に見つかったアルバムの識別子",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "ファイルや再生履歴が送信されることはありません。自分で開始した検索はすぐに送信されます。ドライブへ送る前のアルバムの補完は、一度許可するまで行われません。サービスは無料で、1秒に1回のリクエストに制限されています。多くのアルバムを検索すると時間がかかり、ドライブへの送信が優先されます。",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainzはアプリケーションに身元の明示を求めています。この連絡先はMusicBrainzとCover Art Archiveへのすべてのリクエストに添えられます。空欄の場合は、アプリケーションの名前とバージョンのみが送信されます。"
  }
 }

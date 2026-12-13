@@ -223,7 +223,6 @@
   "Album name": "Albüm adı",
   "Album name written": "Albüm adı yazıldı",
   "Album recognized": "Albüm tanındı",
-  "Album title and artist": "Albüm başlığı ve sanatçısı",
   "Albums": "Albümler",
   "All": "Tümü",
   "All artists": "Tüm sanatçılar",
@@ -477,7 +476,6 @@
   "More": "Daha fazla",
   "Mounted at %@": "%@ konumuna bağlı",
   "Music": "Müzik",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz, uygulamalardan kendilerini tanıtmalarını ister. Bu iletişim bilgisi aramalara eklenir; boş bırakılırsa yalnızca uygulamanın adı gönderilir.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz “%@” için yanıt vermedi. Biraz sonra yeniden deneyin.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz geçici olarak kullanılamıyor",
   "Mute": "Sesi kapat",
@@ -513,7 +511,6 @@
   "Not sent: ": "Gönderilmedi: ",
   "Nothing converted, large covers.": "Hiçbir şey dönüştürülmez, büyük kapaklar.",
   "Nothing could be fixed automatically.": "Hiçbir şey otomatik olarak düzeltilemedi.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Mac’inizden başka hiçbir şey çıkmaz. Hizmet ücretsizdir ve saniyede bir istekle sınırlıdır: çok sayıda albümde arama zaman alır ve sürücüye gönderim önceliklidir.",
   "Nothing is deleted on its medium.": "Ortamından hiçbir şey silinmez.",
   "Nothing matches “%@”.": "“%@” ile eşleşen yok.",
   "Nothing to clean up": "Temizlenecek bir şey yok",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "“%@” öğesine gönderiliyor…",
   "Sending… %1$@ of %2$@": "Gönderiliyor… %1$@ / %2$@",
   "Separate collections": "Ayrı koleksiyonlar",
-  "Service": "Hizmet",
   "Service busy": "Hizmet meşgul",
   "Set “%@”": "“%@” olarak ayarla",
   "Settings": "Ayarlar",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Kulaklık gittiğinden beri split cue bekliyor: ön dinlemeyi bu çıkışın sağ tarafında duymak için kapatıp yeniden açın.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Sürücü silme sırasında çıkarıldı: henüz silinmeyenler yerinde kalıyor.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt ve TagLib, TuneMender ile birlikte sunulan özgür yazılımlardır.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic temalar: TuneMender, Winamp için yapılmış temaları okur. Winamp, sahibinin ticari markasıdır; TuneMender bağımsız bir projedir, onunla bağlantılı değildir ve onun tarafından onaylanmamıştır."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic temalar: TuneMender, Winamp için yapılmış temaları okur. Winamp, sahibinin ticari markasıdır; TuneMender bağımsız bir projedir, onunla bağlantılı değildir ve onun tarafından onaylanmamıştır.",
+  "Services": "Hizmetler",
+  "Album title and artist, then the identifier of the album found": "Albüm başlığı ve sanatçısı, ardından bulunan albümün kimliği",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Hiçbir dosya ve dinleme geçmişi gönderilmez. Sizin başlattığınız bir arama hemen gönderilir; albümlerin bir sürücüye gönderilmeden önce tamamlanması, bir kez onay vermenizi bekler. Hizmetler ücretsizdir ve saniyede bir istekle sınırlıdır: çok sayıda albümde arama zaman alır ve sürücüye gönderim önceliklidir.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz, uygulamalardan kendilerini tanıtmalarını ister. Bu iletişim bilgisi MusicBrainz ve Cover Art Archive’a yapılan her isteğe eklenir; boş bırakılırsa yalnızca uygulamanın adı ve sürümü gönderilir."
  }
 }

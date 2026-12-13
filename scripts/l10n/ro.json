@@ -254,7 +254,6 @@
   "Album name": "Numele albumului",
   "Album name written": "Numele albumului scris",
   "Album recognized": "Album recunoscut",
-  "Album title and artist": "Titlul și artistul albumului",
   "Albums": "Albume",
   "All": "Toate",
   "All artists": "Toți artiștii",
@@ -508,7 +507,6 @@
   "More": "Mai multe",
   "Mounted at %@": "Montat la %@",
   "Music": "Muzică",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz cere aplicațiilor să se identifice. Acest contact este atașat căutărilor; dacă rămâne gol, se trimite doar numele aplicației.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz nu a răspuns pentru „%@”. Încercați din nou peste puțin timp.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz este temporar indisponibil",
   "Mute": "Oprește sunetul",
@@ -544,7 +542,6 @@
   "Not sent: ": "Netrimise: ",
   "Nothing converted, large covers.": "Nu se convertește nimic, coperți mari.",
   "Nothing could be fixed automatically.": "Nimic nu a putut fi reparat automat.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Nimic altceva nu pleacă de pe Mac-ul dvs. Serviciul este gratuit și limitat la o cerere pe secundă: o căutare pe multe albume durează, iar trimiterea pe unitate are prioritate.",
   "Nothing is deleted on its medium.": "Nimic nu este șters de pe suport.",
   "Nothing matches “%@”.": "Nimic nu corespunde cu „%@”.",
   "Nothing to clean up": "Nimic de curățat",
@@ -659,7 +656,6 @@
   "Sending to “%@”…": "Se trimite pe „%@”…",
   "Sending… %1$@ of %2$@": "Se trimite… %1$@ din %2$@",
   "Separate collections": "Colecții separate",
-  "Service": "Serviciu",
   "Service busy": "Serviciu ocupat",
   "Set “%@”": "Setează „%@”",
   "Settings": "Setări",
@@ -1919,6 +1915,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue așteaptă de când căștile au dispărut: dezactivează-l și reactivează-l pentru a auzi preascultarea pe partea dreaptă a acestei ieșiri.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Unitatea a fost scoasă în timpul ștergerii: ce nu fusese încă șters rămâne.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt și TagLib sunt software liber furnizat împreună cu TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin-uri Classic: TuneMender citește skin-urile create pentru Winamp. Winamp este o marcă a proprietarului său; TuneMender este un proiect independent, neafiliat și neaprobat de acesta."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin-uri Classic: TuneMender citește skin-urile create pentru Winamp. Winamp este o marcă a proprietarului său; TuneMender este un proiect independent, neafiliat și neaprobat de acesta.",
+  "Services": "Servicii",
+  "Album title and artist, then the identifier of the album found": "Titlul și artistul albumului, apoi identificatorul albumului găsit",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Nu se trimite niciun fișier și niciun istoric de ascultare. O căutare pornită de dvs. pleacă imediat; completarea albumelor înainte de trimiterea pe o unitate așteaptă să o acceptați o dată. Serviciile sunt gratuite și limitate la o cerere pe secundă: o căutare pe multe albume durează, iar trimiterea pe unitate are prioritate.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz cere aplicațiilor să se identifice. Acest contact însoțește fiecare cerere către MusicBrainz și Cover Art Archive; dacă rămâne gol, se trimit doar numele și versiunea aplicației."
  }
 }

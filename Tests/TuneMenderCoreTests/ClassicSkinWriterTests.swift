@@ -87,8 +87,13 @@ final class ClassicSkinWriterTests: XCTestCase {
         // The coordinates go with the notice of the project they come from.
         let notice = try XCTUnwrap(files.first { $0.path == "webamp-LICENSE.txt" })
         let noticeText = try XCTUnwrap(String(data: notice.data, encoding: .utf8))
-        XCTAssertTrue(noticeText.contains("Copyright (c) [2015] [Jordan Eldredge]"))
-        XCTAssertTrue(noticeText.contains("The above copyright notice and this permission notice shall be included"))
+        // The whole licence, as the reference kept with the sources (third-party/webamp-LICENSE.txt).
+        let reference = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("third-party/webamp-LICENSE.txt")
+        let licence = try String(contentsOf: reference, encoding: .utf8)
+        XCTAssertTrue(licence.hasPrefix("The MIT License (MIT)"))
+        XCTAssertTrue(noticeText.hasSuffix(licence))
 
         // Every template decodes at the standard size of its sheet.
         for sheet in ClassicSheet.allCases {

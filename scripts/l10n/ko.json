@@ -192,7 +192,6 @@
   "Album name": "앨범 이름",
   "Album name written": "앨범 이름 기록됨",
   "Album recognized": "앨범 인식됨",
-  "Album title and artist": "앨범 제목 및 아티스트",
   "Albums": "앨범",
   "All": "전체",
   "All artists": "모든 아티스트",
@@ -446,7 +445,6 @@
   "More": "더 보기",
   "Mounted at %@": "마운트 위치: %@",
   "Music": "음악",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz는 앱이 자신을 밝히도록 요구합니다. 이 연락처는 검색에 첨부되며, 비워 두면 앱 이름만 전송됩니다.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz가 “%@”에 응답하지 않았습니다. 잠시 후 다시 시도하십시오.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz를 일시적으로 사용할 수 없음",
   "Mute": "음소거",
@@ -482,7 +480,6 @@
   "Not sent: ": "보내지 않음: ",
   "Nothing converted, large covers.": "변환 없음, 큰 커버.",
   "Nothing could be fixed automatically.": "자동으로 수정할 수 있는 항목이 없었습니다.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "그 외에는 Mac 밖으로 전송되는 정보가 없습니다. 이 서비스는 무료이며 초당 한 번의 요청으로 제한됩니다. 많은 앨범을 검색하면 시간이 걸리며, 드라이브로 보내기가 우선합니다.",
   "Nothing is deleted on its medium.": "매체에서는 아무것도 삭제되지 않습니다.",
   "Nothing matches “%@”.": "“%@”와(과) 일치하는 항목이 없습니다.",
   "Nothing to clean up": "정리할 항목 없음",
@@ -597,7 +594,6 @@
   "Sending to “%@”…": "“%@”(으)로 보내는 중…",
   "Sending… %1$@ of %2$@": "보내는 중… %1$@ / %2$@",
   "Separate collections": "별도 컬렉션",
-  "Service": "서비스",
   "Service busy": "서비스 사용 중",
   "Set “%@”": "“%@” 설정",
   "Settings": "설정",
@@ -1857,6 +1853,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "헤드폰이 사라진 뒤 split cue가 대기 중입니다. 이 출력의 오른쪽에서 미리 듣기를 하려면 껐다가 다시 켜세요.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "삭제 중에 드라이브가 분리되었습니다. 아직 삭제되지 않은 항목은 그대로 남습니다.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt, TagLib은 TuneMender와 함께 제공되는 자유 소프트웨어입니다.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic 스킨: TuneMender는 Winamp용으로 만든 스킨을 읽습니다. Winamp는 해당 소유자의 상표이며, TuneMender는 독립 프로젝트로 소유자와 제휴하거나 승인을 받지 않았습니다."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic 스킨: TuneMender는 Winamp용으로 만든 스킨을 읽습니다. Winamp는 해당 소유자의 상표이며, TuneMender는 독립 프로젝트로 소유자와 제휴하거나 승인을 받지 않았습니다.",
+  "Services": "서비스",
+  "Album title and artist, then the identifier of the album found": "앨범 제목 및 아티스트, 그다음 찾은 앨범의 식별자",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "파일이나 청취 기록은 전송되지 않습니다. 직접 시작한 검색은 바로 전송되며, 드라이브로 보내기 전에 앨범 정보를 보완하는 작업은 한 번 동의한 후에만 이루어집니다. 이 서비스는 무료이며 초당 한 번의 요청으로 제한됩니다. 많은 앨범을 검색하면 시간이 걸리며, 드라이브로 보내기가 우선합니다.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz는 앱이 자신을 밝히도록 요구합니다. 이 연락처는 MusicBrainz와 Cover Art Archive로 보내는 모든 요청에 포함되며, 비워 두면 앱 이름과 버전만 전송됩니다."
  }
 }

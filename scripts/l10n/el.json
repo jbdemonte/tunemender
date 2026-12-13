@@ -223,7 +223,6 @@
   "Album name": "Όνομα άλμπουμ",
   "Album name written": "Το όνομα του άλμπουμ γράφτηκε",
   "Album recognized": "Το άλμπουμ αναγνωρίστηκε",
-  "Album title and artist": "Τίτλος και καλλιτέχνης άλμπουμ",
   "Albums": "Άλμπουμ",
   "All": "Όλα",
   "All artists": "Όλοι οι καλλιτέχνες",
@@ -477,7 +476,6 @@
   "More": "Περισσότερα",
   "Mounted at %@": "Προσαρτήθηκε στο %@",
   "Music": "Μουσική",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "Το MusicBrainz ζητά από τις εφαρμογές να ταυτοποιούνται. Αυτή η επαφή επισυνάπτεται στις αναζητήσεις· αν μείνει κενή, αποστέλλεται μόνο το όνομα της εφαρμογής.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "Το MusicBrainz δεν απάντησε για το «%@». Δοκιμάστε ξανά σε λίγο.",
   "MusicBrainz is temporarily unavailable": "Το MusicBrainz δεν είναι προσωρινά διαθέσιμο",
   "Mute": "Σίγαση",
@@ -513,7 +511,6 @@
   "Not sent: ": "Δεν στάλθηκαν: ",
   "Nothing converted, large covers.": "Καμία μετατροπή, μεγάλα εξώφυλλα.",
   "Nothing could be fixed automatically.": "Τίποτα δεν μπόρεσε να διορθωθεί αυτόματα.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Τίποτα άλλο δεν φεύγει από το Mac σας. Η υπηρεσία είναι δωρεάν και περιορίζεται σε ένα αίτημα ανά δευτερόλεπτο: μια αναζήτηση σε πολλά άλμπουμ διαρκεί, και η αποστολή στη μονάδα έχει προτεραιότητα.",
   "Nothing is deleted on its medium.": "Τίποτα δεν διαγράφεται από το μέσο.",
   "Nothing matches “%@”.": "Τίποτα δεν ταιριάζει με το «%@».",
   "Nothing to clean up": "Δεν υπάρχει τίποτα για εκκαθάριση",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Αποστολή στο «%@»…",
   "Sending… %1$@ of %2$@": "Αποστολή… %1$@ από %2$@",
   "Separate collections": "Ξεχωριστές συλλογές",
-  "Service": "Υπηρεσία",
   "Service busy": "Η υπηρεσία είναι απασχολημένη",
   "Set “%@”": "Ορισμός του «%@»",
   "Settings": "Ρυθμίσεις",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Το split cue περιμένει από τότε που χάθηκαν τα ακουστικά: απενεργοποιήστε το και ενεργοποιήστε το ξανά για να ακούσετε την προακρόαση στη δεξιά πλευρά αυτής της εξόδου.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Η μονάδα αφαιρέθηκε κατά τη διαγραφή: ό,τι δεν είχε ακόμη διαγραφεί παραμένει.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "Τα FFmpeg, LAME, Game Music Emu, libopenmpt και TagLib είναι ελεύθερο λογισμικό που παρέχεται μαζί με το TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: το TuneMender διαβάζει τα skin που φτιάχτηκαν για το Winamp. Το Winamp είναι εμπορικό σήμα του κατόχου του· το TuneMender είναι ανεξάρτητο έργο, χωρίς σχέση ή έγκριση από αυτόν."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: το TuneMender διαβάζει τα skin που φτιάχτηκαν για το Winamp. Το Winamp είναι εμπορικό σήμα του κατόχου του· το TuneMender είναι ανεξάρτητο έργο, χωρίς σχέση ή έγκριση από αυτόν.",
+  "Services": "Υπηρεσίες",
+  "Album title and artist, then the identifier of the album found": "Τίτλος και καλλιτέχνης άλμπουμ, έπειτα το αναγνωριστικό του άλμπουμ που βρέθηκε",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Δεν αποστέλλεται κανένα αρχείο ούτε ιστορικό ακρόασης. Μια αναζήτηση που ξεκινάτε φεύγει αμέσως· η συμπλήρωση των άλμπουμ πριν από την αποστολή τους σε μονάδα περιμένει να τη δεχτείτε μία φορά. Οι υπηρεσίες είναι δωρεάν και περιορίζονται σε ένα αίτημα ανά δευτερόλεπτο: μια αναζήτηση σε πολλά άλμπουμ διαρκεί, και η αποστολή στη μονάδα έχει προτεραιότητα.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "Το MusicBrainz ζητά από τις εφαρμογές να ταυτοποιούνται. Αυτή η επαφή συνοδεύει κάθε αίτημα προς το MusicBrainz και το Cover Art Archive· αν μείνει κενή, αποστέλλονται μόνο το όνομα και η έκδοση της εφαρμογής."
  }
 }

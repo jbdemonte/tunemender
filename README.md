@@ -9,7 +9,7 @@
 
 TuneMender is a music player for macOS, made for the music you own. It plays your collection wherever it lives (on the Mac, on an external drive, on a NAS), in a full window or in a mini player that can wear the classic skins of the late 1990s. It shows the music moving on screen, mixes it on two decks like a DJ booth, and sends it to whatever will play it away from the Mac: an SD card, a USB stick, a car stereo, an old portable player.
 
-It works on the files you already have and never changes them.
+It works on the files you already have: playing them and sending them leave them untouched.
 
 > Status: early; expect rough edges.
 
@@ -21,16 +21,16 @@ It works on the files you already have and never changes them.
 
 - **One collection over several places.** A NAS, an external drive and a folder on the Mac form one collection. A place is recognized by the medium it lives on, so it is found again when its mount point changes.
 - **Browse it your way.** Albums, Artists, Genres, Years, Folders and Composers, with search, favorites, a listening history and lyrics.
-- **A queue you change as it plays.** Play next, add to the queue, reorder, shuffle, repeat, and undo or redo any change with ⌘Z and ⇧⌘Z. The last session comes back at the next launch.
-- **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files, and export any of them as M3U for other players and car stereos.
+- **A queue you change as it plays.** Play next, add to the queue, reorder, shuffle, repeat, and undo or redo your edits of the queue with ⌘Z and ⇧⌘Z. By default, the last session comes back, paused, when TuneMender opens normally.
+- **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files (with the tracks found in the collection), and export any of them as an M3U8 file. Tracks in the folder where it is saved, or below it, are written relative to it, so the playlist keeps working wherever that folder goes; the others keep their place on this Mac.
 - **Nearly every format.** MP3, AAC, Apple Lossless, FLAC, WAV, AIFF and CAF; Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, DSD and more through the bundled ffmpeg; albums kept as one file with a CUE sheet; console music (NSF, SPC, GBS, VGM…) and tracker modules (MOD, XM, S3M, IT…).
 - **Shape the sound.** A ten-band equaliser with a preamp, presets and your own presets, and a setting that can be kept for each album. Balance, mono, speed and pitch, night listening, a room around the music, crossfeed for headphones, protection from distortion, and even volume from ReplayGain, R128 or iTunNorm tags, or measured.
-- **Everyday comforts.** Sleep timer, stop after this track, an A–B loop, a pause when the headphones are unplugged, long tracks that resume where they were left, media keys and Now Playing, a player in the menu bar, the album cover on the Dock icon, a notification for each new track.
+- **Everyday comforts.** Sleep timer, stop after this track, an A–B loop, a pause when the headphones are unplugged, long tracks that resume where they were left, media keys and Now Playing, a player in the menu bar, the album cover on the Dock icon, and, if you want them, a notification for each new track while TuneMender is in the background.
 
 ### The mini player and Classic skins
 
 - **A mini player of its own.** Detach the player from the window: it becomes a small player with its queue and its equaliser docked beside it, and stays above other windows if you want it to. The main window can go away entirely while the music plays.
-- **Classic skins.** The mini player can wear the `.wsz` skins made for the skinnable players of the late 1990s, such as Winamp 2: its main window, equaliser and playlist, with their buttons, sliders, fonts and shapes, at any size from 0.5× to 4×. Skins are read as pictures: nothing in a skin is ever run. A built-in skin is always there; tens of thousands more are online, for example in [the Winamp Skin Museum](https://skins.webamp.org/).
+- **Classic skins.** The mini player can wear the `.wsz` skins made for the skinnable players of the late 1990s, such as Winamp 2: its main window, equaliser and playlist, with their buttons, sliders, fonts and shapes, in eight sizes from 0.5× to 4× (from 1× on a screen that is not Retina). Skins are read as pictures: nothing in a skin is ever run. A built-in skin is always there; tens of thousands more are online, for example in [the Winamp Skin Museum](https://skins.webamp.org/).
 
 ### Watch
 
@@ -41,8 +41,8 @@ It works on the files you already have and never changes them.
 
 ### Mix
 
-- **A booth with two decks**, a mixer, effects, pads, a microphone, and pre-listening in headphones on a second output, or on one output with a Y cable.
-- **As simple or as complete as you want.** A simple mode goes from one track to the next on the beat, by hand or automatically. An advanced mode has tempo and sync, keys and harmonic mixing, marks, loops and beat jumps, scratching, the recording of the mix with its track list, and a MIDI controller. A guide inside the booth explains every part of it.
+- **A booth with two decks**, a mixer, effects, pads, a microphone, and pre-listening in headphones on a second output, or on one output with a Y cable that splits left and right.
+- **As simple or as complete as you want.** A simple mode goes from one track to the next, by hand or automatically: on the beat when both tempos are known and close enough, with a plain fade otherwise. An advanced mode has tempo and sync, keys and harmonic mixing, marks, loops and beat jumps, scratching, the recording of the mix with its track list, and MIDI controller support. A guide inside the booth explains every part of it.
 - **Dress it your way.** A [booth skin](docs/skins.md) is a small text file that sets the colours, the style of the controls and how the booth is laid out.
 
 <p align="center"><img src="assets/screenshots/mixing.png" alt="The mixing booth in advanced mode: two decks, the mixer and the tracks up next" width="820"></p>
@@ -51,16 +51,16 @@ It works on the files you already have and never changes them.
 
 - **Send albums to an SD card, a USB stick or a portable player**, as a plain copy or prepared for what will play them.
 - **A profile per drive** for picky players (a car stereo, an old portable player): formats they do not read are converted to MP3, covers are resized and embedded, tags are completed, folders and files are renamed (`01 - Title.mp3`), junk files are removed. Each step can be turned off, and each drive keeps its own choice.
-- **Check a drive** album by album: TuneMender reports what its player will get wrong (a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play) and fixes it in one click. Missing data is looked up online through MusicBrainz and the Cover Art Archive.
+- **Check a drive** album by album: TuneMender reports what its player will get wrong (a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play) and fixes what it can in one click, after you confirm; an album for which no cover can be found is left for you to complete by hand. Missing data is looked up online through MusicBrainz and the Cover Art Archive.
 - **It stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it.
 
 <p align="center"><img src="assets/screenshots/drive.png" alt="A drive opened for the first time: what will play it is asked once" width="820"></p>
 
 ## Principles
 
-- **Your collection is never modified.** Everything is done on the copy sent to a drive. The only exception is deleting albums, on explicit request and after confirmation.
+- **Playing and sending leave your files untouched.** What a player needs is done on the copy sent to its drive. Files change only when you ask for it: the repairs of a drive you check change the files on that drive (a converted file replaces its original there), after you confirm them; albums are deleted only on explicit request, after confirmation.
 - **Nothing is removed without asking.**
-- **Online lookups send only an album's title and artist**, to musicbrainz.org, and only after you agreed once. The option can be turned off.
+- **Online lookups send an album's title and artist**, to musicbrainz.org, then the identifier of the album found, to musicbrainz.org and coverartarchive.org, with the application's name and the contact you may give in Settings. No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once, and can be turned off.
 - **Skins and visualizations cannot reach your files or the network.** A Classic skin is read as pictures; a visualization only draws.
 
 ## Guides
@@ -87,6 +87,7 @@ To build it:
 
 - Xcode command line tools (Swift 6)
 - [Homebrew](https://brew.sh) packages: `brew install taglib`, and `brew install ffmpeg` for a development build
+- for a release, also `brew install cmake pkgconf create-dmg`, and a full Git clone (the build number is the commit count)
 
 A development build (`make build`) uses the ffmpeg of the Mac, with `libmp3lame`. It is only needed for conversions and for the formats macOS does not read: without it, those files are refused and listed.
 
@@ -95,12 +96,12 @@ A development build (`make build`) uses the ffmpeg of the Mac, with `libmp3lame`
 ```sh
 make build                  # builds build/TuneMender.app for this Mac
 open build/TuneMender.app
-make release                # output/TuneMender-<version>.zip and .dmg (needs: brew install create-dmg)
+make release                # output/TuneMender-<version>.zip, .dmg and -third-party-sources.zip
 ```
 
-A release embeds TagLib and an ffmpeg built by [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh), so it runs on a Mac where nothing else is installed. That script downloads the sources of FFmpeg and LAME, checks them, and builds one static program limited to what TuneMender needs. `make release` then checks it (`scripts/check-ffmpeg.sh`). The first build takes about a minute and is kept in `vendor/`.
+A release embeds a TagLib and an ffmpeg built by the project for macOS 14, so it runs on a Mac where nothing else is installed. [`scripts/build-taglib.sh`](scripts/build-taglib.sh) builds the TagLib version the application is linked against; [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh) downloads the sources of FFmpeg, LAME, Game Music Emu and libopenmpt, checks them, and builds one static program limited to what TuneMender needs. `make release` then checks every binary inside, the ffmpeg and the licences (`scripts/check-ffmpeg.sh`), and gathers the source archives of that free software with the scripts that build them (`scripts/third-party-sources.sh`), to publish beside the release. The first build takes a few minutes and is kept in `vendor/`.
 
-A release is signed ad hoc and not notarized: on another Mac, macOS asks to confirm the first opening.
+A release is signed ad hoc and not notarized: on another Mac, macOS blocks its first opening until you allow it in System Settings › Privacy & Security ([Apple's explanation](https://support.apple.com/en-us/102445)).
 
 ## Test
 
@@ -145,7 +146,7 @@ TuneMender reads the Classic skins (`.wsz`) originally made for Winamp 2 and for
 
 ## License
 
-TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use it, change it and share it, as long as the license and the notice of its author ([NOTICE](NOTICE)) go with every copy. Commercial use is not allowed without a written agreement from the author.
+TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use it, change it and share it, as long as anyone who gets a copy from you also gets these terms (or their address) and the required notice below, which is also in [NOTICE](NOTICE). Commercial use is not allowed without a written agreement from the author.
 
 Required Notice: Copyright (c) 2026 Jean-Baptiste DEMONTE (https://github.com/jbdemonte/tunemender)
 
@@ -154,6 +155,8 @@ A release also ships free software, unmodified, each under its own license; thei
 - [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
 - inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause);
 - [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
+
+Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`).
 
 The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too, with TuneMender's own license and notice.
 

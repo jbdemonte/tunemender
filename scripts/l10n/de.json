@@ -223,7 +223,6 @@
   "Album name": "Albumname",
   "Album name written": "Albumname geschrieben",
   "Album recognized": "Album erkannt",
-  "Album title and artist": "Albumtitel und Interpret",
   "Albums": "Alben",
   "All": "Alle",
   "All artists": "Alle Künstler",
@@ -477,7 +476,6 @@
   "More": "Mehr",
   "Mounted at %@": "Eingebunden unter %@",
   "Music": "Musik",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz verlangt, dass sich Apps zu erkennen geben. Dieser Kontakt wird den Suchanfragen beigefügt; bleibt er leer, wird nur der Name der App gesendet.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz hat für „%@“ nicht geantwortet. Versuchen Sie es gleich noch einmal.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz ist vorübergehend nicht verfügbar",
   "Mute": "Ton aus",
@@ -513,7 +511,6 @@
   "Not sent: ": "Nicht gesendet: ",
   "Nothing converted, large covers.": "Nichts wird konvertiert, große Cover.",
   "Nothing could be fixed automatically.": "Es konnte nichts automatisch korrigiert werden.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Sonst verlässt nichts Ihren Mac. Der Dienst ist kostenlos und auf eine Anfrage pro Sekunde begrenzt: Eine Suche über viele Alben dauert, und das Senden auf den Datenträger hat Vorrang.",
   "Nothing is deleted on its medium.": "Auf dem Medium wird nichts gelöscht.",
   "Nothing matches “%@”.": "Nichts passt zu „%@“.",
   "Nothing to clean up": "Nichts aufzuräumen",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Senden an „%@“ …",
   "Sending… %1$@ of %2$@": "Senden… %1$@ von %2$@",
   "Separate collections": "Getrennte Sammlungen",
-  "Service": "Dienst",
   "Service busy": "Dienst ausgelastet",
   "Set “%@”": "„%@“ festlegen",
   "Settings": "Einstellungen",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split Cue wartet, seit der Kopfhörer weg ist: Schalte es aus und wieder ein, um das Vorhören auf der rechten Seite dieses Ausgangs zu hören.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Das Laufwerk wurde während des Löschens entfernt: Was noch nicht gelöscht war, bleibt.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt und TagLib sind freie Software, die mit TuneMender geliefert wird.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-Skins: TuneMender liest die für Winamp gestalteten Skins. Winamp ist eine Marke ihres Inhabers; TuneMender ist ein unabhängiges Projekt, weder mit ihm verbunden noch von ihm unterstützt."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-Skins: TuneMender liest die für Winamp gestalteten Skins. Winamp ist eine Marke ihres Inhabers; TuneMender ist ein unabhängiges Projekt, weder mit ihm verbunden noch von ihm unterstützt.",
+  "Services": "Dienste",
+  "Album title and artist, then the identifier of the album found": "Albumtitel und Interpret, dann die Kennung des gefundenen Albums",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Es werden keine Dateien und kein Wiedergabeverlauf gesendet. Eine selbst gestartete Suche wird sofort gesendet; das Ergänzen von Alben vor dem Senden auf ein Laufwerk wartet auf eine einmalige Zustimmung. Die Dienste sind kostenlos und auf eine Anfrage pro Sekunde begrenzt: Eine Suche über viele Alben dauert, und das Senden auf das Laufwerk hat Vorrang.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz bittet Apps, sich zu identifizieren. Dieser Kontakt wird bei jeder Anfrage an MusicBrainz und das Cover Art Archive mitgesendet; bleibt das Feld leer, werden nur Name und Version der App gesendet."
  }
 }

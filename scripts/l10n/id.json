@@ -192,7 +192,6 @@
   "Album name": "Nama album",
   "Album name written": "Nama album ditulis",
   "Album recognized": "Album dikenali",
-  "Album title and artist": "Judul dan artis album",
   "Albums": "Album",
   "All": "Semua",
   "All artists": "Semua artis",
@@ -446,7 +445,6 @@
   "More": "Lainnya",
   "Mounted at %@": "Terpasang di %@",
   "Music": "Musik",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz meminta aplikasi mengidentifikasi diri. Kontak ini dilampirkan pada pencarian; jika dikosongkan, hanya nama aplikasi yang dikirim.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz tidak menjawab untuk “%@”. Coba lagi sebentar lagi.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz sementara tidak tersedia",
   "Mute": "Bisukan",
@@ -482,7 +480,6 @@
   "Not sent: ": "Tidak terkirim: ",
   "Nothing converted, large covers.": "Tidak ada yang dikonversi, sampul besar.",
   "Nothing could be fixed automatically.": "Tidak ada yang dapat diperbaiki secara otomatis.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tidak ada hal lain yang keluar dari Mac Anda. Layanan ini gratis dan dibatasi satu permintaan per detik: pencarian untuk banyak album membutuhkan waktu, dan pengiriman ke drive didahulukan.",
   "Nothing is deleted on its medium.": "Tidak ada yang dihapus dari medianya.",
   "Nothing matches “%@”.": "Tidak ada yang cocok dengan “%@”.",
   "Nothing to clean up": "Tidak ada yang perlu dibersihkan",
@@ -597,7 +594,6 @@
   "Sending to “%@”…": "Mengirim ke “%@”…",
   "Sending… %1$@ of %2$@": "Mengirim… %1$@ dari %2$@",
   "Separate collections": "Koleksi terpisah",
-  "Service": "Layanan",
   "Service busy": "Layanan sibuk",
   "Set “%@”": "Setel “%@”",
   "Settings": "Pengaturan",
@@ -1857,6 +1853,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue menunggu sejak headphone hilang: matikan lalu nyalakan lagi untuk mendengar pra-dengar di sisi kanan output ini.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Drive dicabut saat penghapusan: yang belum terhapus tetap ada.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt, dan TagLib adalah perangkat lunak bebas yang disertakan dengan TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: TuneMender membaca skin yang dibuat untuk Winamp. Winamp adalah merek dagang pemiliknya; TuneMender adalah proyek independen, tidak berafiliasi dengan maupun didukung olehnya."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Skin Classic: TuneMender membaca skin yang dibuat untuk Winamp. Winamp adalah merek dagang pemiliknya; TuneMender adalah proyek independen, tidak berafiliasi dengan maupun didukung olehnya.",
+  "Services": "Layanan",
+  "Album title and artist, then the identifier of the album found": "Judul dan artis album, lalu pengenal album yang ditemukan",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tidak ada file maupun riwayat mendengarkan yang dikirim. Pencarian yang Anda mulai langsung dikirim; pelengkapan album sebelum dikirim ke drive menunggu hingga Anda menyetujuinya sekali. Layanan ini gratis dan dibatasi satu permintaan per detik: pencarian untuk banyak album membutuhkan waktu, dan pengiriman ke drive didahulukan.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz meminta aplikasi mengidentifikasi diri. Kontak ini menyertai setiap permintaan ke MusicBrainz dan Cover Art Archive; jika dikosongkan, hanya nama dan versi aplikasi yang dikirim."
  }
 }

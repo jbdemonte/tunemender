@@ -428,15 +428,15 @@ struct OnlineSettings: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent(L("Service"), value: "MusicBrainz")
-                LabeledContent(L("What is sent"), value: L("Album title and artist"))
+                LabeledContent(L("Services"), value: "MusicBrainz, Cover Art Archive")
+                LabeledContent(L("What is sent"), value: L("Album title and artist, then the identifier of the album found"))
             } header: { Text(L("Covers and information")) } footer: {
-                note(L("Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first."))
+                note(L("No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first."))
             }
             Section {
                 TextField(L("Contact"), text: model.$contact, prompt: Text(L("address or website, optional")))
             } header: { Text(L("Identification")) } footer: {
-                note(L("MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent."))
+                note(L("MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent."))
             }
         }
     }

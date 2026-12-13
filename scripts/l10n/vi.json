@@ -192,7 +192,6 @@
   "Album name": "Tên album",
   "Album name written": "Đã ghi tên album",
   "Album recognized": "Đã nhận dạng album",
-  "Album title and artist": "Tên album và nghệ sĩ",
   "Albums": "Album",
   "All": "Tất cả",
   "All artists": "Tất cả nghệ sĩ",
@@ -446,7 +445,6 @@
   "More": "Thêm",
   "Mounted at %@": "Được gắn tại %@",
   "Music": "Nhạc",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz yêu cầu các ứng dụng tự định danh. Thông tin liên hệ này được đính kèm vào các lượt tìm kiếm; nếu để trống, chỉ tên ứng dụng được gửi đi.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz không phản hồi cho “%@”. Hãy thử lại sau giây lát.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz tạm thời không khả dụng",
   "Mute": "Tắt tiếng",
@@ -482,7 +480,6 @@
   "Not sent: ": "Chưa gửi: ",
   "Nothing converted, large covers.": "Không chuyển đổi gì, ảnh bìa lớn.",
   "Nothing could be fixed automatically.": "Không có gì có thể được sửa tự động.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Không có gì khác rời khỏi máy Mac của bạn. Dịch vụ miễn phí và giới hạn một yêu cầu mỗi giây: tìm kiếm trên nhiều album sẽ mất thời gian, và việc gửi vào ổ đĩa được ưu tiên trước.",
   "Nothing is deleted on its medium.": "Không có gì bị xóa trên thiết bị lưu trữ.",
   "Nothing matches “%@”.": "Không có gì khớp với “%@”.",
   "Nothing to clean up": "Không có gì để dọn dẹp",
@@ -597,7 +594,6 @@
   "Sending to “%@”…": "Đang gửi vào “%@”…",
   "Sending… %1$@ of %2$@": "Đang gửi… %1$@ trên %2$@",
   "Separate collections": "Bộ sưu tập riêng biệt",
-  "Service": "Dịch vụ",
   "Service busy": "Dịch vụ đang bận",
   "Set “%@”": "Đặt “%@”",
   "Settings": "Cài đặt",
@@ -1857,6 +1853,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue đang chờ từ khi tai nghe mất: tắt rồi bật lại để nghe trước ở bên phải của ngõ ra này.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Ổ đĩa đã bị rút ra trong lúc xóa: những gì chưa bị xóa vẫn còn.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt và TagLib là phần mềm tự do đi kèm TuneMender.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Giao diện Classic: TuneMender đọc các giao diện được tạo cho Winamp. Winamp là nhãn hiệu của chủ sở hữu; TuneMender là dự án độc lập, không liên kết và không được chủ sở hữu chứng thực."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Giao diện Classic: TuneMender đọc các giao diện được tạo cho Winamp. Winamp là nhãn hiệu của chủ sở hữu; TuneMender là dự án độc lập, không liên kết và không được chủ sở hữu chứng thực.",
+  "Services": "Dịch vụ",
+  "Album title and artist, then the identifier of the album found": "Tên album và nghệ sĩ, sau đó là mã định danh của album tìm được",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Không có tệp nào và không có lịch sử nghe nào được gửi đi. Tìm kiếm do bạn bắt đầu được gửi ngay; việc bổ sung thông tin album trước khi gửi vào ổ đĩa sẽ chờ đến khi bạn đồng ý một lần. Các dịch vụ miễn phí và giới hạn một yêu cầu mỗi giây: tìm kiếm trên nhiều album sẽ mất thời gian, và việc gửi vào ổ đĩa được ưu tiên trước.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz yêu cầu các ứng dụng tự định danh. Thông tin liên hệ này đi kèm mọi yêu cầu gửi đến MusicBrainz và Cover Art Archive; nếu để trống, chỉ tên và phiên bản của ứng dụng được gửi đi."
  }
 }

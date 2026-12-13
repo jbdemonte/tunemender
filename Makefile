@@ -15,11 +15,13 @@ ffmpeg:
 test:
 	swift test
 
-# One build, two files named after the version: a zip (ditto keeps the bundle and its signature intact)
-# and a DMG to install by hand. TagLib is embedded, so the application runs on a Mac without Homebrew;
-# ffmpeg, only needed for conversions, is still installed by the user.
+# One build, three files named after the version: a zip (ditto keeps the bundle and its signature
+# intact), a DMG to install by hand, and the complete source of the free software inside it, to publish
+# with them (scripts/third-party-sources.sh). TagLib and ffmpeg are built by the project for macOS 14
+# and embedded, so the application runs on a Mac without Homebrew.
 # The build number is the commit count of the checkout.
-# The application is signed ad hoc, not notarized: on another Mac, macOS asks to confirm the first opening.
+# The application is signed ad hoc, not notarized: on another Mac, macOS blocks its first opening
+# until the user allows it in System Settings > Privacy & Security.
 release:
 	@command -v create-dmg >/dev/null || { echo "❌ create-dmg missing: brew install create-dmg" >&2; exit 1; }
 	@set -eu; \
@@ -45,7 +47,8 @@ release:
 		--hide-extension "$(APP_NAME).app" \
 		--no-internet-enable \
 		"$(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).dmg" "$$stage"; \
-	echo "Release: $(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).zip and .dmg"
+	./scripts/third-party-sources.sh "$(OUTPUT_DIR)/$(APP_NAME)-$(VERSION)-third-party-sources.zip" >/dev/null; \
+	echo "Release: $(OUTPUT_DIR)/$(APP_NAME)-$(VERSION).zip, .dmg and -third-party-sources.zip"
 
 # The DMG is built by make release, next to the zip, from the same build.
 dmg: release

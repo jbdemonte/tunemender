@@ -4,7 +4,8 @@
 # formats macOS does not read (Ogg, Opus, WMA, Monkey's Audio, WavPack, Musepack, DSD…).
 # LGPL: no --enable-gpl, no --enable-nonfree. Result in vendor/ffmpeg/ (not versioned),
 # rebuilt only when a version or an option below changes.
-#   FORCE=1   builds again even when vendor/ffmpeg/ is up to date
+#   FORCE=1          builds again even when vendor/ffmpeg/ is up to date
+#   SOURCES=<folder> only downloads the four source archives there, checked, and stops
 set -eu
 cd "$(dirname "$0")/.."
 root=$(pwd)
@@ -41,6 +42,21 @@ options="--disable-everything --disable-autodetect --disable-doc --disable-debug
 options=$(echo $options)
 link="--extra-cflags=-I../prefix/include --extra-ldflags=-L../prefix/lib --extra-libs=-lc++"
 
+fetch() { # url sha256 file
+    curl -fsSL -o "$3" "$1"
+    got=$(shasum -a 256 "$3" | cut -d' ' -f1)
+    [ "$got" = "$2" ] || { echo "Wrong checksum for $1: $got" >&2; exit 1; }
+}
+
+if [ -n "${SOURCES:-}" ]; then
+    mkdir -p "$SOURCES"
+    fetch "$ffmpeg_url" "$ffmpeg_sha256" "$SOURCES/ffmpeg-$ffmpeg_version.tar.xz"
+    fetch "$lame_url" "$lame_sha256" "$SOURCES/lame-$lame_version.tar.gz"
+    fetch "$gme_url" "$gme_sha256" "$SOURCES/libgme-$gme_version-src.tar.gz"
+    fetch "$mpt_url" "$mpt_sha256" "$SOURCES/$mpt_dir.tar.gz"
+    exit 0
+fi
+
 out=$root/vendor/ffmpeg
 stamp="ffmpeg $ffmpeg_version $ffmpeg_sha256
 lame $lame_version $lame_sha256
@@ -58,11 +74,6 @@ mkdir -p "$root/.build"
 work=$(mktemp -d "$root/.build/ffmpeg-work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-fetch() { # url sha256 file
-    curl -fsSL -o "$3" "$1"
-    got=$(shasum -a 256 "$3" | cut -d' ' -f1)
-    [ "$got" = "$2" ] || { echo "Wrong checksum for $1: $got" >&2; exit 1; }
-}
 jobs=$(sysctl -n hw.ncpu)
 export MACOSX_DEPLOYMENT_TARGET=$target
 

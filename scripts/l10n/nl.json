@@ -223,7 +223,6 @@
   "Album name": "Albumnaam",
   "Album name written": "Albumnaam geschreven",
   "Album recognized": "Album herkend",
-  "Album title and artist": "Albumtitel en artiest",
   "Albums": "Albums",
   "All": "Alle",
   "All artists": "Alle artiesten",
@@ -477,7 +476,6 @@
   "More": "Meer",
   "Mounted at %@": "Gekoppeld op %@",
   "Music": "Muziek",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz vraagt programma’s zich bekend te maken. Dit contactadres wordt bij zoekopdrachten meegestuurd; als u het leeg laat, wordt alleen de naam van het programma verstuurd.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz heeft niet geantwoord voor “%@”. Probeer het zo opnieuw.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz is tijdelijk niet beschikbaar",
   "Mute": "Geluid uit",
@@ -513,7 +511,6 @@
   "Not sent: ": "Niet verzonden: ",
   "Nothing converted, large covers.": "Niets wordt geconverteerd, grote hoezen.",
   "Nothing could be fixed automatically.": "Er kon niets automatisch worden gerepareerd.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Er verlaat verder niets uw Mac. De dienst is gratis en beperkt tot één verzoek per seconde: een zoekopdracht over veel albums duurt even, en versturen naar de schijf gaat voor.",
   "Nothing is deleted on its medium.": "Er wordt niets verwijderd op het medium.",
   "Nothing matches “%@”.": "Niets komt overeen met “%@”.",
   "Nothing to clean up": "Niets om op te ruimen",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Versturen naar “%@”…",
   "Sending… %1$@ of %2$@": "Verzenden… %1$@ van %2$@",
   "Separate collections": "Aparte collecties",
-  "Service": "Dienst",
   "Service busy": "Dienst bezet",
   "Set “%@”": "Zet “%@”",
   "Settings": "Instellingen",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue wacht sinds de koptelefoon weg is: zet hem uit en weer aan om de voorbeluistering rechts op deze uitgang te horen.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "De schijf is tijdens het verwijderen weggehaald: wat nog niet verwijderd was, blijft staan.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt en TagLib zijn vrije software die met TuneMender wordt meegeleverd.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leest de skins die voor Winamp zijn gemaakt. Winamp is een handelsmerk van de eigenaar; TuneMender is een onafhankelijk project, niet verbonden met of goedgekeurd door de eigenaar."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skins: TuneMender leest de skins die voor Winamp zijn gemaakt. Winamp is een handelsmerk van de eigenaar; TuneMender is een onafhankelijk project, niet verbonden met of goedgekeurd door de eigenaar.",
+  "Services": "Diensten",
+  "Album title and artist, then the identifier of the album found": "Albumtitel en artiest, daarna de identificatie van het gevonden album",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Er worden geen bestanden en geen luistergeschiedenis verstuurd. Een zoekopdracht die u zelf start, gaat meteen weg; het aanvullen van albums voordat ze naar een schijf worden verstuurd, wacht tot u daar één keer mee hebt ingestemd. De diensten zijn gratis en beperkt tot één verzoek per seconde: een zoekopdracht over veel albums duurt even, en versturen naar de schijf gaat voor.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz vraagt programma’s zich bekend te maken. Dit contactadres wordt met elk verzoek aan MusicBrainz en het Cover Art Archive meegestuurd; als u het leeg laat, worden alleen de naam en de versie van het programma verstuurd."
  }
 }

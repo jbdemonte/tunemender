@@ -223,7 +223,6 @@
   "Album name": "Albumin nimi",
   "Album name written": "Albumin nimi kirjoitettu",
   "Album recognized": "Albumi tunnistettu",
-  "Album title and artist": "Albumin nimi ja artisti",
   "Albums": "Albumit",
   "All": "Kaikki",
   "All artists": "Kaikki artistit",
@@ -477,7 +476,6 @@
   "More": "Enemmän",
   "Mounted at %@": "Liitetty kohteeseen %@",
   "Music": "Musiikki",
-  "MusicBrainz asks applications to identify themselves. This contact is attached to searches; left empty, only the application's name is sent.": "MusicBrainz pyytää sovelluksia tunnistautumaan. Tämä yhteystieto liitetään hakuihin; jos kenttä jätetään tyhjäksi, lähetetään vain sovelluksen nimi.",
   "MusicBrainz did not answer for “%@”. Try again in a moment.": "MusicBrainz ei vastannut kohteelle ”%@”. Yritä hetken kuluttua uudelleen.",
   "MusicBrainz is temporarily unavailable": "MusicBrainz ei ole tilapäisesti käytettävissä",
   "Mute": "Mykistä",
@@ -513,7 +511,6 @@
   "Not sent: ": "Ei lähetetty: ",
   "Nothing converted, large covers.": "Mitään ei muunneta, suuret kansikuvat.",
   "Nothing could be fixed automatically.": "Mitään ei voitu korjata automaattisesti.",
-  "Nothing else leaves your Mac. The service is free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Mitään muuta ei poistu Macistasi. Palvelu on ilmainen ja rajoitettu yhteen pyyntöön sekunnissa: haku useille albumeille vie aikaa, ja lähetys tallennusvälineelle menee edelle.",
   "Nothing is deleted on its medium.": "Tallennusvälineeltä ei poisteta mitään.",
   "Nothing matches “%@”.": "Mikään ei täsmää hakuun ”%@”.",
   "Nothing to clean up": "Ei siivottavaa",
@@ -628,7 +625,6 @@
   "Sending to “%@”…": "Lähetetään kohteeseen ”%@”…",
   "Sending… %1$@ of %2$@": "Lähetetään… %1$@ / %2$@",
   "Separate collections": "Erilliset kokoelmat",
-  "Service": "Palvelu",
   "Service busy": "Palvelu varattu",
   "Set “%@”": "Aseta ”%@”",
   "Settings": "Asetukset",
@@ -1888,6 +1884,10 @@
   "Split cue waits since the headphones left: turn it off and on again to hear the pre-listening on the right side of this output.": "Split cue odottaa kuulokkeiden poistumisen jälkeen: kytke se pois ja takaisin päälle kuullaksesi esikuuntelun tämän lähdön oikealla puolella.",
   "The drive was taken out during the deletion: what was not deleted yet stays.": "Asema poistettiin poiston aikana: se, mitä ei vielä poistettu, jää.",
   "FFmpeg, LAME, Game Music Emu, libopenmpt and TagLib are free software supplied with TuneMender.": "FFmpeg, LAME, Game Music Emu, libopenmpt ja TagLib ovat vapaita ohjelmistoja, jotka toimitetaan TuneMenderin mukana.",
-  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skinit: TuneMender lukee Winampille tehtyjä skinejä. Winamp on omistajansa tavaramerkki; TuneMender on itsenäinen projekti, joka ei ole sidoksissa omistajaan eikä tämän hyväksymä."
+  "Classic skins: TuneMender reads the skins made for Winamp. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed by it.": "Classic-skinit: TuneMender lukee Winampille tehtyjä skinejä. Winamp on omistajansa tavaramerkki; TuneMender on itsenäinen projekti, joka ei ole sidoksissa omistajaan eikä tämän hyväksymä.",
+  "Services": "Palvelut",
+  "Album title and artist, then the identifier of the album found": "Albumin nimi ja artisti, sitten löydetyn albumin tunniste",
+  "No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once. The services are free and limited to one request per second: a search over many albums takes time, and sending to the drive goes first.": "Tiedostoja tai kuunteluhistoriaa ei lähetetä. Itse aloittamasi haku lähtee heti; albumien täydentäminen ennen niiden lähettämistä tallennusvälineelle odottaa, kunnes olet hyväksynyt sen kerran. Palvelut ovat ilmaisia ja rajoitettuja yhteen pyyntöön sekunnissa: haku useille albumeille vie aikaa, ja lähetys tallennusvälineelle menee edelle.",
+  "MusicBrainz asks applications to identify themselves. This contact goes with every request to MusicBrainz and the Cover Art Archive; left empty, only the application's name and version are sent.": "MusicBrainz pyytää sovelluksia tunnistautumaan. Tämä yhteystieto lähetetään jokaisen MusicBrainzille ja Cover Art Archiveen tehtävän pyynnön mukana; jos kenttä jätetään tyhjäksi, lähetetään vain sovelluksen nimi ja versio."
  }
 }
