@@ -257,6 +257,13 @@ enum DebugScript {
                 driveSteps = true
                 model.refreshDrive()
                 print("DO drive.refresh")
+            // As the progress window's Stop button does.
+            case "job.stop": model.cancel(); print("DO job.stop")
+            case "drive.chosen":
+                // The albums of the open drive, and the titles typed for them.
+                print("DO drive chosen \(model.albums.count) albums: " + model.albums.compactMap { album in
+                    model.chosenTitles[album.folder].map { "\(album.folder.lastPathComponent)=\($0)" }
+                }.sorted().joined(separator: ", "))
             case "drive.choose":
                 // "drive.choose:<end of a folder>=<title>": a title typed for that album, not saved.
                 let parts = value.components(separatedBy: "=")

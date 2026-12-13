@@ -1481,14 +1481,17 @@ final class AppModel: ObservableObject {
 
     func rescan(select: (([Album]) -> URL?)? = nil) {
         guard let source else { return }
-        run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage], [URL: String]) in
+        // `stopped`: the folders read, when the scan was stopped before the end (nil when it read them all).
+        run(L("Scanning…"), keepsPlaying: true, work: { progress, flag -> ([Album], [URL: CGImage], [URL: String], Set<URL>?) in
             // Folder by folder: the album just read is shown with its cover and its full path, all three together.
             let folders = Scanner.albumFolders(under: source)
             var albums: [Album] = []
             var thumbnails: [URL: CGImage] = [:]
             var pins: [URL: String] = [:]
+            var read = Set<URL>()
             for (index, folder) in folders.enumerated() {
                 guard !flag.isCancelled else { break }
+                read.insert(folder.standardizedFileURL)
                 let pin = DriveFolders.pin(folder)
                 let album = Scanner.scanAlbum(folder)
                 let thumbnail = album.flatMap { AppModel.thumbnail(for: $0) }
@@ -1507,21 +1510,42 @@ final class AppModel: ObservableObject {
                 }
                 progress(index + 1, folders.count)
             }
-            return (albums, thumbnails, pins)
-        }, completion: { [weak self] albums, thumbnails, pins in
+            return (albums, thumbnails, pins, read.count < folders.count ? read : nil)
+        }, completion: { [weak self] albums, thumbnails, pins, stopped in
             // The drive pulled out, or another one opened (even at the same place), during the scan: its
             // albums are nobody's.
             guard let self, self.source == source, !self.completingWithoutItsDrive else { return }
             // Each album shown read again from another folder, or gone: what was chosen for it is let go; one
-            // read again from the very folder keeps it.
-            let now = Dictionary(self.albums.map { album -> (URL, String?) in
+            // read again from the very folder keeps it. Stopped before the end: only the folders read are
+            // looked at, the albums of the others stay as they were shown, with all that is theirs.
+            let looked = { (album: Album) in stopped?.contains(album.folder.standardizedFileURL) ?? true }
+            let now = Dictionary(self.albums.filter(looked).map { album -> (URL, String?) in
                 let key = album.folder.standardizedFileURL
                 return (key, pins[key])
             }, uniquingKeysWith: { first, _ in first })
             self.letGo(self.notTheSame(now))
-            self.albums = SameTitle.marked(albums)
-            self.thumbnails = thumbnails
-            self.readPins = pins
+            if stopped != nil {
+                // In their places: the albums of the folders not read as they were, those read again where they
+                // were (or gone), the new ones after.
+                var fresh = albums
+                let list = self.albums.compactMap { album -> Album? in
+                    guard looked(album) else { return album }
+                    self.thumbnails[album.folder] = nil
+                    self.readPins[album.folder.standardizedFileURL] = nil
+                    guard let position = fresh.firstIndex(where: { $0.folder.standardizedFileURL == album.folder.standardizedFileURL }) else { return nil }
+                    return fresh.remove(at: position)
+                } + fresh
+                for album in albums {
+                    self.thumbnails[album.folder] = thumbnails[album.folder]
+                    self.readPins[album.folder.standardizedFileURL] = pins[album.folder.standardizedFileURL]
+                }
+                self.albums = SameTitle.marked(list)
+            } else {
+                self.albums = SameTitle.marked(albums)
+                self.thumbnails = thumbnails
+                self.readPins = pins
+            }
+            let albums = self.albums
             if let wanted = select?(albums) { self.selection = wanted }
             self.afterFirstScan?()
             self.afterFirstScan = nil
