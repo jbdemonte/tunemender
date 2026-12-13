@@ -182,12 +182,13 @@ final class BoothAudio: @unchecked Sendable {
     private let piece: UnsafeMutablePointer<Int> = { let made = UnsafeMutablePointer<Int>.allocate(capacity: 1); made.initialize(to: 0); return made }()
     /// Screen captures make no sound.
     var silent = false
-    /// With one output, the room on the left and the pre-listening on the right. Read on the sound thread.
+    /// With one output, the room on the left and the pre-listening on the right. Read on the sound thread,
+    /// written only by `start` once the previous engine is stopped.
     private let split: UnsafeMutablePointer<Bool>
-    var splitCue: Bool {
-        get { split.pointee }
-        set { split.pointee = newValue }
-    }
+    /// What the booth asks for; `start` decides whether it applies (one output only).
+    var splitCue = false
+    /// Whether the room and the pre-listening share the one output now, as `start` set it.
+    var splitInEffect: Bool { split.pointee }
     /// How many times the mix took longer to compute than the time it lasts: each one may be heard as a click.
     private let late: UnsafeMutablePointer<Int>
     /// Guards `late`: the sound thread only ever tries it, and never waits.
@@ -1744,7 +1745,9 @@ final class Booth: ObservableObject, LiveSound {
         } catch {
             problem = L("The sound output cannot be opened: %@", error.localizedDescription)
         }
-        phonesOn = audio.phonesRunning
+        // A second output, or one output split between the room and the pre-listening: the decks can be
+        // sent to the headphones either way.
+        phonesOn = audio.phonesRunning || audio.splitInEffect
         #if DEBUG
         // To look at the booth as it is with headphones, on a Mac that has none.
         if ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_PHONES"] != nil { phonesOn = true }

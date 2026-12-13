@@ -87,6 +87,13 @@ enum DebugScript {
                 if let deck = numbers.first, model.booth.decks.indices.contains(deck) { model.booth.decks[deck].toggle() }
             case "booth.back": model.booth.backToPlayer()
             case "booth.hide": model.booth.shown = false
+            case "booth.route":
+                // "booth.route:0,1,0": deck A to the headphones (pfl 1) and out of the room (room 0).
+                if numbers.count == 3, model.booth.decks.indices.contains(numbers[0]) {
+                    let deck = model.booth.decks[numbers[0]]
+                    deck.pfl = numbers[1] != 0; deck.room = numbers[2] != 0
+                }
+                print("DO booth.route phones \(model.booth.phonesOn) split \(model.booth.audio.splitInEffect) " + model.booth.decks.map { "\($0.letter) pfl \($0.pfl) room \($0.room) open \($0.open)" }.joined(separator: " | "))
             case "booth.print":
                 print("DO booth " + model.booth.decks.map { "\($0.letter) \($0.title) playing \($0.playing) fader \($0.fader) at \(String(format: "%.2f", $0.status.position))" }.joined(separator: " | ") + " player \(player.isPlaying)")
             case "wait": try? await Task.sleep(nanoseconds: UInt64((Double(value) ?? 1) * 1_000_000_000))
