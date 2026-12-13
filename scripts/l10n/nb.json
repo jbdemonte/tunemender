@@ -1879,6 +1879,10 @@
   "Drag to resize": "Dra for å endre størrelse",
   "Same as the player: %@": "Som spilleren: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Eller, med denne ene utgangen, slå på Split cue og bruk en Y-kabel.",
-  "The drive was taken out in the meantime: nothing was done.": "Enheten ble tatt ut i mellomtiden: ingenting ble gjort."
+  "The drive was taken out in the meantime: nothing was done.": "Enheten ble tatt ut i mellomtiden: ingenting ble gjort.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Hodetelefonene er borte: dekkene som holdes utenfor salen, forblir stille til de er tilbake.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Utgangen til hodetelefonene kan ikke åpnes: ingen forhåndslytting foreløpig.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Åpner utgangene til båsen igjen når kortet eller hodetelefonene er tilbake.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Utgangen til hodetelefonene kan ikke åpnes: koble dem til på nytt, eller velg en annen."
  }
 }

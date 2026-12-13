@@ -1941,6 +1941,10 @@
   "Drag to resize": "Przeciągnij, aby zmienić rozmiar",
   "Same as the player: %@": "Jak odtwarzacz: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Albo, przy tym jednym wyjściu, włącz Split cue i użyj kabla Y.",
-  "The drive was taken out in the meantime: nothing was done.": "W międzyczasie nośnik został wyjęty: nic nie zostało zrobione."
+  "The drive was taken out in the meantime: nothing was done.": "W międzyczasie nośnik został wyjęty: nic nie zostało zrobione.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Słuchawki zniknęły: decki trzymane poza salą pozostają wyciszone, dopóki nie wrócą.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Nie można otworzyć wyjścia słuchawek: na razie bez odsłuchu.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Ponownie otwiera wyjścia kabiny, gdy karta lub słuchawki wrócą.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Nie można otworzyć wyjścia słuchawek: podłącz je ponownie albo wybierz inne."
  }
 }

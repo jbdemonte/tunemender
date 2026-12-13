@@ -897,6 +897,10 @@
   "Drag to resize": "Drag to resize",
   "Same as the player: %@": "Same as the player: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Or, with this one output, turn on Split cue and use a Y cable.",
-  "The drive was taken out in the meantime: nothing was done.": "The drive was taken out in the meantime: nothing was done."
+  "The drive was taken out in the meantime: nothing was done.": "The drive was taken out in the meantime: nothing was done.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "The headphones are gone: the decks kept out of the room stay silent until they come back.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "The output of the headphones cannot be opened: no pre-listening for now.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Opens the outputs of the booth again, once the card or the headphones are back.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "The output of the headphones cannot be opened: plug them in again, or choose another one."
  }
 }

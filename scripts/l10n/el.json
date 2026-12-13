@@ -1879,6 +1879,10 @@
   "Drag to resize": "Σύρετε για αλλαγή μεγέθους",
   "Same as the player: %@": "Όπως η συσκευή αναπαραγωγής: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Ή, με αυτή τη μία έξοδο, ενεργοποιήστε το Split cue και χρησιμοποιήστε καλώδιο Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Η μονάδα αφαιρέθηκε στο μεταξύ: δεν έγινε τίποτα."
+  "The drive was taken out in the meantime: nothing was done.": "Η μονάδα αφαιρέθηκε στο μεταξύ: δεν έγινε τίποτα.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Τα ακουστικά χάθηκαν: τα decks που κρατιούνται έξω από την αίθουσα μένουν σιωπηλά μέχρι να επιστρέψουν.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Η έξοδος των ακουστικών δεν ανοίγει: προς το παρόν χωρίς προακρόαση.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Ανοίγει ξανά τις εξόδους της καμπίνας, μόλις επιστρέψει η κάρτα ή τα ακουστικά.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Η έξοδος των ακουστικών δεν ανοίγει: συνδέστε τα ξανά ή επιλέξτε άλλη."
  }
 }

@@ -75,6 +75,27 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(temporaryLeftovers(), [])
     }
 
+    func testAConversionOnTheDriveStopsBeforeTouchingAnotherDrive() throws {
+        // Asked again after the conversion on the Mac, before the copy and before the original goes:
+        // a "no" at any of them leaves the original where it is, and no hidden copy behind.
+        let converter = try converter()
+        for stopAt in [2, 3, 4] {
+            let album = scratch.folder("card/Album\(stopAt)")
+            let ogg = scratch.add("vorbis.ogg", to: album, as: "01.ogg")
+            let original = try Data(contentsOf: ogg)
+            let plan = try Fixer.plan(for: Scanner.scanAlbum(album)!)
+            var looks = 0
+            let report = Fixer.apply([plan], backupRoot: scratch.folder("backups"), converter: converter,
+                                     shouldContinue: { looks += 1; return looks < stopAt })
+            XCTAssertTrue(report.cancelled, "stopped at \(stopAt)")
+            XCTAssertEqual(report.converted, [], "stopped at \(stopAt)")
+            XCTAssertEqual(try Data(contentsOf: ogg), original, "stopped at \(stopAt)")
+            // Stopped once the MP3 had its place: it stays beside the original, which is never removed.
+            XCTAssertEqual(Cleaner.entryNames(of: album), stopAt == 4 ? ["01.mp3", "01.ogg"] : ["01.ogg"], "stopped at \(stopAt)")
+        }
+        XCTAssertEqual(temporaryLeftovers(), [])
+    }
+
     func testConversionSkipsWhenNameIsTaken() throws {
         let converter = try converter()
         let album = scratch.folder("card/Album")
@@ -117,6 +138,33 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(album.diagnostics, [])                       // Folder image embedded, already normalized.
         XCTAssertEqual(album.tracks[0].pictures[0].info.width, 800)
         XCTAssertEqual(try files.map { try Data(contentsOf: $0) }, originals)   // Originals untouched.
+        XCTAssertEqual(temporaryLeftovers(), [])
+    }
+
+    func testNothingReachesADriveThatIsNoLongerTheOne() throws {
+        let source = scratch.folder("inbox/Swapped")
+        scratch.add("v23.mp3", to: source, as: "01.mp3"); scratch.add("v24.mp3", to: source, as: "02.mp3")
+        let plan = Importer.plan(inputs: [source], root: card, converterAvailable: false)
+        XCTAssertEqual(plan.items.count, 2)
+        // The drive is the one when the file is taken, another one once the file is ready on the Mac.
+        var looks = 0
+        let report = Importer.run(plan, converter: nil, driveThere: { looks += 1; return looks < 2 })
+        XCTAssertTrue(report.volumeLost)
+        XCTAssertFalse(report.cancelled, "said as a drive gone, not as a stop")
+        XCTAssertEqual(report.written, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: card.appendingPathComponent("Swapped").path))
+        XCTAssertEqual(temporaryLeftovers(), [])
+    }
+
+    func testAStopWhileAFileIsPreparedWritesNothing() throws {
+        let source = scratch.folder("inbox/Stopped")
+        scratch.add("v23.mp3", to: source, as: "01.mp3")
+        let plan = Importer.plan(inputs: [source], root: card, converterAvailable: false)
+        var looks = 0
+        let report = Importer.run(plan, converter: nil, shouldContinue: { looks += 1; return looks < 2 })
+        XCTAssertTrue(report.cancelled)
+        XCTAssertFalse(report.volumeLost)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: card.appendingPathComponent("Stopped").path))
         XCTAssertEqual(temporaryLeftovers(), [])
     }
 

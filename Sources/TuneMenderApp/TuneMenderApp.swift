@@ -738,7 +738,7 @@ struct ContentView: View {
                 // Asks to fix everything once the folder is read; "fixall!" also confirms.
                 for _ in 0..<40 where model.albums.isEmpty || model.isBusy { try? await Task.sleep(nanoseconds: 250_000_000) }
                 model.fixAll()
-                if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirmation = nil; asked.action() }
+                if wanted.hasSuffix("!"), let asked = model.confirmation { model.confirm(asked, typed: nil) }
             }
             // Files handed over as if they had been dropped on the window, to check what a drop shows.
             if let dropped = environment["TUNEMENDER_OFFER"] {

@@ -1941,6 +1941,10 @@
   "Drag to resize": "Přetažením změníte velikost",
   "Same as the player: %@": "Stejně jako přehrávač: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Nebo s tímto jediným výstupem zapněte Split cue a použijte kabel Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Mezitím bylo médium vyjmuto: nic se neprovedlo."
+  "The drive was taken out in the meantime: nothing was done.": "Mezitím bylo médium vyjmuto: nic se neprovedlo.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Sluchátka zmizela: decky držené mimo sál zůstanou ztlumené, dokud se nevrátí.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Výstup sluchátek nelze otevřít: zatím bez předposlechu.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Znovu otevře výstupy kabiny, jakmile se karta nebo sluchátka vrátí.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Výstup sluchátek nelze otevřít: připojte je znovu nebo zvolte jiný."
  }
 }

@@ -1879,6 +1879,10 @@
   "Drag to resize": "Muuta kokoa vetämällä",
   "Same as the player: %@": "Kuten soitin: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Tai ota tällä ainoalla lähdöllä Split cue käyttöön ja käytä Y-kaapelia.",
-  "The drive was taken out in the meantime: nothing was done.": "Asema poistettiin sillä välin: mitään ei tehty."
+  "The drive was taken out in the meantime: nothing was done.": "Asema poistettiin sillä välin: mitään ei tehty.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Kuulokkeet katosivat: salista pois pidetyt dekit pysyvät hiljaa, kunnes kuulokkeet palaavat.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Kuulokkeiden lähtöä ei voi avata: ei esikuuntelua toistaiseksi.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Avaa kopin lähdöt uudelleen, kun kortti tai kuulokkeet ovat palanneet.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Kuulokkeiden lähtöä ei voi avata: kytke ne uudelleen tai valitse toinen."
  }
 }

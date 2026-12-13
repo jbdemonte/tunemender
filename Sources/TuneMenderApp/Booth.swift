@@ -237,7 +237,16 @@ final class BoothAudio: @unchecked Sendable {
 
     /// Starts the room on `room` (the output of the system when nil) and, when `headphones` names
     /// another output, the pre-listening there.
-    func start(room: AudioDeviceID?, headphones: AudioDeviceID?) throws {
+    /// What a start really opened: the room's output (after any fall back), the headphones' when their
+    /// engine runs, and whether a second output asked for would not open.
+    struct Opened: Equatable {
+        var room: AudioDeviceID?
+        var phones: AudioDeviceID?
+        var phonesFailed = false
+    }
+
+    @discardableResult
+    func start(room: AudioDeviceID?, headphones: AudioDeviceID?) throws -> Opened {
         stop()
         let made = AVAudioEngine()
         // The room's output, as it really is: the one asked for, or the system's when it would not open.
@@ -317,7 +326,7 @@ final class BoothAudio: @unchecked Sendable {
         }
         #endif
 
-        guard let headphones, let ring, twoOutputs else { return }
+        guard let headphones, let ring, twoOutputs else { return Opened(room: roomOutput) }
         let other = AVAudioEngine()
         primed = false
         let listen = AVAudioSourceNode(format: BoothAudio.format) { [weak self] _, _, frames, list -> OSStatus in
@@ -365,9 +374,11 @@ final class BoothAudio: @unchecked Sendable {
             other.mainMixerNode.outputVolume = silent ? 0 : 1
             try other.start()
             phones = other
+            return Opened(room: roomOutput, phones: headphones)
         } catch {
             // The room plays on without pre-listening.
             phones = nil
+            return Opened(room: roomOutput, phonesFailed: true)
         }
     }
 
@@ -460,7 +471,9 @@ final class BoothDeck: ObservableObject {
     /// Let into the room. Put out, the deck is heard in the headphones alone, whatever its volume.
     @Published var room = true { didSet { push() } }
     /// Without headphones there is nowhere else to be heard: the room has the deck whatever is set.
-    var open: Bool { room || !booth.phonesOn }
+    /// Headphones lost while mixing are another matter: a deck kept out of the room stays out of it
+    /// (it was being prepared), until the headphones come back or its room button is pressed.
+    var open: Bool { room || (!booth.phonesOn && !booth.phonesLost) }
     /// The outputs changed: what the engine was told may no longer hold.
     func refresh() { push() }
     /// A vinyl record with its inertia, or a CD player that starts and stops at once.
@@ -1507,6 +1520,11 @@ final class Booth: ObservableObject, LiveSound {
     }
     @Published private(set) var devices: [AudioDevice] = []
     @Published private(set) var phonesOn = false
+    /// The pre-listening went away by itself (headphones unplugged, their output would not open
+    /// again) while the headphones are still asked for: the decks kept out of the room stay silent.
+    @Published private(set) var phonesLost = false
+    /// The headphones asked for would not open at the last start.
+    @Published private(set) var phonesFailed = false
     @Published var skinID = SkinFile.chosenID(UserDefaults.standard.string(forKey: "boothSkin") ?? BoothSkin.night.id) {
         didSet { UserDefaults.standard.set(skinID, forKey: "boothSkin") }
     }
@@ -1545,8 +1563,12 @@ final class Booth: ObservableObject, LiveSound {
     private var settling: Task<Void, Never>?
     /// A change came while settling: once settled, the route is looked at again.
     private var changedWhileSettling = false
-    /// The outputs the sound was last started on (room, headphones).
-    private var started: (room: AudioDeviceID?, phones: AudioDeviceID?)?
+    /// The outputs the sound was last started on: those asked for (room, headphones), what opened,
+    /// and the list of cards at that moment.
+    private var started: (asked: [AudioDeviceID?], opened: BoothAudio.Opened?, devices: [AudioDevice])?
+    /// Starts made by the booth itself in a row, after settling: a card that never opens is not
+    /// tried for ever.
+    private var retries = 0
     /// The microphone is asked for: by its button, or by the one held to talk.
     private var micWanted = false
     /// A track of the player waiting to be carried on by deck A without a gap.
@@ -1747,8 +1769,24 @@ final class Booth: ObservableObject, LiveSound {
             RunLoop.main.add(made, forMode: .common)
             timer = made
         }
-        guard !audio.running else { return }
+        guard !audio.running || needsRestart(microphone: false) else { return }
         restart(force: true)
+    }
+
+    /// The sound is not where it should be now: another route is wanted, an engine that should run
+    /// stopped by itself, or a start that fell short may succeed on the cards there now.
+    /// `microphone`: an open microphone that stopped counts too (not when the microphone is the one
+    /// waking the booth up).
+    private func needsRestart(microphone: Bool = true) -> Bool {
+        guard let started else { return true }
+        if route() != started.asked || !audio.running { return true }
+        if started.opened?.phones != nil, !audio.phonesRunning { return true }
+        if microphone, mix.micOn, !audio.voiceRunning { return true }
+        // Fell back, or the headphones would not open: tried again only when the cards changed.
+        if let opened = started.opened, opened.phonesFailed || (started.asked[0] != nil && opened.room != started.asked[0]) {
+            return devices != started.devices
+        }
+        return false
     }
 
     /// A sound engine stops by itself when its card changes: once things have settled, what was
@@ -1770,14 +1808,17 @@ final class Booth: ObservableObject, LiveSound {
             try? await Task.sleep(nanoseconds: 400_000_000)
             guard !Task.isCancelled else { return }
             self.settling = nil
+            self.changedWhileSettling = false
             let found = AudioDevice.all()
             if found != self.devices { self.devices = found }
-            // Something changed meanwhile: started again only if the sound is not where it should be
-            // now, or stopped by itself (starting again tells of itself, and must not loop).
-            if self.changedWhileSettling, self.wanted, self.route() != self.started.map({ [$0.room, $0.phones] }) || !self.audio.running {
-                self.outputsChanged()
+            // Whatever was told meanwhile, or not told at all (channels that come a moment after the
+            // card): the sound is looked at as it is now, and started again if it is not right. A few
+            // times in a row at most: starting again tells of itself, and must not loop.
+            if self.wanted, self.needsRestart() {
+                if self.retries < 3 { self.retries += 1; self.outputsChanged() }
+            } else {
+                self.retries = 0
             }
-            self.changedWhileSettling = false
         }
     }
 
@@ -1792,29 +1833,57 @@ final class Booth: ObservableObject, LiveSound {
         devices = AudioDevice.all()
         let wantedRoute = route()
         let room = wantedRoute[0], phones = wantedRoute[1]
-        started = (room, phones)
         // The setting of the page reaches the sound: the engine applies it only with one output.
         audio.splitCue = splitCue
+        var opened: BoothAudio.Opened?
         do {
-            try audio.start(room: room, headphones: phones)
-            // The output chosen for the room is gone: the music goes on, on that of the system, and it is said.
-            problem = roomDevice != nil && room == nil ? L("The output of the room is unplugged: the sound plays on that of the system.") : nil
+            opened = try audio.start(room: room, headphones: phones)
+            // The output chosen for the room is gone, or would not open: the music goes on, on that of
+            // the system, and it is said.
+            let fellBack = roomDevice != nil && (room == nil || opened?.room != room)
+            problem = fellBack ? L("The output of the room is unplugged: the sound plays on that of the system.") : nil
         } catch {
             problem = L("The sound output cannot be opened: %@", error.localizedDescription)
         }
+        started = (wantedRoute, opened, devices)
+        phonesFailed = opened?.phonesFailed == true
         // A second output, or one output split between the room and the pre-listening: the decks can be
         // sent to the headphones either way.
+        let wasOn = phonesOn
         phonesOn = audio.phonesRunning || audio.splitInEffect
         #if DEBUG
         // To look at the booth as it is with headphones, on a Mac that has none.
         if ProcessInfo.processInfo.environment["TUNEMENDER_BOOTH_PHONES"] != nil { phonesOn = true }
         #endif
+        // Lost by themselves while still asked for: the decks kept out of the room stay out of it.
+        // Let go of with the headphones themselves (none asked for any more).
+        let asked = phonesDevice != nil || splitCue
+        if phonesOn || !asked { phonesLost = false } else if wasOn { phonesLost = true }
+        if problem == nil {
+            if phonesLost { problem = L("The headphones are gone: the decks kept out of the room stay silent until they come back.") }
+            else if phonesFailed { problem = L("The output of the headphones cannot be opened: no pre-listening for now.") }
+        }
         decks.forEach { $0.refresh() }
     }
 
-    /// The player was sent to another output: a room that follows it goes there too, if it is playing.
+    /// The problem said can be tried again by hand: an output that would not open, headphones lost.
+    var canRetry: Bool { wanted && problem != nil }
+
+    /// Tries the outputs again, by hand.
+    func retryOutputs() {
+        retries = 0
+        restart(force: true)
+        if mix.micOn { openMicrophone() }
+    }
+
+    /// The player's sound is no longer where it was: a room that follows it goes there too, if the
+    /// booth is playing and the room is not already there.
     func playerOutputChanged() {
-        if roomDevice == nil, wanted { restart() }
+        guard roomDevice == nil, wanted else { return }
+        let found = AudioDevice.all()
+        if found != devices { devices = found }
+        guard route() != started?.asked else { return }
+        restart()
     }
 
     /// Where the room plays: the output chosen for it, or, when none is, the player's own (the music
@@ -1836,7 +1905,8 @@ final class Booth: ObservableObject, LiveSound {
 
     private func sleep() {
         wanted = false
-        settling?.cancel(); settling = nil; changedWhileSettling = false
+        settling?.cancel(); settling = nil; changedWhileSettling = false; retries = 0
+        phonesLost = false
         // A track that never came onto its deck leaves the player its own level.
         if carried != nil { carried = nil; model?.player.followBooth(1) }
         timer?.invalidate(); timer = nil

@@ -1879,6 +1879,10 @@
   "Drag to resize": "Húzza az átméretezéshez",
   "Same as the player: %@": "Mint a lejátszó: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Vagy ezzel az egy kimenettel kapcsold be a Split cue-t, és használj Y-kábelt.",
-  "The drive was taken out in the meantime: nothing was done.": "A meghajtót időközben eltávolították: nem történt semmi."
+  "The drive was taken out in the meantime: nothing was done.": "A meghajtót időközben eltávolították: nem történt semmi.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "A fejhallgató eltűnt: a teremből kizárt lejátszók némák maradnak, amíg vissza nem tér.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "A fejhallgató kimenete nem nyitható meg: egyelőre nincs előhallgatás.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Újra megnyitja a fülke kimeneteit, amint a kártya vagy a fejhallgató visszatér.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "A fejhallgató kimenete nem nyitható meg: csatlakoztasd újra, vagy válassz másikat."
  }
 }

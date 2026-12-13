@@ -201,6 +201,11 @@ struct BoothView: View {
             }
             if let problem = booth.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: 11 * k)).foregroundStyle(.orange).lineLimit(1)
+                    .help(problem)
+                if booth.canRetry {
+                    Pad(symbol: "arrow.clockwise", tint: .orange, role: .navigation, width: 32, height: 28) { booth.retryOutputs() }
+                        .hint(L("Try again"), L("Opens the outputs of the booth again, once the card or the headphones are back."))
+                }
             }
             MidiIndicator(midi: booth.midi)
             // What sounds without being on screen is said here.
@@ -825,15 +830,16 @@ struct DeckView: View {
                     .hint(L("Reset"), L("Puts the tone, the filter, the gain and the effects of this deck back to rest, smoothly. The tempo, the place in the track and the volume are left alone."))
             }
             // Where the sound of the deck goes, when there are headphones: two switches under its title, by name.
-            if booth.phonesOn {
+            // Headphones lost while mixing: the Room switch stays, to bring a deck kept out back in.
+            if booth.phonesOn || booth.phonesLost {
                 Pad(label: L("Room"), symbol: deck.room ? "speaker.wave.2.fill" : "speaker.slash.fill", tint: tint, lit: deck.room, role: .toggle, height: 28) { deck.room.toggle() }
                     .fixedSize()
                     .accessibilityValue(deck.room ? L("On") : L("Off")).accessibilityAddTraits(deck.room ? .isSelected : [])
                     .hint(L("In the room"), L("Lets the room hear this deck. Put out, it is heard in the headphones only."))
-                if showsPhones { HeadphonePad(deck: deck, tint: tint) }
+                if showsPhones, booth.phonesOn { HeadphonePad(deck: deck, tint: tint) }
             }
         }
-        .frame(height: (booth.phonesOn ? 28 : 22) * k * skin.controlScale)
+        .frame(height: (booth.phonesOn || booth.phonesLost ? 28 : 22) * k * skin.controlScale)
         .clipped()
     }
 

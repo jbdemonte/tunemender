@@ -20,6 +20,8 @@ enum DebugScript {
     static func run(_ script: String, model: AppModel) async {
         for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
+        // A drive that would not open, or an album that was not found: no later step confirms anything.
+        var driveFailed = false
         for step in script.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
             let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
             let name = parts[0], value = parts.count > 1 ? parts[1] : ""
@@ -147,10 +149,20 @@ enum DebugScript {
             case "pl.rename": if let list = lists.all.last { lists.rename(list.id, to: value) }
             case "pl.del": if let list = lists.all.last { lists.delete(list.id) }
             // As the button does: refused when the drive it is about changed.
-            case "confirm": if let asked = model.confirmation { model.confirm(asked, typed: nil) }; print("DO confirm message “\(model.message ?? "")”")
-            case "drive.open": model.open(URL(fileURLWithPath: value, isDirectory: true)); print("DO drive.open \(model.source?.path ?? "-")")
-            case "drive.delete": if let found = model.albums.first(where: { $0.displayName == value }) ?? model.albums.first { model.delete(found) }
-                print("DO drive.delete asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
+            case "confirm":
+                // Never after a drive that would not open: what is confirmed would be about another one.
+                if driveFailed { print("DO confirm refused: the drive asked for is not open"); break }
+                if let asked = model.confirmation { model.confirm(asked, typed: nil) }; print("DO confirm message “\(model.message ?? "")”")
+            case "drive.open":
+                let wanted = URL(fileURLWithPath: value, isDirectory: true).standardizedFileURL
+                model.open(wanted)
+                driveFailed = model.source?.standardizedFileURL.path != wanted.path
+                print("DO drive.open \(model.source?.path ?? "-")\(driveFailed ? " FAILED" : "")")
+            case "drive.delete":
+                // Exactly one album of that name, or nothing is asked: a typo must never pick another album.
+                let matching = model.albums.filter { $0.displayName == value }
+                if matching.count == 1 { model.delete(matching[0]) } else { driveFailed = true }
+                print("DO drive.delete \(matching.count) matching, asked \(model.confirmation?.title ?? "-") stamped \(model.confirmation?.drive.map { "\($0.path) \($0.identity ?? "-")" } ?? "-")")
             case "drive.print": print("DO drive source \(model.source?.path ?? "-") albums \(model.albums.count) asked \(model.confirmation?.title ?? "-") volumes \(model.volumes.map { "\($0.url.path)=\($0.identity ?? "-")" }.joined(separator: " | "))")
             case "fav.rm": if let first = numbers.first, lists.listening.favorites.indices.contains(first) { lists.remove(lists.listening.favorites[first].id, from: Listening.favoritesID) }
             case "m3u.export": if let list = lists.playlist(lists.open) ?? lists.all.last { lists.export(list, to: URL(fileURLWithPath: value)) }

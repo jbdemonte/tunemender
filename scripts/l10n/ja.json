@@ -1848,6 +1848,10 @@
   "Drag to resize": "ドラッグしてサイズを変更",
   "Same as the player: %@": "プレーヤーと同じ: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "または、この1つの出力でSplit cueをオンにし、Y字ケーブルを使います。",
-  "The drive was taken out in the meantime: nothing was done.": "その間にドライブが取り外されました。何も行われていません。"
+  "The drive was taken out in the meantime: nothing was done.": "その間にドライブが取り外されました。何も行われていません。",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "ヘッドホンが外れました。ルームから外したデッキは、ヘッドホンが戻るまで無音のままです。",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "ヘッドホンの出力を開けません。今はプレリスニングできません。",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "カードやヘッドホンが戻ったら、ブースの出力を開き直します。",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "ヘッドホンの出力を開けません。接続し直すか、別の出力を選んでください。"
  }
 }

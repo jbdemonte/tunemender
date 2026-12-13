@@ -1879,6 +1879,10 @@
   "Drag to resize": "Sleep om het formaat te wijzigen",
   "Same as the player: %@": "Zoals de speler: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Of zet met deze ene uitgang Split cue aan en gebruik een Y-kabel.",
-  "The drive was taken out in the meantime: nothing was done.": "De schijf is intussen verwijderd: er is niets gedaan."
+  "The drive was taken out in the meantime: nothing was done.": "De schijf is intussen verwijderd: er is niets gedaan.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "De koptelefoon is weg: de decks die buiten de zaal blijven, zwijgen tot hij terug is.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "De uitgang van de koptelefoon kan niet worden geopend: voorlopig geen voorbeluistering.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Opent de uitgangen van de booth opnieuw, zodra de kaart of de koptelefoon terug is.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "De uitgang van de koptelefoon kan niet worden geopend: sluit hem opnieuw aan of kies een andere."
  }
 }

@@ -1941,6 +1941,10 @@
   "Drag to resize": "Потяните, чтобы изменить размер",
   "Same as the player: %@": "Как в плеере: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Или, с этим единственным выходом, включите Split cue и используйте Y-кабель.",
-  "The drive was taken out in the meantime: nothing was done.": "Тем временем носитель был извлечён: ничего не сделано."
+  "The drive was taken out in the meantime: nothing was done.": "Тем временем носитель был извлечён: ничего не сделано.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Наушники пропали: деки, выведенные из зала, остаются без звука, пока наушники не вернутся.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Не удаётся открыть выход наушников: предпрослушивания пока нет.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Снова открывает выходы кабины, когда карта или наушники вернутся.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Не удаётся открыть выход наушников: подключите их снова или выберите другой."
  }
 }

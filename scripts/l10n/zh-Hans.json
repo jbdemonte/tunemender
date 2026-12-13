@@ -1848,6 +1848,10 @@
   "Drag to resize": "拖动以调整大小",
   "Same as the player: %@": "与播放器相同：%@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "或者，在这一个输出上打开 Split cue 并使用 Y 形线缆。",
-  "The drive was taken out in the meantime: nothing was done.": "在此期间驱动器已被拔出：未执行任何操作。"
+  "The drive was taken out in the meantime: nothing was done.": "在此期间驱动器已被拔出：未执行任何操作。",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "耳机已断开：未送入现场的唱盘保持静音，直到耳机恢复。",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "无法打开耳机输出：暂时无法预听。",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "声卡或耳机恢复后，重新打开 DJ 台的输出。",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "无法打开耳机输出：请重新连接，或选择其他输出。"
  }
 }

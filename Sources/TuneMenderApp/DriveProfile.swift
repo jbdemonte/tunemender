@@ -19,13 +19,15 @@ struct DriveProfileChooser: View {
     /// The question asked on the first opening has a way out that keeps the drive a plain copy.
     var decideLater = false
     var width: CGFloat = 320
+    /// The drive the first opening asked about: a choice made after another one took its place is refused.
+    var drive: DriveStamp?
     let close: () -> Void
     @State private var choosingPreset = false
 
     private var chosen: Profile { model.profile(for: url) }
 
     private func choose(_ profile: Profile) {
-        guard model.chooseProfile(profile, for: url) else { return }
+        guard model.chooseProfile(profile, for: url, drive: drive) else { close(); return }
         close()
     }
 
@@ -42,7 +44,7 @@ struct DriveProfileChooser: View {
     private func create(_ preset: Profile.Preset) {
         guard !model.transfer.engages(url) else { model.message = model.driveLockedMessage; return }
         model.addProfile(preset: preset)
-        guard let profile = model.profiles.last, model.chooseProfile(profile, for: url) else { return }
+        guard let profile = model.profiles.last, model.chooseProfile(profile, for: url, drive: drive) else { return }
         edit(profile)
     }
 
@@ -157,7 +159,7 @@ struct ProfileQuestionView: View {
     var body: some View {
         DriveProfileChooser(url: question.folder, title: L("What will play this drive?"),
                             subtitle: L("Choose what will play it, or copy the music as it is."),
-                            decideLater: true, width: 380, close: close)
+                            decideLater: true, width: 380, drive: question.drive, close: close)
             .focusEffectDisabled()
     }
 }

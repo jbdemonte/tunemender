@@ -24,13 +24,37 @@ struct TransferDestination: Identifiable, Equatable {
     let profile: Profile
     let isOpen: Bool
     let icon: String
+    /// The drive the folder is on, and what it was when the albums were sent there: another medium
+    /// mounted at the same place later is not that destination.
+    var volume: URL? = nil
+    var identity: String? = nil
     var id: String { folder.standardizedFileURL.path }
+
+    /// The folder is there, on the very drive it was chosen on.
+    var stillThere: Bool { TransferDestination.same(volume, identity) && FileManager.default.fileExists(atPath: folder.path) }
+
+    /// Nil volume: a folder of the Mac, always the same. A drive whose identity could not be read never is.
+    nonisolated static func same(_ volume: URL?, _ identity: String?) -> Bool {
+        guard let volume else { return true }
+        guard let identity else { return false }
+        return AppModel.identity(of: volume) == identity
+    }
 }
 
 /// Where a queued album goes, and the drive it comes from when it is not the collection.
 struct TransferRoute {
     let destination: TransferDestination
     let origin: URL?
+    /// The drive the albums are read from, as it was when they were queued.
+    var originDrive: DriveStamp? = nil
+
+    /// The drive read from is still that one (or the albums come from the collection).
+    var originStillThere: Bool {
+        guard let origin else { return true }
+        guard let drive = originDrive else { return FileManager.default.fileExists(atPath: origin.path) }
+        return TransferDestination.same(URL(fileURLWithPath: drive.path, isDirectory: true), drive.identity)
+            && FileManager.default.fileExists(atPath: origin.path)
+    }
 }
 
 @MainActor
@@ -192,7 +216,7 @@ extension AppModel {
         let start = { [weak self] in
             guard let self else { return }
             let wasActive = self.transfer.isActive
-            self.transfer.add(fresh, route: TransferRoute(destination: place, origin: origin))
+            self.transfer.add(fresh, route: TransferRoute(destination: place, origin: origin, originDrive: self.driveStamp(for: origin)))
             self.library.selecting = false
             if wasActive { self.toast(L("Added to the queue"), fresh.count == 1 ? fresh[0].title : counted(fresh.count, "album", "albums"), kind: .info) }
             self.runTransfer()
@@ -207,7 +231,8 @@ extension AppModel {
             lines: [L("The title and artist of these albums are sent to musicbrainz.org; the cover comes from coverartarchive.org."),
                     L("What is found goes into the copy on the drive. The collection's files are not modified."),
                     L("This is only asked once; the option is turned off in Settings → Online search.")],
-            warning: nil, confirmLabel: L("Search and continue"), subjects: incomplete.map { subject($0) }, symbol: "globe") {
+            warning: nil, confirmLabel: L("Search and continue"), subjects: incomplete.map { subject($0) }, symbol: "globe",
+            drive: driveStamp(for: place.folder)) {
             UserDefaults.standard.set(true, forKey: "completeOnlineAccepted")
             start()
         }
@@ -300,8 +325,8 @@ extension AppModel {
                 let root = place.folder
                 // As counted when it joined the queue, even if the collection was read again since.
                 let expected = asked.tracks.count
-                // A drive pulled out: its albums are given up, the others go on.
-                guard FileManager.default.fileExists(atPath: root.path), route.origin.map({ FileManager.default.fileExists(atPath: $0.path) }) ?? true else {
+                // A drive pulled out, or another one in its place: its albums are given up, the others go on.
+                guard place.stillThere, route.originStillThere else {
                     notes.append(ReportMark.failed + L("“%@” was not sent in full.", "\(asked.title)"))
                     queue.adjust(expected: expected, planned: 0)
                     continue
@@ -417,7 +442,9 @@ extension AppModel {
                 follow(0, plan.items.count)
                 let report = await Task.detached(priority: .userInitiated) {
                     Profile.$forTask.withValue(profile) {
-                        Importer.run(plan, converter: converter, progress: follow, shouldContinue: { !flag.isCancelled })
+                        // Each file is written only on the drive it was meant for.
+                        Importer.run(plan, converter: converter, progress: follow, shouldContinue: { !flag.isCancelled },
+                                     driveThere: { place.stillThere && route.originStillThere })
                     }
                 }.value
                 total.merge(report)

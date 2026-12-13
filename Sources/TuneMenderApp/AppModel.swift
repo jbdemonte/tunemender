@@ -8,22 +8,24 @@ import TuneMenderCore
 /// whose volume path changes (mounted, unmounted). The calls come on the main queue.
 final class DiskWatcher {
     private let session: DASession?
-    private let changed: () -> Void
+    private let changed: (URL?) -> Void
 
-    init(changed: @escaping @MainActor () -> Void) {
-        self.changed = { MainActor.assumeIsolated { changed() } }
+    /// `changed` gets the place where the volume of a disk that vanished was mounted, when it is known.
+    init(changed: @escaping @MainActor (URL?) -> Void) {
+        self.changed = { place in MainActor.assumeIsolated { changed(place) } }
         session = DASessionCreate(kCFAllocatorDefault)
         guard let session else { return }
         DASessionSetDispatchQueue(session, .main)
         let context = Unmanaged.passUnretained(self).toOpaque()
-        DARegisterDiskDisappearedCallback(session, nil, { _, context in
+        DARegisterDiskDisappearedCallback(session, nil, { disk, context in
             guard let context else { return }
-            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed()
+            let place = (DADiskCopyDescription(disk) as? [CFString: Any])?[kDADiskDescriptionVolumePathKey] as? URL
+            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed(place)
         }, context)
         let keys = [kDADiskDescriptionVolumePathKey] as CFArray
         DARegisterDiskDescriptionChangedCallback(session, nil, keys, { _, _, context in
             guard let context else { return }
-            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed()
+            Unmanaged<DiskWatcher>.fromOpaque(context).takeUnretainedValue().changed(nil)
         }, context)
     }
 
@@ -64,14 +66,30 @@ final class EjectTicket: @unchecked Sendable {
 final class CancelFlag: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
+    /// For a job on a drive: true once that drive is no longer the one the job began on. Asked at most
+    /// every tenth of a second, whoever asks.
+    private var gone: (@Sendable () -> Bool)?
+    private var lastLook = 0.0
     func cancel() { lock.lock(); cancelled = true; lock.unlock() }
-    var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+    func stops(when gone: @escaping @Sendable () -> Bool) { lock.lock(); self.gone = gone; lock.unlock() }
+    var isCancelled: Bool {
+        lock.lock(); defer { lock.unlock() }
+        if cancelled { return true }
+        guard let gone else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastLook >= 0.1 else { return false }
+        lastLook = now
+        if gone() { cancelled = true }
+        return cancelled
+    }
 }
 
 /// The media whose first opening asks which profile it should get.
 struct ProfileQuestion: Identifiable {
     let id = UUID()
     let folder: URL
+    /// The drive it is about: the answer is dropped if another one took its place.
+    var drive: DriveStamp?
 }
 
 struct VolumeInfo: Identifiable, Hashable {
@@ -537,6 +555,8 @@ final class AppModel: ObservableObject {
     private var lateRecheck: DispatchWorkItem?
     /// How many times a medium left each mount point (taken out, ejected, or replaced by another).
     private var departures: [String: Int] = [:]
+    /// The drive the job at hand works on, when it works on one.
+    private var jobDrive: DriveStamp?
     /// The drive of the open folder, as it was opened.
     private var sourceDrive: DriveStamp?
 
@@ -585,8 +605,10 @@ final class AppModel: ObservableObject {
     /// Remembers the profile of a drive or folder, and gives it to the media when it is the open one.
     /// Refused while albums are being sent there: the copy at hand follows the profile it started with.
     @discardableResult
-    func chooseProfile(_ profile: Profile, for url: URL) -> Bool {
+    func chooseProfile(_ profile: Profile, for url: URL, drive: DriveStamp? = nil) -> Bool {
         guard !transfer.engages(url) else { message = driveLockedMessage; return false }
+        // Asked about a drive that another one has replaced since: nothing is kept for either.
+        if let drive, !isCurrent(drive) { message = L("The drive was taken out in the meantime: nothing was done."); return false }
         AppModel.remember(profile.id.uuidString, for: profileKey(for: url), in: "driveProfiles")
         driveProfileRevision &+= 1
         if let source, profileKey(for: source) == profileKey(for: url) { activeProfileID = profile.id }
@@ -659,12 +681,13 @@ final class AppModel: ObservableObject {
     /// Where albums can be sent: the open drive or folder first, then the other drives plugged in. Never a
     /// place of the collection. A disk that was never given a music folder is left out until it is opened once.
     var destinations: [TransferDestination] {
-        let key = ([source?.path ?? "", activeProfileID.uuidString, "\(driveProfileRevision)", "\(profiles.count)", "\(library.sources.count)"] + volumes.map(\.url.path)).joined(separator: "\u{1}")
+        let key = ([source?.path ?? "", activeProfileID.uuidString, "\(driveProfileRevision)", "\(profiles.count)", "\(library.sources.count)"]
+                   + volumes.map { "\($0.url.path)=\($0.identity ?? "")" }).joined(separator: "\u{1}")
         if key == destinationsKey { return destinationsMemo }
         var list: [TransferDestination] = []
         if let source {
             list.append(TransferDestination(folder: source, label: openVolume?.name ?? source.lastPathComponent, profile: activeProfile,
-                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill"))
+                                            isOpen: true, icon: openVolume?.kind.icon ?? "folder.fill", volume: openVolume?.url, identity: openVolume?.identity))
         }
         let open = openVolume?.url
         for volume in volumes where volume.url != open && library.location(overlapping: volume.url) == nil {
@@ -678,7 +701,8 @@ final class AppModel: ObservableObject {
             guard let folder else { continue }
             // A drive that was never given a profile is copied as it is, until one is chosen for it.
             let profile = rememberedProfile(AppModel.remembered("driveProfiles")[drive]) ?? .plainCopy
-            list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon))
+            list.append(TransferDestination(folder: folder, label: volume.name, profile: profile, isOpen: false, icon: volume.kind.icon,
+                                            volume: volume.url, identity: volume.identity))
         }
         destinationsKey = key
         destinationsMemo = list
@@ -764,15 +788,20 @@ final class AppModel: ObservableObject {
                 let gone = name == NSWorkspace.didUnmountNotification ? note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL : nil
                 // On the spot, on the main queue this runs on: a job that deletes must not see its ticket valid a moment longer.
                 MainActor.assumeIsolated {
-                    if let gone, let self, self.ejecting?.url.standardizedFileURL.path == gone.standardizedFileURL.path { self.revokeEject() }
+                    if let gone, let self {
+                        if self.ejecting?.url.standardizedFileURL.path == gone.standardizedFileURL.path { self.revokeEject() }
+                        self.departed(gone)
+                    }
                 }
                 Task { @MainActor in self?.volumesChanged() }
             })
         }
         // A card pulled out without being ejected: the disk vanishes, and the unmount above may never
         // be told. Disk Arbitration says it.
-        diskWatcher = DiskWatcher { [weak self] in
+        diskWatcher = DiskWatcher { [weak self] place in
             guard let self else { return }
+            // A volume known to be gone counts at once, before any look at the list.
+            if let place { self.departed(place) }
             // Several calls for one card: one look once they are over, and another later, each on its
             // own: a volume that is going may still be listed at the first.
             self.diskRecheck = self.recheckVolumes(after: 0.3, replacing: self.diskRecheck)
@@ -1018,10 +1047,28 @@ final class AppModel: ObservableObject {
     /// The volumes listed become `now`: each medium that left its place (gone, or another one there)
     /// is counted, so that what was asked about it is no longer valid.
     private func refreshVolumes(_ now: [VolumeInfo]) {
-        for old in volumes where !now.contains(where: { $0.url.path == old.url.path && $0.identity == old.identity }) {
-            departures[old.url.path, default: 0] += 1
+        for old in volumes where !now.contains(where: { AppModel.place($0.url) == AppModel.place(old.url) && $0.identity == old.identity }) {
+            departures[AppModel.place(old.url), default: 0] += 1
         }
         volumes = now
+        dropWhatIsNoLongerThere()
+    }
+
+    /// The key of a mount point.
+    private static func place(_ url: URL) -> String { url.standardizedFileURL.path }
+
+    /// A medium left `place` (told by the system before the list is read again): what was asked or
+    /// started on it is let go of now.
+    private func departed(_ place: URL) {
+        departures[AppModel.place(place), default: 0] += 1
+        dropWhatIsNoLongerThere()
+    }
+
+    /// Questions about a drive that is no longer there go away, and a job working on it stops.
+    private func dropWhatIsNoLongerThere() {
+        if let drive = confirmation?.drive, !isCurrent(drive) { confirmation = nil }
+        if let drive = profileQuestion?.drive, !isCurrent(drive) { profileQuestion = nil }
+        if progress?.place == .card, let drive = jobDrive, !isCurrent(drive) { cancel() }
     }
 
     /// The drive holding `url` now, when it is on one of the volumes listed.
@@ -1031,15 +1078,17 @@ final class AppModel: ObservableObject {
                   let base = volume.url.standardizedFileURL.path
                   return path == base || path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
               }) else { return nil }
-        return DriveStamp(path: volume.url.path, identity: volume.identity, departures: departures[volume.url.path] ?? 0)
+        return DriveStamp(path: AppModel.place(volume.url), identity: volume.identity, departures: departures[AppModel.place(volume.url)] ?? 0)
     }
 
     /// The drive is still the one stamped: never left its place, and answers to the same identity now,
     /// read afresh (a card swapped between two looks is seen here).
+    /// A drive whose identity could not be read is never taken for the same.
     func isCurrent(_ drive: DriveStamp) -> Bool {
-        (departures[drive.path] ?? 0) == drive.departures
-            && volumes.contains { $0.url.path == drive.path && $0.identity == drive.identity }
-            && AppModel.identity(of: URL(fileURLWithPath: drive.path, isDirectory: true)) == drive.identity
+        guard let identity = drive.identity else { return false }
+        return (departures[drive.path] ?? 0) == drive.departures
+            && volumes.contains { AppModel.place($0.url) == drive.path && $0.identity == identity }
+            && AppModel.identity(of: URL(fileURLWithPath: drive.path, isDirectory: true)) == identity
     }
 
     /// Confirming a dialog: its action runs only if the drive it is about is still the same.
@@ -1131,7 +1180,6 @@ final class AppModel: ObservableObject {
         lateRecheck = recheckVolumes(after: 1.5, replacing: lateRecheck)
         // A drive that went away takes with it what was being asked about it.
         if let asked = ejecting, !volumes.contains(where: { $0.url.standardizedFileURL.path == asked.url.standardizedFileURL.path }) { revokeEject() }
-        if let drive = confirmation?.drive, !isCurrent(drive) { confirmation = nil }
         library.volumesChanged()
         let inserted = volumes.filter { !known.contains("\($0.url.path)\u{1}\($0.identity ?? "")") }
         if launch == .normal, source == nil, !isBusy, !transfer.isActive, inserted.count == 1, inserted[0].opensByItself, library.location(overlapping: inserted[0].url) == nil {
@@ -1139,8 +1187,7 @@ final class AppModel: ObservableObject {
         }
         // A drive of the album being copied went away: the conversion at hand is killed, the copy reports the
         // loss, and the queue goes on with what the other drives can still take.
-        if let route = transfer.currentRoute,
-           !FileManager.default.fileExists(atPath: route.destination.folder.path) || route.origin.map({ !FileManager.default.fileExists(atPath: $0.path) }) == true {
+        if let route = transfer.currentRoute, !route.destination.stillThere || !route.originStillThere {
             Converter.terminateAll()
         }
         // Gone, or another medium now at the same place: what is shown is no longer there.
@@ -1182,7 +1229,7 @@ final class AppModel: ObservableObject {
             activeProfileID = known.id
         } else {
             activeProfileID = Profile.plainCopy.id
-            profileQuestion = ProfileQuestion(folder: url)
+            profileQuestion = ProfileQuestion(folder: url, drive: driveStamp(for: url))
         }
         rescan()
     }
@@ -1208,6 +1255,15 @@ final class AppModel: ObservableObject {
         let flag = CancelFlag()
         // Quitting was asked for: what a finished job starts next does nothing.
         if quitsWhenIdle { flag.cancel() }
+        // A job on the drive stops as soon as that drive is no longer the one it began on: taken out, or
+        // another one mounted in its place. Looked at by the job itself between its steps, and here
+        // when the system tells.
+        // A drive whose identity could not be read is not followed: there is nothing to compare.
+        jobDrive = place == .card ? driveStamp(for: source).flatMap { $0.identity == nil ? nil : $0 } : nil
+        if let drive = jobDrive, let identity = drive.identity {
+            let path = drive.path
+            flag.stops(when: { AppModel.identity(of: URL(fileURLWithPath: path, isDirectory: true)) != identity })
+        }
         cancelFlag = flag
         progress = Progress(title: title, keepsPlaying: keepsPlaying)
         progress?.place = place
@@ -1223,6 +1279,7 @@ final class AppModel: ObservableObject {
             }, flag)
             await MainActor.run {
                 model.progress = nil
+                model.jobDrive = nil
                 completion(result)
                 // The file at hand is finished: now the app may go.
                 model.replyIfIdle()
@@ -1538,6 +1595,8 @@ final class AppModel: ObservableObject {
             Importer.plan(inputs: urls, root: source, converterAvailable: converter != nil)
         }, completion: { [weak self] plan in
             guard let self else { return }
+            // The drive went while the import was prepared: nothing is asked about it.
+            if let drive, !self.isCurrent(drive) { return }
             var lines = Dictionary(grouping: plan.items, by: \.destinationFolder).sorted { $0.key.path < $1.key.path }.map { folder, items in
                 "\(folder.lastPathComponent) — \(counted(items.count, "file", "files"))\(FileManager.default.fileExists(atPath: folder.path) ? "" : L(" (new folder)"))"
             }
@@ -1669,6 +1728,8 @@ final class AppModel: ObservableObject {
             (Cleaner.junkFiles(under: source), Cleaner.uselessFiles(under: source, keepImagesIn: keepImages))
         }, completion: { [weak self] hidden, useless in
             guard let self else { return }
+            // The drive went while it was looked at: nothing is asked about it.
+            if let drive, !self.isCurrent(drive) { return }
             let files = hidden + useless
             guard !files.isEmpty else {
                 self.report = ReportSheet(title: L("Nothing to clean up"), message: L("The drive holds nothing but music."), lines: [], kind: .success)

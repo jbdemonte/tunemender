@@ -1879,6 +1879,10 @@
   "Drag to resize": "Trascina per ridimensionare",
   "Same as the player: %@": "Come il lettore: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Oppure, con questa sola uscita, attiva Split cue e usa un cavo a Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Nel frattempo l'unità è stata rimossa: non è stato fatto nulla."
+  "The drive was taken out in the meantime: nothing was done.": "Nel frattempo l'unità è stata rimossa: non è stato fatto nulla.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Le cuffie sono scomparse: i deck tenuti fuori dalla sala restano muti finché non tornano.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Impossibile aprire l'uscita delle cuffie: per ora niente preascolto.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Riapre le uscite della consolle, quando la scheda o le cuffie sono tornate.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Impossibile aprire l'uscita delle cuffie: ricollegale o scegline un'altra."
  }
 }

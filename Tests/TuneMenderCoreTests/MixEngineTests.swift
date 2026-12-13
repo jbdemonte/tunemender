@@ -21,20 +21,33 @@ final class MixEngineTests: XCTestCase {
         return samples
     }
 
-    private struct Heard { var main: [Float]; var cue: [Float] }
+    /// A track with one tone on the left and another on the right.
+    private func stereo(_ leftFrequency: Double, _ rightFrequency: Double, seconds: Double = 4, rate: Double = 44_100) -> TrackSamples {
+        let count = Int(seconds * rate)
+        let samples = TrackSamples(rate: rate, capacity: count)
+        let left = (0..<count).map { Float(sin(2 * Double.pi * leftFrequency * Double($0) / rate)) * 0.5 }
+        let right = (0..<count).map { Float(sin(2 * Double.pi * rightFrequency * Double($0) / rate)) * 0.5 }
+        left.withUnsafeBufferPointer { one in right.withUnsafeBufferPointer { two in samples.append(left: one.baseAddress!, right: two.baseAddress!, count: count) } }
+        samples.finish()
+        return samples
+    }
+
+    /// The left channels in `main` and `cue`, the right ones beside them.
+    private struct Heard { var main: [Float]; var cue: [Float]; var mainRight: [Float] = []; var cueRight: [Float] = [] }
 
     private func run(_ engine: MixEngine, seconds: Double, block: Int = 512) -> Heard {
         let total = Int(seconds * engine.sampleRate)
-        var main = [Float](), cue = [Float]()
+        var heard = Heard(main: [], cue: [])
         var left = [Float](repeating: 0, count: block), right = left, cueLeft = left, cueRight = left
         var done = 0
         while done < total {
             let part = min(block, total - done)
             engine.render(count: part, mainLeft: &left, mainRight: &right, cueLeft: &cueLeft, cueRight: &cueRight)
-            main += left.prefix(part); cue += cueLeft.prefix(part)
+            heard.main += left.prefix(part); heard.cue += cueLeft.prefix(part)
+            heard.mainRight += right.prefix(part); heard.cueRight += cueRight.prefix(part)
             done += part
         }
-        return Heard(main: main, cue: cue)
+        return heard
     }
 
     /// The pitch of a tone, from how often it crosses zero going up.
@@ -147,8 +160,9 @@ final class MixEngineTests: XCTestCase {
     }
 
     /// From one sample to the next, no more than a 440 Hz tone at level 0.5 moves (with some room).
-    private func assertSmooth(_ wave: [Float], file: StaticString = #filePath, line: UInt = #line) {
-        let most: Float = 0.5 * Float(2 * Double.pi * 440 / 44_100) * 1.5
+    /// No step larger than a sine of `frequency` at 0.5 makes, with a margin.
+    private func assertSmooth(_ wave: [Float], frequency: Double = 440, file: StaticString = #filePath, line: UInt = #line) {
+        let most: Float = 0.5 * Float(2 * Double.pi * frequency / 44_100) * 1.5
         let worst = zip(wave.dropFirst(), wave).map { abs($0 - $1) }.max() ?? 0
         XCTAssertLessThan(worst, most, "a step of \(worst)", file: file, line: line)
     }
@@ -165,6 +179,33 @@ final class MixEngineTests: XCTestCase {
         let again = run(mixer, seconds: 0.2, block: 300).main
         assertSmooth(played.suffix(64) + held + again)
         XCTAssertGreaterThan(peak(again[Int(0.1 * 44_100)...]), 0.2, "it plays again")
+    }
+
+    func testAHandThatTakesTheRecordAndMovesItAtOnceDoesNotClick() {
+        // The real gesture: the hand holds the deck and moves the track in the same instant, then
+        // several times, to places whose waves are opposite. Both channels, in the room and in the
+        // headphones.
+        let mixer = engine(a: stereo(440, 660, seconds: 6))
+        mixer.update(0) { $0.startTime = 0; $0.stopTime = 0; $0.cue = true }
+        mixer.update { $0.cueMix = 0 }
+        mixer.setPlaying(0, true)
+        // A crest on the left: the hand then takes the track to a trough of it.
+        let before = run(mixer, seconds: 13_255.0 / 44_100, block: 300)
+        var heard = Heard(main: [], cue: [])
+        mixer.hold(0, true)
+        for place in [13_255.0 + 50, 22_000, 22_050, 30_000] {
+            mixer.seek(0, to: place / 44_100)
+            let part = run(mixer, seconds: 0.02, block: 300)
+            heard.main += part.main; heard.cue += part.cue; heard.mainRight += part.mainRight; heard.cueRight += part.cueRight
+        }
+        mixer.hold(0, false)
+        let after = run(mixer, seconds: 0.2, block: 300)
+        assertSmooth(before.main.suffix(64) + heard.main + after.main, frequency: 440)
+        assertSmooth(before.mainRight.suffix(64) + heard.mainRight + after.mainRight, frequency: 660)
+        assertSmooth(before.cue.suffix(64) + heard.cue + after.cue, frequency: 440)
+        assertSmooth(before.cueRight.suffix(64) + heard.cueRight + after.cueRight, frequency: 660)
+        XCTAssertGreaterThan(peak(before.cue[Int(0.1 * 44_100)...]), 0.2, "the headphones hear the deck")
+        XCTAssertGreaterThan(peak(after.mainRight[Int(0.1 * 44_100)...]), 0.2, "it plays again")
     }
 
     func testARecordStartedAtSpeedWithTheKeyHeldFadesIn() {

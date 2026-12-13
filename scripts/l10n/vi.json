@@ -1848,6 +1848,10 @@
   "Drag to resize": "Kéo để đổi kích thước",
   "Same as the player: %@": "Giống trình phát: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Hoặc, với một đầu ra này, bật Split cue và dùng cáp chữ Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Ổ đĩa đã bị rút ra trong lúc đó: không có gì được thực hiện."
+  "The drive was taken out in the meantime: nothing was done.": "Ổ đĩa đã bị rút ra trong lúc đó: không có gì được thực hiện.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Tai nghe đã mất: các deck được giữ ngoài phòng sẽ im lặng cho đến khi tai nghe trở lại.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Không mở được ngõ ra của tai nghe: tạm thời không có nghe trước.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Mở lại các ngõ ra của buồng, khi card hoặc tai nghe đã trở lại.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Không mở được ngõ ra của tai nghe: cắm lại, hoặc chọn ngõ ra khác."
  }
 }

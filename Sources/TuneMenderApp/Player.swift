@@ -91,7 +91,11 @@ final class Player: NSObject, ObservableObject {
     /// True while the file of the track asked for is being fetched (a network share takes a moment).
     @Published private(set) var isLoading = false
 
-    private var audio: PlayerVoice?
+    private var audio: PlayerVoice? { didSet { noteSoundingOutput() } }
+    /// Where the sound was last said to be (see `soundingOutput`); nil until it was said once.
+    private var toldOutput: String??
+    /// A voice made to follow on the shared engine, whose card is set when it takes over.
+    private var cardDeferred: ObjectIdentifier?
     /// The sample rate of the track being played, in Hz: the one written in the index, else the one
     /// the engine reads the file at. 0 when neither is known.
     var playingRate: Int {
@@ -188,6 +192,15 @@ final class Player: NSObject, ObservableObject {
         return chosenOutput
     }
 
+    /// Tells the booth when the sound is no longer where it was: a track that begins on a card that
+    /// came back, a fall back to the system's output, the setting changed. Said only on a change.
+    private func noteSoundingOutput() {
+        let now = soundingOutput
+        guard toldOutput != .some(now) else { return }
+        toldOutput = .some(now)
+        AppModel.current?.booth.playerOutputChanged()
+    }
+
     /// True when the setting names a card that is not there.
     private var isOutputMissing: Bool {
         let uid = Player.outputUID
@@ -202,7 +215,7 @@ final class Player: NSObject, ObservableObject {
         if missing != outputMissing { outputMissing = missing }
         moveToOutput()
         // A booth whose room follows the player follows it there too.
-        AppModel.current?.booth.playerOutputChanged()
+        noteSoundingOutput()
     }
 
     /// Makes the track being played again where it is, on the output that is now the right one.
@@ -353,6 +366,7 @@ final class Player: NSObject, ObservableObject {
         let missing = isOutputMissing
         let went = missing && !outputMissing
         if missing != outputMissing { outputMissing = missing }
+        defer { noteSoundingOutput() }
         guard went, audio != nil else { return }
         AppModel.current?.toast(L("The player's output is unplugged: the sound plays on the system's."), kind: .warning)
         moveToOutput()
@@ -1341,7 +1355,10 @@ final class Player: NSObject, ObservableObject {
         startNextMeasure()
     }
 
-    private func make(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil, gain: Float) throws -> PlayerVoice {
+    /// `following`: made to follow the track that plays. On the shared engine its card is then set
+    /// when it takes over (see `adopt`), never while the track before it is still heard there.
+    private func make(_ url: URL, data: Data?, piped ready: (source: PipedSource, duration: Double)? = nil, gain: Float,
+                      following: Bool = false) throws -> PlayerVoice {
         let voice: PlayerVoice
         if let ready {
             // A source fed by ffmpeg is always played by the engine: no other player reads a pipe.
@@ -1357,7 +1374,10 @@ final class Player: NSObject, ObservableObject {
         }
         voice.volume = level(gain)
         // The player's own output when that card is there; otherwise the one of the system.
-        if let device = chosenOutput {
+        if following, voice is EngineVoice, audio is EngineVoice {
+            // Same engine as the track that plays: moved only when this one takes over.
+            cardDeferred = ObjectIdentifier(voice)
+        } else if let device = chosenOutput {
             voice.currentDevice = device
         } else if voice is EngineVoice {
             // The shared engine keeps the card it was on: the track goes back to the system's output.
@@ -1381,6 +1401,12 @@ final class Player: NSObject, ObservableObject {
         // A track starts, the same one again, or the next through a handover: a new listen to count.
         heardSeconds = 0
         countedListen = false
+        // A track that follows on the shared engine goes now to the card that is right for it (one
+        // chosen that came back meanwhile): from this track on, as with any other player.
+        if cardDeferred == ObjectIdentifier(player) {
+            cardDeferred = nil
+            if player.currentDevice != chosenOutput { player.currentDevice = chosenOutput }
+        }
         audio = player
         playingTrack = current
         // A track that begins is heard with the setting of its album, when that album has one.
@@ -1467,7 +1493,7 @@ final class Player: NSObject, ObservableObject {
         Player.equaliserOn = equaliserHeard(for: track).enabled
         let player: PlayerVoice
         do {
-            player = try make(reading, data: data, piped: ready, gain: gain)
+            player = try make(reading, data: data, piped: ready, gain: gain, following: true)
         } catch {
             ready?.source.close()
             return

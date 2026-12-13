@@ -1848,6 +1848,10 @@
   "Drag to resize": "드래그하여 크기 조절",
   "Same as the player: %@": "플레이어와 같음: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "또는 이 하나의 출력에서 Split cue를 켜고 Y 케이블을 사용하세요.",
-  "The drive was taken out in the meantime: nothing was done.": "그사이 드라이브가 분리되었습니다. 아무 작업도 하지 않았습니다."
+  "The drive was taken out in the meantime: nothing was done.": "그사이 드라이브가 분리되었습니다. 아무 작업도 하지 않았습니다.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "헤드폰이 사라졌습니다. 룸에서 뺀 덱은 헤드폰이 돌아올 때까지 무음으로 유지됩니다.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "헤드폰 출력을 열 수 없습니다. 지금은 미리 듣기를 할 수 없습니다.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "카드나 헤드폰이 돌아오면 부스의 출력을 다시 엽니다.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "헤드폰 출력을 열 수 없습니다. 다시 연결하거나 다른 출력을 선택하세요."
  }
 }

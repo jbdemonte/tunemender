@@ -1848,6 +1848,10 @@
   "Drag to resize": "ลากเพื่อปรับขนาด",
   "Same as the player: %@": "เหมือนเครื่องเล่น: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "หรือ ใช้เอาต์พุตเดียวนี้ เปิด Split cue แล้วใช้สาย Y",
-  "The drive was taken out in the meantime: nothing was done.": "ไดรฟ์ถูกถอดออกไปในระหว่างนั้น: ไม่มีการดำเนินการใดๆ"
+  "The drive was taken out in the meantime: nothing was done.": "ไดรฟ์ถูกถอดออกไปในระหว่างนั้น: ไม่มีการดำเนินการใดๆ",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "หูฟังหายไป: เด็คที่แยกออกจากห้องจะเงียบอยู่จนกว่าหูฟังจะกลับมา",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "เปิดเอาต์พุตของหูฟังไม่ได้: ยังฟังล่วงหน้าไม่ได้ในตอนนี้",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "เปิดเอาต์พุตของบูธอีกครั้ง เมื่อการ์ดหรือหูฟังกลับมาแล้ว",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "เปิดเอาต์พุตของหูฟังไม่ได้: เสียบใหม่อีกครั้ง หรือเลือกเอาต์พุตอื่น"
  }
 }

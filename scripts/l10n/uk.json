@@ -1941,6 +1941,10 @@
   "Drag to resize": "Потягніть, щоб змінити розмір",
   "Same as the player: %@": "Як у плеєрі: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Або, з цим єдиним виходом, увімкніть Split cue і скористайтеся Y-кабелем.",
-  "The drive was taken out in the meantime: nothing was done.": "Тим часом носій було вийнято: нічого не зроблено."
+  "The drive was taken out in the meantime: nothing was done.": "Тим часом носій було вийнято: нічого не зроблено.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Навушники зникли: деки, виведені із зали, залишаються без звуку, доки навушники не повернуться.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Не вдається відкрити вихід навушників: попереднього прослуховування поки немає.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Знову відкриває виходи кабіни, коли карта або навушники повернуться.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Не вдається відкрити вихід навушників: під’єднайте їх знову або виберіть інший."
  }
 }

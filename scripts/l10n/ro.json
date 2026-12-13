@@ -1910,6 +1910,10 @@
   "Drag to resize": "Trageți pentru a redimensiona",
   "Same as the player: %@": "Ca playerul: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Sau, cu această singură ieșire, activează Split cue și folosește un cablu în Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Între timp unitatea a fost scoasă: nu s-a făcut nimic."
+  "The drive was taken out in the meantime: nothing was done.": "Între timp unitatea a fost scoasă: nu s-a făcut nimic.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Căștile au dispărut: deck-urile ținute în afara sălii rămân mute până revin.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Ieșirea căștilor nu poate fi deschisă: deocamdată fără preascultare.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Redeschide ieșirile cabinei, după ce placa sau căștile revin.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Ieșirea căștilor nu poate fi deschisă: conectează-le din nou sau alege alta."
  }
 }

@@ -79,6 +79,25 @@ final class CompressTests: XCTestCase {
         _ = mp3
     }
 
+    func testAFileConvertedWhileTheDriveChangedIsNotPutBack() throws {
+        // Asked again once the file is converted on the Mac, and before it replaces the original: a
+        // "no" at either leaves the original untouched, and no hidden copy on the drive.
+        guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
+        for stopAt in [2, 3] {
+            let folder = scratch.folder("Echange\(stopAt)")
+            let mp3 = try noise("02.mp3", in: folder, codec: ["-c:a", "libmp3lame", "-b:a", "320k", "-id3v2_version", "3"])
+            let original = try Data(contentsOf: mp3)
+            let items = Compressor.candidates(in: [Scanner.scanAlbum(folder)!], options: Compressor.Options(quality: .k192))
+            XCTAssertEqual(items.count, 1)
+            var looks = 0
+            let result = Compressor.run(items, converter: converter, quality: .k192, shouldContinue: { looks += 1; return looks < stopAt })
+            XCTAssertTrue(result.report.cancelled, "stopped at \(stopAt)")
+            XCTAssertEqual(result.report.converted, [], "stopped at \(stopAt)")
+            XCTAssertEqual(try Data(contentsOf: mp3), original, "stopped at \(stopAt)")
+            XCTAssertEqual(Cleaner.entryNames(of: folder), ["02.mp3"], "stopped at \(stopAt)")
+        }
+    }
+
     func testLeavesAFileThatWouldNotShrink() throws {
         guard let converter = Converter.locate() else { throw XCTSkip("ffmpeg absent") }
         let folder = scratch.folder("Silence")

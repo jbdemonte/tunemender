@@ -2,6 +2,10 @@ import Foundation
 
 /// Frees space on the card: FLAC and OGG become MP3, and heavy MP3 are encoded again, lighter.
 /// The originals are deleted once the new file has been read back from the card; they are not saved.
+/// Raised when a job is stopped between preparing a file on the Mac and writing it to the drive
+/// (stopped by hand, or its drive taken out or swapped): nothing more was written there.
+struct JobStopped: Error {}
+
 public enum Compressor {
     /// The constant bitrate of the MP3s produced, one of those MP3 files are usually made at.
     public enum Quality: Int, CaseIterable, Codable, Sendable {
@@ -92,7 +96,9 @@ public enum Compressor {
     /// Converts one track. Returns a skip reason, or nil on success.
     /// The new MP3 is built on the Mac, copied next to the original under a temporary name, read back,
     /// and only then does the original go; a file that would not be smaller is left alone.
-    static func convert(_ item: Item, converter: Converter, quality: Quality) throws -> String? {
+    /// `goOn` is asked again right before anything is written to the drive and before the original is
+    /// replaced: a job stopped, or a drive swapped for another, leaves the drive as it was.
+    static func convert(_ item: Item, converter: Converter, quality: Quality, goOn: () -> Bool = { true }) throws -> String? {
         let source = item.track.url
         // "x.MP3" is the same file as "x.mp3" on a drive: it is replaced under its own name.
         let isMP3 = source.pathExtension.lowercased() == "mp3"
@@ -113,6 +119,7 @@ public enum Compressor {
             return L("not enough room left on the drive for the temporary copy")
         }
         let staging = source.deletingLastPathComponent().appendingPathComponent(Cleaner.stagingPrefix + "\(UUID().uuidString.prefix(8)).mp3")
+        guard goOn() else { throw JobStopped() }
         do {
             try FileManager.default.copyItem(at: converted, to: staging)
             guard let check = TagFile(url: staging, readOnly: true) else { throw Fixer.WriteError(L("MP3 unreadable on the drive")) }
@@ -123,7 +130,8 @@ public enum Compressor {
             try? FileManager.default.removeItem(at: staging)
             throw error
         }
-        // The original goes only once the new file has its place.
+        // The original goes only once the new file has its place, and only on the drive the job began on.
+        guard goOn() else { try? FileManager.default.removeItem(at: staging); throw JobStopped() }
         if replacesItself {
             _ = try FileManager.default.replaceItemAt(source, withItemAt: staging)
         } else {
@@ -138,11 +146,12 @@ public enum Compressor {
                            shouldContinue: () -> Bool = { true }) -> Result {
         var result = Result()
         for (index, item) in items.enumerated() {
-            guard shouldContinue() else { result.report.cancelled = true; break }
+            // The volume first: a drive pulled out stops the job too, and is said as such.
             guard FileManager.default.fileExists(atPath: item.albumFolder.path) else { result.report.volumeLost = true; break }
+            guard shouldContinue() else { result.report.cancelled = true; break }
             let url = item.track.url
             do {
-                if let reason = try convert(item, converter: converter, quality: quality) {
+                if let reason = try convert(item, converter: converter, quality: quality, goOn: shouldContinue) {
                     result.report.skipped.append((url, reason))
                 } else {
                     let output = url.deletingPathExtension().appendingPathExtension("mp3")
@@ -151,6 +160,9 @@ public enum Compressor {
                     result.bytesAfter += Int64((try? output.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
                     result.touchedFolders.insert(item.albumFolder)
                 }
+            } catch is JobStopped {
+                if FileManager.default.fileExists(atPath: item.albumFolder.path) { result.report.cancelled = true } else { result.report.volumeLost = true }
+                break
             } catch {
                 result.report.failures.append((url, error.localizedDescription))
             }

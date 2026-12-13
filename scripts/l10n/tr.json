@@ -1879,6 +1879,10 @@
   "Drag to resize": "Yeniden boyutlandırmak için sürükleyin",
   "Same as the player: %@": "Oynatıcıdaki gibi: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Ya da bu tek çıkışla Split cue'yu açın ve Y kablo kullanın.",
-  "The drive was taken out in the meantime: nothing was done.": "Bu arada sürücü çıkarıldı: hiçbir şey yapılmadı."
+  "The drive was taken out in the meantime: nothing was done.": "Bu arada sürücü çıkarıldı: hiçbir şey yapılmadı.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Kulaklık kayboldu: salondan uzak tutulan deck'ler kulaklık geri gelene kadar sessiz kalır.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Kulaklık çıkışı açılamıyor: şimdilik ön dinleme yok.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Kart ya da kulaklık geri geldiğinde kabinin çıkışlarını yeniden açar.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Kulaklık çıkışı açılamıyor: yeniden takın ya da başka bir çıkış seçin."
  }
 }

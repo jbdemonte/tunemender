@@ -368,6 +368,9 @@ final class DeckCore {
     private var moving: Float = 0
     /// The step of `moving` per frame: about 5 ms either way.
     private let still: Float
+    /// The last frame read, before `moving`: what a hand that takes the record fades out from, wherever
+    /// it then moves the track.
+    private var lastLeft: Float = 0, lastRight: Float = 0
     var scratching = false
     var scratchSpeed = 0.0
     var nudge = 0.0
@@ -424,7 +427,7 @@ final class DeckCore {
         speed = 0; playing = false; ended = false; scratching = false; held = false; nudge = 0; trim = 0; jumps += 1; braking = nil
         settings.loop = nil
         stretching = false
-        moving = 0
+        moving = 0; lastLeft = 0; lastRight = 0
     }
 
     /// File frames gone through for one frame heard, at the speed of the record.
@@ -440,12 +443,13 @@ final class DeckCore {
         // Held in silence while a hand moves the track without wanting to hear it: nothing sounds and nothing
         // advances; playing takes up again where the hand leaves it.
         if held {
-            // Faded out from the sound under the needle, never cut: no click as the hand takes it.
+            // Faded out from the last sound heard, never cut and never from where the hand has already
+            // taken the track: no click as the hand takes it, wherever it goes.
             var through = moving
+            let fromLeft = lastLeft, fromRight = lastRight
             for index in 0..<count {
                 through *= still
-                samples.read(position, &left[index], &right[index])
-                left[index] *= through; right[index] *= through
+                left[index] = fromLeft * through; right[index] = fromRight * through
             }
             moving = through
             speed = 0; stretching = false
@@ -499,8 +503,10 @@ final class DeckCore {
                 if phase == DeckCore.hop { advance(samples, speed: wanted, step: step, pitch: grainPitch, loop: loop) }
                 let a = DeckCore.hop + phase
                 through = 1 - (1 - through) * still
-                left[index] = (older[a * 2] * window[a] + newer[phase * 2] * window[phase]) * through
-                right[index] = (older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]) * through
+                lastLeft = older[a * 2] * window[a] + newer[phase * 2] * window[phase]
+                lastRight = older[a * 2 + 1] * window[a] + newer[phase * 2 + 1] * window[phase]
+                left[index] = lastLeft * through
+                right[index] = lastRight * through
                 phase += 1
             }
             moving = through
@@ -523,6 +529,7 @@ final class DeckCore {
                 else if now < wanted { now = min(wanted, now + up * max(1, abs(wanted))) }
                 else if now > wanted { now = max(wanted, now - up * max(1, abs(now))) }
                 samples.read(here, &left[index], &right[index])
+                lastLeft = left[index]; lastRight = right[index]
                 // A hand that holds the record still stops it as surely as the motor does.
                 through = abs(now) < 0.0005 ? through * still : 1 - (1 - through) * still
                 left[index] *= through; right[index] *= through

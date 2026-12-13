@@ -142,8 +142,8 @@ public enum Fixer {
 
         for plan in plans {
             for track in plan.tracksToWrite {
-                guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     try writeCover(plan.target!, to: track, album: plan.album, backup: backup)
                     report.written.append(track.url)
@@ -155,16 +155,19 @@ public enum Fixer {
                 progress?(done, total)
             }
             for track in plan.tracksToConvert {
-                guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard shouldContinue() else { report.cancelled = true; return report }
                 if let converter {
                     do {
-                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup) {
+                        if let reason = try convertInPlace(track, cover: plan.target, converter: converter, backup: backup, goOn: shouldContinue) {
                             report.skipped.append((track.url, reason))
                         } else {
                             report.converted.append(track.url)
                             reported.insert(key(track.url))
                         }
+                    } catch is JobStopped {
+                        if FileManager.default.fileExists(atPath: plan.album.folder.path) { report.cancelled = true } else { report.volumeLost = true }
+                        return report
                     } catch {
                         report.failures.append((track.url, error.localizedDescription))
                     }
@@ -176,8 +179,8 @@ public enum Fixer {
             }
             // Before the files change name: the album name that tells the album from another.
             for track in plan.tracksToName {
-                guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     let url = try name(track, album: plan.albumName, backup: backup)
                     if reported.insert(key(track.url)).inserted { report.written.append(url) }
@@ -189,8 +192,8 @@ public enum Fixer {
             }
             // Last: the files have their final format and cover.
             for fix in plan.renumbering {
-                guard shouldContinue() else { report.cancelled = true; return report }
                 guard FileManager.default.fileExists(atPath: plan.album.folder.path) else { report.volumeLost = true; return report }
+                guard shouldContinue() else { report.cancelled = true; return report }
                 do {
                     let url = try renumber(fix, backup: backup)
                     // Renamed: reported where it is now.
@@ -293,7 +296,8 @@ public enum Fixer {
 
     /// Converts a file already on the drive, in a format the player does not read. Returns a skip reason, or nil on success.
     /// The original is deleted only once the MP3 next to it has been read back.
-    static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession) throws -> String? {
+    /// `goOn` is asked again before the drive is written to and before the original goes.
+    static func convertInPlace(_ track: Track, cover: Data?, converter: Converter, backup: BackupSession, goOn: () -> Bool = { true }) throws -> String? {
         let destination = track.url.deletingPathExtension().appendingPathExtension("mp3")
         guard !FileManager.default.fileExists(atPath: destination.path) else {
             return L("%@ already exists", "\(destination.lastPathComponent)")
@@ -303,6 +307,7 @@ public enum Fixer {
         defer { try? FileManager.default.removeItem(at: temporary) }
         let converted = temporary.appendingPathComponent(destination.lastPathComponent)
         try converter.convertToMP3(source: track.url, destination: converted, cover: cover)
+        guard goOn() else { throw JobStopped() }
 
         try backup.record(file: track.url, action: "convert", oldTags: [:], oldPictureHashes: track.pictures.map(\.hash))
         // Copied under a hidden name and checked there: a copy cut short never takes the place of a track.
@@ -313,11 +318,14 @@ public enum Fixer {
             let length = check.lengthMilliseconds
             check.close()
             guard abs(length - track.lengthMilliseconds) <= 500 else { throw WriteError(L("MP3 incomplete on the drive")) }
+            guard goOn() else { throw JobStopped() }
             try FileManager.default.moveItem(at: staging, to: destination)
         } catch {
             try? FileManager.default.removeItem(at: staging)
             throw error
         }
+        // The original goes only on the drive the job began on.
+        guard goOn() else { throw JobStopped() }
         try FileManager.default.removeItem(at: track.url)
         return nil
     }

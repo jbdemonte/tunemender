@@ -170,7 +170,8 @@ public enum Importer {
     /// Runs the import. Every file is prepared in a temporary folder on the Mac; only the result reaches the card.
     public static func run(_ plan: ImportPlan, converter: Converter?,
                            progress: ((Int, Int) -> Void)? = nil,
-                           shouldContinue: () -> Bool = { true }) -> FixReport {
+                           shouldContinue: () -> Bool = { true },
+                           driveThere: () -> Bool = { true }) -> FixReport {
         var report = FixReport()
         for conflict in plan.conflicts { report.skipped.append((conflict, L("A file with the same name already exists"))) }
         for file in plan.unconvertible { report.skipped.append((file, Converter.installHint)) }
@@ -194,11 +195,15 @@ public enum Importer {
                 ? (cover(for: items) ?? plan.covers[folder.path].map(preparedCover))
                 : nil
             for item in items {
+                // The drive first (gone, or another one in its place): said as such, never as a stop.
+                guard driveThere(), FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
                 guard shouldContinue() else { report.cancelled = true; return report }
-                guard FileManager.default.fileExists(atPath: plan.root.path) else { report.volumeLost = true; return report }
                 do {
-                    try importOne(item, cover: cover, converter: converter, temporary: temporary)
+                    try importOne(item, cover: cover, converter: converter, temporary: temporary, goOn: { shouldContinue() && driveThere() })
                     if item.needsConversion { report.converted.append(item.destination) } else { report.written.append(item.destination) }
+                } catch is JobStopped {
+                    if driveThere(), FileManager.default.fileExists(atPath: plan.root.path) { report.cancelled = true } else { report.volumeLost = true }
+                    return report
                 } catch {
                     report.failures.append((item.source, error.localizedDescription))
                 }
@@ -209,7 +214,8 @@ public enum Importer {
         return report
     }
 
-    static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL) throws {
+    /// `goOn` is asked again once the file is ready on the Mac, before anything reaches the drive.
+    static func importOne(_ item: ImportPlan.Item, cover: Data?, converter: Converter?, temporary: URL, goOn: () -> Bool = { true }) throws {
         let staged = temporary.appendingPathComponent("\(UUID().uuidString)-\(item.destinationName)")
         defer { try? FileManager.default.removeItem(at: staged) }
         if item.needsConversion {
@@ -250,6 +256,7 @@ public enum Importer {
         let length = prepared.lengthMilliseconds
         prepared.close()
 
+        guard goOn() else { throw JobStopped() }
         guard !FileManager.default.fileExists(atPath: item.destination.path) else {
             throw Fixer.WriteError(L("A file with the same name already exists"))
         }

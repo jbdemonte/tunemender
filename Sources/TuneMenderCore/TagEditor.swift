@@ -55,8 +55,9 @@ public enum TagEditor {
         }
         report.backupDirectory = backup.directory
         for track in tracks {
-            guard shouldContinue() else { report.cancelled = true; break }
+            // The volume first: a drive pulled out stops the job too, and is said as such.
             guard FileManager.default.fileExists(atPath: album.folder.path) else { report.volumeLost = true; break }
+            guard shouldContinue() else { report.cancelled = true; break }
             do {
                 try write(changes(for: track, edit: edit), to: track, backup: backup)
                 report.written.append(track.url)

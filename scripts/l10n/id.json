@@ -1848,6 +1848,10 @@
   "Drag to resize": "Seret untuk mengubah ukuran",
   "Same as the player: %@": "Sama dengan pemutar: %@",
   "Or, with this one output, turn on Split cue and use a Y cable.": "Atau, dengan satu output ini, nyalakan Split cue dan gunakan kabel Y.",
-  "The drive was taken out in the meantime: nothing was done.": "Drive telah dicabut sementara itu: tidak ada yang dilakukan."
+  "The drive was taken out in the meantime: nothing was done.": "Drive telah dicabut sementara itu: tidak ada yang dilakukan.",
+  "The headphones are gone: the decks kept out of the room stay silent until they come back.": "Headphone hilang: deck yang dijauhkan dari ruangan tetap senyap sampai headphone kembali.",
+  "The output of the headphones cannot be opened: no pre-listening for now.": "Output headphone tidak dapat dibuka: untuk sementara tidak ada pra-dengar.",
+  "Opens the outputs of the booth again, once the card or the headphones are back.": "Membuka lagi output booth, setelah kartu atau headphone kembali.",
+  "The output of the headphones cannot be opened: plug them in again, or choose another one.": "Output headphone tidak dapat dibuka: colokkan lagi, atau pilih output lain."
  }
 }

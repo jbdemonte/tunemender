@@ -978,6 +978,8 @@ struct BoothSettings: View {
         if outputs.count < 2 {
             return (L("Pre-listening needs a second sound output: a screen with sound, a USB sound card or USB headphones. The loudspeakers of the Mac and its headphone jack are one and the same output.")
                     + " " + L("Or, with this one output, turn on Split cue and use a Y cable."), false)
+        } else if booth.phonesDevice != nil, booth.phonesFailed || booth.phonesLost {
+            return (L("The output of the headphones cannot be opened: plug them in again, or choose another one."), true)
         } else if booth.phonesDevice != nil, !booth.phonesOn {
             return (L("The headphones play on the same output as the room: choose another one."), true)
         } else if outputs.contains(where: { $0.wireless && ($0.uid == booth.phonesDevice || $0.uid == booth.roomDevice) }) {
