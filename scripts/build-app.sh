@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds TuneMender.app from the SwiftPM package. Needs: brew install taglib
+# Builds TuneMender.app from the SwiftPM package. Needs: brew install taglib cmake
 #   OUT=<folder>      where the application goes (default: build)
 #   VERSION=<x.y>     marketing version (default: 0.1)
 #   BUILD=<n>         build number (default: 1)
@@ -18,6 +18,19 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
 cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
+binary="$app/Contents/MacOS/TuneMender"
+# Only the helper links the visual engines. Include them in development builds too.
+arch=$(lipo -archs "$binary")
+visual=$(ARCH="$arch" ./scripts/build-visual-engines.sh)
+mkdir -p "$app/Contents/Helpers" "$app/Contents/Frameworks" "$app/Contents/Resources/MilkDrop"
+cp "$visual/Helpers/TuneMenderVisual" "$app/Contents/Helpers/"
+for dylib in libprojectM-4.4.dylib libgoom.dylib libavs.dylib; do
+    cp "$visual/Frameworks/$dylib" "$app/Contents/Frameworks/"
+done
+cp -R "$visual/Resources/AVS" "$visual/Resources/licenses" "$app/Contents/Resources/"
+cp Visualizations/MilkDrop/*.milk "$app/Contents/Resources/MilkDrop/"
+cp LICENSE "$app/Contents/Resources/licenses/TuneMender-LICENSE.txt"
+cp NOTICE "$app/Contents/Resources/licenses/TuneMender-NOTICE.txt"
 # The scenes supplied, the skins supplied as files, and the guides to writing each.
 mkdir -p "$app/Contents/Resources/Visualizations" "$app/Contents/Resources/Skins" "$app/Contents/Resources/docs"
 cp Visualizations/*.tmviz "$app/Contents/Resources/Visualizations/"
@@ -196,7 +209,6 @@ if [ "${STANDALONE:-}" = 1 ]; then
     # TagLib: the binary is linked against Homebrew's copy, which targets the macOS it was built
     # on; the application carries in its place the project's build of the same version for macOS
     # 14 (scripts/build-taglib.sh), checked to give every symbol the binary uses.
-    binary="$app/Contents/MacOS/TuneMender"
     library=$(otool -L "$binary" | awk '/libtag\./ { print $1; exit }')
     [ -n "$library" ] || { echo "TagLib not found in the binary's libraries" >&2; exit 1; }
     taglib=$(./scripts/build-taglib.sh)
@@ -226,9 +238,6 @@ if [ "${STANDALONE:-}" = 1 ]; then
     codesign --force --sign - "$app/Contents/Helpers/ffmpeg"
     cp "$(dirname "$ffmpeg")"/licenses/* "$app/Contents/Resources/licenses/"
     cp "$(dirname "$taglib")"/licenses/* "$app/Contents/Resources/licenses/"
-    # TuneMender's own licence and the notice its licence asks to go with every copy.
-    cp LICENSE "$app/Contents/Resources/licenses/TuneMender-LICENSE.txt"
-    cp NOTICE "$app/Contents/Resources/licenses/TuneMender-NOTICE.txt"
     {
         cat <<'TEXT'
 TuneMender reads Classic skins with code of its own. The rectangles of the pictures of a skin,
@@ -247,4 +256,5 @@ TEXT
     ./scripts/check-ffmpeg.sh "$app" >&2
 fi
 codesign --force --sign - "$app"
+./scripts/check-visual-engines.sh "$app"
 echo "$app"

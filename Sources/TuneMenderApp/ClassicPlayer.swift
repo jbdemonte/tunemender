@@ -573,7 +573,7 @@ final class ClassicMainView: ClassicSkinDropView, ClassicKeyboardFocus {
         lastVis = now
         var bands: [Float] = []
         var samples: [Float] = []
-        if let heard = visual.analyser.window(at: player.currentTime, count: spectrum.size) {
+        if let heard = visual.analyser.window(at: player.analysisPosition, count: spectrum.size) {
             // Mono: the mean of the two channels, as the classic visualiser draws one trace.
             let count = min(heard.left.count, heard.right.count)
             var mono = [Float](repeating: 0, count: count)

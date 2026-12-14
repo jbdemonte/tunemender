@@ -402,10 +402,16 @@ private struct ScreenTile: View {
 
     var body: some View {
         let dark = visual.dark.contains(panel.id)
+        let title = visual.panelTitle(panel)
+        let selected = visual.nativeSceneID(for: panel)
         let screen = visual.screenNames.first { $0.id == panel.screen }?.name ?? ""
         VStack(spacing: 5) {
             ZStack {
-                SceneView(scene: panel.shownScene, framesPerSecond: 20, small: true)
+                if visual.followsExternal(panel) {
+                    EngineThumbnail()
+                } else {
+                    SceneView(scene: panel.shownScene, framesPerSecond: 20, small: true)
+                }
                 Color.black.opacity(dark ? 0.85 : 0)
                 if dark { Image(systemName: "moon.fill").font(.title2).foregroundStyle(.white.opacity(0.8)) }
             }
@@ -414,8 +420,8 @@ private struct ScreenTile: View {
             .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(skin.edge) }
             HStack(spacing: 4) {
                 Pad(symbol: "chevron.left", tint: skin.accent, role: .navigation, width: 30, height: 28) { visual.stepPanel(panel.id, -1) }.help(L("Previous visualization"))
-                Pad(label: visual.scene(panel.shownScene)?.name ?? "", tint: skin.accent, role: .navigation, height: 28, fontSize: 11) { choosing = true }
-                    .help(L("Choose the visualization"))
+                Pad(label: title, tint: skin.accent, role: .navigation, height: 28, fontSize: 11) { choosing = true }
+                    .help(title + " · " + L("Choose the visualization"))
                     .popover(isPresented: $choosing, arrowEdge: .top) { Group {
                         VStack(spacing: 6) {
                             SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
@@ -426,7 +432,7 @@ private struct ScreenTile: View {
                                             Text(item.name).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 4).contentShape(Rectangle())
                                         }
                                         .buttonStyle(.plain)
-                                        .background(item.id == (panel.shownScene ?? visual.sceneID) ? Color.brand.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                                        .background(item.id == selected ? Color.brand.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 5))
                                     }
                                 }
                             }
@@ -439,7 +445,7 @@ private struct ScreenTile: View {
                 Pad(symbol: panel.mode == .own ? "shuffle" : panel.mode == .follow ? "link" : "pin.fill", tint: skin.accent, lit: panel.mode == .own, role: .toggle, width: 32, height: 28) {
                     visual.setMode(panel.id, panel.mode == .own ? .fixed : .own)
                 }
-                .help(panel.mode == .own ? L("Changes visualization by itself") : L("Keeps its visualization: click to let it change by itself"))
+                .help(panel.mode == .follow ? L("Like the player") : panel.mode == .own ? L("Changes visualization by itself") : L("Keeps its visualization: click to let it change by itself"))
                 Pad(symbol: "moon.fill", tint: skin.text, lit: dark, role: .toggle, width: 32, height: 28) { if dark { visual.dark.remove(panel.id) } else { visual.dark.insert(panel.id) } }
                     .help(L("Sends this screen to black, and brings it back"))
                 Pad(symbol: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", tint: skin.accent, lit: panel.full, role: .toggle, width: 32, height: 28) { visual.setFull(panel.id, !panel.full) }

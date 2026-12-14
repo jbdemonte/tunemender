@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMenderでこれらのファイルを開けません。",
   "TuneMender cannot open “%@”.": "TuneMenderで「%@」を開けません。",
   "Your previous skin is kept here: %@": "以前のスキンの保存先：%@",
-  "Could not remove the rejected skin: %@": "拒否されたスキンを削除できませんでした：%@"
+  "Could not remove the rejected skin: %@": "拒否されたスキンを削除できませんでした：%@",
+  "Metal scenes in .tmviz files": ".tmviz ファイルの Metal シーン",
+  "Flowing patterns from .milk files": ".milk ファイルの流れる模様",
+  "Automatic sequence with eight effects to trigger": "自動シーケンスと手動で起動できる8種類のエフェクト",
+  "Classic Winamp presets in .avs files": ".avs ファイルの従来の Winamp プリセット",
+  "Automatic": "自動",
+  "Normal": "標準",
+  "Wave": "波",
+  "Crystal Ball": "水晶玉",
+  "Scrunch": "圧縮",
+  "Amulette": "お守り",
+  "Water": "水",
+  "Trigger": "発動",
+  "Visualization helper unavailable": "ビジュアライザのヘルパーを利用できません",
+  "OpenGL unavailable": "OpenGL を利用できません",
+  "Visualization stopped": "ビジュアライザが停止しました",
+  "Preset rejected": "プリセットが拒否されました",
+  "Preset unavailable": "プリセットを利用できません"
  }
 }

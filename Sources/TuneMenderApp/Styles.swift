@@ -1,4 +1,5 @@
 import SwiftUI
+import TuneMenderCore
 
 /// Filled buttons with rounded corners, used across the app instead of the stock bezels.
 /// (Named after their first shape, a capsule, which read as a tag.)
@@ -101,6 +102,7 @@ struct SearchField: View {
     let prompt: String
     /// Where the field is what one came for: it takes the keyboard as soon as it shows.
     var focusOnAppear = false
+    var submit: ((String) -> Void)?
     @State private var active = false
     @FocusState private var focused: Bool
     /// What is typed, shown at once; `text` follows when the typing pauses, so that what it
@@ -121,13 +123,17 @@ struct SearchField: View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            if active || !draft.isEmpty {
+            // A picker takes the keyboard on opening. Keep its field in the tab
+            // order even when empty, so Shift-Tab can reach it again.
+            if active || focusOnAppear || !draft.isEmpty {
                 TextField("", text: $draft, prompt: Text(prompt)).textFieldStyle(.plain).focused($focused)
+                    .accessibilityLabel(prompt)
                     .onExitCommand { draft = ""; send(""); focused = false; active = false }
-                    .onSubmit { send(draft) }
+                    .onSubmit { send(draft); submit?(draft) }
                 if !draft.isEmpty {
                     Button { draft = ""; send("") } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(L("Clear the search"))
                 }
             } else {
                 Text(prompt).foregroundStyle(.tertiary).lineLimit(1)

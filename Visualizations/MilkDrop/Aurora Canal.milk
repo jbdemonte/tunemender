@@ -1,0 +1,53 @@
+[preset00]
+// TuneMender, Copyright (c) 2026 Jean-Baptiste DEMONTE
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+fDecay=0.956
+fGammaAdj=1.38
+fWaveAlpha=0
+fWaveScale=1
+warp=0
+bTexWrap=0
+per_frame_1=q1=min(2,bass_att); q2=min(2,treb_att);
+per_frame_2=q3=0.5/aspectx; q4=1/aspecty;
+per_frame_3=zoom=1.013+0.009*q1; rot=0.003*sin(time*0.79);
+per_pixel_1=dy=0.005*sin(14*x+time*0.9)+0.011*(y-0.5);
+per_pixel_2=dx=0.004*cos(9*y-time*0.73);
+shapecode_0_enabled=1
+shapecode_0_sides=36
+shapecode_0_num_inst=7
+shapecode_0_additive=1
+shapecode_0_r=0.01
+shapecode_0_b=0.82
+shapecode_0_a=0.037
+shapecode_0_a2=0
+shape_0_per_frame1=u=instance/6; x=0.08+0.84*u;
+shape_0_per_frame2=y=0.5+0.1*sin(6.283*u+time);
+shape_0_per_frame3=g=0.26+0.24*cos(7*u+time*0.8);
+shape_0_per_frame4=rad=0.29+0.075*min(2,mid_att);
+wavecode_0_enabled=1
+wavecode_0_samples=480
+wavecode_0_bAdditive=1
+wavecode_0_bDrawThick=1
+wavecode_0_smoothing=0.66
+wave_0_per_point1=u=6.283185*sample; x=0.5+(2*sample-1)*q3;
+wave_0_per_point2=tide=0.071*sin(u+time)+0.047*cos(2*u-time*0.6);
+wave_0_per_point3=y=0.5+q4*(tide+0.041+0.022*q1+0.18*value1+0.02*sin(5*u-time*2));
+wave_0_per_point4=r=0.16+0.14*cos(3*u+time); g=0.93; b=0.68+0.29*sin(2*u+time);
+wave_0_per_point5=a=0.27+0.12*q2;
+wavecode_1_enabled=1
+wavecode_1_samples=480
+wavecode_1_bAdditive=1
+wavecode_1_bDrawThick=1
+wavecode_1_smoothing=0.66
+wave_1_per_point1=u=6.283185*sample; x=0.5+(2*sample-1)*q3;
+wave_1_per_point2=tide=0.071*sin(u+time)+0.047*cos(2*u-time*0.6);
+wave_1_per_point3=y=0.5+q4*(tide-0.041-0.022*q1-0.18*value2-0.025*cos(4*u+time*2));
+wave_1_per_point4=r=0.52+0.31*sin(2*u-time); g=0.23; b=0.96; a=0.31+0.11*q2;
+wavecode_2_enabled=1
+wavecode_2_bUseDots=1
+wavecode_2_bDrawThick=1
+wavecode_2_bAdditive=1
+wavecode_2_samples=91
+wave_2_per_point1=u=sample*6.283185; x=0.5+(2*sample-1)*q3;
+wave_2_per_point2=y=0.5+q4*(0.071*sin(u+time)+0.047*cos(2*u-time*0.6)+0.07*(value1+value2));
+wave_2_per_point3=r=0.6; g=0.87; b=1; a=0.45+0.3*sin(6*u-3*time);

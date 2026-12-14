@@ -1994,6 +1994,23 @@
   "TuneMender cannot open these files.": "TuneMender nemůže tyto soubory otevřít.",
   "TuneMender cannot open “%@”.": "TuneMender nemůže otevřít „%@“.",
   "Your previous skin is kept here: %@": "Předchozí vzhled je uložen zde: %@",
-  "Could not remove the rejected skin: %@": "Odmítnutý vzhled se nepodařilo odstranit: %@"
+  "Could not remove the rejected skin: %@": "Odmítnutý vzhled se nepodařilo odstranit: %@",
+  "Metal scenes in .tmviz files": "Scény Metal ze souborů .tmviz",
+  "Flowing patterns from .milk files": "Plynulé obrazce ze souborů .milk",
+  "Automatic sequence with eight effects to trigger": "Automatická sekvence s osmi spustitelnými efekty",
+  "Classic Winamp presets in .avs files": "Klasické předvolby Winampu ze souborů .avs",
+  "Automatic": "Automaticky",
+  "Normal": "Normální",
+  "Wave": "Vlna",
+  "Crystal Ball": "Křišťálová koule",
+  "Scrunch": "Zmačkání",
+  "Amulette": "Amulet",
+  "Water": "Voda",
+  "Trigger": "Spustit",
+  "Visualization helper unavailable": "Pomocný program pro vizualizace není dostupný",
+  "OpenGL unavailable": "OpenGL není dostupné",
+  "Visualization stopped": "Vizualizace zastavena",
+  "Preset rejected": "Předvolba odmítnuta",
+  "Preset unavailable": "Předvolba není dostupná"
  }
 }

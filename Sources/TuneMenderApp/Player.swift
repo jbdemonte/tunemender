@@ -35,7 +35,9 @@ final class Player: NSObject, ObservableObject {
     @Published private(set) var albumName = ""
     /// The lyrics of the track being played, from its tag or the `.lrc` beside it.
     @Published private(set) var lyrics: Lyrics?
-    @Published private(set) var isPlaying = false
+    @Published private(set) var isPlaying = false {
+        didSet { if isPlaying != oldValue { visual.external.scheduleUpdate() } }
+    }
     /// Where the track is: in its own object, so that the half-second tick redraws the slider and the
     /// clocks, and nothing else of the window.
     let playhead = Playhead()
@@ -473,6 +475,10 @@ final class Player: NSObject, ObservableObject {
     /// times a second. A track of a CUE sheet starts partway into its file.
     var currentTime: Double { max(0, (audio?.currentTime ?? 0) - cueStart) }
     /// Where the track being played starts in its file, in seconds. 0 outside a CUE track.
+    var analysisPosition: VisualPosition {
+        VisualPosition(time: currentTime, cueStart: cueStart, cueEnd: cueEnd)
+    }
+
     private var cueStart: Double { Double(current?.cue?.start ?? 0) / 1000 }
     /// Where the track being played ends in its file, in seconds.
     private var cueEnd: Double? { current?.cue.map { Double($0.end) / 1000 } }
@@ -663,6 +669,7 @@ final class Player: NSObject, ObservableObject {
         // transport, the volume and the queue stay.
         let opens = model.isBusy && ["v", "f"].contains(typed.lowercased())
         if !flags.contains(.command), !opens, visual.key(typed, code: code) { return true }
+        if visual.picker, code == 49 { return false } // Space activates the focused choice.
         guard code == 123 || code == 124 || code == 49 else { return false }
         if code == 49 {
             guard !flags.contains(.command) else { return false }
@@ -1882,6 +1889,7 @@ final class Player: NSObject, ObservableObject {
         if clearsLoop, let start = loop.start, let end = loop.end, target < start || target > end {
             clearLoop()
         }
+        visual.external.discontinuity()
         audio?.currentTime = cueStart + target
         position = audio.map { max(0, $0.currentTime - cueStart) } ?? 0
     }
@@ -2346,8 +2354,9 @@ struct SceneButton: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isBusy)
-        .help(L("Visualization"))
+        .help(L("Visualization") + " · " + visual.currentTitle)
         .accessibilityLabel(L("Visualization"))
+        .accessibilityValue(visual.currentTitle)
         .popover(isPresented: $shown, arrowEdge: .bottom) { Group {
             SceneMenu(model: model, visual: visual, player: player, booth: booth, shown: $shown)
         }.focusEffectDisabled() }

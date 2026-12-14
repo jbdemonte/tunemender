@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "TuneMender kan deze bestanden niet openen.",
   "TuneMender cannot open “%@”.": "TuneMender kan ‘%@’ niet openen.",
   "Your previous skin is kept here: %@": "Je vorige skin is hier bewaard: %@",
-  "Could not remove the rejected skin: %@": "De geweigerde skin kon niet worden verwijderd: %@"
+  "Could not remove the rejected skin: %@": "De geweigerde skin kon niet worden verwijderd: %@",
+  "Metal scenes in .tmviz files": "Metal-scènes uit .tmviz-bestanden",
+  "Flowing patterns from .milk files": "Vloeiende patronen uit .milk-bestanden",
+  "Automatic sequence with eight effects to trigger": "Automatische reeks met acht te activeren effecten",
+  "Classic Winamp presets in .avs files": "Klassieke Winamp-voorinstellingen uit .avs-bestanden",
+  "Automatic": "Automatisch",
+  "Normal": "Normaal",
+  "Wave": "Golf",
+  "Crystal Ball": "Kristallen bol",
+  "Scrunch": "Samendrukken",
+  "Amulette": "Amulet",
+  "Water": "Water",
+  "Trigger": "Activeren",
+  "Visualization helper unavailable": "Hulpprogramma voor visualisaties niet beschikbaar",
+  "OpenGL unavailable": "OpenGL niet beschikbaar",
+  "Visualization stopped": "Visualisatie gestopt",
+  "Preset rejected": "Voorinstelling geweigerd",
+  "Preset unavailable": "Voorinstelling niet beschikbaar"
  }
 }

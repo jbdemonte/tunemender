@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "TuneMender kan ikke åbne disse filer.",
   "TuneMender cannot open “%@”.": "TuneMender kan ikke åbne »%@«.",
   "Your previous skin is kept here: %@": "Dit tidligere tema er gemt her: %@",
-  "Could not remove the rejected skin: %@": "Det afviste tema kunne ikke fjernes: %@"
+  "Could not remove the rejected skin: %@": "Det afviste tema kunne ikke fjernes: %@",
+  "Metal scenes in .tmviz files": "Metal-scener i .tmviz-filer",
+  "Flowing patterns from .milk files": "Flydende mønstre fra .milk-filer",
+  "Automatic sequence with eight effects to trigger": "Automatisk sekvens med otte effekter, du kan udløse",
+  "Classic Winamp presets in .avs files": "Klassiske Winamp-forudindstillinger i .avs-filer",
+  "Automatic": "Automatisk",
+  "Normal": "Normal",
+  "Wave": "Bølge",
+  "Crystal Ball": "Krystalkugle",
+  "Scrunch": "Sammentrykning",
+  "Amulette": "Amulet",
+  "Water": "Vand",
+  "Trigger": "Udløs",
+  "Visualization helper unavailable": "Hjælpeprogrammet til visualiseringer er ikke tilgængeligt",
+  "OpenGL unavailable": "OpenGL er ikke tilgængelig",
+  "Visualization stopped": "Visualiseringen er stoppet",
+  "Preset rejected": "Forudindstillingen blev afvist",
+  "Preset unavailable": "Forudindstillingen er ikke tilgængeligt"
  }
 }

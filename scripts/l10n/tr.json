@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "TuneMender bu dosyaları açamıyor.",
   "TuneMender cannot open “%@”.": "TuneMender “%@” dosyasını açamıyor.",
   "Your previous skin is kept here: %@": "Önceki temanız burada saklanıyor: %@",
-  "Could not remove the rejected skin: %@": "Reddedilen tema kaldırılamadı: %@"
+  "Could not remove the rejected skin: %@": "Reddedilen tema kaldırılamadı: %@",
+  "Metal scenes in .tmviz files": ".tmviz dosyalarındaki Metal sahneleri",
+  "Flowing patterns from .milk files": ".milk dosyalarından akıcı desenler",
+  "Automatic sequence with eight effects to trigger": "Tetiklenebilen sekiz efektli otomatik dizi",
+  "Classic Winamp presets in .avs files": ".avs dosyalarındaki klasik Winamp ön ayarları",
+  "Automatic": "Otomatik",
+  "Normal": "Normal",
+  "Wave": "Dalga",
+  "Crystal Ball": "Kristal küre",
+  "Scrunch": "Sıkıştırma",
+  "Amulette": "Muska",
+  "Water": "Su",
+  "Trigger": "Tetikle",
+  "Visualization helper unavailable": "Görselleştirme yardımcısı kullanılamıyor",
+  "OpenGL unavailable": "OpenGL kullanılamıyor",
+  "Visualization stopped": "Görselleştirme durdu",
+  "Preset rejected": "Ön ayar reddedildi",
+  "Preset unavailable": "Ön ayar kullanılamıyor"
  }
 }

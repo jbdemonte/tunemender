@@ -29,7 +29,7 @@ struct SceneThumb: View {
 
     /// Off, without a scene or without Metal, the picture is five bars and no surface is made.
     private var draws: Bool {
-        animates && scene != nil && visual.graphics.device != nil
+        visual.external.engine == .native && animates && scene != nil && visual.graphics.device != nil
     }
 
     /// Nothing moves unless it is heard and seen, and unless the scene is not already shown large.
@@ -43,7 +43,9 @@ struct SceneThumb: View {
     var body: some View {
         Group {
             // A scene held before it ever drew would be a black square: the bars stand in until it has run once.
-            if draws, ran || !paused {
+            if visual.external.engine != .native {
+                EngineThumbnail()
+            } else if draws, ran || !paused {
                 // The bars stay over the surface until its first picture is there.
                 ZStack {
                     SceneView(scene: nil, framesPerSecond: 15, small: true, paused: paused, firstFrame: { ran = true })

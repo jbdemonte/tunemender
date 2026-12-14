@@ -9,6 +9,17 @@ gets a copy from you also gets the terms of the license (or their URL) and the
 Required Notice line above. Commercial use is not allowed without a written
 agreement from the author.
 
-scripts/build-ffmpeg.sh and scripts/build-taglib.sh, which build the free software
-shipped inside TuneMender, are under the MIT License instead
-(third-party/build-scripts-LICENSE.txt), so that they can go with its source.
+The following files are under the MIT License (third-party/build-scripts-LICENSE.txt)
+so that they can accompany the source of the free software shipped with TuneMender.
+
+    scripts/build-ffmpeg.sh
+    scripts/build-taglib.sh
+    scripts/build-visual-engines.sh
+    scripts/check-visual-engines.sh
+    scripts/test-visual-engines.py
+    scripts/third-party-sources.sh
+    scripts/visual-engines/ (TuneMenderVisual, its build files and TuneMender's
+                             contributions to the patches)
+
+The original third-party code and notices retain their respective licences.
+See Contents/Resources/licenses/Visual-engines.txt in the application.

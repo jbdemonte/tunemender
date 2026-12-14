@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "Το TuneMender δεν μπορεί να ανοίξει αυτά τα αρχεία.",
   "TuneMender cannot open “%@”.": "Το TuneMender δεν μπορεί να ανοίξει το «%@».",
   "Your previous skin is kept here: %@": "Το προηγούμενο θέμα φυλάσσεται εδώ: %@",
-  "Could not remove the rejected skin: %@": "Δεν ήταν δυνατή η αφαίρεση του θέματος που απορρίφθηκε: %@"
+  "Could not remove the rejected skin: %@": "Δεν ήταν δυνατή η αφαίρεση του θέματος που απορρίφθηκε: %@",
+  "Metal scenes in .tmviz files": "Σκηνές Metal σε αρχεία .tmviz",
+  "Flowing patterns from .milk files": "Ρευστά μοτίβα από αρχεία .milk",
+  "Automatic sequence with eight effects to trigger": "Αυτόματη σειρά με οκτώ εφέ που ενεργοποιείτε",
+  "Classic Winamp presets in .avs files": "Κλασικές προεπιλογές Winamp σε αρχεία .avs",
+  "Automatic": "Αυτόματα",
+  "Normal": "Κανονικό",
+  "Wave": "Κύμα",
+  "Crystal Ball": "Κρυστάλλινη σφαίρα",
+  "Scrunch": "Συμπίεση",
+  "Amulette": "Φυλαχτό",
+  "Water": "Νερό",
+  "Trigger": "Ενεργοποίηση",
+  "Visualization helper unavailable": "Το βοηθητικό πρόγραμμα οπτικοποίησης δεν είναι διαθέσιμο",
+  "OpenGL unavailable": "Το OpenGL δεν είναι διαθέσιμο",
+  "Visualization stopped": "Η οπτικοποίηση σταμάτησε",
+  "Preset rejected": "Η προεπιλογή απορρίφθηκε",
+  "Preset unavailable": "Η προεπιλογή δεν είναι διαθέσιμη"
  }
 }

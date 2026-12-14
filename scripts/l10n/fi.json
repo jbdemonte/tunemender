@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "TuneMender ei voi avata näitä tiedostoja.",
   "TuneMender cannot open “%@”.": "TuneMender ei voi avata tiedostoa ”%@”.",
   "Your previous skin is kept here: %@": "Edellinen ulkoasu on tallessa täällä: %@",
-  "Could not remove the rejected skin: %@": "Hylättyä ulkoasua ei voitu poistaa: %@"
+  "Could not remove the rejected skin: %@": "Hylättyä ulkoasua ei voitu poistaa: %@",
+  "Metal scenes in .tmviz files": "Metal-näkymät .tmviz-tiedostoista",
+  "Flowing patterns from .milk files": "Virtaavat kuviot .milk-tiedostoista",
+  "Automatic sequence with eight effects to trigger": "Automaattinen sarja ja kahdeksan käynnistettävää tehostetta",
+  "Classic Winamp presets in .avs files": "Perinteiset Winamp-esiasetukset .avs-tiedostoista",
+  "Automatic": "Automaattinen",
+  "Normal": "Normaali",
+  "Wave": "Aalto",
+  "Crystal Ball": "Kristallipallo",
+  "Scrunch": "Puristus",
+  "Amulette": "Amuletti",
+  "Water": "Vesi",
+  "Trigger": "Käynnistä",
+  "Visualization helper unavailable": "Visualisoinnin apuohjelma ei ole käytettävissä",
+  "OpenGL unavailable": "OpenGL ei ole käytettävissä",
+  "Visualization stopped": "Visualisointi pysähtyi",
+  "Preset rejected": "Esiasetus hylättiin",
+  "Preset unavailable": "Esiasetus ei ole käytettävissä"
  }
 }

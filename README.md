@@ -35,7 +35,8 @@ It works on the files you already have: playing them and sending them leave them
 ### Watch
 
 - **Visualizations that move with the sound**, in the player, in full screen, or in their own windows on other screens. About a hundred and forty come with the app, and they can be led from the mixing booth while you mix.
-- **Write your own.** A visualization is one small text file: a few lines of header and one function. The guide takes you from nothing to a moving picture in ten minutes.
+- **MilkDrop (projectM), GOOM and AVS.** Press **S** in the large player or in full screen. Try three original MilkDrop presets, eight GOOM effects and 35 classic AVS presets, or [add your own files](docs/player.md#milkdrop-goom-and-avs). The music keeps playing if an engine stops.
+- **Write your own.** A native Metal visualization is one small text file with a few lines of header and one function. The guide takes you from nothing to a moving picture in ten minutes.
 
 <p align="center"><img src="assets/screenshots/visualization.png" alt="A visualization moving with the sound" width="820"></p>
 
@@ -61,7 +62,7 @@ It works on the files you already have: playing them and sending them leave them
 - **Playing and sending leave your files untouched.** What a player needs is done on the copy sent to its drive. Files change only when you ask for it: the repairs of a drive you check change the files on that drive (a converted file replaces its original there), after you confirm them; albums are deleted only on explicit request, after confirmation.
 - **Nothing is removed without asking.**
 - **Online lookups send an album's title and artist**, to musicbrainz.org, then the identifier of the album found, to musicbrainz.org and coverartarchive.org, with the application's name and the contact you may give in Settings. No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once, and can be turned off.
-- **Skins and visualizations cannot reach your files or the network.** A Classic skin is read as pictures; a visualization only draws.
+- **Use presets from trusted sources.** A Classic skin is read as pictures. Native scenes draw in Metal. MilkDrop, GOOM and AVS run in a separate process to contain crashes. It does not provide a security sandbox.
 
 ## Guides
 
@@ -81,13 +82,15 @@ English and French are written by the author. The other translations were machin
 
 ## Requirements
 
-To use a release: macOS 14 or later on an Apple Silicon Mac. Nothing else to install: TagLib and ffmpeg are inside the application.
+To use a release: macOS 14 or later on an Apple Silicon Mac. Nothing else to install: TagLib, ffmpeg and the three visualization engines are inside the application. MilkDrop requires accelerated OpenGL 4.1.
 
 To build it:
 
 - Xcode command line tools (Swift 6)
-- [Homebrew](https://brew.sh) packages: `brew install taglib`, and `brew install ffmpeg` for a development build
-- for a release, also `brew install cmake pkgconf create-dmg`, and a full Git clone (the build number is the commit count)
+- [Homebrew](https://brew.sh) packages: `brew install taglib cmake` (CMake 3.21 or later), and `brew install ffmpeg` for a development build
+- for a release, also `brew install pkgconf create-dmg`, and a full Git clone (the build number is the commit count)
+
+The first `make build` downloads verified inputs for the three engines and caches them under `vendor/`. A plain `swift build` or `swift test` needs no visualization downloads and runs with native scenes alone. See [Contributing](CONTRIBUTING.md) for offline builds.
 
 A development build (`make build`) uses the ffmpeg of the Mac, with `libmp3lame`. It is only needed for conversions and for the formats macOS does not read: without it, those files are refused and listed.
 
@@ -142,7 +145,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the nex
 
 Tags are read and written with [TagLib](https://taglib.org); conversions and many formats use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org). The coordinates TuneMender uses to read Classic skins come from [webamp](https://github.com/captbaritone/webamp) (MIT license).
 
-TuneMender reads the Classic skins (`.wsz`) originally made for Winamp 2 and for the Classic mode of Winamp 5. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed or sponsored by the owner of Winamp. No original Winamp skin, logo or other asset is bundled with TuneMender.
+TuneMender reads the Classic skins (`.wsz`) originally made for Winamp 2 and for the Classic mode of Winamp 5. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed or sponsored by the owner of Winamp. No original Winamp skin or logo is bundled. The classic AVS presets come from Nullsoft’s published AVS sources.
 
 ## License
 
@@ -150,13 +153,14 @@ TuneMender itself is free for any noncommercial use, under the [PolyForm Noncomm
 
 Required Notice: Copyright (c) 2026 Jean-Baptiste DEMONTE (https://github.com/jbdemonte/tunemender)
 
-A release also ships free software, unmodified, each under its own license; their texts, versions and source addresses are in the application (`Contents/Resources/licenses`, or Settings › General › Licenses):
+A release also ships the following free software under its own licenses. The application includes the texts, versions, modifications and source addresses in `Contents/Resources/licenses` (Settings › General › Licenses).
 
 - [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
 - inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause);
-- [TagLib](https://taglib.org): LGPL 2.1 or MPL 1.1.
+- [TagLib](https://taglib.org) under LGPL 2.1 or MPL 1.1.
+- [projectM 4.1.8](https://github.com/projectM-visualizer/projectm/releases/tag/v4.1.8) and GOOM 1.99.4 under LGPL 2.1, [libavs](https://github.com/grandchild/vis_avs) and its classic presets under BSD 3-Clause. The macOS ports and integration draw on [MacAmp 0.17](https://github.com/alexrel/macamp/tree/76a54046e90d14cee8db4651c9ac1cfa42317928) (MIT).
 
-Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`). Those two scripts, [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh) and [`scripts/build-taglib.sh`](scripts/build-taglib.sh), are under the [MIT License](third-party/build-scripts-LICENSE.txt), unlike the rest of TuneMender.
+Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`). The build scripts and the TuneMenderVisual helper listed in [NOTICE](NOTICE) are under the [MIT License](third-party/build-scripts-LICENSE.txt). The archive includes patches and instructions for rebuilding offline, replacing libraries and signing your copy.
 
 The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too, with TuneMender's own license and notice.
 

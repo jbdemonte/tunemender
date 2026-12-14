@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMender 無法打開這些檔案。",
   "TuneMender cannot open “%@”.": "TuneMender 無法打開「%@」。",
   "Your previous skin is kept here: %@": "先前的外觀保存在這裡：%@",
-  "Could not remove the rejected skin: %@": "無法移除遭拒的外觀：%@"
+  "Could not remove the rejected skin: %@": "無法移除遭拒的外觀：%@",
+  "Metal scenes in .tmviz files": ".tmviz 檔案中的 Metal 場景",
+  "Flowing patterns from .milk files": ".milk 檔案中的流動圖案",
+  "Automatic sequence with eight effects to trigger": "自動播放序列，可手動觸發八種效果",
+  "Classic Winamp presets in .avs files": ".avs 檔案中的經典 Winamp 預設組",
+  "Automatic": "自動",
+  "Normal": "一般",
+  "Wave": "波浪",
+  "Crystal Ball": "水晶球",
+  "Scrunch": "擠壓",
+  "Amulette": "護身符",
+  "Water": "水",
+  "Trigger": "觸發",
+  "Visualization helper unavailable": "視覺化輔助程式無法使用",
+  "OpenGL unavailable": "OpenGL 無法使用",
+  "Visualization stopped": "視覺化已停止",
+  "Preset rejected": "預設組遭拒",
+  "Preset unavailable": "預設組無法使用"
  }
 }

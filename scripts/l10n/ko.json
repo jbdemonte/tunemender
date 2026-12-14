@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMender에서 이 파일들을 열 수 없습니다.",
   "TuneMender cannot open “%@”.": "TuneMender에서 ‘%@’을(를) 열 수 없습니다.",
   "Your previous skin is kept here: %@": "이전 스킨이 여기에 저장되어 있습니다: %@",
-  "Could not remove the rejected skin: %@": "거부된 스킨을 삭제할 수 없습니다: %@"
+  "Could not remove the rejected skin: %@": "거부된 스킨을 삭제할 수 없습니다: %@",
+  "Metal scenes in .tmviz files": ".tmviz 파일의 Metal 장면",
+  "Flowing patterns from .milk files": ".milk 파일의 흐르는 무늬",
+  "Automatic sequence with eight effects to trigger": "자동 시퀀스와 직접 실행할 수 있는 효과 8개",
+  "Classic Winamp presets in .avs files": ".avs 파일의 클래식 Winamp 프리셋",
+  "Automatic": "자동",
+  "Normal": "일반",
+  "Wave": "파도",
+  "Crystal Ball": "수정 구슬",
+  "Scrunch": "압축",
+  "Amulette": "부적",
+  "Water": "물",
+  "Trigger": "실행",
+  "Visualization helper unavailable": "시각화 도우미를 사용할 수 없습니다",
+  "OpenGL unavailable": "OpenGL을 사용할 수 없습니다",
+  "Visualization stopped": "시각화가 중지되었습니다",
+  "Preset rejected": "프리셋이 거부되었습니다",
+  "Preset unavailable": "프리셋을 사용할 수 없습니다"
  }
 }

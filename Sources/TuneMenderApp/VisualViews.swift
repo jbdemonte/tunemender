@@ -112,7 +112,7 @@ struct NowPlayingView: View {
                     // as in full screen.
                     Color.black
                     // The choice of scenes covers it: nothing of the scene behind needs to be drawn.
-                    SceneView(paused: visual.picker)
+                    PlayingScene(covered: visual.picker || visual.stage)
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { visual.setStage(true) }
                     // Darker at the top and at the bottom, where the words are.
@@ -332,7 +332,7 @@ struct SceneControls: View {
             CoverButton(symbol: "chevron.right", side: 30) { visual.step(1) }
                 .help(L("Next visualization") + (fullScreen ? " (↓)" : " (⌘→)"))
             Button { visual.picker = true } label: {
-                Label(visual.scene(nil)?.name ?? "", systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1)
+                Label(visual.currentTitle, systemImage: "square.grid.2x2.fill").font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
                     // One width for every name: the buttons beside it stay where they are from scene to scene.
                     .frame(width: 130, alignment: .leading)
@@ -342,7 +342,7 @@ struct SceneControls: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(L("Choose the visualization (S)"))
+            .help(visual.currentTitle + " · " + L("Choose the visualization (S)"))
             CoverButton(symbol: "rectangle.on.rectangle", side: 30) { visual.newPanel() }.help(L("New panel (⇧P)"))
             if fullScreen {
                 CoverButton(symbol: "arrow.down.right.and.arrow.up.left", side: 34) { visual.setStage(false) }.help(L("Leave full screen (Esc)"))
@@ -366,14 +366,14 @@ struct VisualStage: View {
         ZStack {
             Color.black
             // Open over it, the choice of scenes holds the scene still: the grid takes the frame time.
-            SceneView(guarded: true, paused: visual.picker)
+            PlayingScene(guarded: true, covered: visual.picker)
                 .contentShape(Rectangle())
                 // Two clicks leave the full screen, as two clicks on the scene of the large player enter it.
                 .onTapGesture(count: 2) { visual.setStage(false) }
                 .onTapGesture { if visual.picker { visual.picker = false } else { visual.step(1) } }
             if visual.picker { ScenePicker() }
             overlay.opacity(shown && !visual.picker ? 1 : 0)
-            if let notice = visual.notice, !visual.picker {
+            if let notice = visual.notice, !visual.picker, visual.external.flash == nil {
                 Text(notice).font(.title3.weight(.semibold)).foregroundStyle(.white)
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .background(.black.opacity(0.55), in: Capsule())
@@ -428,10 +428,12 @@ struct VisualStage: View {
     }
 }
 
-/// Every scene offered, each one moving: a click chooses.
+/// Browsing the tabs never changes the player. A panel sees only the native scenes.
 struct ScenePicker: View {
     @EnvironmentObject var visual: Visual
     @State private var search = ""
+    @State private var browsing: VisualEngine?
+    @State private var submitted: String?
     /// In a panel: the scene it shows, what to do with the one picked, and how to close the choice.
     /// Left out, the choice is that of the player.
     var current: String? = nil
@@ -440,7 +442,15 @@ struct ScenePicker: View {
     /// In a panel in a window of its own: its header moves that window, as the panel's bar does.
     var movesWindow = false
 
-    private var found: [SceneFile] { SceneFile.matching(search, in: visual.offered) }
+    private var engine: VisualEngine {
+        let wanted = browsing ?? visual.external.engine
+        return pick == nil && visual.external.offers(wanted) ? wanted : .native
+    }
+
+    private var nativeSelection: String? {
+        if pick != nil { return current }
+        return visual.external.engine == .native ? visual.scene(nil)?.id : nil
+    }
 
     var body: some View {
         // A small panel (down to 240 × 135): narrower margins, the title above the search, smaller tiles,
@@ -453,7 +463,9 @@ struct ScenePicker: View {
     private func content(narrow: Bool, tiny: Bool) -> some View {
         let margin: CGFloat = narrow ? 14 : 40
         let closeButton = CoverButton(symbol: "xmark", side: 30) { if let close { close() } else { visual.picker = false } }.help(L("Close"))
-        let searchField = SearchField(text: $search, prompt: L("Search"), focusOnAppear: true)
+        let searchField = SearchField(text: $search, prompt: L("Search"), focusOnAppear: true) { query in
+            if engine != .native, !query.isEmpty { submitted = query }
+        }
         return VStack(spacing: 0) {
             // How scenes follow one another, decided where they are chosen.
             VStack(alignment: .leading, spacing: narrow ? 8 : 14) {
@@ -479,12 +491,35 @@ struct ScenePicker: View {
                         VStack(alignment: .leading, spacing: 8) { cycles; order }
                     }
                 }
+                if pick == nil, visual.external.available {
+                    EngineTabs(external: visual.external, browsing: engine) { browsing = $0 }
+                }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, margin).padding(.top, narrow ? 10 : 28).padding(.bottom, 6)
             .environment(\.colorScheme, .dark)
             .background { if movesWindow { WindowMover() } }
-        ScrollView {
+            ScrollView {
+                if engine == .native {
+                    nativeTiles(narrow: narrow)
+                        .padding(.horizontal, margin).padding(.vertical, narrow ? 10 : 20)
+                } else {
+                    PresetList(engine: engine, search: $search, submitted: $submitted)
+                        .padding(.horizontal, margin).padding(.vertical, narrow ? 10 : 20)
+                }
+            }
+            .id(engine)
+            .onChange(of: engine) { _, _ in submitted = nil }
+            .onChange(of: search) { _, query in if query != submitted { submitted = nil } }
+        }
+        // Nearly solid: the buttons of the page under it must not read through the search field.
+        .background(.black.opacity(0.96))
+    }
+
+    private func nativeTiles(narrow: Bool) -> some View {
+        let found = SceneFile.matching(search, in: visual.offered)
+        let selected = nativeSelection
+        return Group {
             if found.isEmpty {
                 EmptyState(symbol: "magnifyingglass", title: L("Nothing matches “%@”.", search), actionTitle: L("Clear the search")) { search = "" }
                     .padding(.top, 60)
@@ -492,7 +527,7 @@ struct ScenePicker: View {
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: narrow ? 150 : 200, maximum: 300), spacing: narrow ? 10 : 18)], spacing: narrow ? 10 : 18) {
                 ForEach(found) { item in
-                    SceneTile(scene: item, chosen: item.id == (current ?? visual.scene(nil)?.id)) {
+                    SceneTile(scene: item, chosen: item.id == selected) {
                         if let pick { pick(item.id) } else {
                             visual.show(item.id)
                             visual.picker = false
@@ -500,11 +535,7 @@ struct ScenePicker: View {
                     }
                 }
             }
-            .padding(.horizontal, margin).padding(.vertical, narrow ? 10 : 20)
         }
-        }
-        // Nearly solid: the buttons of the page under it must not read through the search field.
-        .background(.black.opacity(0.96))
     }
 
     private var cycles: some View {
@@ -553,6 +584,7 @@ struct VisualSettings: View {
     private func settings(viewport: CGSize) -> some View {
         ScrollViewReader { proxy in
         Form {
+            EngineSettings()
             Section {
                 Picker(L("Change of visualization"), selection: $visual.cycle) {
                     ForEach(SceneCycle.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -797,6 +829,15 @@ private struct SceneRow: View {
                     SceneCredit(scene: scene)
                 }
                 Spacer()
+                if refusal == nil, !visual.hidden.contains(scene.id) {
+                    if visual.external.engine == .native, visual.scene(nil)?.id == scene.id {
+                        Image(systemName: "checkmark").foregroundStyle(Color.brand)
+                            .accessibilityLabel(L("In use now"))
+                    } else {
+                        EngineButton { visual.show(scene.id) } label: { Text(L("Use")) }
+                            .help(L("Choose the visualization") + " · " + scene.name)
+                    }
+                }
                 Menu {
                     Button(L("Show the file")) { NSWorkspace.shared.activateFileViewerSelecting([scene.url]) }
                     Button(L("Duplicate to modify")) { visual.duplicate(scene) }
@@ -862,7 +903,7 @@ private struct SceneTile: View {
     }
 
     var body: some View {
-        Button(action: choose) {
+        EngineButton(action: choose) {
             VStack(alignment: .leading, spacing: 6) {
                 // Thumbnails are drawn on few points: a grid of them stays fluid beside panels on other screens.
                 SceneView(scene: scene.id, framesPerSecond: 20, small: true)

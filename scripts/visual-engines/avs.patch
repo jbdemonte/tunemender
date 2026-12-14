@@ -1,0 +1,198 @@
+--- a/platform_linux.c
++++ b/platform_linux.c
+@@ -274,43 +274,9 @@
+ /* dynamic library loading */
+
+-dlib_t* library_load(const char* path) {
+-    return (dlib_t*)dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
+-}
+-func_t library_get(dlib_t* library, const char* func_name) {
+-    dlerror();
+-    if (library == NULL) {
+-        return NULL;
+-    }
+-    void* function = dlsym(library, func_name);
+-    if (dlerror() != NULL) {
+-        return NULL;
+-    }
+-    return function;
+-}
+-void library_unload(dlib_t* library) {
+-    if (library != NULL) {
+-        dlclose(library);
+-    }
+-}
+-const char* library_error() { return dlerror(); }
+-
+-/* mkdir */
+-
+-int create_directory(const char* path) { return mkdir(path, 0777) != 0; }
+-
+-/* memory read-write-exec */
+-
+-void mem_mark_rwx(void* block, size_t length) {
+-    static int pagesize = 0;
+-    if (!pagesize) {
+-        pagesize = sysconf(_SC_PAGESIZE);
+-        if (!pagesize) {
+-            pagesize = 4096;
+-        }
+-    }
+-    void* block_aligned = (void*)(((unsigned int)block) & ~(pagesize - 1));
+-    size_t length_aligned =
+-        (((unsigned int)block + length + pagesize - 1) & ~(pagesize - 1))
+-        - (unsigned int)block_aligned;
+-    mprotect((void*)block_aligned, length_aligned, PROT_WRITE | PROT_READ | PROT_EXEC);
+-}
++// TuneMender, 2026-12-14: no plug-ins, filesystem changes or executable EEL code.
++dlib_t* library_load(const char* path) { return NULL; }
++func_t library_get(dlib_t* library, const char* func_name) { return NULL; }
++void library_unload(dlib_t* library) {}
++const char* library_error() { return "Dynamic libraries disabled"; }
++int create_directory(const char* path) { return -1; }
++void mem_mark_rwx(void* block, size_t length) {}
+--- a/vis_avs/effect_library.cpp
++++ b/vis_avs/effect_library.cpp
+@@ -68,5 +68,5 @@
+     MAKE_EFFECT_LIB_ENTRY(MovingParticle);
+     MAKE_EFFECT_LIB_ENTRY(RotoBlitter);
+-    MAKE_EFFECT_LIB_ENTRY(SVP);
++    // TuneMender, 2026-12-14: omit SVP and its native plug-in loader.
+     MAKE_EFFECT_LIB_ENTRY(Colorfade);
+     MAKE_EFFECT_LIB_ENTRY(ColorClip);
+--- a/vis_avs/e_globalvariables.cpp
++++ b/vis_avs/e_globalvariables.cpp
+@@ -119,4 +119,5 @@
+
+ void E_GlobalVariables::exec_code_from_file(char visdata[2][2][576]) {
++    return;  // TuneMender, 2026-12-14: no file access.
+     FILE* file;
+     size_t file_size;
+@@ -155,4 +156,5 @@
+
+ void E_GlobalVariables::save_ranges_to_file() {
++    return;  // TuneMender, 2026-12-14: no file access.
+     int i;
+     FILE* file = fopen(this->config.file.c_str(), "w");
+--- a/vis_avs/e_colormap.cpp
++++ b/vis_avs/e_colormap.cpp
+@@ -634,4 +634,5 @@
+
+ void E_ColorMap::save_map(size_t map_index) {
++    return;  // TuneMender, 2026-12-14: no file access.
+     FILE* file = fopen(this->config.maps[map_index].filepath.c_str(), "wb");
+     if (file == NULL) {
+@@ -651,4 +652,5 @@
+ }
+ void E_ColorMap::load_map(size_t map_index) {
++    return;  // TuneMender, 2026-12-14: no file access.
+     unsigned char* contents;
+     size_t filesize;
+--- a/vis_avs/instance.cpp
++++ b/vis_avs/instance.cpp
+@@ -150,4 +150,5 @@
+
+ bool AVS_Instance::preset_load_file(const char* file_path, bool with_transition) {
++    return false;  // TuneMender, 2026-12-14: no file access.
+     bool success = false;
+     FILE* fp = fopen(file_path, "rb");
+@@ -226,4 +227,5 @@
+
+ bool AVS_Instance::preset_save_file(const char* file_path, bool as_remix, bool indent) {
++    return false;  // TuneMender, 2026-12-14: no file access.
+     auto preset_str = this->preset_save(as_remix, indent);
+     FILE* fp = fopen(file_path, "wb");
+@@ -240,4 +242,5 @@
+
+ int AVS_Instance::preset_save_file_legacy(const char* file_path) {
++    return -1;  // TuneMender, 2026-12-14: no file access.
+     int result = -1;
+     size_t size = 0;
+--- a/vis_avs/e_eeltrans.cpp
++++ b/vis_avs/e_eeltrans.cpp
+@@ -37,12 +37,5 @@
+         this->enabled = this->global->config.translate_enabled;
+
+-        std::string filename = this->avs->base_path + "\\eeltrans.ini";
+-        FILE* ini = fopen(filename.c_str(), "r");
+-        if (ini) {
+-            char* tmp = new char[2048];
+-            fscanf(ini, "%s", tmp);
+-            this->global->config.log_path = tmp;
+-            fclose(ini);
+-        }
++        // TuneMender, 2026-12-14: no eeltrans.ini.
+
+         this->avs->eel_state.pre_compile_hook = this->pre_compile_hook;
+@@ -56,10 +49,5 @@
+     if (this->is_first_instance) {
+         this->global->config.need_new_first_instance = true;
+-        std::string filename = this->avs->base_path + "\\eeltrans.ini";
+-        FILE* ini = fopen(filename.c_str(), "w");
+-        if (ini) {
+-            fprintf(ini, "%s", this->global->config.log_path.c_str());
+-            fclose(ini);
+-        }
++        // TuneMender, 2026-12-14: no eeltrans.ini.
+     }
+     if (this->global->instances.size() == 1) {
+@@ -96,5 +84,5 @@
+     EelTrans_Global_Config g_config = global_ptr->config;
+     auto g_instances = global_ptr->instances;
+-    if (g_config.log_enabled) {
++    if (false) {  // TuneMender, 2026-12-14: disable the file logger.
+         if (ctx == lastctx) {
+             num = (num % 4) + 1;
+--- a/vis_avs/files.cpp
++++ b/vis_avs/files.cpp
+@@ -235,4 +235,5 @@
+                               bool recursive,
+                               bool background) {
++    return;  // TuneMender, 2026-12-14: no filesystem enumeration.
+     if (!background) {
+         find_files_by_extensions_(
+--- a/vis_avs/image.cpp
++++ b/vis_avs/image.cpp
+@@ -5,4 +5,6 @@
+ #endif
+
++// TuneMender, 2026-12-14: never open external images.
++#define STBI_NO_STDIO
+ #define STB_IMAGE_IMPLEMENTATION
+ #define STBI_ASSERT(x)                 // don't include assert.h
+@@ -63,5 +65,6 @@
+
+     AVS_Image* image = (AVS_Image*)calloc(1, sizeof(AVS_Image));
+-    stb_image = stbi_load(filename, &image->w, &image->h, &channels, channels_wanted);
++    image->error = "External images disabled";
++    return image;
+
+     if (stb_image != NULL) {
+--- a/vis_avs/e_picture2.cpp
++++ b/vis_avs/e_picture2.cpp
+@@ -102,4 +102,5 @@
+         lock_unlock(this->image_lock);
+         log_warn("failed to load image '%s': %s", filename, tmp_image->error);
++        image_free(tmp_image);  // TuneMender, 2026-12-14: free disabled image.
+         return false;
+     }
+--- a/vis_avs/e_effectlist.h
++++ b/vis_avs/e_effectlist.h
+@@ -176,5 +176,6 @@
+    public:
+     E_EffectList(AVS_Instance* avs);
+-    virtual ~E_EffectList() = default;
++    // TuneMender, 2026-12-14: release the list's last frame on preset changes.
++    virtual ~E_EffectList() { free(this->list_framebuffer); }
+     virtual int render(char visdata[2][2][576],
+                        int is_beat,
+@@ -185,4 +186,8 @@
+     virtual void load_legacy(unsigned char* data, int len);
+     virtual int save_legacy(unsigned char* data);
+-    virtual E_EffectList* clone() { return new E_EffectList(*this); }
++    virtual E_EffectList* clone() {
++        auto copy = new E_EffectList(*this);
++        copy->list_framebuffer = nullptr;  // Allocate its own buffer on first render.
++        return copy;
++    }
+     int64_t get_num_renders() { return this->children.size(); }

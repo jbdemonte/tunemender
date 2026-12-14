@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import AVFoundation
 import MetalKit
 import TuneMenderCore
@@ -104,21 +105,29 @@ final class Analyser: @unchecked Sendable {
     }
 
     /// The `count` samples played at `seconds`, or nil while they are being read.
-    func window(at seconds: Double, count: Int) -> (left: [Float], right: [Float], rate: Double)? {
+    func window(at position: VisualPosition, count: Int, external: Bool = false) -> VisualPCM? {
         lock.lock()
         defer { lock.unlock() }
         guard file != nil || piped != nil else { return nil }
-        let frame = max(0, Int(seconds * rate))
-        let held = frame >= start && frame + count <= start + left.count
-        let nearEnd = frame + count + Int(rate) > start + left.count
+        let wanted = external ? max(count, VisualPCM.needed(rate: rate)) : count
+        guard let range = position.range(rate: rate, count: wanted) else { return nil }
+        let frame = range.lowerBound, end = start + left.count
+        let held = frame >= start && (range.upperBound <= end || reachesEnd)
+        let nearEnd = range.upperBound + Int(rate) > end
         if !filling, !held || (nearEnd && !reachesEnd) {
             filling = true
             let asked = ticket
             queue.async { [self] in fill(from: max(0, frame - Int(rate * 0.2)), ticket: asked) }
         }
         guard held else { return nil }
-        let offset = frame - start
-        return (Array(left[offset..<offset + count]), Array(right[offset..<offset + count]), rate)
+        let offset = min(frame - start, left.count)
+        let available = min(range.count, left.count - offset)
+        func channel(_ data: [Float]) -> [Float] {
+            var samples = Array(data[offset..<offset + available])
+            if available < wanted { samples += repeatElement(0, count: wanted - available) }
+            return samples
+        }
+        return VisualPCM(left: channel(left), right: channel(right), rate: rate)
     }
 
     private func fill(from frame: Int, ticket asked: Int) {
@@ -929,6 +938,14 @@ final class Visual: ObservableObject {
     /// The cover of the track being played, asked now and then.
     var coverSource: (() -> CGImage?)?
 
+    let external = ExternalVisual()
+    private var externalChanges: AnyCancellable?
+    var currentTitle: String {
+        if external.engine == .native { return scene(nil)?.name ?? "" }
+        if let item = external.shown { return item.name }
+        return external.engine.title
+    }
+
     let analyser = Analyser()
     let graphics = Graphics()
     private var enteredFullScreen = false
@@ -998,6 +1015,8 @@ final class Visual: ObservableObject {
         // An older version wrote this as an Int: that value reads back as the same Double.
         let storedScale = defaults.object(forKey: "playerClassicScale")
         classicScale = storedScale as? Double ?? (storedScale as? Int).map { Double($0) } ?? 1
+        external.owner = self
+        externalChanges = external.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         Analyser.sweep()
         // The copies ffmpeg made for an older version: that folder is not used any more.
         let oldDecoded = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -1089,8 +1108,11 @@ final class Visual: ObservableObject {
         }
     }
 
+    func restartNativeCycle() { cycled = Date() }
+
     func show(_ id: String) {
         guard scenes.contains(where: { $0.id == id }) else { return }
+        if external.engine != .native { external.choose(.native) }
         sceneID = id
         cycled = Date()
         if let scene = scene(id) { say(scene.name) }
@@ -1098,6 +1120,7 @@ final class Visual: ObservableObject {
 
     /// The next or the previous scene offered, or one at random.
     func step(_ direction: Int, random: Bool = false) {
+        if external.engine != .native { external.step(direction, random: random); return }
         let list = offered
         guard list.count > 1 else { return }
         if random, let other = list.filter({ $0.id != sceneID }).randomElement() { show(other.id); return }
@@ -1206,9 +1229,13 @@ final class Visual: ObservableObject {
     /// `reading` is the file the samples are read from when it is not the track's own; a piped
     /// track has none, and the analyser decodes it itself. `url` stays the identity of the track.
     func trackStarted(_ url: URL, data: Data?, reading: URL? = nil) {
+        external.discontinuity()
         outline = nil
         listen(to: reading ?? url, data: data, identity: player?.current?.id ?? url)
-        if stage || expanded || panelFollows, cycle == .track { step(1, random: shuffles) }
+        if stage || expanded || panelFollows, cycle == .track {
+            if external.engine == .native { step(1, random: shuffles) }
+            else { external.step(1, random: shuffles, automatic: true) }
+        }
         panelsTrackStarted()
     }
 
@@ -1222,6 +1249,7 @@ final class Visual: ObservableObject {
     }
 
     func trackEnded() {
+        external.discontinuity()
         analyser.close()
         outline = nil
         expanded = false
@@ -1260,9 +1288,15 @@ final class Visual: ObservableObject {
         var left = [Float](repeating: 0, count: Graphics.waveLength), right = left
         var loud: Float = 0
         var heard: (left: [Float], right: [Float]) = ([], [])
-        let window: (left: [Float], right: [Float], rate: Double)? = onAir ? live?.heard(spectrum.size)
-            : (playing ? player.flatMap { analyser.window(at: $0.currentTime, count: spectrum.size) } : nil)
-        if playing, let window {
+        let snapshot: VisualPCM?
+        if onAir, let live {
+            let sound = live.heard(external.wantsAudio ? VisualPCM.needed(rate: BoothAudio.rate) : spectrum.size)
+            snapshot = VisualPCM(left: sound.left, right: sound.right, rate: sound.rate, trailing: true)
+        } else if playing, let player {
+            snapshot = analyser.window(at: player.analysisPosition, count: spectrum.size, external: external.wantsAudio)
+        } else { snapshot = nil }
+        if external.wantsAudio { external.snapshot = snapshot ?? .silence }
+        if playing, let window = snapshot?.native {
             let mono = zip(window.left, window.right).map { ($0 + $1) * 0.5 }
             bands = spectrum.bands(mono, sampleRate: window.rate, count: Graphics.bands)
             left = Array(window.left.prefix(Graphics.waveLength))
@@ -1299,7 +1333,7 @@ final class Visual: ObservableObject {
         }
         // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
         if !panels.isEmpty, coverCheck % 30 == 2 { panelsTick(playing: playing) }
-        if stage || expanded || panelFollows, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
+        if external.engine == .native, stage || expanded || panelFollows, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
 
         let where_ = onAir ? live?.clock : nil
         graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(where_?.position ?? player?.currentTime ?? 0), duration: Float(where_?.duration ?? player?.playhead.duration ?? 0),

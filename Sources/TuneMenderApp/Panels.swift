@@ -63,7 +63,7 @@ extension Visual {
         let size = CGSize(width: 640, height: 360), shift = CGFloat(panels.count % 6) * 28
         let frame = CGRect(x: min(area.maxX - size.width - 24, (main?.frame.maxX ?? area.midX) - size.width - 24) - shift,
                            y: max(area.minY + 24, (main?.frame.minY ?? area.minY) + 96) + shift, width: size.width, height: size.height)
-        open(ScenePanel(frame: frame, screen: Visual.identifier(of: main?.screen ?? NSScreen.main)))
+        open(ScenePanel(frame: frame, screen: Visual.identifier(of: main?.screen ?? NSScreen.main), mode: .follow))
         savePanels()
     }
 
@@ -77,7 +77,9 @@ extension Visual {
     func newPanel(onScreen id: String, full: Bool) {
         guard sounding, let screen = Visual.screen(id) else { return }
         let area = screen.visibleFrame, size = CGSize(width: min(960, area.width * 0.6), height: min(540, area.height * 0.6))
-        open(ScenePanel(frame: CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height), screen: id, full: full, mode: .fixed, scene: scene(nil)?.id))
+        let frame = CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height)
+        let native = external.engine == .native
+        open(ScenePanel(frame: frame, screen: id, full: full, mode: native ? .fixed : .follow, scene: native ? scene(nil)?.id : nil))
         savePanels()
     }
 
@@ -195,10 +197,25 @@ extension Visual {
 
     // MARK: What a panel shows
 
+    func followsExternal(_ panel: ScenePanel) -> Bool {
+        panel.mode == .follow && external.engine != .native
+    }
+
+    /// An external follower has no selected tile in the native-only panel picker.
+    func nativeSceneID(for panel: ScenePanel) -> String? {
+        followsExternal(panel) ? nil : scene(panel.shownScene)?.id
+    }
+
+    func panelTitle(_ panel: ScenePanel) -> String {
+        panel.mode == .follow ? currentTitle : scene(panel.shownScene)?.name ?? ""
+    }
+
     func setMode(_ id: UUID, _ mode: ScenePanel.Mode) {
         change(id) { panel in
             panel.mode = mode
-            if mode != .follow, panel.scene == nil { panel.scene = scene(nil)?.id }
+            if mode != .follow, !scenes.contains(where: { $0.id == panel.scene && refused[$0.id] == nil }) {
+                panel.scene = scene(nil)?.id
+            }
         }
         panelCycled[id] = Date()
     }
@@ -226,7 +243,7 @@ extension Visual {
     /// Sends a panel that changes by itself to another scene, one that no other panel shows.
     private func cyclePanel(_ id: UUID) {
         guard let panel = panels.first(where: { $0.id == id }), panel.mode == .own else { return }
-        let elsewhere = Set(panels.filter { $0.id != id }.compactMap { $0.shownScene ?? scene(nil)?.id })
+        let elsewhere = Set(panels.filter { $0.id != id }.compactMap { nativeSceneID(for: $0) })
         var generator = SystemRandomNumberGenerator()
         if let next = ScenePanel.pick(among: offered.map(\.id), current: panel.scene, elsewhere: elsewhere, using: &generator) {
             change(id) { $0.scene = next }
@@ -275,6 +292,7 @@ extension Visual {
     /// Opens the choice of scenes in a panel, or closes it. While it is open the panel takes the
     /// keyboard, for the search; then the main window has it back.
     func showPanelPicker(_ id: UUID?) {
+        if let id, dark.contains(id) { return }
         if let old = panelPicker, let window = panelWindows[old] {
             window.wantsKey = false
             if window.isKeyWindow {
@@ -294,7 +312,7 @@ extension Visual {
     func panelMenu(_ id: UUID) -> NSMenu {
         let menu = NSMenu()
         guard let panel = panels.first(where: { $0.id == id }) else { return menu }
-        menu.addItem(ActionItem(L("Like the player"), on: panel.mode == .follow) { [weak self] in self?.setMode(id, .follow) })
+        menu.addItem(ActionItem(L("Like the player"), on: panel.mode == .follow) { [weak self] in self?.setMode(id, panel.mode == .follow ? .fixed : .follow) })
         menu.addItem(ActionItem(L("Change visualization by itself"), on: panel.mode == .own) { [weak self] in self?.setMode(id, panel.mode == .own ? .fixed : .own) })
         menu.addItem(ActionItem(L("Choose the visualization…")) { [weak self] in self?.showPanelPicker(id) })
         menu.addItem(.separator())
@@ -424,17 +442,19 @@ struct PanelContent: View {
 
     var body: some View {
         let picking = visual.panelPicker == id
+        let dark = visual.dark.contains(id)
+        let selected = panel.flatMap { visual.nativeSceneID(for: $0) }
         ZStack {
             Color.black
             // One scene gives way to the next through a fade when asked, at a cut otherwise.
-            SceneView(scene: panel?.shownScene, guarded: true, sharesClock: true, paused: picking)
-                .id(panel?.shownScene ?? visual.sceneID)
-                .transition(.opacity)
+            if let panel {
+                PlayingScene(panel: panel, covered: picking || dark)
+            }
             // Sent to black from the booth: the screen shows nothing until it is brought back.
-            Color.black.opacity(visual.dark.contains(id) ? 1 : 0).allowsHitTesting(false)
+            Color.black.opacity(dark ? 1 : 0).allowsHitTesting(false)
             PanelSurface(full: panel?.full == true, moved: { stirred += 1 },
                          twice: { visual.setFull(id, panel?.full != true) }, menu: { visual.panelMenu(id) })
-            if panel?.showsTrack == true, words, !picking, let track = player.current {
+            if panel?.showsTrack == true, words, !picking, !dark, let track = player.current {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(track.title.isEmpty ? track.url.deletingPathExtension().lastPathComponent : track.title).font(.title.weight(.bold))
                     if !track.artist.isEmpty { Text(track.artist).font(.title3).opacity(0.8) }
@@ -443,9 +463,9 @@ struct PanelContent: View {
                 .padding(28).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 .allowsHitTesting(false).transition(.opacity)
             }
-            if picking {
+            if picking && !dark {
                 // The window still moves by the header and grows by its corner: larger, it shows more of them.
-                ScenePicker(current: panel?.shownScene ?? visual.scene(nil)?.id,
+                ScenePicker(current: selected,
                             pick: { visual.choose($0, for: id); visual.showPanelPicker(nil) },
                             close: { visual.showPanelPicker(nil) },
                             movesWindow: panel?.full != true)
@@ -454,17 +474,20 @@ struct PanelContent: View {
                     WindowGrip { visual.panelMoved(id) }.padding(4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
-            } else {
+            } else if !dark {
                 bar.opacity(shown ? 1 : 0).allowsHitTesting(shown)
                     .frame(maxHeight: .infinity, alignment: .top).padding(.top, 14)
             }
         }
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: visual.fades ? 0.9 : 0), value: panel?.shownScene ?? visual.sceneID)
+        .animation(.easeInOut(duration: visual.fades ? 0.9 : 0), value: selected)
         .animation(.easeInOut(duration: 0.6), value: visual.dark)
         .animation(.easeInOut(duration: 0.3), value: shown)
         .animation(.easeInOut(duration: 0.4), value: words)
         .animation(.easeInOut(duration: 0.2), value: picking)
+        .onChange(of: dark) { _, black in
+            if black && picking { visual.showPanelPicker(nil) }
+        }
         .task(id: stirred) {
             // While the booth drives the screens, a pointer that crosses one shows nothing on it:
             // its menu (right click) and a double click still work.
@@ -486,22 +509,23 @@ struct PanelContent: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 8) {
+        let title = panel.map { visual.panelTitle($0) } ?? ""
+        return HStack(spacing: 8) {
             CoverButton(symbol: "chevron.left", side: 28) { visual.stepPanel(id, -1) }.help(L("Previous visualization"))
             CoverButton(symbol: "chevron.right", side: 28) { visual.stepPanel(id, 1) }.help(L("Next visualization"))
             Button { visual.showPanelPicker(id) } label: {
-                Label(visual.scene(panel?.shownScene)?.name ?? "", systemImage: panel?.mode == .follow ? "link" : (panel?.mode == .own ? "shuffle" : "square.grid.2x2.fill"))
+                Label(title, systemImage: panel?.mode == .follow ? "link" : (panel?.mode == .own ? "shuffle" : "square.grid.2x2.fill"))
                     .font(.callout.weight(.medium)).lineLimit(1)
                     .foregroundStyle(.white)
                     // One width for every name: the buttons beside it stay where they are from scene to scene.
-                    .frame(width: 130, alignment: .leading)
+                    .frame(maxWidth: 130, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(.black.opacity(0.5), in: Capsule())
                     .overlay { Capsule().strokeBorder(.white.opacity(0.15)) }
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(L("Choose the visualization"))
+            .help(title + " · " + L("Choose the visualization"))
             CoverButton(symbol: "ellipsis", side: 28) {
                 guard let window = visual.panelWindows[id], let view = window.contentView else { return }
                 visual.panelMenu(id).popUp(positioning: nil, at: view.convert(window.mouseLocationOutsideOfEventStream, from: nil), in: view)

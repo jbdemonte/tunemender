@@ -21,7 +21,9 @@ enum DebugScript {
     }
 
     static func run(_ script: String, model: AppModel) async {
-        for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
+        if !script.hasPrefix("vis.") {
+            for _ in 0..<60 where model.library.albums.count < 2 { try? await Task.sleep(nanoseconds: 250_000_000) }
+        }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         // A drive that would not open, or an album that was not found: no later step confirms anything.
         var driveFailed = false
@@ -291,6 +293,35 @@ enum DebugScript {
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
+            case "vis.print":
+                print("DO vis \(player.visual.external.metrics) time=\(CACurrentMediaTime())")
+                fflush(stdout)
+            case "vis.engine":
+                if let engine = VisualEngine.allCases.first(where: { String(describing: $0) == value }) {
+                    player.visual.external.choose(engine)
+                }
+            case "vis.preset":
+                let external = player.visual.external
+                if let item = external.catalogues[external.engine]?.first(where: { $0.id == value }) {
+                    external.choose(item.engine, preset: item)
+                }
+            case "vis.next": player.visual.step(1)
+            case "vis.large": player.visual.expanded = flag(value) ?? true
+            case "vis.stage": player.visual.setStage(flag(value) ?? true, windowed: true)
+            case "vis.picker": player.visual.picker = flag(value) ?? true
+            case "vis.panel":
+                let visual = player.visual
+                if value == "booth", let screen = visual.screenNames.first {
+                    visual.newPanel(onScreen: screen.id, full: false)
+                } else if value == "close" { visual.closePanels() }
+                else {
+                    visual.newPanel()
+                    if value == "fixed", let last = visual.panels.last { visual.setMode(last.id, .fixed) }
+                }
+            case "vis.mini":
+                if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) {
+                    if flag(value) == true { window.miniaturize(nil) } else { window.deminiaturize(nil) }
+                }
             case "panel.new": player.visual.newPanel(); print("DO panel.new \(player.visual.panels.count)")
             case "panel.pick": player.visual.showPanelPicker(value == "0" ? nil : player.visual.panels.first?.id); print("DO panel.pick")
             case "panel.size":
@@ -943,7 +974,7 @@ enum DebugScript {
                 print("DO fly solo \(visual.solo) soloByChoice \(visual.soloByChoice) flyingQueue \(visual.flyingQueue.rawValue) flyingEqualiser \(visual.flyingEqualiser.rawValue) queueDock \(visual.queueDock.text) equaliserDock \(visual.equaliserDock.text) effectiveQueue \(visual.effectiveDocks[.queue]?.text ?? "-") effectiveEqualiser \(visual.effectiveDocks[.equaliser]?.text ?? "-") \(frames) presets [" + player.equaliserPresets.all.map(\.name).joined(separator: ", ") + "]")
             case "window":
                 // What the scenes are given to draw at this instant: the peak of the samples around the playhead.
-                let found = player.visual.analyser.window(at: player.currentTime, count: 2048)
+                let found = player.visual.analyser.window(at: player.analysisPosition, count: 2048)
                 print("DO window at \(String(format: "%.2f", player.currentTime)): " + (found.map { "peak \(String(format: "%.4f", $0.left.map(abs).max() ?? 0)) rate \($0.rate)" } ?? "nothing yet"))
             case "engine": player.engineChanged()
             case "next": player.next()

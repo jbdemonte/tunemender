@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMender tidak dapat membuka file ini.",
   "TuneMender cannot open “%@”.": "TuneMender tidak dapat membuka “%@”.",
   "Your previous skin is kept here: %@": "Tema sebelumnya disimpan di sini: %@",
-  "Could not remove the rejected skin: %@": "Tema yang ditolak tidak dapat dihapus: %@"
+  "Could not remove the rejected skin: %@": "Tema yang ditolak tidak dapat dihapus: %@",
+  "Metal scenes in .tmviz files": "Adegan Metal dalam berkas .tmviz",
+  "Flowing patterns from .milk files": "Pola mengalir dari berkas .milk",
+  "Automatic sequence with eight effects to trigger": "Urutan otomatis dengan delapan efek yang bisa dipicu",
+  "Classic Winamp presets in .avs files": "Preset klasik Winamp dalam berkas .avs",
+  "Automatic": "Otomatis",
+  "Normal": "Normal",
+  "Wave": "Gelombang",
+  "Crystal Ball": "Bola kristal",
+  "Scrunch": "Remasan",
+  "Amulette": "Jimat",
+  "Water": "Air",
+  "Trigger": "Picu",
+  "Visualization helper unavailable": "Program pembantu visualisasi tidak tersedia",
+  "OpenGL unavailable": "OpenGL tidak tersedia",
+  "Visualization stopped": "Visualisasi berhenti",
+  "Preset rejected": "Preset ditolak",
+  "Preset unavailable": "Preset tidak tersedia"
  }
 }

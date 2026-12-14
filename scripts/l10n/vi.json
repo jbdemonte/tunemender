@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMender không thể mở các tệp này.",
   "TuneMender cannot open “%@”.": "TuneMender không thể mở “%@”.",
   "Your previous skin is kept here: %@": "Giao diện trước được lưu tại đây: %@",
-  "Could not remove the rejected skin: %@": "Không thể xóa giao diện bị từ chối: %@"
+  "Could not remove the rejected skin: %@": "Không thể xóa giao diện bị từ chối: %@",
+  "Metal scenes in .tmviz files": "Cảnh Metal trong tệp .tmviz",
+  "Flowing patterns from .milk files": "Họa tiết uyển chuyển từ tệp .milk",
+  "Automatic sequence with eight effects to trigger": "Chuỗi tự động với tám hiệu ứng có thể kích hoạt",
+  "Classic Winamp presets in .avs files": "Thiết lập sẵn cổ điển của Winamp trong tệp .avs",
+  "Automatic": "Tự động",
+  "Normal": "Bình thường",
+  "Wave": "Sóng",
+  "Crystal Ball": "Quả cầu pha lê",
+  "Scrunch": "Nén",
+  "Amulette": "Bùa hộ mệnh",
+  "Water": "Nước",
+  "Trigger": "Kích hoạt",
+  "Visualization helper unavailable": "Trình trợ giúp hiệu ứng hình ảnh không khả dụng",
+  "OpenGL unavailable": "OpenGL không khả dụng",
+  "Visualization stopped": "Đã dừng hiệu ứng hình ảnh",
+  "Preset rejected": "Đã từ chối thiết lập sẵn",
+  "Preset unavailable": "Thiết lập sẵn không khả dụng"
  }
 }

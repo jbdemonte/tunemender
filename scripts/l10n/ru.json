@@ -1994,6 +1994,23 @@
   "TuneMender cannot open these files.": "TuneMender не может открыть эти файлы.",
   "TuneMender cannot open “%@”.": "TuneMender не может открыть «%@».",
   "Your previous skin is kept here: %@": "Прежнее оформление сохранено здесь: %@",
-  "Could not remove the rejected skin: %@": "Не удалось удалить отклонённое оформление: %@"
+  "Could not remove the rejected skin: %@": "Не удалось удалить отклонённое оформление: %@",
+  "Metal scenes in .tmviz files": "Сцены Metal из файлов .tmviz",
+  "Flowing patterns from .milk files": "Плавные узоры из файлов .milk",
+  "Automatic sequence with eight effects to trigger": "Автоматическая смена и восемь эффектов для запуска",
+  "Classic Winamp presets in .avs files": "Классические пресеты Winamp из файлов .avs",
+  "Automatic": "Автоматически",
+  "Normal": "Обычный",
+  "Wave": "Волна",
+  "Crystal Ball": "Хрустальный шар",
+  "Scrunch": "Сжатие",
+  "Amulette": "Амулет",
+  "Water": "Вода",
+  "Trigger": "Запустить",
+  "Visualization helper unavailable": "Вспомогательная программа визуализации недоступна",
+  "OpenGL unavailable": "OpenGL недоступен",
+  "Visualization stopped": "Визуализация остановлена",
+  "Preset rejected": "Пресет отклонён",
+  "Preset unavailable": "Пресет недоступен"
  }
 }

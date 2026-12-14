@@ -92,6 +92,20 @@ The **Lyrics** button of the player shows the words of the track when its file c
 - Right-click the title bar or open the Classic options menu to toggle **Keep above other windows**, on by default.
 - The mini player can wear a Classic skin (`.wsz`): see [Classic skins](classic-skins.md).
 
+### MilkDrop, GOOM and AVS
+
+Press **S** in the large player or in full screen. Browse a tab, search by name or folder and choose a result. **Escape** leaves without switching. The arrows and automatic changes stay in that engine. Choose **TuneMender** for the original Metal scenes. **Settings › Visualizations** also switches engines and remembers the last working preset for each.
+
+- **MilkDrop (projectM)** starts with three original presets and requires accelerated OpenGL 4.1.
+- **GOOM** runs automatically. Each of the eight commands triggers an effect once, then the sequence continues.
+- **AVS** comes with 35 classic presets and fades between them over two seconds of playback.
+
+Use the folder button in **S** or **Settings › Visualizations**. For a pack such as Cream of the Crop, unpack it yourself and copy the `.milk` files and subfolders into `~/Library/Application Support/TuneMender/MilkDrop/`. Put binary `.avs` files (0.1 or 0.2) in the adjacent `AVS/` folder. Refresh the list. The app downloads nothing for these engines. It skips symbolic links, including linked folders, hidden entries and packages. Each file may be up to 2 MiB. A scan stops at 20,000 presets, 100,000 entries or 32 levels per folder tree.
+
+Only use presets from trusted sources. The renderer runs separately to contain crashes and has no security sandbox. External images, fonts, native plug-ins (SVPs), Convolution, Texer II and Text are unavailable. Presets that need them may look different or fail. If the renderer stops, the player returns to Metal and playback continues. Choose the engine again to retry. If OpenGL was unavailable, retry in Settings.
+
+The image follows the player's stereo signal before its final equaliser, or the room mix when the booth is on air. Windows following the player share one rendering, cropped to fit. Fixed and independent windows keep native scenes. Playback pauses freeze the picture. Closing or hiding the last full-size view stops the renderer.
+
 ## The equaliser
 
 The equaliser opens from the button beside the lyrics in the player, and from the same button in the large player and in the mini player. It comes as a popover in the window and as a module of its own beside the mini player: drag it to any side of the player or the attached queue, or leave it free. Ten bands go from 31 Hz to 16 kHz, and a preamp at their left gives level back, or takes more away. Raising a band lowers the whole volume by as much, so that nothing distorts.

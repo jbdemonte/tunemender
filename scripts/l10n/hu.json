@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "A TuneMender nem tudja megnyitni ezeket a fájlokat.",
   "TuneMender cannot open “%@”.": "A TuneMender nem tudja megnyitni ezt: „%@”.",
   "Your previous skin is kept here: %@": "A korábbi téma itt található: %@",
-  "Could not remove the rejected skin: %@": "Az elutasított téma nem távolítható el: %@"
+  "Could not remove the rejected skin: %@": "Az elutasított téma nem távolítható el: %@",
+  "Metal scenes in .tmviz files": "Metal-jelenetek .tmviz fájlokból",
+  "Flowing patterns from .milk files": "Áramló minták .milk fájlokból",
+  "Automatic sequence with eight effects to trigger": "Automatikus sorozat nyolc indítható effekttel",
+  "Classic Winamp presets in .avs files": "Klasszikus Winamp-előbeállítások .avs fájlokból",
+  "Automatic": "Automatikus",
+  "Normal": "Normál",
+  "Wave": "Hullám",
+  "Crystal Ball": "Kristálygömb",
+  "Scrunch": "Összenyomás",
+  "Amulette": "Amulett",
+  "Water": "Víz",
+  "Trigger": "Indítás",
+  "Visualization helper unavailable": "A vizualizáció segédprogramja nem érhető el",
+  "OpenGL unavailable": "Az OpenGL nem érhető el",
+  "Visualization stopped": "A vizualizáció leállt",
+  "Preset rejected": "A program elutasította az előbeállítást",
+  "Preset unavailable": "Az előbeállítás nem érhető el"
  }
 }

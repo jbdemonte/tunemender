@@ -1,0 +1,51 @@
+[preset00]
+// TuneMender, Copyright (c) 2026 Jean-Baptiste DEMONTE
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+fDecay=0.945
+fGammaAdj=1.31
+fWaveAlpha=0
+warp=0
+bTexWrap=0
+per_frame_1=q1=min(2,bass_att); q2=min(2,treb_att); q3=0.5/max(aspectx,aspecty);
+per_frame_2=zoom=0.985-0.007*q1; rot=-0.018+0.008*sin(0.3*time);
+per_pixel_1=rot=rot+0.025*cos(8*rad-time*0.6);
+per_pixel_2=zoom=zoom+0.012*sin(5*ang+2*rad+time*0.5);
+shapecode_0_enabled=1
+shapecode_0_sides=50
+shapecode_0_additive=1
+shapecode_0_r=0.42
+shapecode_0_g=0.02
+shapecode_0_b=0.94
+shapecode_0_a=0.074
+shapecode_0_r2=0.12
+shapecode_0_g2=0.04
+shapecode_0_b2=0.87
+shapecode_0_a2=0
+shape_0_per_frame1=rad=0.66+0.17*min(2,bass_att);
+wavecode_0_enabled=1
+wavecode_0_samples=480
+wavecode_0_bAdditive=1
+wavecode_0_bDrawThick=1
+wavecode_0_smoothing=0.72
+wave_0_per_point1=u=12.56637*sample; t=u+0.22*time;
+wave_0_per_point2=d=q3*(0.46+0.067*q1+0.22*cos(2.5*u)+0.14*value1);
+wave_0_per_point3=x=0.5+d*cos(t); y=0.5+d*sin(t);
+wave_0_per_point4=r=0.75+0.22*sin(time+5*u); g=0.11+0.1*q2; b=0.55+0.44*cos(2.5*u);
+wave_0_per_point5=a=0.38;
+wavecode_1_enabled=1
+wavecode_1_samples=480
+wavecode_1_bAdditive=1
+wavecode_1_smoothing=0.44
+wave_1_per_point1=u=12.56637*sample; t=u-0.39*time;
+wave_1_per_point2=d=q3*(0.33+0.031*q2+0.21*sin(3.5*u)+0.18*value2);
+wave_1_per_point3=x=0.5+d*cos(t); y=0.5+d*sin(t);
+wave_1_per_point4=r=0.28; g=0.62+0.36*sin(3.5*u); b=0.98; a=0.81;
+wavecode_2_enabled=1
+wavecode_2_samples=201
+wavecode_2_bUseDots=1
+wavecode_2_bDrawThick=1
+wavecode_2_bAdditive=1
+wave_2_per_point1=u=6.283185*sample; t=u+0.14*time;
+wave_2_per_point2=d=q3*(0.83+0.063*sin(9*u+time)+0.13*(value1-value2));
+wave_2_per_point3=x=0.5+d*cos(t); y=0.5+d*sin(t);
+wave_2_per_point4=r=0.32+0.3*sin(4*u-time); g=0.63; b=0.95; a=0.48;

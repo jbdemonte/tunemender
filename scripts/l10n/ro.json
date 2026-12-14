@@ -1963,6 +1963,23 @@
   "TuneMender cannot open these files.": "TuneMender nu poate deschide aceste fișiere.",
   "TuneMender cannot open “%@”.": "TuneMender nu poate deschide „%@”.",
   "Your previous skin is kept here: %@": "Tema anterioară este păstrată aici: %@",
-  "Could not remove the rejected skin: %@": "Nu s-a putut elimina tema respinsă: %@"
+  "Could not remove the rejected skin: %@": "Nu s-a putut elimina tema respinsă: %@",
+  "Metal scenes in .tmviz files": "Scene Metal în fișiere .tmviz",
+  "Flowing patterns from .milk files": "Modele fluide din fișiere .milk",
+  "Automatic sequence with eight effects to trigger": "Secvență automată cu opt efecte de declanșat",
+  "Classic Winamp presets in .avs files": "Presetări clasice Winamp în fișiere .avs",
+  "Automatic": "Automat",
+  "Normal": "Normal",
+  "Wave": "Val",
+  "Crystal Ball": "Glob de cristal",
+  "Scrunch": "Comprimare",
+  "Amulette": "Amuletă",
+  "Water": "Apă",
+  "Trigger": "Declanșează",
+  "Visualization helper unavailable": "Utilitarul de vizualizare nu este disponibil",
+  "OpenGL unavailable": "OpenGL nu este disponibil",
+  "Visualization stopped": "Vizualizarea s-a oprit",
+  "Preset rejected": "Presetare respinsă",
+  "Preset unavailable": "Presetare indisponibilă"
  }
 }

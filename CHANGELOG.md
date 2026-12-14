@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **MilkDrop, GOOM and AVS in the player.** Press **S** to try projectM with three new MilkDrop presets, trigger eight GOOM effects or play 35 classic AVS presets. Add local `.milk` and `.avs` files from Settings › Visualizations. Windows following the player share one image. Fixed and independent windows keep their own Metal scenes. The Classic spectrum and the scenes now follow the correct part of a CUE track.
+
 - **Play music from the Finder.** Open a folder, play a selection or add it to the queue from Services. Open a `.tmviz` or `.tmskin` file to import a visualization or a booth skin.
 
 - **Choose how TuneMender opens.** On the first launch, including after updating, choose the main window or the mini player. Existing settings are kept. Change your choice in Settings › General and use the title bar’s context menu or the Classic options menu to keep it above other windows.

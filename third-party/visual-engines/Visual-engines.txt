@@ -1,0 +1,52 @@
+TuneMenderVisual
+===============
+
+The MIT-licensed helper in Contents/Helpers links three replaceable libraries
+in Contents/Frameworks. See TuneMenderVisual-MIT.txt. The app and its three
+original MilkDrop presets retain TuneMender's licence.
+
+The source archive alongside the release contains the helper, the library
+sources, the original build inputs, patches and instructions for rebuilding
+offline, replacing components and signing a local copy. You may modify and
+relink the helper and libraries, and reverse engineer the combination for
+debugging your modifications, under their respective licences.
+
+projectM 4.1.8
+--------------
+https://github.com/projectM-visualizer/projectm/releases/tag/v4.1.8
+libprojectM-4.4.dylib, LGPL 2.1 or later. See projectM-COPYING.txt and
+projectM-LGPL-2.1.txt. TuneMender's changes of 2026-12-14 restore the
+caller's draw framebuffer, use playback time for rendering and transitions,
+and set the preset size limit to 2 MiB. See scripts/visual-engines/projectM.patch.
+
+Includes projectm-eval, HLSL parser, GLM and SOIL2 (including ETC1).
+See projectm-eval.txt, HLSL-parser.txt, GLM.txt, SOIL2.txt and ETC1-Apache-2.0.txt.
+
+MacAmp 0.17
+-----------
+https://github.com/alexrel/macamp/tree/76a54046e90d14cee8db4651c9ac1cfa42317928
+MacAmp ports, build references and AVS audio analysis, MIT (MacAmp-MIT.txt).
+The source archive contains only MacAmp's licence, GOOM and AVS trees and
+the AVS presets. Each file is listed in scripts/visual-engines/macamp.sha256.
+
+GOOM 1.99.4
+-----------
+https://sourceforge.net/projects/goom/files/win_goom/wgoom-1.99/
+libgoom.dylib, the MacAmp port including MacAmpGoom.c. See GOOM-LICENSE.txt
+for the authors, IFS notice and LGPL 2.1 terms. MacAmp's changes are
+described in MacAmp/Vendor/GOOM/README.md.
+
+Advanced Visualization Studio 2.81d
+-----------------------------------
+https://github.com/grandchild/vis_avs/tree/1cee1f3d4f783b830538c3e4d2082a2c59521dee
+libavs.dylib and the 35 classic presets in Resources/AVS, BSD 3-Clause.
+See AVS-LICENSE.txt. The classic presets also appear in Nullsoft's release
+at https://1014.org/code/nullsoft/avs/avs_src.zip (avs/vis_avs/).
+Video Delay and Multi Delay, copyright Tom Holden, 2002. Original Color Map
+by Steven Wittens (Unconed). See MacAmp/Vendor/AVS/README.md for MacAmp's
+changes. TuneMender's patch of 2026-12-14 disables external modules, files
+and image loading. It also frees effect-list buffers on preset changes.
+EEL2 expressions run in the portable interpreter.
+
+See WDL-EEL2.txt, md_fft.txt, LICENSE.pevents.txt, LICENSE.json.txt,
+LICENSE.stb_image.txt and SSE2NEON-LICENSE.txt for dependency notices.

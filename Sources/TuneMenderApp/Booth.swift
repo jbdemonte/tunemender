@@ -1545,7 +1545,9 @@ final class Booth: ObservableObject, LiveSound {
     @Published var lowerShare = UserDefaults.standard.object(forKey: "boothLowerShare") as? Double {
         didSet { if let lowerShare { UserDefaults.standard.set(lowerShare, forKey: "boothLowerShare") } else { UserDefaults.standard.removeObject(forKey: "boothLowerShare") } }
     }
-    @Published private(set) var onAir = false
+    @Published private(set) var onAir = false {
+        didSet { if onAir != oldValue { model?.player.visual.external.discontinuity() } }
+    }
     @Published private(set) var problem: String?
     /// Where the room and the headphones are heard; nil is the output of the system.
     @Published var roomDevice: String? = UserDefaults.standard.string(forKey: "boothRoom") {

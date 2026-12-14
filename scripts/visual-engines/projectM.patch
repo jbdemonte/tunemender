@@ -1,0 +1,128 @@
+--- a/ProjectM.cpp
++++ b/ProjectM.cpp
+@@ -99,4 +99,8 @@
+     }
+
++    // TuneMender, 2026-12-14: preserve the caller's offscreen draw target.
++    GLint drawFramebuffer = 0;
++    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
++
+     // Update FPS and other timer values.
+     m_timeKeeper->UpdateTimers();
+@@ -167,6 +171,5 @@
+     m_activePreset->RenderFrame(audioData, renderContext);
+
+-    // ToDo: Allow external apps to provide a custom target framebuffer.
+-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(drawFramebuffer));
+     glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
+
+--- a/MilkdropPreset/PresetFileParser.hpp
++++ b/MilkdropPreset/PresetFileParser.hpp
+@@ -21,5 +21,6 @@
+     using ValueMap = std::map<std::string, std::string>; //!< A map with key/value pairs, each representing one line in the preset file.
+
+-    static constexpr size_t maxFileSize = 0x100000; //!< Maximum size of a preset file. Used for sanity checks.
++    // TuneMender, 2026-12-14: accept the full 2 MiB allowed by the caller.
++    static constexpr size_t maxFileSize = 0x200000; //!< Maximum size of a preset file. Used for sanity checks.
+
+     /**
+--- a/TimeKeeper.hpp
++++ b/TimeKeeper.hpp
+@@ -5,4 +5,7 @@
+
+ namespace libprojectM {
++
++// TuneMender, 2026-12-14: drive rendering and fades from the same playback clock.
++auto PlaybackTime() -> std::chrono::system_clock::time_point;
+
+ class TimeKeeper
+@@ -89,5 +92,5 @@
+ private:
+     /* The first ticks value of the application */
+-    std::chrono::high_resolution_clock::time_point m_startTime{std::chrono::high_resolution_clock::now()};
++    std::chrono::system_clock::time_point m_startTime{PlaybackTime()};
+
+     std::random_device m_randomDevice{};
+--- a/TimeKeeper.cpp
++++ b/TimeKeeper.cpp
+@@ -5,4 +5,24 @@
+
+ namespace libprojectM {
++
++// TuneMender, 2026-12-14: one rendering thread, freeze while playback is paused.
++// Other callers still get the system clock until they supply playback time.
++static thread_local double playbackSeconds = -1.0;
++
++extern "C" __attribute__((visibility("default"))) void projectm_set_playback_time(double seconds)
++{
++    playbackSeconds = seconds;
++}
++
++auto PlaybackTime() -> std::chrono::system_clock::time_point
++{
++    using Clock = std::chrono::system_clock;
++    if (playbackSeconds < 0.0)
++    {
++        return Clock::now();
++    }
++    const auto value = std::chrono::duration<double>(playbackSeconds);
++    return Clock::time_point(std::chrono::duration_cast<Clock::duration>(value));
++}
+
+ TimeKeeper::TimeKeeper(double presetDuration, double smoothDuration, double hardcutDuration, double easterEgg)
+@@ -17,5 +37,5 @@
+ void TimeKeeper::UpdateTimers()
+ {
+-    auto currentTime = std::chrono::high_resolution_clock::now();
++    auto currentTime = PlaybackTime();
+
+     double currentFrameTime = std::chrono::duration<double>(currentTime - m_startTime).count();
+--- a/Renderer/PresetTransition.hpp
++++ b/Renderer/PresetTransition.hpp
+@@ -6,4 +6,6 @@
+
+ #include <Preset.hpp>
++// TuneMender, 2026-12-14: initialize both transition times from the playback clock.
++#include <TimeKeeper.hpp>
+
+ #include <glm/glm.hpp>
+@@ -61,6 +63,6 @@
+
+     double m_durationSeconds{3.0};                                                                              //!< Transition duration in seconds.
+-    std::chrono::time_point<std::chrono::system_clock> m_transitionStartTime{std::chrono::system_clock::now()}; //!< Start time of this transition. Duration is measured from this point.
+-    std::chrono::time_point<std::chrono::system_clock> m_lastFrameTime{std::chrono::system_clock::now()};       //!< Time when the previous frame was rendered.
++    std::chrono::time_point<std::chrono::system_clock> m_transitionStartTime{PlaybackTime()}; //!< Start time of this transition. Duration is measured from this point.
++    std::chrono::time_point<std::chrono::system_clock> m_lastFrameTime{PlaybackTime()};       //!< Time when the previous frame was rendered.
+
+     glm::ivec4 m_staticRandomValues{}; //!< Four random integers, remaining static during the whole transition.
+--- a/Renderer/PresetTransition.cpp
++++ b/Renderer/PresetTransition.cpp
+@@ -36,5 +36,6 @@
+ auto PresetTransition::IsDone() const -> bool
+ {
+-    const auto secondsSinceStart = std::chrono::duration<double>(std::chrono::system_clock::now() - m_transitionStartTime).count();
++    // TuneMender, 2026-12-14: use playback time for transition progress.
++    const auto secondsSinceStart = std::chrono::duration<double>(PlaybackTime() - m_transitionStartTime).count();
+     return m_durationSeconds <= 0.0 || secondsSinceStart >= m_durationSeconds;
+ }
+@@ -55,5 +56,5 @@
+
+     // Calculate progress values
+-    const auto secondsSinceStart = std::chrono::duration<double>(std::chrono::system_clock::now() - m_transitionStartTime).count();
++    const auto secondsSinceStart = std::chrono::duration<double>(PlaybackTime() - m_transitionStartTime).count();
+
+     // If duration is zero,
+@@ -82,5 +83,5 @@
+
+     m_transitionShader->SetUniformFloat2("timeParams", {secondsSinceStart,
+-                                                        std::chrono::duration<float>(std::chrono::system_clock::now() - m_lastFrameTime).count()});
++                                                        std::chrono::duration<float>(PlaybackTime() - m_lastFrameTime).count()});
+
+     m_transitionShader->SetUniformInt4("iRandStatic", m_staticRandomValues);
+@@ -131,4 +132,4 @@
+
+     // Update last frame time.
+-    m_lastFrameTime = std::chrono::system_clock::now();
++    m_lastFrameTime = PlaybackTime();
+ }

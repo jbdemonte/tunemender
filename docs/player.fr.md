@@ -80,6 +80,20 @@ Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichie
 - Un clic droit sur la barre de titre ou le menu d'options Classic donne accès à **Garder au-dessus des autres fenêtres**. Cette option est activée par défaut.
 - Le mini lecteur peut porter un habillage Classic (`.wsz`) : voir [Habillages Classic](classic-skins.fr.md).
 
+### MilkDrop, GOOM et AVS
+
+Dans le grand lecteur ou en plein écran, appuyez sur **S**. Parcourez les onglets, cherchez un nom ou un dossier et choisissez un résultat. **Échap** ferme la liste sans changer la visualisation. Les flèches et les changements automatiques restent dans le moteur choisi. Sélectionnez **TuneMender** pour retrouver les scènes Metal. Dans **Réglages › Visualisations**, vous pouvez aussi changer de moteur et retrouver le dernier préréglage qui a fonctionné.
+
+- **MilkDrop (projectM)** propose trois créations originales et nécessite l’accélération graphique OpenGL 4.1.
+- **GOOM** enchaîne les effets automatiquement. Chacune des huit commandes déclenche un effet une fois, puis la séquence continue.
+- **AVS** propose 35 préréglages classiques. Le fondu entre deux préréglages dure deux secondes de lecture.
+
+Ouvrez le dossier depuis **S** ou **Réglages › Visualisations**. Pour ajouter une collection comme Cream of the Crop, décompressez l’archive et copiez ses fichiers `.milk` et leurs sous-dossiers dans `~/Library/Application Support/TuneMender/MilkDrop/`. Déposez les fichiers binaires `.avs` (0.1 ou 0.2) dans le dossier voisin `AVS/`. Actualisez la liste. L’application ne télécharge rien pour ces moteurs. Elle ignore les liens symboliques, y compris vers des dossiers, les éléments masqués et les paquets. Chaque fichier peut peser jusqu’à 2 Mio. La recherche se limite à 20 000 préréglages, 100 000 entrées et 32 niveaux par arborescence.
+
+Utilisez uniquement des préréglages de confiance. Le moteur tourne dans un processus distinct pour limiter les effets d’un plantage. Il ne dispose pas d’un bac à sable de sécurité. Les images et polices externes, les modules natifs (SVP), Convolution, Texer II et Text sont indisponibles. Un préréglage qui en dépend peut avoir un autre aspect ou échouer. Si le moteur s’arrête, le lecteur revient à Metal et la musique continue. Choisissez à nouveau le moteur pour réessayer. Si OpenGL était indisponible, réessayez dans les Réglages.
+
+L’image suit le signal stéréo du lecteur avant son égaliseur final ou le mixage de la salle quand la régie est à l’antenne. Les fenêtres qui suivent le lecteur partagent une image recadrée à leur format. Les fenêtres fixes et indépendantes conservent leurs scènes natives. La pause fige l’image. Masquer ou fermer la dernière grande vue arrête le moteur.
+
 ## L'égaliseur
 
 Le bouton **Égaliseur** du lecteur, du grand lecteur et du mini lecteur ouvre ses dix bandes et son préampli ; quand rien ne joue, le bouton **Égaliseur** de **Réglages › Son** ouvre les mêmes réglages. Monter une bande baisse d'autant le volume général, pour que rien ne sature. La courbe au-dessus des bandes montre leur réponse combinée, préampli compris.

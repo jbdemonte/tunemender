@@ -1901,6 +1901,23 @@
   "TuneMender cannot open these files.": "TuneMender เปิดไฟล์เหล่านี้ไม่ได้",
   "TuneMender cannot open “%@”.": "TuneMender เปิด “%@” ไม่ได้",
   "Your previous skin is kept here: %@": "สกินก่อนหน้าของคุณถูกเก็บไว้ที่นี่: %@",
-  "Could not remove the rejected skin: %@": "ลบสกินที่ถูกปฏิเสธไม่ได้: %@"
+  "Could not remove the rejected skin: %@": "ลบสกินที่ถูกปฏิเสธไม่ได้: %@",
+  "Metal scenes in .tmviz files": "ฉาก Metal ในไฟล์ .tmviz",
+  "Flowing patterns from .milk files": "ลวดลายพลิ้วไหวจากไฟล์ .milk",
+  "Automatic sequence with eight effects to trigger": "ลำดับอัตโนมัติพร้อมเอฟเฟ็กต์ให้เรียกใช้ 8 แบบ",
+  "Classic Winamp presets in .avs files": "ค่าที่ตั้งไว้แบบคลาสสิกของ Winamp ในไฟล์ .avs",
+  "Automatic": "อัตโนมัติ",
+  "Normal": "ปกติ",
+  "Wave": "คลื่น",
+  "Crystal Ball": "ลูกแก้วคริสตัล",
+  "Scrunch": "บีบอัด",
+  "Amulette": "เครื่องราง",
+  "Water": "น้ำ",
+  "Trigger": "เรียกใช้",
+  "Visualization helper unavailable": "ตัวช่วยภาพประกอบเสียงไม่พร้อมใช้งาน",
+  "OpenGL unavailable": "OpenGL ไม่พร้อมใช้งาน",
+  "Visualization stopped": "หยุดภาพประกอบเสียงแล้ว",
+  "Preset rejected": "ไม่ยอมรับค่าที่ตั้งไว้",
+  "Preset unavailable": "ค่าที่ตั้งไว้ไม่พร้อมใช้งาน"
  }
 }

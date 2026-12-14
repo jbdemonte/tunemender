@@ -1932,6 +1932,23 @@
   "TuneMender cannot open these files.": "TuneMender kann diese Dateien nicht öffnen.",
   "TuneMender cannot open “%@”.": "TuneMender kann „%@“ nicht öffnen.",
   "Your previous skin is kept here: %@": "Dein bisheriger Skin ist hier gespeichert: %@",
-  "Could not remove the rejected skin: %@": "Der abgelehnte Skin konnte nicht entfernt werden: %@"
+  "Could not remove the rejected skin: %@": "Der abgelehnte Skin konnte nicht entfernt werden: %@",
+  "Metal scenes in .tmviz files": "Metal-Szenen aus .tmviz-Dateien",
+  "Flowing patterns from .milk files": "Fließende Muster aus .milk-Dateien",
+  "Automatic sequence with eight effects to trigger": "Automatische Folge mit acht auslösbaren Effekten",
+  "Classic Winamp presets in .avs files": "Klassische Winamp-Voreinstellungen aus .avs-Dateien",
+  "Automatic": "Automatisch",
+  "Normal": "Normal",
+  "Wave": "Welle",
+  "Crystal Ball": "Kristallkugel",
+  "Scrunch": "Stauchung",
+  "Amulette": "Amulett",
+  "Water": "Wasser",
+  "Trigger": "Auslösen",
+  "Visualization helper unavailable": "Hilfsprogramm für Visualisierungen nicht verfügbar",
+  "OpenGL unavailable": "OpenGL nicht verfügbar",
+  "Visualization stopped": "Visualisierung angehalten",
+  "Preset rejected": "Voreinstellung abgelehnt",
+  "Preset unavailable": "Voreinstellung nicht verfügbar"
  }
 }

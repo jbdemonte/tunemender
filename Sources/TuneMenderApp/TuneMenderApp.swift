@@ -303,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             welcome?.dismiss()
+            AppModel.current?.player.visual.external.shutdown()
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.piped.clear()
             // The cover attached to the last notification goes with the application.
