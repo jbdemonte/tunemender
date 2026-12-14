@@ -2138,7 +2138,6 @@
   "This file is on a remote source: it is never written.": "Віддалений файл лише для читання.",
   "This file is reached through a link: it is never written.": "Файл за посиланням лише для читання.",
   "This track is a segment of a CUE sheet: its file is never written.": "Сегмент CUE. Файл лише для читання.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Додайте довірене посвідчення HTTPS для %@ до В’язки ключів.",
   "Approve": "Дозволити",
   "Choose a music server.": "Виберіть музичний сервер.",
   "Confirm this number on the Mac": "Підтвердьте цей номер на Mac",
@@ -2171,6 +2170,7 @@
   "Check for Updates…": "Перевірити оновлення…",
   "Check for updates automatically": "Автоматично перевіряти оновлення",
   "Checking for updates shares your IP address and app version with %@.": "Під час перевірки оновлень вашу IP-адресу й версію програми отримує %@.",
-  "The update will wait until playback, recording and file operations finish.": "Оновлення дочекається завершення відтворення, запису й операцій із файлами."
+  "The update will wait until playback, recording and file operations finish.": "Оновлення дочекається завершення відтворення, запису й операцій із файлами.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP не шифрує дані. Той, хто перехопить трафік, зможе прочитати пошукові запити, назви композицій й коди або керувати відтворенням."
  }
 }

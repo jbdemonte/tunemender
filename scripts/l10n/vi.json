@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "Tệp từ xa chỉ đọc.",
   "This file is reached through a link: it is never written.": "Tệp qua liên kết chỉ đọc.",
   "This track is a segment of a CUE sheet: its file is never written.": "Đoạn CUE. Tệp chỉ đọc.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Thêm danh tính HTTPS đáng tin cậy cho %@ vào Truy cập chuỗi khóa.",
   "Approve": "Phê duyệt",
   "Choose a music server.": "Chọn máy chủ nhạc.",
   "Confirm this number on the Mac": "Xác nhận số này trên máy Mac",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "Kiểm tra bản cập nhật…",
   "Check for updates automatically": "Tự động kiểm tra bản cập nhật",
   "Checking for updates shares your IP address and app version with %@.": "Việc kiểm tra bản cập nhật chia sẻ địa chỉ IP và phiên bản ứng dụng với %@.",
-  "The update will wait until playback, recording and file operations finish.": "Quá trình cập nhật sẽ đợi đến khi phát, ghi âm và thao tác tệp kết thúc."
+  "The update will wait until playback, recording and file operations finish.": "Quá trình cập nhật sẽ đợi đến khi phát, ghi âm và thao tác tệp kết thúc.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP không được mã hóa. Người chặn lưu lượng có thể đọc nội dung tìm kiếm, tên bài hát và mã hoặc điều khiển phát nhạc."
  }
 }

@@ -2107,7 +2107,6 @@
   "This file is on a remote source: it is never written.": "Fișier la distanță doar pentru citire.",
   "This file is reached through a link: it is never written.": "Fișier prin legătură doar pentru citire.",
   "This track is a segment of a CUE sheet: its file is never written.": "Segment CUE. Fișier doar pentru citire.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Adaugă o identitate HTTPS de încredere pentru %@ în Acces portchei.",
   "Approve": "Aprobă",
   "Choose a music server.": "Alege un server de muzică.",
   "Confirm this number on the Mac": "Confirmă acest număr pe Mac",
@@ -2140,6 +2139,7 @@
   "Check for Updates…": "Caută actualizări…",
   "Check for updates automatically": "Caută automat actualizări",
   "Checking for updates shares your IP address and app version with %@.": "Căutarea actualizărilor transmite adresa IP și versiunea aplicației către %@.",
-  "The update will wait until playback, recording and file operations finish.": "Actualizarea va aștepta terminarea redării, a înregistrării și a operațiilor cu fișiere."
+  "The update will wait until playback, recording and file operations finish.": "Actualizarea va aștepta terminarea redării, a înregistrării și a operațiilor cu fișiere.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "Traficul HTTP nu este criptat. Cine îl interceptează poate citi căutările, titlurile pieselor și codurile sau controla redarea."
  }
 }

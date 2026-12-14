@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "Ficheiro remoto só de leitura.",
   "This file is reached through a link: it is never written.": "Ficheiro aberto por ligação, só de leitura.",
   "This track is a segment of a CUE sheet: its file is never written.": "Segmento CUE. Ficheiro só de leitura.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Adicione uma identidade HTTPS de confiança para %@ no Acesso a Porta-chaves.",
   "Approve": "Autorizar",
   "Choose a music server.": "Escolha um servidor de música.",
   "Confirm this number on the Mac": "Confirme este número no Mac",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Procurar atualizações…",
   "Check for updates automatically": "Procurar atualizações automaticamente",
   "Checking for updates shares your IP address and app version with %@.": "Ao procurar atualizações, o seu endereço IP e a versão da aplicação são partilhados com %@.",
-  "The update will wait until playback, recording and file operations finish.": "A atualização aguardará o fim da reprodução, da gravação e das operações com ficheiros."
+  "The update will wait until playback, recording and file operations finish.": "A atualização aguardará o fim da reprodução, da gravação e das operações com ficheiros.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "O HTTP não é cifrado. Quem intercetar o tráfego poderá ler as pesquisas, os títulos das faixas e os códigos ou controlar a reprodução."
  }
 }

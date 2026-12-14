@@ -86,7 +86,7 @@ To import an `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) or `.asx` (AS
 
 ## Local network and media
 
-**Settings › Local network** has separate controls for [music servers](097-servers.md) and the [experimental web remote](097-remote.md). The remote needs a trusted HTTPS identity for the Mac's private address. Scan the code or enter it by hand. Compare both numbers before approving the phone. Choose Library, type a title, artist or album, then play or add a result. Keyboard dictation works like typing. A separate microphone appears only for installed local speech recognition.
+**Settings › Local network** has separate controls for [music servers](097-servers.md) and the [experimental web remote](097-remote.md). Use the remote only on a trusted home network. HTTP sends track details, searches and pairing codes in clear text. Select the Mac's private interface and turn on **Web remote**. Scan the QR code or open the displayed address and enter the eight digits. Compare the six digits on both screens before approving the phone on the Mac. Choose **Library** and use your keyboard to type or dictate a title, artist or album. Tap **▶** to play or **＋** to queue the song.
 
 Open [MIDI songs and movies](097-media.md) from Finder. Use the movie window to select a soundtrack or subtitles. Open the **Window** menu to dock artwork, lyrics, sleep, Enhancer or [Studio](097-studio.md). The Studio shares the player's picture. It has AVS recall keys, GOOM cube controls, MilkDrop Sharp Retina and local pack import.
 

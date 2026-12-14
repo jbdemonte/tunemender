@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "File jarak jauh hanya baca.",
   "This file is reached through a link: it is never written.": "File melalui tautan hanya baca.",
   "This track is a segment of a CUE sheet: its file is never written.": "Segmen CUE. File hanya baca.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Tambahkan identitas HTTPS tepercaya untuk %@ ke Akses Rantai Kunci.",
   "Approve": "Setujui",
   "Choose a music server.": "Pilih server musik.",
   "Confirm this number on the Mac": "Konfirmasi nomor ini di Mac",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "Periksa pembaruan…",
   "Check for updates automatically": "Periksa pembaruan otomatis",
   "Checking for updates shares your IP address and app version with %@.": "Pemeriksaan pembaruan membagikan alamat IP dan versi app Anda kepada %@.",
-  "The update will wait until playback, recording and file operations finish.": "Pembaruan akan menunggu hingga pemutaran, perekaman, dan operasi file selesai."
+  "The update will wait until playback, recording and file operations finish.": "Pembaruan akan menunggu hingga pemutaran, perekaman, dan operasi file selesai.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP tidak terenkripsi. Orang yang menyadap lalu lintas dapat membaca pencarian, judul lagu dan kode atau mengontrol pemutaran."
  }
 }

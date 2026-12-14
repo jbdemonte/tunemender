@@ -33,7 +33,7 @@ If TuneMender is closed, **Open With** starts the mini player and plays your sel
 - **Bookmarks and global shortcuts.** Bookmark a queue selection, reopen a saved track or keep a web link handy. Enable system-wide player controls in Settings › General to change tracks while another app has focus.
 - **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files (with the tracks found in the collection), and export any of them as an M3U8 file. Tracks in the folder where it is saved, or below it, are written relative to it, so the playlist keeps working wherever that folder goes; the others keep their place on this Mac.
 - **Nearly every format.** MP3, AAC, Apple Lossless, FLAC, WAV, AIFF and CAF; Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, DSD and more through the bundled ffmpeg; albums kept as one file with a CUE sheet; console music (NSF, SPC, GBS, VGM…) and tracker modules (MOD, XM, S3M, IT…).
-- **Listen over the LAN.** Browse UPnP and DLNA music servers or pair a phone with the [experimental web remote](docs/097-remote.md). Search by title, artist or album, play a song or add it to the queue. Use keyboard dictation or the optional on-device voice button. The remote requires a trusted local HTTPS identity.
+- **Listen over the LAN.** Browse UPnP and DLNA music servers or scan a QR code to [control playback from a phone](docs/097-remote.md). Approve the phone on the Mac, then type or dictate a title, artist or album with your keyboard. Play a song or add it to the queue. The experimental remote uses unencrypted HTTP. Use it only on a trusted home network.
 - **File Info.** Compare ID3v1 and ID3v2 side by side, save a new MP3 copy or confirm an edit of a local original with a backup and undo.
 - **Shape the sound.** A ten-band equaliser with a preamp, presets and your own presets, and a setting that can be kept for each album or genre. Choose track or album loudness, optional peak-limited boost and the Enhancer for speakers or headphones. Balance, mono, speed and pitch, night listening, a room around the music, crossfeed for headphones, protection from distortion, and even volume from ReplayGain, R128 or iTunNorm tags, or measured.
 - **Everyday comforts.** Sleep timer, stop after this track, an A–B loop, a pause when the headphones are unplugged, long tracks that resume where they were left, media keys and Now Playing, a player in the menu bar, the album cover on the Dock icon, and, if you want them, a notification for each new track while TuneMender is in the background.
@@ -85,7 +85,7 @@ If TuneMender is closed, **Open With** starts the mini player and plays your sel
 | [The player](docs/player.md) | The collection, the queue, playlists, lyrics, the equaliser and sound settings, the mini player, keys |
 | [Mini player modules](docs/097-modules.md) | Docking, lyrics, timers and HD packs |
 | [Studio](docs/097-studio.md) | GOOM, MilkDrop and AVS controls and local packs |
-| [Web remote](docs/097-remote.md) | HTTPS setup, QR pairing, text and optional voice search |
+| [Web remote](docs/097-remote.md) | QR pairing, playback controls, search and keyboard dictation |
 | [Music servers](docs/097-servers.md) | Discover and play music from a NAS |
 | [Movies and MIDI](docs/097-media.md) | Formats, track selection, captions and test matrix |
 | [Classic skins](docs/classic-skins.md) | Getting `.wsz` skins, the three Classic windows, the report, making a skin and its HD pictures |

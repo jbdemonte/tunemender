@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "远程文件只读。",
   "This file is reached through a link: it is never written.": "通过链接打开的文件只读。",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE 片段。文件只读。",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "请在“钥匙串访问”中为 %@ 添加受信任的 HTTPS 身份。",
   "Approve": "批准",
   "Choose a music server.": "请选择音乐服务器。",
   "Confirm this number on the Mac": "在 Mac 上确认此号码",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "检查更新…",
   "Check for updates automatically": "自动检查更新",
   "Checking for updates shares your IP address and app version with %@.": "检查更新时会将你的 IP 地址和应用版本分享给 %@。",
-  "The update will wait until playback, recording and file operations finish.": "更新将等待播放、录音和文件操作结束。"
+  "The update will wait until playback, recording and file operations finish.": "更新将等待播放、录音和文件操作结束。",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP 通信未加密。截获通信的人可能会读取搜索内容、曲名和配对码，或控制播放。"
  }
 }

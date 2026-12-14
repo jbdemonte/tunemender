@@ -51,13 +51,9 @@ final class WebRemote: ObservableObject {
             message = L("Local network unavailable.")
             return
         }
-        guard let identity = lan.serverIdentity() else {
-            message = L("Add a trusted HTTPS identity for %@ to Keychain Access.", lan.address)
-            return
-        }
         page = Self.localizedPage(html)
         running = true
-        let server = RemoteListener(lan, identity: identity) { [weak self] address in
+        let server = RemoteListener(lan) { [weak self] address in
             guard let self else { return }
             if let address {
                 self.url = address

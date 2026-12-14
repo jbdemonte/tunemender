@@ -2138,7 +2138,6 @@
   "This file is on a remote source: it is never written.": "Vzdálený soubor jen pro čtení.",
   "This file is reached through a link: it is never written.": "Soubor přes odkaz jen pro čtení.",
   "This track is a segment of a CUE sheet: its file is never written.": "Úsek CUE. Soubor jen pro čtení.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Přidejte v Klíčence důvěryhodnou identitu HTTPS pro %@.",
   "Approve": "Schválit",
   "Choose a music server.": "Vyberte hudební server.",
   "Confirm this number on the Mac": "Potvrďte toto číslo na Macu",
@@ -2171,6 +2170,7 @@
   "Check for Updates…": "Vyhledat aktualizace…",
   "Check for updates automatically": "Automaticky vyhledávat aktualizace",
   "Checking for updates shares your IP address and app version with %@.": "Při kontrole aktualizací sdílíte IP adresu a verzi aplikace s %@.",
-  "The update will wait until playback, recording and file operations finish.": "Aktualizace počká na dokončení přehrávání, nahrávání a operací se soubory."
+  "The update will wait until playback, recording and file operations finish.": "Aktualizace počká na dokončení přehrávání, nahrávání a operací se soubory.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP není šifrované. Kdo zachytí provoz, může číst hledané výrazy, názvy skladeb a kódy nebo ovládat přehrávání."
  }
 }

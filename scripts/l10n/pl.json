@@ -2138,7 +2138,6 @@
   "This file is on a remote source: it is never written.": "Plik zdalny tylko do odczytu.",
   "This file is reached through a link: it is never written.": "Plik przez łącze tylko do odczytu.",
   "This track is a segment of a CUE sheet: its file is never written.": "Fragment CUE. Plik tylko do odczytu.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Dodaj zaufaną tożsamość HTTPS dla %@ w aplikacji Dostęp do pęku kluczy.",
   "Approve": "Zatwierdź",
   "Choose a music server.": "Wybierz serwer muzyki.",
   "Confirm this number on the Mac": "Potwierdź ten numer na Macu",
@@ -2171,6 +2170,7 @@
   "Check for Updates…": "Sprawdź uaktualnienia…",
   "Check for updates automatically": "Automatycznie sprawdzaj uaktualnienia",
   "Checking for updates shares your IP address and app version with %@.": "Sprawdzanie uaktualnień udostępnia adres IP i wersję aplikacji odbiorcy %@.",
-  "The update will wait until playback, recording and file operations finish.": "Uaktualnienie zaczeka na zakończenie odtwarzania, nagrywania i operacji na plikach."
+  "The update will wait until playback, recording and file operations finish.": "Uaktualnienie zaczeka na zakończenie odtwarzania, nagrywania i operacji na plikach.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "Protokół HTTP nie szyfruje danych. Ktoś, kto przechwyci ruch, może odczytać wyszukiwania, tytuły utworów i kody lub sterować odtwarzaniem."
  }
 }

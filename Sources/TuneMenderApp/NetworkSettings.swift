@@ -10,6 +10,8 @@ struct NetworkSettings: View {
         Form {
             Section { ServerSettings() } header: { Text(L("Music servers")) }
             Section {
+                Label(L("HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback."), systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 Text(L("Use a trusted local network. Allow local network access so paired devices can search your library and control playback."))
                     .font(.callout)
                 Picker(L("Local network"), selection: $address) {
@@ -29,23 +31,22 @@ struct NetworkSettings: View {
                 if let message = remote.message { Text(message).foregroundStyle(.orange) }
                 if !remote.url.isEmpty {
                     Text(remote.url).textSelection(.enabled).monospaced()
-                    if let request = remote.pairing.pending {
-                        HStack {
-                            Text(request.address + " · " + request.check).monospacedDigit()
-                            Spacer()
-                            Button(L("Approve")) { remote.pairing.approve(request.id, now: Date()) }
-                            Button(L("Cancel")) { remote.pairing.revoke(request.id) }
-                        }
-                    } else {
-                        TimelineView(.periodic(from: .now, by: 1)) { context in
-                            if context.date < remote.pairing.deadline {
-                                HStack(spacing: 18) {
-                                    PairingImage(value: remote.url + "#" + remote.pairing.invitation)
-                                    VStack(alignment: .leading) {
-                                        Text(L("Scan or enter this code. Approve only matching numbers."))
-                                        Text(remote.pairing.code).font(.title2.monospacedDigit())
-                                        Text(remote.pairing.deadline, style: .timer).foregroundStyle(.secondary)
-                                    }
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        if let request = remote.pairing.pending, context.date < request.expires {
+                            HStack {
+                                Text(request.address + " · " + request.check).monospacedDigit()
+                                Text(request.expires, style: .timer).foregroundStyle(.secondary)
+                                Spacer()
+                                Button(L("Approve")) { remote.pairing.approve(request.id, now: Date()) }
+                                Button(L("Cancel")) { remote.pairing.revoke(request.id) }
+                            }
+                        } else if context.date < remote.pairing.deadline {
+                            HStack(spacing: 18) {
+                                PairingImage(value: remote.url + "#" + remote.pairing.invitation)
+                                VStack(alignment: .leading) {
+                                    Text(L("Scan or enter this code. Approve only matching numbers."))
+                                    Text(remote.pairing.code).font(.title2.monospacedDigit())
+                                    Text(remote.pairing.deadline, style: .timer).foregroundStyle(.secondary)
                                 }
                             }
                         }

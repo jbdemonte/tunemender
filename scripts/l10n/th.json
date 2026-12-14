@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "ไฟล์ระยะไกลอ่านได้อย่างเดียว",
   "This file is reached through a link: it is never written.": "ไฟล์ผ่านลิงก์อ่านได้อย่างเดียว",
   "This track is a segment of a CUE sheet: its file is never written.": "ส่วนของ CUE ไฟล์อ่านได้อย่างเดียว",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "เพิ่มข้อมูลประจำตัว HTTPS ที่เชื่อถือได้สำหรับ %@ ในการเข้าถึงพวงกุญแจ",
   "Approve": "อนุมัติ",
   "Choose a music server.": "เลือกเซิร์ฟเวอร์เพลง",
   "Confirm this number on the Mac": "ยืนยันหมายเลขนี้บน Mac",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "ตรวจหารายการอัปเดต…",
   "Check for updates automatically": "ตรวจหารายการอัปเดตอัตโนมัติ",
   "Checking for updates shares your IP address and app version with %@.": "การตรวจหารายการอัปเดตจะแชร์ที่อยู่ IP และเวอร์ชันแอปของคุณกับ %@",
-  "The update will wait until playback, recording and file operations finish.": "การอัปเดตจะรอจนกว่าการเล่น การบันทึก และการดำเนินการไฟล์จะเสร็จสิ้น"
+  "The update will wait until playback, recording and file operations finish.": "การอัปเดตจะรอจนกว่าการเล่น การบันทึก และการดำเนินการไฟล์จะเสร็จสิ้น",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP ไม่มีการเข้ารหัส ผู้ที่ดักรับข้อมูลอาจอ่านคำค้นหา ชื่อเพลงและรหัส หรือควบคุมการเล่นได้"
  }
 }

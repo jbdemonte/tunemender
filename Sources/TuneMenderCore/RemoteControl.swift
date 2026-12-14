@@ -73,7 +73,7 @@ public struct RemotePairing: Sendable {
         public let address: String
         public let check: String
         fileprivate let token: String
-        fileprivate let expires: Date
+        public let expires: Date
     }
 
     public private(set) var code = ""
@@ -96,7 +96,14 @@ public struct RemotePairing: Sendable {
         guard deadline > now, attempts < 5, devices.count < 8,
               token.utf8.count == 64, token.allSatisfy(\.isHexDigit), !allows(token) else { return nil }
         attempts += 1
-        guard value == invitation || value == code else { return nil }
+        guard value == invitation || value == code else {
+            if attempts == 5 {
+                deadline = .distantPast
+                code = ""
+                invitation = ""
+            }
+            return nil
+        }
         deadline = .distantPast
         code = ""
         invitation = ""
@@ -131,14 +138,27 @@ public struct RemotePairing: Sendable {
     }
 }
 
-/// A single bounded HTTP/1.1 request per TLS connection. No file or URL routing.
+/// One source of truth for the displayed URL, QR link and allowed HTTP origin.
+/// The listener binds to the interface address separately from the browser URL.
+public struct RemoteEndpoint: Sendable {
+    public let authority: String
+    public var origin: String { "http://" + authority }
+    public var page: String { origin + "/" }
+
+    public init?(address: String, port: UInt16) {
+        guard RemotePairing.privateIP(address), port > 0 else { return nil }
+        authority = "\(address):\(port)"
+    }
+}
+
+/// A single bounded HTTP/1.1 request per connection. No file or URL routing.
 public struct RemoteRequest: Sendable {
     public enum Route: Sendable { case page, api }
     public let route: Route
     public let body: Data
     public enum Parse { case incomplete, reject, ready(RemoteRequest) }
 
-    public static func parse(_ bytes: Data, host: String) -> Parse {
+    public static func parse(_ bytes: Data, endpoint: RemoteEndpoint) -> Parse {
         guard bytes.count <= 16_384 else { return .reject }
         guard let boundary = bytes.range(of: Data("\r\n\r\n".utf8)) else { return .incomplete }
         guard let head = String(data: bytes[..<boundary.lowerBound], encoding: .ascii) else { return .reject }
@@ -151,12 +171,12 @@ public struct RemoteRequest: Sendable {
             guard headers[key] == nil else { return .reject }
             headers[key] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         }
-        guard headers["host"] == host, headers["transfer-encoding"] == nil else { return .reject }
+        guard headers["host"] == endpoint.authority, headers["transfer-encoding"] == nil else { return .reject }
         let body = bytes[boundary.upperBound...]
         if method == "GET / HTTP/1.1", body.isEmpty {
             return .ready(Self(route: .page, body: Data()))
         }
-        guard method == "POST /api HTTP/1.1", headers["origin"] == "https://" + host,
+        guard method == "POST /api HTTP/1.1", headers["origin"] == endpoint.origin,
               headers["content-type"] == "application/json",
               let size = headers["content-length"].flatMap(Int.init), (1...4096).contains(size),
               body.count <= size else { return .reject }

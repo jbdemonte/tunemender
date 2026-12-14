@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "リモートファイルは読み出し専用です。",
   "This file is reached through a link: it is never written.": "リンク先のファイルは読み出し専用です。",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE 区間のファイルは読み出し専用です。",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "キーチェーンアクセスで %@ 用の信頼できる HTTPS 識別情報を追加してください。",
   "Approve": "承認",
   "Choose a music server.": "音楽サーバを選択してください。",
   "Confirm this number on the Mac": "Mac でこの番号を確認",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "アップデートを確認…",
   "Check for updates automatically": "アップデートを自動的に確認",
   "Checking for updates shares your IP address and app version with %@.": "アップデートを確認すると IP アドレスとアプリのバージョンが %@ に送信されます。",
-  "The update will wait until playback, recording and file operations finish.": "再生、録音、ファイル操作が終了してからアップデートします。"
+  "The update will wait until playback, recording and file operations finish.": "再生、録音、ファイル操作が終了してからアップデートします。",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP 通信は暗号化されません。通信を傍受した人に検索内容や曲名やコードを読まれたり、再生を操作されたりするおそれがあります。"
  }
 }

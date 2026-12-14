@@ -177,7 +177,7 @@ for(const mode of ['library','queue'])$(mode).onclick=()=>{tab=mode;$('search').
 $('search').oninput=()=>refresh(250);$('more').onclick=()=>load();
 async function voice(){
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Recognition||typeof Recognition.available!=='function'||!window.isSecureContext)return;
+  if(location.protocol!=='https:'||!window.isSecureContext||!Recognition||typeof Recognition.available!=='function')return;
   const lang=navigator.language;
   try{
     const local=new Recognition();
@@ -192,6 +192,6 @@ async function voice(){
 }
 document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);
 setInterval(poll,1500);voice();
-if(invitation){pair(invitation);invitation=''}else if(token)poll()
+if(invitation){pair(invitation);invitation=''}else if(token)poll();
 </script>
 </html>

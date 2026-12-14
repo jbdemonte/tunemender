@@ -2138,7 +2138,6 @@
   "This file is on a remote source: it is never written.": "Удалённый файл доступен только для чтения.",
   "This file is reached through a link: it is never written.": "Файл по ссылке доступен только для чтения.",
   "This track is a segment of a CUE sheet: its file is never written.": "Сегмент CUE. Файл только для чтения.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Добавьте доверенную идентификацию HTTPS для %@ в «Связку ключей».",
   "Approve": "Разрешить",
   "Choose a music server.": "Выберите музыкальный сервер.",
   "Confirm this number on the Mac": "Подтвердите этот номер на Mac",
@@ -2171,6 +2170,7 @@
   "Check for Updates…": "Проверить обновления…",
   "Check for updates automatically": "Автоматически проверять обновления",
   "Checking for updates shares your IP address and app version with %@.": "При проверке обновлений ваш IP-адрес и версия приложения передаются %@.",
-  "The update will wait until playback, recording and file operations finish.": "Обновление дождётся завершения воспроизведения, записи и работы с файлами."
+  "The update will wait until playback, recording and file operations finish.": "Обновление дождётся завершения воспроизведения, записи и работы с файлами.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP не шифрует данные. Тот, кто перехватит трафик, сможет прочитать поисковые запросы, названия треков и коды или управлять воспроизведением."
  }
 }

@@ -33,6 +33,8 @@ final class RemoteControlTests: XCTestCase {
         var access = RemotePairing()
         access.invite(now: now)
         for _ in 0..<5 { XCTAssertNil(access.request("0", token: token, from: "", now: now)) }
+        XCTAssertTrue(access.code.isEmpty && access.invitation.isEmpty)
+        XCTAssertLessThan(access.deadline, now)
         XCTAssertNil(access.request(access.code, token: token, from: "", now: now))
         access.invite(now: now)
         XCTAssertNotNil(access.request(access.code, token: token, from: "", now: now))
@@ -66,15 +68,45 @@ final class RemoteControlTests: XCTestCase {
         XCTAssertNil(index.resolve(page.rows[0].id))
     }
 
+    func testOneInvitationForBothPairingRoutes() throws {
+        for manual in [true, false] {
+            var pairing = RemotePairing()
+            pairing.invite(now: now)
+            let qr = pairing.invitation, code = pairing.code
+            XCTAssertEqual(code.count, 8)
+            let check = try XCTUnwrap(pairing.request(manual ? code : qr, token: token,
+                                                      from: "10.0.0.2", now: now.addingTimeInterval(119)))
+            XCTAssertEqual(check.count, 6)
+            XCTAssertEqual(pairing.pending?.check, check)
+            XCTAssertNil(pairing.request(manual ? qr : code, token: String(repeating: "a", count: 64),
+                                         from: "10.0.0.3", now: now.addingTimeInterval(119)))
+            XCTAssertFalse(pairing.allows(token))
+            pairing.revoke(try XCTUnwrap(pairing.pending?.id))
+            XCTAssertFalse(pairing.waiting(token, now: now.addingTimeInterval(120)))
+            pairing.invite(now: now)
+            XCTAssertNil(pairing.request(pairing.code, token: token, from: "10.0.0.2", now: now.addingTimeInterval(120)))
+        }
+    }
+
     func testLocalOnlyAndBoundedHTTP() throws {
         for ip in ["10.0.0.4", "172.20.8.9", "192.168.3.2"] { XCTAssertTrue(RemotePairing.privateIP(ip)) }
         for ip in ["0.0.0.0", "127.0.0.1", "172.32.0.0", "192.168.1", "::", "8.8.8.8"] { XCTAssertFalse(RemotePairing.privateIP(ip)) }
-        let host = "10.0.0.4:54321"
-        let header = "POST /api HTTP/1.1\r\nHost: \(host)\r\nOrigin: https://\(host)\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n"
-        func parse(_ s: String) -> RemoteRequest.Parse { RemoteRequest.parse(Data(s.utf8), host: host) }
+        XCTAssertNil(RemoteEndpoint(address: "8.8.8.8", port: 8080))
+        XCTAssertNil(RemoteEndpoint(address: "10.0.0.4", port: 0))
+        let endpoint = try XCTUnwrap(RemoteEndpoint(address: "10.0.0.4", port: 54321))
+        let host = endpoint.authority
+        XCTAssertEqual(endpoint.page, "http://10.0.0.4:54321/")
+        let get = "GET / HTTP/1.1\r\nHost: \(host)\r\n\r\n"
+        guard case .ready(let page) = parse(get), page.route == .page else { return XCTFail() }
+        let header = "POST /api HTTP/1.1\r\nHost: \(host)\r\nOrigin: http://\(host)\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n"
+        func parse(_ s: String) -> RemoteRequest.Parse { RemoteRequest.parse(Data(s.utf8), endpoint: endpoint) }
         guard case .incomplete = parse(header + "{"), case .ready(let ok) = parse(header + "{}") else { return XCTFail() }
         XCTAssertEqual(ok.body, Data("{}".utf8))
-        for bad in [header.replacingOccurrences(of: "https:", with: "http:") + "{}", header + "{}x",
+        for bad in [header.replacingOccurrences(of: "http:", with: "https:") + "{}",
+                    header.replacingOccurrences(of: "Host: \(host)", with: "Host: 10.0.0.5:54321") + "{}",
+                    header.replacingOccurrences(of: "Origin: \(endpoint.origin)", with: "Origin: http://10.0.0.4") + "{}",
+                    header.replacingOccurrences(of: "Origin: \(endpoint.origin)\r\n", with: "") + "{}",
+                    get.replacingOccurrences(of: host, with: "example.com"), header + "{}x",
                     header.replacingOccurrences(of: "/api", with: "/files") + "{}", String(repeating: " ", count: 17_000)] {
             if case .reject = parse(bad) {} else { XCTFail() }
         }

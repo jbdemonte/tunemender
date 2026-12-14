@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "A távoli fájl csak olvasható.",
   "This file is reached through a link: it is never written.": "A hivatkozott fájl csak olvasható.",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE-részlet. A fájl csak olvasható.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Adjon hozzá megbízható HTTPS-identitást ehhez a Kulcskarika-elérésben: %@.",
   "Approve": "Jóváhagyás",
   "Choose a music server.": "Válasszon zenekiszolgálót.",
   "Confirm this number on the Mac": "Erősítse meg ezt a számot a Macen",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Frissítések keresése…",
   "Check for updates automatically": "Frissítések automatikus keresése",
   "Checking for updates shares your IP address and app version with %@.": "A frissítések keresése megosztja az IP-címet és az alkalmazás verzióját ezzel: %@.",
-  "The update will wait until playback, recording and file operations finish.": "A frissítés megvárja a lejátszás, felvétel és fájlműveletek végét."
+  "The update will wait until playback, recording and file operations finish.": "A frissítés megvárja a lejátszás, felvétel és fájlműveletek végét.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "A HTTP-forgalom nincs titkosítva. Aki elfogja, láthatja a kereséseket, a számcímeket és a kódokat, vagy vezérelheti a lejátszást."
  }
 }

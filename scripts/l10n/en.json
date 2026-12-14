@@ -987,6 +987,7 @@
   "Space": "Space",
   "Unavailable": "Unavailable",
   "Volume down": "Volume down",
-  "Volume up": "Volume up"
+  "Volume up": "Volume up",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback."
  }
 }

@@ -2045,7 +2045,6 @@
   "This file is on a remote source: it is never written.": "원격 파일은 읽기 전용입니다.",
   "This file is reached through a link: it is never written.": "링크로 연 파일은 읽기 전용입니다.",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE 구간 파일은 읽기 전용입니다.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "키체인 접근에 %@의 신뢰할 수 있는 HTTPS 신원을 추가하세요.",
   "Approve": "승인",
   "Choose a music server.": "음악 서버를 선택하세요.",
   "Confirm this number on the Mac": "Mac에서 이 번호 확인",
@@ -2078,6 +2077,7 @@
   "Check for Updates…": "업데이트 확인…",
   "Check for updates automatically": "자동으로 업데이트 확인",
   "Checking for updates shares your IP address and app version with %@.": "업데이트 확인 시 IP 주소 및 앱 버전이 %@에 공유됩니다.",
-  "The update will wait until playback, recording and file operations finish.": "재생, 녹음 및 파일 작업이 끝난 후 업데이트합니다."
+  "The update will wait until playback, recording and file operations finish.": "재생, 녹음 및 파일 작업이 끝난 후 업데이트합니다.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP 통신은 암호화되지 않습니다. 통신을 가로채는 사람이 검색 내용, 곡 제목과 코드를 읽거나 재생을 제어할 수 있습니다."
  }
 }

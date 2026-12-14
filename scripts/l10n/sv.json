@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "Fjärrfilen är skrivskyddad.",
   "This file is reached through a link: it is never written.": "Filen via länk är skrivskyddad.",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE-segment. Filen är skrivskyddad.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Lägg till en betrodd HTTPS-identitet för %@ i Nyckelhanterare.",
   "Approve": "Godkänn",
   "Choose a music server.": "Välj en musikserver.",
   "Confirm this number on the Mac": "Bekräfta numret på datorn",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Sök efter uppdateringar…",
   "Check for updates automatically": "Sök automatiskt efter uppdateringar",
   "Checking for updates shares your IP address and app version with %@.": "När du söker efter uppdateringar delas IP-adressen och appversionen med %@.",
-  "The update will wait until playback, recording and file operations finish.": "Uppdateringen väntar tills uppspelning, inspelning och filåtgärder är klara."
+  "The update will wait until playback, recording and file operations finish.": "Uppdateringen väntar tills uppspelning, inspelning och filåtgärder är klara.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP är okrypterat. Den som avlyssnar trafiken kan läsa sökningar, låttitlar och koder eller styra uppspelningen."
  }
 }

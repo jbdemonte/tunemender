@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "Uzaktaki dosya salt okunur.",
   "This file is reached through a link: it is never written.": "Bağlantıyla açılan dosya salt okunur.",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE bölümü. Dosya salt okunur.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Anahtar Zinciri Erişimi’ne %@ için güvenilir bir HTTPS kimliği ekleyin.",
   "Approve": "Onayla",
   "Choose a music server.": "Müzik sunucusu seçin.",
   "Confirm this number on the Mac": "Bu numarayı Mac’te doğrulayın",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Güncellemeleri denetle…",
   "Check for updates automatically": "Güncellemeleri otomatik denetle",
   "Checking for updates shares your IP address and app version with %@.": "Güncellemeler denetlenirken IP adresiniz ve uygulama sürümünüz %@ ile paylaşılır.",
-  "The update will wait until playback, recording and file operations finish.": "Güncelleme oynatma, kayıt ve dosya işlemleri bitene kadar bekler."
+  "The update will wait until playback, recording and file operations finish.": "Güncelleme oynatma, kayıt ve dosya işlemleri bitene kadar bekler.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP şifrelenmez. Trafiği yakalayan biri aramaları, parça adlarını ve kodları okuyabilir veya oynatmayı kontrol edebilir."
  }
 }

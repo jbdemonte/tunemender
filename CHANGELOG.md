@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Search the active library from a paired phone, type or dictate a query and play or queue the result. The experimental web remote requires trusted LAN HTTPS.
+- Pair a phone by QR code and approve it on the Mac. Search the library by text or keyboard dictation, then play or queue a song. Use the experimental HTTP remote only on a trusted home network. Traffic is unencrypted.
 - Discover UPnP music servers, play local MIDI songs and watch movies with selectable audio and subtitles.
 - Dock five more mini player windows, import MacAmp HD skins, look up missing lyrics with LRCLIB and customize the sleep timer.
 - Browse and assign AVS presets, switch GOOM between flat and cube views, adjust MilkDrop resolution and import local preset packs and textures.

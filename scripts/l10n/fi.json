@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "Etätiedosto vain luettavissa.",
   "This file is reached through a link: it is never written.": "Linkitetty tiedosto vain luettavissa.",
   "This track is a segment of a CUE sheet: its file is never written.": "CUE-osa. Tiedosto vain luettavissa.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Lisää luotettu HTTPS-identiteetti kohteelle %@ Avainnipun käyttöön.",
   "Approve": "Hyväksy",
   "Choose a music server.": "Valitse musiikkipalvelin.",
   "Confirm this number on the Mac": "Vahvista tämä numero Macilla",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Tarkista päivitykset…",
   "Check for updates automatically": "Tarkista päivitykset automaattisesti",
   "Checking for updates shares your IP address and app version with %@.": "Päivitysten tarkistus jakaa IP-osoitteen ja sovellusversion kohteen %@ kanssa.",
-  "The update will wait until playback, recording and file operations finish.": "Päivitys odottaa toiston, tallennuksen ja tiedostotoimintojen päättymistä."
+  "The update will wait until playback, recording and file operations finish.": "Päivitys odottaa toiston, tallennuksen ja tiedostotoimintojen päättymistä.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "HTTP-liikennettä ei salata. Liikennettä sieppaava henkilö voi lukea hakuja, kappaleiden nimiä ja koodeja tai ohjata toistoa."
  }
 }

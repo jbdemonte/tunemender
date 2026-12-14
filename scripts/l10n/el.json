@@ -2076,7 +2076,6 @@
   "This file is on a remote source: it is never written.": "Απομακρυσμένο αρχείο μόνο για ανάγνωση.",
   "This file is reached through a link: it is never written.": "Αρχείο μέσω συνδέσμου μόνο για ανάγνωση.",
   "This track is a segment of a CUE sheet: its file is never written.": "Τμήμα CUE. Αρχείο μόνο για ανάγνωση.",
-  "Add a trusted HTTPS identity for %@ to Keychain Access.": "Προσθέστε αξιόπιστη ταυτότητα HTTPS για %@ στην Πρόσβαση στην Κλειδοθήκη.",
   "Approve": "Έγκριση",
   "Choose a music server.": "Επιλέξτε διακομιστή μουσικής.",
   "Confirm this number on the Mac": "Επιβεβαιώστε αυτόν τον αριθμό στο Mac",
@@ -2109,6 +2108,7 @@
   "Check for Updates…": "Έλεγχος για ενημερώσεις…",
   "Check for updates automatically": "Αυτόματος έλεγχος για ενημερώσεις",
   "Checking for updates shares your IP address and app version with %@.": "Ο έλεγχος ενημερώσεων κοινοποιεί τη διεύθυνση IP και την έκδοση της εφαρμογής στο %@.",
-  "The update will wait until playback, recording and file operations finish.": "Η ενημέρωση περιμένει ώσπου να ολοκληρωθούν η αναπαραγωγή, η εγγραφή και οι εργασίες αρχείων."
+  "The update will wait until playback, recording and file operations finish.": "Η ενημέρωση περιμένει ώσπου να ολοκληρωθούν η αναπαραγωγή, η εγγραφή και οι εργασίες αρχείων.",
+  "HTTP is unencrypted. Anyone who can intercept traffic could read searches, track titles and codes or control playback.": "Το HTTP δεν είναι κρυπτογραφημένο. Όποιος υποκλέψει την κίνηση μπορεί να διαβάσει αναζητήσεις, τίτλους τραγουδιών και κωδικούς ή να ελέγξει την αναπαραγωγή."
  }
 }

@@ -74,9 +74,9 @@ Pour importer un fichier `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) o
 
 ## Réseau local et multimédia
 
-Dans **Réglages › Réseau local**, activez séparément les [serveurs musicaux](097-servers.md) et la [télécommande web](097-remote.md). Cette dernière est expérimentale. Le trousseau du Mac doit contenir une identité HTTPS pour son adresse privée, avec un certificat reconnu sur les deux appareils. Scannez le QR code ou saisissez le code à la main. Comparez les six chiffres avant d’autoriser le téléphone. N’ignorez jamais un avertissement de certificat.
+Dans **Réglages › Réseau local**, activez séparément les [serveurs musicaux](097-servers.md) et la [télécommande web](097-remote.md). Réservez la télécommande expérimentale à un réseau domestique de confiance. Les informations sur les morceaux, les recherches et les codes circulent en clair sur HTTP. Sélectionnez l’interface privée du Mac et activez la télécommande. Scannez le QR code ou ouvrez l’adresse affichée et saisissez les huit chiffres. Comparez les six chiffres sur les deux écrans avant d’autoriser le téléphone sur le Mac.
 
-Sur le téléphone, choisissez la bibliothèque et recherchez un titre, un artiste ou un album. Touchez **▶** pour écouter un morceau ou **＋** pour l’ajouter à la file. Vous pouvez dicter du texte avec le clavier. Un bouton micro supplémentaire apparaît si le navigateur dispose de la reconnaissance vocale locale dans votre langue. Vous pouvez corriger le texte avant de choisir un morceau.
+Sur le téléphone, choisissez la bibliothèque et recherchez un titre, un artiste ou un album. Touchez **▶** pour écouter un morceau ou **＋** pour l’ajouter à la file. La dictée du clavier permet de lancer une recherche à la voix. Vous pouvez corriger le texte avant de choisir un morceau.
 
 Ouvrez les [morceaux MIDI et les vidéos](097-media.md) depuis le Finder. La fenêtre vidéo permet de choisir une piste audio et des sous-titres. Dans **Fenêtre**, ouvrez les modules de pochette, paroles, minuterie, amélioration audio et [Studio](097-studio.md). Ils s’attachent à chaque bord du mini lecteur. Le Studio partage l’image du lecteur et propose des raccourcis AVS, le cube GOOM, le mode Retina de MilkDrop et l’import de packs locaux. Le lecteur accepte aussi les habillages HD MacAmp au format `.msz`.
 
