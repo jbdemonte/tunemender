@@ -5,21 +5,29 @@
   </picture>
 </p>
 
-<p align="center"><strong>Play it. Mix it. Watch it. Take it anywhere.</strong></p>
+<p align="center"><strong>A music player, DJ booth and visualizer for macOS.</strong></p>
 
-TuneMender is a music player for macOS, made for the music you own. It plays your collection wherever it lives (on the Mac, on an external drive, on a NAS), in a full window or in a mini player that can wear the classic skins of the late 1990s. It shows the music moving on screen, mixes it on two decks like a DJ booth, and sends it to whatever will play it away from the Mac: an SD card, a USB stick, a car stereo, an old portable player.
+TuneMender brings the music you own into one library, across your Mac, external drives and mounted network shares. Browse albums in the main window or keep a small player on your desktop with a favorite Winamp Classic skin.
 
-It works on the files you already have: playing them and sending them leave them untouched.
+Mix a set on two decks, record it and send live visuals to a second screen. When you want music away from the Mac, prepare a copy for a portable player, USB drive or car stereo. Your original files stay untouched.
 
-> Status: early; expect rough edges.
+> TuneMender is in early development. Expect rough edges.
 
 <p align="center"><img src="assets/screenshots/player.png" alt="The collection, the queue and the player" width="820"></p>
+
+## Start listening
+
+1. **Open TuneMender** from its icon. Choose the main window or the mini player on first launch. You can change this in **Settings › General**. The mini player stays above other windows by default. Right-click its title bar to turn **Keep above other windows** off.
+2. **Play straight from Finder.** Right-click a supported audio file and choose **Open With › TuneMender**. Use **Services › Play with TuneMender** for a selection or folder, or **Add to TuneMender's Queue** to keep the current track playing. You can also drop a folder on the Dock icon.
+3. **Choose a visualization.** While music plays, press **V** in the main window to open the large player, then **S** to browse scenes and presets. Press **F** for full screen.
+
+If TuneMender is closed, **Open With** starts the mini player and plays your selection. If you have not chosen a startup window yet, TuneMender will ask the next time you launch it from its icon.
 
 ## Features
 
 ### Listen
 
-- **One collection over several places.** A NAS, an external drive and a folder on the Mac form one collection. A place is recognized by the medium it lives on, so it is found again when its mount point changes.
+- **One collection across drives.** Add folders from your Mac, external drives and mounted NAS shares. TuneMender recognizes a drive even when its mount point changes.
 - **Browse it your way.** Albums, Artists, Genres, Years, Folders and Composers, with search, favorites, a listening history and lyrics.
 - **A queue you change as it plays.** Play next, add to the queue, reorder, shuffle, repeat, and undo or redo your edits of the queue with ⌘Z and ⇧⌘Z. By default, the last session comes back, paused, when TuneMender opens normally.
 - **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files (with the tracks found in the collection), and export any of them as an M3U8 file. Tracks in the folder where it is saved, or below it, are written relative to it, so the playlist keeps working wherever that folder goes; the others keep their place on this Mac.
@@ -29,12 +37,12 @@ It works on the files you already have: playing them and sending them leave them
 
 ### The mini player and Classic skins
 
-- **A mini player of its own.** Detach the player from the window: it becomes a small player with its queue and its equaliser docked beside it, and stays above other windows if you want it to. The main window can go away entirely while the music plays.
+- **A desktop player.** Keep the main window closed while you listen. Snap the queue and equaliser to any side of the mini player or move them independently. Click the Dock icon to bring the library back.
 - **Classic skins.** The mini player can wear the `.wsz` skins made for the skinnable players of the late 1990s, such as Winamp 2: its main window, equaliser and playlist, with their buttons, sliders, fonts and shapes, in eight sizes from 0.5× to 4× (from 1× on a screen that is not Retina). Skins are read as pictures: nothing in a skin is ever run. A built-in skin is always there; tens of thousands more are online, for example in [the Winamp Skin Museum](https://skins.webamp.org/).
 
 ### Watch
 
-- **Visualizations that move with the sound**, in the player, in full screen, or in their own windows on other screens. About a hundred and forty come with the app, and they can be led from the mixing booth while you mix.
+- **Over 140 native Metal scenes** react to the player or the live mix. Show the same image on several screens or give each screen its own scene. Control the screens from the booth.
 - **MilkDrop (projectM), GOOM and AVS.** Press **S** in the large player or in full screen. Try three original MilkDrop presets, eight GOOM effects and 35 classic AVS presets, or [add your own files](docs/player.md#milkdrop-goom-and-avs). The music keeps playing if an engine stops.
 - **Write your own.** A native Metal visualization is one small text file with a few lines of header and one function. The guide takes you from nothing to a moving picture in ten minutes.
 
@@ -145,7 +153,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the nex
 
 Tags are read and written with [TagLib](https://taglib.org); conversions and many formats use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org). The coordinates TuneMender uses to read Classic skins come from [webamp](https://github.com/captbaritone/webamp) (MIT license).
 
-TuneMender reads the Classic skins (`.wsz`) originally made for Winamp 2 and for the Classic mode of Winamp 5. Winamp is a trademark of its owner; TuneMender is an independent project, neither affiliated with nor endorsed or sponsored by the owner of Winamp. No original Winamp skin or logo is bundled. The classic AVS presets come from Nullsoft’s published AVS sources.
+### Winamp compatibility
+
+TuneMender reads Classic skins (`.wsz`) made for Winamp 2 and the Classic mode of Winamp 5. It plays MilkDrop presets (`.milk`) through [projectM](https://github.com/projectM-visualizer/projectm) and legacy AVS presets (`.avs`) through [libavs](https://github.com/grandchild/vis_avs). The 35 classic AVS presets come from Nullsoft’s published AVS sources. Thanks to [MacAmp](https://github.com/alexrel/macamp) for its macOS ports and integration work.
+
+Windows plug-in DLLs are unsupported. Presets that need external textures, fonts or unavailable effects may look different or fail to load. See the [compatibility notes](docs/player.md#milkdrop-goom-and-avs) before importing a pack.
+
+Winamp is a trademark of its respective owner. TuneMender is an independent project with no affiliation, sponsorship or endorsement from the Winamp trademark owner. No original Winamp skin or logo is bundled.
 
 ## License
 
