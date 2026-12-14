@@ -192,6 +192,15 @@ This plan describes future work. The README describes shipping features only.
   Reject stale queue mutations using entry identity and revision. Never take
   audio away from the booth unexpectedly. Test two devices, offline LAN,
   cancellation, revocation, conflicts, disable and reconnect.
+- Add Library search alongside Queue on paired devices. Search the Mac's existing
+  local index by title, artist and album, ignoring case and accents. Debounce input,
+  bound and page results, and discard stale queries. Send display metadata and
+  opaque references, never paths. Resolve each selection on the Mac and offer
+  Play now or Add to queue. Test missing media, repeat titles and revocation.
+  Use a standard search field compatible with keyboard dictation. Offer an
+  optional microphone button only when local speech recognition is available
+  in the browser, on explicit tap. Only text reaches the Mac. Let the listener
+  correct it before playing anything. Keep typing available on denial or failure.
 
 ## 6. UPnP / DLNA music servers
 
