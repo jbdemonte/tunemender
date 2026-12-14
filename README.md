@@ -5,138 +5,215 @@
   </picture>
 </p>
 
-<p align="center"><strong>A music player, DJ booth and visualizer for macOS.</strong></p>
+<p align="center"><strong>A music player, two-deck DJ booth and live visualizer for macOS.</strong></p>
 
-TuneMender brings the music you own into one library, across your Mac, external drives and mounted network shares. Browse albums in the main window or keep a small player on your desktop with a favorite Winamp Classic skin.
+<p align="center">
+  <a href="#music-library">Library</a> ·
+  <a href="#mini-player-and-web-remote">Mini player &amp; remote</a> ·
+  <a href="#dj-booth">DJ booth</a> ·
+  <a href="#visualizations">Visualizations</a> ·
+  <a href="#supported-formats">Formats</a> ·
+  <a href="#build-and-test">Build</a>
+</p>
 
-Mix a set on two decks, record it and send live visuals to a second screen. When you want music away from the Mac, prepare a copy for a portable player, USB drive or car stereo. Playing and transferring leave your originals untouched. A separate MP3 tag editor asks before changing an original.
+TuneMender brings the music on your Mac, external drives and NAS into one library. Put on an album, keep a Classic mini player above your work and pick the next song from your phone. For a party, open the decks, record your set and send live visuals to a second screen.
 
-> TuneMender is in early development. Expect rough edges.
+<p align="center"><img src="assets/screenshots/player.png" alt="TuneMender album grid with Glass Garden playing, a four-song queue and the track waveform" width="900"></p>
 
-<p align="center"><img src="assets/screenshots/player.png" alt="The collection, the queue and the player" width="820"></p>
+<p align="center"><strong>Apple Silicon · macOS 14 or later · 27 languages · Early development</strong></p>
 
 ## Start listening
 
-1. **Open TuneMender** from its icon. Choose the main window or the mini player on first launch. You can change this in **Settings › General**. The mini player stays above other windows by default. Right-click its title bar to turn **Keep above other windows** off.
-2. **Play straight from Finder.** Right-click a supported audio file and choose **Open With › TuneMender**. Use **Services › Play with TuneMender** for a selection or folder, or **Add to TuneMender's Queue** to keep the current track playing. You can also drop a folder on the Dock icon.
-3. **Choose a visualization.** While music plays, press **V** in the main window to open the large player, then **S** to browse scenes and presets. Press **F** for full screen.
+- **On first launch**, choose the main window or the mini player on first launch. Change your choice later in **Settings › General**.
+- **From Finder**, right-click a song and choose **Open With › TuneMender**. To play a folder or a selection, use **Services › Play with TuneMender**. Choose **Add to TuneMender's Queue** to keep the current track playing. You can also drop a folder on the Dock icon.
+- **From the keyboard**, try <kbd>V</kbd> for the large player, then <kbd>S</kbd> for the scene picker or <kbd>F</kbd> for full screen. Press <kbd>M</kbd> in the main window to open the mixing booth.
 
-If TuneMender is closed, **Open With** starts the mini player and plays your selection. If you have not chosen a startup window yet, TuneMender will ask the next time you launch it from its icon.
+Opening a song from Finder while TuneMender is closed starts playback in the mini player. If you haven't chosen a startup window yet, TuneMender asks next time you launch it from its icon.
 
-## Features
+## Music library
 
-### Listen
+- **Browse your collection** by album, artist, genre, decade, folder or composer. Search across locations, mark favorites and revisit your listening history. TuneMender recognizes a returning drive even if its mount point changes.
+- **Build a queue as you listen.** Play next, append, reorder, shuffle or repeat. Undo and redo queue edits with ⌘Z and ⇧⌘Z. Reopen your last session paused at the same spot, or resume a long track later.
+- **Keep playlists and bookmarks.** Import M3U, M3U8, PLS, XSPF, WPL and ASX playlists. TuneMender matches their tracks to your library. Export M3U8 with relative paths where possible. Bookmark tracks, queue selections and web links.
+- **Play from a NAS.** Add a mounted share like any other folder, or enable [UPnP and DLNA discovery](docs/097-servers.md) to browse a media server directly. Search by title on servers that support it, then play or queue tracks.
+- **Follow the lyrics.** TuneMender reads embedded lyrics and matching `.lrc` files. Click a timed line to jump to it. Look up missing lyrics on LRCLIB manually or enable automatic matching.
 
-- **One collection across drives.** Add folders from your Mac, external drives and mounted NAS shares. TuneMender recognizes a drive even when its mount point changes.
-- **Browse it your way.** Albums, Artists, Genres, Years, Folders and Composers, with search, favorites, a listening history and lyrics.
-- **A queue you change as it plays.** Play next, add to the queue, reorder, shuffle, repeat, and undo or redo your edits of the queue with ⌘Z and ⇧⌘Z. By default, the last session comes back, paused, when TuneMender opens normally.
-- **Bookmarks and global shortcuts.** Bookmark a queue selection, reopen a saved track or keep a web link handy. Enable system-wide player controls in Settings › General to change tracks while another app has focus.
-- **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files (with the tracks found in the collection), and export any of them as an M3U8 file. Tracks in the folder where it is saved, or below it, are written relative to it, so the playlist keeps working wherever that folder goes; the others keep their place on this Mac.
-- **Nearly every format.** MP3, AAC, Apple Lossless, FLAC, WAV, AIFF and CAF; Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, DSD and more through the bundled ffmpeg; albums kept as one file with a CUE sheet; console music (NSF, SPC, GBS, VGM…) and tracker modules (MOD, XM, S3M, IT…).
-- **Listen over the LAN.** Browse UPnP and DLNA music servers or scan a QR code to [control playback from a phone](docs/097-remote.md). Approve the phone on the Mac, then type or dictate a title, artist or album with your keyboard. Play a song or add it to the queue. The experimental remote uses unencrypted HTTP. Use it only on a trusted home network.
-- **File Info.** Compare ID3v1 and ID3v2 side by side, save a new MP3 copy or confirm an edit of a local original with a backup and undo.
-- **Shape the sound.** A ten-band equaliser with a preamp, presets and your own presets, and a setting that can be kept for each album or genre. Choose track or album loudness, optional peak-limited boost and the Enhancer for speakers or headphones. Balance, mono, speed and pitch, night listening, a room around the music, crossfeed for headphones, protection from distortion, and even volume from ReplayGain, R128 or iTunNorm tags, or measured.
-- **Everyday comforts.** Sleep timer, stop after this track, an A–B loop, a pause when the headphones are unplugged, long tracks that resume where they were left, media keys and Now Playing, a player in the menu bar, the album cover on the Dock icon, and, if you want them, a notification for each new track while TuneMender is in the background.
+[Player guide](docs/player.md) · [Keyboard shortcuts](docs/player.md#keys) · [Music servers](docs/097-servers.md)
 
-### The mini player and Classic skins
+## Mini player and web remote
 
-- **A desktop player.** Keep the main window closed while you listen. Dock the queue, equaliser, cover, lyrics, sleep timer, Studio and Enhancer on any side or move them independently. Import MacAmp HD `.msz` skins or a local skin pack. Click the Dock icon to bring the library back.
-- **Classic skins.** The mini player can wear the `.wsz` skins made for the skinnable players of the late 1990s, such as Winamp 2: its main window, equaliser and playlist, with their buttons, sliders, fonts and shapes, in eight sizes from 0.5× to 4× (from 1× on a screen that is not Retina). Skins are read as pictures: nothing in a skin is ever run. A built-in skin is always there; tens of thousands more are online, for example in [the Winamp Skin Museum](https://skins.webamp.org/).
+<table>
+  <tr>
+    <th width="60%">TuneMender Classic on the Mac</th>
+    <th width="40%">Library search on a phone</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/classic-player.png" alt="Built-in Classic player playing Greenhouse with a live spectrum" width="550"><br>
+      <img src="assets/screenshots/classic-equaliser.png" alt="Docked Classic equaliser with ten frequency bands and a preamp" width="550"><br>
+      <img src="assets/screenshots/classic-playlist.png" alt="Docked Classic playlist with four tracks from Glass Garden" width="550">
+    </td>
+    <td align="center" valign="top">
+      <img src="assets/screenshots/web-remote.png" alt="Web remote showing playback controls and results for Mira with play and queue buttons" width="360">
+    </td>
+  </tr>
+</table>
 
-### Watch
+### Build your desktop player
 
-- **Movies and MIDI.** Open MP4, MKV, AVI, WebM and WMV files, select an audio track and add subtitles. Play MID, MIDI, KAR and RMI songs through the Mac’s General MIDI synthesizer.
-- **Over 140 native Metal scenes** react to the player or the live mix. Show the same image on several screens or give each screen its own scene. Control the screens from the booth.
-- **MilkDrop (projectM), GOOM and AVS.** Press **S** in the large player or in full screen. Try three original MilkDrop presets, eight GOOM effects and 35 classic AVS presets, or [add your own files](docs/player.md#milkdrop-goom-and-avs). The music keeps playing if an engine stops.
-- **Visualization Studio.** Search presets, assign AVS shortcuts, turn GOOM into a rotating cube, try Sharp Retina for MilkDrop and import local packs and textures.
-- **Write your own.** A native Metal visualization is one small text file with a few lines of header and one function. The guide takes you from nothing to a moving picture in ten minutes.
+Close the library and keep the music playing. The mini player stays on top by default. Right-click its title bar to change that, or click the Dock icon to bring the library back.
 
-<p align="center"><img src="assets/screenshots/visualization.png" alt="A visualization moving with the sound" width="820"></p>
+- **Arrange the windows.** Snap the queue, equaliser, cover, lyrics, sleep timer, Studio and Enhancer to any side of one another. Move the group together or detach a window. TuneMender remembers the layout.
+- **Choose a skin.** Use TuneMender's own Classic skin or import Winamp Classic `.wsz` skins, MacAmp HD `.msz` skins and local HD packs. Preview skins, switch from the player, scale up to 4× and use the skin's custom or animated cursors.
+- **Control music from other apps.** Use media keys, Now Playing, the menu bar or configurable global shortcuts. Show album art on the Dock icon and optionally announce track changes with notifications.
 
-### Mix
+[Mini player modules](docs/097-modules.md) · [Classic skin guide](docs/classic-skins.md) · [Winamp Skin Museum](https://skins.webamp.org/)
 
-- **A booth with two decks**, a mixer, effects, pads, a microphone, and pre-listening in headphones on a second output, or on one output with a Y cable that splits left and right.
-- **As simple or as complete as you want.** A simple mode goes from one track to the next, by hand or automatically: on the beat when both tempos are known and close enough, with a plain fade otherwise. An advanced mode has tempo and sync, keys and harmonic mixing, marks, loops and beat jumps, scratching, the recording of the mix with its track list, and MIDI controller support. A guide inside the booth explains every part of it.
-- **Dress it your way.** A [booth skin](docs/skins.md) is a small text file that sets the colours, the style of the controls and how the booth is laid out.
+### Pick the next song from your phone
 
-<p align="center"><img src="assets/screenshots/mixing.png" alt="The mixing booth in advanced mode: two decks, the mixer and the tracks up next" width="820"></p>
+Open **Settings › Local network** on the Mac, enable **Web remote** and scan the QR code. You can also open the displayed address and enter the eight-digit code. Compare the six digits on both screens and approve the device on the Mac. The invitation expires in two minutes. You can revoke each device separately.
 
-### Take it anywhere
+Search the library or queue by title, artist or album. Type or dictate a search with your phone’s keyboard, then tap **▶** to play now or **＋** to add to the queue. Reorder tracks, seek, change volume and balance, or adjust the ten-band equaliser. Audio stays on the Mac.
 
-- **Send albums to an SD card, a USB stick or a portable player**, as a plain copy or prepared for what will play them.
-- **A profile per drive** for picky players (a car stereo, an old portable player): formats they do not read are converted to MP3, covers are resized and embedded, tags are completed, folders and files are renamed (`01 - Title.mp3`), junk files are removed. Each step can be turned off, and each drive keeps its own choice.
-- **Check a drive** album by album: TuneMender reports what its player will get wrong (a missing cover, one that is too large or differs from track to track, missing tags, a format it does not play) and fixes what it can in one click, after you confirm; an album for which no cover can be found is left for you to complete by hand. You can look up missing information and covers through MusicBrainz and the Cover Art Archive.
-- **It stays inside the music.** On a disk that holds other things, you choose the music folder: nothing is read, cleaned or deleted outside it.
+> **Use the [experimental web remote](docs/097-remote.md) only on a trusted home network.** The phone connects directly to the Mac over unencrypted HTTP. Anyone who intercepts traffic could read searches, track details and codes or control playback.
 
-<p align="center"><img src="assets/screenshots/drive.png" alt="A drive opened for the first time: what will play it is asked once" width="820"></p>
+## Sound and playback
 
-## Principles
+| Control | What you can do |
+| --- | --- |
+| Equaliser | Adjust ten bands and a preamp, save custom presets and recall curves by album or genre. An album setting takes priority. |
+| Loudness | Choose Off, Track or Album. Read ReplayGain, R128 or Sound Check tags, measure untagged music and optionally boost quiet tracks when peak levels allow. |
+| Enhancer | Adjust fidelity, ambience, stereo width, dynamic boost and bass for speakers or headphones. |
+| Listening | Set balance, mono, speed, pitch, room sound, headphone crossfeed and night listening. Peak protection helps prevent distortion. Choose a separate output and pause when headphones disconnect. |
+| Timing | Crossfade for 1–12 seconds, keep album tracks together, loop an A–B passage or stop after a track. Set a sleep timer to pause, fade out or stop. |
 
-- **Playing and sending leave your files untouched.** What a player needs is done on the copy sent to its drive. Files change only when you ask for it: the repairs of a drive you check change the files on that drive (a converted file replaces its original there), after you confirm them; albums are deleted only on explicit request, after confirmation.
-- **Nothing is removed without asking.**
-- **Online lookups send an album's title and artist**, to musicbrainz.org, then the identifier of the album found, to musicbrainz.org and coverartarchive.org, with the application's name and the contact you may give in Settings. No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once, and can be turned off.
-- **Optional lyric searches** send track metadata and duration to LRCLIB. Automatic lookup, network discovery, global shortcuts and the remote start off. Local builds without an update feed make no update checks.
-- **Use presets from trusted sources.** A Classic skin is read as pictures. Native scenes draw in Metal. MilkDrop, GOOM and AVS run in a separate process to contain crashes. It does not provide a security sandbox.
+## DJ booth
 
-## Guides
+<p align="center"><img src="assets/screenshots/mixing.png" alt="Advanced mixing booth with two waveforms, decks A and B, a crossfader and the track browser" width="900"></p>
 
-| Guide | What it covers |
-|---|---|
-| [The player](docs/player.md) | The collection, the queue, playlists, lyrics, the equaliser and sound settings, the mini player, keys |
-| [Mini player modules](docs/097-modules.md) | Docking, lyrics, timers and HD packs |
-| [Studio](docs/097-studio.md) | GOOM, MilkDrop and AVS controls and local packs |
-| [Web remote](docs/097-remote.md) | QR pairing, playback controls, search and keyboard dictation |
-| [Music servers](docs/097-servers.md) | Discover and play music from a NAS |
-| [Movies and MIDI](docs/097-media.md) | Formats, track selection, captions and test matrix |
-| [Classic skins](docs/classic-skins.md) | Getting `.wsz` skins, the three Classic windows, the report, making a skin and its HD pictures |
-| [Visualizations](docs/visualizations.md) | Writing a visualization, from the first line to the full language |
-| [Distribution and updates](docs/097-distribution.md) | Developer ID signing, notarization and optional Sparkle updates |
-| [The mixing booth](docs/mixing.md) | Decks, mixer, transitions, keys, effects, recording, controllers |
-| [Booth skins](docs/skins.md) | Writing a skin for the booth |
+Load a track on **A**, cue the next one on **B**, then click **Mix to B**. Simple mode can take care of the transition, matching the beat when the tempos are close enough and fading otherwise. Switch to Advanced for hands-on control.
+
+- **Plan a set.** Analyze BPM and musical key, find compatible tracks on the Camelot wheel and build a separate list for each deck.
+- **Perform live.** Sync tempo, lock pitch, scratch, set cue points, loop and jump by beats. Mix with filters, effects, sample pads, a microphone and a MIDI controller.
+- **Cue in headphones** using a second audio output or a split stereo cable. Monitor the room mix and control projected visuals from the booth.
+- **Record the mix** as M4A, WAV or FLAC where supported, with a timed track list and CUE sheet. Turn a past set into a playlist.
+- **Customize the booth.** Choose from 14 looks or write a `.tmskin` file to change colors, controls and layout.
+
+[Mixing guide](docs/mixing.md) · [MIDI controllers](docs/mixing.md#a-controller) · [Design a booth skin](docs/skins.md)
+
+## Visualizations
+
+Explore **141 native Metal scenes** and three classic visualization engines. Search by name, hover over a native scene in Settings to preview it, or open the dockable Studio to switch presets while the music plays.
+
+| MilkDrop · projectM | GOOM | Advanced Visualization Studio (AVS) |
+| :---: | :---: | :---: |
+| ![Aurora Canal showing turquoise and violet waves](assets/screenshots/milkdrop.png) | ![GOOM drawing gold and green trails](assets/screenshots/goom.png) | ![The New Taste AVS preset drawing orange and purple beams](assets/screenshots/avs.png) |
+| 3 original presets, custom textures and Sharp Retina rendering | 8 effects, flat and rotating cube views, zoom and CinemaScope | 35 classic presets, assignable hotkeys and two-second dissolves |
+
+<p align="center"><img src="assets/screenshots/visualization.png" alt="A native Metal spectrum with colored bars and peak markers across a full screen" width="900"></p>
+
+- **Run a light show.** Follow the player or live DJ mix on several screens, or give each panel its own native scene. Change presets on a timer or at track boundaries, shuffle them and black out the screens from the booth.
+- **Bring your own presets.** Import local `.milk` and `.avs` files, folders or ZIPs. Studio recognizes the 9,795-preset *Cream of the Crop* and 112-preset *Winamp 2.95 AVS* packs. Supply the archives separately.
+- **Create a scene.** Edit a `.tmviz` text file and watch the picture update as you save. Use the waveform, spectrum, beat and playback levels in your own designs.
+
+If a classic engine stops, TuneMender returns to Metal and keeps the music playing.
+
+[Studio controls and packs](docs/097-studio.md) · [Write a visualization](docs/visualizations.md)
+
+## Supported formats
+
+| Media | Examples |
+| --- | --- |
+| Music | MP3, AAC, M4A, ALAC, FLAC, WAV, AIFF, CAF, Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, DSD and more |
+| Albums and long recordings | CUE sheets expose individual tracks with their own titles and seek positions. M4B and other long tracks can resume where you left off. |
+| Console and tracker music | NSF, NSFE, SPC, GBS, VGM, MOD, XM, S3M, IT and more |
+| MIDI | MID, MIDI, KAR and RMI through the Mac's General MIDI synthesizer |
+| Video | MP4, MKV, AVI, WebM and WMV with audio track selection, embedded text subtitles and external SRT or WebVTT files |
+
+Open movies explicitly from Finder or a playlist. Mix songs, MIDI files and movies in one queue. Watch in a separate window or full screen, switch soundtracks and adjust subtitle size and timing. Automatic music scans skip movies.
+
+[Audio formats](docs/player.md#other-audio-formats) · [Console and tracker support](docs/player.md#console-music-and-tracker-modules) · [Movie codecs, subtitles and MIDI](docs/097-media.md)
+
+## Tags, artwork and portable copies
+
+**Edit MP3 tags.** Open [File Info](docs/player.md#file-info-and-sound) from the library, queue or Classic playlist to compare ID3v1 and ID3v2 side by side. Copy fields between versions, save a new file, or confirm an edit to a local original with backup and undo.
+
+**Make a portable copy.** Send albums to a portable player, USB drive or SD card. Keep a plain copy or save a profile for each device, including older car stereos. Convert unsupported formats to MP3, resize and embed covers, complete tags and rename files using track numbers and titles. Each step is optional. Playback and transfers leave the source files untouched.
+
+<details>
+<summary>Check a drive and repair albums</summary>
+
+<p align="center"><img src="assets/screenshots/drive.png" alt="Choosing between a plain copy and a saved playback profile for an SD card" width="820"></p>
+
+Choose the music folder to restrict checks and repairs to that folder. Review missing tags, inconsistent or oversized covers and incompatible formats album by album. Look up missing details and artwork through MusicBrainz and the Cover Art Archive.
+
+Confirmed repairs change files on the drive. A conversion replaces the original there. Deleting albums also requires confirmation.
+
+</details>
+
+## Privacy and network access
+
+Local playback works offline. Music server discovery, the web remote, automatic lyric searches and global shortcuts start off. You can enable each independently.
+
+- **Lyrics** searches send the artist, title, album when available and duration to LRCLIB. The file path stays on the Mac.
+- **Album lookups** send the artist and album title to MusicBrainz, then the release identifier to MusicBrainz and the Cover Art Archive. Requests identify the app and include any contact you provide in Settings. Automatic completion before a transfer requires consent.
+- **Skins and visualizations** come from files you choose. Classic skins are read as artwork. Use trusted presets and scenes. MilkDrop, GOOM and AVS run in a separate process to contain crashes. The process has no security sandbox.
+- **Updates** are disabled in builds without a configured feed. See [distribution and updates](docs/097-distribution.md) for optional signed Sparkle updates.
 
 ## Languages
 
-The interface follows the language of macOS, and can be set in Settings › General: English, French, Spanish, Portuguese (Portugal and Brazil), German, Italian, Polish, Dutch, Turkish, Indonesian, Czech, Romanian, Hungarian, Swedish, Danish, Norwegian Bokmål, Finnish, Japanese, Korean, Simplified and Traditional Chinese, Russian, Thai, Ukrainian, Greek and Vietnamese.
+The interface follows macOS. Choose another language in **Settings › General**.
 
-English and French are written by the author. The other translations were machine-written and not yet reviewed by native speakers: corrections are welcome, see [`scripts/l10n`](scripts/l10n/README.md).
+<details>
+<summary>All 27 localizations</summary>
 
-## Requirements
+English, French, Spanish, Portuguese (Portugal and Brazil), German, Italian, Polish, Dutch, Turkish, Indonesian, Czech, Romanian, Hungarian, Swedish, Danish, Norwegian Bokmål, Finnish, Japanese, Korean, Simplified and Traditional Chinese, Russian, Thai, Ukrainian, Greek and Vietnamese.
 
-To use a release: macOS 14 or later on an Apple Silicon Mac. Nothing else to install: TagLib, ffmpeg and the three visualization engines are inside the application. MilkDrop requires accelerated OpenGL 4.1.
+The author wrote the English and French versions. The other translations are machine-generated and await native-speaker review. [Translation corrections are welcome](scripts/l10n/README.md).
 
-To build it:
+</details>
 
-- Xcode command line tools (Swift 6)
-- [Homebrew](https://brew.sh) packages: `brew install taglib cmake` (CMake 3.21 or later), and `brew install ffmpeg` for a development build
-- for a release, also `brew install pkgconf create-dmg`, and a full Git clone (the build number is the commit count)
+## Build and test
 
-The first `make build` downloads verified inputs for the three engines and caches them under `vendor/`. A plain `swift build` or `swift test` needs no visualization downloads and runs with native scenes alone. See [Contributing](CONTRIBUTING.md) for offline builds.
+TuneMender runs on **Apple Silicon Macs with macOS 14 or later**. Standalone builds include TagLib, FFmpeg and the three classic visualization engines. MilkDrop requires accelerated OpenGL 4.1.
 
-A development build (`make build`) uses the ffmpeg of the Mac, with `libmp3lame`. It is only needed for conversions and for the formats macOS does not read: without it, those files are refused and listed.
-
-## Build
+To build from source, install the Xcode command line tools with Swift 6 and [Homebrew](https://brew.sh). Run these commands from the repository root.
 
 ```sh
-make build                  # builds build/TuneMender.app for this Mac
+brew install taglib cmake ffmpeg
+make build
 open build/TuneMender.app
-make release                # output/TuneMender-<version>.zip, .dmg and -third-party-sources.zip
 ```
 
-A release embeds a TagLib and an ffmpeg built by the project for macOS 14, so it runs on a Mac where nothing else is installed. [`scripts/build-taglib.sh`](scripts/build-taglib.sh) builds the TagLib version the application is linked against; [`scripts/build-ffmpeg.sh`](scripts/build-ffmpeg.sh) downloads the sources of FFmpeg, LAME, Game Music Emu and libopenmpt, checks them, and builds one static program limited to what TuneMender needs. `make release` then checks every binary inside, the ffmpeg and the licences (`scripts/check-ffmpeg.sh`), and gathers the source archives of that free software with the scripts that build them (`scripts/third-party-sources.sh`), to publish beside the release. The first build takes a few minutes and is kept in `vendor/`.
-
-A release is signed ad hoc and not notarized: on another Mac, macOS blocks its first opening until you allow it in System Settings › Privacy & Security ([Apple's explanation](https://support.apple.com/en-us/102445)).
-
-## Test
+The first build downloads verified visualization dependencies into `vendor/`. Use CMake 3.21 or later and an FFmpeg build with `libmp3lame` for MP3 conversion. Plain `swift build` and `swift test` work with native scenes alone.
 
 ```sh
 make test
+swift scripts/test-remote.swift
+./scripts/build-ffmpeg.sh
+./scripts/test-media.sh
 ```
 
-The tests never touch a real drive or collection: everything runs in temporary folders, and online services are simulated.
+The core tests use temporary folders and simulated online services. The WebKit test exercises the remote with sample data. The media script generates its own test clips.
 
-## Command line
+<details>
+<summary>Package a standalone build</summary>
 
-A small `tunemender` tool exposes the core without the interface:
+Use a full Git clone so the build number can be calculated from the commit count.
+
+```sh
+brew install pkgconf create-dmg
+make release
+```
+
+The `output/` directory receives the app ZIP, a DMG and a matching third-party sources ZIP. The build checks the binaries, codecs and licenses. The first run builds and caches [TagLib](scripts/build-taglib.sh) and [FFmpeg](scripts/build-ffmpeg.sh).
+
+`make release` signs locally with an ad hoc signature. macOS may block the first launch on another Mac. See [Apple's guidance](https://support.apple.com/en-us/102445) and the separate [Developer ID and notarization workflow](docs/097-distribution.md).
+
+</details>
+
+<details>
+<summary>Command-line tools and repository layout</summary>
 
 ```sh
 swift run tunemender scan <path> [--json] [--convert]
@@ -145,25 +222,26 @@ swift run tunemender import <destination> <files or folders…> [--dry-run]
 swift run tunemender library <folder> [index file] [--check] [--quick]
 ```
 
-## Layout
+Use `--dry-run` to preview fixes or imports. With `fix --convert`, a verified MP3 replaces the original file at the target path.
 
-| Path | What |
-|---|---|
-| `Sources/TuneMenderCore` | Scanning, fixing, importing, the collection, online lookups — no interface |
-| `Sources/TuneMenderApp` | The SwiftUI app |
-| `Sources/tunemender` | The command line tool |
-| `Sources/TagBridge` | Thin C++ bridge to TagLib |
-| `Tests/TuneMenderCoreTests` | Tests of the core |
-| `scripts/l10n` | Translations: one catalogue per language, and the script that builds them into the app |
-| `assets/` | Icon, logos, README banners and screenshots; the originals are in `assets/source` |
+| Path | Contents |
+| --- | --- |
+| [TuneMenderApp](Sources/TuneMenderApp) | macOS interface, playback, DJ booth and network services |
+| [TuneMenderCore](Sources/TuneMenderCore) | Library, audio processing, formats and transfer logic |
+| [tunemender](Sources/tunemender) | Command-line interface |
+| [TagBridge](Sources/TagBridge) | C++ bridge to TagLib |
+| [Tests](Tests/TuneMenderCoreTests) | Core tests and fixtures |
+| [Visualizations](Visualizations) and [Skins](Skins) | Native scenes, MilkDrop presets and booth skins |
+| [scripts/l10n](scripts/l10n) | Language catalogs and build tools |
+| [assets](assets) | Icons, logos, banners and screenshots |
 
-## Contributing
+</details>
 
-See [CONTRIBUTING.md](CONTRIBUTING.md); what changed from one version to the next is in [CHANGELOG.md](CHANGELOG.md).
+See [Contributing](CONTRIBUTING.md) for development and offline builds, and the [changelog](CHANGELOG.md) for release notes.
 
 ## Credits
 
-Tags are read and written with [TagLib](https://taglib.org); conversions and many formats use [FFmpeg](https://ffmpeg.org); album data and covers come from [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org). The coordinates TuneMender uses to read Classic skins come from [webamp](https://github.com/captbaritone/webamp) (MIT license).
+TuneMender uses [TagLib](https://taglib.org) for tags and [FFmpeg](https://ffmpeg.org) for decoding and conversion. [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org) provide album metadata and artwork. [LRCLIB](https://lrclib.net) provides optional lyrics. [Webamp](https://github.com/captbaritone/webamp) provided the layout coordinates for Classic skins.
 
 ### Winamp compatibility
 
@@ -175,19 +253,19 @@ Winamp is a trademark of its respective owner. TuneMender is an independent proj
 
 ## License
 
-TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use it, change it and share it, as long as anyone who gets a copy from you also gets these terms (or their address) and the required notice below, which is also in [NOTICE](NOTICE). Commercial use is not allowed without a written agreement from the author.
+TuneMender itself is free for any noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use it, change it and share it, as long as anyone who gets a copy from you also gets these terms (or their address) and the required notice below, which is also in [NOTICE](NOTICE). Commercial use is not allowed without a written agreement from the author.
 
 Required Notice: Copyright (c) 2026 Jean-Baptiste DEMONTE (https://github.com/jbdemonte/tunemender)
 
 A release also ships the following free software under its own licenses. The application includes the texts, versions, modifications and source addresses in `Contents/Resources/licenses` (Settings › General › Licenses).
 
-- [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts: LGPL 2.1 or later;
-- inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause);
+- [FFmpeg](https://ffmpeg.org), as a separate program built without its GPL and non-free parts (LGPL 2.1 or later).
+- Inside that program, [LAME](https://lame.sourceforge.io) (LGPL), [Game Music Emu](https://github.com/libgme/game-music-emu) (LGPL 2.1 or later) and [libopenmpt](https://lib.openmpt.org) (BSD 3-Clause).
 - [TagLib](https://taglib.org) under LGPL 2.1 or MPL 1.1.
 - [projectM 4.1.8](https://github.com/projectM-visualizer/projectm/releases/tag/v4.1.8) and GOOM 1.99.4 under LGPL 2.1, [libavs](https://github.com/grandchild/vis_avs) and its classic presets under BSD 3-Clause. The macOS ports and integration draw on [MacAmp 0.17](https://github.com/alexrel/macamp/tree/76a54046e90d14cee8db4651c9ac1cfa42317928) (MIT).
 
 Their complete source, with the scripts that build them, is published beside each release (`TuneMender-<version>-third-party-sources.zip`). The build scripts and the TuneMenderVisual helper listed in [NOTICE](NOTICE) are under the [MIT License](third-party/build-scripts-LICENSE.txt). The archive includes patches and instructions for rebuilding offline, replacing libraries and signing your copy.
 
-The notice of [webamp](https://github.com/captbaritone/webamp) (MIT license), whose coordinates the Classic skins reader uses, is there too, with TuneMender's own license and notice.
+The app also includes Webamp's MIT license notice and TuneMender's license and notice.
 
-The ffmpeg of a release can be replaced by another one: give its path in Settings › General.
+To use your own FFmpeg build, set its path in **Settings › General**.
