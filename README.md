@@ -9,7 +9,7 @@
 
 TuneMender brings the music you own into one library, across your Mac, external drives and mounted network shares. Browse albums in the main window or keep a small player on your desktop with a favorite Winamp Classic skin.
 
-Mix a set on two decks, record it and send live visuals to a second screen. When you want music away from the Mac, prepare a copy for a portable player, USB drive or car stereo. Your original files stay untouched.
+Mix a set on two decks, record it and send live visuals to a second screen. When you want music away from the Mac, prepare a copy for a portable player, USB drive or car stereo. Playing and transferring leave your originals untouched. A separate MP3 tag editor asks before changing an original.
 
 > TuneMender is in early development. Expect rough edges.
 
@@ -33,18 +33,22 @@ If TuneMender is closed, **Open With** starts the mini player and plays your sel
 - **Bookmarks and global shortcuts.** Bookmark a queue selection, reopen a saved track or keep a web link handy. Enable system-wide player controls in Settings › General to change tracks while another app has focus.
 - **Playlists.** Make your own, import M3U, PLS, XSPF, WPL and ASX files (with the tracks found in the collection), and export any of them as an M3U8 file. Tracks in the folder where it is saved, or below it, are written relative to it, so the playlist keeps working wherever that folder goes; the others keep their place on this Mac.
 - **Nearly every format.** MP3, AAC, Apple Lossless, FLAC, WAV, AIFF and CAF; Ogg Vorbis, Opus, WMA, Monkey's Audio, WavPack, DSD and more through the bundled ffmpeg; albums kept as one file with a CUE sheet; console music (NSF, SPC, GBS, VGM…) and tracker modules (MOD, XM, S3M, IT…).
-- **Shape the sound.** A ten-band equaliser with a preamp, presets and your own presets, and a setting that can be kept for each album. Balance, mono, speed and pitch, night listening, a room around the music, crossfeed for headphones, protection from distortion, and even volume from ReplayGain, R128 or iTunNorm tags, or measured.
+- **Listen over the LAN.** Browse UPnP and DLNA music servers or pair a phone with the [experimental web remote](docs/097-remote.md). Search by title, artist or album, play a song or add it to the queue. Use keyboard dictation or the optional on-device voice button. The remote requires a trusted local HTTPS identity.
+- **File Info.** Compare ID3v1 and ID3v2 side by side, save a new MP3 copy or confirm an edit of a local original with a backup and undo.
+- **Shape the sound.** A ten-band equaliser with a preamp, presets and your own presets, and a setting that can be kept for each album or genre. Choose track or album loudness, optional peak-limited boost and the Enhancer for speakers or headphones. Balance, mono, speed and pitch, night listening, a room around the music, crossfeed for headphones, protection from distortion, and even volume from ReplayGain, R128 or iTunNorm tags, or measured.
 - **Everyday comforts.** Sleep timer, stop after this track, an A–B loop, a pause when the headphones are unplugged, long tracks that resume where they were left, media keys and Now Playing, a player in the menu bar, the album cover on the Dock icon, and, if you want them, a notification for each new track while TuneMender is in the background.
 
 ### The mini player and Classic skins
 
-- **A desktop player.** Keep the main window closed while you listen. Snap the queue and equaliser to any side of the mini player or move them independently. Click the Dock icon to bring the library back.
+- **A desktop player.** Keep the main window closed while you listen. Dock the queue, equaliser, cover, lyrics, sleep timer, Studio and Enhancer on any side or move them independently. Import MacAmp HD `.msz` skins or a local skin pack. Click the Dock icon to bring the library back.
 - **Classic skins.** The mini player can wear the `.wsz` skins made for the skinnable players of the late 1990s, such as Winamp 2: its main window, equaliser and playlist, with their buttons, sliders, fonts and shapes, in eight sizes from 0.5× to 4× (from 1× on a screen that is not Retina). Skins are read as pictures: nothing in a skin is ever run. A built-in skin is always there; tens of thousands more are online, for example in [the Winamp Skin Museum](https://skins.webamp.org/).
 
 ### Watch
 
+- **Movies and MIDI.** Open MP4, MKV, AVI, WebM and WMV files, select an audio track and add subtitles. Play MID, MIDI, KAR and RMI songs through the Mac’s General MIDI synthesizer.
 - **Over 140 native Metal scenes** react to the player or the live mix. Show the same image on several screens or give each screen its own scene. Control the screens from the booth.
 - **MilkDrop (projectM), GOOM and AVS.** Press **S** in the large player or in full screen. Try three original MilkDrop presets, eight GOOM effects and 35 classic AVS presets, or [add your own files](docs/player.md#milkdrop-goom-and-avs). The music keeps playing if an engine stops.
+- **Visualization Studio.** Search presets, assign AVS shortcuts, turn GOOM into a rotating cube, try Sharp Retina for MilkDrop and import local packs and textures.
 - **Write your own.** A native Metal visualization is one small text file with a few lines of header and one function. The guide takes you from nothing to a moving picture in ten minutes.
 
 <p align="center"><img src="assets/screenshots/visualization.png" alt="A visualization moving with the sound" width="820"></p>
@@ -71,6 +75,7 @@ If TuneMender is closed, **Open With** starts the mini player and plays your sel
 - **Playing and sending leave your files untouched.** What a player needs is done on the copy sent to its drive. Files change only when you ask for it: the repairs of a drive you check change the files on that drive (a converted file replaces its original there), after you confirm them; albums are deleted only on explicit request, after confirmation.
 - **Nothing is removed without asking.**
 - **Online lookups send an album's title and artist**, to musicbrainz.org, then the identifier of the album found, to musicbrainz.org and coverartarchive.org, with the application's name and the contact you may give in Settings. No file and no listening history is sent. A search you start goes out at once; the completion of albums before they are sent to a drive waits until you agreed once, and can be turned off.
+- **Optional lyric searches** send track metadata and duration to LRCLIB. Automatic lookup, network discovery, global shortcuts and the remote start off. Local builds without an update feed make no update checks.
 - **Use presets from trusted sources.** A Classic skin is read as pictures. Native scenes draw in Metal. MilkDrop, GOOM and AVS run in a separate process to contain crashes. It does not provide a security sandbox.
 
 ## Guides
@@ -78,8 +83,14 @@ If TuneMender is closed, **Open With** starts the mini player and plays your sel
 | Guide | What it covers |
 |---|---|
 | [The player](docs/player.md) | The collection, the queue, playlists, lyrics, the equaliser and sound settings, the mini player, keys |
+| [Mini player modules](docs/097-modules.md) | Docking, lyrics, timers and HD packs |
+| [Studio](docs/097-studio.md) | GOOM, MilkDrop and AVS controls and local packs |
+| [Web remote](docs/097-remote.md) | HTTPS setup, QR pairing, text and optional voice search |
+| [Music servers](docs/097-servers.md) | Discover and play music from a NAS |
+| [Movies and MIDI](docs/097-media.md) | Formats, track selection, captions and test matrix |
 | [Classic skins](docs/classic-skins.md) | Getting `.wsz` skins, the three Classic windows, the report, making a skin and its HD pictures |
 | [Visualizations](docs/visualizations.md) | Writing a visualization, from the first line to the full language |
+| [Distribution and updates](docs/097-distribution.md) | Developer ID signing, notarization and optional Sparkle updates |
 | [The mixing booth](docs/mixing.md) | Decks, mixer, transitions, keys, effects, recording, controllers |
 | [Booth skins](docs/skins.md) | Writing a skin for the booth |
 

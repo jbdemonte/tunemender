@@ -72,9 +72,23 @@ Chaque piste d'une feuille devient son propre MP3 vers un support, découpé à 
 
 Pour importer un fichier `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) ou `.asx` (ASX), passez par le menu Fichier ou faites un clic droit sur **Nouvelle playlist**. Les morceaux que la collection contient deviennent une playlist. Les chemins sont lus comme le fichier les écrit : relatifs à la playlist, absolus, en URL `file://` ou avec des séparateurs Windows. TuneMender indique combien de morceaux n'ont pas été trouvés et combien de liens `http` ont été ignorés.
 
+## Réseau local et multimédia
+
+Dans **Réglages › Réseau local**, activez séparément les [serveurs musicaux](097-servers.md) et la [télécommande web](097-remote.md). Cette dernière est expérimentale. Le trousseau du Mac doit contenir une identité HTTPS pour son adresse privée, avec un certificat reconnu sur les deux appareils. Scannez le QR code ou saisissez le code à la main. Comparez les six chiffres avant d’autoriser le téléphone. N’ignorez jamais un avertissement de certificat.
+
+Sur le téléphone, choisissez la bibliothèque et recherchez un titre, un artiste ou un album. Touchez **▶** pour écouter un morceau ou **＋** pour l’ajouter à la file. Vous pouvez dicter du texte avec le clavier. Un bouton micro supplémentaire apparaît si le navigateur dispose de la reconnaissance vocale locale dans votre langue. Vous pouvez corriger le texte avant de choisir un morceau.
+
+Ouvrez les [morceaux MIDI et les vidéos](097-media.md) depuis le Finder. La fenêtre vidéo permet de choisir une piste audio et des sous-titres. Dans **Fenêtre**, ouvrez les modules de pochette, paroles, minuterie, amélioration audio et [Studio](097-studio.md). Ils s’attachent à chaque bord du mini lecteur. Le Studio partage l’image du lecteur et propose des raccourcis AVS, le cube GOOM, le mode Retina de MilkDrop et l’import de packs locaux. Le lecteur accepte aussi les habillages HD MacAmp au format `.msz`.
+
+## Informations du fichier et son
+
+Sur un MP3 de la file ou de la bibliothèque, faites un clic secondaire puis ouvrez **Informations du fichier**. Cette commande existe aussi dans la liste Classic. Comparez les deux versions ID3 et copiez un champ dans un sens ou dans l’autre. **Enregistrer une copie** exige un nouveau nom. **Modifier l’original** demande de confirmer le fichier et les champs. Vérifiez les avertissements d’encodage et de longueur. Une sauvegarde complète est conservée sur le Mac. Vous pouvez annuler l’écriture dans cette fenêtre. Un fichier utilisé par le lecteur, distant, accessible par un lien ou découpé par une feuille CUE reste en lecture seule.
+
+Dans les réglages du son, mémorisez une courbe d’égaliseur par genre. Le réglage de l’album reste prioritaire, suivi du genre puis de la courbe générale. Le module **Amélioration audio** règle la fidélité, l’ambiance, la largeur stéréo, le renforcement dynamique et les basses pour le casque ou les enceintes. Les platines du mixeur gardent leur propre réglage de niveau.
+
 ## Paroles
 
-Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichier les porte dans ses tags, ou quand un fichier `.lrc` du même nom se trouve à côté. Les paroles horodatées suivent la musique. Cliquez sur une ligne pour y aller. Rien n'est cherché sur Internet.
+Le bouton **Paroles** du lecteur affiche les paroles du morceau quand son fichier les porte dans ses tags, ou quand un fichier `.lrc` du même nom se trouve à côté. Les paroles horodatées suivent la musique. Cliquez sur une ligne pour y aller. Si les paroles manquent, lancez une recherche LRCLIB. La recherche automatique est facultative. Elle transmet le titre, l’artiste, la durée et l’album s’il est connu.
 
 ## Visualisations, grand lecteur, mini lecteur
 
@@ -104,7 +118,7 @@ L’image suit le signal stéréo du lecteur avant son égaliseur final ou le mi
 
 Le bouton **Égaliseur** du lecteur, du grand lecteur et du mini lecteur ouvre ses dix bandes et son préampli ; quand rien ne joue, le bouton **Égaliseur** de **Réglages › Son** ouvre les mêmes réglages. Monter une bande baisse d'autant le volume général, pour que rien ne sature. La courbe au-dessus des bandes montre leur réponse combinée, préampli compris.
 
-Quand un morceau d'un album joue, un interrupteur sous les bandes, **Garder ce réglage pour cet album**, range la courbe entendue pour cet album, dont le nom est écrit à côté. Elle revient d'elle-même à chacun de ses morceaux, et le mot **Réglage de l'album** le dit près du titre. Éteint, le réglage de l'album est oublié et les curseurs reviennent au réglage général, qu'un album ne modifie jamais. Rien n'est proposé pour un fichier ouvert du Finder qui ne nomme aucun album. Les réglages sont gardés dans `album-sound.json`, dans le dossier de l'application, et jamais dans la musique.
+Quand un morceau d'un album joue, un interrupteur sous les bandes, **Garder ce réglage pour cet album**, range la courbe entendue pour cet album, dont le nom est écrit à côté. Elle revient d'elle-même à chacun de ses morceaux, et le mot **Réglage de l'album** le dit près du titre. Éteint, le réglage de l'album est oublié et les curseurs retrouvent le réglage du genre, puis le réglage général à défaut. Rien n'est proposé pour un fichier ouvert du Finder qui ne nomme aucun album. Les réglages sont gardés dans `album-sound.json`, dans le dossier de l'application, et jamais dans la musique.
 
 ## Réglages
 
@@ -116,7 +130,7 @@ Le son se règle dans **Réglages › Son** :
 | **Sortie son du lecteur** | Envoie le lecteur sur une carte son, une enceinte ou un casque pendant que le reste du Mac garde sa sortie. Si cette sortie est débranchée, la musique continue sur celle du système. |
 | **Casque** | **Doux** ou **Fort** : amène un peu de chaque côté dans l'autre, comme le font des enceintes. Pour les vieux disques dont les instruments sont très à gauche ou très à droite. Le son au centre garde son niveau. |
 | **Fondu entre les morceaux** | Arrêt, ou 1 à 12 secondes. **Pas dans un album** laisse les morceaux d'un même album enchaînés, comme sur le disque. |
-| **Égaliser le volume entre les morceaux** | Applique la correction enregistrée dans les fichiers (ReplayGain, R128 d'Opus, Sound Check). Un morceau sans correction est mesuré à sa première lecture, sur son propre son, et TuneMender garde la correction ; rien n'est écrit dans les fichiers. Une étiquette l'emporte toujours sur la mesure. Les morceaux forts sont baissés ; un morceau faible n'est jamais monté. |
+| **Égaliser le volume entre les morceaux** | Choisissez le mode désactivé, par morceau ou par album. Le lecteur privilégie les tags de volume. Pour un album, il vérifie leur cohérence ou mesure ensemble les morceaux indexés. À défaut, il utilise les morceaux du même album dans la file. La mesure et l’amplification des morceaux faibles sont facultatives. L’amplification exige une marge suffisante avant saturation. |
 
 Dans **Réglages › Général**, sous **Lecteur** :
 

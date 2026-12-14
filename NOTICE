@@ -18,8 +18,14 @@ so that they can accompany the source of the free software shipped with TuneMend
     scripts/check-visual-engines.sh
     scripts/test-visual-engines.py
     scripts/third-party-sources.sh
+    scripts/prepare-sparkle.sh
+    scripts/sign-app.sh
     scripts/visual-engines/ (TuneMenderVisual, its build files and TuneMender's
                              contributions to the patches)
 
 The original third-party code and notices retain their respective licences.
 See Contents/Resources/licenses/Visual-engines.txt in the application.
+
+Builds configured for software updates include Sparkle 2.11.0.
+See Contents/Resources/licenses/Sparkle.txt in those builds for the complete
+copyright notices and licenses.

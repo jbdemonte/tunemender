@@ -13,6 +13,10 @@ for component in ffmpeg taglib visual-engines; do
     SOURCES="$dir/sources" "./scripts/build-$component.sh"
     cp "scripts/build-$component.sh" "$dir/scripts/"
 done
+if [ "${UPDATE_MODE:-off}" != off ]; then
+    SOURCES="$dir/sources" ./scripts/prepare-sparkle.sh
+    cp scripts/prepare-sparkle.sh scripts/sign-app.sh "$dir/scripts/"
+fi
 cp scripts/check-visual-engines.sh scripts/test-visual-engines.py scripts/third-party-sources.sh "$dir/scripts/"
 cp scripts/visual-engines/*.c scripts/visual-engines/*.h scripts/visual-engines/Info.plist \
     scripts/visual-engines/*.patch scripts/visual-engines/sources.py scripts/visual-engines/macamp.sha256 \
@@ -40,7 +44,10 @@ No checkout or network connection is needed. Each command verifies its inputs.
 The results are in vendor/ffmpeg, vendor/taglib and vendor/visual-engines.
 Use FORCE=1 alongside ARCHIVES=sources to rebuild a cached dependency.
 To change a library, keep the verified inputs intact and edit the patches or
-build scripts. The MIT terms for TuneMenderVisual and the build machinery are
+build scripts. Rebuild the helper and all three libraries together for the
+TMV2 protocol. Keep both projectM.patch and textures.patch to retain offscreen
+rendering, playback time and in-memory pack textures. The MIT terms for
+TuneMenderVisual and the build machinery are
 in scripts/LICENSE.txt.
 
 What is included
@@ -52,6 +59,10 @@ What is included
 * The TuneMenderVisual helper, projectM 4.1.8 (LGPL 2.1 or later), GOOM
   1.99.4 (LGPL 2.1), AVS 2.81d and the 35 classic presets (BSD 3-Clause).
   See third-party/visual-engines/Visual-engines.txt for the credits and changes.
+
+Updater-enabled builds also include Sparkle 2.11.0 sources. The signed
+binary distribution is pinned in scripts/prepare-sparkle.sh. The app
+includes its full licence in Contents/Resources/licenses/Sparkle.txt.
 
 The tarballs are pristine upstream archives. sources/macamp holds the original
 MacAmp licence and exactly the required vendor and preset files from revision

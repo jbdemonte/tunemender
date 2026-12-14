@@ -84,9 +84,21 @@ Both play, shuffle and go to a drive as a playlist does. They also hold files op
 
 To import an `.m3u`, `.m3u8`, `.pls`, `.xspf` (XSPF), `.wpl` (WPL) or `.asx` (ASX) file, use the File menu or right-click **New playlist**. The tracks the collection holds become a playlist. Paths are read as the file writes them: relative to the playlist, absolute, `file://` URLs or Windows separators. TuneMender says how many tracks were not found and how many `http` links were ignored.
 
+## Local network and media
+
+**Settings › Local network** has separate controls for [music servers](097-servers.md) and the [experimental web remote](097-remote.md). The remote needs a trusted HTTPS identity for the Mac's private address. Scan the code or enter it by hand. Compare both numbers before approving the phone. Choose Library, type a title, artist or album, then play or add a result. Keyboard dictation works like typing. A separate microphone appears only for installed local speech recognition.
+
+Open [MIDI songs and movies](097-media.md) from Finder. Use the movie window to select a soundtrack or subtitles. Open the **Window** menu to dock artwork, lyrics, sleep, Enhancer or [Studio](097-studio.md). The Studio shares the player's picture. It has AVS recall keys, GOOM cube controls, MilkDrop Sharp Retina and local pack import.
+
+## File Info and sound
+
+Right-click an MP3 in the queue or library or use File Info in the Classic playlist. Compare both ID3 versions and copy fields in either direction. **Save a Copy** needs a new filename. **Edit Original** asks for confirmation with the fields and file. Check any Latin-1 or length warnings before writing. A full backup is kept on the Mac. Use **Undo** in that same window before changing files. A file currently in use, on a remote volume, reached through a link or split by a CUE sheet cannot be edited in place.
+
+While playing a tagged track, use **Settings › Sound** to remember an equaliser for its genre. An album setting takes precedence, then genre, then the general curve. The Enhancer adjusts fidelity, ambience, stereo width, dynamic boost and bass. Choose speakers or headphones. The DJ booth still manages its own deck levels.
+
 ## Lyrics
 
-The **Lyrics** button of the player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music. Click a line to move there. Nothing is fetched from the Internet.
+The **Lyrics** button of the player shows the words of the track when its file carries them in its tags, or when an `.lrc` file of the same name sits beside it. Timed lyrics follow the music. Click a line to move there. When the local sources are empty, choose **Search LRCLIB**. Automatic fallback is optional. It sends the artist, title, album when present and duration. See [lyrics and docked windows](097-modules.md).
 
 ## Visualizations, large player, mini player
 
@@ -118,7 +130,7 @@ The equaliser opens from the button beside the lyrics in the player, and from th
 
 The curve above the bands shows their combined response from 20 Hz to 20 kHz, including the preamp and before the automatic volume reduction.
 
-When a track of an album plays, a switch under the bands, **Keep this setting for this album**, keeps the curve being heard for that album, with the album's name beside it. It comes back by itself whenever one of the album's tracks plays, and **Album setting** then stands near the title of the panel. Turned off, the album's setting is forgotten and the sliders come back to the general one, which an album never changes. A file opened from the Finder that names no album is offered nothing. The settings are kept in `album-sound.json` in the app's folder, never in the music.
+When a track of an album plays, a switch under the bands, **Keep this setting for this album**, keeps the curve being heard for that album, with the album's name beside it. It comes back by itself whenever one of the album's tracks plays, and **Album setting** then stands near the title of the panel. Turned off, the album's setting is forgotten and the sliders return to the genre setting if available, then the general one. A file opened from the Finder that names no album is offered nothing. The settings are kept in `album-sound.json` in the app's folder, never in the music.
 
 When the queue is empty, the **Equaliser** button in **Settings → Sound** opens the same controls.
 
@@ -163,7 +175,7 @@ The sound is set in **Settings › Sound**:
 | **Sound output of the player** | Sends the player to a sound card, a speaker or headphones while the rest of the Mac keeps its output. If that output is unplugged, the music goes on through the system's. |
 | **Pause when the headphones or the chosen output are unplugged** | On by default: the music pauses when the card it was sounding on disappears, before the sound can leave through another one. Off, it goes on through the system's output. |
 | **Fade between tracks** | Off, or 1 to 12 seconds. **Not inside an album** keeps the tracks of one album joined, as on the record. |
-| **Even out the volume between tracks** | Applies the correction stored in the files (ReplayGain, Opus R128, Sound Check). A track without one is measured the first time it plays, on its own sound, and the correction is kept by TuneMender; nothing is written in the files. A tag always wins over the measure. Loud tracks are turned down; a quiet one is never turned up. |
+| **Even out the volume between tracks** | Choose Off, Track or Album. Track prefers ReplayGain, R128 or Sound Check. Album uses consistent album gain and peak tags or measures the indexed album together. With no indexed album it uses the matching queued tracks. Disable measurement to leave untagged files alone. Boost is optional and needs peak headroom. |
 
 In **Settings › General**, under **Player**:
 

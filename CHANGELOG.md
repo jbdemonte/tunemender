@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Search the active library from a paired phone, type or dictate a query and play or queue the result. The experimental web remote requires trusted LAN HTTPS.
+- Discover UPnP music servers, play local MIDI songs and watch movies with selectable audio and subtitles.
+- Dock five more mini player windows, import MacAmp HD skins, look up missing lyrics with LRCLIB and customize the sleep timer.
+- Browse and assign AVS presets, switch GOOM between flat and cube views, adjust MilkDrop resolution and import local preset packs and textures.
+- Apply album loudness, genre curves and the Enhancer. Compare ID3 versions and explicitly save MP3 changes with backup and undo.
+- Prepare optional signed Sparkle updates and Developer ID packaging. Unconfigured builds do not check for updates.
+
 - Save tracks and links in Bookmarks and control playback from other applications with optional global shortcuts.
 
 - **MilkDrop, GOOM and AVS in the player.** Press **S** to try projectM with three new MilkDrop presets, trigger eight GOOM effects or play 35 classic AVS presets. Add local `.milk` and `.avs` files from Settings › Visualizations. Windows following the player share one image. Fixed and independent windows keep their own Metal scenes. The Classic spectrum and the scenes now follow the correct part of a CUE track.

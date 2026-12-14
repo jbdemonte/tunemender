@@ -4,7 +4,8 @@ Copyright (c) 2026 Jean-Baptiste DEMONTE
 
 This license covers TuneMender's scripts/build-ffmpeg.sh, scripts/build-taglib.sh,
 scripts/build-visual-engines.sh, scripts/check-visual-engines.sh,
-scripts/test-visual-engines.py, scripts/third-party-sources.sh and
+scripts/test-visual-engines.py, scripts/third-party-sources.sh,
+scripts/prepare-sparkle.sh, scripts/sign-app.sh and
 scripts/visual-engines/ including the TuneMenderVisual helper and TuneMender's
 contributions to the patches.
 The original third-party code and notices retain their respective licences.

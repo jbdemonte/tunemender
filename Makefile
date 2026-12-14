@@ -55,3 +55,23 @@ dmg: release
 
 clean:
 	rm -rf .build build "$(OUTPUT_DIR)"
+
+# Optional distribution tasks. No target publishes anything.
+.PHONY: developer-id test-updates appcast
+developer-id:
+	@OUTPUT_DIR="$(OUTPUT_DIR)" VERSION="$(VERSION)" ./scripts/distribute.sh
+
+test-updates:
+	@python3 -B scripts/test-updates.py
+
+# Run after publishing the archive and companion sources, with a key file
+# outside the checkout. The signed XML remains local for manual release.
+appcast:
+	@set -eu; \
+	: "$${UPDATE_PRIVATE_KEY_FILE:?}" "$${RELEASE_TAG:?}" "$${RELEASE_NOTES:?}" "$${PREVIOUS_BUILD:?}"; \
+	sparkle=$$(./scripts/prepare-sparkle.sh); \
+	python3 -B scripts/updates.py appcast --tool "$$sparkle/bin/sign_update" \
+	    --key "$$UPDATE_PRIVATE_KEY_FILE" --tag "$$RELEASE_TAG" --notes "$$RELEASE_NOTES" \
+	    --archive "$(OUTPUT_DIR)/TuneMender-$(VERSION).zip" \
+	    --sources "$(OUTPUT_DIR)/TuneMender-$(VERSION)-third-party-sources.zip" \
+	    --output "$(OUTPUT_DIR)/appcast.xml" --previous-build "$$PREVIOUS_BUILD"

@@ -12,11 +12,30 @@ out=${OUT:-build}
 version=${VERSION:-0.1}
 number=${BUILD:-1}
 config=${CONFIG:-release}
-swift build -c "$config" --product TuneMenderApp
+# Unconfigured builds do not download, link, embed or start an updater.
+updates=${UPDATE_MODE:-off}
+case "$updates" in
+    off) swift build -c "$config" --product TuneMenderApp ;;
+    local|public)
+        if [ "$updates" = local ]; then
+            [ "$config" = debug ] || { echo "Local feeds require CONFIG=debug" >&2; exit 1; }
+        else
+            [ "$config" = release ] && [ "${PUBLIC_FEED_READY:-}" = 1 ] || {
+                echo "Public checks require a live release feed and PUBLIC_FEED_READY=1" >&2
+                exit 1
+            }
+        fi
+        : "${UPDATE_FEED_URL:?Provide an appcast URL}" "${UPDATE_PUBLIC_KEY:?Provide the public key}"
+        sparkle=$(./scripts/prepare-sparkle.sh)
+        swift build -c "$config" --product TuneMenderApp -Xswiftc -DTM_SPARKLE \
+            -Xswiftc "-F$sparkle" -Xlinker "-F$sparkle" \
+            -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' ;;
+    *) echo "Unsupported UPDATE_MODE" >&2; exit 1 ;;
+esac
 app=$out/TuneMender.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
+cp assets/remote.html assets/AppIcon.icns assets/icon-512.png "$app/Contents/Resources/"
 cp ".build/$config/TuneMenderApp" "$app/Contents/MacOS/TuneMender"
 binary="$app/Contents/MacOS/TuneMender"
 # Only the helper links the visual engines. Include them in development builds too.
@@ -59,6 +78,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>NSHumanReadableCopyright</key><string>© 2026 Jean-Baptiste DEMONTE. PolyForm Noncommercial License 1.0.0.</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key><string>TuneMender uses your local network for music servers and the web remote when you enable them.</string>
     <key>NSMicrophoneUsageDescription</key><string>TuneMender mixes your voice with the music in the mixing booth, only while its microphone is turned on.</string>
     <key>NSRemovableVolumesUsageDescription</key><string>TuneMender reads and fixes the music on your removable drives.</string>
     <key>CFBundleDocumentTypes</key>
@@ -172,6 +192,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
             <key>CFBundleTypeExtensions</key>
             <array>
                 <string>wsz</string>
+                <string>msz</string>
             </array>
         </dict>
     </array>
@@ -180,16 +201,34 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 # Use the same titles as the localised menus, and the same audio types as Open With.
 python3 -B - "$app/Contents/Info.plist" <<'PYTHON'
-import plistlib, sys
+import os, plistlib, sys
 sys.path.insert(0, "scripts/l10n")
 import keys
 
 path = sys.argv[1]
 with open(path, "rb") as source:
     info = plistlib.load(source)
+if os.environ.get("UPDATE_MODE") == "local":
+    info["CFBundleIdentifier"] += ".update-test"
 types = info["CFBundleDocumentTypes"]
 types.append(dict(CFBundleTypeName=keys.FOLDER, CFBundleTypeRole="Viewer",
                   LSHandlerRank="Alternate", LSItemContentTypes=["public.folder"]))
+info["UTImportedTypeDeclarations"] = []
+for uti, extensions, parent in [
+        ("public.midi-audio", ["mid", "midi"], "public.audio"),
+        ("org.midi.karaoke", ["kar"], "public.audio"),
+        ("org.midi.riff", ["rmi"], "public.audio"),
+        ("public.mpeg-4", ["mp4"], "public.movie"),
+        ("public.avi", ["avi"], "public.movie"),
+        ("org.matroska.mkv", ["mkv"], "public.movie"),
+        ("org.webmproject.webm", ["webm"], "public.movie"),
+        ("com.microsoft.windows-media-wmv", ["wmv"], "public.movie")]:
+    if not uti.startswith("public."):
+        info["UTImportedTypeDeclarations"].append(dict(
+            UTTypeIdentifier=uti, UTTypeConformsTo=[parent],
+            UTTypeTagSpecification={"public.filename-extension": extensions}))
+    types.append(dict(CFBundleTypeName=extensions[0].upper(), CFBundleTypeRole="Viewer",
+                      LSHandlerRank="Alternate", LSItemContentTypes=[uti], CFBundleTypeExtensions=extensions))
 music = [uti for kind in types for uti in kind.get("LSItemContentTypes", [])]
 info["NSServices"] = [dict(NSMessage=message, NSMenuItem={"default": title}, NSSendFileTypes=music,
                            NSRequiredContext={}, NSPortName=info["CFBundleName"])
@@ -205,6 +244,17 @@ for ext, (suffix, name, parent) in keys.DOCUMENTS.items():
 with open(path, "wb") as target:
     plistlib.dump(info, target, sort_keys=False)
 PYTHON
+if [ "$updates" != off ]; then
+    python3 -B scripts/updates.py configure "$app/Contents/Info.plist"
+    ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+    cp "$sparkle/LICENSE" "$app/Contents/Resources/licenses/Sparkle.txt"
+    otool -L "$binary" | grep -q '@rpath/Sparkle.framework/' || {
+        echo "Sparkle is missing from this build" >&2; exit 1
+    }
+elif otool -L "$binary" | grep -q 'Sparkle.framework/'; then
+    echo "Unexpected updater linkage in an unconfigured build" >&2
+    exit 1
+fi
 if [ "${STANDALONE:-}" = 1 ]; then
     # TagLib: the binary is linked against Homebrew's copy, which targets the macOS it was built
     # on; the application carries in its place the project's build of the same version for macOS
@@ -255,6 +305,10 @@ TEXT
     done
     ./scripts/check-ffmpeg.sh "$app" >&2
 fi
-codesign --force --sign - "$app"
+if [ "$updates" != off ]; then
+    ./scripts/sign-app.sh "$app"
+else
+    codesign --force --sign - "$app"
+fi
 ./scripts/check-visual-engines.sh "$app"
 echo "$app"
