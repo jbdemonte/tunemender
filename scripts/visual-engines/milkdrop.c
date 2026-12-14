@@ -10,6 +10,34 @@
 
 // Optional extension in our build. Other compatible projectM builds use wall time.
 extern void projectm_set_playback_time(double seconds) __attribute__((weak_import));
+extern void projectm_set_memory_texture(const char *, int, int, const uint8_t *) __attribute__((weak_import));
+
+static bool stageTextures(const uint8_t *p, size_t remaining)
+{
+    char names[MaxTextures][129];
+    unsigned count = 0;
+    while (remaining) {
+        uint32_t fields[3];
+        if (count >= MaxTextures || remaining < sizeof(fields)) return false;
+        memcpy(fields, p, sizeof(fields));
+        p += sizeof(fields);
+        remaining -= sizeof(fields);
+        uint32_t length = fields[0], w = fields[1], h = fields[2];
+        if (!length || length > 128 || !w || w > 2048 || !h || h > 2048 ||
+            length + w * h * 4 > remaining) return false;
+        for (unsigned i = 0; i < length; ++i)
+            if (!(islower(p[i]) || isdigit(p[i]) || p[i] == '-' || p[i] == '_' || p[i] == ' ')) return false;
+        memcpy(names[count], p, length);
+        names[count][length] = 0;
+        for (unsigned i = 0; i < count; ++i)
+            if (!strcmp(names[i], names[count])) return false;
+        if (projectm_set_memory_texture) projectm_set_memory_texture(names[count], w, h, p + length);
+        ++count;
+        p += length + w * h * 4;
+        remaining -= length + w * h * 4;
+    }
+    return true;
+}
 
 static CGLContextObj context;
 static GLuint framebuffer, color;
@@ -111,10 +139,14 @@ Status renderMilkDrop(const Frame *frame)
         projectm_set_preset_switch_failed_event_callback(project, failed, NULL);
         // The default texture search path list is empty.
     }
-    if (!setSize(r.width, r.height)) return loaded ? Fatal : NoGL;
+    bool sharp = r.width > 1280 || r.height > 720;
+    if (!setSize(r.width, r.height)) return sharp ? Pressure : (loaded ? Fatal : NoGL);
     if (preset) {
         rejected = false;
-        projectm_load_preset_data(project, preset, loaded && r.elapsedMs != 0);
+        if (stageTextures(frame->textures, r.options))
+            projectm_load_preset_data(project, preset, loaded && r.elapsedMs != 0);
+        else rejected = true;
+        if (projectm_set_memory_texture) projectm_set_memory_texture(NULL, 0, 0, NULL);
         if (rejected) return Rejected;
         loaded = true;
     }
@@ -126,11 +158,13 @@ Status renderMilkDrop(const Frame *frame)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
     glReadBuffer(GL_COLOR_ATTACHMENT0);
     glReadPixels(0, 0, r.width, r.height, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, frame->pixels);
-    if (glGetError() != GL_NO_ERROR) return Fatal;
+    GLenum error = glGetError();
+    if (error == GL_OUT_OF_MEMORY && sharp) return Pressure;
+    if (error != GL_NO_ERROR) return Fatal;
 
     // GL scanlines start at the bottom. The other engines and Core Graphics
     // consume top-down little-endian BGRX.
-    uint32_t line[1280];
+    uint32_t line[MaxWidth];
     size_t bytes = r.width * sizeof(uint32_t);
     for (uint32_t y = 0; y < r.height / 2; ++y) {
         uint32_t *top = frame->pixels + y * r.width;

@@ -15,7 +15,7 @@
 
 enum { Commands = 3, Responses = 4 };
 _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ && sizeof(float) == 4 &&
-               sizeof(Request) == 32, "TMV1 requires little endian Float32 and UInt32");
+               sizeof(Request) == 32, "TMV2 requires little endian Float32 and UInt32");
 
 // The main thread can block inside a driver, an effect or a full pipe.
 static void *watchParent(void *context)
@@ -68,16 +68,17 @@ static bool sendBytes(const void *buffer, size_t count)
 
 static bool valid(Request r)
 {
-    if (r.magic != Magic || r.reserved != 0 || r.presetBytes > MaxPreset ||
+    if (r.magic != Magic || r.presetBytes > MaxPreset ||
         r.elapsedMs > 1000 || (r.engine != Goom && r.trigger != 0)) return false;
     switch (r.engine) {
     case MilkDrop:
-        return r.width && r.width <= 1280 && r.height && r.height <= 720;
+        return r.width && r.width <= MaxWidth && r.height && r.height <= 1440 &&
+               (!r.options || (r.presetBytes && r.options <= MaxTextureBytes));
     case Goom:
         return r.width >= 240 && r.width <= 800 && r.height >= 160 && r.height <= 600 &&
-               r.trigger <= 8 && !r.presetBytes;
+               r.trigger <= 8 && !r.presetBytes && r.options <= 1;
     case Avs:
-        return r.width && r.width <= 640 && r.width % 4 == 0 &&
+        return !r.options && r.width && r.width <= 640 && r.width % 4 == 0 &&
                r.height && r.height <= 480 && r.height % 2 == 0;
     default:
         return false;
@@ -95,14 +96,15 @@ static bool validSound(const float *pcm)
 
 static Status renderGoom(const Frame *frame)
 {
-    static uint32_t width, height;
+    static uint32_t width, height, cinema;
     Request r = frame->request;
-    if (width != r.width || height != r.height) {
-        bool ok = width ? macamp_goom_resize(r.width, r.height, false)
-                        : macamp_goom_start(r.width, r.height, false);
+    if (width != r.width || height != r.height || cinema != r.options) {
+        bool ok = width ? macamp_goom_resize(r.width, r.height, r.options)
+                        : macamp_goom_start(r.width, r.height, r.options);
         if (!ok) return Fatal;
         width = r.width;
         height = r.height;
+        cinema = r.options;
     }
     const uint32_t *pixels = macamp_goom_render(frame->pcm + 2 * (Frames - 512), 512,
                                                r.trigger, -1, NULL, NULL);
@@ -131,11 +133,22 @@ int main(int argc, char **argv)
             }
             preset[r->presetBytes] = 0;
         }
+        uint8_t *textures = NULL;
+        if (engine == MilkDrop && r->options) {
+            textures = malloc(r->options);
+            if (!textures || !receive(textures, r->options)) {
+                free(textures);
+                free(preset);
+                break;
+            }
+        }
+        frame.textures = textures;
         uint32_t bytes = r->width * r->height * sizeof(uint32_t);
         if (bytes > capacity) {
             free(frame.pixels);
             frame.pixels = malloc(bytes);
             if (!frame.pixels) {
+                free(textures);
                 free(preset);
                 break;
             }
@@ -146,6 +159,7 @@ int main(int argc, char **argv)
         Status status = engine == MilkDrop ? renderMilkDrop(&frame) :
                         engine == Avs ? renderAvs(&frame) : renderGoom(&frame);
         free(preset);
+        free(textures);
         uint32_t response[] = {Magic, status, status == Ok ? bytes : 0};
         if (!sendBytes(response, sizeof(response)) ||
             !sendBytes(frame.pixels, response[2]) || status >= NoGL) break;

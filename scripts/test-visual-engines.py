@@ -22,7 +22,7 @@ import tempfile
 import time
 
 
-MAGIC = 0x31564D54
+MAGIC = 0x32564D54
 MILK, GOOM, AVS = range(1, 4)
 OK, REJECTED, NO_GL = range(3)
 SILENCE = bytes(4096 * 4)
@@ -39,8 +39,8 @@ LEFT, RIGHT = tone(0), tone(1)
 PULSE = struct.pack("<4096f", *([0.0] * 3072 + [1.0, -1.0] * 512))
 
 
-def header(engine, size=SIZE, length=0, trigger=0, elapsed=33):
-    return struct.pack("<8I", MAGIC, engine, *size, length, trigger, elapsed, 0)
+def header(engine, size=SIZE, length=0, trigger=0, elapsed=33, options=0):
+    return struct.pack("<8I", MAGIC, engine, *size, length, trigger, elapsed, options)
 
 
 def write(fd, data):
@@ -108,9 +108,11 @@ class Helper:
                     assert self.peak < 512, "excessive renderer memory"
         signal.alarm(0)
 
-    def frame(self, sound=SILENCE, preset=b"", trigger=0, elapsed=33, size=SIZE, expect=OK):
+    def frame(self, sound=SILENCE, preset=b"", trigger=0, elapsed=33, size=SIZE, expect=OK,
+              textures=b"", cinema=False):
         signal.alarm(12 if preset or not self.frames else 4)
-        write(self.commands, header(self.engine, size, len(preset), trigger, elapsed) + sound + preset)
+        options = int(cinema) if self.engine == GOOM else len(textures)
+        write(self.commands, header(self.engine, size, len(preset), trigger, elapsed, options) + sound + preset + textures)
         magic, status, count = struct.unpack("<3I", read(self.replies, 12))
         assert magic == MAGIC and status == expect, (hex(magic), status, expect)
         assert count == (size[0] * size[1] * 4 if status == OK else 0), count
@@ -124,6 +126,10 @@ def test_pipes(exe):
     for data in (b"TM", header(GOOM) + SILENCE[:-1], header(AVS, length=100) + SILENCE + b"bad",
                  header(GOOM, (801, 600)), header(AVS, (320, 239)), header(MILK, (2**32-1, 1)),
                  header(AVS, length=2097153), header(GOOM, trigger=9), header(42), bytes(32),
+                 b"TMV1" + header(GOOM)[4:], header(GOOM, options=2), header(AVS, options=1),
+                 header(MILK, (2561, 1440)), header(MILK, (2560, 1441)),
+                 header(MILK, length=8, options=16*1024*1024 + 1),
+                 header(MILK, length=1, options=4) + SILENCE + b"bad",
                  header(GOOM, elapsed=1001), header(GOOM) + SILENCE[:-4] + struct.pack("<f", math.nan)):
         with Helper(exe, GOOM) as h:
             signal.alarm(5)
@@ -210,6 +216,8 @@ def test_goom(exe):
         for size in (800, 600), (336, 600), (800, 450), (240, 160), SIZE:
             for sound in (SILENCE, LEFT, RIGHT, PULSE) * 4:
                 h.frame(sound, size=size)
+            for enabled in (True, False):
+                h.frame(PULSE, size=size, cinema=enabled)
         write(h.commands, header(AVS))
         signal.alarm(5)
         assert os.read(h.replies, 1) == b""  # cannot change engines in-place
@@ -344,6 +352,25 @@ shape_0_per_frame1=r=1; g=0; b=0; r2=r; g2=g; b2=b;
         # the black internal placeholder and does not search that directory.
         textured = solid + b"shapecode_0_textured=1\nshapecode_0_image=red\n"
         assert not any(h.frame(preset=textured, elapsed=0)[2::4])
+        white = textured.replace(b"r=1; g=0; b=0", b"r=1; g=1; b=1")
+        key = struct.pack("<3I", 3, 1, 1) + b"red"
+        red_pack = key + bytes([255, 0, 0, 255])
+        blue_pack = key + bytes([0, 0, 255, 255])
+        first = h.frame(preset=white, elapsed=0, textures=red_pack)
+        assert max(first[2::4]) > 200 and not any(first[::4])
+        for bad in (key, red_pack * 2, red_pack.replace(b"red", b"../"), bytes(12),
+                    struct.pack("<3I", 3, 0xffffffff, 1) + b"red" + bytes(4)):
+            h.frame(preset=white, textures=bad, expect=REJECTED)
+            assert max(h.frame()[2::4]) > 200
+        h.frame(preset=white, textures=blue_pack)
+        h.frame(elapsed=1000)
+        last = h.frame(elapsed=1000)
+        assert max(last[::4]) > 200 and not any(last[2::4])
+        assert not any(h.frame(preset=white, elapsed=0)[::4])
+        for _ in range(6):
+            sharp = h.frame(RIGHT, size=(2560, 1440))
+            assert len(sharp) == 2560 * 1440 * 4
+        del sharp
         red = h.frame(preset=solid, elapsed=0)
         blue = solid.replace(b"r=1; g=0; b=0", b"r=0; g=0; b=1")
         start = h.frame(preset=blue)

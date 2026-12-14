@@ -29,6 +29,35 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
     private let root: URL
+    private var texturePaths = [String: String]()
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id && lhs.root == rhs.root }
+    public func hash(into hasher: inout Hasher) { hasher.combine(id); hasher.combine(root) }
+
+    private static func pack(_ path: String) -> String {
+        path.firstIndex(of: "/").map { String(path[..<$0]) } ?? ""
+    }
+
+    /// The top-level directory owns all its textures. A nil or duplicate key
+    /// stays unresolvable, even if a different pack has the requested image.
+    public func textures(for data: Data) -> [VisualTexture] {
+        guard engine == .milkdrop, !texturePaths.isEmpty else { return [] }
+        var textures = [VisualTexture]()
+        var budget = VisualFrame.textureLimit
+        for key in VisualTexture.references(in: data) {
+            guard let path = texturePaths[key], !path.isEmpty else { continue }
+            let image = autoreleasepool { () -> VisualTexture? in
+                guard let bytes = try? Self.readFile(root, path, limit: VisualTexture.fileLimit) else { return nil }
+                return VisualTexture(name: key, data: bytes, budget: budget)
+            }
+            if let image {
+                budget -= 12 + key.utf8.count + image.rgba.count
+                textures.append(image)
+            }
+            if textures.count == 8 { break }
+        }
+        return textures
+    }
 
     private init(engine: VisualEngine, supplied: Bool, root: URL, path: String) {
         self.engine = engine
@@ -61,6 +90,7 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
                   let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys),
                                                             options: []) else { continue }
             let start = result.items.count
+            var images = [String: [String: String]]()
             var entries = 0
             for case let file as URL in walk {
                 if Task.isCancelled { return Catalogue() }
@@ -81,10 +111,23 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
                     if walk.level >= depth { walk.skipDescendants(); result.truncated = true }
                     continue
                 }
-                guard flags.isRegularFile == true, file.pathExtension.lowercased() == suffix else { continue }
-                if result.items.count - start >= presetLimit { result.truncated = true; break }
+                guard flags.isRegularFile == true else { continue }
                 let path = file.pathComponents.suffix(walk.level).joined(separator: "/")
-                result.items.append(VisualPreset(engine: engine, supplied: bundled, root: root, path: path))
+                if file.pathExtension.lowercased() == suffix {
+                    if result.items.count - start >= presetLimit { result.truncated = true; break }
+                    result.items.append(VisualPreset(engine: engine, supplied: bundled, root: root, path: path))
+                } else if engine == .milkdrop && !bundled,
+                          let name = VisualTexture.key(file.lastPathComponent) {
+                    let pack = pack(path)
+                    let unique = images[pack]?[name] == nil
+                    images[pack, default: [:]][name] = unique ? path : ""
+                }
+            }
+            if !images.isEmpty {
+                for index in start..<result.items.count {
+                    let key = pack(result.items[index].relativePath)
+                    result.items[index].texturePaths = images[key] ?? [:]
+                }
             }
         }
         result.items.sort {
@@ -126,6 +169,12 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
     /// Pin every directory during traversal. A path component replaced since the
     /// scan must never redirect a read, even if the final file is still regular.
     public func bytes() throws -> Data {
+        let data = try Self.readFile(root, relativePath, limit: Self.byteLimit)
+        try Self.validate(data, engine: engine)
+        return data
+    }
+
+    static func readFile(_ root: URL, _ relativePath: String, limit: Int) throws -> Data {
         var fd = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { throw Failure.unavailable }
         defer { close(fd) }
@@ -139,8 +188,8 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
             fd = next
         }
         var info = stat()
-        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { throw Failure.unavailable }
-        guard info.st_size > 0, info.st_size <= Self.byteLimit else { throw Failure.rejected }
+        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_nlink == 1 else { throw Failure.unavailable }
+        guard info.st_size > 0, info.st_size <= limit else { throw Failure.rejected }
         var data = Data(count: Int(info.st_size))
         try data.withUnsafeMutableBytes { buffer in
             var offset = 0
@@ -153,6 +202,11 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
         }
         var end: UInt8 = 0
         guard read(fd, &end, 1) == 0 else { throw Failure.rejected }
+        return data
+    }
+
+    static func validate(_ data: Data, engine: VisualEngine) throws {
+        guard !data.isEmpty, data.count <= Self.byteLimit else { throw Failure.rejected }
         switch engine {
         case .milkdrop:
             guard !data.contains(0), String(decoding: data, as: UTF8.self).range(of: "[preset00]", options: .caseInsensitive) != nil else { throw Failure.rejected }
@@ -161,6 +215,5 @@ public struct VisualPreset: Identifiable, Hashable, Sendable {
             else { throw Failure.rejected }
         default: throw Failure.rejected
         }
-        return data
     }
 }

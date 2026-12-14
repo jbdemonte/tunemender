@@ -79,7 +79,7 @@ for binary in [helper] + [contents / "Frameworks" / name for name in engines]:
                      "_ftw", "_nftw", "_opendir", "_creat", "_unlink", "_rename", "_system", "_mprotect"}
         found = forbidden.intersection(name.split("$")[0] for name in symbols(binary, "-u"))
         require(not found, f"AVS imports {found}")
-require({"_projectm_set_playback_time", "_projectm_load_preset_data", "_avs_preset_set_legacy",
+require({"_projectm_set_playback_time", "_projectm_set_memory_texture", "_projectm_load_preset_data", "_avs_preset_set_legacy",
          "_avs_audio_set_legacy", "_macamp_goom_render"} <= imports, "missing helper APIs")
 
 prefix = "MacAmp/Resources/AVS/"

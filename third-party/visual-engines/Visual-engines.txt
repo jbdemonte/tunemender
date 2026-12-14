@@ -17,7 +17,8 @@ https://github.com/projectM-visualizer/projectm/releases/tag/v4.1.8
 libprojectM-4.4.dylib, LGPL 2.1 or later. See projectM-COPYING.txt and
 projectM-LGPL-2.1.txt. TuneMender's changes of 2026-12-14 restore the
 caller's draw framebuffer, use playback time for rendering and transitions,
-and set the preset size limit to 2 MiB. See scripts/visual-engines/projectM.patch.
+set the preset size limit to 2 MiB and resolve preset textures in memory.
+See scripts/visual-engines/projectM.patch and textures.patch.
 
 Includes projectm-eval, HLSL parser, GLM and SOIL2 (including ETC1).
 See projectm-eval.txt, HLSL-parser.txt, GLM.txt, SOIL2.txt and ETC1-Apache-2.0.txt.

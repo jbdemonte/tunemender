@@ -28,7 +28,7 @@ package=$work/package
 libs=$package/Frameworks
 licenses=$package/Resources/licenses
 stamp="$(echo "macOS $MACOSX_DEPLOYMENT_TARGET $arch"
-    shasum -a 256 scripts/build-visual-engines.sh "$recipe"/{sources.py,macamp.sha256,avs.patch,projectM.patch} \
+    shasum -a 256 scripts/build-visual-engines.sh "$recipe"/{sources.py,macamp.sha256,avs.patch,projectM.patch,textures.patch} \
         third-party/build-scripts-LICENSE.txt third-party/visual-engines/*.txt)"
 
 build_projectm() {
@@ -36,6 +36,7 @@ build_projectm() {
     tar -xzf "$work/libprojectM-4.1.8.tar.gz" -C "$work"
     local src=$work/libprojectM-4.1.8
     patch -s -f -F0 -p1 -d "$src/src/libprojectM" < "$recipe/projectM.patch"
+    patch -s -f -F0 -p1 -d "$src/src/libprojectM" < "$recipe/textures.patch"
     cmake -S "$src" -B "$work/cmake" -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$work/install" -DCMAKE_OSX_ARCHITECTURES="$arch" \
         -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \

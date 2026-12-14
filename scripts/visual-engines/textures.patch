@@ -1,0 +1,85 @@
+--- a/Renderer/TextureManager.cpp
++++ b/Renderer/TextureManager.cpp
+@@ -26,4 +26,28 @@
+ namespace Renderer {
+
++// TuneMender, 2026-12-14: the helper supplies only bounded, decoded pixels.
++// Stage a pack for one synchronous load. Descriptors retain the selected
++// textures across blends, even when two packs use exactly the same names.
++static thread_local std::map<std::string, std::shared_ptr<Texture>> packTextures;
++
++extern "C" __attribute__((visibility("default")))
++void projectm_set_memory_texture(const char* name, int width, int height, const unsigned char* pixels)
++{
++    if (!name)
++    {
++        packTextures.clear();
++        return;
++    }
++    if (packTextures.size() >= 8 || !pixels || width < 1 || height < 1 || width > 2048 || height > 2048)
++    {
++        return;
++    }
++    auto texture = std::make_shared<Texture>(name, width, height, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, false);
++    glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
++    glBindTexture(GL_TEXTURE_2D, 0);
++    packTextures[name] = std::move(texture);
++}
++
+ TextureManager::TextureManager(const std::vector<std::string>& textureSearchPaths)
+     : m_textureSearchPaths(textureSearchPaths)
+@@ -46,4 +70,19 @@
+     if (m_textures.find(unqualifiedName) == m_textures.end())
+     {
++        auto key = Utils::ToLower(unqualifiedName);
++        const auto dot = key.rfind('.');
++        if (dot != std::string::npos)
++        {
++            const auto ext = key.substr(dot);
++            if (ext == ".png" || ext == ".jpg" || ext == ".jpeg")
++            {
++                key.resize(dot);
++            }
++        }
++        auto found = packTextures.find(key);
++        if (found != packTextures.end())
++        {
++            return {found->second, m_samplers.at({wrapMode, filterMode}), fullName, unqualifiedName};
++        }
+         return TryLoadingTexture(fullName);
+     }
+--- a/MilkdropPreset/CustomShape.hpp
++++ b/MilkdropPreset/CustomShape.hpp
+@@ -6,4 +6,5 @@
+
+ #include <Renderer/RenderItem.hpp>
++#include <Renderer/TextureSamplerDescriptor.hpp>
+
+ #include <projectm-eval.h>
+@@ -53,4 +54,6 @@
+     };
+
++    // TuneMender, 2026-12-14: retain this preset's texture for its whole lifetime.
++    Renderer::TextureSamplerDescriptor m_imageTexture;
+     std::string m_image; //!< Texture filename to be rendered on this shape
+
+--- a/MilkdropPreset/CustomShape.cpp
++++ b/MilkdropPreset/CustomShape.cpp
+@@ -109,4 +109,9 @@
+ void CustomShape::CompileCodeAndRunInitExpressions()
+ {
++    // TuneMender, 2026-12-14: resolve while the pack for this preset is bound.
++    if (!m_image.empty())
++    {
++        m_imageTexture = m_presetState.renderContext.textureManager->GetTexture(m_image);
++    }
+     m_perFrameContext.LoadStateVariables(m_presetState, *this, 0);
+     m_perFrameContext.EvaluateInitCode(m_presetState.customShapeInitCode[m_index], *this);
+@@ -206,5 +211,5 @@
+             else
+             {
+-                auto desc = m_presetState.renderContext.textureManager->GetTexture(m_image);
++                auto& desc = m_imageTexture;
+                 if (!desc.Empty())
+                 {
