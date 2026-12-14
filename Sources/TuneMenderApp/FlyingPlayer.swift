@@ -1701,6 +1701,10 @@ struct FlyingQueueView: View {
             playlists: model.playlists,
             track: track, index: index, current: id == player.lineup.currentID, isPlaying: player.isPlaying,
             image: nil,
+            bookmark: {
+                let selected = keyboard.selection.ids
+                Bookmarks.shared.add(selected.contains(id) ? zip(player.lineup.ids, player.queue).compactMap { selected.contains($0.0) ? $0.1 : nil } : [track])
+            },
             selected: keyboard.selection.ids.contains(id),
             insertion: keyboard.target == .before(id),
             select: {

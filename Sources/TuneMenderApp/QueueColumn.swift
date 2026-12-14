@@ -184,6 +184,10 @@ struct QueueColumn: View {
         return QueueRow(
             playlists: model.playlists,
             track: track, index: index, current: current, isPlaying: player.isPlaying, image: cover(of: track),
+            bookmark: {
+                let selected = keyboard.selection.ids
+                Bookmarks.shared.add(selected.contains(id) ? zip(player.lineup.ids, player.queue).compactMap { selected.contains($0.0) ? $0.1 : nil } : [track])
+            },
             selected: keyboard.selection.ids.contains(id),
             insertion: keyboard.target == .before(id),
             select: {
@@ -276,6 +280,7 @@ struct QueueRow: View {
     let current: Bool
     let isPlaying: Bool
     let image: CGImage?
+    let bookmark: () -> Void
     let selected: Bool
     let insertion: Bool
     let select: () -> Void
@@ -359,6 +364,7 @@ struct QueueRow: View {
         .onHover { hovered = $0 }
         .contextMenu {
             Button(L("Play")) { activate() }.disabled(!Player.canPlay(track))
+            Button(L("Add to bookmarks"), action: bookmark)
             Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
             if current {
                 Divider()

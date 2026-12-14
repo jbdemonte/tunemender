@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL är inte tillgängligt",
   "Visualization stopped": "Visualiseringen stoppades",
   "Preset rejected": "Förinställningen avvisades",
-  "Preset unavailable": "Förinställningen är inte tillgängligt"
+  "Preset unavailable": "Förinställningen är inte tillgängligt",
+  "Add a web link": "Lägg till webblänk",
+  "Add to bookmarks": "Lägg till i bokmärken",
+  "Bookmark this track": "Bokmärk detta spår",
+  "Bookmarks": "Bokmärken",
+  "Global shortcuts": "Globala kortkommandon",
+  "Locate file…": "Hitta fil…",
+  "Play / Pause": "Spela / Pausa",
+  "Restore defaults": "Återställ förval",
+  "Space": "Mellanslag",
+  "Unavailable": "Otillgänglig",
+  "Volume down": "Sänk volymen",
+  "Volume up": "Höj volymen"
  }
 }

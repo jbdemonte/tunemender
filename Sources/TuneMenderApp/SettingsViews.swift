@@ -591,6 +591,7 @@ struct GeneralSettings: View {
                      ? L("TuneMender converts to MP3 with ffmpeg, a separate program supplied with it: nothing to install. To use another ffmpeg, give its path.")
                      : L("TuneMender converts to MP3 with ffmpeg, which it does not include. It is looked for in the folders of Homebrew and MacPorts. To install it: brew install ffmpeg."))
             }
+            GlobalControlSettings()
             Section {
                 Toggle(L("Resume where I left off"), isOn: $resume)
                     .onChange(of: resume) { _, on in if !on { SessionKeeper.shared.forget() } }

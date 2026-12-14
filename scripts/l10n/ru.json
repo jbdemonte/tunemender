@@ -2011,6 +2011,18 @@
   "OpenGL unavailable": "OpenGL недоступен",
   "Visualization stopped": "Визуализация остановлена",
   "Preset rejected": "Пресет отклонён",
-  "Preset unavailable": "Пресет недоступен"
+  "Preset unavailable": "Пресет недоступен",
+  "Add a web link": "Добавить веб-ссылку",
+  "Add to bookmarks": "Добавить в закладки",
+  "Bookmark this track": "Добавить трек в закладки",
+  "Bookmarks": "Закладки",
+  "Global shortcuts": "Глобальные сочетания клавиш",
+  "Locate file…": "Найти файл…",
+  "Play / Pause": "Воспроизведение / Пауза",
+  "Restore defaults": "Восстановить настройки",
+  "Space": "Пробел",
+  "Unavailable": "Недоступно",
+  "Volume down": "Тише",
+  "Volume up": "Громче"
  }
 }

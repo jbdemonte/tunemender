@@ -2011,6 +2011,18 @@
   "OpenGL unavailable": "OpenGL jest niedostępny",
   "Visualization stopped": "Zatrzymano wizualizację",
   "Preset rejected": "Odrzucono ustawienie wstępne",
-  "Preset unavailable": "Ustawienie wstępne jest niedostępne"
+  "Preset unavailable": "Ustawienie wstępne jest niedostępne",
+  "Add a web link": "Dodaj łącze internetowe",
+  "Add to bookmarks": "Dodaj do zakładek",
+  "Bookmark this track": "Dodaj ten utwór do zakładek",
+  "Bookmarks": "Zakładki",
+  "Global shortcuts": "Skróty globalne",
+  "Locate file…": "Znajdź plik…",
+  "Play / Pause": "Odtwórz / Pauza",
+  "Restore defaults": "Przywróć domyślne",
+  "Space": "Spacja",
+  "Unavailable": "Niedostępne",
+  "Volume down": "Ciszej",
+  "Volume up": "Głośniej"
  }
 }

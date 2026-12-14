@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL tidak tersedia",
   "Visualization stopped": "Visualisasi berhenti",
   "Preset rejected": "Preset ditolak",
-  "Preset unavailable": "Preset tidak tersedia"
+  "Preset unavailable": "Preset tidak tersedia",
+  "Add a web link": "Tambahkan tautan web",
+  "Add to bookmarks": "Tambah ke markah",
+  "Bookmark this track": "Tandai lagu ini",
+  "Bookmarks": "Markah",
+  "Global shortcuts": "Pintasan global",
+  "Locate file…": "Cari berkas…",
+  "Play / Pause": "Putar / Jeda",
+  "Restore defaults": "Pulihkan default",
+  "Space": "Spasi",
+  "Unavailable": "Tidak tersedia",
+  "Volume down": "Kecilkan volume",
+  "Volume up": "Besarkan volume"
  }
 }

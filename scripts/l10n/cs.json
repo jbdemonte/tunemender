@@ -2011,6 +2011,18 @@
   "OpenGL unavailable": "OpenGL není dostupné",
   "Visualization stopped": "Vizualizace zastavena",
   "Preset rejected": "Předvolba odmítnuta",
-  "Preset unavailable": "Předvolba není dostupná"
+  "Preset unavailable": "Předvolba není dostupná",
+  "Add a web link": "Přidat webový odkaz",
+  "Add to bookmarks": "Přidat do záložek",
+  "Bookmark this track": "Přidat skladbu do záložek",
+  "Bookmarks": "Záložky",
+  "Global shortcuts": "Globální zkratky",
+  "Locate file…": "Najít soubor…",
+  "Play / Pause": "Přehrát / Pozastavit",
+  "Restore defaults": "Obnovit výchozí",
+  "Space": "Mezerník",
+  "Unavailable": "Nedostupné",
+  "Volume down": "Ztišit",
+  "Volume up": "Zesílit"
  }
 }

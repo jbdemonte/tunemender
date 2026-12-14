@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Save tracks and links in Bookmarks and control playback from other applications with optional global shortcuts.
+
 - **MilkDrop, GOOM and AVS in the player.** Press **S** to try projectM with three new MilkDrop presets, trigger eight GOOM effects or play 35 classic AVS presets. Add local `.milk` and `.avs` files from Settings › Visualizations. Windows following the player share one image. Fixed and independent windows keep their own Metal scenes. The Classic spectrum and the scenes now follow the correct part of a CUE track.
 
 - **Play music from the Finder.** Open a folder, play a selection or add it to the queue from Services. Open a `.tmviz` or `.tmskin` file to import a visualization or a booth skin.

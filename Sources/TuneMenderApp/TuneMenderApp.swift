@@ -303,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             welcome?.dismiss()
+            GlobalControls.shared.shutdown()
             AppModel.current?.player.visual.external.shutdown()
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.piped.clear()
@@ -404,6 +405,7 @@ struct TuneMenderApp: App {
             CommandGroup(replacing: .undoRedo) {
                 UndoCommands(undo: model.undo)
             }
+            CommandMenu(L("Bookmarks")) { BookmarkMenu(player: model.player).disabled(model.launch == .undecided) }
             CommandGroup(replacing: .help) {}
             CommandGroup(after: .windowArrangement) {
                 FlyingPlayerCommands(model: model, visual: model.player.visual, booth: model.booth)

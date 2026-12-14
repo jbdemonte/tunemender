@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL niet beschikbaar",
   "Visualization stopped": "Visualisatie gestopt",
   "Preset rejected": "Voorinstelling geweigerd",
-  "Preset unavailable": "Voorinstelling niet beschikbaar"
+  "Preset unavailable": "Voorinstelling niet beschikbaar",
+  "Add a web link": "Weblink toevoegen",
+  "Add to bookmarks": "Aan bladwijzers toevoegen",
+  "Bookmark this track": "Nummer als bladwijzer bewaren",
+  "Bookmarks": "Bladwijzers",
+  "Global shortcuts": "Algemene sneltoetsen",
+  "Locate file…": "Zoek bestand…",
+  "Play / Pause": "Afspelen / Pauze",
+  "Restore defaults": "Standaardwaarden herstellen",
+  "Space": "Spatie",
+  "Unavailable": "Niet beschikbaar",
+  "Volume down": "Zachter",
+  "Volume up": "Harder"
  }
 }

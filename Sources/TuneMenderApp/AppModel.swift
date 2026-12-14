@@ -916,6 +916,7 @@ final class AppModel: ObservableObject {
         player.visual.soloByChoice = mode == .miniPlayer
         player.visual.solo = solo
         launch = solo ? .solo : .normal
+        GlobalControls.shared.refresh()
         refreshVolumes()
         // `TuneMender <folder>` opens that folder straight away.
         // `TuneMender --library <folder>` registers that folder as a library and shows it.

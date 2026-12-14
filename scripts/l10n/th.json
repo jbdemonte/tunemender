@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL ไม่พร้อมใช้งาน",
   "Visualization stopped": "หยุดภาพประกอบเสียงแล้ว",
   "Preset rejected": "ไม่ยอมรับค่าที่ตั้งไว้",
-  "Preset unavailable": "ค่าที่ตั้งไว้ไม่พร้อมใช้งาน"
+  "Preset unavailable": "ค่าที่ตั้งไว้ไม่พร้อมใช้งาน",
+  "Add a web link": "เพิ่มลิงก์เว็บ",
+  "Add to bookmarks": "เพิ่มในที่คั่นหน้า",
+  "Bookmark this track": "คั่นหน้าเพลงนี้",
+  "Bookmarks": "ที่คั่นหน้า",
+  "Global shortcuts": "ปุ่มลัดส่วนกลาง",
+  "Locate file…": "ค้นหาไฟล์…",
+  "Play / Pause": "เล่น / หยุดชั่วคราว",
+  "Restore defaults": "คืนค่าเริ่มต้น",
+  "Space": "เว้นวรรค",
+  "Unavailable": "ไม่พร้อมใช้งาน",
+  "Volume down": "ลดระดับเสียง",
+  "Volume up": "เพิ่มระดับเสียง"
  }
 }

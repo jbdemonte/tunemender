@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL 無法使用",
   "Visualization stopped": "視覺化已停止",
   "Preset rejected": "預設組遭拒",
-  "Preset unavailable": "預設組無法使用"
+  "Preset unavailable": "預設組無法使用",
+  "Add a web link": "加入網頁連結",
+  "Add to bookmarks": "加入書籤",
+  "Bookmark this track": "將此曲目加入書籤",
+  "Bookmarks": "書籤",
+  "Global shortcuts": "全域快速鍵",
+  "Locate file…": "尋找檔案…",
+  "Play / Pause": "播放 / 暫停",
+  "Restore defaults": "回復預設值",
+  "Space": "空白鍵",
+  "Unavailable": "無法使用",
+  "Volume down": "降低音量",
+  "Volume up": "提高音量"
  }
 }

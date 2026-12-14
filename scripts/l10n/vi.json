@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL không khả dụng",
   "Visualization stopped": "Đã dừng hiệu ứng hình ảnh",
   "Preset rejected": "Đã từ chối thiết lập sẵn",
-  "Preset unavailable": "Thiết lập sẵn không khả dụng"
+  "Preset unavailable": "Thiết lập sẵn không khả dụng",
+  "Add a web link": "Thêm liên kết web",
+  "Add to bookmarks": "Thêm vào dấu trang",
+  "Bookmark this track": "Đánh dấu bài này",
+  "Bookmarks": "Dấu trang",
+  "Global shortcuts": "Phím tắt toàn cục",
+  "Locate file…": "Tìm tệp…",
+  "Play / Pause": "Phát / Tạm dừng",
+  "Restore defaults": "Khôi phục mặc định",
+  "Space": "Dấu cách",
+  "Unavailable": "Không có sẵn",
+  "Volume down": "Giảm âm lượng",
+  "Volume up": "Tăng âm lượng"
  }
 }

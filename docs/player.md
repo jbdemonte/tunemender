@@ -21,6 +21,12 @@ You can also drop a folder on the Dock icon. The Finder may offer **Open With** 
 
 Opening a `.tmviz` asks you to confirm the visualization. Opening a `.tmskin` checks the booth skin and asks before replacing an existing file. TuneMender has priority for both types. Your own choice of app in the Finder takes precedence.
 
+## Bookmarks and global shortcuts
+
+Use **Bookmarks** to save the current track or a web link. Right-click a queue selection to bookmark several tracks. Open the list to rename, drag to reorder, remove, play, add to the queue or locate a moved file. A CUE segment or console song keeps its own identity. Web links open in your browser only when selected.
+
+Enable **Global shortcuts** in **Settings › General**. Hold Control and Option with X to play, C or Space to toggle playback, V to stop, Z or Left for previous, B or Right for next, Up and Down for volume and M to mute. The list shows the keys for your keyboard layout. Select a replacement or Off in each row. A conflict with another app marks only that shortcut unavailable. The shortcuts leave the live booth alone.
+
 ## The collection
 
 The collection is browsed six ways, with the same gestures: **Albums**, **Artists**, **Genres**, **Years**, **Folders** and **Composers**. Click a family, a decade, a folder or a composer to see its albums, then an album to see its tracks; the back arrow returns one level.

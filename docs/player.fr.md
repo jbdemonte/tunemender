@@ -21,6 +21,12 @@ Vous pouvez aussi déposer un dossier sur l’icône du Dock. Le Finder propose 
 
 Ouvrez un fichier `.tmviz` pour confirmer l’ajout d’une visualisation. Pour un `.tmskin`, TuneMender vérifie l’habillage de la cabine et demande confirmation avant de remplacer un fichier. TuneMender est prioritaire pour ces deux formats. Si vous avez choisi une autre application dans le Finder, votre choix reste prioritaire.
 
+## Signets et raccourcis globaux
+
+Le menu **Signets** garde le morceau actuel ou un lien web. Un clic droit sur une sélection de la file ajoute plusieurs morceaux. Dans la liste, vous pouvez les renommer, les réordonner par glisser-déposer, les retirer, les lire, les ajouter à la file ou retrouver un fichier déplacé. Chaque piste CUE et chaque morceau d’un jeu conserve son identité. Un lien web s’ouvre dans le navigateur quand vous le choisissez.
+
+Dans **Réglages › Général**, activez **Raccourcis globaux**. Maintenez Contrôle et Option avec X pour lire, C ou Espace pour alterner lecture et pause, V pour arrêter, Z ou Gauche pour le morceau précédent, B ou Droite pour le suivant, Haut et Bas pour le volume et M pour couper le son. La liste affiche les touches de votre clavier. Chaque ligne permet de changer ou désactiver son raccourci et signale les conflits. Ces commandes laissent la régie à l’antenne.
+
 ## La collection
 
 La collection se parcourt de six façons, avec les mêmes gestes : **Albums**, **Artistes**, **Genres**, **Années**, **Dossiers** et **Compositeurs**. Cliquez sur une famille, une décennie, un dossier ou un compositeur pour voir ses albums, puis sur un album pour voir ses morceaux ; la flèche de retour remonte d'un niveau.

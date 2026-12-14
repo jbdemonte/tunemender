@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL nicht verfügbar",
   "Visualization stopped": "Visualisierung angehalten",
   "Preset rejected": "Voreinstellung abgelehnt",
-  "Preset unavailable": "Voreinstellung nicht verfügbar"
+  "Preset unavailable": "Voreinstellung nicht verfügbar",
+  "Add a web link": "Weblink hinzufügen",
+  "Add to bookmarks": "Zu Lesezeichen hinzufügen",
+  "Bookmark this track": "Titel als Lesezeichen speichern",
+  "Bookmarks": "Lesezeichen",
+  "Global shortcuts": "Globale Kurzbefehle",
+  "Locate file…": "Datei suchen…",
+  "Play / Pause": "Wiedergabe / Pause",
+  "Restore defaults": "Standard wiederherstellen",
+  "Space": "Leertaste",
+  "Unavailable": "Nicht verfügbar",
+  "Volume down": "Leiser",
+  "Volume up": "Lauter"
  }
 }

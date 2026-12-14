@@ -2011,6 +2011,18 @@
   "OpenGL unavailable": "OpenGL недоступний",
   "Visualization stopped": "Візуалізацію зупинено",
   "Preset rejected": "Пресет відхилено",
-  "Preset unavailable": "Пресет недоступний"
+  "Preset unavailable": "Пресет недоступний",
+  "Add a web link": "Додати вебпосилання",
+  "Add to bookmarks": "Додати до закладок",
+  "Bookmark this track": "Додати трек до закладок",
+  "Bookmarks": "Закладки",
+  "Global shortcuts": "Глобальні скорочення",
+  "Locate file…": "Знайти файл…",
+  "Play / Pause": "Відтворення / Пауза",
+  "Restore defaults": "Відновити типові",
+  "Space": "Пробіл",
+  "Unavailable": "Недоступно",
+  "Volume down": "Тихіше",
+  "Volume up": "Гучніше"
  }
 }

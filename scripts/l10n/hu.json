@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "Az OpenGL nem érhető el",
   "Visualization stopped": "A vizualizáció leállt",
   "Preset rejected": "A program elutasította az előbeállítást",
-  "Preset unavailable": "Az előbeállítás nem érhető el"
+  "Preset unavailable": "Az előbeállítás nem érhető el",
+  "Add a web link": "Webhivatkozás hozzáadása",
+  "Add to bookmarks": "Hozzáadás a könyvjelzőkhöz",
+  "Bookmark this track": "Szám megjelölése",
+  "Bookmarks": "Könyvjelzők",
+  "Global shortcuts": "Globális gyorsbillentyűk",
+  "Locate file…": "Fájl keresése…",
+  "Play / Pause": "Lejátszás / Szünet",
+  "Restore defaults": "Alapértékek visszaállítása",
+  "Space": "Szóköz",
+  "Unavailable": "Nem érhető el",
+  "Volume down": "Halkítás",
+  "Volume up": "Hangosítás"
  }
 }

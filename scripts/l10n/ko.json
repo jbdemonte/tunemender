@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL을 사용할 수 없습니다",
   "Visualization stopped": "시각화가 중지되었습니다",
   "Preset rejected": "프리셋이 거부되었습니다",
-  "Preset unavailable": "프리셋을 사용할 수 없습니다"
+  "Preset unavailable": "프리셋을 사용할 수 없습니다",
+  "Add a web link": "웹 링크 추가",
+  "Add to bookmarks": "책갈피에 추가",
+  "Bookmark this track": "이 곡 책갈피 추가",
+  "Bookmarks": "책갈피",
+  "Global shortcuts": "전역 단축키",
+  "Locate file…": "파일 찾기…",
+  "Play / Pause": "재생 / 일시 정지",
+  "Restore defaults": "기본값 복원",
+  "Space": "스페이스",
+  "Unavailable": "사용 불가",
+  "Volume down": "음량 낮추기",
+  "Volume up": "음량 높이기"
  }
 }

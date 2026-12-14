@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "Το OpenGL δεν είναι διαθέσιμο",
   "Visualization stopped": "Η οπτικοποίηση σταμάτησε",
   "Preset rejected": "Η προεπιλογή απορρίφθηκε",
-  "Preset unavailable": "Η προεπιλογή δεν είναι διαθέσιμη"
+  "Preset unavailable": "Η προεπιλογή δεν είναι διαθέσιμη",
+  "Add a web link": "Προσθήκη συνδέσμου",
+  "Add to bookmarks": "Προσθήκη στους σελιδοδείκτες",
+  "Bookmark this track": "Σελιδοδείκτης κομματιού",
+  "Bookmarks": "Σελιδοδείκτες",
+  "Global shortcuts": "Καθολικές συντομεύσεις",
+  "Locate file…": "Εντοπισμός αρχείου…",
+  "Play / Pause": "Αναπαραγωγή / Παύση",
+  "Restore defaults": "Επαναφορά προεπιλογών",
+  "Space": "Διάστημα",
+  "Unavailable": "Μη διαθέσιμο",
+  "Volume down": "Μείωση έντασης",
+  "Volume up": "Αύξηση έντασης"
  }
 }

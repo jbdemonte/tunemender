@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL ei ole käytettävissä",
   "Visualization stopped": "Visualisointi pysähtyi",
   "Preset rejected": "Esiasetus hylättiin",
-  "Preset unavailable": "Esiasetus ei ole käytettävissä"
+  "Preset unavailable": "Esiasetus ei ole käytettävissä",
+  "Add a web link": "Lisää verkkolinkki",
+  "Add to bookmarks": "Lisää kirjanmerkkeihin",
+  "Bookmark this track": "Merkitse kappale",
+  "Bookmarks": "Kirjanmerkit",
+  "Global shortcuts": "Yleiset pikanäppäimet",
+  "Locate file…": "Etsi tiedosto…",
+  "Play / Pause": "Toista / Tauko",
+  "Restore defaults": "Palauta oletukset",
+  "Space": "Välilyönti",
+  "Unavailable": "Ei saatavilla",
+  "Volume down": "Hiljennä",
+  "Volume up": "Voimista"
  }
 }

@@ -1980,6 +1980,18 @@
   "OpenGL unavailable": "OpenGL nu este disponibil",
   "Visualization stopped": "Vizualizarea s-a oprit",
   "Preset rejected": "Presetare respinsă",
-  "Preset unavailable": "Presetare indisponibilă"
+  "Preset unavailable": "Presetare indisponibilă",
+  "Add a web link": "Adaugă un link web",
+  "Add to bookmarks": "Adaugă la marcaje",
+  "Bookmark this track": "Marchează această piesă",
+  "Bookmarks": "Marcaje",
+  "Global shortcuts": "Scurtături globale",
+  "Locate file…": "Localizează fișierul…",
+  "Play / Pause": "Redare / Pauză",
+  "Restore defaults": "Restabilește valorile implicite",
+  "Space": "Spațiu",
+  "Unavailable": "Indisponibil",
+  "Volume down": "Redu volumul",
+  "Volume up": "Mărește volumul"
  }
 }

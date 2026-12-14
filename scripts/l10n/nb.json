@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL er ikke tilgjengelig",
   "Visualization stopped": "Visualiseringen er stoppet",
   "Preset rejected": "Forhåndsinnstillingen ble avvist",
-  "Preset unavailable": "Forhåndsinnstillingen er ikke tilgjengelig"
+  "Preset unavailable": "Forhåndsinnstillingen er ikke tilgjengelig",
+  "Add a web link": "Legg til nettlenke",
+  "Add to bookmarks": "Legg til i bokmerker",
+  "Bookmark this track": "Bokmerk dette sporet",
+  "Bookmarks": "Bokmerker",
+  "Global shortcuts": "Globale snarveier",
+  "Locate file…": "Finn fil…",
+  "Play / Pause": "Spill / Pause",
+  "Restore defaults": "Gjenopprett standarder",
+  "Space": "Mellomrom",
+  "Unavailable": "Utilgjengelig",
+  "Volume down": "Lavere volum",
+  "Volume up": "Høyere volum"
  }
 }

@@ -975,6 +975,18 @@
   "OpenGL unavailable": "OpenGL unavailable",
   "Visualization stopped": "Visualization stopped",
   "Preset rejected": "Preset rejected",
-  "Preset unavailable": "Preset unavailable"
+  "Preset unavailable": "Preset unavailable",
+  "Add a web link": "Add a web link",
+  "Add to bookmarks": "Add to bookmarks",
+  "Bookmark this track": "Bookmark this track",
+  "Bookmarks": "Bookmarks",
+  "Global shortcuts": "Global shortcuts",
+  "Locate file…": "Locate file…",
+  "Play / Pause": "Play / Pause",
+  "Restore defaults": "Restore defaults",
+  "Space": "Space",
+  "Unavailable": "Unavailable",
+  "Volume down": "Volume down",
+  "Volume up": "Volume up"
  }
 }

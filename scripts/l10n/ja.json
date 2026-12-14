@@ -1918,6 +1918,18 @@
   "OpenGL unavailable": "OpenGL を利用できません",
   "Visualization stopped": "ビジュアライザが停止しました",
   "Preset rejected": "プリセットが拒否されました",
-  "Preset unavailable": "プリセットを利用できません"
+  "Preset unavailable": "プリセットを利用できません",
+  "Add a web link": "ウェブリンクを追加",
+  "Add to bookmarks": "ブックマークに追加",
+  "Bookmark this track": "この曲をブックマーク",
+  "Bookmarks": "ブックマーク",
+  "Global shortcuts": "グローバルショートカット",
+  "Locate file…": "ファイルを探す…",
+  "Play / Pause": "再生 / 一時停止",
+  "Restore defaults": "初期設定に戻す",
+  "Space": "スペース",
+  "Unavailable": "利用不可",
+  "Volume down": "音量を下げる",
+  "Volume up": "音量を上げる"
  }
 }

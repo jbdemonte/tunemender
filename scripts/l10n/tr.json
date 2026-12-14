@@ -1949,6 +1949,18 @@
   "OpenGL unavailable": "OpenGL kullanılamıyor",
   "Visualization stopped": "Görselleştirme durdu",
   "Preset rejected": "Ön ayar reddedildi",
-  "Preset unavailable": "Ön ayar kullanılamıyor"
+  "Preset unavailable": "Ön ayar kullanılamıyor",
+  "Add a web link": "Web bağlantısı ekle",
+  "Add to bookmarks": "Yer imlerine ekle",
+  "Bookmark this track": "Bu parçayı işaretle",
+  "Bookmarks": "Yer imleri",
+  "Global shortcuts": "Genel kestirmeler",
+  "Locate file…": "Dosyayı bul…",
+  "Play / Pause": "Çal / Duraklat",
+  "Restore defaults": "Varsayılanlara dön",
+  "Space": "Boşluk",
+  "Unavailable": "Kullanılamıyor",
+  "Volume down": "Sesi azalt",
+  "Volume up": "Sesi artır"
  }
 }
