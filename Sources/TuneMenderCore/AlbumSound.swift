@@ -1,6 +1,11 @@
 import Foundation
 
 extension Track {
+    public var genreKey: String? {
+        let key = LibraryGrouper.normalize(genre ?? "")
+        return key.isEmpty ? nil : key
+    }
+
     /// The key the collection groups albums under: the folder that stands for the album, and the
     /// album name without case, accents or punctuation. Nil when the track names no album, as a file
     /// opened from the Finder does not.

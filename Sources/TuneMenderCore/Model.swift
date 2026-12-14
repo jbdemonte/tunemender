@@ -54,10 +54,11 @@ public struct PictureRef: Equatable, Sendable {
 
 public struct Track: Identifiable, Sendable {
     public var id: URL { cue.map { CueTrack.identity(url, $0.index) } ?? RetroTrack.identity(url, retro?.index) }
-    public var trackKey: String { cue.map { CueTrack.key(url.path, $0.index) } ?? RetroTrack.key(url.path, retro?.index) }
+    public var trackKey: String { serverItem?.identity.absoluteString ?? cue.map { CueTrack.key(url.path, $0.index) } ?? RetroTrack.key(url.path, retro?.index) }
     public var retro: RetroTrack? = nil
     /// A track inside one file, named by a CUE sheet. The file itself is never written.
     public var cue: CueTrack? = nil
+    public var genre: String? = nil
     public var playbackMilliseconds: Int { cue?.milliseconds ?? retro?.playbackMilliseconds ?? lengthMilliseconds }
     public let url: URL
     public let kind: AudioKind
@@ -77,6 +78,11 @@ public struct Track: Identifiable, Sendable {
     public var discNumber = ""
     /// Opened from the Finder in a format the app only plays; `kind` then means nothing.
     public var playOnly = false
+    public var isVideo = false
+    public var serverItem: ServerItem? = nil
+    public var isMIDI: Bool {
+        url.isFileURL && OpenedFiles.midiExtensions.contains(url.pathExtension.lowercased())
+    }
 
     /// Exactly one canonical front cover.
     public var hasConformingCover: Bool {

@@ -7,6 +7,7 @@ public struct FolderWalk: Sendable {
     public private(set) var walkTruncated = false
     public private(set) var emptyFolder: String?
     public private(set) var entriesRead = 0
+    public private(set) var explicitFiles = Set<URL>()
 
     public static func isFolder(_ url: URL) -> Bool {
         guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
@@ -17,7 +18,7 @@ public struct FolderWalk: Sendable {
     public init(_ selection: [URL], entryLimit: Int = 100_000, candidateLimit: Int = 20_000) {
         var candidates = 0
         for root in selection {
-            guard Self.isFolder(root) else { urls.append(root); continue }
+            guard Self.isFolder(root) else { urls.append(root); explicitFiles.insert(root); continue }
             let start = candidates
             var stack = [root]
             while let next = stack.popLast() {
@@ -39,6 +40,8 @@ public struct FolderWalk: Sendable {
                 } else if (try? next.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true {
                     switch OpenedFiles.sort(next) {
                     case .track, .cue:
+                        let ext = next.pathExtension.lowercased()
+                        if OpenedFiles.videoExtensions.contains(ext), ext != "webm" { continue }
                         guard candidates < candidateLimit else { walkTruncated = true; stack.removeAll(); continue }
                         candidates += 1
                         urls.append(next)

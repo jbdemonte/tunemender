@@ -91,6 +91,13 @@ public struct LoudnessMeter {
     }
 
     /// The loudness of all that came in, in LUFS; nil for silence or less than one block.
+    /// Keep the gate common to all tracks, even when their sample rates differ.
+    mutating func appendMeasurement(_ track: Self) {
+        quarters.append(contentsOf: track.quarters)
+        if track.filled > 0 { quarters.append(track.sum / Double(track.filled)) }
+        peak = max(peak, track.peak)
+    }
+
     public var loudness: Double? {
         guard quarters.count >= 4 else { return nil }
         var blocks: [Double] = []

@@ -27,6 +27,7 @@ public enum Scanner {
                           bitrate: file.bitrate,
                           fileSize: Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0),
                           flacHasID3v2: file.flacHasID3v2, pictures: refs)
+        track.genre = file.property("GENRE")
         track.discNumber = file.property("DISCNUMBER")
         return (track, data)
     }

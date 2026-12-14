@@ -33,6 +33,8 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
     private let retro: RetroTrack?
     private let timing: RetroTiming?
     private let mono: Bool
+    public var isMovie: Bool { movie != nil }
+    private let movie: (stream: Int, duration: Double)?
 
     /// Held for a whole `read`, so that a kill makes it give way.
     private let gate = NSLock()
@@ -48,13 +50,18 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
 
     /// Opens `file` and starts decoding it from the beginning. `probe` is asked of ffmpeg when it
     /// is not given; `sampleRate` forces another output rate (the analyser asks for a low one).
-    public init(file: URL, ffmpeg: URL, probe: Probe? = nil, sampleRate: Double? = nil, mono: Bool = false, retro: RetroTrack? = nil) throws {
+    public init(file: URL, ffmpeg: URL, probe: Probe? = nil, sampleRate: Double? = nil, mono: Bool = false,
+                retro: RetroTrack? = nil, movie: (stream: Int, duration: Double)? = nil) throws {
+        self.movie = movie
         let measured: Probe
         let retro = try RetroMusic.resolved(retro, file: file, ffmpeg: ffmpeg)
         let timing = retro?.timing
         self.retro = retro
         self.timing = timing
-        if let timing { measured = Probe(sampleRate: 44_100, duration: timing.seconds) }
+        if let movie {
+            guard movie.stream >= 0, movie.duration > 0, movie.duration <= 48 * 3600 else { throw PipedError.notAudio }
+            measured = Probe(sampleRate: 48_000, duration: movie.duration)
+        } else if let timing { measured = Probe(sampleRate: 44_100, duration: timing.seconds) }
         else if let probe { measured = probe } else { measured = try PipedSource.probe(file, ffmpeg: ffmpeg) }
         let rate = sampleRate ?? measured.sampleRate
         self.file = file
@@ -62,9 +69,22 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         self.mono = mono
         self.sampleRate = rate
         frames = Int64(measured.duration * rate)
-        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: rate, mono: mono, retro: retro, timing: timing, at: 0)
+        let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: rate, mono: mono, retro: retro, timing: timing, movie: movie, at: 0)
         process = launched.process
         output = launched.output
+        if movie != nil {
+            // Validate and prime a full engine buffer off the main actor. A
+            // failed mapping can then be reported before the voice starts.
+            let watchdog = DispatchWorkItem { [process = launched.process] in
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 8, execute: watchdog)
+            defer { watchdog.cancel() }
+            let target = 16_384 * 8
+            while leftover.count < target, let chunk = try launched.output.read(upToCount: target - leftover.count),
+                  !chunk.isEmpty { leftover.append(chunk) }
+            guard leftover.count >= 8 else { throw PipedError.notAudio }
+        }
     }
 
     deinit {
@@ -213,7 +233,7 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
             guard let chunk, !chunk.isEmpty else { break }
             data.append(chunk)
         }
-        let readFrames = data.count / bytesPerFrame
+        let readFrames = min(data.count, wanted) / bytesPerFrame
         let used = readFrames * bytesPerFrame
         if readFrames > 0 {
             data.withUnsafeBytes { raw in
@@ -261,7 +281,7 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         leftover = Data()
         position = target
         let launched = try PipedSource.launch(ffmpeg: ffmpeg, file: file, rate: sampleRate, mono: mono,
-                                              retro: retro, timing: timing, at: Double(target) / sampleRate)
+                                              retro: retro, timing: timing, movie: movie, at: Double(target) / sampleRate)
         process = launched.process
         output = launched.output
     }
@@ -302,17 +322,27 @@ public final class PipedSource: SampleSource, @unchecked Sendable {
         return (process, output)
     }
 
-    private static func launch(ffmpeg: URL, file: URL, rate: Double, mono: Bool, retro: RetroTrack?, timing: RetroTiming?, at seconds: Double)
+    private static func launch(ffmpeg: URL, file: URL, rate: Double, mono: Bool, retro: RetroTrack?, timing: RetroTiming?,
+                               movie: (stream: Int, duration: Double)?, at seconds: Double)
         throws -> (process: Process, output: FileHandle) {
         let process = Process()
         process.executableURL = ffmpeg
         var arguments = ["-nostdin", "-v", "error"]
         // Before the input: ffmpeg then jumps instead of decoding and throwing the beginning away.
-        if seconds > 0 && retro == nil { arguments += ["-ss", String(format: "%.6f", seconds)] }
+        // Preroll compressed movie audio before trimming to the requested point.
+        // AVI/MP3 in particular needs earlier packets to rebuild the bit reservoir.
+        let preroll = movie == nil ? 0 : min(1, seconds)
+        if seconds > preroll && retro == nil { arguments += ["-ss", String(format: "%.6f", seconds - preroll)] }
         if let retro { arguments += RetroMusic.input(file.pathExtension.lowercased(), index: retro.index) }
+        if movie != nil { arguments += ["-protocol_whitelist", "file,pipe", "-max_alloc", "134217728", "-threads", "2"] }
         arguments += ["-i", file.path]
+        if let movie {
+            if preroll > 0 { arguments += ["-ss", String(preroll)] }
+            // Align late audio to the movie timeline and keep its last, silent frames on the same clock.
+            arguments += ["-af", "aresample=async=1:first_pts=0,apad", "-t", String(max(0, movie.duration - seconds))]
+        }
         arguments += timing?.output(at: seconds) ?? []
-        arguments += ["-vn", "-map", "0:a:0", "-ac", mono ? "1" : "2",
+        arguments += ["-vn", "-map", movie.map { "0:\($0.stream)" } ?? "0:a:0", "-ac", mono ? "1" : "2",
                       "-ar", rateArgument(rate), "-f", "f32le", "pipe:1"]
         process.arguments = arguments
         let pipe = Pipe()

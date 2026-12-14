@@ -38,15 +38,16 @@ target=14.0
 # What the application needs: its formats in, MP3 out; and, for the player, the formats macOS
 # does not read in, raw samples out on a pipe.
 options="--disable-everything --disable-autodetect --disable-doc --disable-debug
---disable-network --disable-ffplay --disable-ffprobe --disable-avdevice --disable-swscale
+--disable-network --disable-ffplay --disable-ffprobe --disable-avdevice --enable-swscale
 --disable-shared --enable-static --enable-libmp3lame --enable-libgme --enable-libopenmpt
 --enable-protocol=file,pipe
---enable-demuxer=mp3,flac,mov,ogg,asf,ape,wv,tta,tak,mpc,mpc8,matroska,ac3,eac3,dts,dtshd,dsf,iff,au,amr,shorten,wav,aiff,caf,libgme,libopenmpt
+--enable-demuxer=mp3,flac,mov,ogg,asf,ape,wv,tta,tak,mpc,mpc8,matroska,ac3,eac3,dts,dtshd,dsf,iff,au,amr,shorten,wav,aiff,caf,libgme,libopenmpt,avi
 --enable-decoder=mp3,mp3float,flac,aac,alac,vorbis,opus,mp1,mp1float,mp2,mp2float,wmav1,wmav2,wmapro,wmalossless,wmavoice,ape,wavpack,tta,tak,mpc7,mpc8,ac3,eac3,dca,dsd_lsbf,dsd_msbf,dsd_lsbf_planar,dsd_msbf_planar,amrnb,amrwb,shorten,speex,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_s16be,pcm_s24be,pcm_s32be,pcm_u8,pcm_s8,pcm_mulaw,pcm_alaw
---enable-parser=mpegaudio,flac,aac,vorbis,opus,ac3,dca,tak
---enable-encoder=libmp3lame,pcm_s16le,pcm_f32le
---enable-muxer=mp3,wav,pcm_f32le
---enable-filter=aresample,aformat,anull,afade"
+--enable-decoder=h264,hevc,av1,mpeg4,mpeg2video,mpeg1video,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vc1,vp8,vp9,mjpeg,movtext,webvtt,srt,subrip,ass,ssa,text
+--enable-parser=mpegaudio,flac,aac,vorbis,opus,ac3,dca,tak,h264,hevc,av1,mpeg4video,mpegvideo,vc1,vp8,vp9
+--enable-encoder=libmp3lame,pcm_s16le,pcm_f32le,ppm,srt,subrip
+--enable-muxer=mp3,wav,pcm_f32le,image2pipe,srt
+--enable-filter=aresample,aformat,anull,afade,apad,format,fps,scale,setsar,transpose,hflip,vflip,rotate"
 options=$(echo $options)
 link="--extra-cflags=-I../prefix/include --extra-ldflags=-L../prefix/lib --extra-libs=-lc++"
 
@@ -137,7 +138,7 @@ cp "$work/libgme-$gme_version/gme/ext/LICENSE" "$package/licenses/GME-EMU2413-LI
 cp "$work/$mpt_dir/LICENSE" "$package/licenses/OpenMPT-LICENSE.txt"
 cp "$work/$mpt_dir/src/mpt/LICENSE.BSL-1.0.txt" "$package/licenses/OpenMPT-BSL-1.0.txt"
 cat > "$package/licenses/FFmpeg-and-LAME.txt" <<TEXT
-TuneMender converts audio with FFmpeg, a separate program shipped beside it
+TuneMender decodes local media and converts audio with FFmpeg, a separate program shipped beside it
 (Contents/Helpers/ffmpeg), which encodes MP3 with LAME.
 
 FFmpeg $ffmpeg_version — https://ffmpeg.org — GNU Lesser General Public License, version 2.1 or later

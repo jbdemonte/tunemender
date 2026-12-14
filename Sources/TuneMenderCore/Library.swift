@@ -830,6 +830,8 @@ public enum LibraryIndex {
             return [entry]
         }
         guard let ffmpeg else {
+            // A WebM must be proved to be audio before it enters the music index.
+            if ext == "webm" { return [] }
             return [LibraryTrack(path: url.path, size: size, modified: modified,
                                  title: url.deletingPathExtension().lastPathComponent,
                                  genre: "", needsProbe: true)]
@@ -1114,7 +1116,7 @@ extension LibraryTrack {
     /// The same file as the player and the card views know tracks. Nil for a format the app does not handle.
     public var asTrack: Track? {
         guard let kind else { return nil }
-        return Track(retro: retro, cue: cue, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
+        return Track(retro: retro, cue: cue, genre: genre, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                      trackNumber: trackNumber, year: year, sampleRate: 0, lengthMilliseconds: duration,
                      bitrate: bitrate, fileSize: size, flacHasID3v2: false, pictures: [],
                      playOnly: kind == .retro || kind == .other)

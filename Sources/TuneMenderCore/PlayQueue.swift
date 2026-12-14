@@ -25,7 +25,16 @@ public struct PlayQueue {
         return decodesOgg
     }
 
-    public static func canPlay(_ track: Track) -> Bool { !OpenedFiles.isPiped(track.url) || canDecode(track.url) }
+    private static let serversLock = NSLock()
+    private static var online = Set<String>()
+    public static func serversChanged(_ servers: Set<String>) {
+        serversLock.withLock { online = servers }
+    }
+
+    public static func canPlay(_ track: Track) -> Bool {
+        if let item = track.serverItem { return serversLock.withLock { online.contains(item.udn) } }
+        return !OpenedFiles.isPiped(track.url) || canDecode(track.url)
+    }
 
     public mutating func setShuffle(_ enabled: Bool) {
         drawnRound = nil

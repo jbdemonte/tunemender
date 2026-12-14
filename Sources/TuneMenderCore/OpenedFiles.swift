@@ -26,6 +26,8 @@ public enum OpenedFiles {
 
     private static let collectionExtensions: Set<String> = ["mp3", "m4a", "flac"]
     public static let playOnlyExtensions: Set<String> = ["wav", "wave", "aif", "aiff", "aifc", "caf", "aac", "m4b", "m4r"]
+    public static let midiExtensions: Set<String> = ["mid", "midi", "kar", "rmi"]
+    public static let videoExtensions: Set<String> = ["mp4", "mkv", "webm", "avi", "wmv"]
     private static let playlistExtensions: Set<String> = ["m3u", "m3u8", "pls", "xspf", "wpl", "asx"]
     /// The formats ffmpeg decodes as it plays, which macOS does not read: Ogg Vorbis, Opus and
     /// many others. They are played when ffmpeg is there.
@@ -40,6 +42,7 @@ public enum OpenedFiles {
         guard url.scheme?.lowercased() == "file" else { return .other }
         let ext = url.pathExtension.lowercased()
         if collectionExtensions.contains(ext) || playOnlyExtensions.contains(ext) { return .track }
+        if midiExtensions.contains(ext) || videoExtensions.contains(ext) && ext != "webm" { return .track }
         if pipedExtensions.contains(ext) { return PlayQueue.canDecode(url) ? .track : .unplayed }
         if playlistExtensions.contains(ext) { return .playlist }
         if ext == "cue" { return .cue }
@@ -49,7 +52,8 @@ public enum OpenedFiles {
 
     /// A file ffmpeg has to decode as it plays, from its extension alone.
     public static func isPiped(_ url: URL) -> Bool {
-        pipedExtensions.contains(url.pathExtension.lowercased())
+        let ext = url.pathExtension.lowercased()
+        return pipedExtensions.contains(ext) || videoExtensions.contains(ext)
     }
 
     /// The entries of a playlist, read by its extension: the line formats (M3U, M3U8, PLS) or one of
@@ -217,7 +221,8 @@ public enum OpenedFiles {
         } else if ["ogg", "opus", "oga"].contains(ext) {
             kind = .ogg
             playOnly = false
-        } else if pipedExtensions.contains(ext) || playOnlyExtensions.contains(ext) {
+        } else if pipedExtensions.contains(ext) || playOnlyExtensions.contains(ext)
+                    || midiExtensions.contains(ext) || videoExtensions.contains(ext) {
             // The other formats, like the WAV: played, never written.
             kind = .other
             playOnly = true
@@ -229,7 +234,8 @@ public enum OpenedFiles {
         return Track(url: url, kind: kind, title: url.deletingPathExtension().lastPathComponent,
                      artist: "", album: "", albumArtist: "", trackNumber: "", year: "",
                      sampleRate: 0, lengthMilliseconds: 0, bitrate: 0, fileSize: 0,
-                     flacHasID3v2: false, pictures: [], playOnly: playOnly)
+                     flacHasID3v2: false, pictures: [], playOnly: playOnly,
+                     isVideo: videoExtensions.contains(ext) && ext != "webm")
     }
 
     /// The same track (URL, kind, playOnly) with what was read; a nil or empty value keeps the old one.
@@ -247,14 +253,14 @@ public enum OpenedFiles {
             guard let value, value > 0 else { return old }
             return value
         }
-        return Track(retro: track.retro, cue: track.cue, url: track.url, kind: track.kind,
+        return Track(retro: track.retro, cue: track.cue, genre: track.genre, url: track.url, kind: track.kind,
                      title: keptText(title, track.title), artist: keptText(artist, track.artist), album: keptText(album, track.album),
                      albumArtist: track.albumArtist, trackNumber: track.trackNumber, year: track.year,
                      sampleRate: track.sampleRate,
                      lengthMilliseconds: keptLength(lengthMilliseconds, track.lengthMilliseconds),
                      bitrate: track.bitrate, fileSize: keptSize(fileSize, track.fileSize),
                      flacHasID3v2: track.flacHasID3v2, pictures: track.pictures,
-                     discNumber: track.discNumber, playOnly: track.playOnly)
+                     discNumber: track.discNumber, playOnly: track.playOnly, isVideo: track.isVideo, serverItem: track.serverItem)
     }
 
     // MARK: Playlist entries

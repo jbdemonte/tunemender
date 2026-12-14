@@ -15,6 +15,18 @@ outside=$(otool -L "$ffmpeg" | tail -n +2 | grep -v -E '^[[:space:]]*(/usr/lib/|
 banner=$("$ffmpeg" -hide_banner -version)
 case $banner in *enable-gpl*|*enable-nonfree*|*enable-version3*) fail "built with GPL, version 3 or non-free options" ;; esac
 case $banner in */Users/*|*/home/*) fail "its configuration names a personal folder" ;; esac
+case $banner in *--disable-network*) ;; *) fail "network enabled" ;; esac
+check_components() {
+    kind=$1
+    shift
+    components=$("$ffmpeg" -hide_banner "-$kind")
+    for item do
+        echo "$components" | awk -v name="$item" '$2 == name { found=1 } END { exit !found }' || fail "missing $item ($kind)"
+    done
+}
+check_components decoders h264 mpeg4 vp9 wmv2 aac opus wmav2 mov_text webvtt srt
+check_components encoders ppm srt pcm_f32le
+check_components filters fps scale transpose apad aresample
 demuxers=$("$ffmpeg" -hide_banner -demuxers)
 for demuxer in libgme libopenmpt; do
     echo "$demuxers" | awk -v name="$demuxer" '$2 == name { found=1 } END { exit !found }' || fail "missing $demuxer"

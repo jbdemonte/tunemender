@@ -9,6 +9,7 @@ public struct Session: Codable, Equatable, Sendable {
         public var retro: RetroTrack?
         /// The passage of a file a CUE sheet names, when the track is one of its tracks.
         public var cue: CueTrack?
+        public var genre: String?
         public var path: String
         public var kind: AudioKind
         public var title: String
@@ -24,11 +25,15 @@ public struct Session: Codable, Equatable, Sendable {
         public var fileSize: Int64
         public var flacHasID3v2: Bool
         public var playOnly: Bool
+        public var isVideo: Bool?
+        public var serverItem: ServerItem?
 
         init(_ track: Track) {
             retro = track.retro
             cue = track.cue
-            path = track.url.path
+            genre = track.genre
+            serverItem = track.serverItem
+            path = track.serverItem == nil ? track.url.path : ""
             kind = track.kind
             title = track.title
             artist = track.artist
@@ -43,16 +48,18 @@ public struct Session: Codable, Equatable, Sendable {
             fileSize = track.fileSize
             flacHasID3v2 = track.flacHasID3v2
             playOnly = track.playOnly
+            isVideo = track.isVideo ? true : nil
         }
 
-        public var url: URL { URL(fileURLWithPath: path, isDirectory: false) }
+        public var url: URL { serverItem?.identity ?? URL(fileURLWithPath: path, isDirectory: false) }
 
         /// The track as the queue had it. `pictures` is empty: the cover comes from elsewhere.
         public var track: Track {
-            Track(retro: retro, cue: cue, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
+            Track(retro: retro, cue: cue, genre: genre, url: url, kind: kind, title: title, artist: artist, album: album, albumArtist: albumArtist,
                   trackNumber: trackNumber, year: year, sampleRate: sampleRate,
                   lengthMilliseconds: lengthMilliseconds, bitrate: bitrate, fileSize: fileSize,
-                  flacHasID3v2: flacHasID3v2, pictures: [], discNumber: discNumber, playOnly: playOnly)
+                  flacHasID3v2: flacHasID3v2, pictures: [], discNumber: discNumber, playOnly: playOnly, isVideo: isVideo ?? false,
+                  serverItem: serverItem)
         }
     }
 
@@ -79,7 +86,7 @@ public struct Session: Codable, Equatable, Sendable {
         self.libraryAlbumID = libraryAlbumID
         self.mixed = mixed
         // Sorted, so that the same set always makes the same file.
-        finderPaths = finder.map(\.path).sorted()
+        finderPaths = finder.filter(\.isFileURL).map(\.path).sorted()
     }
 
     /// The tracks, as the queue had them. `pictures` is empty: the cover comes from elsewhere.
@@ -89,7 +96,7 @@ public struct Session: Codable, Equatable, Sendable {
     /// When that track is gone, the first one left after it, else the first of the queue, at 0.
     /// Nil when nothing is left.
     public func keeping(_ exists: (URL) -> Bool) -> Session? {
-        let kept = entries.indices.filter { exists(entries[$0].url) }
+        let kept = entries.indices.filter { entries[$0].serverItem != nil || exists(entries[$0].url) }
         guard !kept.isEmpty else { return nil }
         var session = self
         session.entries = kept.map { entries[$0] }

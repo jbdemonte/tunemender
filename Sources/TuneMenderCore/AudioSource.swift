@@ -64,8 +64,15 @@ public final class AudioSource: SampleSource, @unchecked Sendable {
     }
 
     /// Opens a file held in memory. `hint` is an AudioFileTypeID (0 = let the system find out).
-    public init(data: Data, hint: AudioFileTypeID) throws {
-        let memory = MemoryFile(data)
+    public convenience init(data: Data, hint: AudioFileTypeID) throws {
+        try self.init(memory: MemoryFile(data), hint: hint)
+    }
+
+    convenience init(network: ServerBytes, hint: AudioFileTypeID) throws {
+        try self.init(memory: MemoryFile(Data(), network: network), hint: hint)
+    }
+
+    private init(memory: MemoryFile, hint: AudioFileTypeID) throws {
         let opened = try AudioSource.open(memory, hint: hint)
         file = opened.file
         audioFile = opened.audioFile
@@ -332,7 +339,9 @@ public final class AudioSource: SampleSource, @unchecked Sendable {
     /// The Data kept by the source, held by the AudioFileID through its client data.
     private final class MemoryFile {
         let data: Data
-        init(_ data: Data) { self.data = data }
+        let network: ServerBytes?
+        var count: Int { network?.size ?? data.count }
+        init(_ data: Data, network: ServerBytes? = nil) { self.data = data; self.network = network }
     }
 
     private static let readCallback: AudioFile_ReadProc = { client, position, request, buffer, actual in
@@ -344,6 +353,15 @@ public final class AudioSource: SampleSource, @unchecked Sendable {
             return OSStatus(kAudioFileUnsupportedFileTypeError)
         }
         let file = Unmanaged<MemoryFile>.fromOpaque(pointer).takeUnretainedValue()
+        if let network = file.network {
+            do {
+                written.pointee = UInt32(try network.read(from: Int(position), count: Int(request), into: destination))
+                return noErr
+            } catch {
+                written.pointee = 0
+                return OSStatus(kAudioFileUnspecifiedError)
+            }
+        }
         let total = file.data.count
         let start = Int(position)
         guard start >= 0, start < total else {
@@ -363,6 +381,6 @@ public final class AudioSource: SampleSource, @unchecked Sendable {
     private static let sizeCallback: AudioFile_GetSizeProc = { client in
         let pointer: UnsafeMutableRawPointer? = client
         guard let pointer else { return 0 }
-        return Int64(Unmanaged<MemoryFile>.fromOpaque(pointer).takeUnretainedValue().data.count)
+        return Int64(Unmanaged<MemoryFile>.fromOpaque(pointer).takeUnretainedValue().count)
     }
 }
