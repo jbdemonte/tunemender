@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131722">
+<title>TuneMender</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:18px 16px 48px;max-width:570px;background:#131722;color:#f8f9ff;font:16px/1.35 system-ui;color-scheme:dark;--accent:#8ee7d3}
+[hidden]{display:none!important}
+h1{font-size:19px;letter-spacing:-.4px;margin:0} header,.row,article,nav{display:flex;align-items:center;gap:8px}
+header{margin-bottom:20px;justify-content:space-between} header i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--accent);margin-right:6px}
+button,input,select{font:inherit;color:inherit;min-height:44px;background:#272e40;border-radius:12px;border:0;padding:0 12px;min-width:0}
+button,summary{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.97)}
+button[aria-pressed=true],button.main{color:#092820;background:var(--accent);font-weight:650}
+button:disabled,fieldset:disabled{opacity:.5}button{min-width:42px}
+:focus-visible{outline:2px solid var(--accent)}
+input[type=range]{accent-color:var(--accent);height:32px;min-height:32px;padding:0;width:100%;margin:0}
+input[type=search],input#code,.grow,nav button{flex:1;min-width:0}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+#cover{width:82px;height:82px;object-fit:cover;border-radius:14px}
+#title{font-size:21px;letter-spacing:-.4px;margin:0 0 3px;line-height:1.15}
+#meta,small,.muted,label,output{color:#b6bdd2;font-size:14px}
+#status{color:#f5ca91;font-size:14px;text-align:right}
+#confirm{font:600 19px/1.6 system-ui;letter-spacing:.03em}
+p{margin:8px 0}article{gap:16px;overflow-wrap:anywhere}
+#timing{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+#transport{justify-content:space-between;margin:9px 0 14px}#transport button{font-size:18px;flex:1;padding:0 4px}#toggle{min-height:53px}
+.adjust{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+details{margin:10px 0 14px;background:#1b2130;padding:10px 14px;border-radius:14px}
+summary{padding:4px 0}#bands label{display:grid;grid-template-columns:47px auto;align-items:center}
+#bands input{height:42px}#preset{flex:1}nav{margin-bottom:10px}#results{margin:12px 0}#results .row{padding:10px 0;border-bottom:1px solid #293044}
+#results strong,small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#results button{padding:0 8px}#more{width:100%}
+</style>
+<header><h1><i></i>TuneMender</h1><span id="status" role="status"></span></header>
+<form id="pairing"><div class="row"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required><button class="main" data-text="pair"></button></div><p id="confirm"></p></form>
+<main hidden id="remote">
+<fieldset id="controls">
+<article><img id="cover" alt="" hidden><div class="grow"><h2 id="title"></h2><div id="meta"></div></div></article>
+<input type="range" id="seek" min="0" max="0" step=".1">
+<div id="timing"><output id="elapsed"></output><output id="duration"></output></div>
+<div class="row" id="transport">
+<button id="shuffle">⤨</button><button id="previous">⏮</button><button class="main" id="toggle">▶</button>
+<button id="stop">■</button><button id="next">⏭</button><button id="repeat">↻</button>
+</div>
+<div class="adjust">
+<label><span data-text="volume"></span><input id="volume" type="range" min="0" max="1" step=".01"></label>
+<label><span data-text="balance"></span><input id="balance" type="range" min="-1" max="1" step=".01"></label>
+</div>
+<details><summary data-text="eq"></summary>
+<div class="row"><button id="eq" data-text="eq"></button><select id="preset"></select></div>
+<label><span data-text="preamp"></span><input id="preamp" type="range" min="-12" max="12" step=".5"></label><div id="bands"></div>
+</details>
+</fieldset>
+<nav><button id="queue" data-text="queue"></button><button id="library" data-text="library"></button></nav>
+<div class="row"><input type="search" autocapitalize="off" enterkeyhint="search" id="search"><button id="mic" hidden>🎙</button></div>
+<div id="results" aria-live="polite"></div><button hidden id="more" data-text="more"></button>
+</main>
+<script>
+'use strict';
+const t=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__LABELS__'),c=>c.charCodeAt(0))));
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-text]').forEach(e=>e.textContent=t[e.dataset.text]);
+function label(e,name){e.setAttribute('aria-label',name);e.title=name}
+for(const id of ['search','code','mic','seek','preset']) label($(id),t[id]);
+for(const id of ['search','code']) $(id).placeholder=t[id];
+let invitation=location.hash.slice(1);
+if(invitation) history.replaceState(null,'',location.pathname);
+let token=sessionStorage.getItem('tm');
+let state=null, tab='queue', serial=0, debounce, waiting=false, polling=false, offset=0, speech=null;
+function status(text){$('status').textContent=text||''}
+function reset(){
+  serial++;clearTimeout(debounce);state=null;waiting=false;token=null;sessionStorage.removeItem('tm');
+  $('remote').hidden=true;$('pairing').hidden=false;$('confirm').textContent='';
+  $('title').textContent='';$('meta').textContent='';$('results').replaceChildren();$('cover').removeAttribute('src');$('search').value='';speech?.abort();
+}
+async function request(op,args={}){
+  const key=token;
+  try{
+    const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({op,token:key,...args}),cache:'no-store',signal:AbortSignal.timeout(9000)});
+    if(key!==token)return;
+    if(response.status===202){waiting=true;return}
+    if(response.status===403){reset();status(t.code);return}
+    if(!response.ok){
+      status(response.status===409?t.stale:response.status===404?t.missing:t.busy);return
+    }
+    const value=await response.json();
+    if(key===token)return value
+  }catch{status(t.lost)}
+}
+async function pair(code){
+  token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+  const value=await request('pair',{code});$('code').value='';
+  if(value?.check){
+    sessionStorage.setItem('tm',token);waiting=true;status('');
+    $('confirm').textContent=t.approve+' · '+value.check;
+    poll()
+  }
+}
+$('pairing').onsubmit=e=>{e.preventDefault();pair($('code').value)};
+function time(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function pressed(id,yes){$(id).setAttribute('aria-pressed',String(yes))}
+function range(id,v){if(!$(id).matches(':active'))$(id).value=v}
+function draw(s){
+  const old=state;state=s;waiting=false;$('remote').hidden=false;$('pairing').hidden=true;
+  $('controls').disabled=!s.enabled;
+  if(!s.enabled)status(t.busy);else if(!old||!old.enabled||$('status').textContent===t.lost)status('');
+  $('title').textContent=s.title||'—';$('meta').textContent=[s.artist,s.album].filter(Boolean).join(' · ');
+  $('cover').hidden=!s.artwork;
+  if(s.artwork&&old?.artwork!==s.artwork)$('cover').src='data:image/jpeg;base64,'+s.artwork;
+  $('seek').max=Math.max(0,s.duration);$('seek').disabled=!(s.duration>0);
+  range('seek',s.position);$('elapsed').textContent=time(s.position);$('duration').textContent=time(s.duration);
+  $('toggle').textContent=s.playing?'Ⅱ':'▶';label($('toggle'),s.playing?t.pause:t.play);
+  pressed('shuffle',s.shuffle);pressed('repeat',s.repeat!=='off');$('repeat').textContent=s.repeat==='one'?'↻¹':'↻';
+  pressed('eq',s.eq);
+  for(const id of ['volume','balance','preamp']) range(id,s[id]);
+  s.bands.forEach((v,i)=>range('band'+i,v));
+  if(!old)$('preset').replaceChildren(new Option(t.preset,''),...s.presets.map((v,i)=>new Option(v,String(i))));
+  if(!old||s.enabled!==old.enabled||(tab==='queue'?s.revision!==old.revision:s.library!==old.library)) refresh();
+}
+async function poll(){
+  if(!token||polling||document.hidden)return;
+  polling=true;
+  try{const s=await request('state');if(s)draw(s)}finally{polling=false}
+}
+async function command(op,args={}){
+  if(!state?.enabled)return;
+  status('');
+  if(await request(op,args))await poll()
+}
+for(const id of ['toggle','previous','stop','next','shuffle','repeat','eq']){
+  label($(id),t[id]);$(id).onclick=()=>command(id)
+}
+for(const id of ['volume','balance','preamp','seek']){
+  $(id).onchange=e=>command(id,{value:+e.target.value,id:state?.id||null})
+}
+$('preset').onchange=e=>{if(e.target.value!=='')command('preset',{value:+e.target.value});e.target.value=''};
+['31','62','125','250','500','1k','2k','4k','8k','16k'].forEach((hz,i)=>{
+  const l=document.createElement('label'),input=document.createElement('input');
+  l.textContent=hz;Object.assign(input,{type:'range',min:-12,max:12,step:.5,id:'band'+i});
+  input.onchange=()=>command('band',{value:+input.value,band:i});
+  l.append(input);$('bands').append(l)
+});
+function result(song,revision){
+  const row=document.createElement('div'),info=document.createElement('div');
+  row.className='row';info.className='grow';
+  const title=document.createElement('strong'),meta=document.createElement('small');
+  title.textContent=song.title||t.track;meta.textContent=[song.artist,song.album].filter(Boolean).join(' · ');
+  info.append(title,meta);row.append(info);
+  function button(op,icon,name){
+    const b=document.createElement('button');b.textContent=icon;label(b,t[name]+' '+title.textContent);b.disabled=!state.enabled;
+    b.onclick=()=>command(op,{id:song.id,revision});row.append(b)
+  }
+  if(tab==='library'){button('now','▶','now');button('add','＋','add')}
+  else{button('jump','▶','play');button('up','↑','up');button('down','↓','down')}
+  $('results').append(row)
+}
+async function load(){
+  const current=++serial,revision=state?.revision;
+  $('more').hidden=true;
+  const page=await request(tab,{query:$('search').value,offset});
+  if(current!==serial||!state)return;
+  if(!page){clearTimeout(debounce);if(token)debounce=setTimeout(load,1500);return}
+  if(!offset)$('results').replaceChildren();
+  page.rows.forEach(song=>result(song,revision));
+  offset+=page.rows.length;
+  if(!offset)$('results').textContent=t.none;
+  $('more').hidden=!page.more
+}
+function refresh(delay=0){
+  serial++;clearTimeout(debounce);offset=0;$('results').replaceChildren();$('more').hidden=true;
+  for(const mode of ['library','queue'])pressed(mode,mode===tab);
+  debounce=setTimeout(load,delay)
+}
+for(const mode of ['library','queue'])$(mode).onclick=()=>{tab=mode;$('search').value='';refresh()};
+$('search').oninput=()=>refresh(250);$('more').onclick=()=>load();
+async function voice(){
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition||typeof Recognition.available!=='function'||!window.isSecureContext)return;
+  const lang=navigator.language;
+  try{
+    const local=new Recognition();
+    if(!('processLocally' in local)||await Recognition.available({langs:[lang],processLocally:true})!=='available')return;
+    local.processLocally=true;if(local.processLocally!==true)return;
+    local.lang=lang;local.interimResults=false;local.continuous=false;speech=local;
+    local.onresult=e=>{if(!state)return;$('search').value=e.results[0][0].transcript;refresh(250);$('search').focus()};
+    local.onend=()=>pressed('mic',false);
+    local.onerror=()=>{$('search').focus();pressed('mic',false)};
+    $('mic').hidden=false;$('mic').onclick=()=>{try{local.start();pressed('mic',true)}catch{$('search').focus()}}
+  }catch{}
+}
+document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);
+setInterval(poll,1500);voice();
+if(invitation){pair(invitation);invitation=''}else if(token)poll()
+</script>
+</html>
