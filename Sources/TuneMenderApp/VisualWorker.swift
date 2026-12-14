@@ -8,7 +8,7 @@ import TuneMenderCore
 final class VisualWorker: @unchecked Sendable {
     enum Reply {
         case image(CGImage)
-        case unavailable, rejected, noGL, failed, timedOut
+        case unavailable, rejected, noGL, pressure, failed, timedOut
     }
 
     static var executable: URL {
@@ -27,6 +27,7 @@ final class VisualWorker: @unchecked Sendable {
     private var directory: URL?
     private var filter = VisualPCM.Filter()
     private var loaded: String?
+    private lazy var cube = GoomCube()
     private var exitSource: DispatchSourceProcess?
     private let onExit: @MainActor (VisualWorker) -> Void
     let engine: VisualEngine
@@ -129,22 +130,29 @@ final class VisualWorker: @unchecked Sendable {
     }
 
     private func draw(size: VisualSize, preset: VisualPreset?, reload: Bool, trigger: Int,
-                      elapsed: Int, sound: VisualPCM) throws -> Reply {
+                      elapsed: Int, goom: GoomControls, sound: VisualPCM) throws -> Reply {
         var bytes = Data()
         if let preset, reload || loaded != preset.id { bytes = try preset.bytes() }
         guard let packet = VisualFrame.request(engine: engine, size: size, preset: bytes,
                                                trigger: trigger, milliseconds: elapsed,
-                                               samples: filter.interleave(sound)) else { return .failed }
+                                               samples: filter.interleave(sound),
+                                               cinema: engine == .goom && goom.cinema,
+                                               textures: bytes.isEmpty ? [] : preset?.textures(for: bytes) ?? []) else { return .failed }
         if input == -1 { try start() }
         try send(packet)
         let header = try receive(VisualFrame.headerBytes)
         switch VisualFrame.reply(header, size: size) {
         case .rejected: return .rejected
         case .noGL: return .noGL
+        case .pressure: return .pressure
         case .ok: break
         default: return .failed
         }
-        let pixels = try receive(size.bytes)
+        var pixels = try receive(size.bytes)
+        if engine == .goom, goom.cube,
+           let rendered = cube?.draw(pixels, width: size.width, height: size.height, elapsed: elapsed, distance: goom.camera) {
+            pixels = rendered
+        }
         let bitmap = CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue))
         guard let source = CGDataProvider(data: pixels as CFData),
               let image = CGImage(width: size.width, height: size.height, bitsPerComponent: 8, bitsPerPixel: 32,
@@ -156,7 +164,7 @@ final class VisualWorker: @unchecked Sendable {
     }
 
     func render(size: VisualSize, preset: VisualPreset?, reload: Bool, trigger: Int, elapsed: Int,
-                sound: VisualPCM, completion: @escaping @MainActor (Reply) -> Void) {
+                goom: GoomControls, sound: VisualPCM, completion: @escaping @MainActor (Reply) -> Void) {
         Self.queue.async { [self] in
             let ticket = UUID()
             let active = lock.withLock {
@@ -176,7 +184,7 @@ final class VisualWorker: @unchecked Sendable {
             }
             let result: Reply
             do {
-                result = try draw(size: size, preset: preset, reload: reload, trigger: trigger, elapsed: elapsed, sound: sound)
+                result = try draw(size: size, preset: preset, reload: reload, trigger: trigger, elapsed: elapsed, goom: goom, sound: sound)
             } catch VisualPreset.Failure.unavailable { result = .unavailable }
             catch VisualPreset.Failure.rejected { result = .rejected }
             catch { result = .failed }

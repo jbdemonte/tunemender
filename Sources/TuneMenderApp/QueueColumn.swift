@@ -365,7 +365,12 @@ struct QueueRow: View {
         .contextMenu {
             Button(L("Play")) { activate() }.disabled(!Player.canPlay(track))
             Button(L("Add to bookmarks"), action: bookmark)
-            Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
+            if track.url.isFileURL, track.kind == .mp3 {
+                Button(L("File Info")) { player.fileInfo(track) }
+            }
+            if track.url.isFileURL, !track.isVideo {
+                Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
+            }
             if current {
                 Divider()
                 // Checked when the music will stop at the end of this track.
@@ -383,7 +388,8 @@ struct QueueRow: View {
             Button(L("Remove from the queue"), role: .destructive) { remove() }
         }
         .opacity(Player.canPlay(track) ? 1 : 0.55)
-        .help(Player.canPlay(track) ? title : L("This track needs an ffmpeg build that can decode its format."))
+        .help(Player.canPlay(track) ? title : track.serverItem != nil
+              ? L("Music server unavailable.") : L("This track needs an ffmpeg build that can decode its format."))
         .onTapGesture(perform: select)
         .simultaneousGesture(TapGesture(count: 2).onEnded { if Player.canPlay(track) { activate() } })
         .onDrag(drag)

@@ -6,6 +6,7 @@ import TuneMenderCore
 @MainActor
 final class ExternalVisual: ObservableObject {
     weak var owner: Visual?
+    let imports = StudioImports()
     let available = FileManager.default.isExecutableFile(atPath: VisualWorker.executable.path)
     @Published private(set) var engine: VisualEngine = .native
     @Published private(set) var selected: VisualPreset?
@@ -18,6 +19,72 @@ final class ExternalVisual: ObservableObject {
     @Published private(set) var truncated = Set<VisualEngine>()
     @Published private(set) var catalogues: [VisualEngine: [VisualPreset]] = [:]
     @Published private(set) var catalogueVersion = 0
+
+    @Published private(set) var adaptive = false
+    @Published var controls: VisualControls {
+        didSet {
+            if let data = try? JSONEncoder().encode(controls) {
+                UserDefaults.standard.set(data, forKey: Self.settingsKey)
+            }
+            if controls.sharp != oldValue.sharp {
+                adaptive = false
+                slowFrames = 0
+            }
+            if controls.goom != oldValue.goom || controls.sharp != oldValue.sharp {
+                generation.invalidate()
+                deadline = 0
+                scheduleUpdate()
+            }
+        }
+    }
+
+    var confirmedAVS: VisualPreset? {
+        engine == .avs && !pending && good.engine == .avs && good.item == selected ? good.item : nil
+    }
+
+    var policy: VisualPolicy {
+        let timing: VisualPolicy.Timing
+        switch owner?.cycle {
+        case .track: timing = .track
+        case .some(let cycle): timing = cycle.interval.map(VisualPolicy.Timing.interval) ?? .never
+        case nil: timing = .never
+        }
+        let player = VisualPolicy(timing, shuffle: owner?.shuffles == true)
+        return controls.policy(engine, player: player)
+    }
+
+    func toggleShuffle() {
+        let shuffle = !policy.shuffle
+        switch engine {
+        case .avs: controls.avs.shuffle = shuffle
+        case .milkdrop: controls.milkdrop.shuffle = shuffle
+        default: owner?.shuffles = shuffle
+        }
+    }
+
+    func trackStarted() {
+        if cycle.advance(policy, seconds: 0, boundary: true, active: canAdvance) {
+            step(1, random: policy.shuffle, automatic: true)
+        }
+    }
+
+    private var canAdvance: Bool {
+        playing && reference?.active == true && !loading.contains(engine) && !pending && owner?.picker != true
+    }
+
+    private var sharp: Bool { engine == .milkdrop && controls.sharp && !adaptive }
+    private var pressure: DispatchSourceMemoryPressure?
+    private var slowFrames = 0
+    private var deadline = 0.0
+    private static let settingsKey = "visualControls"
+
+    private func reduceResolution() {
+        guard sharp else { return }
+        adaptive = true
+        releaseWorker()
+        reload = true
+        scheduleUpdate()
+    }
 
     private struct Choice {
         var engine: VisualEngine
@@ -47,9 +114,9 @@ final class ExternalVisual: ObservableObject {
     private var worker: VisualWorker?
     private var busy = false
     private var reload = false
-    private var command = 0
+    private var commands = GoomCommands()
     private var still = false
-    private var playingTime = 0.0
+    private var cycle = VisualCycleClock()
     private var lastTick: Double?
     private var frameTime = 0.0
     private var timer: Timer?
@@ -75,8 +142,20 @@ final class ExternalVisual: ObservableObject {
     #endif
 
     init() {
-        guard available else { return }
         let defaults = UserDefaults.standard
+        var config = defaults.data(forKey: Self.settingsKey)
+            .flatMap { try? JSONDecoder().decode(VisualControls.self, from: $0) } ?? VisualControls()
+        #if DEBUG
+        let debug = ProcessInfo.processInfo.environment
+        if let value = debug["TUNEMENDER_SHARP"] { config.sharp = value == "1" }
+        if let value = debug["TUNEMENDER_CUBE"] { config.goom.cube = value == "1" }
+        #endif
+        controls = config
+        guard available else { return }
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.reduceResolution() } }
+        source.resume()
+        pressure = source
         engine = VisualEngine(rawValue: defaults.integer(forKey: Self.engineKey)) ?? .native
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
@@ -87,7 +166,7 @@ final class ExternalVisual: ObservableObject {
         #endif
     }
 
-    private func folder(_ engine: VisualEngine) -> URL? {
+    func folder(_ engine: VisualEngine) -> URL? {
         engine.folder.map { LibraryIndex.supportDirectory.appendingPathComponent($0, isDirectory: true) }
     }
 
@@ -123,10 +202,21 @@ final class ExternalVisual: ObservableObject {
             guard engine == self.engine else { return }
             if self.selected == nil {
                 self.restore()
-            } else if let selected = self.selected, !result.items.contains(where: { $0.id == selected.id }) {
-                self.warn(L("Preset unavailable"), name: selected.name)
-                self.good = Choice(engine: .native)
-                self.selectDefault()
+            } else if let selected = self.selected {
+                if let current = result.items.first(where: { $0.id == selected.id }) {
+                    if refresh {
+                        // A new scan may have changed a pack's texture map.
+                        self.selected = current
+                        if self.good.item == selected { self.good.item = current }
+                        self.generation.invalidate()
+                        self.reload = true
+                        self.scheduleUpdate()
+                    }
+                } else {
+                    self.warn(L("Preset unavailable"), name: selected.name)
+                    self.good = Choice(engine: .native)
+                    self.selectDefault()
+                }
             }
             self.performWaitingStep()
         }
@@ -184,7 +274,7 @@ final class ExternalVisual: ObservableObject {
         still = false
         waiting = nil
         trigger = 0
-        command = 0
+        commands = GoomCommands()
         UserDefaults.standard.set(0, forKey: Self.engineKey)
         scheduleUpdate()
     }
@@ -195,13 +285,13 @@ final class ExternalVisual: ObservableObject {
         self.intent = intent
         engine = choice.engine
         selected = choice.item
-        self.command = command
+        commands.enqueue(command)
         trigger = command
         // A choice made in Settings without a screen only updates the pending
         // selection. Picking over a temporarily covered stage can request a still.
         let playerShowing = owner?.stage == true || owner?.expanded == true
-        still = allowStill && (playerShowing || owner?.panelFollows == true)
-        playingTime = 0
+        still = allowStill && (playerShowing || owner?.panelFollows == true || owner?.studioVisible == true)
+        cycle.reset()
         pending = true
         reload = choice.item != nil
         scheduleUpdate()
@@ -231,7 +321,7 @@ final class ExternalVisual: ObservableObject {
     }
 
     private func advance(_ order: Step, after id: String?, allowStill: Bool) {
-        playingTime = 0
+        cycle.reset()
         guard let next = VisualPreset.step(in: catalogues[engine] ?? [], after: id,
                                           direction: order.direction, random: order.random, excluding: failed)
         else { return }
@@ -289,6 +379,8 @@ final class ExternalVisual: ObservableObject {
             if trigger != 0 { announce(VisualEngine.goomName(trigger)) }
         }
     }
+
+    func unavailable(_ key: String) { warn(L("Preset unavailable"), name: key) }
 
     private func warn(_ reason: String, name: String) {
         message = reason + " · " + name
@@ -360,12 +452,17 @@ final class ExternalVisual: ObservableObject {
             return pixels.width * pixels.height
         }
         for view in visible where area(view) > area(best) { best = view }
+        var pixels = best.convertToBacking(best.bounds).size
         var aspect = best.bounds.width / max(1, best.bounds.height)
         #if DEBUG
         // Exercise the same cap as a 6016 × 3384 display on a smaller desktop.
-        if ProcessInfo.processInfo.environment["TUNEMENDER_SIMULATE_6K"] == "1" { aspect = 6016.0 / 3384.0 }
+        if ProcessInfo.processInfo.environment["TUNEMENDER_SIMULATE_6K"] == "1" {
+            aspect = 6016.0 / 3384.0
+            pixels = CGSize(width: 6016, height: 3384)
+        }
         #endif
-        let geometry = VisualSize(engine: engine, aspect: aspect, shared: visible.count > 1)
+        let geometry = VisualSize(engine: engine, aspect: aspect, shared: visible.count > 1,
+                                  sharpPixels: sharp ? pixels : nil, goom: controls.goom)
         if (reference !== best || geometry != size) && (size == nil || !best.inLiveResize) {
             reference = best
             size = geometry
@@ -399,6 +496,7 @@ final class ExternalVisual: ObservableObject {
     private func stopClock() {
         timer?.invalidate()
         timer = nil
+        deadline = 0
         lastTick = nil
         frameTime = 0
         wantsAudio = false
@@ -416,6 +514,8 @@ final class ExternalVisual: ObservableObject {
     }
 
     func shutdown() {
+        imports.cancel()
+        pressure?.cancel()
         scans.values.forEach { $0.cancel() }
         releaseWorker()
     }
@@ -438,13 +538,11 @@ final class ExternalVisual: ObservableObject {
         if playing {
             _ = owner.tick()
             frameTime += delta
-            if !owner.picker && !loading.contains(engine) && !pending {
-                playingTime += delta
-                if let interval = owner.cycle.interval, playingTime >= interval {
-                    step(1, random: owner.shuffles, automatic: true)
-                    return
-                }
+            if cycle.advance(policy, seconds: delta, active: canAdvance) {
+                step(1, random: policy.shuffle, automatic: true)
+                return
             }
+            if now + 0.002 < deadline { return }
         }
         guard !busy else {
             #if DEBUG
@@ -461,19 +559,25 @@ final class ExternalVisual: ObservableObject {
         let ticket = generation.value
         let ms = playing ? min(1000, max(1, Int((frameTime * 1000).rounded()))) : 0
         frameTime = 0
-        worker.render(size: size, preset: selected, reload: reload, trigger: command, elapsed: ms,
-                      sound: playing ? snapshot : .silence) { [weak self, weak worker] reply in
+        let fps = engine == .goom ? controls.goom.frameRate :
+            (sharp && size.bytes > 1280 * 720 * 4 ? (size.bytes > 1920 * 1080 * 4 ? 15 : 30) : 60)
+        deadline = fps == 60 ? 0 : now + 1 / Double(fps)
+        worker.render(size: size, preset: selected, reload: reload, trigger: commands.take(), elapsed: ms,
+                      goom: controls.goom, sound: playing ? snapshot : .silence) { [weak self, weak worker] reply in
             guard let self, let worker, self.worker === worker else { return }
             self.busy = false
             switch reply {
             case .noGL: self.failedWorker(worker, gl: true); return
+            case .pressure where self.sharp, .timedOut where self.sharp:
+                self.reduceResolution()
+                return
             case .timedOut:
                 #if DEBUG
                 self.timeouts += 1
                 #endif
                 self.failedWorker(worker)
                 return
-            case .failed: self.failedWorker(worker); return
+            case .failed, .pressure: self.failedWorker(worker); return
             default: break
             }
             self.inFlight = nil
@@ -489,8 +593,13 @@ final class ExternalVisual: ObservableObject {
                 self.picture = frame
                 for view in self.screens.allObjects where view.active { view.display(frame) }
                 self.confirm()
-                self.still = false
+                self.still = !self.commands.isEmpty
+                if self.still { self.scheduleUpdate() }
                 self.reload = false
+                if self.sharp {
+                    self.slowFrames = CACurrentMediaTime() - now > 0.15 ? self.slowFrames + 1 : 0
+                    if self.slowFrames >= 3 { self.reduceResolution() }
+                }
                 #if DEBUG
                 self.frames += 1
                 let lag = CACurrentMediaTime() - now
@@ -502,6 +611,5 @@ final class ExternalVisual: ObservableObject {
             default: break
             }
         }
-        command = 0
     }
 }

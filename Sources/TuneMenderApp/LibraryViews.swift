@@ -1935,6 +1935,9 @@ struct LibraryTrackRow: View {
         .contextMenu {
             Button(L("Play")) { player.play(track.playbackID, in: album, cover: store.image(album.coverHash)) }.disabled(!playable)
             Button(favorite ? L("Remove from favorites") : L("Add to favorites")) { playlists.toggleFavorite(track) }
+            if let local = track.asTrack, local.kind == .mp3 {
+                Button(L("File Info")) { player.fileInfo(local) }
+            }
             AddToMenu(tracks: { carried?() ?? [track] })
         }
     }

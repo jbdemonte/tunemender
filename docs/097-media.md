@@ -1,6 +1,6 @@
 # Local MIDI and video
 
-Open files with TuneMender from Finder, use the Play or Add service, or include their paths in a playlist. A queue can mix songs, movies and MIDI files. Movies stay out of automatic music scans, the booth and drive transfers. A WebM containing only audio still behaves like a song.
+Open files with TuneMender from Finder, use the Play or Add service, or include their paths in a playlist. A queue can mix songs, movies and MIDI files. Movies stay out of automatic music scans, music favorites and history, the booth and drive transfers. Use a bookmark to keep a movie for later. A WebM containing only audio still behaves like a song.
 
 ## MIDI
 

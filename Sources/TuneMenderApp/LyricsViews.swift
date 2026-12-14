@@ -15,7 +15,7 @@ struct LyricsButton: View {
                      help: available ? L("Lyrics") : L("No lyrics in this file")) {
             shown = true
         }
-        .disabled(!available)
+        .disabled(player.current == nil)
         // The panel reads the playhead itself, in a small view of its own: the button does not
         // watch it, and its ticks redraw nothing here.
         .popover(isPresented: $shown, arrowEdge: .top) { Group {
@@ -24,7 +24,7 @@ struct LyricsButton: View {
                 .environmentObject(player.playhead)
         }.focusEffectDisabled() }
         // Another track: the words of the last one have nothing to do here.
-        .onChange(of: player.current?.url) { _, _ in if shown { shown = false } }
+        .onChange(of: player.current?.id) { _, _ in if shown { shown = false } }
         #if DEBUG
         // For screen captures while developing: TUNEMENDER_SHOW=lyrics opens the panel once words are read.
         .onChange(of: available) { _, there in
@@ -37,9 +37,10 @@ struct LyricsButton: View {
 /// The lyrics of the track being played, to scroll through; the sung line follows the music.
 struct LyricsPanel: View {
     @EnvironmentObject private var player: Player
+    var module = false
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if let lyrics = player.lyrics {
                 VStack(spacing: 0) {
                     header(lyrics)
@@ -50,11 +51,13 @@ struct LyricsPanel: View {
                         PlainLyrics(lyrics: lyrics)
                     }
                 }
+                .id(player.current?.id)
+                LyricCredit(online: player.onlineLyrics)
             } else {
-                Color.clear
+                MissingLyrics(online: player.onlineLyrics)
             }
         }
-        .frame(width: 380, height: 460)
+        .frame(width: module ? nil : 380, height: module ? nil : 460)
     }
 
     private func header(_ lyrics: Lyrics) -> some View {
@@ -166,5 +169,51 @@ private struct LyricsFollower: View {
                 let sung = lyrics.line(at: position)
                 if sung != line { line = sung }
             }
+    }
+}
+
+private struct LyricCredit: View {
+    @ObservedObject var online: OnlineLyrics
+    var body: some View {
+        if let result = online.result {
+            Link("LRCLIB", destination: URL(string: "https://lrclib.net/api/get/\(result.id)")!)
+                .font(.caption).padding(8)
+        }
+    }
+}
+
+private struct MissingLyrics: View {
+    @ObservedObject var online: OnlineLyrics
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                if online.busy {
+                    ProgressView().accessibilityLabel(L("Searching…"))
+                } else if online.result != nil {
+                    Text(L("Instrumental"))
+                    LyricCredit(online: online)
+                } else {
+                    Text(online.message ?? L("No lyrics in this file")).font(.headline)
+                    ForEach(online.candidates) { match in
+                        Button {
+                            online.choose(match)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(match.artistName + " · " + match.trackName)
+                                Text([match.albumName ?? "", Duration.seconds(match.duration).formatted(.time(pattern: .minuteSecond)),
+                                      match.instrumental ? L("Instrumental") : "", "#\(match.id)"]
+                                    .filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        }.buttonStyle(.plain)
+                    }
+                    if online.eligible {
+                        Text(L("LRCLIB receives the artist, title, album and duration. File paths stay on this Mac."))
+                            .font(.callout).foregroundStyle(.secondary)
+                        Button(L("Search LRCLIB")) { online.search() }
+                    }
+                }
+            }.frame(maxWidth: .infinity).padding(18)
+        }
     }
 }

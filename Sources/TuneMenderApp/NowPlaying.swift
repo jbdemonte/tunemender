@@ -193,7 +193,7 @@ final class NowPlaying {
         if player.duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = player.duration }
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.position
         info[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? player.shaping.speed : 0.0
-        info[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
+        info[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: (track.isVideo ? MPNowPlayingInfoMediaType.video : .audio).rawValue)
         if let cover = player.cover { info[MPMediaItemPropertyArtwork] = NowPlaying.artwork(cover) }
         center.nowPlayingInfo = info
         center.playbackState = player.isPlaying ? .playing : .paused

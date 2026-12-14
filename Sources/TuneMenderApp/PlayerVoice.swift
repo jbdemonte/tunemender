@@ -280,7 +280,9 @@ final class PlayerEngine {
         // Off, or mono (both sides are already the same sound), the node lets the samples through.
         crossfeedBox.strength = shaping.headphones.crossfeed
         crossfeedBox.active = shaping.headphones != .off && !shaping.mono
-        crossfeed.bypass = !crossfeedBox.active
+        crossfeedBox.enhancer.set(shaping.enhancer)
+        // Keep the render callback alive during the wet/dry ramp back to bypass.
+        crossfeed.bypass = false
         limiter.configurePeakLimiter()
         updateLimiter()
     }
@@ -555,7 +557,7 @@ final class EngineVoice: @unchecked Sendable {
     let duration: Double
 
     private let lock = NSLock()
-    @MainActor private var seekingRetro = false
+    @MainActor private var seekingOnWorker = false
     private let feedQueue = DispatchQueue(label: "TuneMender.player.voice")
 
     // Under `lock`, for the main actor, the feeding queue and the callbacks of the engine.
@@ -630,7 +632,7 @@ final class EngineVoice: @unchecked Sendable {
             let base = self.base
             let known = self.lastTime
             lock.unlock()
-            guard isPlaying, !seekingRetro, let last = node.lastRenderTime,
+            guard isPlaying, !seekingOnWorker, let last = node.lastRenderTime,
                   let played = node.playerTime(forNodeTime: last), played.sampleRate > 0 else {
                 return min(max(known, 0), duration)
             }
@@ -718,7 +720,7 @@ final class EngineVoice: @unchecked Sendable {
     func play() -> Bool {
         guard !isStopped else { return false }
         guard PlayerEngine.shared.start() else { return false }
-        if seekingRetro {
+        if seekingOnWorker {
             if !isPlaying { isPlaying = true; engine.voiceStarted() }
             return true
         }
@@ -870,16 +872,18 @@ final class EngineVoice: @unchecked Sendable {
         // Waits for the callbacks of the sound thread: never under the lock.
         node.stop()
         startsAt = nil
-        if let pipe = source as? PipedSource, pipe.isRetro {
-            // Console seeks replay the prefix. Wait for its PCM on the feeding queue.
-            seekingRetro = true
+        let pipe = source as? PipedSource
+        if pipe?.isRetro == true || pipe?.isMovie == true || source is MovieAudioReader || source is ServerAudio {
+            // Console replay, movie keyframes and HTTP byte ranges may all
+            // take longer than a local seek. Keep them on the feeding queue.
+            seekingOnWorker = true
             feedQueue.async { [weak self] in
                 guard let self, self.stillCurrent(gen) else { return }
-                try? pipe.seek(to: Int64(target * rate))
+                try? source.seek(to: Int64(target * rate))
                 self.fill(gen, buffers: 1)
                 Task { @MainActor in
                     guard self.stillCurrent(gen) else { return }
-                    self.seekingRetro = false
+                    self.seekingOnWorker = false
                     self.cut += 1
                     self.hushed = false
                     self.applyLevel()

@@ -67,6 +67,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         let model = AppModel.shared
+        #if TM_SPARKLE
+        AppUpdates.shared.start(model)
+        #endif
         #if DEBUG
         model.restoreChanged = { [weak self] in self?.services?.inject(at: $0) }
         #endif
@@ -304,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated {
             welcome?.dismiss()
             GlobalControls.shared.shutdown()
+            WebRemote.shared.stop()
             AppModel.current?.player.visual.external.shutdown()
             AppModel.current?.player.visual.closeFlyingPlayer()
             AppModel.current?.player.piped.clear()
@@ -354,6 +358,7 @@ struct FlyingPlayerCommands: View {
     @ObservedObject var booth: Booth
 
     var body: some View {
+        FlyingModulesMenu(visual: visual)
         Button(L("Hide the window of TuneMender")) { model.enterSolo() }
             .disabled(!visual.playerDetached || !model.canEnterSolo)
         Button(L("Put the mini player back in place")) { visual.flyingPlayer?.resetLayout() }
@@ -412,6 +417,9 @@ struct TuneMenderApp: App {
             }
             CommandGroup(replacing: .appInfo) {
                 Button(L("About TuneMender")) { AboutCredits.show() }
+                #if TM_SPARKLE
+                UpdateCommands()
+                #endif
             }
         }
         // The player beside the clock, when the setting asks for it: the same objects as the
@@ -1951,6 +1959,7 @@ struct SidebarView: View {
                 title(library.unified ? L("Collection") : L("Collections"))
                 ForEach(library.connected) { item in libraryCard(item) }
                 absentLine
+                ServerSection()
                 // With a collection, adding is in its editing window: it is rarely done.
                 if library.libraries.isEmpty || !library.unified {
                 PopMenu(items: library.mountedVolumes.map { volume in

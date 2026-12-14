@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import TuneMenderCore
 
 func isClassicSkinURL(_ url: URL) -> Bool {
-    ["wsz", "zip"].contains(url.pathExtension.lowercased())
+    ["wsz", "msz", "zip"].contains(url.pathExtension.lowercased())
         || (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
 }
 
@@ -22,12 +22,48 @@ extension Visual {
 
     func chooseClassicSkins(mode: ClassicImportMode, refusal: ((String) -> Void)? = nil) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.zip, UTType(filenameExtension: "wsz")].compactMap { $0 }
+        panel.message = L("Classic skins (.wsz and .msz)")
+        panel.allowedContentTypes = [.zip, UTType(filenameExtension: "wsz"), UTType(filenameExtension: "msz")].compactMap { $0 }
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         guard panel.runModal() == .OK else { return }
         importClassicSkins(panel.urls, mode: mode, refusal: refusal)
+    }
+
+    func chooseClassicPack() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.zip]
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.treatsFilePackagesAsDirectories = true
+        panel.message = L("Import a skin pack…")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importClassicPack(url)
+    }
+
+    func confirmClassicPack(_ pack: ClassicSkinPack) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L("Import a skin pack…")
+        var lines = pack.entries.map { item in
+            item.name == item.originalName ? item.name : L("A skin named “%@” is already there.", item.originalName) + " → " + item.name
+        }
+        lines += pack.duplicates.map { L("Already there") + " · " + $0 }
+        lines += pack.skipped.map { L("Skipped") + " · " + $0 }
+        if pack.entries.isEmpty { lines.insert(L("This file could not be read as a Classic skin."), at: 0) }
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 190))
+        scroll.hasVerticalScroller = true
+        let text = NSTextView(frame: scroll.contentView.bounds)
+        text.isEditable = false
+        text.isVerticallyResizable = true
+        text.autoresizingMask = [.width]
+        text.textContainer?.widthTracksTextView = true
+        text.string = lines.joined(separator: "\n")
+        scroll.documentView = text
+        alert.accessoryView = scroll
+        if !pack.entries.isEmpty { alert.addButton(withTitle: L("Import")) }
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn && !pack.entries.isEmpty
     }
 
     func confirmSkinRemoval(_ item: ClassicSkinStore.Item) {
@@ -57,9 +93,31 @@ extension FlyingPlayerController {
 /// A Classic window is its own destination. The native reader and picker host one behind SwiftUI.
 class ClassicSkinDropView: NSView {
     private weak var destination: FlyingPlayerController?
+    private let pointer = SkinPointer()
+    private var pointerArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerArea { removeTrackingArea(pointerArea) }
+        guard let controller = destination, let skin = controller.visual.loadedClassic, !skin.cursors.isEmpty else {
+            pointer.stop()
+            return
+        }
+        let area = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .cursorUpdate, .mouseEnteredAndExited,
+            .mouseMoved, .activeAlways], owner: pointer, userInfo: nil)
+        pointerArea = area
+        addTrackingArea(area)
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        pointer.stop()
+        super.viewWillMove(toWindow: newWindow)
+    }
 
     func receiveSkins(_ controller: FlyingPlayerController) {
         destination = controller
+        pointer.view = self
+        pointer.controller = controller
         registerForDraggedTypes([.fileURL])
     }
 

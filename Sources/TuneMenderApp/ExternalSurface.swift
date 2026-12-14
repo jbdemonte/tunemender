@@ -52,6 +52,7 @@ final class VisualScreen: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let filter: CALayerContentsFilter = external?.engine == .avs ? .nearest : .linear
+        layer?.contentsGravity = external?.engine == .goom ? .resizeAspect : .resizeAspectFill
         layer?.magnificationFilter = filter
         layer?.minificationFilter = filter
         layer?.contents = image
@@ -64,6 +65,7 @@ final class VisualScreen: NSView {
         if let window {
             let notices: [(Notification.Name, AnyObject)] = [
                 (NSWindow.didChangeOcclusionStateNotification, window),
+                (NSWindow.didChangeBackingPropertiesNotification, window),
                 (NSWindow.didMiniaturizeNotification, window), (NSWindow.didDeminiaturizeNotification, window),
                 (NSWindow.didEndLiveResizeNotification, window), (NSApplication.didHideNotification, NSApp),
                 (NSApplication.didUnhideNotification, NSApp)

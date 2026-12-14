@@ -22,10 +22,10 @@ struct OpenRequest {
         guard origin == .openDocuments else { music = urls; return }
         for url in urls {
             let ext = url.pathExtension.lowercased()
-            guard ["wsz", SceneFile.fileExtension, SkinFile.fileExtension].contains(ext),
+            guard ["wsz", "msz", SceneFile.fileExtension, SkinFile.fileExtension].contains(ext),
                   !FolderWalk.isFolder(url) else { music.append(url); continue }
             switch ext {
-            case "wsz": classic.append(url)
+            case "wsz", "msz": classic.append(url)
             case SceneFile.fileExtension: scenes.append(url)
             default: skins.append(url)
             }

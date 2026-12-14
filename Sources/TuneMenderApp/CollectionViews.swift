@@ -901,6 +901,7 @@ struct CollectionPlacesView: View {
                 }
             }
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            ServerSection()
             HStack(spacing: 12) {
                 PopMenu(items: store.mountedVolumes.map { volume in
                     PopItem(title: volume.lastPathComponent, icon: "externaldrive.connected.to.line.below") { store.add([volume], to: libraryID) }

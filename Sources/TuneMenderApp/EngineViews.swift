@@ -91,6 +91,13 @@ struct PlayingScene: View {
             } else {
                 SceneView(guarded: guarded, paused: covered)
             }
+            if follows, !covered, visual.external.engine == .avs, visual.external.controls.showNames,
+               let name = visual.external.shown?.name {
+                Text(name).font(.callout.weight(.medium)).lineLimit(1).foregroundStyle(.white)
+                    .padding(8).background(.black.opacity(0.65), in: Capsule())
+                    .padding(10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .allowsHitTesting(false)
+            }
             if follows, !covered, let message = visual.external.flash {
                 Text(message).font(.headline).foregroundStyle(.white).lineLimit(2)
                     .multilineTextAlignment(.center)
@@ -161,8 +168,9 @@ private struct PresetTools: View {
     }
 }
 
-/// Selecting a row here restores its last preset. Only S offers the list and the GOOM commands.
+/// Selecting a row restores its last preset.
 struct EngineSettings: View {
+    @State private var options = false
     @EnvironmentObject private var visual: Visual
 
     var body: some View {
@@ -195,6 +203,10 @@ struct EngineSettings: View {
                         PresetTools(external: external, engine: engine)
                     }
                 }
+            }
+            if external.available {
+                Button(L("Studio") + " · " + L("Settings") + "…") { options = true }
+                    .sheet(isPresented: $options) { StudioOptions(external: external) }
             }
             let name = external.pending ? external.selected?.name ?? external.engine.title : visual.currentTitle
             LabeledContent(external.pending ? L("Waiting") : L("In use now")) {
@@ -256,6 +268,12 @@ struct PresetList: View {
     let engine: VisualEngine
     @Binding var search: String
     @Binding var submitted: String?
+    var onPicked: (() -> Void)? = nil
+
+    private func finish() {
+        if let onPicked { onPicked() }
+        else { visual.picker = false }
+    }
     @State private var matches: [VisualPreset] = []
     @State private var displayed: Filter?
 
@@ -290,7 +308,7 @@ struct PresetList: View {
             guard matches.count == 1, let preset = matches.first else { return }
             external.choose(engine, preset: preset)
         }
-        visual.picker = false
+        finish()
     }
 
     var body: some View {
@@ -351,7 +369,7 @@ struct PresetList: View {
     private func row(_ title: String, detail: String, chosen: Bool, choose: @escaping () -> Void) -> some View {
         EngineButton {
             choose()
-            visual.picker = false
+            finish()
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark").foregroundStyle(Color.brand).opacity(chosen ? 1 : 0)

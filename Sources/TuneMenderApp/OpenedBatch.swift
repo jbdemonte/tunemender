@@ -37,6 +37,7 @@ struct OpenedBatch: Sendable {
         batch.emptyFolder = walk.emptyFolder
         var inputs: [OpenedLot.Input] = []
         var files: [URL] = []
+        var explicit = walk.explicitFiles
         func addFile(_ url: URL) {
             files.append(url)
             inputs.append(.file(url))
@@ -74,6 +75,7 @@ struct OpenedBatch: Sendable {
                 for entry in listing.tracks {
                     var isDirectory: ObjCBool = false
                     if FileManager.default.fileExists(atPath: entry.path, isDirectory: &isDirectory), !isDirectory.boolValue {
+                        explicit.insert(entry)
                         addFile(entry)
                         kept += 1
                     } else {
@@ -91,6 +93,16 @@ struct OpenedBatch: Sendable {
             let made: [Track]
             if RetroMusic.extensions.contains(file.pathExtension.lowercased()) {
                 made = LibraryIndex.read(files: [file], covers: nil).compactMap(\.asTrack)
+            } else if OpenedFiles.videoExtensions.contains(file.pathExtension.lowercased()),
+                      var placeholder = OpenedFiles.placeholder(file) {
+                // In particular, keep audio-only WebM in music folders and ignore attached covers.
+                if let decoder = RetroMusic.decoder, let info = try? MovieInfo.inspect(file, ffmpeg: decoder) {
+                    placeholder.isVideo = info.picture != nil
+                    if placeholder.isVideo && !explicit.contains(file) { continue }
+                    made = [OpenedFiles.enriched(placeholder, title: nil, artist: nil, album: nil,
+                                                 lengthMilliseconds: Int(info.duration * 1000), fileSize: nil)]
+                } else if explicit.contains(file) { made = [placeholder] }
+                else { continue }
             } else {
                 made = OpenedFiles.placeholder(file).map { [$0] } ?? []
             }
@@ -108,11 +120,17 @@ struct OpenedBatch: Sendable {
         if !placeholder.playOnly {
             return Scanner.readTrack(placeholder.url)?.track
         }
+        if placeholder.isMIDI, let song = try? MIDISong(file: placeholder.url) {
+            let size = try? placeholder.url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            return OpenedFiles.enriched(placeholder, title: song.title, artist: nil, album: nil,
+                                        lengthMilliseconds: Int(song.duration * 1000), fileSize: size.map(Int64.init))
+        }
         let asset = AVURLAsset(url: placeholder.url)
-        var title: String?, artist: String?, album: String?
+        var title: String?, artist: String?, album: String?, genre: String?
         var milliseconds: Int?
         // TagLib reads the tags of WAV and AIFF files, which the system often does not show; read-only.
         if let file = TagFile(url: placeholder.url, readOnly: true) {
+            genre = file.property("GENRE")
             title = file.property("TITLE"); artist = file.property("ARTIST"); album = file.property("ALBUM")
             if file.lengthMilliseconds > 0 { milliseconds = file.lengthMilliseconds }
             file.close()
@@ -131,7 +149,9 @@ struct OpenedBatch: Sendable {
             if seconds.isFinite, seconds > 0 { milliseconds = Int((seconds * 1000).rounded()) }
         }
         let size = (try? placeholder.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
-        return OpenedFiles.enriched(placeholder, title: title, artist: artist, album: album,
+        var enriched = OpenedFiles.enriched(placeholder, title: title, artist: artist, album: album,
                                     lengthMilliseconds: milliseconds, fileSize: size.map { Int64($0) })
+        enriched.genre = genre
+        return enriched
     }
 }

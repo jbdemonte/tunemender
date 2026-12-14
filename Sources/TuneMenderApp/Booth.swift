@@ -2161,7 +2161,8 @@ final class Booth: ObservableObject, LiveSound {
         restoreListsIfNeeded()
         shown = true
         model?.player.visual.expanded = false
-        guard let player = model?.player, let track = player.current, decks.allSatisfy({ $0.track == nil }) else { return }
+        guard let player = model?.player, let track = player.current, track.serverItem == nil, !track.isVideo, !track.isMIDI,
+              decks.allSatisfy({ $0.track == nil }) else { return }
         let path = track.url.path
         let found = model?.library.tracks.first { $0.path == path }
             ?? LibraryTrack(path: path, size: track.fileSize, title: track.title, artist: track.artist, album: track.album, duration: track.lengthMilliseconds)

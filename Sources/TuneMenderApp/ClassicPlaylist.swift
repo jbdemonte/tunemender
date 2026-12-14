@@ -383,6 +383,10 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         return min(rows, max(0, Int((fraction * Double(rows)).rounded())))
     }
 
+    func cursorControl(x: Int, y: Int) -> ClassicPlaylistControl? {
+        ClassicPlaylistWindow.control(at: x, y, currentState())
+    }
+
     private func currentState() -> ClassicPlaylistState {
         var state = ClassicPlaylistState()
         state.size = currentSize
@@ -1241,6 +1245,8 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         }
         guard let track else { return }
         let url = track.url
+        guard url.isFileURL else { return }
+        if track.kind == .mp3 { player.fileInfo(track); return }
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
@@ -1584,7 +1590,7 @@ final class ClassicPlaylistView: ClassicSkinDropView, ClassicKeyboardFocus {
         case .selectZero: return L("Select none")
         case .selectAll: return L("Select all")
         case .sortList: return L("Sort the list")
-        case .fileInfo: return L("Show in Finder")
+        case .fileInfo: return L("File Info")
         case .miscOptions: return L("Classic skins settings…")
         case .newList: return L("Clear the queue")
         case .saveList: return L("Save the queue as a playlist")

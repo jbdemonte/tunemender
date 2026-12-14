@@ -127,6 +127,7 @@ final class Playlists: ObservableObject {
 
     /// A track of the player, wherever its file comes from.
     func toggleFavorite(_ track: Track) {
+        guard track.url.isFileURL, !track.isVideo else { return }
         // The player plays it, so the file is there: the line is playable before the check of the files.
         if index()[track.trackKey] == nil { outside.insert(track.url.path) }
         toggleFavorite(PlaylistEntry(path: track.url.path, title: track.title, artist: track.artist,
@@ -139,6 +140,9 @@ final class Playlists: ObservableObject {
 
     /// One listen of a track of the player. Nothing is kept when the setting is off.
     func played(_ track: Track) {
+        // These entries are later reconstructed as local music for the booth
+        // and drive. Session entries and bookmarks preserve other source types.
+        guard track.url.isFileURL, !track.isVideo else { return }
         guard Playlists.keepsHistory else { return }
         // The player plays it, so the file is there: the line is playable before the check of the files.
         if index()[track.trackKey] == nil { outside.insert(track.url.path) }
@@ -661,7 +665,9 @@ struct FavoriteButton: View {
     }
 
     var body: some View {
-        if let given {
+        if playing?.serverItem != nil || playing?.isVideo == true {
+            EmptyView()
+        } else if let given {
             FavoriteHeart(playlists: given, entry: entry, playing: playing, side: side)
         } else {
             FavoriteHeartInEnvironment(entry: entry, playing: playing, side: side)

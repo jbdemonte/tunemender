@@ -5,7 +5,7 @@ import TuneMenderCore
 
 /// The sections of the settings window.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case car, send, online, collection, visual, sound, general
+    case car, send, online, collection, visual, sound, network, general
 
     var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .collection: return L("Collection")
         case .visual: return L("Visualizations")
         case .sound: return L("Sound")
+        case .network: return L("Local network")
         case .general: return L("General")
         }
     }
@@ -34,6 +35,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .collection: return L("How your music is gathered.")
         case .visual: return L("What the music looks like while it plays, and how to add visualizations of your own.")
         case .sound: return L("Where the player sends its sound, and how it sounds.")
+        case .network: return L("Music servers") + " · " + L("Web remote")
         case .general: return L("The language and how the application behaves.")
         }
     }
@@ -46,6 +48,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .collection: return "music.note.house.fill"
         case .visual: return "waveform"
         case .sound: return "slider.horizontal.3"
+        case .network: return "network"
         case .general: return "gearshape.fill"
         }
     }
@@ -58,6 +61,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .collection: return .collection
         case .visual: return .pink
         case .sound: return .purple
+        case .network: return .teal
         case .general: return .gray
         }
     }
@@ -106,6 +110,7 @@ struct SettingsView: View {
                     case .collection: CollectionSettings(library: model.library)
                     case .visual: VisualSettings()
                     case .sound: SoundSettings(player: model.player)
+                    case .network: NetworkSettings()
                     case .general: GeneralSettings()
                     }
                 }
@@ -552,6 +557,7 @@ struct GeneralSettings: View {
             } header: { Text(L("Language")) } footer: {
                 note(L("The translations were not all checked by native speakers: corrections are welcome on the project's page."))
             }
+            LyricSettings(online: model.player.onlineLyrics)
             Section {
                 LabeledContent("ffmpeg") {
                     if let converter = model.converter {
@@ -688,6 +694,9 @@ struct SoundSettings: View {
     @AppStorage("retroFade") private var retroFade = 8
     @AppStorage("playerFade") private var fade = 0.0
     @AppStorage("playerFadeInAlbum") private var fadesInAlbum = false
+    @AppStorage("playerAlbumGain") private var albumGain = false
+    @AppStorage("playerMeasureUntagged") private var measureUntagged = true
+    @AppStorage("playerGainBoost") private var boost = false
     @AppStorage("playerEvenVolume") private var evensVolume = false
     @AppStorage("playerSystemVoice") private var usesSystem = false
     @AppStorage("playerPauseOnUnplug") private var pauseOnUnplug = true
@@ -710,12 +719,34 @@ struct SoundSettings: View {
                     ForEach([1.0, 2, 3, 4, 6, 8, 10, 12], id: \.self) { Text(L("%@ seconds", "\(Int($0))")).tag($0) }
                 }
                 Toggle(L("Not inside an album"), isOn: Binding(get: { !fadesInAlbum }, set: { fadesInAlbum = !$0 })).disabled(fade == 0)
-                Toggle(L("Even out the volume between tracks"), isOn: $evensVolume)
-                    .onChange(of: evensVolume) { _, _ in player.evenVolumeChanged() }
-                note(L("Tracks without a volume tag are measured the first time they play. Nothing is written in the files."))
+                Picker(L("Even out the volume between tracks"), selection: Binding(
+                    get: { evensVolume ? (albumGain ? 2 : 1) : 0 },
+                    set: { evensVolume = $0 != 0; albumGain = $0 == 2; player.evenVolumeChanged() }
+                )) {
+                    Text(L("Off")).tag(0)
+                    Text(L("Track")).tag(1)
+                    Text(L("Album")).tag(2)
+                }
+                if evensVolume {
+                    Toggle(L("Measure untagged files"), isOn: $measureUntagged)
+                        .onChange(of: measureUntagged) { player.evenVolumeChanged() }
+                    Toggle(L("Boost quiet tracks when peaks allow"), isOn: $boost)
+                        .onChange(of: boost) { player.evenVolumeChanged() }
+                    if measureUntagged {
+                        note(L("Tracks without a volume tag are measured the first time they play. Nothing is written in the files."))
+                    }
+                }
             } header: { Text(L("Between tracks")) } footer: {
                 note(L("With a fade, the end of a track and the start of the next play together for a few seconds. Without one, a track follows the other with no blank, as on the record."))
             }
+            Section {
+                if let genre = player.current?.genre, player.current?.genreKey != nil {
+                    Toggle(L("Remember equaliser for %@", genre), isOn: Binding(
+                        get: { player.genreSettingActive }, set: player.setGenreSetting))
+                        .disabled(player.albumSettingActive)
+                }
+                FlyingEnhancer().environmentObject(player)
+            } header: { Text(L("Sound")) }
             Section {
                 Picker(L("Play a track that never ends for"), selection: $retroLength) {
                     ForEach(1...10, id: \.self) { Text(Duration.seconds($0 * 60).formatted(.units(allowed: [.minutes]))).tag($0) }
@@ -817,6 +848,12 @@ struct ClassicSkinSettings: View {
                 }
                 .disabled(visual.classicImporting)
                 Spacer()
+            }
+            Button { visual.chooseClassicPack() } label: {
+                Label(L("Import a skin pack…"), systemImage: "shippingbox")
+            }.disabled(visual.classicImporting)
+            if let macAmp = URL(string: "https://github.com/alexrel/macamp-skins/releases/latest") {
+                Link("MacAmp HD Skins (.msz)", destination: macAmp)
             }
             if let findSkins = URL(string: "https://skins.webamp.org/") {
                 Link(destination: findSkins) {

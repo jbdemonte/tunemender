@@ -23,6 +23,7 @@ final class Analyser: @unchecked Sendable {
     private var file: AVAudioFile?
     /// The samples of a track ffmpeg decodes as it plays.
     private var piped: PipedSource?
+    private weak var server: ServerAudio?
     private var rate: Double = 44_100
     private var start = 0
     private var left: [Float] = []
@@ -44,7 +45,7 @@ final class Analyser: @unchecked Sendable {
     func open(_ url: URL, data: Data?, ffmpeg: URL?, retro: RetroTrack?, buckets: Int, outline: @escaping @Sendable ([Float]?) -> Void) {
         let asked: Int = lock.withLock {
             ticket += 1
-            file = nil; piped?.close(); piped = nil
+            file = nil; piped?.close(); piped = nil; server = nil
             left = []; right = []; start = 0; filling = false; reachesEnd = false
             return ticket
         }
@@ -96,7 +97,7 @@ final class Analyser: @unchecked Sendable {
             ticket += 1
             let source = piped
             piped = nil
-            file = nil; left = []; right = []; filling = false
+            file = nil; left = []; right = []; filling = false; server = nil
             return source
         }
         closing?.close()
@@ -104,10 +105,16 @@ final class Analyser: @unchecked Sendable {
         Analyser.sweep()
     }
 
+    func use(_ source: ServerAudio) {
+        close()
+        lock.withLock { server = source }
+    }
+
     /// The `count` samples played at `seconds`, or nil while they are being read.
     func window(at position: VisualPosition, count: Int, external: Bool = false) -> VisualPCM? {
         lock.lock()
         defer { lock.unlock() }
+        if let server { return server.window(at: position, count: count, external: external) }
         guard file != nil || piped != nil else { return nil }
         let wanted = external ? max(count, VisualPCM.needed(rate: rate)) : count
         guard let range = position.range(rate: rate, count: wanted) else { return nil }
@@ -938,6 +945,9 @@ final class Visual: ObservableObject {
     /// The cover of the track being played, asked now and then.
     var coverSource: (() -> CGImage?)?
 
+    @Published var studioOpen = false
+    @Published var studioDark = false
+    var studioVisible = false
     let external = ExternalVisual()
     private var externalChanges: AnyCancellable?
     var currentTitle: String {
@@ -1228,14 +1238,16 @@ final class Visual: ObservableObject {
 
     /// `reading` is the file the samples are read from when it is not the track's own; a piped
     /// track has none, and the analyser decodes it itself. `url` stays the identity of the track.
-    func trackStarted(_ url: URL, data: Data?, reading: URL? = nil) {
+    func trackStarted(_ url: URL, data: Data?, reading: URL? = nil, server: ServerAudio? = nil) {
         external.discontinuity()
         outline = nil
-        listen(to: reading ?? url, data: data, identity: player?.current?.id ?? url)
-        if stage || expanded || panelFollows, cycle == .track {
-            if external.engine == .native { step(1, random: shuffles) }
-            else { external.step(1, random: shuffles, automatic: true) }
-        }
+        if let server { analyser.use(server) }
+        else { listen(to: reading ?? url, data: data, identity: player?.current?.id ?? url) }
+        if external.engine == .native {
+            if stage || expanded || panelFollows || studioVisible, cycle == .track {
+                step(1, random: shuffles)
+            }
+        } else { external.trackStarted() }
         panelsTrackStarted()
     }
 
@@ -1333,7 +1345,7 @@ final class Visual: ObservableObject {
         }
         // Scenes follow one another in the large player as in full screen, but not while one is being chosen.
         if !panels.isEmpty, coverCheck % 30 == 2 { panelsTick(playing: playing) }
-        if external.engine == .native, stage || expanded || panelFollows, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
+        if external.engine == .native, stage || expanded || panelFollows || studioVisible, playing, !picker, let interval = cycle.interval, Date().timeIntervalSince(cycled) >= interval { step(1, random: shuffles) }
 
         let where_ = onAir ? live?.clock : nil
         graphics.uniforms = Graphics.Uniforms(time: clock, position: Float(where_?.position ?? player?.currentTime ?? 0), duration: Float(where_?.duration ?? player?.playhead.duration ?? 0),
@@ -2183,6 +2195,24 @@ extension Visual {
         return image
     }
 
+    func importClassicPack(_ url: URL) {
+        guard !classicImporting else { return }
+        classicImporting = true
+        let store = classicStore
+        Task {
+            do {
+                let pack = try await Task.detached(priority: .userInitiated) {
+                    try ClassicSkinPack(url: url, installed: store.items())
+                }.value
+                if confirmClassicPack(pack) {
+                    try await Task.detached(priority: .userInitiated) { try store.importPack(pack) }.value
+                }
+            } catch { skinAlert(classicSkinImportMessage(error)) }
+            classicItems = store.items()
+            await drainClassicImports()
+        }
+    }
+
     /// Only the drain starts work. A modal question can spin the run loop and enqueue more batches.
     func importClassicSkins(_ urls: [URL], mode: ClassicImportMode,
                             refusal: ((String) -> Void)? = nil,
@@ -2191,12 +2221,14 @@ extension Visual {
         classicRequests.append(ClassicImportRequest(urls: urls, mode: mode, refusal: refusal, completion: completion))
         guard !classicImporting else { return }
         classicImporting = true
-        Task {
-            while !classicRequests.isEmpty {
-                await resolve(classicRequests.removeFirst())
-            }
-            classicImporting = false
+        Task { await drainClassicImports() }
+    }
+
+    private func drainClassicImports() async {
+        while !classicRequests.isEmpty {
+            await resolve(classicRequests.removeFirst())
         }
+        classicImporting = false
     }
 
     private enum ImportProblem: Error { case rename, remove }

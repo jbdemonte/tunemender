@@ -14,6 +14,7 @@ final class FlyingPlayerController {
     private var library: LibraryStore { model.library }
     private var booth: Booth { model.booth }
 
+    lazy var modules = FlyingModules(self)
     var skinPicker: ClassicPickerPanel?
     let reader: FlyingPanel
     let queue: FlyingPanel
@@ -310,6 +311,7 @@ final class FlyingPlayerController {
         applyTopLevel()
         reader.orderFrontRegardless()
         updateWindows()
+        modules.restore()
         // The reader came back on a screen of another backing scale than the main screen's: the
         // Classic windows are made again at the scale drawn there. On the same scale the views are
         // made as they are, and the density is still asked again (B2: the reader is installed).
@@ -322,7 +324,7 @@ final class FlyingPlayerController {
 
     // MARK: Lifecycle
 
-    private func configure(_ window: FlyingPanel, identifier: String, takesKeys: Bool) {
+    func configure(_ window: FlyingPanel, identifier: String, takesKeys: Bool) {
         launchTrace("module \(identifier)")
         window.takesKeys = takesKeys
         window.identifier = NSUserInterfaceItemIdentifier(identifier)
@@ -537,11 +539,13 @@ final class FlyingPlayerController {
         skinPicker?.level = level
         reportPanel?.level = level
         noticePanel?.level = level
+        modules.setLevel(level)
     }
 
     func close() {
         guard !closing else { return }
         closing = true
+        modules.close()
         syncNotice()
         reportPanel?.close()
         skinPicker?.close()
@@ -995,6 +999,7 @@ final class FlyingPlayerController {
             }
         }
         if sizes.nativeQueue { displayedQueueSize = queue.frame.size }
+        modules.layout()
         syncNotice()
     }
 
@@ -1430,8 +1435,7 @@ struct FlyingPlayerView: View {
                                   tint: lyricsMenu ? .brand : .secondary) {
                     lyricsMenu = true
                 }
-                // Greyed when the track has no words, and during a blocking job, as in the window.
-                .disabled(player.lyrics == nil || controller.isBlocked)
+                .disabled(player.current == nil || controller.isBlocked)
                 .popover(isPresented: $lyricsMenu, arrowEdge: .bottom) { Group {
                     LyricsPanel()
                         .environmentObject(player)

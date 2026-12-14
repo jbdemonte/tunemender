@@ -364,11 +364,14 @@ struct BoothScreens: View {
                 Spacer(minLength: 0)
                 Pad(label: L("Fade between visualizations"), tint: skin.accent, lit: visual.fades, role: .toggle, height: 28) { visual.fades.toggle() }
                     .help(L("A screen goes from one visualization to the next through a fade rather than at a cut"))
-                Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: !visual.panels.isEmpty && visual.panels.allSatisfy { visual.dark.contains($0.id) }, role: .toggle, height: 28) {
-                    let all = Set(visual.panels.map(\.id))
-                    visual.dark = visual.dark.isSuperset(of: all) ? [] : all
+                let hasScreens = !visual.panels.isEmpty || visual.studioOpen
+                let allDark = hasScreens && (!visual.studioOpen || visual.studioDark)
+                    && visual.panels.allSatisfy { visual.dark.contains($0.id) }
+                Pad(label: L("All to black"), symbol: "moon.fill", tint: skin.text, lit: allDark, role: .toggle, height: 28) {
+                    visual.dark = allDark ? [] : Set(visual.panels.map(\.id))
+                    visual.studioDark = visual.studioOpen && !allDark
                 }
-                .disabled(visual.panels.isEmpty)
+                .disabled(!hasScreens)
             }
             .frame(width: 240)
             .modifier(BoothPlate(padding: 8))

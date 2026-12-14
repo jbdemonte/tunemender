@@ -293,6 +293,12 @@ enum DebugScript {
             case "m3u.import": lists.importList(from: URL(fileURLWithPath: value))
             case "fav.open": lists.open = Listening.favoritesID
             case "seek": player.seek(to: Double(value) ?? 0)
+            case "vis.media":
+                guard ProcessInfo.processInfo.environment["TUNEMENDER_DATA"] != nil else { break }
+                let passed = await MovieWindow.checkPlayback(folder: URL(fileURLWithPath: value), player: player)
+                player.stop()
+                exit(passed ? 0 : 1)
+            case "vis.studio": player.visual.flyingPlayer?.modules.show(.studio, flag(value) ?? true)
             case "vis.print":
                 print("DO vis \(player.visual.external.metrics) time=\(CACurrentMediaTime())")
                 fflush(stdout)

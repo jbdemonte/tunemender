@@ -73,15 +73,16 @@ final class Bookmarks: ObservableObject {
         guard let track = item.item?.track, let model = AppModel.current,
               model.launch != .undecided, !model.isBusy else { return }
         Task {
-            let present = await Self.present(track.url)
+            let present = await Self.present(track)
             guard present else { show(); return }
             guard !model.isBusy else { return }
             model.player.openFiles([track], startsPlaying: play)
         }
     }
 
-    nonisolated static func present(_ url: URL) async -> Bool {
-        await Task.detached { FileManager.default.isReadableFile(atPath: url.path) }.value
+    static func present(_ track: Track) async -> Bool {
+        if let server = track.serverItem { return MusicServers.shared.available(server) }
+        return await Task.detached { track.url.isFileURL && FileManager.default.isReadableFile(atPath: track.url.path) }.value
     }
 
     func show() {
@@ -149,7 +150,7 @@ private struct BookmarkRow: View {
             Menu {
                 if item.item != nil {
                     Button(L("Add to the queue")) { store.open(item, play: false) }.disabled(missing)
-                    Button(L("Locate file…")) { store.relink(item) }
+                    if item.item?.serverItem == nil { Button(L("Locate file…")) { store.relink(item) } }
                 }
                 Button(L("Rename")) { store.rename(item) }
                 Button(L("Remove"), role: .destructive) { store.remove(item.id) }
@@ -158,9 +159,9 @@ private struct BookmarkRow: View {
         }
         .buttonStyle(.borderless)
         .task(id: item.key) {
-            guard let url = item.item?.url else { return }
+            guard let track = item.item?.track else { return }
             repeat {
-                let present = await Bookmarks.present(url)
+                let present = await Bookmarks.present(track)
                 guard !Task.isCancelled else { return }
                 missing = !present
                 try? await Task.sleep(for: .seconds(5))
