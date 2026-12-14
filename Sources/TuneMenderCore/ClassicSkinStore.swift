@@ -18,7 +18,7 @@ public enum ClassicSkinStoreError: Error, Equatable {
 /// the SHA-256 of its bytes, and its display name in a sidecar beside it. An archive is checked
 /// fully before anything is written, the bytes are kept as they came, and nothing is written
 /// outside the folder.
-public struct ClassicSkinStore {
+public struct ClassicSkinStore: Sendable {
     /// A skin of the folder.
     public struct Item: Equatable, Sendable {
         /// The file name in the folder: "<first 16 hex of SHA-256>.wsz".
@@ -103,9 +103,18 @@ public struct ClassicSkinStore {
             // Nothing is kept before the whole archive and the skin itself have been read.
             let archive = try ClassicArchive(data: data)
             skin = try ClassicSkin.parse(archive)
+            if url.pathExtension.lowercased() == "msz", skin.hd?.candidates[.main]?.first?.standalone != true {
+                throw ClassicSkinError.notASkin
+            }
             name = Self.normalizedName(url.deletingPathExtension().lastPathComponent)
         }
 
+        return try save(data: data, name: name, report: skin.report)
+    }
+
+    private func save(data: Data, name proposed: String, report: ClassicSkinReport) throws ->
+        (item: Item, report: ClassicSkinReport, alreadyPresent: Bool) {
+        var name = proposed
         let id = String(ImageInspector.sha256(data).prefix(16)) + ".wsz"
         let file = folder.appendingPathComponent(id)
         if FileManager.default.fileExists(atPath: file.path) {
@@ -113,7 +122,7 @@ public struct ClassicSkinStore {
             guard values.isRegularFile == true, let size = values.fileSize else {
                 throw ClassicSkinStoreError.badID
             }
-            return (Item(id: id, name: Self.name(of: id, in: folder), size: size), skin.report, true)
+            return (Item(id: id, name: Self.name(of: id, in: folder), size: size), report, true)
         }
 
         if name.isEmpty { name = Self.stem(of: id) }
@@ -133,7 +142,14 @@ public struct ClassicSkinStore {
             try? Self.unlinkFile(file)
             throw error
         }
-        return (Item(id: id, name: name, size: data.count), skin.report, false)
+        return (Item(id: id, name: name, size: data.count), report, false)
+    }
+
+    public func importPack(_ pack: ClassicSkinPack) throws {
+        for entry in pack.entries {
+            let name = uniqueName(entry.name, besides: entry.id)
+            _ = try save(data: entry.data, name: name, report: entry.report)
+        }
     }
 
     // MARK: Reading and removing
@@ -195,7 +211,11 @@ public struct ClassicSkinStore {
     }
 
     public func uniqueName(_ name: String, besides id: String) -> String {
-        let taken = Set(items().filter { $0.id != id }.map { Self.key($0.name) })
+        Self.uniqueName(name, among: items().filter { $0.id != id }.map(\.name))
+    }
+
+    static func uniqueName(_ name: String, among names: [String]) -> String {
+        let taken = Set(names.map(Self.key))
         let name = Self.normalizedName(name)
         var candidate = name
         var number = 2

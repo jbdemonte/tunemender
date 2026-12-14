@@ -309,13 +309,16 @@ public struct ClassicSkin: Sendable {
     public let density: Int
     /// The pictures at `density` (A6); empty at density 1.
     public let hdSheets: [ClassicSheet: ClassicBitmap]
+    public let frames: [String: ClassicBitmap]
+    public let cursors: [String: ClassicCursor]
 
     /// The defaults keep every existing call compiling: a skin without HD pictures.
     public init(sheets: [ClassicSheet: ClassicBitmap], playlist: ClassicPlaylistStyle,
                 visualizer: [ClassicColor], regions: [ClassicRegionMode: [[ClassicPoint]]],
                 report: ClassicSkinReport,
                 hd: ClassicHDPictures? = nil, density: Int = 1,
-                hdSheets: [ClassicSheet: ClassicBitmap] = [:]) {
+                hdSheets: [ClassicSheet: ClassicBitmap] = [:],
+                frames: [String: ClassicBitmap] = [:], cursors: [String: ClassicCursor] = [:]) {
         self.sheets = sheets
         self.playlist = playlist
         self.visualizer = visualizer
@@ -324,6 +327,8 @@ public struct ClassicSkin: Sendable {
         self.hd = hd
         self.density = density
         self.hdSheets = hdSheets
+        self.frames = frames
+        self.cursors = cursors
     }
 
     /// The 24 visualizer colours a skin without VISCOLOR.TXT gets.
@@ -374,8 +379,26 @@ public struct ClassicSkin: Sendable {
         var sheets = [ClassicSheet: ClassicBitmap]()
         var keptSheets = Set<ClassicSheet>()
         var decodedBytes = 0
+        let macAmp = source.names.contains("MAIN.PNG") && !source.names.contains("MAIN.BMP")
+        var candidates = [ClassicSheet: [ClassicHDCandidate]]()
+        func filename(_ sheet: ClassicSheet) -> String { macAmp ? sheet.rawValue + ".PNG" : sheet.fileName }
+        func picture(_ data: Data, _ name: String, _ sheet: ClassicSheet?) throws -> ClassicBitmap {
+            guard macAmp else { return try ClassicBitmap(bmp: data, limits: limits.bitmap) }
+            let info = try ClassicPNG.info(data, limits: limits.bitmap)
+            guard info.width % 4 == 0, info.height % 4 == 0,
+                  sheet != .main || (info.width == 1100 && info.height == 464) else { throw ClassicPNGError.badSize }
+            guard info.decodedBytes <= limits.decodedBytes - decodedBytes else { throw ClassicSkinError.tooLarge }
+            let full = try ClassicPNG.decode(data, limits: limits.bitmap)
+            let rect = ClassicRect(x: 0, y: 0, width: info.width / 4, height: info.height / 4)
+            let logical = try ClassicHD.resample(full, from: 4, to: 1, crop: rect)
+            if let sheet {
+                candidates[sheet] = [ClassicHDCandidate(density: 4, path: name, logicalWidth: rect.width,
+                    logicalHeight: rect.height, quality: .unknown, info: info, png: data, standalone: true)]
+            }
+            return logical
+        }
         for sheet in ClassicSheet.allCases {
-            let name = sheet.fileName
+            let name = filename(sheet)
             let data: Data?
             do {
                 data = try source.data(for: name)
@@ -389,14 +412,16 @@ public struct ClassicSkin: Sendable {
                 continue
             }
             do {
-                let bitmap = try ClassicBitmap(bmp: data, limits: limits.bitmap)
+                let bitmap = try picture(data, name, sheet)
                 // The running total before keeping: over the limit, the whole skin is refused.
                 decodedBytes += 4 * bitmap.width * bitmap.height
                 guard decodedBytes <= limits.decodedBytes else { throw ClassicSkinError.tooLarge }
                 sheets[sheet] = bitmap
                 keptSheets.insert(sheet)
                 lines.append(ClassicSkinReport.Line(resource: name, status: .provided, detail: ""))
-            } catch let error as ClassicBitmapError {
+            } catch let error as ClassicSkinError {
+                throw error
+            } catch {
                 lines.append(ClassicSkinReport.Line(resource: name, status: .invalid, detail: "\(error)",
                                                     shownDetail: Self.shownReason(error)))
             }
@@ -406,13 +431,13 @@ public struct ClassicSkin: Sendable {
         for (present, absent) in [(ClassicSheet.numsEx, ClassicSheet.numbers),
                                   (ClassicSheet.numbers, ClassicSheet.numsEx)]
         where keptSheets.contains(present) && !keptSheets.contains(absent) {
-            if let index = lines.firstIndex(where: { $0.resource == absent.fileName }) {
-                lines[index] = ClassicSkinReport.Line(resource: absent.fileName, status: .alias,
-                                                      detail: present.fileName,
-                                                      shownDetail: L("%@ is used instead", present.fileName))
+            if let index = lines.firstIndex(where: { $0.resource == filename(absent) }) {
+                lines[index] = ClassicSkinReport.Line(resource: filename(absent), status: .alias,
+                                                      detail: filename(present),
+                                                      shownDetail: L("%@ is used instead", filename(present)))
             }
         }
-        guard !sheets.isEmpty else { throw ClassicSkinError.notASkin }
+        guard !sheets.isEmpty, !macAmp || sheets[.main] != nil else { throw ClassicSkinError.notASkin }
 
         // 3. PLEDIT.TXT.
         let playlist = Self.parsePledit(source, limits: limits, lines: &lines)
@@ -425,8 +450,26 @@ public struct ClassicSkin: Sendable {
 
         // 6. Every other file: ignored, nothing executed, opened or followed. TUNEMENDER-HD.JSON
         // is a known name (the HD pictures' description): never an "ignored" line of this step.
-        let known = Set(ClassicSheet.allCases.map(\.fileName)
+        var frames = [String: ClassicBitmap]()
+        var cursors = [String: ClassicCursor]()
+        var known = Set(ClassicSheet.allCases.map(filename)
             + ["PLEDIT.TXT", "VISCOLOR.TXT", "REGION.TXT", modernMarker, ClassicSkinPath.manifestName])
+        let extras = ["GEN", "AVS"].map { $0 + (macAmp ? ".PNG" : ".BMP") }
+        for name in source.names.sorted() {
+            if extras.contains(name), let bytes = try? source.data(for: name),
+               let frame = try? picture(bytes, name, nil), frame.width >= 32, frame.height >= 36 {
+                decodedBytes += frame.pixels.count
+                frames[String(name.dropLast(4))] = name.hasPrefix("GEN.") ? frame.genericWindow : frame
+            } else if (name.hasSuffix(".CUR") || name.hasSuffix(".ANI")),
+                      let bytes = try? source.data(for: name),
+                      let cursor = try? ClassicCursor(data: bytes, limits: limits.bitmap, budget: limits.decodedBytes - decodedBytes) {
+                decodedBytes += cursor.frames.reduce(0) { $0 + $1.image.pixels.count }
+                cursors[name] = cursor
+            } else { continue }
+            guard decodedBytes <= limits.decodedBytes else { throw ClassicSkinError.tooLarge }
+            known.insert(name)
+            lines.append(ClassicSkinReport.Line(resource: name, status: .provided, detail: ""))
+        }
         let ignored = source.names.filter { !known.contains($0) }.sorted()
         for name in ignored {
             let notUsed = ClassicSkin.unusedBitmaps.contains(name) || name.hasSuffix(".CUR")
@@ -453,12 +496,13 @@ public struct ClassicSkin: Sendable {
         // 8. The HD pictures (A5): after everything else. The overall status above is computed
         // first and HD never changes it; the HD lines come last, the manifest's own line first
         // among them (A3's order).
-        let hd = Self.readHD(source, sheets: sheets, lines: &lines)
+        let hd = macAmp ? ClassicHDPictures(version: 1, candidates: candidates)
+            : Self.readHD(source, sheets: sheets, lines: &lines)
 
         return ClassicSkin(sheets: sheets, playlist: playlist, visualizer: visualizer,
                            regions: regions,
                            report: ClassicSkinReport(lines: lines, status: status),
-                           hd: hd)
+                           hd: hd, frames: frames, cursors: cursors)
     }
 
     // MARK: HD (A5)
@@ -1106,5 +1150,26 @@ public struct ClassicSkin: Sendable {
         }
         guard found.count == 3 else { return nil }
         return (found[0], found[1], found[2])
+    }
+}
+
+extension ClassicBitmap {
+    /// GEN stores six title strips separated by single-pixel gutters, two side
+    /// tiles and a bottom strip. Assemble one frame for nine-slice resizing.
+    /// Leave the centre clear for the module's content and use a native close button.
+    var genericWindow: ClassicBitmap {
+        guard width >= 147, height >= 71 else { return self }
+        var result = [UInt8](repeating: 0, count: 125 * 58 * 4)
+        func copy(_ x: Int, _ y: Int, _ w: Int, _ h: Int, to left: Int, _ top: Int) {
+            for j in 0..<h {
+                let start = ((y+j) * width + x) * 4, target = ((top+j) * 125 + left) * 4
+                result.replaceSubrange(target..<target + w*4, with: pixels[start..<start + w*4])
+            }
+        }
+        for i in 0..<5 { copy(i*26, 0, 25, 20, to: i*25, 0) }
+        copy(127, 42, 11, 24, to: 0, 20)
+        copy(139, 42, 8, 24, to: 117, 20)
+        copy(0, 57, 125, 14, to: 0, 44)
+        return ClassicBitmap(width: 125, height: 58, pixels: result)
     }
 }

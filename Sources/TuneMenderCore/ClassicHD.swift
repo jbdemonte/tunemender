@@ -13,6 +13,9 @@ public struct ClassicHDCandidate: Equatable, Sendable {
     public let quality: ClassicHDQuality
     public let info: ClassicPNGInfo
     public let png: Data               // the file's bytes; the same path shares the same Data
+    /// The PNG itself is the original artwork in MacAmp skins. The 1× sheet is
+    /// a derived preview and must never be composited under its own edges.
+    var standalone = false
 }
 
 public struct ClassicHDPictures: Equatable, Sendable {

@@ -1068,7 +1068,7 @@ extension ClassicSkin {
 
         return ClassicSkin(sheets: sheets, playlist: playlist, visualizer: visualizer,
                            regions: regions, report: report,
-                           hd: hd, density: density, hdSheets: hdSheets)
+                           hd: hd, density: density, hdSheets: hdSheets, frames: frames, cursors: cursors)
     }
 
     /// The original skin alone: every sheet a stand-in, `ClassicStandIn.playlist`,

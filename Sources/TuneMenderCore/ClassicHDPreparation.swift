@@ -539,7 +539,8 @@ extension ClassicSkin {
                     let picture = try ClassicHD.resample(decoded, from: candidate.density, to: c,
                                                          crop: crop, isCancelled: isCancelled)
                     let sheetPicture = try ClassicSkin.composited(base: base, picture: picture,
-                                                                  at: c, isCancelled: isCancelled)
+                                                                  at: c, standalone: candidate.standalone,
+                                                                  isCancelled: isCancelled)
                     prepared[sheet] = sheetPicture
                     used = candidate
                     worked = true
@@ -565,7 +566,7 @@ extension ClassicSkin {
         }
         let skin = ClassicSkin(sheets: sheets, playlist: playlist, visualizer: visualizer,
                                regions: regions, report: report, hd: hd, density: c,
-                               hdSheets: prepared)
+                               hdSheets: prepared, frames: frames, cursors: cursors)
         return ClassicHDPreparation(skin: skin, density: density, choices: choices,
                                     preparedBytes: ClassicSkin.hdSheetsBytes(prepared))
     }
@@ -576,8 +577,9 @@ extension ClassicSkin {
     /// 0 when αo = 0, 8-bit integers, half-up rounding. Where the BMP is opaque the result is
     /// opaque; a BMP that carries alpha keeps its transparency under transparent HD pixels.
     /// `isCancelled` is asked every 64 output rows.
-    static func composited(base: ClassicBitmap, picture: ClassicBitmap, at c: Int,
+    static func composited(base: ClassicBitmap, picture: ClassicBitmap, at c: Int, standalone: Bool = false,
                            isCancelled: () -> Bool = { false }) throws -> ClassicBitmap {
+        if standalone, picture.width == base.width * c, picture.height == base.height * c { return picture }
         // The BMP expanded (its bitmap released at once, so the pixels are written in place), then
         // the picture put over it inside the resampled intersection only.
         var pixels = try ClassicHD.expand(base, by: c, isCancelled: isCancelled).pixels
@@ -600,7 +602,13 @@ extension ClassicSkin {
                         // has alpha, so a BMP that carries alpha keeps its transparency and an
                         // opaque BMP stays opaque.
                         let sourceAlpha = Int(from[source + 3])
-                        if sourceAlpha == 0 {
+                        if standalone {
+                            // A short MacAmp sheet can have a stand-in beyond its bounds.
+                            to[at] = from[source]
+                            to[at + 1] = from[source + 1]
+                            to[at + 2] = from[source + 2]
+                            to[at + 3] = from[source + 3]
+                        } else if sourceAlpha == 0 {
                             if to[at + 3] == 0 {
                                 to[at] = 0
                                 to[at + 1] = 0

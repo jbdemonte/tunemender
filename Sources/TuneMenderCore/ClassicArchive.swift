@@ -72,6 +72,9 @@ public struct ClassicArchive: Sendable {
 
     /// The files of the skin, in the archive's order, directories and ignored files left out.
     public let entries: [Entry]
+    /// Uncompressed bytes charged to the limit. In preservingPaths mode
+    /// this includes every entry, even ignored directories and metadata.
+    public let totalBytes: Int
     /// Original names of what was skipped without error: directories, macOS metadata, archives
     /// nested inside the skin (never opened), and the earlier copy of a file given twice.
     public let ignored: [String]
@@ -88,16 +91,21 @@ public struct ClassicArchive: Sendable {
     private let manifestPaths: [String]
 
     /// Reads the directory and checks every rule; no entry is inflated yet.
-    public init(data: Data, limits: ClassicArchiveLimits = .standard) throws {
-        let parsed = try ClassicArchive.parse(data: data, limits: limits)
+    /// With preservingPaths, a pack is a tree of files, not a flat Windows
+    /// skin. Keep embedded archives as data, and reject ambiguous paths.
+    public init(data: Data, limits: ClassicArchiveLimits = .standard, preservingPaths: Bool = false) throws {
+        let parsed = try ClassicArchive.parse(data: data, limits: limits, preservingPaths: preservingPaths)
         bytes = parsed.bytes
         records = parsed.records
         entries = parsed.entries
+        totalBytes = parsed.totalBytes
         ignored = parsed.ignored
         paths = parsed.paths
         var index = [String: [Int]]()
         for (position, record) in parsed.paths.enumerated() {
-            index[ClassicSkinPath.key(record.originalName), default: []].append(position)
+            let key = ClassicSkinPath.key(record.originalName)
+            if preservingPaths && index[key] != nil { throw ClassicSkinSourceError.ambiguous(record.originalName) }
+            index[key, default: []].append(position)
         }
         pathIndex = index
         manifestPaths = parsed.manifests
@@ -106,6 +114,7 @@ public struct ClassicArchive: Sendable {
     /// What a successful parse produced: the copy of the file and what the directory gave.
     private struct Parsed {
         let bytes: [UInt8]
+        let totalBytes: Int
         let records: [Record]
         let entries: [Entry]
         let ignored: [String]
@@ -128,7 +137,7 @@ public struct ClassicArchive: Sendable {
         let localOffset: Int
     }
 
-    private static func parse(data: Data, limits: ClassicArchiveLimits) throws -> Parsed {
+    private static func parse(data: Data, limits: ClassicArchiveLimits, preservingPaths: Bool) throws -> Parsed {
         // The size first, before any copy is made.
         guard data.count <= limits.archiveBytes else { throw ClassicArchiveError.tooLarge }
         // One contiguous copy: every read below indexes from 0 and checks the range.
@@ -193,6 +202,19 @@ public struct ClassicArchive: Sendable {
             let original = header.original
             // The name rules, in order: unsafe, ignored, normalised, nested.
             try ClassicArchive.checkUnsafe(original)
+            if preservingPaths {
+                try Task.checkCancellation()
+                let kind = (header.externalAttributes >> 16) & 0xF000
+                let directory = original.hasSuffix("/") || original.hasSuffix("\\")
+                guard kind == 0 || kind == (directory ? 0x4000 : 0x8000) else {
+                    throw ClassicArchiveError.link(original)
+                }
+                guard header.uncompressedSize <= limits.entryBytes else {
+                    throw ClassicArchiveError.entryTooLarge(original)
+                }
+                counted += header.uncompressedSize
+                guard counted <= limits.totalBytes else { throw ClassicArchiveError.totalTooLarge }
+            }
             // Directories and macOS metadata are skipped without error; they still count in the
             // directory's entry count, but they are not kept and not counted in the total.
             if ClassicArchive.isIgnored(original) {
@@ -201,7 +223,7 @@ public struct ClassicArchive: Sendable {
             }
             let name = ClassicArchive.normalised(original)
             // An archive inside the skin (a readme, an older version) is never opened: skipped.
-            if ClassicArchive.isNestedArchive(name) {
+            if !preservingPaths && ClassicArchive.isNestedArchive(name) {
                 skipped.append(original)
                 continue
             }
@@ -229,7 +251,7 @@ public struct ClassicArchive: Sendable {
             // later duplicate included. It is built with or without manifests; `data(atPath:)`
             // reads from it. With one or more manifests, every entry of it counts towards the
             // total; without one, the total stays exactly as today (checked below).
-            if !roots.isEmpty {
+            if !preservingPaths && !roots.isEmpty {
                 guard counted + header.uncompressedSize <= limits.totalBytes else {
                     throw ClassicArchiveError.totalTooLarge
                 }
@@ -239,6 +261,7 @@ public struct ClassicArchive: Sendable {
                                 offset: header.localOffset, method: header.method,
                                 compressedSize: header.compressedSize,
                                 uncompressedSize: header.uncompressedSize, crc: header.crc))
+            if preservingPaths { continue } // no O(n²) flat-name search for a pack
 
             // An HD file is never in the flat table: it replaces nothing and is replaced by
             // nothing. Only when the source carries a manifest, valid or not.
@@ -270,8 +293,9 @@ public struct ClassicArchive: Sendable {
         }
         // The entries before a broken header were judged; now the directory's own error.
         if let failure = scan.failure { throw failure }
+        if preservingPaths { kept = paths }
 
-        return Parsed(bytes: bytes, records: kept,
+        return Parsed(bytes: bytes, totalBytes: preservingPaths || !roots.isEmpty ? counted : total, records: kept,
                       entries: kept.map { Entry(name: $0.name, originalName: $0.originalName, size: $0.size) },
                       ignored: skipped, paths: paths, manifests: manifests)
     }
