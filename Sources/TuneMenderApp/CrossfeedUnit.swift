@@ -16,16 +16,21 @@ final class CrossfeedBox: @unchecked Sendable {
     var strength: Crossfeed.Strength = .off
     /// False when off or when mono plays: the samples then go through untouched.
     var active = false
+    let enhancer = EnhancerDSP(rate: 48_000)
     private var crossfeed = Crossfeed(sampleRate: 48_000)
 
     /// The engine gave a new sample rate: the delay line and the low-pass are made for it.
     func setRate(_ rate: Double) {
+        enhancer.reset(rate: rate)
         crossfeed = Crossfeed(sampleRate: rate, strength: strength)
     }
 
     func process(left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, count: Int) {
-        crossfeed.strength = strength
-        crossfeed.process(left: left, right: right, count: count)
+        if active {
+            crossfeed.strength = strength
+            crossfeed.process(left: left, right: right, count: count)
+        }
+        enhancer.process(left: left, right: right, count: count)
     }
 }
 
@@ -84,8 +89,6 @@ final class CrossfeedAudioUnit: AUAudioUnit {
             // The input is pulled into the output: the sound goes on unchanged, then is processed.
             let status = pullInputBlock(actionFlags, timestamp, frameCount, 0, outputData)
             guard status == noErr else { return status }
-            // Off, or mono: the samples are already there, untouched.
-            guard box.active else { return noErr }
             let buffers = UnsafeMutableAudioBufferListPointer(outputData)
             guard buffers.count >= 2,
                   let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),

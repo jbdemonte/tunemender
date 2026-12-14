@@ -47,6 +47,41 @@ int sd_id3v2_version(const SDTagFile *file);
 /// `force_v23` writes the ID3v2 tag of an MP3 in version 2.3 whatever it was.
 int sd_save(SDTagFile *file, int force_v23);
 
+/// 1 when the file carries an ID3v1 tag, 0 otherwise.
+int sd_id3v1_present(const SDTagFile *file);
+/// Value of an ID3v1 field: "TITLE", "ARTIST", "ALBUM", "YEAR", "TRACKNUMBER",
+/// "GENRE" or "COMMENT". NULL when the tag or the field is absent. Caller frees with sd_free.
+char *sd_id3v1_field_get(const SDTagFile *file, const char *key);
+/// Sets an ID3v1 field; an empty value clears it. Creates the tag when it is absent.
+void sd_id3v1_field_set(SDTagFile *file, const char *key, const char *value);
+/// Index of an ID3v1 genre name, 255 when the name is not one of the fixed genres.
+int sd_id3v1_genre_index(const char *genre);
+
+/// 1 when the file carries an ID3v2 tag, 0 otherwise.
+int sd_id3v2_present(const SDTagFile *file);
+/// Value of an ID3v2 field, with the keys of sd_id3v1_field_get plus "ALBUMARTIST".
+/// The first frame of the field is read. NULL when absent. Caller frees with sd_free.
+char *sd_id3v2_field_get(const SDTagFile *file, const char *key);
+/// Sets a known ID3v2 field; an empty value removes its frames. Other frames, including
+/// unknown ones and pictures, are left as they are. Creates the tag when it is absent.
+void sd_id3v2_field_set(SDTagFile *file, const char *key, const char *value);
+/// Number of ID3v2 frames, including the ones this bridge does not interpret.
+int sd_id3v2_frame_count(const SDTagFile *file);
+/// Four-letter ID of frame `index`. Caller frees with sd_free; NULL when out of range.
+char *sd_id3v2_frame_id(const SDTagFile *file, int index);
+/// Text of frame `index`; empty for binary frames. Caller frees with sd_free.
+char *sd_id3v2_frame_text(const SDTagFile *file, int index);
+
+/// Serialized data of an unedited frame, including unknown payload. Caller frees with sd_free.
+unsigned char *sd_id3v2_frame_bytes(const SDTagFile *file, int index, int *size);
+
+/// Saves the ID3v1 tag alone, leaving ID3v2, APE tags and the audio untouched.
+int sd_save_id3v1(SDTagFile *file);
+/// Saves the ID3v2 tag alone, leaving ID3v1, APE tags and the audio untouched.
+/// An existing 2.3 tag stays 2.3, a new one is 2.3; an existing 2.4 tag stays 2.4
+/// unless `force_v23`.
+int sd_save_id3v2(SDTagFile *file, int force_v23);
+
 void sd_free(void *pointer);
 
 #ifdef __cplusplus

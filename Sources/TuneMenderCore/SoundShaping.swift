@@ -20,6 +20,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     /// A little of each side brought into the other, for headphones. Off by default.
     public var headphones: Headphones
     /// True by default: it only acts on what would distort.
+    public var enhancer = Enhancement()
     public var limiter: Bool
 
     public enum Night: String, Codable, CaseIterable, Sendable {
@@ -63,7 +64,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
 
     /// Nothing here changes the sound (the limiter alone does not count).
     public var isNeutral: Bool {
-        balance == 0 && !mono && speed == 1 && pitch == 0 && night == .off && room == .off && headphones == .off
+        !enhancer.enabled && balance == 0 && !mono && speed == 1 && pitch == 0 && night == .off && room == .off && headphones == .off
     }
 
     /// The gains of the left and right sides for this balance: (1, 1) in the middle; turning right
@@ -101,7 +102,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     // MARK: The file
 
     private enum CodingKeys: String, CodingKey {
-        case balance, mono, speed, pitch, night, room, headphones, limiter
+        case enhancer, balance, mono, speed, pitch, night, room, headphones, limiter
     }
 
     /// Tolerant: an absent field takes its default, every value is fitted, an unknown name for the
@@ -109,6 +110,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         self.init()
         guard let container = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        enhancer = (try? container.decode(Enhancement.self, forKey: .enhancer)) ?? Enhancement()
         if let value = try? container.decodeIfPresent(Double.self, forKey: .balance) {
             balance = SoundShaping.fittedBalance(value)
         }
@@ -137,6 +139,7 @@ public struct SoundShaping: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(enhancer, forKey: .enhancer)
         try container.encode(balance, forKey: .balance)
         try container.encode(mono, forKey: .mono)
         try container.encode(speed, forKey: .speed)

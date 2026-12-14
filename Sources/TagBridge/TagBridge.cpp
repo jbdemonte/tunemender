@@ -2,13 +2,19 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <apetag.h>
 #include <fileref.h>
 #include <flacfile.h>
 #include <id3v1tag.h>
+#include <id3v2frame.h>
+#include <commentsframe.h>
+#include <textidentificationframe.h>
+#include <id3v1genres.h>
 #include <id3v2header.h>
 #include <id3v2tag.h>
 #include <mpegfile.h>
@@ -180,6 +186,270 @@ int sd_save(SDTagFile *file, int force_v23) {
         return 1;
     }
     return file->ref->save() ? 1 : 0;
+}
+
+// MARK: Separate ID3 versions
+
+static MPEG::File *mpegOf(SDTagFile *file) {
+    return file && file->ref ? dynamic_cast<MPEG::File *>(file->ref->file()) : nullptr;
+}
+
+static std::string keyOf(const char *key) {
+    return key ? std::string(key) : std::string();
+}
+
+/// The text ID3v2 frame that holds `key`, when it is a text field.
+static ByteVector v2FrameID(const std::string &key, int major) {
+    if (key == "TITLE") return ByteVector("TIT2", 4);
+    if (key == "ARTIST") return ByteVector("TPE1", 4);
+    if (key == "ALBUM") return ByteVector("TALB", 4);
+    if (key == "ALBUMARTIST") return ByteVector("TPE2", 4);
+    if (key == "TRACKNUMBER") return ByteVector("TRCK", 4);
+    if (key == "GENRE") return ByteVector("TCON", 4);
+    if (key == "YEAR") return ByteVector(major >= 4 ? "TDRC" : "TYER", 4);
+    return ByteVector();
+}
+
+static String joinText(const StringList &list) {
+    String result;
+    for (auto it = list.begin(); it != list.end(); ++it) {
+        if (!result.isEmpty()) result += String(" / ");
+        result += *it;
+    }
+    return result;
+}
+
+static String textOfFrame(const ID3v2::Frame *frame) {
+    if (auto text = dynamic_cast<const ID3v2::TextIdentificationFrame *>(frame)) {
+        return joinText(text->fieldList());
+    }
+    if (auto comment = dynamic_cast<const ID3v2::CommentsFrame *>(frame)) {
+        return comment->text();
+    }
+    return String();
+}
+
+static bool isV1Key(const std::string &key) {
+    return key == "TITLE" || key == "ARTIST" || key == "ALBUM" || key == "YEAR" ||
+           key == "TRACKNUMBER" || key == "GENRE" || key == "COMMENT";
+}
+
+static String v1Field(const ID3v1::Tag *tag, const std::string &key) {
+    if (!tag) return String();
+    if (key == "TITLE") return tag->title();
+    if (key == "ARTIST") return tag->artist();
+    if (key == "ALBUM") return tag->album();
+    if (key == "COMMENT") return tag->comment();
+    if (key == "GENRE") return tag->genre();
+    if (key == "YEAR") {
+        unsigned int year = tag->year();
+        return year == 0 ? String() : String(std::to_string(year).c_str(), String::UTF8);
+    }
+    if (key == "TRACKNUMBER") {
+        unsigned int track = tag->track();
+        return track == 0 ? String() : String(std::to_string(track).c_str(), String::UTF8);
+    }
+    return String();
+}
+
+int sd_id3v1_present(const SDTagFile *file) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    return mpeg && mpeg->hasID3v1Tag() ? 1 : 0;
+}
+
+char *sd_id3v1_field_get(const SDTagFile *file, const char *key) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    if (!mpeg || !isV1Key(keyOf(key))) return nullptr;
+    String value = v1Field(mpeg->ID3v1Tag(false), keyOf(key));
+    return value.isEmpty() ? nullptr : dupString(value);
+}
+
+void sd_id3v1_field_set(SDTagFile *file, const char *key, const char *value) {
+    auto mpeg = mpegOf(file);
+    std::string k = keyOf(key);
+    if (!mpeg || !isV1Key(k)) return;
+    ID3v1::Tag *tag = mpeg->ID3v1Tag(true);
+    if (!tag) return;
+    String v(value ? value : "", String::UTF8);
+    if (k == "TITLE") tag->setTitle(v);
+    else if (k == "ARTIST") tag->setArtist(v);
+    else if (k == "ALBUM") tag->setAlbum(v);
+    else if (k == "COMMENT") tag->setComment(v);
+    else if (k == "GENRE") tag->setGenre(v);
+    else if (k == "YEAR") tag->setYear(static_cast<unsigned int>(std::strtoul(value ? value : "0", nullptr, 10)));
+    else if (k == "TRACKNUMBER") tag->setTrack(static_cast<unsigned int>(std::strtoul(value ? value : "0", nullptr, 10)));
+}
+
+int sd_id3v1_genre_index(const char *genre) {
+    return static_cast<int>(ID3v1::genreIndex(String(genre ? genre : "", String::UTF8)));
+}
+
+static ID3v2::Tag *v2TagForEdit(MPEG::File *mpeg) {
+    return mpeg->ID3v2Tag(true);
+}
+
+static int v2Major(const SDTagFile *file, const ID3v2::Tag *tag) {
+    if (tag && tag->header()) return static_cast<int>(tag->header()->majorVersion());
+    return file->id3v2Major;
+}
+
+int sd_id3v2_present(const SDTagFile *file) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    return mpeg && mpeg->hasID3v2Tag() ? 1 : 0;
+}
+
+char *sd_id3v2_field_get(const SDTagFile *file, const char *key) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    std::string k = keyOf(key);
+    if (!mpeg) return nullptr;
+    ID3v2::Tag *tag = mpeg->ID3v2Tag(false);
+    if (!tag) return nullptr;
+    if (k == "COMMENT") {
+        ID3v2::FrameList comments = tag->frameList(ByteVector("COMM", 4));
+        for (auto frame : comments) {
+            if (auto comment = dynamic_cast<ID3v2::CommentsFrame *>(frame)) {
+                if (!comment->description().isEmpty()) continue;
+                String value = comment->text();
+                return value.isEmpty() ? nullptr : dupString(value);
+            }
+        }
+        return nullptr;
+    }
+    if (k == "YEAR") {
+        for (const char *id : {"TYER", "TDRC"}) {
+            ID3v2::FrameList frames = tag->frameList(ByteVector(id, 4));
+            if (!frames.isEmpty()) {
+                String value = textOfFrame(frames.front());
+                if (!value.isEmpty()) return dupString(value);
+            }
+        }
+        return nullptr;
+    }
+    ByteVector id = v2FrameID(k, v2Major(file, tag));
+    if (id.isEmpty()) return nullptr;
+    ID3v2::FrameList frames = tag->frameList(id);
+    if (frames.isEmpty()) return nullptr;
+    String value = textOfFrame(frames.front());
+    return value.isEmpty() ? nullptr : dupString(value);
+}
+
+static void setV2Text(ID3v2::Tag *tag, const ByteVector &id, const String &value) {
+    if (value.isEmpty()) {
+        tag->removeFrames(id);
+        return;
+    }
+    ID3v2::FrameList frames = tag->frameList(id);
+    auto *first = frames.isEmpty() ? nullptr : dynamic_cast<ID3v2::TextIdentificationFrame *>(frames.front());
+    if (!first) {
+        if (!frames.isEmpty()) tag->removeFrames(id);
+        auto *frame = new ID3v2::TextIdentificationFrame(id, String::UTF8);
+        frame->setText(value);
+        tag->addFrame(frame);
+        return;
+    }
+    first->setText(value);
+    for (unsigned int i = 1; i < frames.size(); ++i) tag->removeFrame(frames[i]);
+}
+
+static void setV2Comment(ID3v2::Tag *tag, const String &value) {
+    for (auto frame : tag->frameList(ByteVector("COMM", 4))) {
+        auto *comment = dynamic_cast<ID3v2::CommentsFrame *>(frame);
+        if (!comment || !comment->description().isEmpty()) continue;
+        if (value.isEmpty()) tag->removeFrame(comment);
+        else comment->setText(value);
+        return;
+    }
+    if (value.isEmpty()) return;
+    auto *comment = new ID3v2::CommentsFrame(String::UTF8);
+    comment->setLanguage("eng");
+    comment->setText(value);
+    tag->addFrame(comment);
+}
+
+void sd_id3v2_field_set(SDTagFile *file, const char *key, const char *value) {
+    auto mpeg = mpegOf(file);
+    std::string k = keyOf(key);
+    if (!mpeg) return;
+    if (k == "YEAR") {
+        // Set the year in the frame the tag already uses, if any, else in the one its version knows.
+        ID3v2::Tag *tag = v2TagForEdit(mpeg);
+        if (!tag) return;
+        String v(value ? value : "", String::UTF8);
+        if (v.isEmpty()) {
+            tag->removeFrames(ByteVector("TYER", 4));
+            tag->removeFrames(ByteVector("TDRC", 4));
+            return;
+        }
+        int major = v2Major(file, tag);
+        setV2Text(tag, v2FrameID(k, major), v);
+        tag->removeFrames(major >= 4 ? ByteVector("TYER", 4) : ByteVector("TDRC", 4));
+        return;
+    }
+    ID3v2::Tag *tag = v2TagForEdit(mpeg);
+    if (!tag) return;
+    String v(value ? value : "", String::UTF8);
+    if (k == "COMMENT") { setV2Comment(tag, v); return; }
+    ByteVector id = v2FrameID(k, v2Major(file, tag));
+    if (!id.isEmpty()) setV2Text(tag, id, v);
+}
+
+int sd_id3v2_frame_count(const SDTagFile *file) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    if (!mpeg) return 0;
+    ID3v2::Tag *tag = mpeg->ID3v2Tag(false);
+    return tag ? static_cast<int>(tag->frameList().size()) : 0;
+}
+
+char *sd_id3v2_frame_id(const SDTagFile *file, int index) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    if (!mpeg) return nullptr;
+    ID3v2::Tag *tag = mpeg->ID3v2Tag(false);
+    if (!tag || index < 0 || index >= static_cast<int>(tag->frameList().size())) return nullptr;
+    ID3v2::FrameList frames = tag->frameList();
+    ByteVector id = frames[index]->frameID();
+    std::string value = id.size() > 0 ? std::string(id.data(), id.size()) : std::string();
+    return dupString(String(value.c_str(), String::Latin1));
+}
+
+char *sd_id3v2_frame_text(const SDTagFile *file, int index) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    if (!mpeg) return nullptr;
+    ID3v2::Tag *tag = mpeg->ID3v2Tag(false);
+    if (!tag || index < 0 || index >= static_cast<int>(tag->frameList().size())) return nullptr;
+    ID3v2::FrameList frames = tag->frameList();
+    return dupString(textOfFrame(frames[index]));
+}
+
+unsigned char *sd_id3v2_frame_bytes(const SDTagFile *file, int index, int *size) {
+    auto mpeg = mpegOf(const_cast<SDTagFile *>(file));
+    auto tag = mpeg ? mpeg->ID3v2Tag(false) : nullptr;
+    if (!tag || index < 0 || index >= static_cast<int>(tag->frameList().size())) return nullptr;
+    auto bytes = tag->frameList()[index]->render();
+    auto result = static_cast<unsigned char *>(malloc(bytes.size()));
+    if (result) {
+        memcpy(result, bytes.data(), bytes.size());
+        *size = static_cast<int>(bytes.size());
+    }
+    return result;
+}
+
+int sd_save_id3v1(SDTagFile *file) {
+    auto mpeg = mpegOf(file);
+    if (!mpeg) return 0;
+    ID3v2::Version version = file->id3v2Major == 4 ? ID3v2::v4 : ID3v2::v3;
+    return mpeg->save(MPEG::File::ID3v1, File::StripNone, version, File::DoNotDuplicate) ? 1 : 0;
+}
+
+int sd_save_id3v2(SDTagFile *file, int force_v23) {
+    auto mpeg = mpegOf(file);
+    if (!mpeg) return 0;
+    ID3v2::Tag *tag = v2TagForEdit(mpeg);
+    if (!tag) return 0;
+    // An existing 2.4 tag stays 2.4 unless asked otherwise; 2.3, and a new tag, are written in 2.3.
+    ID3v2::Version version = (file->id3v2Major == 4 && !force_v23) ? ID3v2::v4 : ID3v2::v3;
+    if (!mpeg->save(MPEG::File::ID3v2, File::StripNone, version, File::DoNotDuplicate)) return 0;
+    file->id3v2Major = version == ID3v2::v3 ? 3 : 4;
+    return 1;
 }
 
 void sd_free(void *pointer) {
